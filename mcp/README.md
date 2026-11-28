@@ -647,9 +647,20 @@ npm run build
 npm pack --dry-run
 ```
 
-Run live sandbox proof only through the repository-root orchestrator. It
-requires an explicit match for the sacrificial workspace, supplies one
-governed prefix, and emits a sanitized zero-leftover receipt:
+`npm test` includes the official
+[`@modelcontextprotocol/conformance`](https://github.com/modelcontextprotocol/conformance)
+server suite, run offline against the authenticated remote HTTP pipeline. Run
+it on its own with `node --import tsx scripts/run-conformance.mjs`. Scenarios
+that need conformance-only fixtures, undeclared capabilities, or session-based
+SSE are listed with their reasons in `conformance-baseline.yml`. The suite
+(0.1.16) tests Streamable HTTP only, so it does not cover stdio or the
+`2026-07-28` revision.
+
+Offline `npm test` never runs the live sandbox suite, even when Clockify
+credentials are set in your shell. Run live sandbox proof only through the
+repository-root orchestrator. It sets `CLOCKIFY_RUN_LIVE_E2E=1`, requires an
+explicit match for the sacrificial workspace, supplies one governed prefix,
+and emits a sanitized zero-leftover receipt:
 
 ```sh
 cd ..

@@ -12,18 +12,38 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
   Filtering is a context-window optimization and does not replace authorization.
 - `clockify_tools_search` stateless catalog mode: returns exact tool names,
   group, category, and a ready-to-send header value; never mutates the tool list.
+- Official `@modelcontextprotocol/conformance` server suite (all 32 scenarios),
+  run offline against the authenticated remote HTTP pipeline by
+  `scripts/run-conformance.mjs` and `tests/conformance.test.ts`. Six applicable
+  scenarios pass, including DNS-rebinding protection. The rest are baselined by
+  reason in `conformance-baseline.yml`, and the test pins each to that reason.
 
 ### Changed
 
 - Tool and agent-docs search now use stopword filtering, suffix normalization, a
   curated Clockify synonym table, and rarity weighting; direct matches outrank
   synonym matches.
+- `tools/list` converts tool schemas to JSON Schema once per process instead of
+  on every call, and every server `buildServer` creates shares those frozen
+  listings. Listed output is byte-identical. Stateless HTTP `tools/list` p50
+  dropped from ~34ms to ~10ms, and throughput rose ~4x.
+- Importing the tool surface (`./server`) no longer loads the generated
+  Clockify SDK client (~500 modules). `MissingCredentialsError` moved to an
+  internal module and is still exported from `./client`.
 - Made internal lifecycle state machines explicit across the Reports App widget
   and renderer, remote HTTP process and admission pipeline, confirmation token
   verification, progressive tool discovery, user memoization, and `switch_work`.
 
 ### Fixed
 
+- `clockify_tools_search`, `clockify_docs_search`, and
+  `clockify_operation_guide` now cap each search field at 500 characters.
+  Unbounded queries let one call hold the event loop (~0.6s at the 1 MiB
+  remote body limit).
+- Offline `npm test` no longer fails when `CLOCKIFY_API_KEY` and
+  `CLOCKIFY_WORKSPACE_ID` are set in the shell. The live sandbox suite now
+  runs only when the root orchestrator sets `CLOCKIFY_RUN_LIVE_E2E=1`, and
+  still fails closed if any governed input is then missing.
 - Reports App graph checks now resolve TypeScript from the MCP workspace, so
   clean workspace installs do not depend on an incidental root hoist.
 
