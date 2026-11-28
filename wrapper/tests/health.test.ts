@@ -76,9 +76,20 @@ describe("client.health()", () => {
             apiKey: "test",
             fetch: fetchMock as typeof fetch,
         });
-        const result = await client.health();
-        expect(result.ok).toBe(false);
-        expect(result.error).toBeDefined();
+        // The generated layer retries a failed GET twice with ~1s and ~2s of
+        // backoff. Run that on a virtual clock (it used to cost 3s of real
+        // sleep) and pin the attempt count the sleep was hiding.
+        vi.useFakeTimers();
+        try {
+            const pending = client.health();
+            await vi.runAllTimersAsync();
+            const result = await pending;
+            expect(result.ok).toBe(false);
+            expect(result.error).toBeDefined();
+            expect(fetchMock).toHaveBeenCalledTimes(3);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it("omits serverTime when response has no Date header", async () => {
