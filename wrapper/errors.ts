@@ -355,16 +355,6 @@ function withoutStatusLine(message: string, statusCode: number): string | undefi
  * Non-SDK errors return `undefined`, so callers can rethrow them.
  */
 export function classifyClockifyError(err: unknown): ClockifyErrorClassification | undefined {
-    // The SDK's own request timeout is not a ClockifyApiError subclass, but it
-    // is an SDK error: no HTTP response arrived before the deadline.
-    if (err instanceof ClockifyApiTimeoutError) {
-        return {
-            code: "connection_error",
-            recovery: recoveryForCode("connection_error"),
-            retryable: retryableForCode("connection_error"),
-            message: err.message,
-        };
-    }
     const promoted = promoteApiError(err);
     if (!(promoted instanceof ClockifyApiError)) return undefined;
 

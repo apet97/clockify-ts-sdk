@@ -274,6 +274,9 @@ describe("otelHooks redaction and robustness (security-deep-audit)", () => {
         } as never);
         expect(statusMessage).not.toContain("p4ssw0rd");
         expect(statusMessage).not.toContain("QSECRET");
+        expect(span.exceptions).toHaveLength(1);
+        expect(span.exceptions[0]!.name).toBe("TypeError");
+        expect(`${span.exceptions[0]!.message}\n${span.exceptions[0]!.stack ?? ""}`).not.toMatch(/p4ssw0rd|QSECRET|eyJabc/u);
         expect(span.ended).toBe(true);
     });
 

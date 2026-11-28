@@ -1281,12 +1281,6 @@ describe("security-deep-audit classification fixes", () => {
         expect(classifyWriteOutcome({ name: "AbortError" })).toBe("unknown");
     });
 
-    it("classifies the SDK's own ClockifyApiTimeoutError as a retryable connection_error", () => {
-        const classification = classifyClockifyError(new ClockifyApiTimeoutError("Timeout exceeded when calling GET /x."));
-        expect(classification).toMatchObject({ code: "connection_error", retryable: true });
-        expect(classification?.message).toBe("Timeout exceeded when calling GET /x.");
-    });
-
     it("promoteApiError does not repeat the status line in the message", () => {
         const base = new ClockifyApiError({ message: "Conflict", statusCode: 409, body: {} });
         const promoted = promoteApiError(base) as ClockifyApiError;

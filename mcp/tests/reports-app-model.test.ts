@@ -686,6 +686,14 @@ describe("Reports App paged limits (security-deep-audit)", () => {
         expect(detailed.limits).toMatchObject({ shown: 50, available: 50, omitted: 0, truncated: false });
         expect(detailed.totals.entriesCount).toBe(150);
 
+        // Page 1 of the same report: nothing omitted from this page, but later
+        // pages exist, so the view is still truncated relative to the report.
+        const first = normalizeDetailedReport(
+            { timeEntries: entries, totals: [{ entriesCount: 150 }] },
+            { ...RANGE, page: 1, pageSize: 50 },
+        );
+        expect(first.limits).toMatchObject({ shown: 50, available: 50, omitted: 0, truncated: true });
+
         // Last page (3) of 120 expenses: 20 rows, all shown.
         const expenses = Array.from({ length: 20 }, (_, index) => ({ id: `x${index}`, amount: 1 }));
         const expense = normalizeExpenseReport(

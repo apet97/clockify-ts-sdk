@@ -117,14 +117,24 @@ function syncBudgetReceipt(model: ReportsAppModelV1, budget: ReportsAppBudget): 
     model.limits.truncated =
         budget.size > 0 ||
         (model.limits.omitted !== null && model.limits.omitted > 0) ||
-        (model.limits.available === null && pagedViewMayHaveMore(model.view));
+        pagedViewHasLaterPage(model);
 }
 
-function pagedViewMayHaveMore(view: ReportsAppView): boolean {
-    return (
-        (view.kind === "detailed" || view.kind === "attendance" || view.kind === "expense") &&
-        view.paging.mayHaveNext
-    );
+/**
+ * Whether the report has rows on later pages. `limits.omitted` is per page
+ * (see `pageAvailable`), so a known whole-report total decides this; without
+ * one, a full page is the only signal.
+ */
+function pagedViewHasLaterPage(model: ReportsAppModelV1): boolean {
+    const view = model.view;
+    if (view.kind !== "detailed" && view.kind !== "attendance" && view.kind !== "expense") {
+        return false;
+    }
+    const total = model.totals.entriesCount;
+    if (model.limits.available !== null && total !== null) {
+        return view.paging.page * view.paging.pageSize < total;
+    }
+    return model.limits.available === null && view.paging.mayHaveNext;
 }
 
 /** Clear one optional field; returns an upper bound on the bytes removed. */

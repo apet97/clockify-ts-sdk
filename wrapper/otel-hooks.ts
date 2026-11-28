@@ -133,14 +133,13 @@ export function otelHooks(options: OtelHooksOptions): ComposedFetchHooks {
             const span = spans.get(ctx.headers);
             if (span == null) return;
             spans.delete(ctx.headers);
+            const redactedUrl = redactUrl(ctx.url);
+            const scrub = (text: string): string => text.split(ctx.url).join(redactedUrl);
             try {
                 if (ctx.error instanceof Error) {
-                    span.recordException(ctx.error);
+                    span.recordException(scrubbedError(ctx.error, scrub));
                 }
-                span.setStatus({
-                    code: SPAN_STATUS_ERROR,
-                    message: describeError(ctx.error).split(ctx.url).join(redactUrl(ctx.url)),
-                });
+                span.setStatus({ code: SPAN_STATUS_ERROR, message: scrub(describeError(ctx.error)) });
             } finally {
                 span.end();
             }
@@ -174,6 +173,19 @@ function redactUrl(raw: string): string {
         if (SECRET_QUERY_KEY.test(key)) url.searchParams.set(key, "REDACTED");
     }
     return url.toString();
+}
+
+/** The error itself when it does not embed the raw URL; otherwise a copy
+ *  (same name, scrubbed message and stack) so exporters never see the
+ *  credentialed URL that Node's fetch errors quote. */
+function scrubbedError(error: Error, scrub: (text: string) => string): Error {
+    const message = scrub(error.message);
+    const stack = error.stack === undefined ? undefined : scrub(error.stack);
+    if (message === error.message && stack === error.stack) return error;
+    const copy = new Error(message);
+    copy.name = error.name;
+    if (stack !== undefined) copy.stack = stack;
+    return copy;
 }
 
 /** `String(err)` without ever throwing (null-prototype objects, hostile `toString`). */

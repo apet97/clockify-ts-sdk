@@ -68,8 +68,7 @@ this project adheres to [Semantic Versioning](https://semver.org/).
   `opaqueredirect` (status 0) as a blocked redirect.
 - **Error classification.** `classifyWriteOutcome` returns `"possibly-committed"`
   for the bare `AbortError`/`TimeoutError` the client rethrows after dispatch.
-  `classifyClockifyError` classifies `ClockifyApiTimeoutError` as a retryable
-  `connection_error` (it returned `undefined`). `promoteApiError` no longer
+  `promoteApiError` no longer
   repeats the `Status code: N` line. `Retry-After` and `X-RateLimit-Reset` are
   parsed strictly: an ISO or HTTP date is read as a date, not as its leading
   digits (an ISO date used to become a 33-minute delay). The JSDoc now states

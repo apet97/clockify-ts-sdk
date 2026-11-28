@@ -873,6 +873,10 @@ describe("parser-differential candidates are rejected before parsing", () => {
     it("still accepts a percent-encoded backslash-free URL with a space-free query", () => {
         expect(validateWebhookUrl("https://example.com/a%5Cb?q=1%202").ok).toBe(true);
     });
+
+    it("rejects only LEADING/TRAILING whitespace: an interior path space is not a rewrite", () => {
+        expect(validateWebhookUrl("https://example.com/a b").ok).toBe(true);
+    });
 });
 
 // ---------------------------------------------------------------------------
@@ -883,6 +887,7 @@ describe("parser-differential candidates are rejected before parsing", () => {
 // ---------------------------------------------------------------------------
 describe("loopback aliases and internal service short names are rejected", () => {
     const loopback: readonly string[] = [
+        "https://localdomain/hook",
         "https://localhost.localdomain/hook",
         "https://box.localdomain/hook",
         "https://ip6-localhost/hook",
@@ -910,6 +915,7 @@ describe("loopback aliases and internal service short names are rejected", () =>
     }
 
     const cluster: readonly string[] = [
+        "https://svc/api",
         "https://kubernetes/api",
         "https://kubernetes.default/api",
         "https://kubernetes.default.svc/api",
