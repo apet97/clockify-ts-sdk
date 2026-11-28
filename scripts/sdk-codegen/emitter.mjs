@@ -847,11 +847,33 @@ async function writeTypes(model, outDir) {
     const exported = [];
     for (const name of typeNames) {
         if (model.requestTypeNames.has(name) || PRUNED_SCHEMA_NAMES.has(name)) continue;
-        const schema = model.schemas[name];
-        exported.push(name);
-        await write(outDir, `api/types/${name}.ts`, typeFileSource(schemaToDeclaration(name, schema, model)));
+        const declaration = schemaToDeclaration(name, model.schemas[name], model);
+        exported.push(typeBarrelLine(name, declaration));
+        await write(outDir, `api/types/${name}.ts`, typeFileSource(declaration));
     }
-    await write(outDir, "api/types/index.ts", `${GENERATED_BANNER}${exported.map((name) => `export * from "./${name}.js";`).join("\n")}\n`);
+    await write(outDir, "api/types/index.ts", `${GENERATED_BANNER}${exported.join("\n")}\n`);
+}
+
+/**
+ * Barrel line for one generated type module.
+ *
+ * A module that declares only types compiles to `export {};`, yet `export *`
+ * still made the runtime resolve, read and link it -- 335 empty files on every
+ * `import "clockify-sdk-ts-115"`. A type-only re-export is erased from the
+ * emitted JavaScript, so the barrel loads only modules that carry a value
+ * (today just AuditLogAction's AUDIT_LOG_ACTIONS). The named form is used
+ * rather than `export type *` so the published .d.ts needs no newer
+ * TypeScript than before.
+ */
+export function typeBarrelLine(name, declaration) {
+    if (/^export (?:declare )?(?:const|let|var|function|class|enum)\b/m.test(declaration)) {
+        return `export * from "./${name}.js";`;
+    }
+    const names = [...declaration.matchAll(/^export (?:type|interface) ([A-Za-z_$][\w$]*)/gm)].map((match) => match[1]);
+    if (names.length === 0) {
+        throw new Error(`sdk-codegen: api/types/${name}.ts declares nothing the type barrel can re-export`);
+    }
+    return `export type { ${names.join(", ")} } from "./${name}.js";`;
 }
 
 async function writeResources(model, outDir) {
@@ -865,8 +887,12 @@ async function writeResources(model, outDir) {
     const resourceIndex = [];
     for (const resource of model.resources) {
         const operations = operationsByResource.get(resource) ?? [];
-        await writeResource(model, outDir, resource, operations);
-        resourceIndex.push(`export * from "./${resource}/client/requests/index.js";`);
+        const requestNames = await writeResource(model, outDir, resource, operations);
+        // Request modules are type-only; a named type re-export keeps the
+        // runtime from loading an empty requests/index.js per resource.
+        if (requestNames.length > 0) {
+            resourceIndex.push(`export type { ${requestNames.join(", ")} } from "./${resource}/client/requests/index.js";`);
+        }
         resourceIndex.push(`export * as ${resource} from "./${resource}/index.js";`);
     }
     await write(outDir, "api/resources/index.ts", `${GENERATED_BANNER}${resourceIndex.join("\n")}\n`);
@@ -882,13 +908,15 @@ async function writeResource(model, outDir, resource, operations) {
         requestNames.push(operation.requestType);
         await write(outDir, `${clientDir}/requests/${operation.requestType}.ts`, requestTypeSource(model, operation));
     }
-    await write(outDir, `${clientDir}/requests/index.ts`, `${GENERATED_BANNER}${[...new Set(requestNames)].sort().map((name) => `export type { ${name} } from "./${name}.js";`).join("\n")}\n`);
+    const exportedRequestNames = [...new Set(requestNames)].sort();
+    await write(outDir, `${clientDir}/requests/index.ts`, `${GENERATED_BANNER}${exportedRequestNames.map((name) => `export type { ${name} } from "./${name}.js";`).join("\n")}\n`);
     await write(outDir, `${clientDir}/index.ts`, `${GENERATED_BANNER}export * from "./Client.js";\n`);
     await write(outDir, `api/resources/${resource}/index.ts`, `${GENERATED_BANNER}export * from "./client/index.js";\n`);
     await write(outDir, `api/resources/${resource}/exports.ts`, `${GENERATED_BANNER}export * from "./index.js";\n`);
 
     const methods = operations.map((operation) => methodSource(operation, className)).join("\n\n");
     await write(outDir, `${clientDir}/Client.ts`, `${GENERATED_BANNER}import type { BaseClientOptions, BaseRequestOptions } from "../../../../BaseClient.js";\nimport { type NormalizedClientOptionsWithAuth, normalizeClientOptionsWithAuth } from "../../../../BaseClient.js";\nimport * as core from "../../../../core/index.js";\nimport type * as ClockifyApi from "../../../index.js";\n\nexport declare namespace ${className} {\n    export type Options = BaseClientOptions;\n    export interface RequestOptions extends BaseRequestOptions {}\n}\n\nexport class ${className} {\n    protected readonly _options: NormalizedClientOptionsWithAuth<${className}.Options>;\n    constructor(options: ${className}.Options) { this._options = normalizeClientOptionsWithAuth(options); }\n\n${indent(methods, 4)}\n}\n`);
+    return exportedRequestNames;
 }
 
 export function requestTypeSource(model, operation) {

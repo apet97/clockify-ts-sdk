@@ -9,7 +9,7 @@ import test from "node:test";
 import YAML from "yaml";
 
 import { INPUT_OPENAPI } from "./constants.mjs";
-import { requestTypeSource } from "./emitter.mjs";
+import { requestTypeSource, typeBarrelLine } from "./emitter.mjs";
 import { buildModel } from "./model.mjs";
 import { bodyFields, schemaToDeclaration, typeFromSchema } from "./schema.mjs";
 
@@ -221,6 +221,21 @@ test("generated runtime models empty and mixed responses, prunes dead filter sha
 
         const typeBarrel = await readGenerated(out, "api/types/index.ts");
         assert.doesNotMatch(typeBarrel, /Openapi(?:Attendance|Detailed|Summary|Weekly)Filter/);
+        // Type-only modules are re-exported type-only so the runtime never
+        // loads their empty `export {};` JavaScript; only a module carrying a
+        // value keeps a runtime `export *`.
+        assert.match(typeBarrel, /^export type \{ SharedReportData \} from "\.\/SharedReportData\.js";$/m);
+        for (const line of typeBarrel.split("\n").filter((entry) => entry.startsWith("export * from"))) {
+            const module = /"\.\/([^"]+)\.js"/.exec(line)[1];
+            assert.match(
+                await readGenerated(out, `api/types/${module}.ts`),
+                /^export (?:const|let|var|function|class|enum)\b/m,
+                `${module} is re-exported at runtime but declares no value`,
+            );
+        }
+        const resourceBarrel = await readGenerated(out, "api/resources/index.ts");
+        assert.doesNotMatch(resourceBarrel, /^export \* from ".*\/requests\/index\.js";$/m);
+        assert.match(resourceBarrel, /^export type \{ [A-Za-z, ]+ \} from "\.\/[A-Za-z]+\/client\/requests\/index\.js";$/m);
 
         const binaryResponse = await readGenerated(out, "core/fetcher/BinaryResponse.ts");
         assert.match(binaryResponse, /BinaryResponse<TJson = unknown>/);
@@ -546,3 +561,27 @@ function runGenerator(args, options = {}) {
         });
     });
 }
+
+test("the type barrel re-exports type-only modules type-only and value modules at runtime", () => {
+    assert.equal(
+        typeBarrelLine("Tag", "export interface Tag {\n    id?: string;\n}"),
+        'export type { Tag } from "./Tag.js";',
+    );
+    assert.equal(
+        typeBarrelLine("Status", 'export type Status = "A" | "B";'),
+        'export type { Status } from "./Status.js";',
+    );
+    assert.equal(
+        typeBarrelLine(
+            "AuditLogAction",
+            'export const AUDIT_LOG_ACTIONS = ["A"] as const;\nexport type AuditLogAction = typeof AUDIT_LOG_ACTIONS[number];',
+        ),
+        'export * from "./AuditLogAction.js";',
+    );
+    // A member line of an interface never counts as a top-level export.
+    assert.equal(
+        typeBarrelLine("Wrapper", "export interface Wrapper {\n    export?: string;\n}"),
+        'export type { Wrapper } from "./Wrapper.js";',
+    );
+    assert.throws(() => typeBarrelLine("Empty", "// nothing"), /declares nothing the type barrel can re-export/);
+});
