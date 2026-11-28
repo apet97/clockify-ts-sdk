@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ClockifyApiClient } from "../index.js";
 
-const WORKSPACE = "6b0982f20193acb2789dbf3e";
+const WORKSPACE = "000000000000000000000001";
 const PROJECT = "aaaaaaaaaaaaaaaaaaaaaaaa";
 const SECRET = "sk-live-do-not-print";
 

@@ -60,7 +60,7 @@ describe("CLI live sandbox support", () => {
     it("stays offline unless the orchestrator opt-in is exactly 1", () => {
         // A developer shell that exports real credentials must not arm (or
         // crash) an ordinary `npm test`.
-        const ambient = { apiKey: "key", workspaceId: "6b0982f20193acb2789dbf3e" };
+        const ambient = { apiKey: "key", workspaceId: "000000000000000000000001" };
         expect(resolveLiveMutationPrefix(ambient)).toBeUndefined();
         for (const runLive of ["", "0", "true", "yes"]) {
             expect(resolveLiveMutationPrefix({ ...ambient, runLive })).toBeUndefined();
