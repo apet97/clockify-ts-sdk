@@ -350,6 +350,9 @@ describe("resolveRelativeDay refuses input it cannot resolve to exactly one day"
         expect(resolveRelativeDay(NOW, { date: "2026-06-01T10:30:00Z" })).toBe("2026-06-01");
         expect(resolveRelativeDay(NOW, { date: "2026-06-01T10:30:00.123+02:00" })).toBe("2026-06-01");
         expect(resolveRelativeDay(NOW, { date: "2026-06-01T10:30" })).toBe("2026-06-01");
+        // RFC 3339 §5.6 lets a space replace the `T`; resolveInstant accepts it too.
+        expect(resolveRelativeDay(NOW, { date: "2026-06-01 10:30:00" })).toBe("2026-06-01");
+        expect(resolveRelativeDay(NOW, { date: "2026-06-01 10:30" })).toBe("2026-06-01");
     });
 
     it.each(["2026-06-01/2026-06-30", "2026-06-01 to 2026-06-05", "2026-06-01x", "2026-06-01, 10:30", "2026-06-012"])(

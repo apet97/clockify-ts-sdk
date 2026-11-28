@@ -92,10 +92,11 @@ function parseMonthNameDay(now: Date, raw: string): string | undefined {
 export function resolveRelativeDay(now: Date, args: { date?: string; dayOffset?: number }): string | undefined {
     const today = now.toISOString().slice(0, 10);
     const raw = args.date?.trim().toLowerCase();
-    // A literal day, alone or as the date part of an ISO datetime. Anything else
+    // A literal day, alone or as the date part of an ISO datetime (`T` or, per
+    // RFC 3339 §5.6, a space before the time). Anything else
     // after the day (a range "…/2026-06-30", "… to …", a typo) is not ONE day:
     // taking its first ten characters silently answered a different question.
-    const literal = raw?.match(/^(\d{4}-\d{2}-\d{2})(?:t\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:z|[+-]\d{2}:?\d{2})?)?$/);
+    const literal = raw?.match(/^(\d{4}-\d{2}-\d{2})(?:[t ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:z|[+-]\d{2}:?\d{2})?)?$/);
     if (literal) {
         const day = literal[1] ?? "";
         return isRealDay(day) ? day : undefined;
@@ -261,10 +262,9 @@ export function resolveInstant(now: Date, raw: string, edge: "start" | "end"): s
     // most often. Normalize that one separator to `T` before the gate below so
     // it takes the datetime branch instead of being truncated to a day edge
     // (which silently discarded the time, and on the `end` edge WIDENED the
-    // bound to 23:59:59.999). The `(?=\d)` lookahead sends a non-time remainder
-    // ("2026-06-01 to 2026-06-05") to resolveRelativeDay, which refuses it, rather
-    // than trusting Date.parse's leniency with it.
-    const trimmed = raw.trim().replace(/^(\d{4}-\d{2}-\d{2}) (?=\d)/, "$1T");
+    // bound to 23:59:59.999). A non-time remainder ("2026-06-01 to 2026-06-05")
+    // then fails Date.parse and is refused, never truncated to its first day.
+    const trimmed = raw.trim().replace(/^(\d{4}-\d{2}-\d{2}) /, "$1T");
     if (/^\d{4}-\d{2}-\d{2}[Tt]/.test(trimmed)) {
         // The separator accepts `t` as well as `T` (RFC 3339 §5.6 permits either,
         // exactly as the `hasZone` check below accepts `z` as well as `Z`).

@@ -17,8 +17,9 @@ this project adheres to [Semantic Versioning](https://semver.org/).
   lifecycle state machines explicit with discriminated unions.
 - Generated barrels now re-export modules that declare only types with
   `export type { … }`, so the 300+ empty type modules leave the JavaScript module
-  graph: a bare ESM import loads 164 modules instead of 531 and is about 25%
-  faster. The type surface and every runtime export are unchanged.
+  graph: a bare ESM import loads 164 modules instead of 531 (median cold import
+  130 → 103 ms ESM, 110 → 95 ms CJS on Node 26.13, against a 59 ms empty-process
+  baseline). The type surface and every runtime export are unchanged.
 - **Money rounding (behaviour change for edge inputs).** `toMinor`,
   `invoiceItemUnitPriceToWire` and `invoiceItemUnitPriceFromWire` scale the
   decimal as written and round half away from zero. As a result, `toMinor(1.005, "major")`
@@ -30,7 +31,7 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 - **Date resolution (behaviour change for malformed input).**
   `resolveRelativeDay` lets a literal `YYYY-MM-DD` win over `dayOffset`, as
   documented. It returns `undefined` for a fractional `dayOffset`, and for a
-  date followed by anything other than an ISO time (for example
+  date followed by anything other than an ISO time, `T` or space separated (for example
   `"2026-06-01/2026-06-30"` or `"2026-06-01 to 2026-06-05"`). `resolveInstant`
   inherits the refusal, so these inputs no longer resolve to their first day.
 - Raised the `money` subpath bundle ceiling from 1.95 kB to 2.35 kB for the
@@ -59,8 +60,10 @@ this project adheres to [Semantic Versioning](https://semver.org/).
   a past or non-finite `X-RateLimit-Reset` now use exponential backoff with
   jitter. Before, they produced a 0 ms retry storm.
 - `iterAll` on body-paginated operations (`auditLogReport.search`) called with a
-  `{ body: … }` envelope re-sent page 1 forever: the page cursor was dropped
-  whenever an envelope was present. Overrides now merge into the envelope.
+  `{ body: … }` envelope silently stopped after the server's default first page,
+  for example 20 of 45 entries. The injected page cursor was dropped whenever an
+  envelope was present. Defined top-level body fields now merge into the
+  envelope.
 - `composedFetch` no longer re-dispatches a non-idempotent request whose fetch
   rejected with `undefined`/`null`. A fetch that resolved without a `Response`
   is a failed attempt that raises a `TypeError`, not an empty success.
