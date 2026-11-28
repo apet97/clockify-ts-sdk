@@ -287,6 +287,17 @@ test("emitted request runtime shares replay-safe typed and passthrough execution
             /headers\.has\("X-Api-Key"\) && headers\.has\("X-Addon-Token"\)/,
         );
 
+        // Request-construction safety. Behaviour is proven against the real
+        // generated client in wrapper/tests/generated-request-safety.test.ts;
+        // these pin that the template still routes through the guards.
+        assert.match(requestRuntime, /const segment = pathSegment\(key, value\);/);
+        assert.doesNotMatch(requestRuntime, /url\.encodePathParam\(String\(value\)\)/);
+        assert.equal(requestRuntime.match(/queryValue\(key, /g)?.length, 3);
+        assert.doesNotMatch(requestRuntime, /searchParams\.(?:append|set)\(key, String\(/);
+        assert.doesNotMatch(requestRuntime, /new Headers\(\{ \.\.\.optionHeaders/);
+        assert.doesNotMatch(requestRuntime, /headers\.set\(key, String\(value\)\)/);
+        assert.match(requestRuntime, /if \(Number\.isFinite\(resetMs\) && resetMs > 0\)/);
+
         const client = await readGenerated(out, "Client.ts");
         assert.match(client, /baseUrl: this\._options\.baseUrl,/);
         assert.match(client, /environment: this\._options\.environment,/);

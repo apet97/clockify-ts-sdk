@@ -1,86 +1,146 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+/**
+ * Retry backoff of the GENERATED runtime (`wrapper/src/core/request.ts`,
+ * emitted by scripts/sdk-codegen/emitter.mjs).
+ *
+ * This file used to assert against a hand-copied MIRROR of `retryDelayMs`, so
+ * it kept passing whatever the generator emitted (the copy had already
+ * drifted). Every test now drives the real generated client on a virtual clock
+ * and measures the gap between dispatches.
+ */
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { describe, expect, it, vi } from "vitest";
+import { ClockifyApiClient } from "../index.js";
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-const generatorTemplatePath = path.join(repoRoot, "scripts", "sdk-codegen", "emitter.mjs");
-const generatedRequestPath = path.join(repoRoot, "wrapper", "src", "core", "request.ts");
-
+const NOW_MS = 1_700_000_000_000; // a whole epoch second
+const NOW_S = NOW_MS / 1000;
 const RETRY_MAX_DELAY_MS = 60_000;
 
-// MIRROR of generated retryDelayMs template in scripts/sdk-codegen/emitter.mjs.
-function jitter(ms: number): number {
-    const spread = ms * (1 + (Math.random() - 0.5) * 0.4);
-    return Math.min(RETRY_MAX_DELAY_MS, Math.max(0, spread));
+afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+});
+
+/**
+ * Answer `failures` retryable responses, then a 200. Returns the virtual-clock
+ * gap before each retry, i.e. the delays the runtime actually slept.
+ */
+async function retryDelays(
+    failure: () => Response,
+    { failures = 1, random = 0.5 }: { failures?: number; random?: number } = {},
+): Promise<number[]> {
+    vi.useFakeTimers({ now: NOW_MS });
+    vi.spyOn(Math, "random").mockReturnValue(random);
+    const dispatchedAt: number[] = [];
+    const client = new ClockifyApiClient({
+        apiKey: "test-key",
+        maxRetries: failures,
+        fetch: (async () => {
+            dispatchedAt.push(Date.now());
+            return dispatchedAt.length <= failures
+                ? failure()
+                : new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
+        }) as typeof fetch,
+    });
+    const pending = client.users.getCurrentUser();
+    await vi.runAllTimersAsync();
+    await pending;
+    expect(dispatchedAt).toHaveLength(failures + 1);
+    return dispatchedAt.slice(1).map((at, index) => at - dispatchedAt[index]!);
 }
 
-function retryDelayMs(response: Response | undefined, attempt: number): number {
-    const retryAfter = response?.headers.get("Retry-After");
-    if (retryAfter) {
-        const seconds = Number.parseInt(retryAfter, 10);
-        if (Number.isFinite(seconds)) return Math.min(RETRY_MAX_DELAY_MS, Math.max(0, seconds * 1000));
-        const dateMs = Date.parse(retryAfter);
-        if (Number.isFinite(dateMs)) {
-            return Math.min(RETRY_MAX_DELAY_MS, Math.max(0, dateMs - Date.now()));
-        }
-    }
-    const reset = response?.headers.get("X-RateLimit-Reset");
-    if (reset) {
-        const seconds = Number.parseInt(reset, 10);
-        if (Number.isFinite(seconds)) {
-            return Math.min(RETRY_MAX_DELAY_MS, Math.max(0, seconds * 1000 - Date.now()));
-        }
-    }
-    return jitter(Math.min(RETRY_MAX_DELAY_MS, 1000 * 2 ** attempt));
-}
+const rateLimited = (headers: Record<string, string>) => () =>
+    new Response("rate limited", { status: 429, headers });
 
-describe("generated retry delay template", () => {
-    it("keeps the generator and emitted request helper capped and jittered", () => {
-        const generator = readFileSync(generatorTemplatePath, "utf8");
-        const generatedRequest = readFileSync(generatedRequestPath, "utf8");
+// random=0.5 makes the symmetric jitter multiplier exactly 1, so the first
+// exponential backoff is exactly this.
+const FIRST_BACKOFF_MS = 1000;
 
-        for (const source of [generator, generatedRequest]) {
-            expect(source).toContain("const RETRY_MAX_DELAY_MS = 60_000;");
-            expect(source).toContain("function jitter(ms: number): number");
-            expect(source).toContain("Math.random()");
-            expect(source).not.toContain("return Math.min(60_000, 1000 * 2 ** attempt);");
-        }
+describe("generated retry delay: Retry-After", () => {
+    it("waits exactly the delta-seconds the server asked for", async () => {
+        expect(await retryDelays(rateLimited({ "Retry-After": "2" }))).toEqual([2000]);
     });
 
-    it("caps explicit retry headers at the generated max delay", () => {
-        expect(retryDelayMs(new Response(null, { headers: { "Retry-After": "999999" } }), 0)).toBe(
+    it("treats Retry-After: 0 as retry-now", async () => {
+        expect(await retryDelays(rateLimited({ "Retry-After": "0" }))).toEqual([0]);
+    });
+
+    it("caps a huge Retry-After at the max delay", async () => {
+        expect(await retryDelays(rateLimited({ "Retry-After": "999999" }))).toEqual([
             RETRY_MAX_DELAY_MS,
-        );
-        expect(retryDelayMs(new Response(null, { headers: { "Retry-After": "0" } }), 0)).toBe(0);
-
-        vi.useFakeTimers();
-        vi.setSystemTime(new Date("2026-06-19T00:00:00.000Z"));
-        const reset = Math.floor(Date.now() / 1000) + 999999;
-        expect(
-            retryDelayMs(new Response(null, { headers: { "X-RateLimit-Reset": String(reset) } }), 0),
-        ).toBe(RETRY_MAX_DELAY_MS);
-        // Sub-cap reset: ~5s ahead → time-relative branch returns ~5000ms (not the cap).
-        const subCapReset = Math.floor(Date.now() / 1000) + 5;
-        expect(
-            retryDelayMs(
-                new Response(null, { headers: { "X-RateLimit-Reset": String(subCapReset) } }),
-                0,
-            ),
-        ).toBe(5000);
-        vi.useRealTimers();
+        ]);
     });
 
-    it("jitters fallback exponential delays within the generated spread", () => {
-        vi.spyOn(Math, "random").mockReturnValue(0);
-        expect(retryDelayMs(undefined, 2)).toBe(3200);
+    it("waits until an HTTP-date in the future", async () => {
+        const at = new Date(NOW_MS + 3000).toUTCString();
+        expect(await retryDelays(rateLimited({ "Retry-After": at }))).toEqual([3000]);
+    });
 
-        vi.spyOn(Math, "random").mockReturnValue(1);
-        expect(retryDelayMs(undefined, 2)).toBe(4800);
+    it("wins over X-RateLimit-Reset when both are present", async () => {
+        expect(
+            await retryDelays(
+                rateLimited({ "Retry-After": "2", "X-RateLimit-Reset": String(NOW_S + 30) }),
+            ),
+        ).toEqual([2000]);
+    });
 
-        vi.spyOn(Math, "random").mockReturnValue(1);
-        expect(retryDelayMs(undefined, 16)).toBe(RETRY_MAX_DELAY_MS);
-        vi.restoreAllMocks();
+    it.each([
+        ["a negative delta", "-5"],
+        ["an HTTP-date in the past", new Date(NOW_MS - 60_000).toUTCString()],
+        ["garbage", "soon"],
+    ])("backs off exponentially for %s instead of retrying immediately", async (_label, value) => {
+        expect(await retryDelays(rateLimited({ "Retry-After": value }))).toEqual([
+            FIRST_BACKOFF_MS,
+        ]);
+    });
+});
+
+describe("generated retry delay: X-RateLimit-Reset (epoch seconds)", () => {
+    it("waits until a reset in the future", async () => {
+        expect(
+            await retryDelays(rateLimited({ "X-RateLimit-Reset": String(NOW_S + 5) })),
+        ).toEqual([5000]);
+    });
+
+    it("caps a far-future reset at the max delay", async () => {
+        expect(
+            await retryDelays(rateLimited({ "X-RateLimit-Reset": String(NOW_S + 999_999) })),
+        ).toEqual([RETRY_MAX_DELAY_MS]);
+    });
+
+    it.each([
+        // Regression: each of these was clamped to a 0ms delay, so a
+        // rate-limited request was retried immediately with no backoff — a
+        // client whose clock runs ahead of the server burned every retry at once.
+        ["a reset already in the past", String(NOW_S - 10)],
+        ["a reset at exactly the current second", String(NOW_S)],
+        ["a delta-seconds style value", "30"],
+        ["an overflowing value", "9".repeat(400)],
+        ["garbage", "later"],
+    ])("backs off exponentially for %s instead of retrying immediately", async (_label, value) => {
+        expect(await retryDelays(rateLimited({ "X-RateLimit-Reset": value }))).toEqual([
+            FIRST_BACKOFF_MS,
+        ]);
+    });
+});
+
+describe("generated retry delay: exponential fallback", () => {
+    const serverError = () => new Response("boom", { status: 503 });
+
+    it("doubles per attempt with a symmetric ±20% jitter", async () => {
+        expect(await retryDelays(serverError, { failures: 3, random: 0.5 })).toEqual([
+            1000, 2000, 4000,
+        ]);
+        expect(await retryDelays(serverError, { failures: 3, random: 0 })).toEqual([
+            800, 1600, 3200,
+        ]);
+        expect(await retryDelays(serverError, { failures: 3, random: 1 })).toEqual([
+            1200, 2400, 4800,
+        ]);
+    });
+
+    it("caps both the exponential base and the jittered result at the max delay", async () => {
+        // attempt 6 → 64s base, capped to 60s; +20% jitter must not exceed the cap.
+        const delays = await retryDelays(serverError, { failures: 7, random: 1 });
+        expect(delays).toEqual([1200, 2400, 4800, 9600, 19_200, 38_400, RETRY_MAX_DELAY_MS]);
     });
 });

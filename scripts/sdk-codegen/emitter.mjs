@@ -212,22 +212,32 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
     assertNotAborted(requestOptions?.abortSignal);
     let pathname = operation.path.replace(/^\/+/, "");
     for (const [key, value] of Object.entries(operation.pathParams ?? {})) {
-        pathname = pathname.replace(new RegExp("\\{" + key + "\\}", "g"), url.encodePathParam(String(value)));
+        // A replacer function, never a replacement string: "$&"-style
+        // patterns in a value must not be interpreted.
+        const segment = pathSegment(key, value);
+        pathname = pathname.replace(new RegExp("\\{" + key + "\\}", "g"), () => segment);
     }
     const requestUrl = new URL(url.join(String(baseUrl), pathname));
     for (const [key, value] of Object.entries({ ...(operation.queryParams ?? {}), ...(requestOptions?.queryParams ?? {}) })) {
         if (value == null) continue;
         if (Array.isArray(value)) {
-            for (const item of value) if (item != null) requestUrl.searchParams.append(key, String(item));
+            for (const item of value) if (item != null) requestUrl.searchParams.append(key, queryValue(key, item));
         } else {
-            requestUrl.searchParams.set(key, String(value));
+            requestUrl.searchParams.set(key, queryValue(key, value));
         }
     }
 
     const optionHeaders = await abortable(requestOptions?.abortSignal, () => resolveHeaders(clientOptions.headers));
     const requestHeaders = await abortable(requestOptions?.abortSignal, () => resolveHeaders(requestOptions?.headers));
     assertNotAborted(requestOptions?.abortSignal);
-    const headers = new Headers({ ...optionHeaders, ...requestHeaders });
+    // set(), in order, so a per-request header REPLACES the client default
+    // whatever its casing. Client headers are stored lower-cased, so spreading
+    // both into one object kept "x-foo" and "X-Foo" as two keys and the
+    // Headers constructor then combined them into "default, override".
+    const headers = new Headers();
+    for (const source of [optionHeaders, requestHeaders]) {
+        for (const [key, value] of Object.entries(source)) setHeader(headers, key, value);
+    }
     const addonToken = requestOptions?.addonToken ?? (await abortable(requestOptions?.abortSignal, () => Supplier.get(clientOptions.addonToken)));
     assertNotAborted(requestOptions?.abortSignal);
     const auth = await abortable(requestOptions?.abortSignal, () => clientOptions.authProvider.getAuthRequest({ endpointMetadata: { method: operation.method, path: operation.path } }));
@@ -278,7 +288,12 @@ async function parseBody(response: Response, responseType: OperationSpec["respon
     if (responseType === "binary" || responseType === "mixed") {
         return getBinaryResponse(response) satisfies BinaryResponse;
     }
-    if (responseType === "void" || response.status === 204) return undefined;
+    if (responseType === "void" || response.status === 204) {
+        // Nothing reads this body. Release it now rather than leaving the
+        // stream, and the connection behind it, open until garbage collection.
+        await response.body?.cancel().catch(() => undefined);
+        return undefined;
+    }
     const text = await response.text();
     if (text === "") return undefined;
     const contentType = response.headers.get("content-type") ?? "";
@@ -286,6 +301,52 @@ async function parseBody(response: Response, responseType: OperationSpec["respon
         try { return JSON.parse(text); } catch { return text; }
     }
     return text;
+}
+
+/**
+ * Encode one path parameter as exactly one URL path segment.
+ *
+ * Missing, empty and dot-segment values are refused instead of sent. The URL
+ * parser resolves "." and ".." and an empty segment collapses onto the parent
+ * collection, so "tasks/{taskId}" with ".." would address the parent project
+ * -- a DELETE meant for one task would land on something else entirely.
+ */
+function pathSegment(name: string, value: unknown): string {
+    if (value == null) {
+        throw new TypeError("ClockifyApiClient: path parameter " + JSON.stringify(name) + " is required");
+    }
+    const text = String(value);
+    if (text === "" || text === "." || text === "..") {
+        throw new TypeError("ClockifyApiClient: path parameter " + JSON.stringify(name) + " must be a non-empty identifier, not " + JSON.stringify(text));
+    }
+    return url.encodePathParam(text);
+}
+
+/** Serialize one query value. A Date is sent as ISO-8601 (String() would send
+ *  the locale form) and a value with no string form is refused instead of
+ *  being sent as the literal "[object Object]". */
+function queryValue(name: string, value: unknown): string {
+    if (value instanceof Date) {
+        if (Number.isNaN(value.getTime())) {
+            throw new TypeError("ClockifyApiClient: query parameter " + JSON.stringify(name) + " is an invalid Date");
+        }
+        return value.toISOString();
+    }
+    const text = String(value);
+    if (typeof value === "object" && text === "[object Object]") {
+        throw new TypeError("ClockifyApiClient: query parameter " + JSON.stringify(name) + " must be a string, number, boolean, Date, or an array of those");
+    }
+    return text;
+}
+
+/** headers.set() that never echoes the value. The platform's own TypeError
+ *  quotes the rejected value, and a header value is routinely a credential. */
+function setHeader(headers: Headers, name: string, value: string): void {
+    try {
+        headers.set(name, value);
+    } catch {
+        throw new TypeError("ClockifyApiClient: header " + JSON.stringify(name) + " has a name or value that is not valid in an HTTP header");
+    }
 }
 
 function applyAuthenticationHeaders(
@@ -305,10 +366,10 @@ function applyAuthenticationHeaders(
     } else if (configuredSchemes.size === 0 && addonToken != null && addonToken !== "") {
         headers.delete("X-Api-Key");
         headers.delete("X-Addon-Token");
-        headers.set("X-Addon-Token", String(addonToken));
+        setHeader(headers, "X-Addon-Token", String(addonToken));
     }
     for (const [key, value] of Object.entries(authHeaders)) {
-        if (value != null) headers.set(key, String(value));
+        if (value != null) setHeader(headers, key, String(value));
     }
     if (headers.has("X-Api-Key") && headers.has("X-Addon-Token")) {
         throw new TypeError("ClockifyApiClient: authentication must resolve to exactly one of X-Api-Key or X-Addon-Token");
@@ -560,17 +621,26 @@ function jitter(ms: number): number {
 }
 
 function retryDelayMs(response: Response | undefined, attempt: number): number {
+    // A header only decides the delay when it names a usable wait. A negative
+    // Retry-After, a Retry-After date in the past, or an X-RateLimit-Reset
+    // epoch that is not in the future (a skewed clock, or a server sending
+    // delta-seconds) falls through to exponential backoff -- clamping those to
+    // 0ms retried a rate-limited request immediately, with no backoff at all.
+    // "Retry-After: 0" is the one explicit "retry now".
     const retryAfter = response?.headers.get("Retry-After");
     if (retryAfter != null) {
         const seconds = Number.parseInt(retryAfter, 10);
-        if (Number.isFinite(seconds)) return Math.min(RETRY_MAX_DELAY_MS, Math.max(0, seconds * 1000));
-        const dateMs = Date.parse(retryAfter);
-        if (Number.isFinite(dateMs)) return Math.min(RETRY_MAX_DELAY_MS, Math.max(0, dateMs - Date.now()));
+        if (Number.isFinite(seconds)) {
+            if (seconds >= 0) return Math.min(RETRY_MAX_DELAY_MS, seconds * 1000);
+        } else {
+            const dateMs = Date.parse(retryAfter) - Date.now();
+            if (dateMs > 0) return Math.min(RETRY_MAX_DELAY_MS, dateMs);
+        }
     }
     const reset = response?.headers.get("X-RateLimit-Reset");
     if (reset != null) {
-        const seconds = Number.parseInt(reset, 10);
-        if (Number.isFinite(seconds)) return Math.min(RETRY_MAX_DELAY_MS, Math.max(0, seconds * 1000 - Date.now()));
+        const resetMs = Number.parseInt(reset, 10) * 1000 - Date.now();
+        if (Number.isFinite(resetMs) && resetMs > 0) return Math.min(RETRY_MAX_DELAY_MS, resetMs);
     }
     return jitter(Math.min(RETRY_MAX_DELAY_MS, 1000 * 2 ** attempt));
 }
@@ -653,7 +723,7 @@ function appendPassthroughQuery(target: URL, query: Record<string, unknown> | un
         if (value == null) continue;
         target.searchParams.delete(key);
         for (const item of Array.isArray(value) ? value : [value]) {
-            if (item != null) target.searchParams.append(key, String(item));
+            if (item != null) target.searchParams.append(key, queryValue(key, item));
         }
     }
 }
@@ -706,11 +776,17 @@ export async function makePassthroughRequest(input: Request | string | URL, init
     const headers = new Headers(input instanceof Request ? input.headers : undefined);
     const clientHeaders = await abortable(effectiveSignal, () => resolveHeaders(clientOptions.headers));
     assertNotAborted(effectiveSignal);
-    for (const [key, value] of Object.entries(clientHeaders)) headers.set(key, value);
-    new Headers(init.headers).forEach((value, key) => headers.set(key, value));
+    for (const [key, value] of Object.entries(clientHeaders)) setHeader(headers, key, value);
+    let initHeaders: Headers;
+    try {
+        initHeaders = new Headers(init.headers);
+    } catch {
+        throw new TypeError("ClockifyApiClient.fetch: init.headers has a name or value that is not valid in an HTTP header");
+    }
+    initHeaders.forEach((value, key) => headers.set(key, value));
     const optionHeaders = await abortable(effectiveSignal, () => resolveHeaders(requestOptions?.headers));
     assertNotAborted(effectiveSignal);
-    for (const [key, value] of Object.entries(optionHeaders)) headers.set(key, value);
+    for (const [key, value] of Object.entries(optionHeaders)) setHeader(headers, key, value);
     const addonToken = requestOptions?.addonToken;
     const authHeaders = clientOptions.getAuthHeaders
         ? await abortable(effectiveSignal, () => clientOptions.getAuthHeaders())
