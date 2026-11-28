@@ -210,6 +210,37 @@ export function parseLiveEnvelope(result: unknown): LiveEnvelope {
     return parsed as LiveEnvelope;
 }
 
+export type LiveSandboxDecision =
+    | { readonly kind: "skip"; readonly reason: string }
+    | { readonly kind: "run"; readonly prefix: string };
+
+/**
+ * Decide whether the live sandbox suite runs. Only the root live orchestrator
+ * opts in, with CLOCKIFY_RUN_LIVE_E2E=1. Credentials that merely happen to be
+ * in the environment never start a live run, and never fail an offline
+ * `npm test`. Once opted in, every governed input is mandatory.
+ */
+export function liveSandboxDecision(
+    env: Readonly<Record<string, string | undefined>> = process.env,
+): LiveSandboxDecision {
+    const optIn = env.CLOCKIFY_RUN_LIVE_E2E?.trim() ?? "";
+    if (optIn === "") {
+        return {
+            kind: "skip",
+            reason: "CLOCKIFY_RUN_LIVE_E2E is not set; the root live orchestrator owns live runs",
+        };
+    }
+    if (optIn !== "1") {
+        throw new Error("CLOCKIFY_RUN_LIVE_E2E must be exactly 1 when set");
+    }
+    if (!env.CLOCKIFY_API_KEY?.trim() || !env.CLOCKIFY_WORKSPACE_ID?.trim()) {
+        throw new Error(
+            "CLOCKIFY_RUN_LIVE_E2E=1 requires CLOCKIFY_API_KEY and CLOCKIFY_WORKSPACE_ID",
+        );
+    }
+    return { kind: "run", prefix: requireLivePrefix(env) };
+}
+
 /** Require the root live orchestrator's governed, run-unique object prefix. */
 export function requireLivePrefix(
     env: Readonly<Record<string, string | undefined>> = process.env,

@@ -14,6 +14,7 @@ import {
     exerciseGuardedLiveWrite,
     isAllowedEntitlementSkip,
     liveObjectName,
+    liveSandboxDecision,
     requireLivePrefix,
     runCleanupSteps,
 } from "./live-sandbox-support.js";
@@ -38,6 +39,47 @@ async function connect(ctx: Context): Promise<Client> {
     };
     return client;
 }
+
+describe("liveSandboxDecision", () => {
+    const governed = {
+        CLOCKIFY_API_KEY: "key",
+        CLOCKIFY_WORKSPACE_ID: "workspace-1",
+        CLOCKIFY_LIVE_WORKSPACE_CONFIRM: "workspace-1",
+        CLOCKIFY_LIVE_PREFIX: "clockify115-live-20260712-ab12-",
+    };
+
+    it("skips when credentials are ambient but the orchestrator did not opt in", () => {
+        expect(liveSandboxDecision({ CLOCKIFY_API_KEY: "key", CLOCKIFY_WORKSPACE_ID: "ws" }).kind).toBe(
+            "skip",
+        );
+        expect(liveSandboxDecision({ ...governed, CLOCKIFY_RUN_LIVE_E2E: "" }).kind).toBe("skip");
+        expect(liveSandboxDecision({}).kind).toBe("skip");
+    });
+
+    it("fails closed once opted in and any governed input is missing", () => {
+        const optIn = { CLOCKIFY_RUN_LIVE_E2E: "1" };
+        expect(() => liveSandboxDecision(optIn)).toThrowError(/CLOCKIFY_API_KEY/);
+        expect(() =>
+            liveSandboxDecision({ ...optIn, ...governed, CLOCKIFY_WORKSPACE_ID: " " }),
+        ).toThrowError(/CLOCKIFY_WORKSPACE_ID/);
+        expect(() =>
+            liveSandboxDecision({ ...optIn, ...governed, CLOCKIFY_LIVE_PREFIX: undefined }),
+        ).toThrowError(/CLOCKIFY_LIVE_PREFIX/);
+        expect(() =>
+            liveSandboxDecision({ ...optIn, ...governed, CLOCKIFY_LIVE_WORKSPACE_CONFIRM: "other" }),
+        ).toThrowError(/unconfirmed/);
+        expect(() => liveSandboxDecision({ ...governed, CLOCKIFY_RUN_LIVE_E2E: "true" })).toThrowError(
+            /exactly 1/,
+        );
+    });
+
+    it("runs with the governed prefix when fully configured", () => {
+        expect(liveSandboxDecision({ ...governed, CLOCKIFY_RUN_LIVE_E2E: "1" })).toEqual({
+            kind: "run",
+            prefix: "clockify115-live-20260712-ab12-",
+        });
+    });
+});
 
 describe("live sandbox support", () => {
     function toolResult(envelope: Record<string, unknown>): unknown {
