@@ -4,6 +4,7 @@
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
+import { UsageError } from "../failure.js";
 import { printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
 
@@ -88,7 +89,7 @@ export const registerInvoicesCommand: Registrar = (program, services) => {
             if (opts.timeViewMode !== undefined) {
                 const mode = String(opts.timeViewMode).toUpperCase();
                 if (!(TIME_VIEW_MODES as readonly string[]).includes(mode)) {
-                    throw new Error(
+                    throw new UsageError(
                         `Unknown --time-view-mode "${String(opts.timeViewMode)}". Provide one of: ${TIME_VIEW_MODES.join(", ")}.`,
                     );
                 }

@@ -15,6 +15,7 @@
 import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
+import { UsageError } from "../failure.js";
 import { printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
 
@@ -94,9 +95,9 @@ export function registerBalanceAssignmentCommands(timeoff: Command, services: Se
         .option("--end <date>", "Balance window end (YYYY-MM-DD).")
         .action(async function (this: Command, opts) {
             const range = dateRange(opts);
-            const { client, workspaceId, output } = await resolveContext(this, services);
             const userIds = splitList(opts.user);
-            if (userIds.length === 0) throw new Error("--user needs at least one user ID");
+            if (userIds.length === 0) throw new UsageError("--user needs at least one user ID");
+            const { client, workspaceId, output } = await resolveContext(this, services);
             const body: ClockifyRequestBody<ClockifyApi.CreateBalanceAssignmentBalanceAssignmentRequest> =
                 {
                     balance: opts.balance,
@@ -198,7 +199,7 @@ export function registerBalanceAssignmentCommands(timeoff: Command, services: Se
             // CLI-6: the help promises the API rejects an empty note; enforce
             // it locally so the failure is immediate and clearly attributed.
             if (typeof opts.note !== "string" || opts.note.trim() === "") {
-                throw new Error(
+                throw new UsageError(
                     "--note must be a non-empty note: the API rejects an empty note on balance-assignment delete.",
                 );
             }

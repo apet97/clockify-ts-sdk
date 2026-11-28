@@ -11,7 +11,7 @@ import { listExpensesFiltered } from "clockify-sdk-ts-115/expense-list";
 import { entityId } from "clockify-sdk-ts-115/operation-receipt";
 import type { Command } from "commander";
 
-import { printObject, printRecords } from "../output.js";
+import { printObject, printRecords, printWarning } from "../output.js";
 import { printReceipt } from "../receipt.js";
 
 import {
@@ -135,7 +135,7 @@ export const registerExpensesCommand: Registrar = (program, services) => {
                     billable: e.billable === true,
                 };
             });
-            for (const warning of result.warnings) console.error(`WARN ${warning}`);
+            for (const warning of result.warnings) printWarning(warning, output);
             printRecords(rows, output);
         });
 

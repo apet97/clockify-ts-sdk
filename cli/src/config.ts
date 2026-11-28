@@ -28,6 +28,14 @@ export interface GlobalFlags {
 
 const KNOWN_RC_FILE_KEYS = ["workspaceId", "baseUrl", "region", "subdomain"] as const;
 
+/**
+ * Credentials are environment-only. Any rc-file key that looks like one
+ * (`apiKey`, `api_key`, `addonToken`, `CLOCKIFY_API_KEY`, `password`, …) is a
+ * hard error rather than an "unknown key" warning, so a secret is never left
+ * sitting in a world-readable dotfile on the assumption the CLI is using it.
+ */
+const SECRET_RC_FILE_KEY = /api[-_]?key|token|secret|password|credential/i;
+
 function editDistance(left: string, right: string): number {
     let previous = Array.from({ length: right.length + 1 }, (_, index) => index);
     for (let leftIndex = 0; leftIndex < left.length; leftIndex += 1) {
@@ -114,7 +122,9 @@ export function requireWorkspaceId(config: CliConfig): string {
 }
 
 function loadRcFile(env: NodeJS.ProcessEnv): CliConfig {
-    const root = env.CLOCKIFY_HOME ?? homedir();
+    // A blank CLOCKIFY_HOME must not resolve to the current directory, where a
+    // checked-out repository could plant its own clockifyrc.json.
+    const root = firstPresent(env.CLOCKIFY_HOME) ?? homedir();
     const candidates = [join(root, "clockifyrc.json"), join(root, ".clockifyrc.json")];
     for (const path of candidates) {
         if (!existsSync(path)) {
@@ -123,17 +133,22 @@ function loadRcFile(env: NodeJS.ProcessEnv): CliConfig {
         // Only the read+parse belongs in the try: a legacy-secret rc file was
         // read and parsed fine, so wrapping its guard in "failed to read ..."
         // would misreport it as an unreadable file.
-        let parsed: Record<string, unknown> = {};
+        let parsed: unknown;
         try {
-            const raw = readFileSync(path, "utf8");
-            parsed = JSON.parse(raw) as Record<string, unknown>;
+            parsed = JSON.parse(readFileSync(path, "utf8"));
         } catch (err) {
             const reason = err instanceof Error ? err.message : String(err);
             throw new Error(`failed to read Clockify rc file ${path}: ${reason}`);
         }
-        if (Object.prototype.hasOwnProperty.call(parsed, "apiKey")) {
+        if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
             throw new Error(
-                "legacy rc-file secret detected: remove apiKey from the rc file and set CLOCKIFY_API_KEY in the process environment",
+                `Clockify rc file ${path} must contain a JSON object such as {"workspaceId":"..."}; fix or remove the file`,
+            );
+        }
+        const secretKeys = Object.keys(parsed).filter((key) => SECRET_RC_FILE_KEY.test(key));
+        if (secretKeys.length > 0) {
+            throw new Error(
+                `legacy rc-file secret detected: remove ${secretKeys.join(", ")} from the rc file and set CLOCKIFY_API_KEY in the process environment`,
             );
         }
         for (const key of Object.keys(parsed)) {
@@ -145,7 +160,7 @@ function loadRcFile(env: NodeJS.ProcessEnv): CliConfig {
         }
         const out: CliConfig = {};
         for (const key of KNOWN_RC_FILE_KEYS) {
-            const value = parsed[key];
+            const value = (parsed as Record<string, unknown>)[key];
             if (typeof value === "string") out[key] = value;
         }
         return out;

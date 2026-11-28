@@ -327,6 +327,86 @@ describe("api command", () => {
         expect(calls.length).toBe(0);
     });
 
+    it("rejects a scheme-relative path that would name another host", async () => {
+        const { client, calls } = makeClient();
+        await expect(run(client, ["GET", "//evil.example/x"])).rejects.toThrow(/single \//);
+        expect(calls).toHaveLength(0);
+    });
+
+    it("refuses credential headers instead of letting the SDK silently drop them", async () => {
+        const { client, calls } = makeClient();
+        for (const header of ["X-Api-Key=other", "x-addon-token: other"]) {
+            await expect(run(client, ["GET", "/x", "-H", header])).rejects.toThrow(
+                /CLOCKIFY_API_KEY/,
+            );
+        }
+        expect(calls).toHaveLength(0);
+    });
+
+    it("rejects header names and values that could split the header block", async () => {
+        const { client, calls } = makeClient();
+        await expect(run(client, ["GET", "/x", "-H", "X-A=1\r\nX-Injected: 1"])).rejects.toThrow(
+            /CR, LF, or NUL/,
+        );
+        await expect(run(client, ["GET", "/x", "-H", "Bad Name=1"])).rejects.toThrow(
+            /not a valid HTTP header name/,
+        );
+        expect(calls).toHaveLength(0);
+    });
+
+    it("accepts curl-style 'Key: value' headers and keeps = inside the value", async () => {
+        const { client, calls } = makeClient();
+        await run(client, ["GET", "/x", "-H", "Prefer: return=minimal", "-H", "X-B=c=d"]);
+        const headers = new Headers(calls[0]!.init?.headers);
+        expect(headers.get("Prefer")).toBe("return=minimal");
+        expect(headers.get("X-B")).toBe("c=d");
+    });
+
+    it("validates a default-JSON body locally and passes an explicitly typed body through", async () => {
+        const { client, calls } = makeClient();
+        await expect(run(client, ["POST", "/x", "--body", "{oops"])).rejects.toThrow(
+            /not valid JSON/,
+        );
+        expect(calls).toHaveLength(0);
+        await run(client, ["POST", "/x", "-H", "Content-Type: text/plain", "--body", "{oops"]);
+        expect(calls[0]?.init?.body).toBe("{oops");
+    });
+
+    it("rejects a body on GET, including with --all, instead of dropping it", async () => {
+        const { client, calls } = makeClient();
+        await expect(run(client, ["GET", "/x", "--body", "{}"])).rejects.toThrow(/GET/);
+        await expect(run(client, ["GET", "/x", "--all", "--body", "{}"])).rejects.toThrow(/GET/);
+        expect(calls).toHaveLength(0);
+    });
+
+    it("rejects --page-size and --max-pages without --all instead of ignoring them", async () => {
+        const { client, calls } = makeClient();
+        await expect(run(client, ["GET", "/x", "--page-size", "10"])).rejects.toThrow(
+            /--page-size only applies with --all/,
+        );
+        await expect(run(client, ["GET", "/x", "--max-pages", "3"])).rejects.toThrow(
+            /--max-pages only applies with --all/,
+        );
+        expect(calls).toHaveLength(0);
+    });
+
+    it("validates argv before resolving credentials", async () => {
+        const program = new Command();
+        program.exitOverride();
+        let built = 0;
+        registerApiCommand(program, {
+            loadConfig: () => ({}),
+            buildClient: () => {
+                built += 1;
+                throw new Error("Clockify API key not set.");
+            },
+        });
+        await expect(
+            program.parseAsync(["node", "clk115", "api", "TRACE", "/x"]),
+        ).rejects.toMatchObject({ name: "UsageError" });
+        expect(built).toBe(0);
+    });
+
     it("wraps status and headers with --include-headers", async () => {
         const { client } = makeClient();
         await run(client, ["GET", "/x", "--include-headers"]);

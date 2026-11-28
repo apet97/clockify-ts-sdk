@@ -17,6 +17,7 @@ dist/commands/projects.js
 dist/commands/reports.js
 dist/commands/resolve-refs.js
 dist/commands/scheduling.js
+dist/commands/shared-report-body.js
 dist/commands/sharedReports.js
 dist/commands/start.js
 dist/commands/status.js
@@ -31,6 +32,8 @@ dist/completions.js
 dist/config.js
 dist/duration.js
 dist/error-codes.js
+dist/failure.js
+dist/flags.js
 dist/generated/version.js
 dist/index.js
 dist/output.js

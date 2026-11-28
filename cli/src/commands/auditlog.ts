@@ -12,6 +12,7 @@ import {
 } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
+import { UsageError } from "../failure.js";
 import { printRecords } from "../output.js";
 
 import {
@@ -63,20 +64,19 @@ export const registerAuditLogCommand: Registrar = (program, services) => {
             50,
         )
         .action(async function (this: Command, opts) {
-            const { client, workspaceId, output } = await resolveContext(this, services);
             const actions = splitList(opts.actions).map((action) => action.toUpperCase());
             if (actions.length === 0) {
-                throw new Error("--actions must include at least one action name");
+                throw new UsageError("--actions must include at least one action name");
             }
             const knownActions = new Set<string>(AUDIT_LOG_ACTIONS);
             const invalidActions = actions.filter((action) => !knownActions.has(action));
             if (invalidActions.length > 0) {
-                throw new Error(`Unknown audit action(s): ${invalidActions.join(", ")}; provide known audit action names such as CREATE_PROJECT or UPDATE_PROJECT`);
+                throw new UsageError(`Unknown audit action(s): ${invalidActions.join(", ")}; provide known audit action names such as CREATE_PROJECT or UPDATE_PROJECT`);
             }
             const authorIds = opts.authors ? splitList(opts.authors) : [];
             const mode = String(opts.authorsMode).toUpperCase();
             if (mode !== "CONTAINS" && mode !== "DOES_NOT_CONTAIN") {
-                throw new Error(
+                throw new UsageError(
                     `--authors-mode must be CONTAINS or DOES_NOT_CONTAIN (got "${String(opts.authorsMode)}").`,
                 );
             }
@@ -84,10 +84,13 @@ export const registerAuditLogCommand: Registrar = (program, services) => {
                 authorIds,
                 contains: mode,
             };
+            const start = promoteDateBoundary(opts.start, "start", "start");
+            const end = promoteDateBoundary(opts.end, "end", "end");
+            const { client, workspaceId, output } = await resolveContext(this, services);
             const req: ClockifyApi.SearchAuditLogReportRequest = {
                 workspaceId,
-                start: promoteDateBoundary(opts.start, "start", "start"),
-                end: promoteDateBoundary(opts.end, "end", "end"),
+                start,
+                end,
                 actions: actions as AuditLogAction[],
                 authors,
                 page: opts.page,

@@ -9,6 +9,7 @@
 import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
+import { UsageError } from "../failure.js";
 import { printObject, printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
 
@@ -37,7 +38,7 @@ void userDaysExhaustive;
 function requireUserDay(value: unknown, message: string): ClockifyApi.UsersDayOfWeek {
     const day = String(value).toUpperCase();
     if (!(USER_DAYS as readonly string[]).includes(day)) {
-        throw new Error(message);
+        throw new UsageError(message);
     }
     return day as ClockifyApi.UsersDayOfWeek;
 }
@@ -157,7 +158,7 @@ export const registerUsersCommand: Registrar = (program, services) => {
                 opts.workCapacity !== undefined ||
                 (Array.isArray(opts.workingDays) && opts.workingDays.length > 0);
             if (!hasChanges) {
-                throw new Error(
+                throw new UsageError(
                     "users.update-profile needs a change: provide at least one profile field.",
                 );
             }

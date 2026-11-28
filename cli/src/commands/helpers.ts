@@ -7,7 +7,8 @@ import { InvalidArgumentError, type Command } from "commander";
 import type { ClockifyClient } from "../client.js";
 import { requireWorkspaceId } from "../config.js";
 import type { CliConfig } from "../config.js";
-import { globalFlags, resolveFlags } from "../index.js";
+import { UsageError } from "../failure.js";
+import { globalFlags, resolveFlags } from "../flags.js";
 import type { OutputOptions } from "../output.js";
 
 import type { Services } from "./types.js";
@@ -150,7 +151,7 @@ function isRfc3339Timestamp(value: string): boolean {
 export function requireCalendarDate(value: string, flag: string): string {
     const match = BARE_DATE_PATTERN.exec(value);
     if (match === null || !hasValidCalendarDate(match[1], match[2], match[3])) {
-        throw new Error(
+        throw new UsageError(
             `--${flag} ${JSON.stringify(value)} is not a valid calendar date (YYYY-MM-DD); provide a real calendar date`,
         );
     }
@@ -160,7 +161,7 @@ export function requireCalendarDate(value: string, flag: string): string {
 /** Validate one RFC3339 timestamp and return it unchanged. */
 export function requireRfc3339Timestamp(value: string, flag: string): string {
     if (!isRfc3339Timestamp(value)) {
-        throw new Error(
+        throw new UsageError(
             `--${flag} ${JSON.stringify(value)} is not a valid RFC3339 timestamp; provide a value such as 2026-06-22T09:30:00Z`,
         );
     }
@@ -173,7 +174,7 @@ export function requireDateOrRfc3339(value: string, flag: string): string {
         return requireCalendarDate(value, flag);
     }
     if (!isRfc3339Timestamp(value)) {
-        throw new Error(
+        throw new UsageError(
             `--${flag} ${JSON.stringify(value)} is not a valid date (YYYY-MM-DD) or RFC3339 timestamp; provide YYYY-MM-DD or an RFC3339 timestamp`,
         );
     }

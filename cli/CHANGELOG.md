@@ -9,6 +9,55 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 - Made internal command lifecycle state machines explicit across `doctor`,
   `status`, `scheduling create`, and `api --all` pagination.
 - Refreshed development lint and test toolchain dependencies to resolve upstream advisories.
+- Startup no longer loads the generated SDK client, zod, or `cli-table3`
+  before argv is parsed: `--version` and `--help` drop from roughly 190 ms to
+  roughly 92 ms (median of 10 runs on the same machine), and `dist/index.js`
+  shrinks from 8,365 to 6,288 bytes. A static-import-graph test keeps heavy
+  dependencies out of the startup path.
+- Shell completions for zsh, bash, and fish are now generated from the live
+  command tree, so every command, subcommand, and flag (including closed value
+  sets such as `--output` and `--region`) completes without a hand-kept list.
+  `completion <shell>` rejects an unknown shell at parse time (exit 2).
+- **Exit-code change:** input rejected locally before any request (bad
+  durations, dates, enum values, missing update fields, malformed `api`
+  arguments, invalid `shared-reports` filters) now exits `2` with
+  `code: "invalid_request"` and a `clk115 <command> --help` hint, matching the
+  documented usage-error contract. These previously exited `1`. Runtime, API,
+  credential, and rc-file failures still exit `1`. Where the check needs no
+  network, it now runs before credentials are read.
+- Usage errors print one concise error (plus the JSON envelope in machine
+  modes) instead of the error followed by the full help text.
+- `--select` and `--compact` now imply `--output json` instead of being
+  silently ignored by the table renderer; combining either with an explicit
+  `--output table` is a usage error. `--select` on an array projects a
+  non-index segment over its elements (`--select id` yields the list of ids).
+- Color honors `NO_COLOR` and `FORCE_COLOR`, and stdout and stderr are decided
+  independently, so `2> err.log` no longer captures escape codes because stdout
+  is a terminal.
+- `api -H` also accepts curl-style `'Key: value'`.
+
+### Fixed
+
+- `clk115 … | head -1` exits cleanly instead of crashing on `EPIPE`.
+- A mistyped `--api-key=<secret>` (or any `--flag=value` unknown option) no
+  longer echoes the value in the usage error; it prints `--api-key=<redacted>`.
+- The rc file rejects any credential-shaped key (`api_key`, `addonToken`,
+  `CLOCKIFY_API_KEY`, `password`, …), not only `apiKey`, and rejects JSON that
+  is not an object instead of failing with a `TypeError`. A blank
+  `CLOCKIFY_HOME` no longer resolves the rc file from the current directory.
+- `api` refuses `X-Api-Key` / `X-Addon-Token` headers (the SDK silently
+  replaced them), header names that are not HTTP tokens, CR/LF/NUL in header
+  values, scheme-relative `//host` paths, a `--body` on `GET` (previously
+  dropped under `--all`), invalid JSON in a default-typed `--body`, and
+  `--page-size` / `--max-pages` without `--all` (previously ignored). Help now
+  states that paths resolve against the regular API base and that
+  reports-host endpoints need `--base-url https://reports.api.clockify.me/v1`.
+- `expenses list` warnings use the shared stderr `WARN` formatter.
+- The live sandbox suite is armed only by `CLOCKIFY_RUN_LIVE_E2E=1` (set by
+  the root live orchestrator), so `npm test` with ambient `CLOCKIFY_API_KEY` /
+  `CLOCKIFY_WORKSPACE_ID` in the shell skips it instead of failing collection.
+  Once armed, missing credentials, prefix, or workspace confirmation still fail
+  closed.
 
 ## [5.0.4](https://github.com/apet97/clockify-ts-sdk/compare/cli-v5.0.3...cli-v5.0.4) - 2026-09-05
 

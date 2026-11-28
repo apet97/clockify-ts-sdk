@@ -1,3 +1,5 @@
+import { UsageError } from "./failure.js";
+
 /**
  * Parse a human-friendly duration string into seconds.
  *
@@ -10,7 +12,7 @@
 export function parseDuration(input: string): number {
     const trimmed = input.trim();
     if (trimmed === "") {
-        throw new Error(
+        throw new UsageError(
             'duration is missing; provide a form like "1h30m", "45m", "90", or ISO "PT1H30M"',
         );
     }
@@ -29,7 +31,7 @@ export function parseDuration(input: string): number {
         re.lastIndex = offset;
         const match = re.exec(trimmed);
         if (match === null) {
-            throw new Error(
+            throw new UsageError(
                 `could not parse duration ${JSON.stringify(input)}; use forms like "1h30m", "45m", "90", or ISO "PT1H30M"`,
             );
         }
@@ -45,7 +47,7 @@ export function parseDuration(input: string): number {
  *  logged but recorded nothing; every parse path funnels through here. */
 function requirePositive(seconds: number, input: string): number {
     if (seconds <= 0) {
-        throw new Error(
+        throw new UsageError(
             `duration ${JSON.stringify(input)} must be positive; a zero-length entry records nothing`,
         );
     }
@@ -56,7 +58,7 @@ function parseIsoDuration(input: string): number {
     const re = /^PT(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?$/i;
     const match = re.exec(input);
     if (!match || (match[1] == null && match[2] == null && match[3] == null)) {
-        throw new Error(
+        throw new UsageError(
             `could not parse ISO duration ${JSON.stringify(input)}; provide a form like "PT1H30M"`,
         );
     }

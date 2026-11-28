@@ -1,4 +1,6 @@
-import Table from "cli-table3";
+import { createRequire } from "node:module";
+
+import type Table from "cli-table3";
 import pc from "picocolors";
 
 import {
@@ -8,14 +10,41 @@ import {
     retryableForCode,
 } from "./error-codes.js";
 
+// Callers decide whether color is wanted (see `colorEnabled` in flags.ts), so
+// the formatters here are unconditional. picocolors' default export makes its
+// own NO_COLOR / TTY guess from stdout alone, which is wrong for stderr.
+const paint = pc.createColors(true);
+
+/**
+ * `cli-table3` is only needed once a command prints a table, and it is the
+ * one runtime dependency whose load cost `--help`, `--version`, `completion`,
+ * and every `--json` run would otherwise pay for nothing. It is CommonJS, so
+ * a synchronous `require` keeps the print functions synchronous.
+ */
+let tableConstructor: typeof Table | undefined;
+function newTable(head: string[]): Table.Table {
+    tableConstructor ??= createRequire(import.meta.url)("cli-table3") as typeof Table;
+    return new tableConstructor({ head, style: { head: [], border: [] } });
+}
+
 export type OutputMode = "table" | "json" | "ndjson";
 export type OutputRecord = Record<string, unknown>;
 
 export interface OutputOptions {
     mode: OutputMode;
+    /** ANSI color on stdout (tables). */
     color: boolean;
+    /** ANSI color on stderr (errors, warnings). Falls back to `color`. */
+    errorColor?: boolean;
     compact?: boolean;
     select?: string;
+}
+
+/** A failure already mapped to a stable error code by its thrower. */
+export interface ErrorClassification {
+    code: string;
+    recovery: string;
+    retryable: boolean;
 }
 
 /** Signals that a command already wrote its complete error payload. */
@@ -42,14 +71,11 @@ export function printRecords(rows: OutputRecord[], opts: OutputOptions): void {
         return;
     }
     if (rows.length === 0) {
-        console.log(opts.color ? pc.dim("(no rows)") : "(no rows)");
+        console.log(opts.color ? paint.dim("(no rows)") : "(no rows)");
         return;
     }
     const headers = collectHeaders(rows);
-    const table = new Table({
-        head: opts.color ? headers.map((h) => pc.bold(h)) : headers,
-        style: { head: [], border: [] },
-    });
+    const table = newTable(opts.color ? headers.map((h) => paint.bold(h)) : headers);
     for (const row of rows) {
         table.push(headers.map((h) => stringifyCell(row[h])));
     }
@@ -69,10 +95,9 @@ export function printObject(obj: object, opts: OutputOptions): void {
         printNdjson(obj, opts);
         return;
     }
-    const table = new Table({
-        head: opts.color ? [pc.bold("field"), pc.bold("value")] : ["field", "value"],
-        style: { head: [], border: [] },
-    });
+    const table = newTable(
+        opts.color ? [paint.bold("field"), paint.bold("value")] : ["field", "value"],
+    );
     for (const [key, value] of Object.entries(obj)) {
         table.push([key, stringifyCell(value)]);
     }
@@ -80,61 +105,81 @@ export function printObject(obj: object, opts: OutputOptions): void {
 }
 
 /**
- * Print an error line to stderr. Used by command handlers that catch
- * SDK / network errors; the actual process.exit is handled by the
- * top-level error wrapper.
+ * Print one diagnostic line to stderr, marked `WARN`. stdout stays
+ * byte-identical, so piping a command into `jq` keeps working.
  */
-export function printError(message: string, opts: OutputOptions, statusCode?: number): void {
-    // Prefer the HTTP status when the thrower attached one; a synthetic
-    // "HTTP 404:" message would otherwise hit the message heuristic. Exception:
-    // a 400 "X doesn't belong to Workspace/Project" body is really a not_found
-    // (the id is wrong), so a not_found message classification overrides the
-    // generic 400 -> invalid_request status mapping.
+export function printWarning(message: string, opts: Pick<OutputOptions, "color" | "errorColor">): void {
+    const color = opts.errorColor ?? opts.color;
+    console.error(`${color ? paint.yellow("WARN") : "WARN"} ${message}`);
+}
+
+/**
+ * Print an error to stderr: one JSON envelope in the machine modes, or an
+ * `ERR` line plus a recovery hint in table mode. The process exit code is
+ * decided by the caller (see failure.ts).
+ *
+ * `classified` wins when the thrower already knows the stable code (an SDK
+ * error, a usage error). Otherwise the HTTP status decides, then the message
+ * heuristic. Exception: a 400 "X doesn't belong to Workspace/Project" body is
+ * really a not_found (the id is wrong), so a not_found message classification
+ * overrides the generic 400 -> invalid_request status mapping.
+ */
+export function printError(
+    message: string,
+    opts: OutputOptions,
+    statusCode?: number,
+    classified?: ErrorClassification,
+): void {
+    const { code, recovery, retryable } = classified ?? classifyByStatusOrMessage(message, statusCode);
+    if (opts.mode !== "table") {
+        console.error(JSON.stringify({ ok: false, error: message, code, recovery, retryable }));
+        return;
+    }
+    const color = opts.errorColor ?? opts.color;
+    console.error(`${color ? paint.red("ERR") : "ERR"} ${message}`);
+    if (recovery) {
+        console.error(`${color ? paint.dim("→") : "→"} ${recovery}`);
+    }
+}
+
+function classifyByStatusOrMessage(message: string, statusCode?: number): ErrorClassification {
     const messageCode = errorCodeForMessage(message);
     const code =
         messageCode === "not_found" && statusCode === 400
             ? "not_found"
             : (errorCodeForStatus(statusCode) ?? messageCode);
-    if (opts.mode !== "table") {
-        console.error(
-            JSON.stringify({
-                ok: false,
-                error: message,
-                code,
-                recovery: recoveryForCode(code),
-                retryable: retryableForCode(code),
-            }),
-        );
-        return;
-    }
-    const prefix = opts.color ? pc.red("ERR") : "ERR";
-    console.error(`${prefix} ${message}`);
-    // Surface the stable error code's recovery hint in human (table) mode too —
-    // JSON/ndjson modes already carry `recovery`; without this the default mode
-    // showed only the raw message with no next step.
-    const recovery = recoveryForCode(code);
-    if (recovery) {
-        console.error(`${opts.color ? pc.dim("→") : "→"} ${recovery}`);
-    }
+    return { code, recovery: recoveryForCode(code), retryable: retryableForCode(code) };
 }
 
 /**
- * Resolve a dot-path against a value before printing. Numeric segments
- * index into arrays. Returns `undefined` when the path does not exist.
+ * Resolve a dot-path against a value before printing. Returns `undefined`
+ * when the path does not exist.
+ *
+ * - An object segment reads an OWN property only, so `__proto__`,
+ *   `constructor`, and `toString` never resolve to inherited members.
+ * - On an array, a decimal segment (`0`, `12`) is an index. Any other segment
+ *   is projected over the elements — `--select id` on a list yields the list
+ *   of ids, one per line in NDJSON mode — with `null` standing in for an
+ *   element that lacks the path so positions stay aligned.
  */
 export function selectValue(value: unknown, selector?: string): unknown {
     if (!selector) {
         return value;
     }
+    return selectPath(value, selector.split(".").filter(Boolean));
+}
+
+function selectPath(value: unknown, parts: readonly string[]): unknown {
     let current: unknown = value;
-    for (const part of selector.split(".").filter(Boolean)) {
+    for (const [position, part] of parts.entries()) {
         if (Array.isArray(current)) {
-            const index = Number(part);
-            if (!Number.isInteger(index) || index < 0 || index >= current.length) {
-                return undefined;
+            if (/^\d+$/.test(part)) {
+                current = current[Number(part)];
+                if (current === undefined) return undefined;
+                continue;
             }
-            current = current[index];
-            continue;
+            const rest = parts.slice(position);
+            return current.map((item: unknown) => selectPath(item, rest) ?? null);
         }
         if (current !== null && typeof current === "object" && Object.hasOwn(current, part)) {
             current = (current as OutputRecord)[part];

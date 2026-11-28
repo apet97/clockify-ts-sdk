@@ -9,6 +9,7 @@
 import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
+import { UsageError } from "../failure.js";
 import { printReceipt } from "../receipt.js";
 
 import { requireRfc3339Timestamp, resolveContext } from "./helpers.js";
@@ -34,7 +35,7 @@ function requireEnum<T extends string>(
     const upper = value.toUpperCase();
     const match = allowed.find((candidate) => candidate === upper);
     if (!match) {
-        throw new Error(`--${flag} must be one of: ${allowed.join(", ")} (got ${JSON.stringify(value)}).`);
+        throw new UsageError(`--${flag} must be one of: ${allowed.join(", ")} (got ${JSON.stringify(value)}).`);
     }
     return match;
 }

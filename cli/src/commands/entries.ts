@@ -5,6 +5,7 @@ import type { ClockifyApi } from "clockify-sdk-ts-115";
 import { entityId } from "clockify-sdk-ts-115/operation-receipt";
 import type { Command } from "commander";
 
+import { UsageError } from "../failure.js";
 import { printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
 
@@ -91,7 +92,7 @@ export const registerEntriesCommand: Registrar = (program, services) => {
         .option("--hydrated", "Include project, task, and tag detail.", false)
         .action(async function (this: Command, opts) {
             const timeEntryIds = splitList(opts.ids);
-            if (timeEntryIds.length === 0) throw new Error("--ids needs at least one time-entry ID");
+            if (timeEntryIds.length === 0) throw new UsageError("--ids needs at least one time-entry ID");
             const { client, workspaceId, output } = await resolveContext(this, services);
             // The endpoint is a POST that only reads. It returns the entries it
             // finds and silently omits IDs it cannot resolve, so the response

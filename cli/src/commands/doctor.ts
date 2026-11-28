@@ -3,12 +3,12 @@
  * operators. It checks config readiness without contacting Clockify;
  * `clk115 status` remains the live credential/workspace probe.
  */
-import { classifyClockifyBaseUrl } from "clockify-sdk-ts-115/create-client";
+import type { ClockifyBaseUrlClassification } from "clockify-sdk-ts-115/create-client";
 import type { Command } from "commander";
 
 import { buildRoutingOptions } from "../client.js";
 import type { CliConfig, GlobalFlags } from "../config.js";
-import { globalFlags, resolveFlags } from "../index.js";
+import { globalFlags, resolveFlags } from "../flags.js";
 import { printObject, printRecords } from "../output.js";
 
 import { rootProgram } from "./helpers.js";
@@ -26,12 +26,20 @@ export const registerDoctorCommand: Registrar = (program, services) => {
                 "  $ clk115 doctor\n" +
                 "  $ clk115 doctor --json\n",
         )
-        .action(function (this: Command) {
+        .action(async function (this: Command) {
             const root = rootProgram(this);
             const flags = globalFlags(root);
             const config = services.loadConfig(flags);
             const output = resolveFlags(root);
-            const receipt = buildDoctorReceipt(config, flags, process.env);
+            // The host allowlist lives in the SDK's client module, which pulls
+            // in the whole generated client. Only an overridden base URL needs
+            // it, so a default-config `doctor` never loads it.
+            const baseUrlClass = config.baseUrl
+                ? (await import("clockify-sdk-ts-115/create-client")).classifyClockifyBaseUrl(
+                      config.baseUrl,
+                  )
+                : undefined;
+            const receipt = buildDoctorReceipt(config, flags, process.env, baseUrlClass);
             if (output.mode !== "table") {
                 printObject(receipt, output);
                 return;
@@ -87,6 +95,7 @@ function buildDoctorReceipt(
     config: CliConfig,
     flags: GlobalFlags,
     env: NodeJS.ProcessEnv,
+    baseUrlClass: ClockifyBaseUrlClassification | undefined,
 ): DoctorReceipt {
     const [nodeMajor = 0, nodeMinor = 0] = process.versions.node
         .split(".")
@@ -102,7 +111,6 @@ function buildDoctorReceipt(
     const apiKeyOk = isPresent(config.apiKey);
     const workspaceOk = isPresent(config.workspaceId);
     const baseUrl = config.baseUrl ?? DEFAULT_CLOCKIFY_BASE_URL;
-    const baseUrlClass = config.baseUrl ? classifyClockifyBaseUrl(baseUrl) : undefined;
     let routingError: string | undefined;
     if (isPresent(config.region) || isPresent(config.subdomain)) {
         try {

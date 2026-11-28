@@ -7,8 +7,8 @@
  */
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
-import { z } from "zod";
 
+import { UsageError } from "../failure.js";
 import { printObject, printRecords, type OutputRecord } from "../output.js";
 import { printReceipt } from "../receipt.js";
 
@@ -37,7 +37,7 @@ async function readReportBody(response: {
     }
 }
 
-const SHARED_REPORT_TYPES = [
+export const SHARED_REPORT_TYPES = [
     "SUMMARY",
     "DETAILED",
     "WEEKLY",
@@ -59,9 +59,9 @@ const SHARED_REPORT_TYPES = [
     "EXPENSE_SUMMARY",
 ] as const;
 
-const SHARED_REPORT_FILTER_EXPORT_TYPES = ["JSON_V1", "JSON", "CSV", "XLSX", "PDF"] as const;
+export const SHARED_REPORT_FILTER_EXPORT_TYPES = ["JSON_V1", "JSON", "CSV", "XLSX", "PDF"] as const;
 const SHARED_REPORT_VIEW_EXPORT_TYPES = ["JSON_V1", "JSON", "CSV"] as const;
-const SUMMARY_GROUPS = [
+export const SUMMARY_GROUPS = [
     "CLIENT",
     "PROJECT",
     "TASK",
@@ -72,268 +72,6 @@ const SUMMARY_GROUPS = [
     "USER",
     "TAG",
 ] as const satisfies readonly ClockifyApi.SummaryGroup[];
-
-const nonEmptyStringSchema = z
-    .string()
-    .refine((value) => value.trim() !== "", "must be a non-empty string.");
-const dateStringSchema = nonEmptyStringSchema.refine(
-    (value) => !Number.isNaN(Date.parse(value)),
-    "must be a valid date string.",
-);
-const upperCaseString = (value: unknown): unknown =>
-    typeof value === "string" ? value.toUpperCase() : value;
-const sharedReportTypeSchema = z.preprocess(upperCaseString, z.enum(SHARED_REPORT_TYPES));
-const sharedReportExportTypeSchema = z.preprocess(
-    upperCaseString,
-    z.enum(SHARED_REPORT_FILTER_EXPORT_TYPES),
-);
-const openObjectSchema = z.record(z.string(), z.unknown());
-// zod 4 words this "Invalid input: expected int, received number". That does
-// classify as invalid_request (it contains "invalid"), but "int" is jargon in a
-// message a CLI user reads, and zod 3 said "integer". Pin our own wording so the
-// migration is invisible here; "provide" is the invalid_request token.
-const INT_MESSAGE = { error: "provide a whole integer" } as const;
-const sharedUsersFilterSchema = z
-    .object({
-        contains: z.enum(["CONTAINS", "DOES_NOT_CONTAIN", "CONTAINS_ONLY"]).optional(),
-        ids: z.array(z.string()).optional(),
-        status: z.enum(["ALL", "ACTIVE", "INACTIVE"]).optional(),
-    })
-    .strict();
-const sharedAttendanceFilterSchema = z
-    .object({
-        page: z.number().int(INT_MESSAGE).optional(),
-        pageSize: z.number().int(INT_MESSAGE).optional(),
-        users: sharedUsersFilterSchema.optional(),
-    })
-    .strict();
-const sharedDetailedFilterSchema = z
-    .object({
-        auditFilter: openObjectSchema.optional(),
-        options: openObjectSchema.optional(),
-        page: z.number().int(INT_MESSAGE).optional(),
-        pageSize: z.number().int(INT_MESSAGE).optional(),
-        sortColumn: nonEmptyStringSchema.optional(),
-        sortOrder: z.enum(["ASCENDING", "DESCENDING"]).optional(),
-    })
-    .strict();
-const sharedSummaryFilterSchema = z
-    .object({
-        // Explicit messages, not zod's defaults: zod 4 words size failures as
-        // "Too small/Too big: expected array to have <=3 items", which matches
-        // NO token in errorCodeForMessage and so classifies as the catch-all
-        // `error` with its maintainer-facing recovery. zod 3's wording happened
-        // to match. This is the only constraint in this schema whose message
-        // reaches a user (sharedReportValidationError is the CLI's only site
-        // that surfaces a raw zod issue message), so it is the only one that
-        // needs pinning. "provide" is the invalid_request token.
-        groups: z
-            .array(z.enum(SUMMARY_GROUPS))
-            .min(1, { error: `provide 1-3 of: ${SUMMARY_GROUPS.join(", ")}` })
-            .max(3, { error: `provide at most 3 of: ${SUMMARY_GROUPS.join(", ")}` }),
-        sortColumn: nonEmptyStringSchema.optional(),
-    })
-    .strict();
-const sharedWeeklyFilterSchema = z
-    .object({
-        group: z.enum(["PROJECT", "USER"]),
-        subgroup: z.literal("TIME"),
-    })
-    .strict();
-const sharedReportFilterSchema = z
-    .object({
-        attendanceFilter: sharedAttendanceFilterSchema.optional(),
-        dateRangeEnd: dateStringSchema,
-        dateRangeStart: dateStringSchema,
-        detailedFilter: sharedDetailedFilterSchema.optional(),
-        exportType: sharedReportExportTypeSchema,
-        summaryFilter: sharedSummaryFilterSchema.optional(),
-        weeklyFilter: sharedWeeklyFilterSchema.optional(),
-    })
-    .strict();
-const sharedReportBodyShape = {
-    filter: sharedReportFilterSchema,
-    isPublic: z.boolean().optional(),
-    name: nonEmptyStringSchema,
-    type: sharedReportTypeSchema,
-} as const;
-const sharedReportCreateBodySchema = z.object(sharedReportBodyShape).strict();
-const sharedReportUpdateBodySchema = z.object(sharedReportBodyShape).strict();
-
-type ValidatedSharedReportBody = z.infer<typeof sharedReportCreateBodySchema>;
-type SharedReportBody = ClockifyRequestBody<ClockifyApi.SharedReportCreate>;
-
-/**
- * Rebuild the users sub-filter key by key. The generated filter type declares
- * its members optional, which under `exactOptionalPropertyTypes` means absent
- * rather than present-and-`undefined`, so the parsed value cannot be forwarded
- * wholesale. The wire bytes are unchanged either way — `JSON.stringify` already
- * drops an `undefined` property — this keeps the declared type honest.
- */
-function toSharedUsersFilter(
-    value: z.infer<typeof sharedUsersFilterSchema>,
-): NonNullable<NonNullable<ClockifyApi.SharedReportFilter["attendanceFilter"]>["users"]> {
-    return {
-        ...(value.contains !== undefined ? { contains: value.contains } : {}),
-        ...(value.ids !== undefined ? { ids: value.ids } : {}),
-        ...(value.status !== undefined ? { status: value.status } : {}),
-    };
-}
-
-function toSharedReportFilter(
-    value: z.infer<typeof sharedReportFilterSchema>,
-): ClockifyApi.SharedReportFilter {
-    return {
-        dateRangeEnd: value.dateRangeEnd,
-        dateRangeStart: value.dateRangeStart,
-        exportType: value.exportType,
-        ...(value.attendanceFilter !== undefined
-            ? {
-                  attendanceFilter: {
-                      ...(value.attendanceFilter.page !== undefined
-                          ? { page: value.attendanceFilter.page }
-                          : {}),
-                      ...(value.attendanceFilter.pageSize !== undefined
-                          ? { pageSize: value.attendanceFilter.pageSize }
-                          : {}),
-                      ...(value.attendanceFilter.users !== undefined
-                          ? { users: toSharedUsersFilter(value.attendanceFilter.users) }
-                          : {}),
-                  },
-              }
-            : {}),
-        ...(value.detailedFilter !== undefined
-            ? {
-                  detailedFilter: {
-                      ...(value.detailedFilter.auditFilter !== undefined
-                          ? { auditFilter: value.detailedFilter.auditFilter }
-                          : {}),
-                      ...(value.detailedFilter.options !== undefined
-                          ? { options: value.detailedFilter.options }
-                          : {}),
-                      ...(value.detailedFilter.page !== undefined
-                          ? { page: value.detailedFilter.page }
-                          : {}),
-                      ...(value.detailedFilter.pageSize !== undefined
-                          ? { pageSize: value.detailedFilter.pageSize }
-                          : {}),
-                      ...(value.detailedFilter.sortColumn !== undefined
-                          ? { sortColumn: value.detailedFilter.sortColumn }
-                          : {}),
-                      ...(value.detailedFilter.sortOrder !== undefined
-                          ? { sortOrder: value.detailedFilter.sortOrder }
-                          : {}),
-                  },
-              }
-            : {}),
-        ...(value.summaryFilter !== undefined
-            ? {
-                  summaryFilter: {
-                      groups: value.summaryFilter.groups,
-                      ...(value.summaryFilter.sortColumn !== undefined
-                          ? { sortColumn: value.summaryFilter.sortColumn }
-                          : {}),
-                  },
-              }
-            : {}),
-        ...(value.weeklyFilter !== undefined
-            ? {
-                  weeklyFilter: {
-                      group: value.weeklyFilter.group,
-                      subgroup: value.weeklyFilter.subgroup,
-                  },
-              }
-            : {}),
-    };
-}
-
-function toSharedReportBody(value: ValidatedSharedReportBody): SharedReportBody {
-    return {
-        filter: toSharedReportFilter(value.filter),
-        name: value.name,
-        type: value.type,
-        ...(value.isPublic !== undefined ? { isPublic: value.isPublic } : {}),
-    };
-}
-
-function parseFilterJson(raw: unknown): unknown {
-    if (typeof raw !== "string") {
-        throw new Error("--filter must be a JSON object.");
-    }
-    try {
-        return JSON.parse(raw);
-    } catch {
-        throw new Error(
-            `--filter must be a JSON object, e.g. '{"dateRangeStart":"…","dateRangeEnd":"…"}'`,
-        );
-    }
-}
-
-function schemaIssueLabel(issue: z.core.$ZodIssue, operation: string): string {
-    const [root, ...path] = issue.path;
-    if (root === "filter") {
-        return path.length > 0 ? `--filter ${path.join(".")}` : "--filter";
-    }
-    if (root === "name") return "--name";
-    if (root === "type") return "--type";
-    return operation;
-}
-
-function sharedReportValidationError(
-    error: z.ZodError,
-    operation: string,
-    rawType: unknown,
-): Error {
-    const invalidTypeIssue = error.issues.find(
-        // zod 4 folded `invalid_enum_value` into `invalid_value`: a rejected
-        // z.enum member now reports code "invalid_value" carrying the allowed
-        // `values`. Matching on the path + code is enough here because `type`
-        // is the only enum field in this schema.
-        (issue) => issue.path[0] === "type" && issue.code === "invalid_value",
-    );
-    if (invalidTypeIssue !== undefined) {
-        return new Error(
-            `Unknown --type "${String(rawType)}". Provide one of: ${SHARED_REPORT_TYPES.join(", ")}.`,
-        );
-    }
-    const issue = error.issues[0];
-    if (issue === undefined) return new Error(`${operation}: invalid request.`);
-    if (
-        issue.path.length === 1 &&
-        issue.path[0] === "filter" &&
-        issue.code === "invalid_type" &&
-        issue.expected === "object"
-    ) {
-        return new Error("--filter must be a JSON object.");
-    }
-    const label = schemaIssueLabel(issue, operation);
-    if (issue.code === "unrecognized_keys") {
-        const fieldKind = issue.path[0] === "filter" ? "filter field(s)" : "field(s)";
-        return new Error(`${label} has unknown ${fieldKind}: ${issue.keys.join(", ")}.`);
-    }
-    return new Error(`${label}: ${issue.message}`);
-}
-
-function parseSharedReportBody(
-    schema: typeof sharedReportCreateBodySchema,
-    opts: Record<string, unknown>,
-    operation: string,
-): SharedReportBody {
-    const candidate = {
-        name: opts.name,
-        type: opts.type,
-        filter: parseFilterJson(opts.filter),
-        // `!== undefined`, not `=== true`: `--no-public` must be able to turn a
-        // public link OFF on this full-replace PUT. Neither flag given leaves
-        // `opts.public` undefined, so `isPublic` stays omitted as before.
-        ...(opts.public !== undefined ? { isPublic: opts.public } : {}),
-    };
-    const result = schema.safeParse(candidate);
-    if (!result.success) {
-        throw sharedReportValidationError(result.error, operation, opts.type);
-    }
-    return toSharedReportBody(result.data);
-}
 
 export const registerSharedReportsCommand: Registrar = (program, services) => {
     const shared = program
@@ -377,12 +115,12 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
             // as used by `api`, `status`, and `users me`).
             const candidate = opts.exportType ? String(opts.exportType).toUpperCase() : "JSON_V1";
             if (candidate === "XLSX" || candidate === "PDF") {
-                throw new Error(
+                throw new UsageError(
                     `--export-type ${candidate} is unavailable because the CLI cannot stream binary output to a file yet. Provide one of: ${SHARED_REPORT_VIEW_EXPORT_TYPES.join(", ")}. Run \`clk115 shared-reports list\` and open the report link for binary downloads.`,
                 );
             }
             if (!(SHARED_REPORT_VIEW_EXPORT_TYPES as readonly string[]).includes(candidate)) {
-                throw new Error(
+                throw new UsageError(
                     `Unknown --export-type "${String(opts.exportType)}". Provide one of: ${SHARED_REPORT_VIEW_EXPORT_TYPES.join(", ")}.`,
                 );
             }
@@ -411,12 +149,14 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
                 "      --filter '{\"dateRangeStart\":\"2026-07-01\",\"dateRangeEnd\":\"2026-09-30\",\"exportType\":\"JSON_V1\"}' --public\n",
         )
         .action(async function (this: Command, opts) {
-            const { client, workspaceId, output } = await resolveContext(this, services);
+            // Validate before requiring credentials: a malformed --filter is a
+            // usage error whether or not an API key is configured.
+            const { parseSharedReportBody } = await import("./shared-report-body.js");
             const body: ClockifyRequestBody<ClockifyApi.SharedReportCreate> = parseSharedReportBody(
-                sharedReportCreateBodySchema,
                 opts,
                 "shared-reports.create",
             );
+            const { client, workspaceId, output } = await resolveContext(this, services);
             const request: ClockifyApi.SharedReportCreate = { workspaceId, body };
             const created = (await client.sharedReports.create(request)) as {
                 id?: string;
@@ -457,9 +197,10 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
                 "      --type SUMMARY --filter '{}'\n",
         )
         .action(async function (this: Command, id: string, opts) {
-            const { client, workspaceId, output } = await resolveContext(this, services);
+            const { parseSharedReportBody } = await import("./shared-report-body.js");
             const body: ClockifyRequestBody<ClockifyApi.UpdateSharedReportsRequest> =
-                parseSharedReportBody(sharedReportUpdateBodySchema, opts, "shared-reports.update");
+                parseSharedReportBody(opts, "shared-reports.update");
+            const { client, workspaceId, output } = await resolveContext(this, services);
             const request: ClockifyApi.UpdateSharedReportsRequest = {
                 workspaceId,
                 sharedReportId: id,

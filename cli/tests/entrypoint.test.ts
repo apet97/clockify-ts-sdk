@@ -124,4 +124,68 @@ describe("CLI process entrypoint", () => {
         expect(parsed.at(-1)).toEqual(rows.at(-1));
         expect(stderr).toBe("");
     });
+
+    it("exits cleanly when the reader closes the pipe early (clk115 … | head -1)", async () => {
+        // 20k NDJSON lines are far more than one pipe buffer, so most of the
+        // writes happen after the reader is gone and hit EPIPE.
+        const rows = Array.from({ length: 20_000 }, (_, index) => ({
+            id: index,
+            value: "x".repeat(128),
+        }));
+        const server = createServer((_request, response) => {
+            response.writeHead(200, { "content-type": "application/json" });
+            response.end(JSON.stringify(rows));
+        });
+        servers.push(server);
+        const port = await new Promise<number>((resolve, reject) => {
+            server.once("error", reject);
+            server.listen(0, "127.0.0.1", () => {
+                const address = server.address();
+                if (address === null || typeof address === "string") {
+                    reject(new Error("Mock server did not bind a TCP port."));
+                    return;
+                }
+                resolve(address.port);
+            });
+        });
+
+        const child = spawn(
+            process.execPath,
+            [
+                "--import",
+                "tsx",
+                CLI_ENTRY,
+                "--output",
+                "ndjson",
+                "--base-url",
+                `http://127.0.0.1:${port}/api/v1`,
+                "api",
+                "GET",
+                "/large",
+            ],
+            {
+                cwd: path.resolve(import.meta.dirname, "../.."),
+                env: { ...process.env, CLOCKIFY_API_KEY: "test-key", CLOCKIFY_WORKSPACE_ID: "" },
+            },
+        );
+        let stderr = "";
+        let firstChunk = "";
+        child.stderr.setEncoding("utf8");
+        child.stderr.on("data", (chunk: string) => {
+            stderr += chunk;
+        });
+        child.stdout.setEncoding("utf8");
+        child.stdout.once("data", (chunk: string) => {
+            firstChunk = chunk;
+            child.stdout.destroy();
+        });
+        const code = await new Promise<number | null>((resolve, reject) => {
+            child.once("error", reject);
+            child.once("close", resolve);
+        });
+
+        expect(firstChunk.startsWith('{"id":0,')).toBe(true);
+        expect(stderr).toBe("");
+        expect(code).toBe(0);
+    });
 });
