@@ -103,6 +103,7 @@ const BASE_ENV: NodeJS.ProcessEnv = {
     CLOCKIFY_MCP_PORT: "43123",
     CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS: "42",
     CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS: "17",
+    CLOCKIFY_MCP_TOOL_CATEGORIES: "time,billing",
 };
 
 describe("remote HTTP binary lifecycle", () => {
@@ -188,6 +189,13 @@ describe("remote HTTP binary lifecycle", () => {
                 originAllowlist: [],
                 trustedIssuer: "https://issuer.example/",
                 maxConcurrentMcpRequests: 17,
+                defaultToolCategories: new Set([
+                    "entries",
+                    "timer",
+                    "approvals",
+                    "invoices",
+                    "expenses",
+                ]),
             }),
         );
         expect(mocks.toNodeHandler).toHaveBeenCalledWith(
@@ -268,8 +276,16 @@ describe("remote HTTP binary lifecycle", () => {
 
     it("verifies migrations and performs bounded cleanup after a runtime server error", async () => {
         await expect(
-            main([], { ...BASE_ENV, CLOCKIFY_MCP_MIGRATION_MODE: "verify" }),
+            main([], {
+                ...BASE_ENV,
+                CLOCKIFY_MCP_MIGRATION_MODE: "verify",
+                CLOCKIFY_MCP_TOOL_CATEGORIES: "",
+            }),
         ).resolves.toBe(0);
+
+        expect(mocks.createHandler.mock.calls[0]?.[0]).not.toHaveProperty(
+            "defaultToolCategories",
+        );
 
         expect(mocks.migrateDatabase).not.toHaveBeenCalled();
         expect(mocks.verifyDatabaseMigrations).toHaveBeenCalledWith({

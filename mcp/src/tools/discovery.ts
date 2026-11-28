@@ -1,33 +1,42 @@
 /**
- * Opt-in progressive tool disclosure.
+ * Opt-in progressive tool disclosure and stateless remote category filtering.
  *
  * This server registers 163 tools. Every one of them costs context in the
  * client's tool list before the model does any work, and most sessions touch a
- * handful. Discovery mode advertises only the 22 workflow and orientation
- * tools plus one search tool, then enables domain tools as a search turns them
- * up.
+ * handful. Three surface modes share the same registered inventory:
+ * - `full_surface` (default): all 162 user-facing tools enabled, search disabled.
+ * - `progressive` (`CLOCKIFY_MCP_DISCOVERY` truthy on stdio): advertises the 22
+ *   workflow and orientation tools plus `clockify_tools_search`, enabling domain
+ *   tools in-session as searches match them.
+ * - `stateless` (`statelessToolGroups` on remote HTTP): advertises the 22
+ *   workflow tools, `clockify_tools_search` in read-only catalog mode, and only
+ *   the selected domain resource groups, without mutating the tool list.
  *
- * It is off unless `CLOCKIFY_MCP_DISCOVERY` is set to a truthy value. With it
- * off, this module registers nothing and disables nothing, so the default
- * surface is byte-identical to a server built without it.
- *
- * Every tool is still *registered* either way. Discovery toggles the `enabled`
- * flag the MCP SDK already maintains, which both hides a tool from
- * `tools/list` and makes calling it an error. That keeps the write-safety,
- * risk-metadata, and parity gates reading the same 163-tool surface they
- * always have.
+ * Surface filtering is a context-window optimization, not an authorization
+ * boundary; `authorizeTool`, OAuth scopes, and grant ceilings still govern
+ * every call. Every tool stays *registered* in all three modes so the
+ * write-safety, risk-metadata, and parity gates read one 163-tool inventory.
  */
 import type { McpServer, RegisteredTool } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
+import { rankDocuments, type RankableDocument } from "../agent-docs/search.js";
 import { defineTool, successResult } from "../result.js";
 import { registeredToolsFor } from "../tool-registry.js";
 
 /** Enables discovery mode when set to a truthy value. */
 export const DISCOVERY_ENV_VAR = "CLOCKIFY_MCP_DISCOVERY";
 
+/** HTTP header that selects a stateless domain-tool subset per request. */
+export const TOOL_CATEGORY_HEADER = "x-clockify-tool-categories";
+
+/** Deployment-default stateless domain-tool selection for remote HTTP. */
+export const TOOL_CATEGORIES_ENV_VAR = "CLOCKIFY_MCP_TOOL_CATEGORIES";
+
+export type ToolCategorySelection = "all" | ReadonlySet<string>;
+
 /** The one tool discovery adds. Registered always, enabled only in discovery
- *  mode, so every gate sees a single tool surface. */
+ *  or stateless filtered mode, so every gate sees a single tool surface. */
 export const SEARCH_TOOL_NAME = "clockify_tools_search";
 
 /** Most domain tools one search may enable. A model that asks a broad
@@ -83,6 +92,73 @@ export const ALWAYS_ADVERTISED_TOOLS: readonly string[] = [
  *  strictly below the real registered count so it can never false-red. */
 export const MIN_REGISTERED_TOOLS = 150;
 
+/** Runtime mirror of `domainGroups` in `docs/mcp-tools.json` ([prefix, resourceGroup, category]);
+ *  enforced by `tests/tool-categories.test.ts`. */
+const TOOL_TAXONOMY: ReadonlyArray<readonly [string, string, string]> = [
+    ["entries_", "entries", "time"],
+    ["timer_", "timer", "time"],
+    ["approvals_", "approvals", "time"],
+    ["projects_", "projects", "projects"],
+    ["clients_", "clients", "projects"],
+    ["tasks_", "tasks", "projects"],
+    ["tags_", "tags", "projects"],
+    ["custom_fields_", "custom_fields", "projects"],
+    ["project_custom_fields_", "custom_fields", "projects"],
+    ["invoices_", "invoices", "billing"],
+    ["expenses_", "expenses", "billing"],
+    ["users_", "users", "people"],
+    ["member_profile_", "users", "people"],
+    ["groups_", "groups", "people"],
+    ["time_off_", "time_off", "people"],
+    ["holidays_", "holidays", "people"],
+    ["scheduling_", "scheduling", "scheduling"],
+    ["reports_", "reports", "reports"],
+    ["shared_reports_", "shared_reports", "reports"],
+    ["webhooks_", "webhooks", "admin"],
+    ["audit_log_", "audit_log", "admin"],
+    ["entity_changes_", "entity_changes", "admin"],
+    ["workspace_", "workspace", "admin"],
+];
+
+export function toolTaxonomyFor(name: string): { group: string; category: string } | undefined {
+    if (!name.startsWith("clockify_")) return undefined;
+    const rest = name.slice("clockify_".length);
+    for (const [prefix, group, category] of TOOL_TAXONOMY) {
+        if (rest.startsWith(prefix)) {
+            return { group, category };
+        }
+    }
+    return undefined;
+}
+
+export function parseToolCategories(raw: string): ToolCategorySelection | undefined {
+    if (raw.length > 256) return undefined;
+    const trimmed = raw.trim().toLowerCase();
+    if (trimmed.length === 0) return undefined;
+    const parts = trimmed.split(",");
+    if (parts.length > 24) return undefined;
+    const selected = new Set<string>();
+    let selectAll = false;
+    for (const part of parts) {
+        const token = part.trim();
+        if (!/^[a-z_]{1,32}$/.test(token)) return undefined;
+        if (token === "all") {
+            selectAll = true;
+            continue;
+        }
+        if (token === "workflow") continue;
+        let matched = false;
+        for (const [, group, category] of TOOL_TAXONOMY) {
+            if (category === token || group === token) {
+                selected.add(group);
+                matched = true;
+            }
+        }
+        if (!matched) return undefined;
+    }
+    return selectAll ? "all" : selected;
+}
+
 export function discoveryModeEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
     const raw = env[DISCOVERY_ENV_VAR]?.trim().toLowerCase();
     return raw !== undefined && raw !== "" && raw !== "0" && raw !== "false";
@@ -100,7 +176,8 @@ function readRegistry(server: McpServer): ReadonlyMap<string, RegisteredTool> {
     return registered;
 }
 
-/** Rank tools by how often the query's terms appear in the searchable text.
+/** Rank tools using normalized query terms, Clockify synonyms, and rarity
+ *  weighting against the searchable text.
  *  The name is worth more than the prose: a model that already half-knows the
  *  tool it wants should find it first.
  *
@@ -113,39 +190,28 @@ function rankTools(
     query: string,
     searchable: ReadonlySet<string>,
 ): Array<{ name: string; description: string; score: number }> {
-    const terms = Array.from(
-        new Set(
-            query
-                .toLowerCase()
-                .split(/[^a-z0-9]+/)
-                .filter((term) => term.length > 1),
-        ),
-    );
-    if (terms.length === 0) return [];
-
-    const ranked: Array<{ name: string; description: string; score: number }> = [];
+    const documents: RankableDocument[] = [];
+    const descriptions = new Map<string, string>();
     for (const name of searchable) {
         const handle = registry.get(name);
         if (handle === undefined) continue;
         const description = handle.description ?? handle.title ?? "";
-        const haystack = `${name} ${handle.title ?? ""} ${description}`.toLowerCase();
-        let score = 0;
-        for (const term of terms) {
-            score += occurrences(name.toLowerCase(), term) * 3 + occurrences(haystack, term);
-        }
-        if (score > 0) ranked.push({ name, description, score });
+        descriptions.set(name, description);
+        documents.push({
+            key: name,
+            name: name.toLowerCase(),
+            text: `${name} ${handle.title ?? ""} ${description}`.toLowerCase(),
+        });
     }
-    return ranked.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name));
-}
-
-function occurrences(haystack: string, term: string): number {
-    let count = 0;
-    let index = haystack.indexOf(term);
-    while (index !== -1) {
-        count += 1;
-        index = haystack.indexOf(term, index + term.length);
+    const results: Array<{ name: string; description: string; score: number }> = [];
+    for (const item of rankDocuments(documents, query)) {
+        results.push({
+            name: item.key,
+            description: descriptions.get(item.key) ?? "",
+            score: item.score,
+        });
     }
-    return count;
+    return results;
 }
 
 type DiscoveryToolVisibility = "hidden" | "loaded";
@@ -160,58 +226,92 @@ type DiscoverySurfaceState =
           readonly searchable: ReadonlySet<string>;
           readonly visibility: Map<string, DiscoveryToolVisibility>;
           remainingHidden: number;
+      }
+    | {
+          readonly mode: "stateless";
+          readonly searchable: ReadonlySet<string>;
+          readonly groups: ReadonlySet<string>;
+          readonly advertisedTools: ReadonlySet<string>;
       };
 
 /**
- * Register the search tool and, in discovery mode, hide the domain tools it
- * brings back.
+ * Register the search tool and, in discovery or stateless category mode, hide
+ * unselected domain tools.
  *
  * Call once, after every other tool is registered.
  *
  * `clockify_tools_search` is registered either way, so the risk registry, the
  * tool manifest, and the parity gates all read one surface rather than one per
- * environment. Outside discovery mode it is registered **disabled**, which
- * keeps it out of `tools/list` and makes calling it an error — so the tools a
- * client can actually see are unchanged.
+ * environment. On the full surface it is registered **disabled**, which keeps
+ * it out of `tools/list` and makes calling it an error — so the tools a client
+ * can actually see are unchanged.
  */
 export function registerDiscoveryTools(
     server: McpServer,
     env: NodeJS.ProcessEnv = process.env,
+    statelessGroups?: ReadonlySet<string>,
 ): void {
-    const enabled = discoveryModeEnabled(env);
+    const progressive = statelessGroups === undefined && discoveryModeEnabled(env);
     const registry = readRegistry(server);
     const advertised = new Set(ALWAYS_ADVERTISED_TOOLS);
     const searchable = new Set<string>();
     const visibility = new Map<string, DiscoveryToolVisibility>();
+    const advertisedTools = new Set<string>();
 
     for (const [name, handle] of registry) {
         if (advertised.has(name)) continue;
         searchable.add(name);
-        if (enabled) {
+        if (statelessGroups !== undefined) {
+            const taxonomy = toolTaxonomyFor(name);
+            if (taxonomy === undefined) {
+                throw new Error(`stateless tool filtering found unclassified domain tool: ${name}`);
+            }
+            if (statelessGroups.has(taxonomy.group)) {
+                advertisedTools.add(name);
+            } else {
+                handle.disable();
+            }
+        } else if (progressive) {
             visibility.set(name, "hidden");
             handle.disable();
         }
     }
 
-    const surfaceState: DiscoverySurfaceState = enabled
-        ? {
-              mode: "progressive",
-              searchable,
-              visibility,
-              remainingHidden: visibility.size,
-          }
-        : { mode: "full_surface", searchable };
+    const surfaceState: DiscoverySurfaceState =
+        statelessGroups !== undefined
+            ? {
+                  mode: "stateless",
+                  searchable,
+                  groups: statelessGroups,
+                  advertisedTools,
+              }
+            : progressive
+              ? {
+                    mode: "progressive",
+                    searchable,
+                    visibility,
+                    remainingHidden: visibility.size,
+                }
+              : { mode: "full_surface", searchable };
+
+    const description =
+        surfaceState.mode === "stateless"
+            ? `Search this server's ${surfaceState.searchable.size} domain tools by task and get exact tool names with their category. ` +
+              "This server is stateless: a search never changes your tool list. " +
+              "A match marked advertised is callable now by its exact name. " +
+              "For other matches, send the returned x-clockify-tool-categories header value on your next tools/list and tools/call requests. " +
+              "Workflow tools are always available — try those first."
+            : `Search this server's ${surfaceState.searchable.size} domain tools and load the best matches, ` +
+              "which then appear in your tool list. Search by what you want to do " +
+              '("archive a project", "weekly report", "invoice payment"), not by tool name. ' +
+              "Workflow tools are always available — try those first.";
 
     defineTool(
         server,
         SEARCH_TOOL_NAME,
         {
             title: "Find Clockify tools",
-            description:
-                `Search this server's ${surfaceState.searchable.size} domain tools and load the best matches, ` +
-                "which then appear in your tool list. Search by what you want to do " +
-                '("archive a project", "weekly report", "invoice payment"), not by tool name. ' +
-                "Workflow tools are always available — try those first.",
+            description,
             inputSchema: {
                 query: z
                     .string()
@@ -232,6 +332,65 @@ export function registerDiscoveryTools(
                 0,
                 limit,
             );
+            if (surfaceState.mode === "stateless") {
+                const headerGroups = new Set<string>(surfaceState.groups);
+                let needsHeader = false;
+                const statelessMatches: Array<{
+                    tool: string;
+                    description: string;
+                    group: string;
+                    category: string;
+                    advertised: boolean;
+                }> = [];
+                for (const match of matches) {
+                    const taxonomy = toolTaxonomyFor(match.name);
+                    if (taxonomy === undefined) {
+                        throw new Error(
+                            `stateless tool search found unclassified domain tool: ${match.name}`,
+                        );
+                    }
+                    const isAdvertised = surfaceState.advertisedTools.has(match.name);
+                    if (!isAdvertised) {
+                        needsHeader = true;
+                    }
+                    headerGroups.add(taxonomy.group);
+                    statelessMatches.push({
+                        tool: match.name,
+                        description: match.description,
+                        group: taxonomy.group,
+                        category: taxonomy.category,
+                        advertised: isAdvertised,
+                    });
+                }
+                const value = [...headerGroups].sort((a, b) => a.localeCompare(b)).join(",");
+                const next: Array<{ tool: string; reason: string }> = [];
+                if (statelessMatches.length === 0) {
+                    next.push({
+                        tool: "clockify_tools_guide",
+                        reason: "No tool matched. Browse the surface, or search different words.",
+                    });
+                } else {
+                    for (const item of statelessMatches) {
+                        next.push({
+                            tool: item.tool,
+                            reason: item.advertised
+                                ? "Advertised on this request. Call it by this exact name."
+                                : `Not in this request's tool list. Resend tools/list and tools/call with ${TOOL_CATEGORY_HEADER}: ${value}.`,
+                        });
+                    }
+                }
+                return successResult(
+                    SEARCH_TOOL_NAME,
+                    {
+                        mode: "stateless",
+                        matches: statelessMatches,
+                        categoryHeader: needsHeader ? { name: TOOL_CATEGORY_HEADER, value } : null,
+                    },
+                    undefined,
+                    { next },
+                );
+            }
+
             for (const match of matches) {
                 // enable() on an already-enabled tool is a no-op, so re-running
                 // a query neither double-loads nor grows the surface.

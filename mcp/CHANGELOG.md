@@ -4,8 +4,20 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- Stateless tool-category filtering for remote HTTP: `CLOCKIFY_MCP_TOOL_CATEGORIES`
+  (deployment default) and the bounded, allowlisted `x-clockify-tool-categories`
+  request header; `buildServer(ctx, { statelessToolGroups })` for embedders.
+  Filtering is a context-window optimization and does not replace authorization.
+- `clockify_tools_search` stateless catalog mode: returns exact tool names,
+  group, category, and a ready-to-send header value; never mutates the tool list.
+
 ### Changed
 
+- Tool and agent-docs search now use stopword filtering, suffix normalization, a
+  curated Clockify synonym table, and rarity weighting; direct matches outrank
+  synonym matches.
 - Made internal lifecycle state machines explicit across the Reports App widget
   and renderer, remote HTTP process and admission pipeline, confirmation token
   verification, progressive tool discovery, user memoization, and `switch_work`.

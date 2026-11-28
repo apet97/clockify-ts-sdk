@@ -22,6 +22,8 @@ function rejectionOf(promise: Promise<Response>): Promise<unknown> {
     );
 }
 
+const nonCloneableBodies = new WeakSet<ReadableStream<Uint8Array>>();
+
 function nonCloneableBody(): ReadableStream<Uint8Array> {
     const body = new ReadableStream<Uint8Array>({
         start(controller) {
@@ -29,12 +31,25 @@ function nonCloneableBody(): ReadableStream<Uint8Array> {
             controller.close();
         },
     });
-    Object.defineProperty(body, "tee", {
-        value: () => {
-            throw new TypeError("body cannot be replayed");
-        },
-    });
+    nonCloneableBodies.add(body);
     return body;
+}
+
+function withNonCloneableRequestGuard<T>(run: () => Promise<T>): Promise<T> {
+    const descriptor = Object.getOwnPropertyDescriptor(Request.prototype, "clone");
+    const nativeClone = descriptor?.value as ((this: Request) => Request) | undefined;
+    const spy = vi.spyOn(Request.prototype, "clone").mockImplementation(function (this: Request) {
+        if (this.body !== null && nonCloneableBodies.has(this.body)) {
+            throw new TypeError("body cannot be replayed");
+        }
+        if (nativeClone === undefined) {
+            throw new TypeError("Request.prototype.clone unavailable");
+        }
+        return nativeClone.call(this);
+    });
+    return run().finally(() => {
+        spy.mockRestore();
+    });
 }
 
 function streamingPut(body: ReadableStream<Uint8Array>): RequestInit {
@@ -123,9 +138,11 @@ describe("composedFetch replay preflight edge contracts", () => {
             },
         });
 
-        await expect(
-            f("https://example.test/preflight", streamingPut(nonCloneableBody())),
-        ).rejects.toThrow("body cannot be replayed");
+        await withNonCloneableRequestGuard(async () => {
+            await expect(
+                f("https://example.test/preflight", streamingPut(nonCloneableBody())),
+            ).rejects.toThrow("body cannot be replayed");
+        });
         expect(beforeRequest).not.toHaveBeenCalled();
         expect(dispatch).not.toHaveBeenCalled();
     });
@@ -144,9 +161,11 @@ describe("composedFetch replay preflight edge contracts", () => {
             },
         });
 
-        await expect(
-            f("https://example.test/no-retries", streamingPut(nonCloneableBody())),
-        ).rejects.toThrow("body cannot be replayed");
+        await withNonCloneableRequestGuard(async () => {
+            await expect(
+                f("https://example.test/no-retries", streamingPut(nonCloneableBody())),
+            ).rejects.toThrow("body cannot be replayed");
+        });
         expect(beforeRequest).toHaveBeenCalledOnce();
         expect(dispatch).not.toHaveBeenCalled();
     });
@@ -165,9 +184,11 @@ describe("composedFetch replay preflight edge contracts", () => {
             },
         });
 
-        await expect(
-            f("https://example.test/non-retryable-put", streamingPut(nonCloneableBody())),
-        ).rejects.toThrow("body cannot be replayed");
+        await withNonCloneableRequestGuard(async () => {
+            await expect(
+                f("https://example.test/non-retryable-put", streamingPut(nonCloneableBody())),
+            ).rejects.toThrow("body cannot be replayed");
+        });
         expect(beforeRequest).toHaveBeenCalledOnce();
         expect(dispatch).not.toHaveBeenCalled();
     });

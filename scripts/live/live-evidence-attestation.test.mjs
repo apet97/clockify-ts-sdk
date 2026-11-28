@@ -294,6 +294,29 @@ test("hash snapshot comparison is deterministic and logs never use error message
     assert.equal(JSON.stringify(safeErrorSummary(error)).includes("secret"), false);
 });
 
+test("safe error summaries add only allowlisted class names and integer server codes", () => {
+    class BadRequestError extends Error {
+        name = "BadRequestError";
+    }
+    const badRequest = Object.assign(new BadRequestError("secret body text"), {
+        statusCode: 400,
+        body: { code: 501, message: "secret 0123456789abcdef01234567 doesn't belong" },
+    });
+    assert.deepEqual(safeErrorSummary(badRequest), {
+        code: "operation_failed",
+        httpStatus: 400,
+        httpClass: "4xx",
+        errorName: "BadRequestError",
+        serverCode: 501,
+    });
+    const hostile = Object.assign(new Error("x"), {
+        name: "secret value Error",
+        body: { code: "501; secret" },
+    });
+    assert.deepEqual(safeErrorSummary(hostile), { code: "operation_failed" });
+    assert.equal(JSON.stringify(safeErrorSummary(badRequest)).includes("secret"), false);
+});
+
 function artifactOptions(overrides = {}) {
     const manifest = {
         operations: [

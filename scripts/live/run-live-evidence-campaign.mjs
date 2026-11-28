@@ -223,8 +223,8 @@ export function runChildWithGracefulTermination(
     });
 }
 
-function validateTrackedBaseline(baseCommit, targetBytes) {
-    const trackedBytes = gitBytes(baseCommit, contract.manifestPath);
+export function validateTrackedBaseline(baseCommit, targetBytes, readGitBytes = gitBytes) {
+    const trackedBytes = readGitBytes(baseCommit, contract.manifestPath);
     if (!trackedBytes.equals(targetBytes)) {
         throw Object.assign(new Error("live manifest differs from the tracked campaign baseline"), {
             code: "live_previous_manifest_not_tracked",
@@ -232,18 +232,20 @@ function validateTrackedBaseline(baseCommit, targetBytes) {
     }
     const trackedManifest = JSON.parse(trackedBytes.toString("utf8"));
     const trackedSourceLock = JSON.parse(
-        gitBytes(baseCommit, "docs/openapi-source-lock.json").toString("utf8"),
+        readGitBytes(baseCommit, "docs/openapi-source-lock.json").toString("utf8"),
     );
     const trackedOperations = JSON.parse(
-        gitBytes(baseCommit, "docs/openapi-operations.json").toString("utf8"),
+        readGitBytes(baseCommit, "docs/openapi-operations.json").toString("utf8"),
     ).operations;
-    // Coverage of the current inventory is what this run produces, so it is
-    // not a precondition; requiring it would make every inventory change
-    // unrunnable. Structure, attestation, and operationId agreement still hold.
+    // Coverage of the current inventory and currency with an advanced source
+    // lock are what this run produces, so neither is a precondition; requiring
+    // them would make every spec/lock refresh unrunnable. Structure,
+    // sensitive-data scanning, and operationId agreement still hold.
     const errors = validateLiveEvidenceManifest(trackedManifest, {
         sourceLock: trackedSourceLock,
         operationInventory: trackedOperations,
         requireInventoryCoverage: false,
+        requireSourceLockCurrency: false,
     });
     if (errors.length > 0) {
         throw Object.assign(new Error(`tracked live baseline is invalid: ${errors.join("; ")}`), {

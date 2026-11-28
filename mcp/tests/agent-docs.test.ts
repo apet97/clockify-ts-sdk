@@ -22,4 +22,10 @@ describe("agent docs catalog", () => {
     it("honors the max-results cap", () => {
         expect(searchAgentDocs("clockify", 2).length).toBeLessThanOrEqual(2);
     });
+
+    it("ignores stopwords and plural suffix when ranking webhook docs", () => {
+        expect(searchAgentDocs("show me the webhooks")[0]?.chunk.id).toBe(
+            searchAgentDocs("webhook")[0]?.chunk.id,
+        );
+    });
 });

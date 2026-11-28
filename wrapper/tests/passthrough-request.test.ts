@@ -1322,23 +1322,35 @@ describe("ClockifyApiClient.fetch", () => {
                     controller.close();
                 },
             });
-            Object.defineProperty(stream, "tee", {
-                value: () => {
-                    throw new TypeError("body cannot be replayed");
-                },
-            });
+            const descriptor = Object.getOwnPropertyDescriptor(Request.prototype, "clone");
+            const nativeClone = descriptor?.value as ((this: Request) => Request) | undefined;
+            const cloneSpy = vi
+                .spyOn(Request.prototype, "clone")
+                .mockImplementation(function (this: Request) {
+                    if (this.body === stream) {
+                        throw new TypeError("body cannot be replayed");
+                    }
+                    if (nativeClone === undefined) {
+                        throw new TypeError("Request.prototype.clone unavailable");
+                    }
+                    return nativeClone.call(this);
+                });
             const input = new Request("https://api.clockify.me/api/v1/users", {
                 method: "PUT",
                 redirect: "manual",
             });
 
-            await expect(
-                client(dispatch).fetch(
-                    input,
-                    { body: stream, duplex: "half" } as RequestInit,
-                    { maxRetries: 1 },
-                ),
-            ).rejects.toBeDefined();
+            try {
+                await expect(
+                    client(dispatch).fetch(
+                        input,
+                        { body: stream, duplex: "half" } as RequestInit,
+                        { maxRetries: 1 },
+                    ),
+                ).rejects.toBeDefined();
+            } finally {
+                cloneSpy.mockRestore();
+            }
             expect(dispatch).not.toHaveBeenCalled();
         });
 

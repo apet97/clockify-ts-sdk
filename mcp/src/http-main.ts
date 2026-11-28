@@ -24,6 +24,10 @@ import {
     type PostgresPoolPressure,
 } from "./remote/postgres.js";
 import { REMOTE_SCOPES } from "./remote/types.js";
+import {
+    parseToolCategories,
+    type ToolCategorySelection,
+} from "./tools/discovery.js";
 
 const HELP = `clockify115-mcp-http
 
@@ -34,6 +38,7 @@ Options:
 
 Configuration is file/environment based. The service binds to
 CLOCKIFY_MCP_BIND_HOST (default 127.0.0.1) and CLOCKIFY_MCP_PORT (default 3000).
+Optional CLOCKIFY_MCP_TOOL_CATEGORIES sets a default stateless domain-tool filter.
 `;
 
 const SHUTDOWN_DEADLINE_MS = 25_000;
@@ -280,6 +285,9 @@ export async function main(
                 return true;
             },
             maxConcurrentMcpRequests: config.maxConcurrentMcpRequests,
+            ...(config.defaultToolCategories === undefined
+                ? {}
+                : { defaultToolCategories: config.defaultToolCategories }),
         });
         runtime.state = { kind: "starting", stage: "listener", exitCode: runtime.state.exitCode };
         const nodeHandler = toClockifyMcpNodeHandler(
@@ -496,6 +504,7 @@ interface ServiceConfig {
     migrationMode: "apply" | "verify";
     clockifyTimeoutSeconds: number;
     maxConcurrentMcpRequests: number;
+    defaultToolCategories: ToolCategorySelection | undefined;
 }
 
 function requireServiceConfig(env: NodeJS.ProcessEnv): ServiceConfig {
@@ -513,6 +522,16 @@ function requireServiceConfig(env: NodeJS.ProcessEnv): ServiceConfig {
     const jwtAlgorithms = commaList(
         required(env, "CLOCKIFY_MCP_OAUTH_JWT_ALGORITHMS"),
     );
+    const rawCategories = env.CLOCKIFY_MCP_TOOL_CATEGORIES?.trim();
+    let defaultToolCategories: ToolCategorySelection | undefined;
+    if (rawCategories) {
+        defaultToolCategories = parseToolCategories(rawCategories);
+        if (defaultToolCategories === undefined) {
+            throw new TypeError(
+                "CLOCKIFY_MCP_TOOL_CATEGORIES must be a valid comma-separated category or resource-group list",
+            );
+        }
+    }
     return {
         publicUrl,
         issuer,
@@ -560,6 +579,7 @@ function requireServiceConfig(env: NodeJS.ProcessEnv): ServiceConfig {
             1,
             10_000,
         ),
+        defaultToolCategories,
     };
 }
 

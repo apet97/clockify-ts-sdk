@@ -8188,12 +8188,17 @@ test("locks production consumer-cast analysis below the correction headroom ceil
     // analysis complete and synthetic invocations at 263/270. Re-pinned to
     // 11,865 (70 units, ~0.59%); both request-cast budgets remain zero.
     //
+    // Recalibrated 2026-11-11: stateless tool-category filtering and shared
+    // search normalization in mcp/src moved measured work from 11,855 to
+    // 12,079. Re-pinned to 12,152 (73 units, ~0.60%); synthetic invocations
+    // remain 263/270 and both request-cast budgets remain zero.
+    //
     // This ceiling is a COMPLEXITY CANARY, not the security invariant. The
     // invariant is the two assertions either side of it: `exhausted: false`
     // (the analysis ran to completion rather than giving up) and zero cast
     // failures. Both held at every recalibration above and hold at 11,544 --
     // raising the canary does not loosen what the gate proves.
-    assert.ok(result.analysisStats.work <= 11_865, `work ${result.analysisStats.work} > 11865`);
+    assert.ok(result.analysisStats.work <= 12_152, `work ${result.analysisStats.work} > 12152`);
 });
 
 test("App-only MCP sources stay outside request analysis until server import closure reaches them", async () => {

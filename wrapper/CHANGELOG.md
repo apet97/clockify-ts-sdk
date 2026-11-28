@@ -16,6 +16,11 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 - Made internal retry, page-walk, filtered expense scan, and archive-then-delete
   lifecycle state machines explicit with discriminated unions.
 
+### Fixed
+
+- Updated replay-preflight test fixtures to hook `Request.prototype.clone` directly
+  for compatibility with Node 26.13 Undici internal stream teeing.
+
 ## [5.2.0](https://github.com/apet97/clockify-ts-sdk/compare/wrapper-v5.1.1...wrapper-v5.2.0) - 2026-09-05
 
 ### Added

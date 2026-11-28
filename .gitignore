@@ -70,3 +70,4 @@ mcp/clockify115-mcp-*.build.json
 
 # Local pack artifacts from make pack-smoke.
 *.tgz
+.aider*

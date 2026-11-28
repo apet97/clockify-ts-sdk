@@ -54,10 +54,16 @@ import {
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const FAR_FUTURE_DATE = "2099-06-01T00:00:00Z";
 const FAR_FUTURE_DATE_END = "2099-06-08T00:00:00Z";
-// Some report endpoints (e.g. generateAttendanceReport) require an exact
-// start-of-day / end-of-day boundary, confirmed live 2026-07-26.
+// Some report endpoints (e.g. generateWeeklyReport, generateAttendanceReport)
+// require an exact start-of-day / end-of-day boundary, confirmed live 2026-07-26.
 const FAR_FUTURE_DAY_START = "2099-06-01T00:00:00.000Z";
 const FAR_FUTURE_DAY_END = "2099-06-07T23:59:59.999Z";
+// generateAttendanceReport: when the workspace overtime calculation period is
+// MONTHLY, the reports host 400s (code 501) unless the range covers whole
+// month(s) -- confirmed live 2026-11-12 against the pinned sandbox. A whole
+// past UTC month satisfies that rule and returns 200.
+const PAST_UTC_MONTH_START = "2026-01-01T00:00:00.000Z";
+const PAST_UTC_MONTH_END = "2026-01-31T23:59:59.999Z";
 const contract = JSON.parse(
     fs.readFileSync(path.join(root, "docs", "live-evidence-currentness-contract.json"), "utf8"),
 );
@@ -526,17 +532,19 @@ async function tierAReadOnly() {
         "generateAttendanceReport",
         {
             workspaceId,
-            dateRangeStart: FAR_FUTURE_DAY_START,
-            dateRangeEnd: FAR_FUTURE_DAY_END,
-            attendanceFilter: {},
+            dateRangeStart: PAST_UTC_MONTH_START,
+            dateRangeEnd: PAST_UTC_MONTH_END,
+            timeZone: "UTC",
+            attendanceFilter: { page: 1, pageSize: 50 },
         },
         () =>
             withResponse(
                 client.reports.attendance({
                     workspaceId,
-                    dateRangeStart: FAR_FUTURE_DAY_START,
-                    dateRangeEnd: FAR_FUTURE_DAY_END,
-                    attendanceFilter: {},
+                    dateRangeStart: PAST_UTC_MONTH_START,
+                    dateRangeEnd: PAST_UTC_MONTH_END,
+                    timeZone: "UTC",
+                    attendanceFilter: { page: 1, pageSize: 50 },
                 }),
             ),
     );
@@ -3379,6 +3387,20 @@ function tierCDeliberatelyNotLive() {
         "PATCH /workspaces/{workspaceId}/webhooks/{webhookId}/token",
         "patchWorkspacesWorkspaceIdWebhooksWebhookIdToken",
     );
+    // Seven deprecated documented-only operations ingested in
+    // official-openapi.deprecated-surface-refresh-2026-09-11; recorded as
+    // documented so manifest coverage matches the 175-operation inventory
+    // without fabricating live-success claims for deprecated/non-functional routes.
+    pushDocumented(
+        "GET /workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+        "getProjectTotals",
+    );
+    pushDocumented("GET /workspaces/{workspaceId}/templates", "getTemplates");
+    pushDocumented("POST /workspaces/{workspaceId}/templates", "createMany");
+    pushDocumented("GET /workspaces/{workspaceId}/templates/{templateId}", "getTemplate");
+    pushDocumented("PATCH /workspaces/{workspaceId}/templates/{templateId}", "update");
+    pushDocumented("DELETE /workspaces/{workspaceId}/templates/{templateId}", "delete_1");
+    pushDocumented("DELETE /workspaces/{workspaceId}/users/{userId}", "removeMember");
 }
 
 if (isDirectInvocation(process.argv[1], import.meta.filename)) {

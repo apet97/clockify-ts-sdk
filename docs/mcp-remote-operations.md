@@ -125,6 +125,7 @@ variable. Remote credentials are provisioned only through the admin CLI.
 | `CLOCKIFY_MCP_MIGRATION_MODE` | `apply` or `verify`; defaults to `apply`. Use `verify` for a least-privilege runtime after a separate migrator applies the schema. |
 | `CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS` | Per-attempt Clockify request deadline from 1 through 600 seconds; defaults to 180. Retry-safe reads can make more than one bounded attempt. |
 | `CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS` | Process-local authenticated MCP admission limit from 1 through 10000; defaults to 64. An excess request receives `503` and `Retry-After: 1`. |
+| `CLOCKIFY_MCP_TOOL_CATEGORIES` | Optional deployment-default tool-category selection for stateless `POST /mcp`; unset or blank advertises the full surface, and an invalid value fails startup closed. |
 | `CLOCKIFY_MCP_DATABASE_URL_FILE` | Optional mode-`0600` PostgreSQL URL file. It is mutually exclusive with `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSFILE`, and `PGSSLMODE`. |
 | `CLOCKIFY_MCP_DATABASE_CA_FILE` | Optional mode-`0600` PEM private-CA file, limited to 256 KiB. It is valid only with `sslmode=verify-full` or `PGSSLMODE=verify-full`. |
 | `DATABASE_URL` | Rejected because it commonly exposes a database password through the process environment. Use `CLOCKIFY_MCP_DATABASE_URL_FILE`. |
@@ -412,6 +413,43 @@ All other paths return 404; unsupported methods return 405. MCP, health, and
 ready responses are `Cache-Control: no-store`; metadata is bounded public cache
 data. Modern responses do not issue `Mcp-Session-Id`, and GET/DELETE are not MCP
 session controls.
+
+### Tool surface selection
+
+Operators can set a deployment default with `CLOCKIFY_MCP_TOOL_CATEGORIES`
+(unset or blank advertises the full 162-tool surface; an invalid value fails
+startup). Callers can override the surface per `POST /mcp` request with the
+`x-clockify-tool-categories` header; when present, the header replaces the
+deployment default for that request. Reverse proxies in front of `/mcp` must
+forward `x-clockify-tool-categories` if clients rely on per-request filtering.
+
+Selection strings are comma-separated, trimmed, and lowercased, bounded to at
+most 256 characters and 1 through 24 tokens matching `/^[a-z_]{1,32}$/`.
+Allowed tokens are the 7 coarse categories, the 21 domain resource groups,
+`workflow` (workflow tools only; workflow tools are always advertised), and
+`all` (full surface, no filter). When a name is both a category and a resource
+group (`projects`, `scheduling`, `reports`), the category meaning wins:
+
+| Category | Resource groups (`clockify_<prefix>` domain tools) |
+|---|---|
+| `time` | `entries` (`entries_`, 7), `timer` (`timer_`, 2), `approvals` (`approvals_`, 6) |
+| `projects` | `projects` (`projects_`, 11), `clients` (`clients_`, 5), `tasks` (`tasks_`, 6), `tags` (`tags_`, 5), `custom_fields` (`custom_fields_` 4, `project_custom_fields_` 3) |
+| `billing` | `invoices` (`invoices_`, 14), `expenses` (`expenses_`, 10) |
+| `people` | `users` (`users_` 6, `member_profile_` 2), `groups` (`groups_`, 8), `time_off` (`time_off_`, 18), `holidays` (`holidays_`, 5) |
+| `scheduling` | `scheduling` (`scheduling_`, 8) |
+| `reports` | `reports` (`reports_`, 5), `shared_reports` (`shared_reports_`, 5) |
+| `admin` | `webhooks` (`webhooks_`, 7), `audit_log` (`audit_log_`, 1), `entity_changes` (`entity_changes_`, 1), `workspace` (`workspace_`, 1) |
+
+The header is inspected only after bearer authentication succeeds. Any invalid
+header value returns HTTP `400` `{"error":"invalid_tool_categories"}` (logged
+under the existing `invalid_request` failure code) before context resolution.
+Neither the header value nor the `CLOCKIFY_MCP_TOOL_CATEGORIES` value is logged,
+and the raw header is never forwarded into the SDK handler. While a filter is
+active, `clockify_tools_search` is advertised in a read-only stateless catalog
+mode that returns exact tool names, categories, and a ready-to-send header value
+without mutating the tool list. Surface filtering is a context-window
+optimization, **not** an authorization boundary: OAuth scopes and the stored
+principal grant ceiling still decide every tool call.
 
 Stderr contains one-line JSON request logs with request ID, method, route,
 status, duration, coarse authentication outcome, and one allowlisted failure

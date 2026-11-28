@@ -78,6 +78,7 @@ describe("authenticated MCP header boundary", () => {
                     "proxy-authorization": "Basic proxy-secret",
                     "x-api-key": "api-key-secret",
                     "x-auth-token": "auth-token-secret",
+                    "x-clockify-tool-categories": "billing",
                     "x-forwarded-authorization": "Bearer forwarded-secret",
                     "x-private": "private-secret",
                     "x-request-id": "trace_123",

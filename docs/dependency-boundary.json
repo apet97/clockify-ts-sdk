@@ -73,6 +73,7 @@
       },
       "requiredDevDependencies": [
         "@modelcontextprotocol/client",
+        "@modelcontextprotocol/conformance",
         "@modelcontextprotocol/ext-apps",
         "@modelcontextprotocol/sdk",
         "@types/pg",

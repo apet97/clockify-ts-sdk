@@ -12,14 +12,14 @@ match), so operations are joined on HTTP method + path with positional parameter
 
 | Metric | Count |
 | --- | --- |
-| Official operations | 158 |
+| Official operations | 175 |
 | Custom operations | 175 |
-| Shared (matched) | 158 |
+| Shared (matched) | 175 |
 | New official (missing in custom) | 0 |
-| Custom-only (not in official snapshot) | 17 |
+| Custom-only (not in official snapshot) | 0 |
 | Wire-shape conflicts (shared ops) | 12 |
 | Phantom-risk (custom op, dead live route) | 0 |
-| Dropped official parameters (shared ops) | 0 |
+| Dropped official parameters (shared ops) | 19 |
 
 Official source: `spec/official/clockify.official.openapi.yaml`.
 
@@ -31,30 +31,11 @@ _None in the committed snapshot. Run `make official-openapi-fetch` to surface li
 
 Host/auth overrides:
 
-- custom routes https://auditlog-api.api.clockify.me/v1 (host override present only in custom)
 - official scheme MarketplaceKeyAuth (header:x-marketplace-token) has no header-equivalent in custom
 
 Operations:
 
-| Method | Path | Live status |
-| --- | --- | --- |
-| DELETE | `/workspaces/{workspaceId}/templates/{templateId}` | documented |
-| DELETE | `/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}` | live-success |
-| DELETE | `/workspaces/{workspaceId}/users/{userId}` | documented |
-| GET | `/workspaces/{workspaceId}/scheduling/assignments/projects/totals` | documented |
-| GET | `/workspaces/{workspaceId}/templates` | documented |
-| GET | `/workspaces/{workspaceId}/templates/{templateId}` | documented |
-| GET | `/workspaces/{workspaceId}/time-off/balance/assignment/user/{userId}/policy/{policyId}` | live-success |
-| GET | `/workspaces/{workspaceId}/webhooks/{webhookId}/statuses` | live-success |
-| PATCH | `/workspaces/{workspaceId}/templates/{templateId}` | documented |
-| POST | `/workspaces/{workspaceId}/approval-requests/{approvalRequestId}` | probe-documented |
-| POST | `/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}` | probe-documented |
-| POST | `/workspaces/{workspaceId}/audit-log` | live-success |
-| POST | `/workspaces/{workspaceId}/limited-users` | probe-documented |
-| POST | `/workspaces/{workspaceId}/templates` | documented |
-| POST | `/workspaces/{workspaceId}/time-entries/batch` | live-success |
-| POST | `/workspaces/{workspaceId}/time-off/balance/assignment` | live-success |
-| PUT | `/workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}` | live-success |
+_none_
 
 ## DROPPED_OFFICIAL_PARAM — official declares it, the custom spec does not
 
@@ -67,7 +48,27 @@ A row here is a question, not a verdict: the official snapshot may simply docume
 parameter the live API ignores. Probe it, then either restore it upstream in GOCLMCP or
 record why it stays out.
 
-_No shared operation drops a parameter the official snapshot declares._
+| Operation | Dropped |
+| --- | --- |
+| `DELETE /workspaces/{}/time-off/policies/{}/requests/{}` | `timeViewMode` |
+| `GET /shared-reports/{}` | `timeViewMode` |
+| `GET /workspaces/{}/user/{}/time-entries` | `timeViewMode` |
+| `PATCH /workspaces/{}/time-off/policies/{}/requests/{}` | `timeViewMode` |
+| `POST /workspaces/{}/approval-requests` | `timeViewMode` |
+| `POST /workspaces/{}/approval-requests/{}` | `timeViewMode` |
+| `POST /workspaces/{}/approval-requests/resubmit-entries-for-approval` | `timeViewMode` |
+| `POST /workspaces/{}/approval-requests/users/{}` | `timeViewMode` |
+| `POST /workspaces/{}/approval-requests/users/{}/{}` | `timeViewMode` |
+| `POST /workspaces/{}/approval-requests/users/{}/resubmit-entries-for-approval` | `timeViewMode` |
+| `POST /workspaces/{}/reports/attendance` | `timeViewMode` |
+| `POST /workspaces/{}/reports/detailed` | `timeViewMode` |
+| `POST /workspaces/{}/reports/summary` | `timeViewMode` |
+| `POST /workspaces/{}/reports/weekly` | `timeViewMode` |
+| `POST /workspaces/{}/time-off/policies/{}/requests` | `timeViewMode` |
+| `POST /workspaces/{}/time-off/policies/{}/users/{}/requests` | `timeViewMode` |
+| `POST /workspaces/{}/user/{}/time-entries` | `timeViewMode` |
+| `POST /workspaces/{}/user/{}/time-entries/{}/duplicate` | `timeViewMode` |
+| `PUT /workspaces/{}/user/{}/time-entries` | `timeViewMode` |
 
 ## CONFLICT — shared operations with differing wire shape
 

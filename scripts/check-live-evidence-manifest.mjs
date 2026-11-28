@@ -255,16 +255,24 @@ export function scanForSensitiveData(value, pathLabel = "$") {
  *
  * `requireInventoryCoverage: false` keeps every structural, attestation, and
  * operationId check but drops the "one row per canonical operation" rule.
- * The campaign launcher needs that relaxation for the manifest it is about to
- * replace: full coverage of the *current* inventory is the run's output, so
- * demanding it as the run's precondition makes any inventory change
- * unrunnable. The manifest the campaign emits is still validated with
- * coverage on, and `check-live-evidence-currentness` enforces coverage on the
- * committed result.
+ * `requireSourceLockCurrency: false` drops only the lock-fingerprint equality
+ * check against the current `sourceLock` (while still requiring a valid
+ * `sourceLock` object and full 40-hex/64-hex shape on the manifest).
+ * The campaign launcher needs those relaxations only for the tracked baseline
+ * manifest it is about to replace when `docs/openapi-source-lock.json` and
+ * `docs/openapi-operations.json` have advanced. The manifest the campaign emits
+ * is still validated with both checks on, and `check-live-evidence-currentness`
+ * enforces both on the committed result.
  */
 export function validateLiveEvidenceManifest(
     manifest,
-    { sourceLock, operationInventory, nowMs, requireInventoryCoverage = true } = {},
+    {
+        sourceLock,
+        operationInventory,
+        nowMs,
+        requireInventoryCoverage = true,
+        requireSourceLockCurrency = true,
+    } = {},
 ) {
     const errors = [
         ...validateLiveEvidenceManifestShape(manifest, {
@@ -275,7 +283,7 @@ export function validateLiveEvidenceManifest(
 
     if (!isPlainObject(sourceLock)) {
         errors.push("sourceLock: a canonical source-lock object is required");
-    } else {
+    } else if (requireSourceLockCurrency) {
         if (manifest.canonicalCommit !== sourceLock.commit) {
             errors.push(
                 `canonicalCommit: stale -- manifest is tied to ${manifest.canonicalCommit}, current source lock is ${sourceLock.commit}`,

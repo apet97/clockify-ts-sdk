@@ -17,6 +17,7 @@ import {
 import { requireExactHttpsUrl } from "./http-url.js";
 import { REMOTE_SCOPES } from "./remote/types.js";
 import type { ToolOutcome } from "./tool-observability.js";
+import type { ToolCategorySelection } from "./tools/discovery.js";
 
 export { toClockifyMcpNodeHandler } from "./http-node.js";
 export {
@@ -73,6 +74,8 @@ export interface CreateClockifyMcpHttpHandlerOptions {
     bodyLimitBytes?: number;
     /** Process-local admission bound for authenticated and opaque-token work. */
     maxConcurrentMcpRequests?: number;
+    /** Deployment default tool-category selection. A per-request header replaces it. */
+    defaultToolCategories?: ToolCategorySelection;
     /** Short single-flight cache for the anonymous readiness endpoint. */
     readinessCacheMs?: number;
 }
@@ -134,6 +137,9 @@ export function createClockifyMcpHttpHandler(
         ...(options.maxConcurrentMcpRequests === undefined
             ? {}
             : { maxConcurrentRequests: options.maxConcurrentMcpRequests }),
+        ...(options.defaultToolCategories === undefined
+            ? {}
+            : { defaultToolCategories: options.defaultToolCategories }),
         observeTool(requestId, outcome): void {
             emitRemoteLog(logger, {
                 event: "mcp_tool_outcome",

@@ -333,19 +333,31 @@ describe("composedFetch — retry policy", () => {
                 controller.close();
             },
         });
-        Object.defineProperty(stream, "tee", {
-            value: () => {
-                throw new TypeError("cannot clone body");
-            },
-        });
+        const descriptor = Object.getOwnPropertyDescriptor(Request.prototype, "clone");
+        const nativeClone = descriptor?.value as ((this: Request) => Request) | undefined;
+        const cloneSpy = vi
+            .spyOn(Request.prototype, "clone")
+            .mockImplementation(function (this: Request) {
+                if (this.body === stream) {
+                    throw new TypeError("cannot clone body");
+                }
+                if (nativeClone === undefined) {
+                    throw new TypeError("Request.prototype.clone unavailable");
+                }
+                return nativeClone.call(this);
+            });
 
-        await expect(
-            f("https://example.test/x", {
-                method: "PUT",
-                body: stream,
-                duplex: "half",
-            } as RequestInit),
-        ).rejects.toThrow(/cannot clone body/i);
+        try {
+            await expect(
+                f("https://example.test/x", {
+                    method: "PUT",
+                    body: stream,
+                    duplex: "half",
+                } as RequestInit),
+            ).rejects.toThrow(/cannot clone body/i);
+        } finally {
+            cloneSpy.mockRestore();
+        }
         expect(dispatch).not.toHaveBeenCalled();
     });
 

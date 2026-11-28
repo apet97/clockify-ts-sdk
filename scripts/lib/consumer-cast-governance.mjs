@@ -16,8 +16,11 @@ const MAX_SYNTHETIC_INVOCATIONS = 270;
 // the remote MCP boundary added auth, database, and transport code: with the
 // App-only sources excluded; complete production analysis measures
 // 11,544 work units after the demo workflow added bounded, read-before-write
-// idempotency checks. Keep about 0.6% correction headroom.
-const MAX_ANALYSIS_WORK = 11865;
+// idempotency checks. Keep about 0.6% correction headroom. Recalibrated
+// 2026-11-11 from 11,865 to 12,152 (~0.6% headroom over 12,079 measured work
+// units after stateless tool-category filtering and shared search normalization
+// in mcp/src).
+const MAX_ANALYSIS_WORK = 12152;
 const THIS_SUBSTITUTION = Symbol("this receiver substitution");
 const REST_ARGUMENTS_SUBSTITUTION = Symbol("rest arguments substitution");
 

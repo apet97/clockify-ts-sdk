@@ -21,7 +21,7 @@
     },
     {
       "tool": "clockify_tools_search",
-      "purpose": "Find and load domain tools by task when discovery mode is on (read-only)."
+      "purpose": "Find domain tools by task: loads them in stdio discovery mode; returns exact names and category hints under remote category filtering (read-only)."
     },
     {
       "tool": "clockify_plan_change",

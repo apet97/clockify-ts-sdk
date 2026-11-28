@@ -55,6 +55,8 @@ export interface BuildServerOptions {
     discoveryEnv?: NodeJS.ProcessEnv;
     /** Request-owned, sanitized tool outcome observer. Omit for local stdio. */
     toolObserver?: ToolObserver;
+    /** Stateless remote surface selection: resource groups to advertise. Omit for the full surface. */
+    statelessToolGroups?: ReadonlySet<string>;
 }
 
 export function buildServer(ctx: Context, options: BuildServerOptions = {}): McpServer {
@@ -99,8 +101,9 @@ export function buildServer(ctx: Context, options: BuildServerOptions = {}): Mcp
     registerAuditTools(server, ctx);
 
     // Last, because it hides tools by name and so must see all of them. The
-    // search tool it adds is disabled unless CLOCKIFY_MCP_DISCOVERY is set.
-    registerDiscoveryTools(server, options.discoveryEnv ?? {});
+    // search tool it adds is disabled unless CLOCKIFY_MCP_DISCOVERY or
+    // statelessToolGroups is active.
+    registerDiscoveryTools(server, options.discoveryEnv ?? {}, options.statelessToolGroups);
 
     return server;
 }

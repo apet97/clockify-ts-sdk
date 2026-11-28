@@ -18,9 +18,11 @@ does not provision or operate a hosted endpoint.
 This package ships 163 tools: 23 workflow tools plus 140
 domain tools across Clockify's major resources. The local stdio binary can set
 `CLOCKIFY_MCP_DISCOVERY=1` to advertise only the 23 workflow tools and load
-domain tools on demand through `clockify_tools_search`. It is published to npm
-under the unofficial `@apet97` scope; the `prepublishOnly` gates run on every
-publish.
+domain tools on demand through `clockify_tools_search`. Tool and agent-docs
+search normalize stopwords and suffixes, expand curated Clockify synonyms at
+lower weight than direct terms, and weight rarer words higher. It is published
+to npm under the unofficial `@apet97` scope; the `prepublishOnly` gates run on
+every publish.
 
 The server uses the stable MCP `2026-07-28` protocol through the v2 TypeScript
 server/node packages. The stdio and HTTP transports retain legacy clients
@@ -132,10 +134,14 @@ profile is live-confirmed; setting any other `CLOCKIFY_REGION` is itself
 the acknowledgement that its route is unproven for data residency.
 
 `CLOCKIFY_MCP_DISCOVERY` is read only by the `clockify115-mcp` stdio
-entrypoint. Embedded callers opt in explicitly with
-`buildServer(ctx, { discoveryEnv: { CLOCKIFY_MCP_DISCOVERY: "1" } })`. The
-authenticated remote HTTP handler intentionally keeps the broad default tool
-surface on every stateless request and does not read this local setting.
+entrypoint; embedded stdio callers opt in explicitly with
+`buildServer(ctx, { discoveryEnv: { CLOCKIFY_MCP_DISCOVERY: "1" } })`. Remote
+HTTP stays stateless and does not read `CLOCKIFY_MCP_DISCOVERY`; instead it
+supports stateless category filtering via `CLOCKIFY_MCP_TOOL_CATEGORIES`
+(deployment default) and the per-request `x-clockify-tool-categories` header
+(see [`docs/mcp-remote-operations.md`](../docs/mcp-remote-operations.md)).
+Embedded callers can pass `buildServer(ctx, { statelessToolGroups })` for the
+same stateless filtered surface.
 
 ```json
 {
@@ -256,7 +262,7 @@ the local behavior.
 | `clockify_status` | Confirm user, workspace, and running timer. |
 | `clockify_doctor` | Live preflight: validate the API key, workspace pin, base-URL posture, and clock skew (read-only). |
 | `clockify_tools_guide` | Show workflow groups and when to use domain tools. |
-| `clockify_tools_search` | Find and load domain tools by task when discovery mode is on (read-only). |
+| `clockify_tools_search` | Find domain tools by task: loads them in stdio discovery mode; returns exact names and category hints under remote category filtering (read-only). |
 | `clockify_plan_change` | Explain which tools a change will use, in order, before mutating (read-only). |
 | `clockify_docs_search` | Search compact SDK/CLI/MCP guidance for agents (read-only). |
 | `clockify_operation_guide` | Map a task, operation, or tool to recommended paths (read-only). |
@@ -661,8 +667,10 @@ node dist/index.js <<<'{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}
 
 The default list contains 162 advertised tools. The owned registry contains
 all 163 definitions; `clockify_tools_search` is registered but disabled and
-hidden until discovery mode is enabled, where it replaces the hidden domain
-surface and loads matching tools on demand.
+hidden on the default full surface. It becomes visible when stdio discovery
+mode is enabled (loading matching domain tools on demand) or when stateless
+remote category filtering is active (returning read-only tool and category
+hints without mutating the tool list).
 
 ## License
 

@@ -27,8 +27,15 @@ import {
 } from "./http-limits.js";
 import { buildServer } from "./server.js";
 import type { ToolOutcome } from "./tool-observability.js";
+import {
+    parseToolCategories,
+    TOOL_CATEGORY_HEADER,
+    type ToolCategorySelection,
+} from "./tools/discovery.js";
 
 const BEARER_AUTHORIZATION = /^Bearer [A-Za-z0-9._~+\/-]+=*$/iu;
+// x-clockify-tool-categories is parsed at this boundary and carried as typed
+// request state; the raw header never reaches the SDK handler.
 const MCP_HANDLER_HEADERS = [
     "accept",
     "content-type",
@@ -37,6 +44,7 @@ const MCP_HANDLER_HEADERS = [
     "mcp-protocol-version",
 ] as const;
 const REQUEST_AUTH_STATE = Symbol("clockifyMcpRequestAuthState");
+const REQUEST_TOOL_GROUPS = Symbol("clockifyMcpRequestToolGroups");
 
 type ContextResolutionState =
     | { readonly kind: "pending" }
@@ -45,6 +53,7 @@ type ContextResolutionState =
 
 interface RequestAuthInfo extends AuthInfo {
     [REQUEST_AUTH_STATE]: ContextResolutionState;
+    [REQUEST_TOOL_GROUPS]: ReadonlySet<string> | undefined;
 }
 
 export type McpPostAuthOutcome =
@@ -89,6 +98,7 @@ interface CreateMcpPostPipelineOptions {
     publicUrl: URL;
     bodyLimitBytes?: number;
     maxConcurrentRequests?: number;
+    defaultToolCategories?: ToolCategorySelection;
     observeTool(requestId: string, outcome: ToolOutcome): void;
 }
 
@@ -124,10 +134,12 @@ export function createMcpPostPipeline(
                 const context = await options.resolveContext(authInfo);
                 authInfo[REQUEST_AUTH_STATE] = { kind: "resolved" };
                 const requestId = ingressRequestIdFromAuth(authInfo);
+                const groups = authInfo[REQUEST_TOOL_GROUPS];
                 return buildServer(context, {
                     toolObserver: (outcome) => {
                         options.observeTool(requestId, outcome);
                     },
+                    ...(groups === undefined ? {} : { statelessToolGroups: groups }),
                 });
             } catch (error) {
                 authInfo[REQUEST_AUTH_STATE] = {
@@ -192,6 +204,7 @@ export function createMcpPostPipeline(
                         readiness,
                         authenticate,
                         bodyLimit,
+                        options.defaultToolCategories,
                         mcp,
                     );
                 } finally {
@@ -217,6 +230,7 @@ async function serveAdmittedMcpPost(
     readiness: () => Promise<boolean>,
     authenticate: ReturnType<typeof requireBearerAuth>,
     bodyLimit: number,
+    defaultToolCategories: ToolCategorySelection | undefined,
     mcp: ReturnType<typeof createMcpHandler>,
 ): Promise<McpPostOutcome> {
     const authResult = await authenticate(request);
@@ -243,6 +257,18 @@ async function serveAdmittedMcpPost(
         );
     }
 
+    const headerValue = request.headers.get(TOOL_CATEGORY_HEADER);
+    const selection =
+        headerValue === null ? defaultToolCategories : parseToolCategories(headerValue);
+    if (headerValue !== null && selection === undefined) {
+        return failedOutcome(
+            authenticatedState,
+            jsonResponse(400, { error: "invalid_tool_categories" }),
+            "invalid_request",
+        );
+    }
+    const toolGroups = selection === undefined || selection === "all" ? undefined : selection;
+
     const bodyOutcome = await readJsonBody(request, bodyLimit);
     if ("failure" in bodyOutcome) {
         return failedOutcome(authenticatedState, bodyOutcome.response, bodyOutcome.failure);
@@ -257,6 +283,7 @@ async function serveAdmittedMcpPost(
     const requestAuthInfo: RequestAuthInfo = {
         ...withIngressRequestId(authResult, authenticatedState.requestId),
         [REQUEST_AUTH_STATE]: { kind: "pending" },
+        [REQUEST_TOOL_GROUPS]: toolGroups,
     };
     const response = await mcp.fetch(forwarded, {
         authInfo: requestAuthInfo,

@@ -4765,3 +4765,11 @@ deleted; `Leftovers: 0`.
 ### `official-openapi.deprecated-surface-refresh-2026-09-11` — INGESTED 2026-09-11
 
 The live official OpenAPI refresh on 2026-09-11 added seven operations that the 2026-08-07 decision below intentionally excluded: `getProjectTotals`, `getTemplates`, `createMany`, `getTemplate`, `update`, `delete_1`, and `removeMember`. They are all marked deprecated in the live contract; `removeMember` is explicitly documented as non-functional. The corrected snapshot now carries the exact documented wire shapes and exposes them through deprecated SDK resource groups so the generated SDK is complete with the upstream contract. Their `x-clockify-live-status: documented` stamps make clear that ingestion proves documentation coverage, not successful production behavior.
+
+### `official-openapi.snapshot-refresh-2026-11-11` — DOCUMENTED 2026-11-11
+
+- **Official claim:** Refreshed `spec/official/clockify.official.openapi.yaml` from the current upstream `openapi.json` (175 operations, matching all 175 operations in `spec/corrected/clockify.corrected.openapi.yaml` with `newOfficial=0`, `customBetter=0`). Two upstream documentation additions were surfaced:
+  1. `info.description` now documents workspace plan-tiered `X-Api-Key` rate limits (`FREE`: 30 req/hour; `TRIAL`, `BASIC`, `STANDARD`, `PRO`: 20 req/sec; `ENTERPRISE`: 50 req/sec) alongside the existing `X-Addon-Token` limit (50 req/sec per addon per workspace).
+  2. Nineteen shared time-entry, time-off, approval, shared-report, and report operations declare an optional `timeViewMode` query parameter in the official spec that has not yet been imported through the upstream `GOCLMCP` generator into `spec/corrected/clockify.corrected.openapi.yaml`.
+- **Surfaces affected:** `spec/official/clockify.official.openapi.yaml` and generated drift surfaces (`docs/spec-diff-official.md`) now surface the 19 `DROPPED_OFFICIAL_PARAM` (`timeViewMode`) rows explicitly; SDK adaptive rate limiting (`wrapper/rate-limit.ts`) incorporates the official plan-tier schedule; `spec/corrected/**` remains read-only until `timeViewMode` is live-probed and ingested upstream in `GOCLMCP`.
+- **Status:** `documented`

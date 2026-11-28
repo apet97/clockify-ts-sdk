@@ -10,6 +10,12 @@ import {
     type McpToolOutcomeLog,
     type RemoteLogEntry,
 } from "../src/http.js";
+import {
+    ALWAYS_ADVERTISED_TOOLS,
+    parseToolCategories,
+    SEARCH_TOOL_NAME,
+    TOOL_CATEGORY_HEADER,
+} from "../src/tools/discovery.js";
 
 const PUBLIC_URL = new URL("https://mcp.example/mcp");
 const ISSUER = "https://issuer.example/";
@@ -751,6 +757,175 @@ describe("Clockify MCP HTTP boundary", () => {
         await service.close();
     });
 
+    describe("stateless tool-category filtering over HTTP", () => {
+        async function fetchToolNames(
+            service: ReturnType<typeof createClockifyMcpHttpHandler>,
+            extraHeaders: Record<string, string | undefined> = {},
+        ): Promise<string[]> {
+            const response = await service.fetch(toolsListRequest(extraHeaders));
+            expect(response.status).toBe(200);
+            const payload = (await response.json()) as {
+                result: { tools: Array<{ name: string }> };
+            };
+            return payload.result.tools.map((tool) => tool.name);
+        }
+
+        it("advertises the full surface with no search tool when neither header nor default is set", async () => {
+            const service = makeService();
+            const names = await fetchToolNames(service);
+
+            expect(names.length).toBeGreaterThan(150);
+            expect(names).not.toContain(SEARCH_TOOL_NAME);
+            await service.close();
+        });
+
+        it("filters domain tools per x-clockify-tool-categories header", async () => {
+            const service = makeService();
+            const names = await fetchToolNames(service, {
+                [TOOL_CATEGORY_HEADER]: "billing",
+            });
+            const domainSelected = names.filter(
+                (name) => !ALWAYS_ADVERTISED_TOOLS.includes(name),
+            );
+
+            expect(names).toContain(SEARCH_TOOL_NAME);
+            for (const always of ALWAYS_ADVERTISED_TOOLS) {
+                expect(names).toContain(always);
+            }
+            expect(domainSelected).toHaveLength(24);
+            for (const name of domainSelected) {
+                expect(
+                    name.startsWith("clockify_invoices_") || name.startsWith("clockify_expenses_"),
+                ).toBe(true);
+            }
+            await service.close();
+        });
+
+        it("applies defaultToolCategories when header is omitted, and lets header override or reset to all", async () => {
+            const service = makeService({
+                defaultToolCategories: parseToolCategories("time")!,
+            });
+
+            const defaultNames = await fetchToolNames(service);
+            const defaultDomain = defaultNames.filter(
+                (name) => !ALWAYS_ADVERTISED_TOOLS.includes(name),
+            );
+            expect(defaultDomain).toHaveLength(15);
+            expect(
+                defaultDomain.every(
+                    (name) =>
+                        name.startsWith("clockify_entries_") ||
+                        name.startsWith("clockify_timer_") ||
+                        name.startsWith("clockify_approvals_"),
+                ),
+            ).toBe(true);
+
+            const allNames = await fetchToolNames(service, {
+                [TOOL_CATEGORY_HEADER]: "all",
+            });
+            expect(allNames.length).toBeGreaterThan(150);
+            expect(allNames).not.toContain(SEARCH_TOOL_NAME);
+
+            const overrideNames = await fetchToolNames(service, {
+                [TOOL_CATEGORY_HEADER]: "reports",
+            });
+            const overrideDomain = overrideNames.filter(
+                (name) => !ALWAYS_ADVERTISED_TOOLS.includes(name),
+            );
+            expect(overrideDomain).toHaveLength(10);
+            expect(
+                overrideDomain.every(
+                    (name) =>
+                        name.startsWith("clockify_reports_") ||
+                        name.startsWith("clockify_shared_reports_"),
+                ),
+            ).toBe(true);
+            expect(
+                overrideDomain.some((name) => name.startsWith("clockify_entries_")),
+            ).toBe(false);
+
+            await service.close();
+        });
+
+        it.each(["nope", "", "a".repeat(300)])(
+            "rejects invalid header %j with 400 invalid_tool_categories before resolving context",
+            async (invalidValue) => {
+                const service = makeService();
+                const response = await service.fetch(
+                    toolsListRequest({ [TOOL_CATEGORY_HEADER]: invalidValue }),
+                );
+
+                expect(response.status).toBe(400);
+                await expect(response.json()).resolves.toEqual({
+                    error: "invalid_tool_categories",
+                });
+                expect(logs.at(-1)).toMatchObject({
+                    status: 400,
+                    auth: "accepted",
+                    failure: "invalid_request",
+                });
+                expect(resolveContext).not.toHaveBeenCalled();
+                await service.close();
+            },
+        );
+
+        it("checks authentication before inspecting x-clockify-tool-categories", async () => {
+            const service = makeService();
+            const response = await service.fetch(
+                toolsListRequest({
+                    authorization: undefined,
+                    [TOOL_CATEGORY_HEADER]: "nope",
+                }),
+            );
+
+            expect(response.status).toBe(401);
+            expect(resolveContext).not.toHaveBeenCalled();
+            await service.close();
+        });
+
+        it("does not leak filtered state across sequential requests", async () => {
+            const service = makeService();
+            const filteredNames = await fetchToolNames(service, {
+                [TOOL_CATEGORY_HEADER]: "billing",
+            });
+            const unfilteredNames = await fetchToolNames(service);
+
+            expect(filteredNames.length).toBe(47);
+            expect(unfilteredNames.length).toBeGreaterThan(150);
+            expect(unfilteredNames).not.toContain(SEARCH_TOOL_NAME);
+            await service.close();
+        });
+
+        it("serves stateless clockify_tools_search and never logs the header name or value", async () => {
+            const service = makeService();
+            const response = await service.fetch(
+                toolCallRequest(
+                    SEARCH_TOOL_NAME,
+                    { query: "list projects" },
+                    { [TOOL_CATEGORY_HEADER]: "billing" },
+                ),
+            );
+
+            expect(response.status).toBe(200);
+            const payload = (await response.json()) as {
+                result: { content: Array<{ text: string }> };
+            };
+            const envelope = JSON.parse(payload.result.content[0]?.text ?? "{}") as {
+                data: {
+                    mode: string;
+                    categoryHeader: { name: string; value: string } | null;
+                };
+            };
+            expect(envelope.data.mode).toBe("stateless");
+            expect(envelope.data.categoryHeader?.value).toContain("projects");
+
+            const serializedLogs = JSON.stringify(logs);
+            expect(serializedLogs).not.toContain("billing");
+            expect(serializedLogs.toLowerCase()).not.toContain(TOOL_CATEGORY_HEADER);
+            await service.close();
+        });
+    });
+
     function makeService(
         overrides: Partial<
             Pick<
@@ -765,6 +940,7 @@ describe("Clockify MCP HTTP boundary", () => {
                 | "readinessCacheMs"
                 | "publicUrl"
                 | "trustedIssuer"
+                | "defaultToolCategories"
             >
         > = {},
     ) {
@@ -804,6 +980,23 @@ function modernRequest(extraHeaders: Record<string, string | undefined> = {}): R
             },
         },
         { "mcp-method": "server/discover", ...extraHeaders },
+    );
+}
+
+function toolsListRequest(extraHeaders: Record<string, string | undefined> = {}): Request {
+    return jsonRequest(
+        {
+            jsonrpc: "2.0",
+            id: 3,
+            method: "tools/list",
+            params: {
+                _meta: {
+                    "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+                    "io.modelcontextprotocol/clientCapabilities": {},
+                },
+            },
+        },
+        { "mcp-method": "tools/list", ...extraHeaders },
     );
 }
 

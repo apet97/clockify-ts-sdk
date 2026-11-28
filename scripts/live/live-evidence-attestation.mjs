@@ -204,11 +204,21 @@ export function safeErrorSummary(error) {
         typeof error?.code === "string" && /^(?:live_[a-z0-9_]+|ERR_[A-Z0-9_]+)$/.test(error.code)
             ? error.code
             : "operation_failed";
+    // Class names and Clockify's integer body code are fixed vocabularies, never
+    // response text, ids, or credentials; they disambiguate a 400 or a
+    // status-less (timeout/connection/parse) failure without leaking data.
+    const errorName =
+        typeof error?.name === "string" && /^[A-Z][A-Za-z0-9]{0,63}Error$/.test(error.name)
+            ? error.name
+            : undefined;
+    const serverCode = Number.isSafeInteger(error?.body?.code) ? error.body.code : undefined;
     return {
         code,
         ...(statusCode === undefined
             ? {}
             : { httpStatus: statusCode, httpClass: `${Math.floor(statusCode / 100)}xx` }),
+        ...(errorName === undefined ? {} : { errorName }),
+        ...(serverCode === undefined ? {} : { serverCode }),
     };
 }
 

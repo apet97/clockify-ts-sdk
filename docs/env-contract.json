@@ -386,6 +386,15 @@
       "evidence": ["mcp/src/http-main.ts", "docs/mcp-remote-operations.md"]
     },
     {
+      "name": "CLOCKIFY_MCP_TOOL_CATEGORIES",
+      "surfaces": ["mcp-remote"],
+      "secret": false,
+      "requiredFor": [
+        "optional deployment-default tool category filter for stateless remote HTTP; a context-window optimization, not an authorization boundary; unset advertises the full surface"
+      ],
+      "evidence": ["mcp/src/http-main.ts", "docs/mcp-remote-operations.md"]
+    },
+    {
       "name": "CLOCKIFY_MCP_DATABASE_URL_FILE",
       "surfaces": ["mcp-remote", "mcp-admin"],
       "secret": false,

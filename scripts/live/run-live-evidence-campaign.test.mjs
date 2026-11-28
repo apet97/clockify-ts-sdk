@@ -11,6 +11,7 @@ import {
     sameArtifact,
     sameHashes,
     sanitizedOutput,
+    validateTrackedBaseline,
     writeByteSnapshot,
 } from "./run-live-evidence-campaign.mjs";
 
@@ -171,4 +172,75 @@ test("launcher main path uses the shared cleanup grace constant", () => {
     );
     assert.match(source, /cleanupGraceMs: LIVE_CAMPAIGN_CLEANUP_GRACE_MS/);
     assert.doesNotMatch(source, /cleanupGraceMs: CLEANUP_GRACE_MS/);
+});
+
+test("validateTrackedBaseline accepts a prior tracked manifest across a source-lock and inventory advance", () => {
+    const priorManifest = {
+        schemaVersion: 1,
+        canonicalCommit: "a".repeat(40),
+        canonicalOpenApiSha256: "b".repeat(64),
+        redactionVersion: 1,
+        generatedAt: "2026-09-05T12:06:17.429Z",
+        operations: [
+            {
+                operationKey: "GET /user",
+                operationId: "getCurrentUser",
+                status: "live-success",
+                proofKind: "read-only",
+                observedHttpClass: "2xx",
+                requestShapeSha256: "c".repeat(64),
+                responseShapeSha256: "d".repeat(64),
+                evidenceId: "probe-abcdef12-001",
+                verifiedAt: "2026-09-05T12:04:00.000Z",
+            },
+        ],
+    };
+    const priorManifestBytes = Buffer.from(JSON.stringify(priorManifest));
+    const advancedLockBytes = Buffer.from(
+        JSON.stringify({
+            commit: "e".repeat(40),
+            sourceSha256: "f".repeat(64),
+        }),
+    );
+    const advancedOperationsBytes = Buffer.from(
+        JSON.stringify({
+            operations: [
+                { method: "GET", path: "/user", operationId: "getCurrentUser" },
+                {
+                    method: "DELETE",
+                    path: "/workspaces/{workspaceId}/users/{userId}",
+                    operationId: "removeMember",
+                },
+            ],
+        }),
+    );
+    const readGitBytes = (_commit, relativePath) => {
+        if (relativePath === "spec/evidence/live-evidence-manifest.json") return priorManifestBytes;
+        if (relativePath === "docs/openapi-source-lock.json") return advancedLockBytes;
+        if (relativePath === "docs/openapi-operations.json") return advancedOperationsBytes;
+        throw new Error(`unexpected git path: ${relativePath}`);
+    };
+
+    assert.doesNotThrow(() =>
+        validateTrackedBaseline("1".repeat(40), priorManifestBytes, readGitBytes),
+    );
+    assert.throws(
+        () => validateTrackedBaseline("1".repeat(40), Buffer.from("{}"), readGitBytes),
+        (error) => error?.code === "live_previous_manifest_not_tracked",
+    );
+});
+
+test("generate-live-evidence-manifest covers every canonical operation including deprecated documented-only endpoints", () => {
+    const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
+    const operations = JSON.parse(
+        fs.readFileSync(path.join(root, "docs/openapi-operations.json"), "utf8"),
+    ).operations;
+    const generatorSource = fs.readFileSync(
+        path.join(root, "scripts/live/generate-live-evidence-manifest.mjs"),
+        "utf8",
+    );
+    const missing = operations
+        .map((op) => `${op.method} ${op.path}`)
+        .filter((operationKey) => !generatorSource.includes(`"${operationKey}"`));
+    assert.deepEqual(missing, []);
 });

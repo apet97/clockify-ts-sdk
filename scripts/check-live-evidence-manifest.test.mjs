@@ -311,3 +311,44 @@ test("requireInventoryCoverage:false drops only the coverage rule", () => {
     });
     assert.ok(wrongLock.some((message) => message.startsWith("canonicalCommit:")));
 });
+
+test("requireSourceLockCurrency:false drops only the lock-fingerprint currency rule for replaced baselines", () => {
+    const stale = validManifest([validRow(), validLiveSuccessRow()]);
+    const advancedLock = { commit: "f".repeat(40), sourceSha256: "e".repeat(64) };
+
+    const strict = validateLiveEvidenceManifest(stale, {
+        sourceLock: advancedLock,
+        operationInventory: OPERATION_INVENTORY,
+    });
+    assert.ok(strict.some((message) => message.startsWith("canonicalCommit: stale")));
+    assert.ok(strict.some((message) => message.startsWith("canonicalOpenApiSha256: stale")));
+
+    assert.deepEqual(
+        validateLiveEvidenceManifest(stale, {
+            sourceLock: advancedLock,
+            operationInventory: OPERATION_INVENTORY,
+            requireInventoryCoverage: false,
+            requireSourceLockCurrency: false,
+        }),
+        [],
+    );
+
+    // Shape, missing sourceLock object, and operationId agreement still fail closed.
+    const malformedCommit = validManifest([validRow(), validLiveSuccessRow()]);
+    malformedCommit.canonicalCommit = "not-a-sha";
+    assert.ok(
+        validateLiveEvidenceManifest(malformedCommit, {
+            sourceLock: advancedLock,
+            operationInventory: OPERATION_INVENTORY,
+            requireInventoryCoverage: false,
+            requireSourceLockCurrency: false,
+        }).some((message) => message.startsWith("canonicalCommit:")),
+    );
+    assert.ok(
+        validateLiveEvidenceManifest(stale, {
+            operationInventory: OPERATION_INVENTORY,
+            requireInventoryCoverage: false,
+            requireSourceLockCurrency: false,
+        }).some((message) => message.startsWith("sourceLock:")),
+    );
+});
