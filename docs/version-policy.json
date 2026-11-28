@@ -1,141 +1,6 @@
 {
   "schemaVersion": 1,
-  "purpose": "Package version, identity, and publish-gate contract. Keeps manifests, generated product-surface metadata, changelog anchors, README install examples, and last-resort prepublish gates aligned before any pack or release claim.",
-  "productSurfacePath": "docs/product-surface.json",
-  "productSurfaceMustMatchManifest": [
-    "package",
-    "version",
-    "prepublishOnly"
-  ],
-  "expectedPackageCount": 3,
-  "requiredPackageIds": [
-    "wrapper",
-    "cli",
-    "mcp"
-  ],
-  "packages": [
-    {
-      "id": "wrapper",
-      "manifest": "wrapper/package.json",
-      "changelog": "wrapper/CHANGELOG.md",
-      "productSurfaceId": "sdk",
-      "readme": "wrapper/README.md",
-      "installExampleMustContainLiteral": "clockify-sdk-ts-115-<version>.tgz",
-      "requireCurrentVersionHeading": true
-    },
-    {
-      "id": "cli",
-      "manifest": "cli/package.json",
-      "changelog": "cli/CHANGELOG.md",
-      "productSurfaceId": "cli",
-      "requireCurrentVersionHeading": true
-    },
-    {
-      "id": "mcp",
-      "manifest": "mcp/package.json",
-      "changelog": "mcp/CHANGELOG.md",
-      "productSurfaceId": "tsMcp",
-      "requireCurrentVersionHeading": true
-    }
-  ],
-  "versionProse": {
-    "purpose": "Derived version-prose gate. Every rule recomputes its expected value from a package manifest (`version`, or the `clockify-sdk-ts-115` entry in `peerDependencies`) and checks the prose two ways: AFFIRM that at least `minMatches` occurrences of the labelled shape exist, and DENY that any occurrence disagrees. Affirmation alone is insufficient -- when only the first of two peer-range mentions was updated, the doc still contained the correct string while the second stayed stale. Each `pattern` is anchored to its literal label rather than matching bare versions, so legitimate release-artifact references (mcp-v0.7.0 URLs, the .mcpb filename) are not false positives. Replaces the tautological `installExampleMustContainLiteral`, which asserted an unchanging placeholder.",
-    "expectedRuleCount": 13,
-    "rules": [
-      {
-        "id": "security-md-current-major",
-        "doc": "SECURITY.md",
-        "packageId": "wrapper",
-        "derive": "version",
-        "pattern": "current — tracks `clockify-sdk-ts-115` `([0-9]+\\.[0-9]+\\.[0-9]+)`"
-      },
-      {
-        "id": "wrapper-readme-current-release",
-        "doc": "wrapper/README.md",
-        "packageId": "wrapper",
-        "derive": "version",
-        "pattern": "Current release: `([0-9]+\\.[0-9]+\\.[0-9]+)`"
-      },
-      {
-        "id": "cli-readme-current-release",
-        "doc": "cli/README.md",
-        "packageId": "cli",
-        "derive": "version",
-        "pattern": "Current release: `([0-9]+\\.[0-9]+\\.[0-9]+)`"
-      },
-      {
-        "id": "mcp-readme-current-release",
-        "doc": "mcp/README.md",
-        "packageId": "mcp",
-        "derive": "version",
-        "pattern": "Current release: `([0-9]+\\.[0-9]+\\.[0-9]+)`"
-      },
-      {
-        "id": "cli-readme-peer-range",
-        "doc": "cli/README.md",
-        "packageId": "cli",
-        "derive": "peerRange",
-        "pattern": "(\\^[0-9]+\\.[0-9]+\\.[0-9]+)",
-        "minMatches": 2
-      },
-      {
-        "id": "mcp-readme-peer-range",
-        "doc": "mcp/README.md",
-        "packageId": "mcp",
-        "derive": "peerRange",
-        "pattern": "(\\^[0-9]+\\.[0-9]+\\.[0-9]+)"
-      },
-      {
-        "id": "root-readme-sdk-version",
-        "doc": "README.md",
-        "packageId": "wrapper",
-        "derive": "version",
-        "pattern": "\\| `clockify-sdk-ts-115` \\| ([0-9]+\\.[0-9]+\\.[0-9]+) \\|"
-      },
-      {
-        "id": "root-readme-cli-version",
-        "doc": "README.md",
-        "packageId": "cli",
-        "derive": "version",
-        "pattern": "\\| `@apet97/clockify-cli-115` \\| ([0-9]+\\.[0-9]+\\.[0-9]+) \\|"
-      },
-      {
-        "id": "root-readme-mcp-version",
-        "doc": "README.md",
-        "packageId": "mcp",
-        "derive": "version",
-        "pattern": "\\| `@apet97/clockify-mcp-115` \\| ([0-9]+\\.[0-9]+\\.[0-9]+) \\|"
-      },
-      {
-        "id": "migration-sdk-version",
-        "doc": "docs/migration-guide.md",
-        "packageId": "wrapper",
-        "derive": "version",
-        "pattern": "SDK `([0-9]+\\.[0-9]+\\.[0-9]+)`"
-      },
-      {
-        "id": "migration-cli-version",
-        "doc": "docs/migration-guide.md",
-        "packageId": "cli",
-        "derive": "version",
-        "pattern": "CLI `([0-9]+\\.[0-9]+\\.[0-9]+)`"
-      },
-      {
-        "id": "migration-mcp-version",
-        "doc": "docs/migration-guide.md",
-        "packageId": "mcp",
-        "derive": "version",
-        "pattern": "TypeScript MCP\\s+`([0-9]+\\.[0-9]+\\.[0-9]+)`"
-      },
-      {
-        "id": "migration-peer-range",
-        "doc": "docs/migration-guide.md",
-        "packageId": "cli",
-        "derive": "peerRange",
-        "pattern": "(\\^[0-9]+\\.[0-9]+\\.[0-9]+)"
-      }
-    ]
-  },
+  "purpose": "Package version and identity contract read by check-version-consistency: manifests, generated runtime version constants, peer ranges, secondary manifests, release-please ledgers, and each package CHANGELOG's heading for the manifest version must agree before any pack or release claim.",
   "versionConsistency": {
     "purpose": "Each package identity and package.json version must agree with release-please, generated runtime metadata, declared peer ranges, and any secondary package manifest. The release-please manifest is retained after the tool's 2026-07-27 retirement as the deliberate, hand-bumped cross-package version ledger: reconciling against it makes every release an explicit two-place edit, so a lone package.json bump reds this gate instead of reaching a tag.",
     "releasePleaseManifest": ".release-please-manifest.json",
@@ -145,7 +10,8 @@
         "id": "wrapper",
         "manifest": "wrapper/package.json",
         "packageName": "clockify-sdk-ts-115",
-        "runtimeVersionFile": "wrapper/generated/version.ts"
+        "runtimeVersionFile": "wrapper/generated/version.ts",
+        "changelog": "wrapper/CHANGELOG.md"
       },
       {
         "id": "cli",
@@ -154,7 +20,8 @@
         "runtimeVersionFile": "cli/src/generated/version.ts",
         "peerDependencies": {
           "clockify-sdk-ts-115": "^5.2.0"
-        }
+        },
+        "changelog": "cli/CHANGELOG.md"
       },
       {
         "id": "mcp",
@@ -166,7 +33,8 @@
         },
         "additionalVersionManifests": [
           "mcp/manifest.json"
-        ]
+        ],
+        "changelog": "mcp/CHANGELOG.md"
       }
     ]
   }

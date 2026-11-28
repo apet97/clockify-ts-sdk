@@ -260,6 +260,45 @@ for (const id of ["cli", "mcp"]) {
     });
 }
 
+async function stageRootWithChangelog(text) {
+    const stagedRoot = await stageRoot();
+    await mutateJson(stagedRoot, "docs/version-policy.json", (policy) => {
+        policy.versionConsistency.packages[0].changelog = "wrapper/CHANGELOG.md";
+    });
+    await writeFile(path.join(stagedRoot, "wrapper/CHANGELOG.md"), text);
+    return stagedRoot;
+}
+
+test("passes when a declared changelog has Unreleased and the manifest-version heading", async () => {
+    const stagedRoot = await stageRootWithChangelog(
+        `# Changelog\n\n## [Unreleased]\n\n## [${packageVersions.wrapper}] - 2026-01-01\n`,
+    );
+    try {
+        const result = await runStagedScript(stagedRoot);
+        assert.equal(result.code, 0, result.stderr);
+    } finally {
+        await rm(stagedRoot, { recursive: true, force: true });
+    }
+});
+
+test("fails when a declared changelog lacks the manifest-version heading", async () => {
+    const stagedRoot = await stageRootWithChangelog("# Changelog\n\n## [Unreleased]\n\n## [0.0.1] - 2026-01-01\n");
+    try {
+        await expectFailure(stagedRoot, /wrapper-changelog: .*no ## \[.*\] heading for the manifest version/);
+    } finally {
+        await rm(stagedRoot, { recursive: true, force: true });
+    }
+});
+
+test("fails when a declared changelog lacks the Unreleased heading", async () => {
+    const stagedRoot = await stageRootWithChangelog(`# Changelog\n\n## [${packageVersions.wrapper}] - 2026-01-01\n`);
+    try {
+        await expectFailure(stagedRoot, /wrapper-changelog: .*Unreleased/);
+    } finally {
+        await rm(stagedRoot, { recursive: true, force: true });
+    }
+});
+
 test("fails when the MCP secondary manifest version is missing", async () => {
     const stagedRoot = await stageRoot();
     try {

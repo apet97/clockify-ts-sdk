@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Reconcile package identities and versions with the generated runtime constants,
-// secondary manifests, peer ranges, and both release-please sources of truth.
+// secondary manifests, peer ranges, both release-please sources of truth, and
+// each package CHANGELOG's heading for the manifest version.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -146,6 +147,22 @@ for (const pkg of policy.packages ?? []) {
         }
     }
 
+    if (pkg.changelog !== undefined) {
+        const changelog = typeof pkg.changelog === "string" ? readText(pkg.changelog, `${pkg.id}-changelog`) : null;
+        if (typeof pkg.changelog !== "string") {
+            fail("version-policy", `${pkg.id}.changelog must be a path when set`);
+        } else if (changelog !== null) {
+            if (!changelog.includes("## [Unreleased]")) {
+                fail(`${pkg.id}-changelog`, `${pkg.changelog} is missing the ## [Unreleased] heading`);
+            }
+            // Accept both `## [x.y.z] - date` and the link form `## [x.y.z](url) (date)`.
+            const escaped = manifest.version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            if (!new RegExp(`^## \\[${escaped}\\](?:[\\s(]|$)`, "m").test(changelog)) {
+                fail(`${pkg.id}-changelog`, `${pkg.changelog} has no ## [${manifest.version}] heading for the manifest version`);
+            }
+        }
+    }
+
     packageContracts.push({ pkg, manifest });
 }
 
@@ -208,7 +225,8 @@ console.log(
 // approximates every assertion this run actually performed: the 3 fixed
 // policy-shape checks, 5 per-package checks (name, version format,
 // runtime-version, release-manifest entry, release-config entry), plus one
-// per declared peer dependency and additional version manifest.
+// per declared peer dependency and additional version manifest, plus two
+// (Unreleased + current-version heading) per declared changelog.
 const checksExecuted =
     3 +
     packageContracts.length * 5 +
@@ -216,7 +234,8 @@ const checksExecuted =
         (total, pkg) =>
             total +
             Object.keys(pkg?.peerDependencies ?? {}).length +
-            (Array.isArray(pkg?.additionalVersionManifests) ? pkg.additionalVersionManifests.length : 0),
+            (Array.isArray(pkg?.additionalVersionManifests) ? pkg.additionalVersionManifests.length : 0) +
+            (typeof pkg?.changelog === "string" ? 2 : 0),
         0,
     );
 reportGateSuccess({ checksExecuted, makeTarget: "version-consistency", extra: summary });
