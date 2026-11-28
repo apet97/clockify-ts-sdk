@@ -25,18 +25,58 @@ describe("money property: sign preservation", () => {
                 const minor = toMinor(amount, "major");
                 if (amount > 0) expect(minor).toBeGreaterThanOrEqual(0);
                 if (amount < 0) expect(minor).toBeLessThanOrEqual(0);
-                expect(minor).toBe(Math.round(amount * 100));
+                // Rounding is symmetric: a credit is the exact negation of the
+                // matching charge (Math.round rounds -x.5 toward +Infinity).
+                expect(toMinor(-amount, "major")).toBe(-minor || 0);
                 expect(Number.isInteger(minor)).toBe(true);
+                expect(Object.is(minor, -0)).toBe(false);
             }),
         );
     });
 });
 
 describe("money property: half-cent and float-dust rounding", () => {
-    it("matches Math.round after scaling by 100", () => {
-        expect(toMinor(0.005, "major")).toBe(Math.round(0.005 * 100));
-        expect(toMinor(-0.005, "major")).toBe(Math.round(-0.005 * 100));
+    it("rounds an exact half cent away from zero, symmetrically", () => {
         expect(toMinor(0.005, "major")).toBe(1);
+        expect(toMinor(-0.005, "major")).toBe(-1);
+        expect(toMinor(0.125, "major")).toBe(13);
+        expect(toMinor(-0.125, "major")).toBe(-13);
+        expect(toMinor(2.5, "minor")).toBe(3);
+        expect(toMinor(-2.5, "minor")).toBe(-3);
+    });
+
+    it("rounds the decimal amount the caller wrote, not its binary approximation", () => {
+        // Regression: Math.round(x * 100) under-billed every half-cent literal
+        // whose double sits just below the half (1.005 * 100 is
+        // 100.49999999999999) while rounding its neighbours up (8.345 -> 835).
+        for (const [major, minor] of [
+            [1.005, 101],
+            [1.255, 126],
+            [0.145, 15],
+            [0.285, 29],
+            [10.075, 1008],
+            [35.855, 3586],
+            [8.345, 835],
+            [2.675, 268],
+        ] as const) {
+            expect(toMinor(major, "major"), String(major)).toBe(minor);
+            expect(toMinor(-major, "major"), String(-major)).toBe(-minor);
+        }
+    });
+
+    it("rounds every three-decimal half-cent literal up, never by float luck", () => {
+        for (let k = 0; k < 100_000; k++) {
+            const literal = `${Math.floor(k / 100)}.${String(k % 100).padStart(2, "0")}5`;
+            expect(toMinor(Number(literal), "major"), literal).toBe(k + 1);
+        }
+    });
+
+    it("never returns negative zero", () => {
+        for (const amount of [-0, -0.001, -0.004]) {
+            expect(Object.is(toMinor(amount, "major"), 0), String(amount)).toBe(true);
+        }
+        expect(Object.is(toMinor(-0.4, "minor"), 0)).toBe(true);
+        expect(Object.is(invoiceItemUnitPriceFromWire(-49), 0)).toBe(true);
     });
 
     it("recovers exact cent integers from cent-derived major amounts", () => {
@@ -54,7 +94,9 @@ describe("money property: minor unit", () => {
             fc.property(
                 fc.double({ min: -1e9, max: 1e9, noNaN: true, noDefaultInfinity: true }),
                 (amount) => {
-                    expect(toMinor(amount, "minor")).toBe(Math.round(amount));
+                    const minor = toMinor(amount, "minor");
+                    expect(Math.abs(minor)).toBe(Math.round(Math.abs(amount)));
+                    expect(toMinor(-amount, "minor")).toBe(-minor || 0);
                 },
             ),
         );
