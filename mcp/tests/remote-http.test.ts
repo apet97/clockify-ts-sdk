@@ -302,6 +302,50 @@ describe("Clockify MCP HTTP boundary", () => {
         await service.close();
     });
 
+    // F4 (formal/mcp HttpDrain NoAdmissionAfterDrain): a request that read
+    // "ready" and then awaited the readiness probe must re-check the lifecycle
+    // after the await -- SIGTERM's setReady(false) may have run meanwhile.
+    it("never admits a request whose readiness probe resolves after setReady(false)", async () => {
+        let release!: (ready: boolean) => void;
+        const readiness = vi.fn(
+            async () =>
+                await new Promise<boolean>((resolve) => {
+                    release = resolve;
+                }),
+        );
+        const service = makeService({ readiness });
+
+        const pending = service.fetch(modernRequest());
+        await vi.waitFor(() => expect(readiness).toHaveBeenCalledOnce());
+        service.setReady(false); // drain begins while the probe is in flight
+        release(true);
+        const response = await pending;
+
+        expect(response.status).toBe(503);
+        expect(await response.json()).toEqual({ error: "service_unavailable" });
+        expect(resolveContext).not.toHaveBeenCalled();
+        await service.close();
+    });
+
+    it("reports not-ready for a readiness probe that resolves after setReady(false)", async () => {
+        let release!: (ready: boolean) => void;
+        const readiness = vi.fn(
+            async () =>
+                await new Promise<boolean>((resolve) => {
+                    release = resolve;
+                }),
+        );
+        const service = makeService({ readiness });
+
+        const pending = service.fetch(request("/readyz"));
+        await vi.waitFor(() => expect(readiness).toHaveBeenCalledOnce());
+        service.setReady(false);
+        release(true);
+
+        expect((await pending).status).toBe(503);
+        await service.close();
+    });
+
     it("maps absent principals and context infrastructure failures deliberately", async () => {
         resolveContext = vi.fn<AuthenticatedContextResolver>(async () => {
             throw new PrincipalNotProvisionedError();
