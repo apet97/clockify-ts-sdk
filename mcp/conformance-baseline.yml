@@ -1,0 +1,47 @@
+# Expected failures for `node --import tsx scripts/run-conformance.mjs`, which
+# runs @modelcontextprotocol/conformance against the authenticated remote HTTP
+# pipeline. Each entry is a scenario this server cannot pass by design, not a
+# defect. tests/conformance.test.ts asserts every listed scenario fails for its
+# stated reason and nothing else, so a real protocol regression cannot hide here.
+# The CLI fails the run on any unlisted failure and on any listed scenario that
+# starts passing.
+server:
+  # Fixture tools: the scenario calls a conformance-only tool (test_*,
+  # json_schema_2020_12_tool) that a Clockify server does not register.
+  - tools-call-simple-text
+  - tools-call-image
+  - tools-call-audio
+  - tools-call-embedded-resource
+  - tools-call-mixed-content
+  - tools-call-error
+  - tools-call-with-progress
+  - tools-call-sampling
+  - tools-call-elicitation
+  - elicitation-sep1034-defaults
+  - elicitation-sep1330-enums
+  - json-schema-2020-12
+  # Fixture prompts: test_simple_prompt and related prompts are not shipped.
+  - prompts-get-simple
+  - prompts-get-with-args
+  - prompts-get-embedded-resource
+  - prompts-get-with-image
+  # Fixture resources: test://static-text, test://static-binary,
+  # test://template/{id}/data are not shipped.
+  - resources-read-text
+  - resources-read-binary
+  - resources-templates-read
+  # Undeclared capabilities: the server does not advertise completions,
+  # logging, or resource subscriptions, so -32601 Method not found is the
+  # spec-required answer.
+  - completion-complete
+  - logging-set-level
+  - tools-call-with-logging
+  - resources-subscribe
+  - resources-unsubscribe
+  # Stateless transport: remote HTTP is session-less JSON request/response by
+  # design (multi-user, horizontally scalable), so it issues no Mcp-Session-Id
+  # and no resumable SSE stream. These scenarios record only WARNING checks
+  # (no session id, no priming event, no retry field), which the CLI counts as
+  # failures.
+  - server-sse-polling
+  - server-sse-multiple-streams
