@@ -666,7 +666,7 @@ describe("KNOWN_PAGINATED_METHODS", () => {
 describe("iterAll over a body-paginated operation (auditLogReport.search)", () => {
     // The audit-log search carries `page` / `page-size` in its JSON BODY.
     const entries = Array.from({ length: 45 }, (_, index) => ({ id: `log-${index + 1}` }));
-    const window = { start: "2026-01-01T00:00:00Z", end: "2026-02-01T00:00:00Z" };
+    const window = { actions: [], authors: {}, start: "2026-01-01T00:00:00Z", end: "2026-02-01T00:00:00Z" };
 
     /** Fake audit-log server: honours body.page / body["page-size"], default size 20. */
     function auditLogServer() {
