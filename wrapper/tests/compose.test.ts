@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { leftBehindNote, runComposition, type CompositionStep } from "../compose.js";
+import { ClockifyApiError, ClockifyApiTimeoutError } from "../index.js";
 
 describe("runComposition", () => {
     it("runs all steps and reports ok, accumulating created + reused", async () => {
@@ -16,7 +17,8 @@ describe("runComposition", () => {
 
     it("rolls back created entities in REVERSE order when a required step fails", async () => {
         const undone: string[] = [];
-        const boom = new Error("tasks.create 400");
+        // A create rejected with a 4xx: definitely-failed, so the note may be clean.
+        const boom = new ClockifyApiError({ message: "tasks.create 400", statusCode: 400 });
         const steps: CompositionStep[] = [
             {
                 label: "client",
@@ -50,7 +52,7 @@ describe("runComposition", () => {
             // created but NO undo: nothing can compensate it, and the receipt must say so
             // rather than reporting a clean workspace via leftBehindNote.
             { label: "project", required: false, run: async () => ({ kind: "done", created: [{ type: "project", id: "p1", name: "Launch" }] }) },
-            { label: "task", required: true, run: async () => { throw new Error("tasks.create 400"); } },
+            { label: "task", required: true, run: async () => { throw new ClockifyApiError({ message: "tasks.create 400", statusCode: 400 }); } },
         ];
         const outcome = await runComposition(steps);
         expect(outcome.status.kind).toBe("failed");
@@ -101,7 +103,7 @@ describe("runComposition", () => {
                 required: false,
                 run: async () => ({ kind: "done", created: [{ type: "project", id: "p1", name: "Launch" }], undo: async () => { throw new Error("delete 400"); } }),
             },
-            { label: "task", required: true, run: async () => { throw new Error("nope"); } },
+            { label: "task", required: true, run: async () => { throw new ClockifyApiError({ message: "nope", statusCode: 400 }); } },
         ];
         const outcome = await runComposition(steps);
         expect(outcome.status.kind).toBe("failed");
@@ -185,6 +187,7 @@ describe("runComposition with non-stringifiable thrown values (security-deep-aud
             {
                 label: "c",
                 required: true,
+                classifyFailure: () => "definitely-failed",
                 run: async () => {
                     throw new Error("step c failed");
                 },
@@ -196,5 +199,73 @@ describe("runComposition with non-stringifiable thrown values (security-deep-aud
             expect(outcome.status.rollbackWarnings).toHaveLength(1);
             expect(outcome.status.rollbackWarnings[0]!.code).toBe("rollback_failed");
         }
+    });
+});
+
+// F3 (formal/sdk WorkPackageComposition `CleanNoteIsTruthful`): a step whose
+// write may have been applied before it failed (timeout, connection error, 5xx)
+// never leaves "Nothing partial was left behind." -- it registered no undo, so
+// nothing was rolled back, and the entity may exist on Clockify.
+describe("runComposition never calls a possibly-committed failure clean (F3)", () => {
+    const rejected400 = () => new ClockifyApiError({ statusCode: 400, body: { message: "bad name" } });
+
+    it("warns when a required step's own create timed out after it may have applied", async () => {
+        const outcome = await runComposition([
+            { label: "project", required: true, run: async () => { throw new ClockifyApiTimeoutError("Request timed out"); } },
+        ]);
+        expect(outcome.status.kind).toBe("failed");
+        if (outcome.status.kind === "failed") {
+            expect(outcome.status.rollbackWarnings).toEqual([
+                expect.objectContaining({ code: "possibly_committed", message: expect.stringContaining("project") }),
+            ]);
+            const note = leftBehindNote(outcome.status.rollbackWarnings);
+            expect(note).not.toBe("Nothing partial was left behind.");
+            expect(note).toContain("project");
+        }
+    });
+
+    it("remembers a best-effort create that failed ambiguously when a later required step fails 4xx", async () => {
+        // The skill's F3 trace: client create times out (Clockify created it),
+        // becomes a step_failed warning; the project then gets a 400.
+        const outcome = await runComposition([
+            { label: "client", required: false, run: async () => { throw new ClockifyApiError({ statusCode: 502, body: "Bad Gateway" }); } },
+            { label: "project", required: true, run: async () => { throw rejected400(); } },
+        ]);
+        expect(outcome.status.kind).toBe("failed");
+        if (outcome.status.kind === "failed") {
+            expect(outcome.status.rollbackWarnings).toHaveLength(1);
+            expect(outcome.status.rollbackWarnings[0]).toMatchObject({ code: "possibly_committed" });
+            expect(outcome.status.rollbackWarnings[0]!.message).toContain("client");
+            expect(leftBehindNote(outcome.status.rollbackWarnings)).not.toBe("Nothing partial was left behind.");
+        }
+    });
+
+    it("treats a status-less transport failure and a non-SDK error as possibly-committed by default", async () => {
+        for (const thrown of [new ClockifyApiError({ message: "fetch failed", cause: new TypeError("socket hang up") }), new Error("idOf: malformed create response")]) {
+            const outcome = await runComposition([
+                { label: "task", required: true, run: async () => { throw thrown; } },
+            ]);
+            expect(outcome.status.kind === "failed" && outcome.status.rollbackWarnings.map((w) => w.code)).toEqual(["possibly_committed"]);
+        }
+    });
+
+    it("keeps the clean note for a definite 4xx rejection", async () => {
+        const outcome = await runComposition([
+            { label: "client", required: false, run: async () => { throw rejected400(); } },
+            { label: "project", required: true, run: async () => { throw rejected400(); } },
+        ]);
+        expect(outcome.status.kind === "failed" && leftBehindNote(outcome.status.rollbackWarnings)).toBe("Nothing partial was left behind.");
+    });
+
+    it("lets a step declare a failure definite (e.g. a lookup that never reached its write)", async () => {
+        const outcome = await runComposition([
+            {
+                label: "project",
+                required: true,
+                classifyFailure: () => "definitely-failed",
+                run: async () => { throw new Error("project name is ambiguous"); },
+            },
+        ]);
+        expect(outcome.status.kind === "failed" && outcome.status.rollbackWarnings).toEqual([]);
     });
 });

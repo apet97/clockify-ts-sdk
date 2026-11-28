@@ -62,7 +62,7 @@
   {
     "name": "Subpath: compose (ESM)",
     "path": "dist/esm/compose.js",
-    "limit": "1.8 kB"
+    "limit": "2.05 kB"
   },
   {
     "name": "Subpath: ensure (ESM)",

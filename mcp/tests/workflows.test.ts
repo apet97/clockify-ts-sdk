@@ -1,5 +1,6 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { ClockifyApiError, ClockifyApiTimeoutError } from "clockify-sdk-ts-115";
 import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -2371,7 +2372,7 @@ describe("create_work_package — transactional rollback (P1-2 compose)", () => 
                 email: "ops@example.test",
                 note: "",
             });
-            throw new Error("tasks.create 400 boom");
+            throw new ClockifyApiError({ message: "tasks.create 400 boom", statusCode: 400 });
         };
         const client = await connect(ctx);
         const res = await client.callTool({
@@ -2414,6 +2415,62 @@ describe("create_work_package — transactional rollback (P1-2 compose)", () => 
         // no orphans left behind
         expect(ctx.state.projects).toHaveLength(0);
         expect(ctx.state.clients).toHaveLength(0);
+    });
+
+    // F3 (formal/sdk WorkPackageComposition CleanNoteIsTruthful): a create whose
+    // outcome is ambiguous (timeout / 5xx) may exist on Clockify even though it
+    // returned no id, so the failure must never say "Nothing partial was left behind."
+    it("never reports a clean workspace after a best-effort client create timed out", async () => {
+        const ctx = fakeContext();
+        (ctx.client.clients as { create: unknown }).create = async () => {
+            throw new ClockifyApiTimeoutError("Request timed out");
+        };
+        (ctx.client.projects as { create: unknown }).create = async () => {
+            throw new ClockifyApiError({ message: "projects.create rejected", statusCode: 400 });
+        };
+        const client = await connect(ctx);
+        const res = await client.callTool({
+            name: "clockify_create_work_package",
+            arguments: { client: "Acme", project: "Launch" },
+        });
+        expect(res.isError).toBe(true);
+        const message = ((parse(res).error as { message: string }).message);
+        expect(message).toMatch(/failed at project/);
+        expect(message).not.toMatch(/Nothing partial was left behind/);
+        expect(message).toMatch(/client failed with an ambiguous outcome/);
+        expect(message).toMatch(/verify/);
+    });
+
+    it("never reports a clean workspace when the required project create answered 502", async () => {
+        const ctx = fakeContext();
+        (ctx.client.projects as { create: unknown }).create = async () => {
+            throw new ClockifyApiError({ message: "Bad Gateway", statusCode: 502 });
+        };
+        const client = await connect(ctx);
+        const res = await client.callTool({
+            name: "clockify_create_work_package",
+            arguments: { project: "Launch" },
+        });
+        expect(res.isError).toBe(true);
+        const message = ((parse(res).error as { message: string }).message);
+        expect(message).not.toMatch(/Nothing partial was left behind/);
+        expect(message).toMatch(/project failed with an ambiguous outcome/);
+    });
+
+    it("keeps the clean note when a lookup fails before any write (ambiguous project name)", async () => {
+        const ctx = fakeContext({
+            projects: [
+                { id: "p1", name: "Launch" },
+                { id: "p2", name: "Launch" },
+            ],
+        });
+        const client = await connect(ctx);
+        const res = await client.callTool({
+            name: "clockify_create_work_package",
+            arguments: { project: "Launch" },
+        });
+        expect(res.isError).toBe(true);
+        expect(JSON.stringify(parse(res))).toMatch(/Nothing partial was left behind/);
     });
 
     it("does NOT roll back a REUSED project when a later step fails", async () => {
