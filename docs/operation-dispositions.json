@@ -45,7 +45,8 @@
       "evidenceIds": [
         "config.per-op-host-vs-environment-override.cross-repo-2026-06-09",
         "params.dropped-by-source-shadowing",
-        "shared-reports.bare-get.returns-rendered-report"
+        "shared-reports.bare-get.returns-rendered-report",
+        "time-view-mode.query-param.enforced-live-2026-11-28"
       ]
     },
     {
@@ -148,7 +149,9 @@
         "reachable": true
       },
       "sdkNaming": "explicit",
-      "evidenceIds": []
+      "evidenceIds": [
+        "time-view-mode.query-param.enforced-live-2026-11-28"
+      ]
     },
     {
       "operationId": "createApprrovalRequest_1",
@@ -162,7 +165,8 @@
       },
       "sdkNaming": "explicit",
       "evidenceIds": [
-        "approval-requests.balance-assignment.official-spec-surface-add-2026-08-05"
+        "approval-requests.balance-assignment.official-spec-surface-add-2026-08-05",
+        "time-view-mode.query-param.enforced-live-2026-11-28"
       ]
     },
     {
@@ -189,7 +193,9 @@
         "reachable": true
       },
       "sdkNaming": "explicit",
-      "evidenceIds": []
+      "evidenceIds": [
+        "time-view-mode.query-param.enforced-live-2026-11-28"
+      ]
     },
     {
       "operationId": "submitApprovalRequestForUser",
@@ -202,7 +208,9 @@
         "reachable": true
       },
       "sdkNaming": "explicit",
-      "evidenceIds": []
+      "evidenceIds": [
+        "time-view-mode.query-param.enforced-live-2026-11-28"
+      ]
     },
     {
       "operationId": "createApprovalForOtherWithType",
@@ -216,7 +224,8 @@
       },
       "sdkNaming": "explicit",
       "evidenceIds": [
-        "approval-requests.balance-assignment.official-spec-surface-add-2026-08-05"
+        "approval-requests.balance-assignment.official-spec-surface-add-2026-08-05",
+        "time-view-mode.query-param.enforced-live-2026-11-28"
       ]
     },
     {
@@ -230,7 +239,9 @@
         "reachable": true
       },
       "sdkNaming": "explicit",
-      "evidenceIds": []
+      "evidenceIds": [
+        "time-view-mode.query-param.enforced-live-2026-11-28"
+      ]
     },
     {
       "operationId": "searchAuditLogs",
@@ -1365,7 +1376,8 @@
       "evidenceIds": [
         "config.per-op-host-vs-environment-override.cross-repo-2026-06-09",
         "reports.date-range.evaluated-as-wall-clock-in-request-timezone",
-        "reports.response.timestamps-rendered-in-request-timezone"
+        "reports.response.timestamps-rendered-in-request-timezone",
+        "time-view-mode.query-param.enforced-live-2026-11-28"
       ]
     },
     {
@@ -1383,7 +1395,8 @@
         "config.per-op-host-vs-environment-override.cross-repo-2026-06-09",
         "money.amount-units.expenses-major-invoices-minor",
         "reports.date-range.evaluated-as-wall-clock-in-request-timezone",
-        "reports.response.timestamps-rendered-in-request-timezone"
+        "reports.response.timestamps-rendered-in-request-timezone",
+        "time-view-mode.query-param.enforced-live-2026-11-28"
       ]
     },
     {
@@ -1420,7 +1433,8 @@
         "config.per-op-host-vs-environment-override.cross-repo-2026-06-09",
         "money.amount-units.expenses-major-invoices-minor",
         "reports.date-range.evaluated-as-wall-clock-in-request-timezone",
-        "reports.response.timestamps-rendered-in-request-timezone"
+        "reports.response.timestamps-rendered-in-request-timezone",
+        "time-view-mode.query-param.enforced-live-2026-11-28"
       ]
     },
     {
@@ -1439,7 +1453,8 @@
         "money.amount-units.expenses-major-invoices-minor",
         "reports.date-range.evaluated-as-wall-clock-in-request-timezone",
         "reports.response.timestamps-rendered-in-request-timezone",
-        "reports.weekly.exact-seven-day-window"
+        "reports.weekly.exact-seven-day-window",
+        "time-view-mode.query-param.enforced-live-2026-11-28"
       ]
     },
     {
@@ -2156,7 +2171,8 @@
         "schemas.minor-wire-mismatches",
         "time-off-b.yaml.changedForUserName.malformed-inline-yaml",
         "time-off.request.status.schema-collision",
-        "time-off.submit.period-shape-is-policy-type-dependent"
+        "time-off.submit.period-shape-is-policy-type-dependent",
+        "time-view-mode.query-param.enforced-live-2026-11-28"
       ]
     },
     {
@@ -2175,7 +2191,8 @@
         "time-off-b.yaml.changedForUserName.malformed-inline-yaml",
         "time-off.change-status.union-and-note",
         "time-off.request.status.schema-collision",
-        "time-off.requests.update-status.wrong-method-and-field"
+        "time-off.requests.update-status.wrong-method-and-field",
+        "time-view-mode.query-param.enforced-live-2026-11-28"
       ]
     },
     {
@@ -2192,7 +2209,8 @@
       "evidenceIds": [
         "time-off-b.yaml.changedForUserName.malformed-inline-yaml",
         "time-off.request.status.schema-collision",
-        "time-off.requests.delete.policy-scoped-only-pending"
+        "time-off.requests.delete.policy-scoped-only-pending",
+        "time-view-mode.query-param.enforced-live-2026-11-28"
       ]
     },
     {
@@ -2209,7 +2227,8 @@
       "evidenceIds": [
         "time-off-b.yaml.changedForUserName.malformed-inline-yaml",
         "time-off.request.status.schema-collision",
-        "time-off.submit.period-shape-is-policy-type-dependent"
+        "time-off.submit.period-shape-is-policy-type-dependent",
+        "time-view-mode.query-param.enforced-live-2026-11-28"
       ]
     },
     {
@@ -2327,7 +2346,8 @@
         "gen-clockify-openapi.pagination-params-stamped",
         "pagination.last-page-header.live-audit-2026-05-25",
         "time-entries.list.window-evaluated-as-wall-clock-in-account-timezone",
-        "time-entries.list-for-user.start-instant-filters-correctly"
+        "time-entries.list-for-user.start-instant-filters-correctly",
+        "time-view-mode.query-param.enforced-live-2026-11-28"
       ]
     },
     {
@@ -2343,7 +2363,8 @@
       "sdkNaming": "explicit",
       "evidenceIds": [
         "time-entries.create.archived-project-accepted",
-        "time-entries.create.custom-field-write-key"
+        "time-entries.create.custom-field-write-key",
+        "time-view-mode.query-param.enforced-live-2026-11-28"
       ]
     },
     {
@@ -2359,7 +2380,8 @@
       "sdkNaming": "explicit",
       "evidenceIds": [
         "schemas.minor-wire-mismatches",
-        "time-entries.user-scoped.fern-method-names-mispaired"
+        "time-entries.user-scoped.fern-method-names-mispaired",
+        "time-view-mode.query-param.enforced-live-2026-11-28"
       ]
     },
     {
@@ -2406,7 +2428,8 @@
       },
       "sdkNaming": "explicit",
       "evidenceIds": [
-        "schemas.minor-wire-mismatches"
+        "schemas.minor-wire-mismatches",
+        "time-view-mode.query-param.enforced-live-2026-11-28"
       ]
     },
     {
