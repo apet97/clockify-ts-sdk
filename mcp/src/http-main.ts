@@ -140,6 +140,7 @@ export async function main(
     let pool: PostgresPool | undefined;
     let service: ReturnType<typeof createClockifyMcpHttpHandler> | undefined;
     let server: Server | undefined;
+    const handlers = createHandlerTracker();
     const runtime: { state: ServiceProcessState } = {
         state: { kind: "preflight", exitCode: 0 },
     };
@@ -166,7 +167,7 @@ export async function main(
             service?.setReady(false);
             let failure: unknown;
             try {
-                if (server) await closeServer(server);
+                if (server) await closeServer(server, handlers);
             } catch (error) {
                 failure = error;
             }
@@ -313,6 +314,7 @@ export async function main(
                 destroy: () => request.destroy(),
                 [Symbol.asyncIterator]: () => request[Symbol.asyncIterator](),
             };
+            const handlerDone = handlers.enter();
             void nodeHandler(boundedRequest, response).catch(() => {
                 if (!response.destroyed) {
                     try {
@@ -326,7 +328,7 @@ export async function main(
                     }
                 }
                 request.destroy();
-            });
+            }).finally(handlerDone);
         });
         configureNodeServer(server);
         await listen(server, config.port, config.bindHost);
@@ -658,20 +660,66 @@ async function listen(server: Server, port: number, host: string): Promise<void>
     });
 }
 
-async function closeServer(server: Server): Promise<void> {
-    server.closeIdleConnections();
-    await new Promise<void>((resolve) => {
-        let state: "closing" | "closed" = "closing";
-        const finish = (): void => {
-            if (state === "closed") return;
-            state = "closed";
-            clearTimeout(timeout);
+interface HandlerTracker {
+    /** Count one request handed to the Node adapter; call the result when it settles. */
+    enter(): () => void;
+    /** Resolves once no handler is running (immediately when none is). */
+    idle(): Promise<void>;
+}
+
+function createHandlerTracker(): HandlerTracker {
+    let active = 0;
+    let waiters: Array<() => void> = [];
+    return {
+        enter() {
+            active += 1;
+            let done = false;
+            return () => {
+                if (done) return;
+                done = true;
+                active -= 1;
+                if (active > 0) return;
+                const release = waiters;
+                waiters = [];
+                for (const resolve of release) resolve();
+            };
+        },
+        idle() {
+            if (active === 0) return Promise.resolve();
+            return new Promise<void>((resolve) => {
+                waiters.push(resolve);
+            });
+        },
+    };
+}
+
+/**
+ * Drain the listener without cutting admitted work (F5). Stop accepting, then
+ * wait for every in-flight handler -- however long its Clockify call takes --
+ * and only then close the now-idle keep-alive sockets. Force-closing sockets is
+ * reserved for the hard deadline; the caller ends the pool after this resolves.
+ * In the signal path the SHUTDOWN_DEADLINE_MS process.exit(1) timer is armed
+ * first and fires first, so this local bound only matters for startup failures.
+ */
+async function closeServer(server: Server, handlers: HandlerTracker): Promise<void> {
+    const closed = new Promise<void>((resolve) => {
+        server.close(() => {
             resolve();
-        };
-        const timeout = setTimeout(finish, 10_000);
-        timeout.unref();
-        server.close(finish);
+        });
     });
+    server.closeIdleConnections();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const deadline = new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, SHUTDOWN_DEADLINE_MS);
+        timer.unref();
+    });
+    try {
+        await Promise.race([handlers.idle(), deadline]);
+        server.closeIdleConnections();
+        await Promise.race([closed, deadline]);
+    } finally {
+        clearTimeout(timer);
+    }
     server.closeAllConnections();
 }
 
