@@ -25,11 +25,11 @@ Do not paste secrets, customer data, raw live probe captures, or private tokens.
 
 <!-- Paste exact commands run, or explain why proof is deferred. Use root gates when possible. -->
 
-- [ ] `make change-impact`
-- [ ] Narrow contract gate(s): `make ...`
+- [ ] Narrow contract gate(s): `make ...` (`make help` lists them)
 - [ ] Package gate(s): `make wrapper-gates`, `make cli-gates`, and/or `make mcp-gates`
-- [ ] Generated/readme/docs drift: `make readme-tables-drift`, `make docs-index-drift`, `make docs-drift`
-- [ ] Acceptance/support proof: `make acceptance-scenarios`, `make issue-intake`, `make support-bundle`
+- [ ] Generated/readme/docs drift: `make readme-tables-drift`, `make docs-quality`, `make contract-gates`
+- [ ] Mock/replay proof: `make mock-contract`, `make replay-fixtures`
+- [ ] Formal models, when touching retry/redirect/abort/composition/confirmation/drain code: `make formal-verify`
 - [ ] Packed consumer proof: `make pack-smoke`
 - [ ] Full proof when required: `make perfect-full`
 - [ ] Live proof only with sacrificial sandbox: `make perfect-live`
@@ -43,14 +43,12 @@ Do not paste secrets, customer data, raw live probe captures, or private tokens.
 
 ## Diagnostics and support bundle
 
-- [ ] Quickstart receipt impact considered (review the quickstart receipt artifacts and run `node scripts/plan.mjs workflow --workflow first-run-support`).
-- [ ] First-run support workflow impact considered: `node scripts/plan.mjs workflow --workflow first-run-support`.
+- [ ] Quickstart receipt impact considered (`docs/quickstart-receipt.md`).
 - [ ] SDK diagnostics impact considered: `clockifyDiagnostics()`.
 - [ ] CLI diagnostics impact considered: `clk115 doctor --json`.
 - [ ] MCP diagnostics impact considered: `clockify://mcp/doctor`.
 - [ ] Support bundle impact considered: `node scripts/create-support-bundle.mjs --output /tmp/clockify-support-bundle.json`.
-- [ ] If this changes first-run/setup support, first-run workflow, diagnostic surface, and `safeCommandHints` impact are described.
-- [ ] If this changes readiness, proof routing, support, or release handoff, `readinessContext` impact is described, including `finalBlockingSignalIds`, `blockingSignalIds`, `riskRoutingSummary`, and `orderedProofChainCoverage`.
+- [ ] If this changes first-run/setup support or a diagnostic surface, the support bundle's `safeCommandHints` impact is described.
 - [ ] No support artifact includes env values, tokens, workspace IDs, raw logs, probe captures, browser cookies, shell history, or `.env` files.
 
 ## Generated-path discipline
