@@ -25,8 +25,13 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
   synonym matches.
 - `tools/list` converts tool schemas to JSON Schema once per process instead of
   on every call, and every server `buildServer` creates shares those frozen
-  listings. Listed output is byte-identical. Stateless HTTP `tools/list` p50
-  dropped from ~34ms to ~10ms, and throughput rose ~4x.
+  listings. Listed output is byte-identical. In an interleaved benchmark,
+  stateless HTTP `tools/list` p50 dropped from ~29ms to ~9ms and throughput
+  rose ~3.3x.
+- Handles returned by `registeredToolsFor` (from `./server`) now carry
+  Standard Schema wrappers for `inputSchema` and `outputSchema`, not Zod
+  objects. `outputSchema` is no longer `MCP_RESULT_OUTPUT_SCHEMA` by identity.
+  `~standard.validate` and `~standard.jsonSchema` behave as before.
 - Importing the tool surface (`./server`) no longer loads the generated
   Clockify SDK client (~500 modules). `MissingCredentialsError` moved to an
   internal module and is still exported from `./client`.
@@ -40,6 +45,9 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
   `clockify_operation_guide` now cap each search field at 500 characters.
   Unbounded queries let one call hold the event loop (~0.6s at the 1 MiB
   remote body limit).
+- Tool search ranked "log 2 hours yesterday" onto `clockify_audit_log_search`
+  and surfaced no tool that archives a project. Added three synonyms, now pinned
+  by a 25-query accuracy test.
 - Offline `npm test` no longer fails when `CLOCKIFY_API_KEY` and
   `CLOCKIFY_WORKSPACE_ID` are set in the shell. The live sandbox suite now
   runs only when the root orchestrator sets `CLOCKIFY_RUN_LIVE_E2E=1`, and

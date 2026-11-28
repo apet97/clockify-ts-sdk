@@ -97,7 +97,8 @@ export async function startConformanceServer() {
         });
     });
     return {
-        url: `http://localhost:${port}/mcp`,
+        // Literal loopback address: the run must not depend on how localhost resolves.
+        url: `http://127.0.0.1:${port}/mcp`,
         async close() {
             await service.close();
             listener.closeAllConnections();
