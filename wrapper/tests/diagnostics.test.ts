@@ -180,3 +180,19 @@ describe("clockifyDiagnostics", () => {
         expect(result.warnings.join("\n")).toContain("rejected by SDK validation");
     });
 });
+
+describe("clockifyDiagnostics base URL query redaction (security-deep-audit)", () => {
+    it("never echoes a base URL query string or fragment", () => {
+        const result = clockifyDiagnostics({
+            apiKey: "api",
+            baseUrl: "https://api.clockify.me/api/v1?api_key=QSECRET#frag-SECRET",
+            env: {},
+            nodeVersion: "22.13.0",
+        });
+        expect(result.checks.baseUrl).toMatchObject({
+            status: "override",
+            value: "https://api.clockify.me/api/v1 (query and fragment redacted)",
+        });
+        expect(JSON.stringify(result)).not.toContain("SECRET");
+    });
+});

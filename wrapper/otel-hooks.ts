@@ -98,7 +98,7 @@ export function otelHooks(options: OtelHooksOptions): ComposedFetchHooks {
         beforeRequest(ctx) {
             const initialAttrs: Record<string, string | number | boolean> = {
                 [ATTR_HTTP_METHOD]: ctx.method,
-                [ATTR_HTTP_URL]: ctx.url,
+                [ATTR_HTTP_URL]: redactUrl(ctx.url),
                 [ATTR_PEER_SERVICE]: "clockify",
             };
             // `http.request.resend_count` is "Recommended: if and only if request
@@ -133,14 +133,54 @@ export function otelHooks(options: OtelHooksOptions): ComposedFetchHooks {
             const span = spans.get(ctx.headers);
             if (span == null) return;
             spans.delete(ctx.headers);
-            if (ctx.error instanceof Error) {
-                span.recordException(ctx.error);
+            try {
+                if (ctx.error instanceof Error) {
+                    span.recordException(ctx.error);
+                }
+                span.setStatus({
+                    code: SPAN_STATUS_ERROR,
+                    message: describeError(ctx.error).split(ctx.url).join(redactUrl(ctx.url)),
+                });
+            } finally {
+                span.end();
             }
-            span.setStatus({ code: SPAN_STATUS_ERROR, message: String(ctx.error) });
-            span.end();
         },
         // onRetry intentionally omitted — the next attempt's
         // beforeRequest opens its own span. The previous attempt's
         // span was already ended in afterResponse / onError.
     };
+}
+
+/** Query keys whose values are credentials (case-insensitive substring). */
+const SECRET_QUERY_KEY = /token|key|secret|password|passwd|signature|sig$|auth|credential|session/i;
+
+/**
+ * `url.full` per OTel semconv: userinfo becomes `REDACTED:REDACTED`, and the
+ * values of credential-looking query parameters become `REDACTED`. Unparseable
+ * input is returned as-is (it never reached a socket either).
+ */
+function redactUrl(raw: string): string {
+    let url: URL;
+    try {
+        url = new URL(raw);
+    } catch {
+        return raw;
+    }
+    if (url.username || url.password) {
+        url.username = "REDACTED";
+        url.password = "REDACTED";
+    }
+    for (const key of [...url.searchParams.keys()]) {
+        if (SECRET_QUERY_KEY.test(key)) url.searchParams.set(key, "REDACTED");
+    }
+    return url.toString();
+}
+
+/** `String(err)` without ever throwing (null-prototype objects, hostile `toString`). */
+function describeError(err: unknown): string {
+    try {
+        return String(err);
+    } catch {
+        return Object.prototype.toString.call(err);
+    }
 }

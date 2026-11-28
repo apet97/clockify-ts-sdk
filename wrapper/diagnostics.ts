@@ -81,7 +81,7 @@ export interface ClockifyDiagnosticsResult {
 export function clockifyDiagnostics(
     input: ClockifyDiagnosticsInput = {},
 ): ClockifyDiagnosticsResult {
-    const env = input.env ?? readProcessEnv();
+    const env = input.env ?? hostEnv();
     const explicitApiKey = isSupplied(input.apiKey);
     const explicitAddonToken = isSupplied(input.addonToken);
     const envApiKey = isSupplied(env[ENV_API_KEY]);
@@ -106,7 +106,7 @@ export function clockifyDiagnostics(
         : envBaseUrl
           ? "env"
           : "default";
-    const nodeVersion = input.nodeVersion ?? readNodeVersion();
+    const nodeVersion = input.nodeVersion ?? hostNodeVersion();
     const runtime = runtimeCheck(nodeVersion);
     const auth = authCheck({ explicitApiKey, explicitAddonToken, envApiKey, envAddonToken });
     const workspace = workspaceCheck(workspaceId, workspaceSource);
@@ -251,6 +251,11 @@ function diagnosticBaseUrlValue(baseUrl: string): string {
         if (parsed.username || parsed.password) {
             return "configured (embedded credentials redacted)";
         }
+        // A query string or fragment can carry a token (`?api_key=…`), and this
+        // output is meant to be shareable.
+        if (parsed.search || parsed.hash || baseUrl.includes("?") || baseUrl.includes("#")) {
+            return `${parsed.origin}${parsed.pathname} (query and fragment redacted)`;
+        }
     } catch {
         return "configured (invalid base URL hidden)";
     }
@@ -331,12 +336,4 @@ function isSupplied(value: unknown): value is string {
 function maskId(value: string): string {
     if (value.length <= 10) return "configured";
     return `${value.slice(0, 4)}...${value.slice(-4)}`;
-}
-
-function readProcessEnv(): Record<string, string | undefined> {
-    return hostEnv();
-}
-
-function readNodeVersion(): string | undefined {
-    return hostNodeVersion();
 }

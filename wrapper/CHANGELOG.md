@@ -36,9 +36,57 @@ this project adheres to [Semantic Versioning](https://semver.org/).
   inherits the refusal, so these inputs no longer resolve to their first day.
 - Raised the `money` subpath bundle ceiling from 1.95 kB to 2.35 kB for the
   type, unit and decimal-scaling guards; the measured ESM output is 2.26 kB Brotli.
+- Raised three subpath bundle ceilings for the guards listed under Fixed:
+  `errors` 7.6 → 8 kB (measured 7.81 kB Brotli), `compose` 1.65 → 1.8 kB
+  (1.72 kB), and `ensure` 2.35 → 2.8 kB (2.69 kB).
 
 ### Fixed
 
+- **Webhook URL guard.** `validateWebhookUrl` rejects candidates that WHATWG URL
+  parsing would silently rewrite (backslashes, ASCII tab/LF/CR, and leading or
+  trailing C0 controls or spaces). Callers forward the raw string, so
+  `https://example.com\@169.254.169.254/` was validated as `example.com` while
+  RFC 3986 parsers read the metadata IP. The guard also rejects `/etc/hosts`
+  loopback aliases (`localhost.localdomain`, `*.localdomain`, `ip6-localhost`,
+  `ip6-loopback`), the cloud-metadata short names `metadata` and
+  `instance-data`, and Kubernetes service names (`kubernetes`,
+  `kubernetes.default`, `*.svc`).
+- **Credential and secret redaction.** `otelHooks` redacts URL userinfo
+  (`REDACTED:REDACTED`) and credential-looking query values in `url.full` and the
+  error span status. It also ends the span when the thrown value cannot be
+  stringified. `clockifyDiagnostics` no longer echoes a base URL's query string or
+  fragment. A blocked redirect's error message drops the `Location` query and
+  fragment, because they can carry OAuth codes; the full value stays on `.location`.
+- **Request routing.** A base URL, `environment`, or custom routing service URL
+  containing `?` or `#` is rejected at construction. Before, it silently absorbed
+  every operation path, so requests went to the wrong endpoint on the right host.
+  Inherited prototype keys (`toString`, `__proto__`) are no longer accepted as a
+  subdomain routing region. The authenticated dispatch boundary validates
+  URL-like inputs (it used to skip the host check), sends an omitted redirect mode
+  as `manual` instead of the platform default `follow`, and names the correct
+  opt-in flag in its custom-host warning. `composedFetch` treats a browser
+  `opaqueredirect` (status 0) as a blocked redirect.
+- **Error classification.** `classifyWriteOutcome` returns `"possibly-committed"`
+  for the bare `AbortError`/`TimeoutError` the client rethrows after dispatch.
+  `classifyClockifyError` classifies `ClockifyApiTimeoutError` as a retryable
+  `connection_error` (it returned `undefined`). `promoteApiError` no longer
+  repeats the `Status code: N` line. `Retry-After` and `X-RateLimit-Reset` are
+  parsed strictly: an ISO or HTTP date is read as a date, not as its leading
+  digits (an ISO date used to become a 33-minute delay). The JSDoc now states
+  that only the final attempt is classified when mutation retries are opted in.
+- **Composition helpers.**
+  - A concurrent `ensure*` caller that joins an in-flight single-flight now gets
+    `created: false`; only the owner reports `created: true`, so a joiner's
+    rollback can no longer delete an entity another caller is using.
+  - `ensure*` re-lists once when a create loses a race with a 400/409
+    name conflict, and reuses the winner.
+  - `matchByName` and `suggestOptions` compare NFC-normalized names, reading
+    every Unicode whitespace character as a space, so an NBSP or NFD re-run
+    finds the stored record.
+  - An empty-string id or name slot no longer hides the other slot in
+    `resolveEntityRef`, `resolveProjectTaskRefs` and `resolveUserRef`.
+  - `runComposition` still rolls back when a step or undo throws a value that
+    cannot be stringified.
 - Updated replay-preflight test fixtures to hook `Request.prototype.clone` directly
   for compatibility with Node 26.13 Undici internal stream teeing.
 - `npm test` no longer crashes when `CLOCKIFY_API_KEY`/`CLOCKIFY_WORKSPACE_ID`

@@ -383,7 +383,9 @@ export function getRequestIdFromError(err: unknown): string | undefined {
  */
 function assertNotRedirect(response: Response, redirect: RequestRedirect): void {
     if (redirect !== "manual") return;
-    if (response.status >= 300 && response.status < 400) {
+    // Browsers surface a manual-mode redirect as an `opaqueredirect` with
+    // status 0 and no readable headers; it is still a redirect.
+    if ((response.status >= 300 && response.status < 400) || response.type === "opaqueredirect") {
         const location = response.headers.get("Location") ?? undefined;
         // Nothing downstream can reach this body: RedirectNotAllowedError does
         // not carry the Response, the onError context has no `response` field,

@@ -37,7 +37,7 @@ export class RedirectNotAllowedError extends Error {
     static blockedResponse(status: number, location?: string): RedirectNotAllowedError {
         return new RedirectNotAllowedError(
             `composedFetch: refusing to follow HTTP ${status} redirect` +
-                (location != null ? ` to ${JSON.stringify(location)}` : "") +
+                (location != null ? ` to ${JSON.stringify(withoutQueryOrFragment(location))}` : "") +
                 " — auth headers are not re-sent across redirects; every Clockify endpoint answers with a direct 2xx/4xx.",
             status,
             location,
@@ -50,4 +50,11 @@ export class RedirectNotAllowedError extends Error {
             "createClockifyClient: redirect follow is not allowed for authenticated requests.",
         );
     }
+}
+
+/** Error messages get logged; a redirect's query/fragment can carry OAuth codes
+ *  or tokens. The full value stays on `.location` for callers who need it. */
+function withoutQueryOrFragment(location: string): string {
+    const cut = location.search(/[?#]/);
+    return cut === -1 ? location : `${location.slice(0, cut)}?…`;
 }

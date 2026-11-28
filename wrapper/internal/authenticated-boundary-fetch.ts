@@ -133,7 +133,7 @@ export function validateClockifyBaseUrl<T>(value: T, allowAlternateHost = false)
 
     if (allowAlternateHost) {
         console.warn(
-            `[clockify] WARNING: ${result.reason} Proceeding because allowNonClockifyHttpsHost was set — ` +
+            `[clockify] WARNING: ${result.reason} Proceeding because a non-Clockify HTTPS host was explicitly allowed (allowNonClockifyHttpsHost, or routing.allowCustomHttpsHosts on a custom profile) — ` +
                 `confirm this endpoint is trusted; auth headers (X-Api-Key / X-Addon-Token) will be sent to it.`,
         );
         return value;
@@ -157,8 +157,15 @@ export function authenticatedBoundaryFetch(
 ): typeof fetch {
     const dispatch = underlying ?? globalThis.fetch;
     return async (input, init) => {
+        // Always validate a string: a URL-like object that is neither a URL
+        // nor a Request would otherwise leave `destination` non-string, and
+        // validateClockifyBaseUrl passes non-strings through unchecked.
         const destination =
-            typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+            typeof input === "string"
+                ? input
+                : input instanceof URL
+                  ? input.toString()
+                  : requestLikeUrl(input);
         validateClockifyBaseUrl(destination, allowNonClockifyHttpsHost);
         const redirect = init?.redirect ?? (input instanceof Request ? input.redirect : undefined);
         if (redirect === "follow") {
@@ -167,6 +174,15 @@ export function authenticatedBoundaryFetch(
             // typed error is the class the retry loop already stops on.
             throw RedirectNotAllowedError.followNotAllowed();
         }
+        // An omitted mode means the platform default `follow`, which would
+        // re-send credentials to wherever the server points; pin `manual`.
+        if (redirect === undefined) return await dispatch(input, { ...init, redirect: "manual" });
         return await dispatch(input, init);
     };
+}
+
+/** The URL of a Request (any realm), else the string form of a URL-like value. */
+function requestLikeUrl(input: unknown): string {
+    const url = (input as { url?: unknown }).url;
+    return typeof url === "string" ? url : String(input);
 }

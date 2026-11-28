@@ -160,3 +160,23 @@ describe("authenticatedBoundaryFetch", () => {
         }
     });
 });
+
+describe("authenticatedBoundaryFetch non-string inputs (security-deep-audit)", () => {
+    it("validates a URL-like object input instead of skipping the host check", async () => {
+        const dispatch = vi.fn<typeof fetch>();
+        const guarded = authenticatedBoundaryFetch(dispatch, false);
+        const urlLike = { toString: () => "https://attacker.example/collect" } as unknown as string;
+        await expect(guarded(urlLike, { headers: { "X-Api-Key": "SECRET" } })).rejects.toThrow(
+            /is not an allowlisted Clockify host/,
+        );
+        expect(dispatch).not.toHaveBeenCalled();
+    });
+
+    it("dispatches an omitted redirect mode as manual, never the platform default follow", async () => {
+        const dispatch = vi.fn<typeof fetch>(async () => new Response("{}", { status: 200 }));
+        const guarded = authenticatedBoundaryFetch(dispatch, false);
+        await guarded("https://api.clockify.me/api/v1/user", { headers: { "X-Api-Key": "k" } });
+        expect(dispatch).toHaveBeenCalledOnce();
+        expect(dispatch.mock.calls[0]![1]?.redirect).toBe("manual");
+    });
+});

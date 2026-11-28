@@ -327,7 +327,15 @@ export function promoteApiError(err: unknown): unknown {
     const Ctor = STATUS_TO_CTOR.get(statusCode);
     if (Ctor == null) return err;
     if (err instanceof Ctor) return err;
-    return new Ctor({ statusCode, body, rawResponse, cause, message });
+    // `err.message` already carries the "Status code: N" line the constructor
+    // appends again from `statusCode`; strip it so the line appears once.
+    return new Ctor({ statusCode, body, rawResponse, cause, message: withoutStatusLine(message, statusCode) });
+}
+
+function withoutStatusLine(message: string, statusCode: number): string | undefined {
+    const line = `Status code: ${statusCode}`;
+    if (message === line) return undefined;
+    return message.endsWith(`\n${line}`) ? message.slice(0, -(line.length + 1)) : message;
 }
 
 /**
@@ -347,6 +355,16 @@ export function promoteApiError(err: unknown): unknown {
  * Non-SDK errors return `undefined`, so callers can rethrow them.
  */
 export function classifyClockifyError(err: unknown): ClockifyErrorClassification | undefined {
+    // The SDK's own request timeout is not a ClockifyApiError subclass, but it
+    // is an SDK error: no HTTP response arrived before the deadline.
+    if (err instanceof ClockifyApiTimeoutError) {
+        return {
+            code: "connection_error",
+            recovery: recoveryForCode("connection_error"),
+            retryable: retryableForCode("connection_error"),
+            message: err.message,
+        };
+    }
     const promoted = promoteApiError(err);
     if (!(promoted instanceof ClockifyApiError)) return undefined;
 
@@ -389,6 +407,11 @@ export type WriteOutcomeClassification = "possibly-committed" | "definitely-fail
  * - `"definitely-failed"` -- a 4xx. The server rejected the request
  *   outright (validation, auth, not-found, conflict) before applying
  *   anything; safe to retry after fixing the request, or to surface as-is.
+ *   Only the FINAL attempt is classified: if you opted mutations into
+ *   retries (`retryMutationMethods`, or `retryPolicy.retryableMethods`
+ *   including a write verb), an earlier attempt may have committed before
+ *   a later one got the 4xx (e.g. DELETE: 502 then 404). Treat such
+ *   outcomes as possibly-committed yourself.
  * - `"unknown"` -- not a recognized SDK error shape (a non-Clockify error,
  *   or a status this SDK does not classify, e.g. a 3xx).
  *
@@ -410,6 +433,12 @@ export type WriteOutcomeClassification = "possibly-committed" | "definitely-fail
  */
 export function classifyWriteOutcome(err: unknown): WriteOutcomeClassification {
     if (err instanceof ClockifyApiTimeoutError) return "possibly-committed";
+    // The generated client rethrows a caller's `signal.reason` unwrapped, so an
+    // abort or `AbortSignal.timeout()` after dispatch surfaces as a bare
+    // AbortError / TimeoutError DOMException.
+    if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) {
+        return "possibly-committed";
+    }
     const promoted = promoteApiError(err);
     if (!(promoted instanceof ClockifyApiError)) return "unknown";
     const status = promoted.statusCode;
@@ -583,36 +612,51 @@ function parseRetryAfterMs(headers: HeaderReader | undefined): number | undefine
     if (headers == null) return undefined;
     const retryAfter = headers.get("Retry-After") ?? headers.get("retry-after");
     if (retryAfter != null) {
-        const seconds = Number.parseInt(retryAfter, 10);
+        const seconds = strictInt(retryAfter);
         // Retry-After: 0 (RFC 9110 delay-seconds=0) means retry immediately → 0ms.
-        if (Number.isFinite(seconds) && seconds >= 0) return seconds * 1000;
+        if (seconds !== undefined && seconds >= 0) return seconds * 1000;
         const dateMs = new Date(retryAfter).getTime() - Date.now();
         if (Number.isFinite(dateMs) && dateMs > 0) return dateMs;
     }
     const reset = headers.get("X-RateLimit-Reset") ?? headers.get("x-ratelimit-reset");
     if (reset != null) {
-        const epochSec = Number.parseInt(reset, 10);
-        if (Number.isFinite(epochSec)) {
-            const dateMs = epochSec * 1000 - Date.now();
+        const resetAt = parseResetAt(reset);
+        if (resetAt !== undefined) {
+            const dateMs = resetAt - Date.now();
             if (dateMs > 0) return dateMs;
         }
     }
     return undefined;
 }
 
+/** A whole decimal integer header value, or undefined. `Number.parseInt`
+ *  alone reads the leading digits of an ISO date ("2026-…" → 2026) or of
+ *  junk like "5abc". */
+function strictInt(value: string): number | undefined {
+    const trimmed = value.trim();
+    return /^-?\d+$/.test(trimmed) ? Number(trimmed) : undefined;
+}
+
+/** X-RateLimit-Reset as epoch ms: epoch seconds, else an HTTP/ISO date
+ *  (matching `rate-limit.ts`'s parseResetHeader). */
+function parseResetAt(value: string): number | undefined {
+    const epochSec = strictInt(value);
+    if (epochSec !== undefined) return epochSec * 1000;
+    const date = Date.parse(value);
+    return Number.isFinite(date) ? date : undefined;
+}
+
 function parseRateLimitResetAt(headers: HeaderReader | undefined): Date | undefined {
     if (headers == null) return undefined;
     const reset = headers.get("X-RateLimit-Reset") ?? headers.get("x-ratelimit-reset");
     if (reset != null) {
-        const epochSec = Number.parseInt(reset, 10);
-        if (Number.isFinite(epochSec)) {
-            return new Date(epochSec * 1000);
-        }
+        const resetAt = parseResetAt(reset);
+        if (resetAt !== undefined) return new Date(resetAt);
     }
     const retryAfter = headers.get("Retry-After") ?? headers.get("retry-after");
     if (retryAfter != null) {
-        const seconds = Number.parseInt(retryAfter, 10);
-        if (Number.isFinite(seconds)) {
+        const seconds = strictInt(retryAfter);
+        if (seconds !== undefined) {
             // Retry-After: 0 (RFC 9110 delay-seconds=0) means retry immediately → now.
             // Negative delay-seconds are invalid; fall through to undefined (matches parseRetryAfterMs).
             if (seconds >= 0) return new Date(Date.now() + seconds * 1000);

@@ -29,7 +29,8 @@ describe("ensureTag", () => {
         };
         const [first, second] = await Promise.all([ensureTag(options), ensureTag(options)]);
         expect(creates).toBe(1);
-        expect(first).toEqual(second);
+        // The joiner shares the owner's entity but did not create it.
+        expect(second).toEqual({ ...first, created: false });
         await expect(ensureTag(options)).resolves.toMatchObject({ id: "tag-new-2", created: true });
         expect(creates).toBe(2);
     });
@@ -73,8 +74,8 @@ describe("ensureTag", () => {
             ensureClient({ name: "ACME", scopeKey: "shared-client", list, create }),
         ]);
         expect(creates).toBe(1);
-        expect(a).toEqual(b);
-        expect(b).toEqual(c);
+        expect(b).toEqual({ ...a, created: false });
+        expect(c).toEqual({ ...a, created: false });
     });
 
     it("case-FOLDS the name for coalescing, not case-preserves (toLowerCase, not toUpperCase)", async () => {
@@ -144,7 +145,7 @@ describe("ensureTag", () => {
             ensureTag({ name: "OmitVsFalse", scopeKey: "omit-vs-false-key", includeArchived: false, list, create }),
         ]);
         expect(creates).toBe(1);
-        expect(omitted).toEqual(explicitFalse);
+        expect(explicitFalse).toEqual({ ...omitted, created: false });
     });
 
     it("separates the flight key's parts, not just concatenates them", async () => {
@@ -454,5 +455,75 @@ describe("archiveThenDeleteClient", () => {
         ).rejects.toThrow(/Cannot archive client before delete.*no name/);
         expect(f.order).toEqual(["getCurrent"]);
         expect(f.archiveInputs).toEqual([]);
+    });
+});
+
+describe("ensure* created flag and server-side name conflicts (security-deep-audit)", () => {
+    it("only the single-flight owner reports created: true; joiners report a reuse", async () => {
+        // A joiner that also saw `created: true` would register its own undo
+        // and, on a later failure, delete the entity the owner is still using.
+        let creates = 0;
+        const options = {
+            name: "Joined",
+            scopeKey: "workspace-1:tag:joined",
+            list: async () => [] as NamedRecord[],
+            create: async (name: string) => {
+                creates += 1;
+                await Promise.resolve();
+                return { id: "tag-joined", name };
+            },
+        };
+        const results = await Promise.all([ensureTag(options), ensureTag(options), ensureTag(options)]);
+        expect(creates).toBe(1);
+        expect(results.map((r) => r.id)).toEqual(["tag-joined", "tag-joined", "tag-joined"]);
+        expect(results.map((r) => r.created)).toEqual([true, false, false]);
+    });
+
+    it("reuses the winner when create loses a cross-process race with an already-exists 400", async () => {
+        let lists = 0;
+        const winner = { id: "p-other", name: "Sprint" };
+        const result = await ensureProject({
+            name: "Sprint",
+            list: async () => (lists++ === 0 ? [] : [winner]),
+            create: async () => {
+                throw Object.assign(new Error("Project with this name already exists"), {
+                    statusCode: 400,
+                    body: { message: "Project with this name already exists", code: 501 },
+                });
+            },
+        });
+        expect(result).toEqual({ entity: winner, id: "p-other", created: false });
+        expect(lists).toBe(2);
+    });
+
+    it("rethrows the original create error when the re-list still finds no usable match", async () => {
+        const conflict = Object.assign(new Error("Tag with this name already exists"), { statusCode: 400 });
+        await expect(
+            ensureTag({
+                name: "Held",
+                list: async () => [{ id: "t-arch", name: "Held", archived: true }],
+                create: async () => {
+                    throw conflict;
+                },
+            }),
+        ).rejects.toBe(conflict);
+    });
+
+    it("does not re-list after a create failure that is not a 400/409 conflict", async () => {
+        let lists = 0;
+        const outage = Object.assign(new Error("Service Unavailable"), { statusCode: 503 });
+        await expect(
+            ensureClient({
+                name: "Acme",
+                list: async () => {
+                    lists += 1;
+                    return [];
+                },
+                create: async () => {
+                    throw outage;
+                },
+            }),
+        ).rejects.toBe(outage);
+        expect(lists).toBe(1);
     });
 });

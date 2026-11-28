@@ -153,6 +153,11 @@ export function validateRoutingOptions(routing: ClockifyRoutingOptions | undefin
                     `createClockifyClient: routing.services.${service} must not embed credentials in the URL.`,
                 );
             }
+            if (hasQueryOrFragment(url, parsed)) {
+                throw new TypeError(
+                    `createClockifyClient: routing.services.${service} must not contain a query string or fragment; operation paths are appended to it.`,
+                );
+            }
         }
         if (definedServiceCount === 0) {
             throw new TypeError(
@@ -164,7 +169,8 @@ export function validateRoutingOptions(routing: ClockifyRoutingOptions | undefin
 
     if (profile === "subdomain") {
         const region = (routing as { region?: unknown }).region;
-        if (typeof region !== "string" || !(region in REGIONAL_PREFIX_HOST)) {
+        // Own keys only: `"toString" in {...}` is true via the prototype chain.
+        if (typeof region !== "string" || !Object.hasOwn(REGIONAL_PREFIX_HOST, region)) {
             throw new TypeError(
                 `createClockifyClient: routing.region ${JSON.stringify(region)} has no regional prefix for a subdomain profile to attach to (expected one of ${Object.keys(REGIONAL_PREFIX_HOST).join(", ")}).`,
             );
@@ -255,4 +261,14 @@ export function buildServiceBaseUrlOverrides(
         if (override !== undefined) overrides[service] = override;
     }
     return overrides;
+}
+
+/**
+ * A base URL with `?` or `#` silently swallows every appended operation path
+ * (`…/api/v1?/workspaces/w/tags/t1` is pathname `/api/v1`), so a request goes
+ * to the wrong endpoint on the right host. `URL.search`/`hash` are empty for a
+ * bare trailing `?`/`#`, hence the raw-string check too.
+ */
+export function hasQueryOrFragment(raw: string, parsed: URL): boolean {
+    return parsed.search !== "" || parsed.hash !== "" || raw.includes("?") || raw.includes("#");
 }

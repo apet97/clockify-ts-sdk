@@ -365,3 +365,38 @@ describe("resolveUserFilter", () => {
         expect(miss.ok).toBe(false);
     });
 });
+
+describe("name normalization and empty slots (security-deep-audit)", () => {
+    it("matches across NBSP/regular-space and NFC/NFD spellings of the same name", () => {
+        // Clockify folds U+00A0 to U+0020 when it stores a name, so a re-run
+        // with the original NBSP input must still find the stored record.
+        const rows = [
+            { id: "c1", name: "Acme Corp" },
+            { id: "c2", name: "Café" },
+        ];
+        expect(matchByName(rows, "Acme Corp")).toEqual({ kind: "one", entity: rows[0] });
+        expect(matchByName(rows, "Café")).toEqual({ kind: "one", entity: rows[1] });
+    });
+
+    it("an empty-string name slot does not hide a usable id slot", async () => {
+        const projects = [{ id: "p-web", name: "Website" }];
+        const viaEmptyName = await resolveEntityRef(
+            { id: "Website", name: "" },
+            { noun: "project", verb: "open", list: async () => projects },
+        );
+        expect(viaEmptyName).toMatchObject({ ok: true, id: "p-web" });
+        const viaTaskRefs = await resolveProjectTaskRefs(
+            { projectId: "Website", projectName: "" },
+            { verb: "log", listProjects: async () => projects, listTasks: async () => [] },
+        );
+        expect(viaTaskRefs).toMatchObject({ ok: true, projectId: "p-web" });
+    });
+
+    it("an empty-string id slot does not hide `me` in the name slot", async () => {
+        const result = await resolveUserRef(
+            { id: "", name: "me" },
+            { verb: "log", meUserId: "u-me", listUsers: async () => [{ id: "u-other", name: "Other" }] },
+        );
+        expect(result).toEqual({ ok: true, userId: "u-me", label: "you" });
+    });
+});

@@ -1270,3 +1270,57 @@ describe("bodyMentionsAddonRestriction body-shape guards (mutants 1340/1341/1343
         expect(mapAddonTokenRestriction(err, { authScheme: "addonToken" })).toBe(err);
     });
 });
+
+describe("security-deep-audit classification fixes", () => {
+    it("classifies a raw abort/timeout reason rethrown by the client as possibly-committed", () => {
+        // The generated client rethrows `signal.reason` as-is after dispatch, so
+        // callers see a bare DOMException, never a wrapped ClockifyApiError.
+        expect(classifyWriteOutcome(new DOMException("aborted", "AbortError"))).toBe("possibly-committed");
+        expect(classifyWriteOutcome(new DOMException("timed out", "TimeoutError"))).toBe("possibly-committed");
+        expect(classifyWriteOutcome(new Error("plain"))).toBe("unknown");
+        expect(classifyWriteOutcome({ name: "AbortError" })).toBe("unknown");
+    });
+
+    it("classifies the SDK's own ClockifyApiTimeoutError as a retryable connection_error", () => {
+        const classification = classifyClockifyError(new ClockifyApiTimeoutError("Timeout exceeded when calling GET /x."));
+        expect(classification).toMatchObject({ code: "connection_error", retryable: true });
+        expect(classification?.message).toBe("Timeout exceeded when calling GET /x.");
+    });
+
+    it("promoteApiError does not repeat the status line in the message", () => {
+        const base = new ClockifyApiError({ message: "Conflict", statusCode: 409, body: {} });
+        const promoted = promoteApiError(base) as ClockifyApiError;
+        expect(promoted).toBeInstanceOf(ConflictError);
+        expect(promoted.message).toBe(base.message);
+        expect(promoted.message.match(/Status code/g)).toHaveLength(1);
+        const bare = new ClockifyApiError({ statusCode: 404, body: {} });
+        expect((promoteApiError(bare) as ClockifyApiError).message).toBe("Status code: 404");
+    });
+
+    it("parses Retry-After / X-RateLimit-Reset strictly: dates are dates, not leading digits", () => {
+        const now = Date.parse("2026-11-28T12:00:00Z");
+        vi.useFakeTimers();
+        vi.setSystemTime(now);
+        try {
+            const iso = new Date(now + 30_000).toISOString();
+            const http = new Date(now + 30_000).toUTCString();
+            const make = (headers: Record<string, string>) =>
+                promoteApiError(
+                    new ClockifyApiError({
+                        statusCode: 429,
+                        body: {},
+                        rawResponse: { headers: new Headers(headers) } as never,
+                    }),
+                ) as RateLimitError;
+            expect(make({ "Retry-After": iso }).retryAfterMs).toBe(30_000);
+            expect(make({ "Retry-After": "5abc" }).retryAfterMs).toBeUndefined();
+            expect(make({ "Retry-After": " 7 " }).retryAfterMs).toBe(7_000);
+            expect(make({ "X-RateLimit-Reset": iso }).rateLimitResetAt?.getTime()).toBe(now + 30_000);
+            expect(make({ "X-RateLimit-Reset": http }).rateLimitResetAt?.getTime()).toBe(now + 30_000);
+            expect(make({ "X-RateLimit-Reset": iso }).retryAfterMs).toBe(30_000);
+            expect(make({ "X-RateLimit-Reset": String(now / 1000 + 30) }).retryAfterMs).toBe(30_000);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+});

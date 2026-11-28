@@ -1315,6 +1315,16 @@ describe("createClockifyClient", () => {
     });
 
     describe("base URL allowlist (H1)", () => {
+        it.each([
+            ["environment", "https://api.clockify.me/api/v1?"],
+            ["environment", "https://api.clockify.me/api/v1#x"],
+            ["baseUrl", "https://api.clockify.me/api/v1?x=1"],
+        ])("rejects a %s with a query string or fragment (it would swallow the operation path)", (key, value) => {
+            expect(() => createClockifyClient({ apiKey: "k", [key]: value })).toThrow(
+                /must not contain a query string or fragment/,
+            );
+        });
+
         it("rejects an http:// base URL (must be HTTPS)", () => {
             expect(() =>
                 createClockifyClient({ apiKey: "k", environment: "http://api.clockify.me/api/v1" }),
