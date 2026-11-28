@@ -73,11 +73,11 @@ export const registerApprovalsCommand: Registrar = (program, services) => {
         .action(async function (this: Command, opts) {
             const type = requireEnum(opts.type, SELF_TYPES, "type");
             const periodStart = requireRfc3339Timestamp(opts.periodStart, "period-start");
-            const { client, workspaceId, output } = await resolveContext(this, services);
             const body: ClockifyRequestBody<ClockifyApi.SubmitWithTypeApprovalsRequest> = {
                 periodStart,
             };
             if (opts.period) body.period = requireEnum(opts.period, PERIODS, "period");
+            const { client, workspaceId, output } = await resolveContext(this, services);
             const created = await client.approvals.submitWithType({
                 workspaceId,
                 approvalRequestId: type,
@@ -121,11 +121,11 @@ export const registerApprovalsCommand: Registrar = (program, services) => {
         .action(async function (this: Command, opts) {
             const type = requireEnum(opts.type, OTHER_TYPES, "type");
             const periodStart = requireRfc3339Timestamp(opts.periodStart, "period-start");
-            const { client, workspaceId, output } = await resolveContext(this, services);
             const body: ClockifyRequestBody<ClockifyApi.SubmitForUserWithTypeApprovalsRequest> = {
                 periodStart,
             };
             if (opts.period) body.period = requireEnum(opts.period, PERIODS, "period");
+            const { client, workspaceId, output } = await resolveContext(this, services);
             const created = await client.approvals.submitForUserWithType({
                 workspaceId,
                 userId: opts.user,

@@ -8,7 +8,6 @@
  * not resolve category names — same as `expenses update`).
  */
 import { listExpensesFiltered } from "clockify-sdk-ts-115/expense-list";
-import { entityId } from "clockify-sdk-ts-115/operation-receipt";
 import type { Command } from "commander";
 
 import { printObject, printRecords, printWarning } from "../output.js";
@@ -19,6 +18,7 @@ import {
     parseFloatArg,
     parseIntArg,
     promoteDateBoundary,
+    requireCurrentUserId,
     resolveContext,
 } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
@@ -158,21 +158,16 @@ export const registerExpensesCommand: Registrar = (program, services) => {
                 "  $ clk115 expenses create --amount 42.50 --category cat_123 --date 2026-06-01\n",
         )
         .action(async function (this: Command, opts) {
+            const date = promoteDateBoundary(opts.date, "date", "start");
             const { client, workspaceId, output } = await resolveContext(this, services);
-            let userId = opts.user as string | undefined;
-            if (!userId) {
-                userId = entityId(await client.users.getCurrentUser());
-                if (!userId) {
-                    throw new Error(
-                        "could not determine user ID from getCurrentUser response; pass --user.",
-                    );
-                }
-            }
+            const userId =
+                (opts.user as string | undefined) ||
+                (await requireCurrentUserId(client, "pass --user"));
             // Create is a POST: unlike the expense PUT it needs no changeFields list.
             const fields: ExpenseUpdateFields = {
                 amount: opts.amount,
                 categoryId: opts.category,
-                date: promoteDateBoundary(opts.date, "date", "start"),
+                date,
             };
             if (opts.project) fields.projectId = opts.project;
             if (opts.task) fields.taskId = opts.task;
@@ -236,12 +231,13 @@ export const registerExpensesCommand: Registrar = (program, services) => {
                 "      --date 2026-06-01 --user user_123\n",
         )
         .action(async function (this: Command, id: string, opts) {
-            const { client, workspaceId, output } = await resolveContext(this, services);
             const fields: ExpenseUpdateFields = {
                 amount: opts.amount,
                 categoryId: opts.category,
                 date: promoteDateBoundary(opts.date, "date", "start"),
             };
+            const { client, workspaceId, output } = await resolveContext(this, services);
+
             if (opts.project) fields.projectId = opts.project;
             if (opts.task) fields.taskId = opts.task;
             if (opts.notes !== undefined) fields.notes = opts.notes;

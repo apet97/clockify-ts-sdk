@@ -63,23 +63,27 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
         )
         .option("--user <ids>", "Comma-separated user IDs to scope the search.")
         .action(async function (this: Command, opts) {
+            // CLI-4: promote bare dates and reject junk locally, as
+            // entries.ts does — an unparseable value must not 400 on the wire.
+            const start = opts.start ? promoteDateBoundary(opts.start, "start", "start") : undefined;
+            const end = opts.end ? promoteDateBoundary(opts.end, "end", "end") : undefined;
+            const statuses = opts.status
+                ? splitList(opts.status).map((s) => s.toUpperCase())
+                : undefined;
+            if (statuses !== undefined) {
+                const known = new Set(["PENDING", "APPROVED", "REJECTED", "ALL"]);
+                const invalid = statuses.filter((status) => !known.has(status));
+                if (invalid.length > 0) throw new UsageError(`Unknown time-off status: ${invalid.join(", ")}; provide PENDING, APPROVED, REJECTED, or ALL`);
+            }
             const { client, workspaceId, output } = await resolveContext(this, services);
             const req: TimeOffListRequest = {
                 workspaceId,
                 page: opts.page,
                 pageSize: clampPageSize(opts.limit, 200),
             };
-            // CLI-4: promote bare dates and reject junk locally, as
-            // entries.ts does — an unparseable value must not 400 on the wire.
-            if (opts.start) req.start = promoteDateBoundary(opts.start, "start", "start");
-            if (opts.end) req.end = promoteDateBoundary(opts.end, "end", "end");
-            if (opts.status) {
-                const statuses = splitList(opts.status).map((s) => s.toUpperCase());
-                const known = new Set(["PENDING", "APPROVED", "REJECTED", "ALL"]);
-                const invalid = statuses.filter((status) => !known.has(status));
-                if (invalid.length > 0) throw new UsageError(`Unknown time-off status: ${invalid.join(", ")}; provide PENDING, APPROVED, REJECTED, or ALL`);
-                req.statuses = statuses as ClockifyApi.RequestStatusType[];
-            }
+            if (start !== undefined) req.start = start;
+            if (end !== undefined) req.end = end;
+            if (statuses !== undefined) req.statuses = statuses as ClockifyApi.RequestStatusType[];
             if (opts.user) req.users = splitList(opts.user);
             const response = await client.timeOff.list(req);
             const items = response.requests ?? [];

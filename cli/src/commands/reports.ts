@@ -220,9 +220,9 @@ export const registerReportsCommand: Registrar = (program, services) => {
         .option("--project <name|id...>", "Scope to one or more project names or ids.")
         .option("--client <name|id...>", "Scope to one or more client names or ids.")
         .action(async function (this: Command, opts) {
-            const { client, workspaceId, output } = await resolveContext(this, services);
             const { dateRangeStart, dateRangeEnd } = resolveRange(opts);
             const groups = parseSummaryGroups(opts.groups);
+            const { client, workspaceId, output } = await resolveContext(this, services);
             // Bind the generated union directly through its flattened arm so
             // later billable/projects/clients assignments stay strictly typed.
             const req: ClockifyApi.SummaryReportsRequest = {
@@ -284,16 +284,14 @@ export const registerReportsCommand: Registrar = (program, services) => {
         .option("--group <group>", "Top grouping: USER or PROJECT.", "USER")
         .option("--subgroup <subgroup>", "Subgrouping (TIME).", "TIME")
         .action(async function (this: Command, opts) {
-            const { client, workspaceId, output } = await resolveContext(this, services);
             const { dateRangeStart, dateRangeEnd } = resolveWeeklyRange(opts);
+            const filter = weeklyFilter(parseWeeklyGroup(opts.group), parseWeeklySubgroup(opts.subgroup));
+            const { client, workspaceId, output } = await resolveContext(this, services);
             const req: ClockifyApi.WeeklyReportsRequest = {
                 workspaceId,
                 dateRangeStart,
                 dateRangeEnd,
-                weeklyFilter: weeklyFilter(
-                    parseWeeklyGroup(opts.group),
-                    parseWeeklySubgroup(opts.subgroup),
-                ),
+                weeklyFilter: filter,
             };
             const data = await client.reports.weekly(req);
             printObject(data, output);

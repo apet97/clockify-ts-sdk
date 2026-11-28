@@ -132,7 +132,6 @@ export const registerWebhooksCommand: Registrar = (program, services) => {
         )
         .option("--type <type>", "Filter by webhook type (USER_CREATED, SYSTEM, ADDON).")
         .action(async function (this: Command, opts) {
-            const { client, workspaceId, output } = await resolveContext(this, services);
             let type: (typeof WEBHOOK_LIST_TYPES)[number] | undefined;
             if (opts.type) {
                 const candidate = String(opts.type).toUpperCase();
@@ -143,6 +142,7 @@ export const registerWebhooksCommand: Registrar = (program, services) => {
                 }
                 type = candidate as (typeof WEBHOOK_LIST_TYPES)[number];
             }
+            const { client, workspaceId, output } = await resolveContext(this, services);
             // Live Clockify returns {workspaceWebhookCount, webhooks: [...]};
             // the typed SDK return is wider than the runtime shape, so we
             // normalise here rather than upstream.

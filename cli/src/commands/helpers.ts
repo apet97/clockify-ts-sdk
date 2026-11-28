@@ -2,6 +2,7 @@
  * Helpers shared by command modules: resolves the workspace + client
  * + output options in one call, so each handler is a short orchestration.
  */
+import { entityId } from "clockify-sdk-ts-115/operation-receipt";
 import { InvalidArgumentError, type Command } from "commander";
 
 import type { ClockifyClient } from "../client.js";
@@ -236,4 +237,19 @@ export async function resolveBaseContext(cmd: Command, services: Services): Prom
 export async function resolveContext(cmd: Command, services: Services): Promise<ResolvedContext> {
     const { client, config, output } = await resolveBaseContext(cmd, services);
     return { client, workspaceId: requireWorkspaceId(config), output };
+}
+
+/**
+ * The calling user's ID from `GET /user`. Clockify always returns one; a
+ * response without a string `id` is a runtime failure (exit 1). `hint` names a
+ * flag that bypasses the lookup, where the command has one.
+ */
+export async function requireCurrentUserId(client: ClockifyClient, hint?: string): Promise<string> {
+    const userId = entityId(await client.users.getCurrentUser());
+    if (!userId) {
+        throw new Error(
+            `could not determine user ID from the current-user response${hint ? `; ${hint}` : ""}`,
+        );
+    }
+    return userId;
 }

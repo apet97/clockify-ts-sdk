@@ -175,12 +175,19 @@ describe("loadConfig", () => {
 
     it("treats a blank CLOCKIFY_HOME as unset instead of reading the current directory", () => {
         const cwd = process.cwd();
+        // The fallback is os.homedir(); point it at an empty directory so a
+        // developer's real rc file cannot affect (or fail) this test.
+        const realHome = mkdtempSync(join(tmpdir(), "clk115-home-"));
+        vi.stubEnv("HOME", realHome);
+        vi.stubEnv("USERPROFILE", realHome);
         writeFileSync(join(home, "clockifyrc.json"), JSON.stringify({ workspaceId: "planted" }));
         process.chdir(home);
         try {
-            expect(loadConfig({}, { CLOCKIFY_HOME: "" }).workspaceId).not.toBe("planted");
+            expect(loadConfig({}, { CLOCKIFY_HOME: "" })).toEqual({});
         } finally {
             process.chdir(cwd);
+            vi.unstubAllEnvs();
+            rmSync(realHome, { recursive: true, force: true });
         }
     });
 

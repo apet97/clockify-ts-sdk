@@ -78,7 +78,6 @@ export const registerInvoicesCommand: Registrar = (program, services) => {
         .requiredOption("--due <date>", "Due date (YYYY-MM-DD or RFC3339).")
         .option("--time-view-mode <mode>", "Time view mode: TIME_SENSITIVE_VIEW or AGGREGATED_TIME_VIEW.")
         .action(async function (this: Command, opts) {
-            const { client, workspaceId, output } = await resolveContext(this, services);
             const body: ClockifyRequestBody<ClockifyApi.InvoiceCreateRequest> = {
                 clientId: opts.client,
                 number: opts.number,
@@ -95,6 +94,7 @@ export const registerInvoicesCommand: Registrar = (program, services) => {
                 }
                 body.timeViewMode = mode as ClockifyApi.TimeViewMode;
             }
+            const { client, workspaceId, output } = await resolveContext(this, services);
             const req: ClockifyApi.InvoiceCreateRequest = { workspaceId, body };
             const created = (await client.invoices.create(req)) as {
                 id?: string;

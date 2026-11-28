@@ -1,3 +1,7 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ClockifyClient } from "../src/client.js";
@@ -9,6 +13,7 @@ let logged: string[];
 let errored: string[];
 let logSpy: ReturnType<typeof vi.spyOn>;
 let errorSpy: ReturnType<typeof vi.spyOn>;
+let emptyHome: string;
 
 beforeEach(() => {
     logged = [];
@@ -21,12 +26,16 @@ beforeEach(() => {
     });
     vi.stubEnv("CLOCKIFY_API_KEY", "");
     vi.stubEnv("CLOCKIFY_WORKSPACE_ID", "");
+    // Keep a developer's real ~/.clockifyrc.json out of these assertions.
+    emptyHome = mkdtempSync(join(tmpdir(), "clk115-exit-home-"));
+    vi.stubEnv("CLOCKIFY_HOME", emptyHome);
 });
 
 afterEach(() => {
     logSpy.mockRestore();
     errorSpy.mockRestore();
     vi.unstubAllEnvs();
+    rmSync(emptyHome, { recursive: true, force: true });
 });
 
 describe("CLI exit and JSON error contract", () => {
@@ -71,21 +80,41 @@ describe("CLI exit and JSON error contract", () => {
     });
 
     it("returns 2 for locally rejected input before credentials are even checked", async () => {
-        // No CLOCKIFY_API_KEY is set: a usage error must win over "missing key".
-        for (const argv of [
-            ["api", "FETCH", "/x"],
-            ["api", "GET", "//evil.example/x"],
-            ["api", "POST", "/x", "--body", "{not json"],
-            ["api", "GET", "/x", "-H", "X-Api-Key=other"],
-            ["log", "nonsense", "work"],
-            ["projects", "update", "p1"],
-            ["webhooks", "create", "--name", "n", "--url", "http://127.0.0.1/hook", "--event", "NEW_PROJECT"],
-        ]) {
+        // No CLOCKIFY_API_KEY is set, so reaching credential resolution would
+        // print "API key not set" with exit 1. Each case names the message it
+        // must produce, so a commander parse error cannot stand in for it.
+        const cases: Array<[string[], RegExp]> = [
+            [["api", "FETCH", "/x"], /Unsupported method/],
+            [["api", "GET", "//evil.example/x"], /single \//],
+            [["api", "POST", "/x", "--body", "{not json"], /not valid JSON/],
+            [["api", "GET", "/x", "-H", "X-Api-Key=other"], /sets credentials itself/],
+            [["log", "nonsense", "work"], /could not parse duration/],
+            [["projects", "update", "p1"], /needs a change/],
+            [["clients", "update", "c1"], /needs a change/],
+            [["tasks", "update", "p1", "t1"], /needs a change/],
+            [["tasks", "update", "p1", "t1", "--status", "bogus"], /unknown task status/],
+            [["start", "--task", "t1"], /--task requires --project/],
+            [["entries", "list", "--from", "2026-13-40"], /not a valid calendar date/],
+            [["expenses", "create", "--amount", "5", "--category", "c", "--date", "junk"], /--date/],
+            [["timeoff", "list", "--status", "maybe"], /Unknown time-off status/],
+            [["timeoff", "balance-assignment", "create", "--policy", "p", "--user", ",", "--balance", "1"], /at least one user ID/],
+            [["audit-log", "search", "--start", "2026-06-01", "--end", "2026-06-02", "--actions", "NOPE"], /Unknown audit action/],
+            [["webhooks", "list", "--type", "nope"], /Unknown webhook type/],
+            [["webhooks", "create", "--name", "n", "--url", "u", "--event", "NOT_AN_EVENT"], /webhooks\.create|Unknown webhook event/],
+            [["scheduling", "list", "--from", "x", "--to", "y"], /--from/],
+        ];
+        for (const [argv, message] of cases) {
             errored = [];
             const code = await main(["node", "clk115", "--json", ...argv]);
-            const payload = JSON.parse(errored[errored.length - 1] ?? "{}") as { code?: string };
-            expect(code, argv.join(" ")).toBe(2);
-            expect(payload.code, argv.join(" ")).toBe("invalid_request");
+            const payload = JSON.parse(errored[errored.length - 1] ?? "{}") as {
+                code?: string;
+                error?: string;
+            };
+            const label = argv.join(" ");
+            expect(code, label).toBe(2);
+            expect(payload.code, label).toBe("invalid_request");
+            expect(payload.error, label).toMatch(message);
+            expect(payload.error, label).not.toMatch(/API key not set|required option/);
         }
     });
 

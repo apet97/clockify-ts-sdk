@@ -23,8 +23,9 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
   arguments, invalid `shared-reports` filters) now exits `2` with
   `code: "invalid_request"` and a `clk115 <command> --help` hint, matching the
   documented usage-error contract. These previously exited `1`. Runtime, API,
-  credential, and rc-file failures still exit `1`. Where the check needs no
-  network, it now runs before credentials are read.
+  credential, and rc-file failures still exit `1`. Most commands now run these
+  checks before reading credentials; `users update-profile` day values and the
+  `webhooks create` trigger-source check still run after.
 - Usage errors print one concise error (plus the JSON envelope in machine
   modes) instead of the error followed by the full help text.
 - `--select` and `--compact` now imply `--output json` instead of being
@@ -52,6 +53,9 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
   `--page-size` / `--max-pages` without `--all` (previously ignored). Help now
   states that paths resolve against the regular API base and that
   reports-host endpoints need `--base-url https://reports.api.clockify.me/v1`.
+- `entries list --from/--to`, `expenses create --date`, and
+  `tasks update --status` reject a bad value before the current-user or
+  current-task request instead of after it.
 - `expenses list` warnings use the shared stderr `WARN` formatter.
 - The live sandbox suite is armed only by `CLOCKIFY_RUN_LIVE_E2E=1` (set by
   the root live orchestrator), so `npm test` with ambient `CLOCKIFY_API_KEY` /

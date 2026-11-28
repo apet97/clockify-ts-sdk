@@ -2,7 +2,6 @@
  * `clk115 entries list` and `clk115 entries delete <id>`.
  */
 import type { ClockifyApi } from "clockify-sdk-ts-115";
-import { entityId } from "clockify-sdk-ts-115/operation-receipt";
 import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
@@ -13,6 +12,7 @@ import {
     clampPageSize,
     parseIntArg,
     promoteDateBoundary,
+    requireCurrentUserId,
     resolveContext,
     splitList,
 } from "./helpers.js";
@@ -36,25 +36,23 @@ export const registerEntriesCommand: Registrar = (program, services) => {
         .option("--to <date>", "Inclusive end bound (YYYY-MM-DD or RFC3339).")
         .option("--description <text>", "Filter by description substring.")
         .action(async function (this: Command, opts) {
+            // Clockify's time-entry range filter needs a full RFC3339 instant, but
+            // CLI users naturally type `--from 2026-06-01`. Promote a bare date to
+            // the day's start/end edge (mirroring reports/invoices); a full RFC3339
+            // value passes through unchanged. An unparseable value is a local usage
+            // error, raised before credentials or the current-user lookup.
+            const start = opts.from ? promoteDateBoundary(opts.from, "from", "start") : undefined;
+            const end = opts.to ? promoteDateBoundary(opts.to, "to", "end") : undefined;
             const { client, workspaceId, output } = await resolveContext(this, services);
-            const user = await client.users.getCurrentUser();
-            const userId = entityId(user);
-            if (!userId) {
-                throw new Error("could not determine user ID");
-            }
+            const userId = await requireCurrentUserId(client);
             const req: ClockifyApi.ListForUserTimeEntriesRequest = {
                 workspaceId,
                 userId,
                 page: opts.page,
                 "page-size": clampPageSize(opts.limit, 200),
             };
-            // Clockify's time-entry range filter needs a full RFC3339 instant, but
-            // CLI users naturally type `--from 2026-06-01`. Promote a bare date to
-            // the day's start/end edge (mirroring reports/invoices); a full RFC3339
-            // value passes through unchanged. An unparseable value errors locally
-            // rather than 400ing on the wire (mirrors log.ts's --end guard).
-            if (opts.from) req.start = promoteDateBoundary(opts.from, "from", "start");
-            if (opts.to) req.end = promoteDateBoundary(opts.to, "to", "end");
+            if (start !== undefined) req.start = start;
+            if (end !== undefined) req.end = end;
             if (opts.description) req.description = opts.description;
             const items = await client.timeEntries.listForUser(req);
             const rows = items.map((raw) => {
