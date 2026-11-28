@@ -9,6 +9,7 @@ import {
     type ReportsAppBudget,
 } from "./model-budget.js";
 import {
+    addFinite,
     CHART_ROW_LIMIT,
     displayText,
     finiteNumber,
@@ -94,7 +95,7 @@ function attendanceAggregates(rows: ClockifyApi.AttendanceDto[]): AttendanceAggr
 }
 
 function sumNumbers(values: Array<number | null | undefined>): number {
-    return values.reduce<number>((total, value) => total + (finiteNumber(value) ?? 0), 0);
+    return values.reduce<number>((total, value) => addFinite(total, finiteNumber(value) ?? 0), 0);
 }
 
 function attendanceChart(
@@ -115,8 +116,8 @@ function attendanceChart(
             workSeconds: 0,
             overtimeSeconds: 0,
         };
-        current.workSeconds += finiteNumber(row.totalDuration) ?? 0;
-        current.overtimeSeconds += finiteNumber(row.overtime) ?? 0;
+        current.workSeconds = addFinite(current.workSeconds, finiteNumber(row.totalDuration) ?? 0);
+        current.overtimeSeconds = addFinite(current.overtimeSeconds, finiteNumber(row.overtime) ?? 0);
         byUser.set(key, current);
     }
     const sorted = [...byUser.values()].sort(

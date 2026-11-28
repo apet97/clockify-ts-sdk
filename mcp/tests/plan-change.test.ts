@@ -128,6 +128,20 @@ describe("planChange — INTENTS order-sensitivity (earlier intent wins over a b
     });
 });
 
+describe("planChange — delete goals never plan the opposite create (security-deep-audit)", () => {
+    it.each([
+        "delete the draft invoice for Acme",
+        "remove the webhook for new entries",
+        "delete my expense from Monday",
+        "cancel and delete my time off request",
+        "delete the scheduled assignment",
+    ])("%s -> delete / clean up data", async (goal) => {
+        const env = envelopeOf(await planChange(ctx, { goal }));
+        expect(env.data.intent).toBe("delete / clean up data");
+        expect(tools(env.data.plan)).toEqual(["clockify_review_day", "clockify_demo_cleanup"]);
+    });
+});
+
 describe("planChange — mutating and dry_run->confirm accounting", () => {
     it("counts mutating and confirmation-required steps for the invoice chain", async () => {
         const env = envelopeOf(await planChange(ctx, { goal: "bill the client" }));

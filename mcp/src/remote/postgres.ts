@@ -28,7 +28,8 @@ const MAX_REPORTED_POOL_COUNT = 10_000;
 type ServiceOwnedPoolConfig = PoolConfig & { replication: string };
 
 interface PostgresPoolOptions {
-    /** Sanitized notification only; raw driver errors never cross this boundary. */
+    /** Sanitized notification for an idle or checked-out client error; raw
+     *  driver errors never cross this boundary. */
     onIdleClientError?: () => void;
     /** Bounded pool counts only; queries, connection data, and errors are excluded. */
     onPoolPressure?: (pressure: PostgresPoolPressure) => void | Promise<void>;
@@ -57,9 +58,29 @@ type ConnectionLifecycleState = "open" | "released" | "poisoned";
 
 class PostgresConnection extends PostgresQueryable implements SqlConnection {
     private state: ConnectionLifecycleState = "open";
+    private readonly onClientError: (error: Error) => void;
 
-    constructor(private readonly client: PoolClient) {
+    constructor(
+        private readonly client: PoolClient,
+        notifyClientError: () => void,
+    ) {
         super(client);
+        // pg-pool drops its idle-client listener on checkout, and pg emits
+        // 'error' on the client when the backend disconnects (failover,
+        // pg_terminate_backend, idle-in-transaction FATAL) even mid-query.
+        // Without a listener Node throws "Unhandled 'error' event" and the whole
+        // service exits. Contain it: poison this connection, hand the broken
+        // client back for destruction, and emit only the sanitized notification.
+        // The listener stays attached after poisoning so the discarded client's
+        // own teardown errors stay contained too.
+        this.onClientError = (error) => {
+            if (this.state === "open") {
+                this.state = "poisoned";
+                this.client.release(error);
+                notifyClientError();
+            }
+        };
+        this.client.on("error", this.onClientError);
     }
 
     override async query<Row extends QueryResultRow & Record<string, unknown>>(
@@ -81,6 +102,7 @@ class PostgresConnection extends PostgresQueryable implements SqlConnection {
     release(): void {
         if (this.state !== "open") return;
         this.state = "released";
+        this.client.off("error", this.onClientError);
         this.client.release();
     }
 }
@@ -88,6 +110,7 @@ class PostgresConnection extends PostgresQueryable implements SqlConnection {
 export class PostgresPool extends PostgresQueryable implements SqlPool {
     private readonly onPoolPressure: PostgresPoolOptions["onPoolPressure"];
     private lastPoolPressureAt = Number.NEGATIVE_INFINITY;
+    private readonly notifyClientError: () => void;
 
     constructor(
         private readonly pool: Pool,
@@ -95,13 +118,14 @@ export class PostgresPool extends PostgresQueryable implements SqlPool {
     ) {
         super(pool);
         this.onPoolPressure = options.onPoolPressure;
-        this.pool.on("error", () => {
+        this.notifyClientError = () => {
             try {
                 options.onIdleClientError?.();
             } catch {
                 // An observability callback never owns database availability.
             }
-        });
+        };
+        this.pool.on("error", this.notifyClientError);
     }
 
     override async query<Row extends QueryResultRow & Record<string, unknown>>(
@@ -232,7 +256,7 @@ export class PostgresPool extends PostgresQueryable implements SqlPool {
     async connect(): Promise<SqlConnection> {
         const pending = this.pool.connect();
         this.reportPoolPressure();
-        return new PostgresConnection(await pending);
+        return new PostgresConnection(await pending, this.notifyClientError);
     }
 
     async end(): Promise<void> {

@@ -5,7 +5,7 @@ import { parseArgs } from "node:util";
 
 import { buildRoutingOptions, createContext } from "./client.js";
 import { resolvesToModule } from "./direct-invocation.js";
-import { requireExactHttpsUrl } from "./http-url.js";
+import { requireIssuerUrl } from "./http-url.js";
 import { PostgresCredentialStore } from "./remote/credentials.js";
 import { loadKeyringFile } from "./remote/crypto.js";
 import { PostgresEncryptionService } from "./remote/encryption.js";
@@ -109,10 +109,9 @@ export async function main(
             return await succeed({ ok: true, command: "db.migrate", applied });
         }
 
-        const issuer = requireExactHttpsUrl(
-            requiredEnv(env, "CLOCKIFY_MCP_OAUTH_ISSUER"),
-            "issuer",
-        ).href;
+        // Same exact-string rule as the HTTP service, so stored principals key
+        // on the identical issuer value that tokens carry.
+        const issuer = requireIssuerUrl(requiredEnv(env, "CLOCKIFY_MCP_OAUTH_ISSUER"), "issuer");
         const keyring = await loadKeyringFile(
             requiredEnv(env, "CLOCKIFY_MCP_KEYRING_FILE"),
         );
@@ -248,14 +247,21 @@ export async function validateClockifyCredential(
 }
 
 function credentialInput(options: AdminOptions, apiKey: string): ClockifyCredentialInput {
-    const workspaceId = requiredOption(options.workspace, "--workspace");
+    // Normalize the way the credential store will, BEFORE the key is sent to
+    // Clockify for validation: the store lowercases ids, so an uppercase
+    // --workspace would otherwise fail the pinned-workspace equality check,
+    // and a malformed one would reach the network instead of a usage error.
+    const workspaceId = requiredOption(options.workspace, "--workspace").toLowerCase();
+    if (!/^[0-9a-f]{24}$/u.test(workspaceId)) {
+        throw new AdminUsageError("--workspace must be a 24-character hex Clockify workspace id");
+    }
     const region = options.region ?? "global";
     if (!isRegion(region)) throw new AdminUsageError("unsupported --region");
     return {
         workspaceId,
         apiKey,
         region,
-        ...(options.subdomain === undefined ? {} : { subdomain: options.subdomain }),
+        ...(options.subdomain === undefined ? {} : { subdomain: options.subdomain.toLowerCase() }),
     };
 }
 

@@ -34,9 +34,6 @@ export const DISCOVERY_ENV_VAR = "CLOCKIFY_MCP_DISCOVERY";
 /** HTTP header that selects a stateless domain-tool subset per request. */
 export const TOOL_CATEGORY_HEADER = "x-clockify-tool-categories";
 
-/** Deployment-default stateless domain-tool selection for remote HTTP. */
-export const TOOL_CATEGORIES_ENV_VAR = "CLOCKIFY_MCP_TOOL_CATEGORIES";
-
 export type ToolCategorySelection = "all" | ReadonlySet<string>;
 
 /** The one tool discovery adds. Registered always, enabled only in discovery

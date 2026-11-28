@@ -152,9 +152,12 @@ describe("PostgreSQL confirmation store", () => {
 
         const expired = await store.issue(scope(), { ok: true });
         pool.confirmations[0]!.forceExpired = true;
+        // Same tool and arguments after the TTL: the caller must be told the
+        // token expired, not that its arguments are wrong. Still burned.
         await expect(store.consume(expired.confirmToken, scope())).rejects.toThrow(
-            /does not match/u,
+            /expired/u,
         );
+        expect(pool.confirmations).toHaveLength(0);
 
         const malformedRevision = await store.issue(scope(), { ok: true });
         pool.confirmations[0]!.credentialRevision = "not-an-integer";

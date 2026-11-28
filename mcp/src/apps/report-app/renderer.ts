@@ -309,10 +309,12 @@ export class ReportsLedgerView {
             `${row.path.join(" ")} ${row.clientName ?? ""}`,
         );
         if (rows.length === 0) return emptyState(this.#document, search);
-        const chartRows = model.view.chart.map((row) => ({
-            label: row.label,
-            value: (metric === "amount" ? row.amount : row.durationSeconds) ?? 0,
-        }));
+        // A null value is unknown (e.g. the Other row past the traversal
+        // limit), not zero: leave it out of the chart instead of drawing 0.
+        const chartRows = model.view.chart.flatMap((row) => {
+            const value = metric === "amount" ? row.amount : row.durationSeconds;
+            return value === null ? [] : [{ label: row.label, value }];
+        });
         const container = node(this.#document, "div", "report-stack");
         container.append(
             barChart(

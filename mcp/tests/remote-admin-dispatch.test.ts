@@ -233,6 +233,40 @@ describe("remote administration command dispatch", () => {
         expect(`${written(stdout)}${written(stderr)}`).not.toContain(apiKey);
     });
 
+    it("normalizes the workspace id before contacting Clockify (security-deep-audit)", async () => {
+        mocks.setCredential.mockResolvedValue({
+            principalId: "principal-1",
+            credentialId: "credential-1",
+            credentialRevision: 1n,
+            workspaceId: "abcdef0123456789abcdef01",
+        });
+        mocks.getWorkspace.mockResolvedValue({ id: "abcdef0123456789abcdef01" });
+        await expect(
+            main(
+                ["credential", "set", "--subject", "employee-1", "--workspace", "ABCDEF0123456789ABCDEF01"],
+                BASE_ENV,
+                secretInput("fixture-key\n"),
+            ),
+        ).resolves.toBe(0);
+        expect(mocks.getWorkspace).toHaveBeenCalledWith({ workspaceId: "abcdef0123456789abcdef01" });
+        expect(mocks.setCredential).toHaveBeenCalledWith(
+            "employee-1",
+            expect.objectContaining({ workspaceId: "abcdef0123456789abcdef01" }),
+        );
+    });
+
+    it("rejects a malformed workspace id as usage before sending the key anywhere", async () => {
+        await expect(
+            main(
+                ["credential", "set", "--subject", "employee-1", "--workspace", "not-a-workspace-id"],
+                BASE_ENV,
+                secretInput("fixture-key\n"),
+            ),
+        ).resolves.toBe(2);
+        expect(mocks.createContext).not.toHaveBeenCalled();
+        expect(mocks.setCredential).not.toHaveBeenCalled();
+    });
+
     it("loads and validates the pinned credential before reporting it", async () => {
         mocks.loadCredential.mockResolvedValue({
             principalId: "principal-1",

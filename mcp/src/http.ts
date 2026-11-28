@@ -14,7 +14,7 @@ import {
     type McpPostAuthOutcome,
     type McpPostFailure,
 } from "./http-mcp-post.js";
-import { requireExactHttpsUrl } from "./http-url.js";
+import { requireExactHttpsUrl, requireIssuerUrl } from "./http-url.js";
 import { REMOTE_SCOPES } from "./remote/types.js";
 import type { ToolOutcome } from "./tool-observability.js";
 import type { ToolCategorySelection } from "./tools/discovery.js";
@@ -457,7 +457,7 @@ function requirePublicMcpUrl(value: URL): URL {
 }
 
 function requireIssuer(value: string): string {
-    return requireExactHttpsUrl(value, "trusted issuer").href;
+    return requireIssuerUrl(value, "trusted issuer");
 }
 
 function requireOAuthMetadata(

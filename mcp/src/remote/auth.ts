@@ -20,7 +20,7 @@ import {
     readStreamChunk,
     releaseReaderLock,
 } from "../bounded-stream.js";
-import { requireExactHttpsUrl } from "../http-url.js";
+import { requireExactHttpsUrl, requireIssuerUrl } from "../http-url.js";
 
 import { readMode600Secret } from "./crypto.js";
 import { isValidPrincipalSubject } from "./principal-subject.js";
@@ -80,7 +80,7 @@ export class HybridClockifyTokenVerifier implements OAuthTokenVerifier {
     private readonly request: typeof fetch;
 
     private constructor(options: HybridTokenVerifierOptions, clientSecret: string) {
-        this.issuer = requireExactHttpsUrl(options.issuer, "issuer").href;
+        this.issuer = requireIssuerUrl(options.issuer, "issuer");
         this.resource = requireExactHttpsUrl(options.resource.href, "resource URL");
         this.algorithms = requireAlgorithms(options.jwt.algorithms);
         this.jwtKey = resolveJwtKey(options.jwt);

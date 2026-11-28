@@ -347,6 +347,39 @@ describe("Clockify MCP HTTP boundary", () => {
         }
     });
 
+    it("refuses subscriptions/listen in-band instead of holding an open stream (and its admission slot)", async () => {
+        // A listen stream never ends on its own; the Node adapter keeps its
+        // admission slot until the body finishes, so a handful of read-scope
+        // clients could 503 every tenant. The service advertises no
+        // listChanged capability, so there is nothing to subscribe to.
+        const service = makeService();
+        service.setReady(true);
+        const response = await service.fetch(
+            jsonRequest(
+                {
+                    jsonrpc: "2.0",
+                    id: 9,
+                    method: "subscriptions/listen",
+                    params: {
+                        _meta: {
+                            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+                            "io.modelcontextprotocol/clientCapabilities": {},
+                        },
+                        notifications: { toolsListChanged: true },
+                    },
+                },
+                { "mcp-method": "subscriptions/listen" },
+            ),
+        );
+        const body = await Promise.race([
+            response.text(),
+            new Promise<string>((resolve) => setTimeout(() => resolve("<still streaming>"), 1_000)),
+        ]);
+        expect(body).not.toBe("<still streaming>");
+        expect(body).toMatch(/Subscription limit reached/);
+        await service.close();
+    });
+
     it("serves modern server/discover and legacy initialize without session state", async () => {
         const service = makeService();
         service.setReady(true);

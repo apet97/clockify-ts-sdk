@@ -632,3 +632,103 @@ describe("Reports App model normalization", () => {
         expect(reportsAppModelBytes(fitted)).toBeLessThanOrEqual(64 * 1_024);
     });
 });
+
+describe("Reports App budget fitting cost (security-deep-audit)", () => {
+    it("does not re-serialize the whole model once per pruned field on adversarial input", () => {
+        // 50 rows x 20 tags of quote-heavy text: JSON escaping doubles every
+        // byte, so ~1100 single-field prune steps run before the model fits.
+        // One full JSON.stringify per step blocked the event loop for ~2 s.
+        const quotes = '"'.repeat(256);
+        const entries = Array.from({ length: 50 }, (_, index) => ({
+            id: `entry-${index}`,
+            description: '"'.repeat(600),
+            userName: quotes,
+            userEmail: quotes,
+            projectName: quotes,
+            taskName: quotes,
+            clientName: quotes,
+            timeInterval: { start: "2026-08-03T08:00:00Z", end: "2026-08-03T09:00:00Z", duration: 3_600 },
+            tags: Array.from({ length: 20 }, (_, tag) => ({ id: `tag-${tag}`, name: quotes })),
+        }));
+        const original = JSON.stringify;
+        let fullModelSerializations = 0;
+        const spy = function (this: unknown, ...args: Parameters<typeof JSON.stringify>) {
+            const value = args[0] as { limits?: unknown; view?: unknown } | null;
+            if (value !== null && typeof value === "object" && "limits" in value && "view" in value) {
+                fullModelSerializations += 1;
+            }
+            return original.apply(JSON, args);
+        } as typeof JSON.stringify;
+        JSON.stringify = spy;
+        let model: ReturnType<typeof normalizeDetailedReport>;
+        try {
+            model = normalizeDetailedReport(
+                { timeEntries: entries, totals: [{ entriesCount: 50 }] },
+                { ...RANGE, page: 1, pageSize: 50 },
+            );
+        } finally {
+            JSON.stringify = original;
+        }
+        expect(reportsAppModelBytes(model)).toBeLessThanOrEqual(64 * 1_024);
+        expect(model.view.rows.length).toBeGreaterThan(0);
+        expect(fullModelSerializations).toBeLessThanOrEqual(64);
+    });
+});
+
+describe("Reports App paged limits (security-deep-audit)", () => {
+    it("measures omitted rows against this page, not the whole multi-page report", () => {
+        // Page 3 of a 150-entry detailed report shows all 50 of its rows.
+        const entries = Array.from({ length: 50 }, (_, index) => ({ id: `e${index}`, description: `d${index}`, tags: [] }));
+        const detailed = normalizeDetailedReport(
+            { timeEntries: entries, totals: [{ entriesCount: 150 }] },
+            { ...RANGE, page: 3, pageSize: 50 },
+        );
+        expect(detailed.limits).toMatchObject({ shown: 50, available: 50, omitted: 0, truncated: false });
+        expect(detailed.totals.entriesCount).toBe(150);
+
+        // Last page (3) of 120 expenses: 20 rows, all shown.
+        const expenses = Array.from({ length: 20 }, (_, index) => ({ id: `x${index}`, amount: 1 }));
+        const expense = normalizeExpenseReport(
+            { expenses, totals: { expensesCount: 120 } },
+            { ...RANGE, page: 3, pageSize: 50 },
+        );
+        expect(expense.limits).toMatchObject({ shown: 20, available: 20, omitted: 0, truncated: false });
+    });
+
+    it("never emits a model its own client validator rejects for odd totals", () => {
+        const entries = [{ id: "e1", description: "d", tags: [] }];
+        for (const entriesCount of [2.5, -1, Number.MAX_VALUE]) {
+            const model = normalizeDetailedReport(
+                { timeEntries: entries, totals: [{ entriesCount }] },
+                { ...RANGE, page: 1, pageSize: 50 },
+            );
+            expect(isReportsAppModel(JSON.parse(JSON.stringify(model))), String(entriesCount)).toBe(true);
+        }
+    });
+});
+
+describe("Reports App overflowed sums (security-deep-audit)", () => {
+    it("never emits an aggregate that JSON turns into null (Infinity) and the client validator rejects", () => {
+        // Two finite 1e308 values sum to Infinity; JSON serializes it as null.
+        const attendance = normalizeAttendanceReport(
+            {
+                entities: [
+                    { userId: "u1", userName: "A", totalDuration: 1e308, overtime: 1e308 },
+                    { userId: "u1", userName: "A", totalDuration: 1e308, overtime: 1e308 },
+                ],
+            },
+            { ...RANGE, page: 1, pageSize: 50 },
+        );
+        expect(isReportsAppModel(JSON.parse(JSON.stringify(attendance)))).toBe(true);
+        const expense = normalizeExpenseReport(
+            {
+                expenses: [
+                    { id: "a", categoryName: "T", amount: 1.5e308 },
+                    { id: "b", categoryName: "T", amount: 1.5e308 },
+                ],
+            },
+            { ...RANGE, page: 1, pageSize: 50 },
+        );
+        expect(isReportsAppModel(JSON.parse(JSON.stringify(expense)))).toBe(true);
+    });
+});

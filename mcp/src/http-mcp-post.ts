@@ -155,6 +155,12 @@ export function createMcpPostPipeline(
         {
             legacy: "stateless",
             responseMode: "json",
+            // `subscriptions/listen` is an endless SSE stream. The Node adapter
+            // holds an admission slot until a response body finishes, so open
+            // listen streams would starve every tenant of MCP capacity; this
+            // stateless service advertises no listChanged capability anyway.
+            // 0 refuses every listen in-band (JSON-RPC -32603, HTTP 200).
+            maxSubscriptions: 0,
             onerror: () => {
                 // Per-request failures are represented on the response and in
                 // the bounded request log; never emit error objects here.

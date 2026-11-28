@@ -48,6 +48,26 @@ describe("HybridClockifyTokenVerifier", () => {
         });
     });
 
+    it("accepts a bare-origin issuer exactly as configured (RFC 8414 style, no trailing slash)", async () => {
+        const { privateKey, publicKey } = await generateKeyPair("RS256");
+        const bare = "https://issuer.example";
+        const verifier = await HybridClockifyTokenVerifier.create({
+            issuer: bare,
+            resource: RESOURCE,
+            jwt: { keyResolver: async () => publicKey, algorithms: ["RS256"] },
+            opaque: {
+                introspectionUrl: new URL("https://issuer.example/introspect"),
+                clientId: "resource-client",
+                clientSecretFile: secretFile,
+            },
+        });
+        const info = await verifier.verifyAccessToken(await signedToken(privateKey, { iss: bare }));
+        expect(info.extra.clockifyPrincipal).toEqual({ issuer: bare, subject: "principal-1" });
+        await expect(
+            verifier.verifyAccessToken(await signedToken(privateKey, { iss: `${bare}/` })),
+        ).rejects.toMatchObject({ code: "invalid_token" });
+    });
+
     it.each(["", " principal-1", "principal-1 ", "x".repeat(1_025)])(
         "rejects an unprovisionable subject from a custom verifier: %j",
         (subject) => {
