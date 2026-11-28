@@ -19,7 +19,7 @@ import type { CallToolResult, McpServer, ServerContext } from "@modelcontextprot
 import { classifyClockifyError, clockifyErrorDetail } from "clockify-sdk-ts-115/errors";
 import { z } from "zod";
 
-import { MissingCredentialsError, type Context } from "./client.js";
+import type { Context } from "./client.js";
 import {
     errorCodeForMessage,
     errorCodeForStatus,
@@ -27,9 +27,11 @@ import {
     retryableForCode,
     type ClockifyErrorCode,
 } from "./error-codes.js";
+import { listedInputSchema, memoizeListedSchema } from "./listed-schema.js";
 import { ConfirmationTokenStore, type ConfirmationScope } from "./orchestration/confirmation.js";
 import { MCP_RESULT_OUTPUT_SCHEMA } from "./output-schema.js";
 import { throwIfRequestAborted, withRequestSignal } from "./request-cancellation.js";
+import { MissingCredentialsError } from "./setup-error.js";
 import { authorizeToolRequest, ToolAuthorizationError } from "./tool-authorization.js";
 import {
     observeToolInvocation,
@@ -49,6 +51,9 @@ import {
 export { CONFIRMATION_META_KEY, RISK_META_KEY } from "./tool-risk.js";
 
 type JsonRecord = Record<string, unknown>;
+
+// One envelope schema serves every tool, so its listing is converted once.
+const LISTED_RESULT_SCHEMA = memoizeListedSchema(MCP_RESULT_OUTPUT_SCHEMA, new Map(), "result");
 type ZodRawShape = z.ZodRawShape;
 type ShapeOutput<InputArgs extends ZodRawShape> = z.output<z.ZodObject<InputArgs>>;
 
@@ -321,7 +326,7 @@ export function defineTool<InputArgs extends ZodRawShape = ZodRawShape>(
     const risk = riskForUnguardedTool(name);
     const registered = server.registerTool(
         name,
-        registrationConfig(config, risk, "none"),
+        registrationConfig(server, name, config, risk, "none"),
         async (args, extra) =>
             invokeTool(server, extra, name, risk, recovery, () => handler(args, extra)),
     );
@@ -406,7 +411,13 @@ export function defineGuardedTool<InputArgs extends ZodRawShape = ZodRawShape, P
 
     const registered = server.registerTool(
         name,
-        registrationConfig({ ...config, inputSchema: guardedSchema }, risk, "preview_token"),
+        registrationConfig(
+            server,
+            name,
+            { ...config, inputSchema: guardedSchema },
+            risk,
+            "preview_token",
+        ),
         async (args, extra) =>
             invokeTool(server, extra, name, risk, recovery, async () => {
                 const guardedArgs: GuardedArgs<InputArgs> = args;
@@ -513,6 +524,8 @@ async function invokeTool(
 }
 
 function registrationConfig<InputArgs extends ZodRawShape>(
+    server: McpServer,
+    name: string,
     config: ToolConfig<InputArgs>,
     risk: ToolRisk,
     confirmation: "none" | "preview_token",
@@ -521,8 +534,12 @@ function registrationConfig<InputArgs extends ZodRawShape>(
     const ui = canonicalUiMetadata(_meta);
     return {
         ...publicConfig,
-        inputSchema: z.strictObject(inputSchema ?? ({} as InputArgs)),
-        outputSchema: MCP_RESULT_OUTPUT_SCHEMA,
+        inputSchema: listedInputSchema(
+            server,
+            name,
+            z.strictObject(inputSchema ?? ({} as InputArgs)),
+        ),
+        outputSchema: LISTED_RESULT_SCHEMA,
         annotations: {
             readOnlyHint: risk === "read",
             destructiveHint: risk === "destructive",
