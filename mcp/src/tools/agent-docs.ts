@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { searchAgentDocs } from "../agent-docs/search.js";
+import { MAX_SEARCH_QUERY_LENGTH, searchAgentDocs } from "../agent-docs/search.js";
 import { zNumberLike } from "../arg-shapes.js";
 import { defineTool, errorResult, successResult } from "../result.js";
 
@@ -45,7 +45,7 @@ export function registerAgentDocsTools(server: McpServer): void {
             description:
                 "Search compact Clockify SDK, CLI, and MCP guidance for agents. Read-only; returns ranked guidance chunks.",
             inputSchema: {
-                query: z.string().min(1),
+                query: z.string().min(1).max(MAX_SEARCH_QUERY_LENGTH),
                 max_results: zNumberLike(z.number().int().min(1).max(10)).optional(),
             },
             idempotent: true,
@@ -85,9 +85,9 @@ export function registerAgentDocsTools(server: McpServer): void {
             description:
                 "Map a user task, operation, or tool name to the recommended SDK, CLI, and MCP paths. Read-only.",
             inputSchema: {
-                task: z.string().min(1).optional(),
-                operation: z.string().min(1).optional(),
-                tool: z.string().min(1).optional(),
+                task: z.string().min(1).max(MAX_SEARCH_QUERY_LENGTH).optional(),
+                operation: z.string().min(1).max(MAX_SEARCH_QUERY_LENGTH).optional(),
+                tool: z.string().min(1).max(MAX_SEARCH_QUERY_LENGTH).optional(),
             },
             idempotent: true,
         },

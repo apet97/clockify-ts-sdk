@@ -12,6 +12,11 @@ interface AgentDocSearchResult {
     excerpt: string;
 }
 
+/** Longest accepted search query. Ranking cost grows with the number of
+ *  distinct query terms, so an unbounded query lets one call hold the event
+ *  loop (a 1 MiB query took ~0.6s). Real task descriptions are far shorter. */
+export const MAX_SEARCH_QUERY_LENGTH = 500;
+
 const DIRECT_WEIGHT = 2;
 const SYNONYM_WEIGHT = 1;
 const NAME_WEIGHT = 3;
