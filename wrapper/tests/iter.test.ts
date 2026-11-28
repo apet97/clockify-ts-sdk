@@ -662,3 +662,61 @@ describe("KNOWN_PAGINATED_METHODS", () => {
         expect(names.has("holidays.list")).toBe(false);
     });
 });
+
+describe("iterAll over a body-paginated operation (auditLogReport.search)", () => {
+    // The audit-log search carries `page` / `page-size` in its JSON BODY.
+    const entries = Array.from({ length: 45 }, (_, index) => ({ id: `log-${index + 1}` }));
+    const window = { start: "2026-01-01T00:00:00Z", end: "2026-02-01T00:00:00Z" };
+
+    /** Fake audit-log server: honours body.page / body["page-size"], default size 20. */
+    function auditLogServer() {
+        const bodies: Record<string, unknown>[] = [];
+        const fetchImpl = (async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+            const request = input instanceof Request && init === undefined ? input : new Request(input, init);
+            const body = JSON.parse(await request.text()) as Record<string, unknown>;
+            bodies.push(body);
+            const page = typeof body.page === "number" ? body.page : 1;
+            const size = typeof body["page-size"] === "number" ? body["page-size"] : 20;
+            return new Response(JSON.stringify(entries.slice((page - 1) * size, page * size)), {
+                status: 200,
+                headers: { "content-type": "application/json" },
+            });
+        }) as typeof fetch;
+        return { bodies, client: createClockifyClient({ apiKey: "test", fetch: fetchImpl }) };
+    }
+
+    async function collect(request: Record<string, unknown>, pageSize: number) {
+        const { bodies, client } = auditLogServer();
+        const search = client.auditLogReport.search.bind(client.auditLogReport);
+        const ids: string[] = [];
+        for await (const entry of iterAll(search, request as never, { pageSize })) {
+            ids.push((entry as { id: string }).id);
+        }
+        return { ids, bodies };
+    }
+
+    it("walks every page when the request uses the body-envelope arm", async () => {
+        // Regression: the generated body builder returned `request.body`
+        // verbatim for the envelope arm and dropped the injected page cursor,
+        // so the server answered its default 20-entry page and the walk ended
+        // there -- 20 of 45 entries, silently.
+        const { ids, bodies } = await collect({ workspaceId: "ws1", body: window }, 20);
+        expect(ids).toEqual(entries.map((entry) => entry.id));
+        expect(bodies).toEqual([
+            { ...window, page: 1, "page-size": 20 },
+            { ...window, page: 2, "page-size": 20 },
+            { ...window, page: 3, "page-size": 20 },
+        ]);
+    });
+
+    it("walks every page with the flattened arm too", async () => {
+        const { ids } = await collect({ workspaceId: "ws1", ...window }, 20);
+        expect(ids).toHaveLength(45);
+    });
+
+    it("leaves an ordinary envelope call's body untouched", async () => {
+        const { bodies, client } = auditLogServer();
+        await client.auditLogReport.search({ workspaceId: "ws1", body: { ...window, page: 2, "page-size": 5 } });
+        expect(bodies).toEqual([{ ...window, page: 2, "page-size": 5 }]);
+    });
+});

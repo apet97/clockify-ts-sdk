@@ -312,6 +312,8 @@ test("emitted request runtime shares replay-safe typed and passthrough execution
         assert.doesNotMatch(requestRuntime, /new Headers\(\{ \.\.\.optionHeaders/);
         assert.doesNotMatch(requestRuntime, /headers\.set\(key, String\(value\)\)/);
         assert.match(requestRuntime, /if \(Number\.isFinite\(resetMs\) && resetMs > 0\)/);
+        // The envelope arm keeps top-level body fields (iterAll's page cursor).
+        assert.match(requestRuntime, /return \{ \.\.\.\(envelope as Record<string, unknown>\), \.\.\.overrides \};/);
 
         const client = await readGenerated(out, "Client.ts");
         assert.match(client, /baseUrl: this\._options\.baseUrl,/);

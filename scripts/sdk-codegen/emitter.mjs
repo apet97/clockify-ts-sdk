@@ -819,7 +819,21 @@ export function pickDefined(source: Record<string, unknown>, keys: readonly stri
 }
 
 export function bodyFromRequest(source: Record<string, unknown>, keys: readonly string[]): unknown {
-    if (!keys.includes("body") && Object.prototype.hasOwnProperty.call(source, "body")) return source.body;
+    if (!keys.includes("body") && Object.prototype.hasOwnProperty.call(source, "body")) {
+        // Envelope arm. A body field that is ALSO set at the top level -- the
+        // page cursor iterAll injects into a body-paginated request such as
+        // the audit-log search -- is merged over the envelope instead of being
+        // dropped (which silently ended the walk after the server's default
+        // page). No body field shares a name with a path or query parameter,
+        // so nothing else can be captured; with no such field the envelope
+        // body is returned untouched.
+        const overrides = pickDefined(source, keys);
+        const envelope = source.body;
+        if (Object.keys(overrides).length === 0 || envelope == null || typeof envelope !== "object" || Array.isArray(envelope)) {
+            return envelope;
+        }
+        return { ...(envelope as Record<string, unknown>), ...overrides };
+    }
     return pickDefined(source, keys);
 }
 `}`;
