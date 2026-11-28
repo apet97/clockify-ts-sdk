@@ -7,19 +7,26 @@ local package gates without becoming the source of product truth.
 
 | Workflow | Role |
 |---|---|
-| `.github/workflows/ci.yml` | Consolidated SDK/CLI/MCP workspace CI on exact Node 22.13.0 and Node 24: local SDK generation, package lint/type-check/test/build, wrapper dual-build smoke, pack snapshots, cross-package contracts, coverage, and a governed audit of production and development dependencies. A manual `workflow_dispatch: {}` runs the same proof without publication or live Clockify credentials. |
+| `.github/workflows/ci.yml` | Consolidated SDK/CLI/MCP workspace CI on exact Node 22.13.0, Node 24, and Node 26: local SDK generation, package lint/type-check/test/build, wrapper dual-build smoke, pack snapshots, `make contract-gates`, coverage, and a governed audit of production and development dependencies. A manual `workflow_dispatch: {}` runs the same proof without publication or live Clockify credentials. |
 | `.github/workflows/mutation.yml` | Weekly-scheduled (Mondays 05:00 UTC, dispatch-capable) wrapper/MCP/CLI Stryker proof on exact Node 22.13.0. Actions are SHA-pinned, credentials are blank, and checkout fetches complete history so the checker can enforce the maximum floors and governed-path union across every contract-changing first-parent commit. Shallow history fails closed. Target-aware report presence is verified before one target/run-attempt artifact is retained for 14 days; `target=all` proves all three packages without publishing. |
 | `.github/workflows/codeql.yml` | Security analysis for hand-written TypeScript and workflow files. |
 | `.github/workflows/docs.yml` | TypeDoc Pages deployment for SDK API docs. |
 | `.github/workflows/release.yml` | Tag-only exact-artifact SDK release on exact Node 22.13.0. A pushed `wrapper-v*.*.*` tag may write externally only when its receipt exists, its commit is reachable from `origin/main`, generator drift/fixture proof, `make contract-gates`, and `make release-proof` pass, and tag/version, package, integrity, registry-smoke, and attestation checks succeed. |
-| `.github/workflows/ci-cli-release.yml` | Tag-only exact-artifact CLI release on exact Node 22.13.0. A pushed `cli-v*.*.*` tag may publish only when its receipt exists, its commit is reachable from `origin/main`, generator drift/fixture proof, the SDK dependency and CLI gates, `make contract-gates`, and `make release-proof` pass. Requires the `NPM_TOKEN` secret. |
+| `.github/workflows/ci-cli-release.yml` | Tag-only exact-artifact CLI release on exact Node 22.13.0. A pushed `cli-v*.*.*` tag may publish only when its receipt exists, its commit is reachable from `origin/main`, generator drift/fixture proof, the SDK dependency and CLI gates, `make contract-gates`, and `make release-proof` pass. |
 | `.github/workflows/ci-mcp-release.yml` | Tag-only full MCP release on exact Node 22.13.0. A pushed `mcp-v*.*.*` tag may publish only when its receipt exists, its commit is reachable from `origin/main`, and package/manifest/peer, generation, MCP, contract-gates, release-proof, audit, MCPB, secret, and exact-artifact checks pass, then idempotently attaches the two explicit MCPB and SPDX assets. A rerun accepts an existing npm version only when its registry integrity matches the freshly packed local artifact. |
 | `.github/workflows/sandbox-key-health.yml` | Optional scheduled/workflow-dispatch preflight for the sandbox Clockify key; read-only checkout, no publish, skips cleanly when secrets are absent. |
 
-- **`cross-gate` (ci.yml)** runs the four cross-package drift gates
-  (`operation-parity-drift`, `openapi-operations-drift`, `openapi-lint`,
-  `product-surface-drift`) so a change that passes every per-package suite but
-  breaks the OpenAPI/SDK/MCP joins is caught in CI. It does **not** publish.
+- **Contracts job (ci.yml)** runs `make contract-gates` after `make sdk-codegen`
+  (the offline API-truth, package, security, release-workflow, and doc checks),
+  then codegen/build determinism, pack smoke, coverage, and mutation wiring. It
+  does **not** publish.
+- **npm Trusted Publishing.** The three release workflows grant
+  `id-token: write` and install a pinned npm 11.20.0 right before publish (Node
+  22.13.0 bundles npm 10.x; OIDC publishing needs npm >= 11.5.1). With
+  `secrets.NPM_TOKEN` unset, `NODE_AUTH_TOKEN` is empty and npm exchanges the
+  job's OIDC id-token for a short-lived publish token; a set `NPM_TOKEN` remains
+  an optional transition fallback. `scripts/release-publish.mjs` fails closed
+  before any registry write when neither credential is usable.
 - **Performance budgets are operator proof, not hosted CI proof.** Package CI
   still runs build/runtime smoke tests, but it does not run
   `make performance-budgets`; load-sensitive startup timings and package-size
@@ -31,7 +38,7 @@ local package gates without becoming the source of product truth.
   permissions, or release settings during routine SDK polish.
 - Keep checkout credentials non-persistent unless a workflow explicitly
   needs write access.
-- Keep package workflow matrices on Node 22.13 and 24 until runtime policy
+- Keep package workflow matrices on Node 22.13, 24, and 26 until runtime policy
   changes intentionally.
 - Keep the weekly-scheduled, dispatch-capable Mutation workflow on exact Node
   22.13.0 with immutable
@@ -76,30 +83,15 @@ rules must therefore prevent release tags from targeting pre-hardening commits
 and protect npm/GitHub release credentials; that evidence remains external
 governance rather than a claim made by `make ci-contract`.
 
-## Release workflow decision packet
-
-Before any tag, GitHub release, npm publication, or release workflow
-change, run:
-
-```bash
-node scripts/plan.mjs release-decision --decision all
-```
-
-The planner is no-network and preflight-only. It does not run Git, npm,
-Docker, hosted SDK generators, tests, builds, Clockify API calls, `npm publish`, or CI/CD
-changes. It separates the default local-tarball handoff path from
-tag-only, npm-via-CI, and legacy-workflow retirement decisions. Any path
-other than local tarball handoff requires explicit maintainer approval.
-
 ## Required receipts
 
 Before claiming CI readiness, run or cite:
 
-- `make ci-contract`
+- `make ci-contract` (workflow structure, release dispatch guard, SHA pins)
+- `make release-scripts` (release state machine, publish boundaries, registry smoke)
 - `CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' make sandbox-key-health`
 - `make package-contract`
-- `make supply-chain`
-- `make release-support-contract`
+- `make release-proof`
 
 Do not use this policy as permission to edit CI/CD behavior. It is a
 drift contract for the behavior that already exists.

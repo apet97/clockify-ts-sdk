@@ -2,7 +2,7 @@
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { ReleaseBoundaryError, publishRelease } from "./lib/release-boundaries.mjs";
+import { ReleaseBoundaryError, publishRelease, resolvePublishAuth, runNpm } from "./lib/release-boundaries.mjs";
 
 const REQUIRED = new Set(["file", "package-name", "version", "tarball", "local-integrity"]);
 
@@ -29,13 +29,18 @@ function parseArgs(argv) {
     return options;
 }
 
-export function main(argv = process.argv.slice(2)) {
+export function main(argv = process.argv.slice(2), { env = process.env, npmVersion } = {}) {
     try {
         if (argv.length === 0 || argv.includes("--help") || argv.includes("-h")) {
             process.stdout.write(`${usage()}\n`);
             return 0;
         }
         const options = parseArgs(argv);
+        const auth = resolvePublishAuth({
+            env,
+            npmVersion: npmVersion ?? runNpm(["--version"]).stdout,
+        });
+        process.stderr.write(`release-publish: npm auth mode ${auth.mode}\n`);
         const state = publishRelease({
             filePath: options.file,
             packageName: options["package-name"],

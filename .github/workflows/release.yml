@@ -170,6 +170,17 @@ jobs:
           }
           NODE
 
+      # Node 22.13.0 bundles npm 10.x; tokenless OIDC Trusted Publishing needs
+      # npm >= 11.5.1. Upgraded only after the exact artifact is packed, so the
+      # tarball and pack-snapshot proof are unaffected. NODE_AUTH_TOKEN below is
+      # empty when secrets.NPM_TOKEN is unset, and npm then exchanges the job's
+      # id-token for a short-lived publish token.
+      - name: Use npm with trusted publishing support
+        working-directory: .
+        run: |
+          npm install -g npm@11.20.0
+          npm --version
+
       - name: Publish to npm (with provenance from publishConfig)
         if: github.event_name == 'push' && github.ref_type == 'tag'
         working-directory: .
