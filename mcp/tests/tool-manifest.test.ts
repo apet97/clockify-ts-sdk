@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { Context } from "../src/client.js";
 import { buildServer } from "../src/server.js";
 import { registeredToolsFor } from "../src/tool-registry.js";
-import { TOOL_RISK_BY_NAME, type ToolRisk } from "../src/tool-risk.js";
+import { hintsForTool, TOOL_RISK_BY_NAME, type ToolRisk } from "../src/tool-risk.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const manifestPath = path.resolve(here, "..", "..", "docs", "mcp-tool-manifest.json");
@@ -64,15 +64,16 @@ describe("mcp tool manifest", () => {
         expect(summary.totalTools).toBe(163);
         expect(summary.workflowTools).toBe(23);
         expect(summary.domainTools).toBe(140);
-        expect(summary.destructiveTools).toBe(21);
+        // 23 destructive-risk tools + clockify_entries_update's raised hint.
+        expect(summary.destructiveTools).toBe(24);
         expect(summary.guardedTools).toBe(73);
         expect(summary.riskDistribution).toEqual({
             read: 65,
             routine_write: 25,
             business_write: 42,
             external_side_effect: 5,
-            privileged: 5,
-            destructive: 21,
+            privileged: 3,
+            destructive: 23,
         });
     });
 
@@ -84,12 +85,9 @@ describe("mcp tool manifest", () => {
                 ["read", "routine_write"].includes(expectedRisk) ? "none" : "preview_token",
             );
             expect(tool.annotations.readOnlyHint, tool.name).toBe(expectedRisk === "read");
-            expect(tool.annotations.destructiveHint, tool.name).toBe(
-                expectedRisk === "destructive",
-            );
-            expect(tool.annotations.openWorldHint, tool.name).toBe(
-                expectedRisk === "external_side_effect",
-            );
+            const expectedHints = hintsForTool(tool.name, expectedRisk);
+            expect(tool.annotations.destructiveHint, tool.name).toBe(expectedHints.destructiveHint);
+            expect(tool.annotations.openWorldHint, tool.name).toBe(expectedHints.openWorldHint);
         }
     });
 
@@ -119,9 +117,9 @@ describe("mcp tool manifest", () => {
     });
 
     it("committed idempotentHint equals a fresh live introspection for every tool", () => {
-        // The other three annotations (readOnlyHint/destructiveHint/openWorldHint) are pure
-        // functions of `risk` and are pinned above by re-deriving the expected value from
-        // TOOL_RISK_BY_NAME. idempotentHint is the one annotation that is NOT purely
+        // The other three annotations (readOnlyHint/destructiveHint/openWorldHint) are
+        // derived from `risk` (raised only by TOOL_HINT_ESCALATIONS) and are pinned above by
+        // re-deriving the expected value from TOOL_RISK_BY_NAME. idempotentHint is the one annotation that is NOT purely
         // risk-derived — result.ts computes it as `idempotent ?? risk === "read"`, so a tool
         // can opt into `idempotent: true` regardless of risk (e.g. timeOff/requests.ts). A
         // flipped opt-in flag would silently desync the committed manifest from runtime

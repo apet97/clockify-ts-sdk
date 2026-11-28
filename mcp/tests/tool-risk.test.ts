@@ -5,6 +5,8 @@ import { buildServer } from "../src/server.js";
 import { registeredToolsFor } from "../src/tool-registry.js";
 import {
     GUARDED_TOOL_RISKS,
+    hintsForTool,
+    TOOL_HINT_ESCALATIONS,
     TOOL_RISK_BY_NAME,
     riskForGuardedTool,
     riskForTool,
@@ -17,8 +19,8 @@ const EXPECTED_DISTRIBUTION = {
     routine_write: 25,
     business_write: 42,
     external_side_effect: 5,
-    privileged: 5,
-    destructive: 21,
+    privileged: 3,
+    destructive: 23,
 } satisfies Record<ToolRisk, number>;
 
 function fakeContext(): Context {
@@ -96,10 +98,41 @@ describe("MCP tool risk registry", () => {
                 visibility: expect.arrayContaining(["model"]),
             });
             expect(registration?.annotations?.readOnlyHint, name).toBe(risk === "read");
-            expect(registration?.annotations?.destructiveHint, name).toBe(risk === "destructive");
-            expect(registration?.annotations?.openWorldHint, name).toBe(
-                risk === "external_side_effect",
+            // Risk-derived, raised only by TOOL_HINT_ESCALATIONS (pinned per tool below).
+            expect(registration?.annotations?.destructiveHint, name).toBe(
+                hintsForTool(name, risk).destructiveHint,
             );
+            expect(registration?.annotations?.openWorldHint, name).toBe(
+                hintsForTool(name, risk).openWorldHint,
+            );
+            if (risk === "destructive") expect(registration?.annotations?.destructiveHint, name).toBe(true);
+            if (risk === "external_side_effect") {
+                expect(registration?.annotations?.openWorldHint, name).toBe(true);
+            }
+        }
+    });
+
+    it("pins the five audited tools' risk, scope-relevant class and protocol hints", () => {
+        const hints = (name: string) => liveRegistrations().get(name)?.annotations;
+        // Full-list replace and role removal are destructive; both keep the admin scope.
+        expect(riskForTool("clockify_projects_memberships_update")).toBe("destructive");
+        expect(hints("clockify_projects_memberships_update")).toMatchObject({ destructiveHint: true });
+        expect(riskForTool("clockify_users_revoke_role")).toBe("destructive");
+        expect(hints("clockify_users_revoke_role")).toMatchObject({ destructiveHint: true });
+        // The invitation email is an outside side effect, but the tool stays privileged
+        // (admin scope) -- the hint is raised, the risk class is not lowered.
+        expect(riskForTool("clockify_users_invite")).toBe("privileged");
+        expect(hints("clockify_users_invite")).toMatchObject({ openWorldHint: true, destructiveHint: false });
+        // A PUT full replace clears omitted fields: destructive, still write-scoped and idempotent.
+        expect(riskForTool("clockify_entries_update")).toBe("business_write");
+        expect(hints("clockify_entries_update")).toMatchObject({ destructiveHint: true, idempotentHint: true });
+        // upsert:false creates duplicates on repeat.
+        expect(hints("clockify_create_work_package")).toMatchObject({ idempotentHint: false });
+    });
+
+    it("only raises hints on confirmation-guarded tools", () => {
+        for (const name of Object.keys(TOOL_HINT_ESCALATIONS)) {
+            expect(GUARDED_TOOL_RISKS, name).toContain(riskForTool(name));
         }
     });
 });

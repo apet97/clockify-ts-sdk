@@ -41,6 +41,7 @@ import { recordRegisteredTool } from "./tool-registry.js";
 import {
     CONFIRMATION_META_KEY,
     type GuardedToolName,
+    hintsForTool,
     RISK_META_KEY,
     riskForGuardedTool,
     riskForUnguardedTool,
@@ -296,7 +297,8 @@ export interface ToolConfig<InputArgs extends ZodRawShape = ZodRawShape> {
     title: string;
     description: string;
     inputSchema?: InputArgs;
-    /** Controlled source for idempotentHint; risk-derived hints cannot be overridden. */
+    /** Controlled source for idempotentHint. Destructive/open-world hints come from the
+     *  risk class, raised only by TOOL_HINT_ESCALATIONS in tool-risk.ts. */
     idempotent?: boolean;
     /** Extension metadata. `ui` must use the canonical nested MCP Apps shape. */
     _meta?: JsonRecord;
@@ -532,6 +534,7 @@ function registrationConfig<InputArgs extends ZodRawShape>(
 ) {
     const { idempotent, inputSchema, _meta, ...publicConfig } = config;
     const ui = canonicalUiMetadata(_meta);
+    const hints = hintsForTool(name, risk);
     return {
         ...publicConfig,
         inputSchema: listedInputSchema(
@@ -542,9 +545,9 @@ function registrationConfig<InputArgs extends ZodRawShape>(
         outputSchema: LISTED_RESULT_SCHEMA,
         annotations: {
             readOnlyHint: risk === "read",
-            destructiveHint: risk === "destructive",
+            destructiveHint: hints.destructiveHint,
             idempotentHint: idempotent ?? risk === "read",
-            openWorldHint: risk === "external_side_effect",
+            openWorldHint: hints.openWorldHint,
         },
         _meta: {
             ..._meta,

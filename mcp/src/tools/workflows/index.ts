@@ -164,7 +164,8 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         "clockify_create_work_package",
         {
             title: "Create work package",
-            description: "Create or reuse a client, project, task, and tags from names or IDs.",
+            description:
+                "Create or reuse a client, project, task, and tags from names or IDs. With upsert:false every named entity is created anew, so repeating the call creates duplicates.",
             inputSchema: {
                 client: z.string().optional(),
                 client_id: z.string().optional(),
@@ -180,7 +181,8 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
                 is_public: z.boolean().optional(),
                 upsert: z.boolean().optional(),
             },
-            idempotent: true,
+            // Not idempotent: upsert:false creates a fresh entity on every call.
+            idempotent: false,
         },
         async (args) =>
             runWorkflow("clockify_create_work_package", args, () => createWorkPackage(ctx, args)),

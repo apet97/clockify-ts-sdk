@@ -7,15 +7,15 @@
     "workflowTools": 23,
     "domainTools": 140,
     "discoveryOnlyTools": 1,
-    "destructiveTools": 21,
+    "destructiveTools": 24,
     "guardedTools": 73,
     "riskDistribution": {
       "read": 65,
       "routine_write": 25,
       "business_write": 42,
       "external_side_effect": 5,
-      "privileged": 5,
-      "destructive": 21
+      "privileged": 3,
+      "destructive": 23
     }
   },
   "tools": [
@@ -274,7 +274,7 @@
       "annotations": {
         "readOnlyHint": false,
         "destructiveHint": false,
-        "idempotentHint": true,
+        "idempotentHint": false,
         "openWorldHint": false
       },
       "destructiveHint": false
@@ -593,11 +593,11 @@
       },
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": true,
         "openWorldHint": false
       },
-      "destructiveHint": false
+      "destructiveHint": true
     },
     {
       "name": "clockify_expenses_categories_archive",
@@ -1664,7 +1664,7 @@
       "title": "Update project memberships",
       "group": "domain",
       "discoveryOnly": false,
-      "risk": "privileged",
+      "risk": "destructive",
       "confirmation": "preview_token",
       "ui": {
         "visibility": [
@@ -1673,11 +1673,11 @@
       },
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
-      "destructiveHint": false
+      "destructiveHint": true
     },
     {
       "name": "clockify_projects_set_member_rate",
@@ -3045,7 +3045,7 @@
         "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false
+        "openWorldHint": true
       },
       "destructiveHint": false
     },
@@ -3074,7 +3074,7 @@
       "title": "Revoke a workspace role",
       "group": "domain",
       "discoveryOnly": false,
-      "risk": "privileged",
+      "risk": "destructive",
       "confirmation": "preview_token",
       "ui": {
         "visibility": [
@@ -3083,11 +3083,11 @@
       },
       "annotations": {
         "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
         "openWorldHint": false
       },
-      "destructiveHint": false
+      "destructiveHint": true
     },
     {
       "name": "clockify_users_set_member_rate",

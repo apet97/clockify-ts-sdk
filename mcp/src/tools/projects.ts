@@ -204,7 +204,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         {
             title: "Update project memberships",
             description:
-                "Replace project memberships with verified workspace users and optional verified user groups. Rate amounts are integer minor units. Run dry_run first, review the exact resolved request, then retry with the returned confirm_token.",
+                "Replace project memberships with verified workspace users and optional verified user groups. Destructive: this is a full replace, so every current member or group you omit loses access to the project. Rate amounts are integer minor units. Run dry_run first, review the exact resolved request, then retry with the returned confirm_token.",
             inputSchema: {
                 projectId: z.string().min(1),
                 memberships: z.array(PROJECT_MEMBERSHIP_SCHEMA).min(1),

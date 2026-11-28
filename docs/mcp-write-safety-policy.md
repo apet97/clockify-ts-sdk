@@ -35,10 +35,16 @@ reason about from `tools/list` alone.
 
 4. Risk classes derive protocol annotations.
 
-   Only `destructive` sets `destructiveHint:true`, only
-   `external_side_effect` sets `openWorldHint:true`, and only `read` sets
-   `readOnlyHint:true`. Domain delete/archive/remove tools remain ID-scoped
-   and return receipts naming what changed.
+   `destructive` always sets `destructiveHint:true`, `external_side_effect`
+   always sets `openWorldHint:true`, and only `read` sets `readOnlyHint:true`.
+   A confirmation-guarded tool whose effect exceeds its risk class may raise
+   (never lower) `destructiveHint` or `openWorldHint` through the governed
+   `TOOL_HINT_ESCALATIONS` table in `mcp/src/tool-risk.ts` — e.g.
+   `clockify_entries_update` (a full replace that clears omitted fields) and
+   `clockify_users_invite` (an invitation email to an outside address, kept
+   `privileged` so it still needs the admin scope). Domain
+   delete/archive/remove tools remain ID-scoped and return receipts naming
+   what changed.
 
 5. Demo and cleanup writes must be deterministic.
 
