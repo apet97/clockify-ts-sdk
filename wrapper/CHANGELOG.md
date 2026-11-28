@@ -33,6 +33,8 @@ this project adheres to [Semantic Versioning](https://semver.org/).
   date followed by anything other than an ISO time (for example
   `"2026-06-01/2026-06-30"` or `"2026-06-01 to 2026-06-05"`). `resolveInstant`
   inherits the refusal, so these inputs no longer resolve to their first day.
+- Raised the `money` subpath bundle ceiling from 1.95 kB to 2.35 kB for the
+  type, unit and decimal-scaling guards; the measured ESM output is 2.26 kB Brotli.
 
 ### Fixed
 

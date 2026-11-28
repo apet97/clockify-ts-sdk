@@ -40,30 +40,19 @@ function assertSafeMinorUnits(value: number, context: string): number {
     return value;
 }
 
-/** Refuse a non-number instead of letting `Math.round` coerce it: `null`,
- *  `""` and `[]` would become a silent `0`, and `true` a `1`. */
+/** `Math.round` would coerce `null`/`""` to 0 and `true` to 1. */
 function assertNumber(value: unknown, context: string): asserts value is number {
     if (typeof value !== "number") {
         throw new TypeError(`${context}: amount must be a number, got ${value === null ? "null" : typeof value}`);
     }
 }
 
-/**
- * Round half away from zero, so a credit is always the exact negation of the
- * matching charge. `Math.round` rounds -x.5 toward +Infinity (-2.5 -> -2 but
- * 2.5 -> 3). Never returns -0.
- */
+/** Half away from zero (`Math.round(-2.5)` is -2), never -0. */
 function roundHalfAwayFromZero(value: number): number {
     return Math.sign(value) * Math.round(Math.abs(value)) + 0;
 }
 
-/**
- * Multiply by 100 on the decimal the caller wrote, not on its binary
- * approximation: `1.005 * 100` is `100.49999999999999`, while shifting the
- * exponent of the shortest round-trip form ("1.005e2") is exactly `100.5`.
- * `String()` only uses exponent notation below 1e-6 or from 1e21 up, where
- * plain multiplication is already exact enough (or the value is out of range).
- */
+/** ×100 on the written decimal: `1.005 * 100` is 100.4999…, `"1.005e2"` is 100.5. */
 function scaleByHundred(value: number): number {
     const text = String(value);
     return text.includes("e") ? value * 100 : Number(`${text}e2`);
@@ -86,9 +75,7 @@ function scaleByHundred(value: number): number {
  */
 export function toMinor(amount: number, unit: AmountUnit): number {
     assertNumber(amount, "toMinor");
-    // An unknown unit used to fall through to the major branch: a silent 100x.
-    // Widened to `unknown` so the type system cannot "prove" this guard away
-    // for untyped (JS / parsed-input) callers.
+    // `unknown` keeps this guard for untyped callers (was a silent 100x).
     const requestedUnit: unknown = unit;
     if (requestedUnit !== "minor" && requestedUnit !== "major") {
         throw new TypeError('toMinor: unit must be "minor" or "major"');
