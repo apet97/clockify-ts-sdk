@@ -33,10 +33,8 @@ const wrapperDistIndex = path.join(root, "wrapper", "dist", "esm", "index.js");
 // Cold-start guard: wrapper/examples/*.ts import "clockify-sdk-ts-115" by
 // package name, resolved through the npm workspace symlink to the wrapper's
 // BUILT dist/. Self-heals here (promise-cached, concurrency-safe) rather
-// than adding a new sdk-wrapper-build Make prerequisite -- that target is
-// already reached from product-contracts via mcp-tool-manifest-drift, and a
-// second edge to it within the same aggregate reds check-aggregate-gates.mjs
-// as topology drift (see Q3's identical fix on verify-dual-build.test.mjs).
+// than adding a sdk-wrapper-build Make prerequisite, so `make examples-run`
+// works standalone without rebuilding twice inside contract-gates.
 let ensureWrapperBuiltPromise = null;
 function ensureWrapperBuilt() {
     if (ensureWrapperBuiltPromise == null) {

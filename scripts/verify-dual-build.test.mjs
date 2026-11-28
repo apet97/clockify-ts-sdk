@@ -20,18 +20,10 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const wrapperDist = path.join(root, "wrapper", "dist");
 const scriptSource = path.join(root, "wrapper", "scripts", "verify-dual-build.sh");
 
-// This gate is reached from `make sdk-public-api`, which in turn is a
-// direct Make prerequisite of `perfect-fast` -- a graph that does NOT
-// otherwise build the wrapper first (unlike contract-gates/perfect-full,
-// which reach `sdk-wrapper-build` earlier via the operation-parity-drift
-// chain). Adding `sdk-wrapper-build` as sdk-public-api's own Make
-// prerequisite was tried and rejected: it creates a second reachability
-// path to the SAME phony target within product-contracts, which
-// scripts/check-aggregate-gates.mjs correctly rejects as topology drift.
-// So the "ensure built" responsibility lives here instead, invisible to
-// that Make-graph checker (a plain npm command, not a tracked target
-// edge) and safe to call repeatedly (npm's own build script is a normal,
-// idempotent compile, not a second sync).
+// `make sdk-public-api` can run standalone on a fresh checkout, so the
+// test builds the wrapper itself when dist/ is missing rather than adding a
+// sdk-wrapper-build prerequisite (contract-gates already builds it once).
+// The build is an idempotent compile, safe to call repeatedly.
 // node --test runs top-level tests with some concurrency; a bare boolean
 // flag set only after the build finishes would let two concurrent calls
 // both observe "not built yet" and both spawn a build. Caching the

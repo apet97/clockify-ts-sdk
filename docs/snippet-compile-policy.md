@@ -11,9 +11,8 @@ compiled by `npm run type-check -w clockify-sdk-ts-115`, so a tagged docs
 snippet inherits the same method-name, import, and argument-shape checks without
 building a second TypeScript harness for prose snippets.
 
-Untagged SDK fences remain covered by `make snippet-method-parity` and
-`make snippet-safety`: generated-client method references must exist and snippets
-must avoid secrets, generated internals, and unsafe live defaults. They are not
+Untagged SDK fences remain covered by `make snippet-method-parity` (generated-client
+method references must exist) and `make secret-hygiene` (no token-shaped secrets). They are not
 compile-pinned until a maintainer copies them from a curated example and tags the
 fence.
 

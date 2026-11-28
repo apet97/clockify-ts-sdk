@@ -16,8 +16,8 @@ these surfaces:
 | CLI | Binary, command, argument, global flag, exit code, JSON field, config precedence, or write semantics change. | `docs/cli-contract.json`, CLI README, CLI changelog, migration note, alias or compatibility window. |
 | MCP | Tool name, prompt/resource URI, output schema, envelope field, confirmation token flow, destructive hint, or recovery shape change. | `docs/mcp-contract.json`, MCP README, MCP changelog, migration note, replacement tool or compatibility window. |
 | OpenAPI/generator | Operation ID, SDK method stamp, pagination stamp, Last-Page stamp, corrected snapshot, local generator (`scripts/generate-sdk-from-openapi.mjs`) behavior, or generated output location changes. | GOCLMCP source/generator change, discrepancy evidence, generator comparison, operation coverage, and drift gates. |
-| Package/install | Package name, binary name, `exports`, packed files, engine floor, dependency boundary, or publish posture change. | Package contract, runtime support, supply-chain policy, release readiness checklist, and pack smoke. |
-| Version/package identity | Manifest version, changelog anchor, product-surface package/version metadata, or README install example changes. | Version policy, package contract, changelog drift, release readiness checklist, and pack smoke. |
+| Package/install | Package name, binary name, `exports`, packed files, engine floor, dependency boundary, or publish posture change. | Package contract, dependency boundary, release readiness checklist, and pack smoke. |
+| Version/package identity | Manifest version, changelog anchor, product-surface package/version metadata, or README install example changes. | Version consistency, package contract, changelog drift, release readiness checklist, and pack smoke. |
 
 ## Replacement-first rule
 
@@ -53,9 +53,9 @@ For the 1.0 SDK closure, the governed mappings are exact:
 
 The old names are removed rather than retained as aliases. The narrow gate runs
 negative fixtures that fail if any removed symbol or replacement is omitted;
-the named `make breaking-change-review` target regenerates and syncs the SDK,
-builds the package, then compiles its Bundler and built-package fixtures before
-the prose contract check. It therefore fails if an old root/subpath import or
+`make breaking-typecheck` (part of `make release-proof`) compiles its Bundler
+and built-package fixtures against the freshly built wrapper (run
+`make sdk-wrapper-build` first). It therefore fails if an old root/subpath import or
 option resolves again, instead of trusting marker strings alone.
 
 ## Forbidden shortcuts
@@ -70,13 +70,11 @@ option resolves again, instead of trusting marker strings alone.
 
 Before claiming a breaking change is reviewed, run or cite:
 
-- `make breaking-change-review`
-- `make compatibility-contract`
+- `make release-proof` (breaking-typecheck, operation coverage, cast budget, published-surface diff)
 - `make sdk-public-api`
 - `make cli-contract`
 - `make mcp-contract`
 - `make operation-coverage`
-- `make acceptance-scenarios`
 - `make changelog-drift`
-- `make version-policy`
+- `make version-consistency`
 - `make pack-smoke`

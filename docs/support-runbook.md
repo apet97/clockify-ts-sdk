@@ -25,8 +25,7 @@ Collect these items before escalating an issue:
   `CLOCKIFY_API_KEY`, `CLOCKIFY_WORKSPACE_ID`, `CLOCKIFY_BASE_URL`, or
   `CLOCKIFY_ADDON_TOKEN`.
 - Proof attempted: the narrowest relevant command, such as
-  `make observability`, `make troubleshooting`, `make mock-contract`, or a
-  package test command.
+  `make repo-doctor`, `make mock-contract`, or a package test command.
 
 ## Generated support bundle command
 
@@ -38,20 +37,14 @@ node scripts/create-support-bundle.mjs --output /tmp/clockify-support-bundle.jso
 
 The command is intentionally no-network and metadata-only. It reads package
 manifests plus committed contract files, then writes a JSON packet with runtime
-shape, package names and versions, package-lock metadata, diagnostics
-entrypoints, safe command hints, prepublish gates, final-readiness blocker
-summaries, risk routing, ordered proof-chain coverage, and redaction guarantees. The
+shape, package names and versions, package-lock metadata, the product surface,
+diagnostics entrypoints, environment shape, safe command hints, the live
+boundary, escalation template fields, and redaction guarantees. The
 package-lock metadata is summary-only: path, availability, lockfile version, and
 package count. It does not include dependency names, resolved tarball URLs,
 integrity hashes, or `node_modules` entries. It does not run tests, contact
 Clockify, call Git, run `npm --version`, read `.env` files, read shell history,
 collect raw logs, or capture environment variable values.
-
-`make support-bundle` builds this packet in memory and checks the generated
-shape, including `network: "none"`, empty `commandsExecuted`, false redaction
-capture flags, summary-only package-lock fields, and compact `readinessContext`
-fields from the no-network enterprise-goal, release-readiness, risk-status, and
-contract-inventory reports.
 
 Review the JSON before attaching it anywhere. Add only sanitized receipts by
 hand, and keep production payloads, customer workspace identifiers, token
@@ -60,21 +53,16 @@ bundle.
 
 ## Quickstart and diagnostics handoff
 
-Before escalating first-run setup confusion, run or cite `make diagnostics`
+Before escalating first-run setup confusion, run or cite `make repo-doctor`
 and capture which no-network diagnostic surface was used: `clockifyDiagnostics()`,
 `clk115 doctor --json`, or `clockify://mcp/doctor`. The generated support bundle
 includes these diagnostic entrypoints with `network: "none"` and safe command
 hints so the next operator can distinguish local readiness, mock proof, and live
 sandbox proof without reading source code. Deferred live proof is not final readiness; record it as a draft blocker until `make perfect-live` runs cleanly.
 
-For setup, auth, runtime, or support handoff uncertainty, start with:
-
-```bash
-node scripts/plan.mjs workflow --workflow first-run-support
-```
-
-That workflow is a map, not proof. It keeps the support path no-network, points
-to `safeCommandHints`, and prevents a first-run issue from jumping straight to
+For setup, auth, runtime, or support handoff uncertainty, start with
+`make repo-doctor` and the support bundle's `safeCommandHints`. They keep the
+support path no-network and prevent a first-run issue from jumping straight to
 live Clockify calls, raw logs, or package publication.
 
 ## Never include

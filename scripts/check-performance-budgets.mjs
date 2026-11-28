@@ -4,7 +4,6 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { budgetFingerprint } from "./budget-fingerprint.mjs";
-import { buildReport as buildPerformanceCalibrationPlan } from "./performance-calibration-plan.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const budgets = JSON.parse(fs.readFileSync(path.join(root, "docs", "performance-budgets.json"), "utf8"));
@@ -60,22 +59,6 @@ function assertNonEmptyArray(label, values) {
     }
 }
 
-function assertStringArray(label, values, { allowEmpty = true } = {}) {
-    if (!Array.isArray(values)) {
-        fail(`${label}: must be an array`);
-        return [];
-    }
-    if (!allowEmpty && values.length === 0) {
-        fail(`${label}: must be a non-empty array`);
-    }
-    for (const value of values) {
-        if (typeof value !== "string" || value.trim().length === 0) {
-            fail(`${label}: contains non-string or empty entry`);
-        }
-    }
-    return values.filter((value) => typeof value === "string" && value.trim().length > 0);
-}
-
 function assertUnique(label, values) {
     const seen = new Set();
     for (const value of values ?? []) {
@@ -84,48 +67,9 @@ function assertUnique(label, values) {
     }
 }
 
-function assertExactFields(report, fields, label) {
-    for (const [field, expected] of Object.entries(fields ?? {})) {
-        const actual = report[field];
-        if (JSON.stringify(actual) !== JSON.stringify(expected)) {
-            fail(`${label}: ${field} expected ${JSON.stringify(expected)} but got ${JSON.stringify(actual)}`);
-        }
-    }
-}
-
-function assertStepIds(steps, ids, label) {
-    const actual = new Set((steps ?? []).map((step) => step.id));
-    for (const id of ids ?? []) {
-        if (!actual.has(id)) fail(`${label}: missing step ${id}`);
-    }
-}
-
-function assertKeys(object, keys, label) {
-    for (const key of keys ?? []) {
-        if (!Object.prototype.hasOwnProperty.call(object ?? {}, key)) {
-            fail(`${label}: missing key ${key}`);
-        }
-    }
-}
-
 function validateBudgetsShape() {
     if (budgets.schemaVersion !== 2) fail("schemaVersion: must be 2");
     assertNonEmptyString("purpose", budgets.purpose);
-
-    if (budgets.wiring == null || typeof budgets.wiring !== "object" || Array.isArray(budgets.wiring)) {
-        fail("wiring: must be an object");
-    } else {
-        if (budgets.wiring.makeTarget !== "performance-budgets") {
-            fail(`wiring.makeTarget: must be performance-budgets, got ${budgets.wiring.makeTarget ?? "(missing)"}`);
-        }
-        if (budgets.wiring.enterpriseAuditId !== "performance-budgets") {
-            fail(`wiring.enterpriseAuditId: must be performance-budgets, got ${budgets.wiring.enterpriseAuditId ?? "(missing)"}`);
-        }
-        const checker = budgetRelativePath("wiring.checker", budgets.wiring.checker);
-        if (checker !== "scripts/check-performance-budgets.mjs") {
-            fail(`wiring.checker: must be scripts/check-performance-budgets.mjs, got ${budgets.wiring.checker ?? "(missing)"}`);
-        }
-    }
 
     const policy = budgets.calibrationPolicy ?? {};
     if (policy == null || typeof policy !== "object" || Array.isArray(policy)) {
@@ -136,41 +80,6 @@ function validateBudgetsShape() {
     assertPositiveInteger("calibrationPolicy.requiredSuccessfulRuns", policy.requiredSuccessfulRuns);
     budgetRelativePath("calibrationPolicy.receiptPath", policy.receiptPath);
     assertNonEmptyString("calibrationPolicy.tighteningRule", policy.tighteningRule);
-
-    const planContract = budgets.calibrationPlanContract ?? {};
-    if (planContract == null || typeof planContract !== "object" || Array.isArray(planContract)) {
-        fail("calibrationPlanContract: must be an object");
-    }
-    if (
-        planContract.exactFields == null ||
-        typeof planContract.exactFields !== "object" ||
-        Array.isArray(planContract.exactFields)
-    ) {
-        fail("calibrationPlanContract.exactFields: must be an object");
-    }
-    if (planContract.requiresPositiveRequiredSuccessfulRuns !== true) {
-        fail("calibrationPlanContract.requiresPositiveRequiredSuccessfulRuns: must be true");
-    }
-    const stepIds = assertStringArray("calibrationPlanContract.requiredStepIds", planContract.requiredStepIds, {
-        allowEmpty: false,
-    });
-    assertUnique("calibrationPlanContract.requiredStepIds", stepIds);
-    assertStringArray("calibrationPlanContract.requiredLatestReceiptKeys", planContract.requiredLatestReceiptKeys, {
-        allowEmpty: false,
-    });
-    if (
-        planContract.requiredReceiptStep == null ||
-        typeof planContract.requiredReceiptStep !== "object" ||
-        Array.isArray(planContract.requiredReceiptStep)
-    ) {
-        fail("calibrationPlanContract.requiredReceiptStep: must be an object");
-    } else {
-        assertNonEmptyString("calibrationPlanContract.requiredReceiptStep.id", planContract.requiredReceiptStep.id);
-        assertNonEmptyString(
-            "calibrationPlanContract.requiredReceiptStep.command",
-            planContract.requiredReceiptStep.command,
-        );
-    }
 
     assertNonEmptyArray("fileSize", budgets.fileSize);
     assertUnique("fileSize.path", (budgets.fileSize ?? []).map((budget) => budget?.path).filter(Boolean));
@@ -217,67 +126,9 @@ const receiptPath =
             "docs/performance-baseline-latest.json",
     ) ?? "docs/performance-baseline-latest.json";
 
-async function checkCalibrationPlanContract() {
-    const contract = budgets.calibrationPlanContract ?? {};
-    const report = await buildPerformanceCalibrationPlan();
-    assertExactFields(report, contract.exactFields, "calibrationPlanContract");
-    assertKeys(report, contract.requiredReportKeys ?? [], "calibrationPlanContract");
-    if (report.budgetSchemaVersion !== budgets.schemaVersion) {
-        fail("calibrationPlanContract: budgetSchemaVersion must mirror performance-budgets schemaVersion");
-    }
-    if (report.budgetFingerprint !== budgetFingerprint(budgets)) {
-        fail("calibrationPlanContract: budgetFingerprint must mirror current performance-budgets content fingerprint");
-    }
-    if (report.requiredSuccessfulRuns !== budgets.calibrationPolicy?.requiredSuccessfulRuns) {
-        fail(
-            `calibrationPlanContract: requiredSuccessfulRuns ${report.requiredSuccessfulRuns} does not match calibrationPolicy.requiredSuccessfulRuns ${budgets.calibrationPolicy?.requiredSuccessfulRuns}`,
-        );
-    }
-    if (
-        contract.requiresPositiveRequiredSuccessfulRuns &&
-        (!Number.isInteger(report.requiredSuccessfulRuns) || report.requiredSuccessfulRuns < 1)
-    ) {
-        fail("calibrationPlanContract: requiredSuccessfulRuns must be a positive integer from calibrationPolicy");
-    }
-    if (report.receiptPath !== budgets.calibrationPolicy?.receiptPath) {
-        fail(
-            `calibrationPlanContract: receiptPath ${JSON.stringify(report.receiptPath)} does not match calibrationPolicy.receiptPath ${JSON.stringify(budgets.calibrationPolicy?.receiptPath)}`,
-        );
-    }
-    if (report.calibrationPolicyStatus !== budgets.calibrationPolicy?.status) {
-        fail("calibrationPlanContract: calibrationPolicyStatus must mirror calibrationPolicy.status");
-    }
-    if (report.calibrationPolicyFinalStatus !== budgets.calibrationPolicy?.finalStatus) {
-        fail("calibrationPlanContract: calibrationPolicyFinalStatus must mirror calibrationPolicy.finalStatus");
-    }
-    if (report.latestReceipt?.path !== budgets.calibrationPolicy?.receiptPath) {
-        fail("calibrationPlanContract: latestReceipt.path must mirror calibrationPolicy.receiptPath");
-    }
-    assertKeys(report.latestReceipt, contract.requiredLatestReceiptKeys, "calibrationPlanContract.latestReceipt");
-    assertStepIds(report.calibrationSteps, contract.requiredStepIds, "calibrationPlanContract");
-    const receiptStep = report.calibrationSteps.find((step) => step.id === contract.requiredReceiptStep?.id);
-    if (!receiptStep) {
-        fail(`calibrationPlanContract: missing receipt step ${contract.requiredReceiptStep?.id}`);
-    } else {
-        const receiptCommands = receiptStep.commands.filter(
-            (command) => command === contract.requiredReceiptStep.command,
-        );
-        if (receiptCommands.length !== budgets.calibrationPolicy?.requiredSuccessfulRuns) {
-            fail(
-                `calibrationPlanContract: receipt step must contain ${budgets.calibrationPolicy?.requiredSuccessfulRuns} ${contract.requiredReceiptStep.command} commands but got ${receiptCommands.length}`,
-            );
-        }
-        if (!receiptStep.title.includes(String(budgets.calibrationPolicy?.requiredSuccessfulRuns))) {
-            fail("calibrationPlanContract: receipt step title must include calibrationPolicy.requiredSuccessfulRuns");
-        }
-    }
-}
-
 function record(measurement) {
     measurements.push({ ...measurement, measuredAt });
 }
-
-await checkCalibrationPlanContract();
 
 if (failures.length > 0) {
     for (const failure of failures) console.error(failure);

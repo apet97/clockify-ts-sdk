@@ -3,7 +3,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { isWiringTargetReachable } from "./lib/gate-targets.mjs";
 import { reportGateFailure, reportGateSuccess } from "./lib/gate-failure-footer.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -119,21 +118,10 @@ function validateContractShape() {
         }
         assertUnique("sourceEvidence", Object.values(contract.sourceEvidence).filter((value) => typeof value === "string"));
     }
-
-    if (assertObject("wiring", contract.wiring)) {
-        assertNonEmptyString("wiring.makeTarget", contract.wiring.makeTarget);
-        safeRelativePath("wiring.checker", contract.wiring.checker);
-        assertNonEmptyString("wiring.docsIndexContract", contract.wiring.docsIndexContract);
-        assertNonEmptyString("wiring.qualityGate", contract.wiring.qualityGate);
-        assertNonEmptyString("wiring.inventoryId", contract.wiring.inventoryId);
-        assertNonEmptyString("wiring.auditId", contract.wiring.auditId);
-    }
 }
 
 validateContractShape();
 if (failures.length > 0) {
-    // Hardcoded, not wiring.makeTarget: this branch runs precisely when the
-    // wiring block itself might be malformed.
     reportGateFailure({
         label: "MCP contract shape",
         failures,
@@ -209,40 +197,11 @@ if (!readmeText.includes("output schema")) {
     fail("README does not document output schema");
 }
 
-const makefile = readRelative("Makefile");
-const wiring = contract.wiring ?? {};
-if (!makefile.includes(`${wiring.makeTarget}:`)) fail(`Makefile missing ${wiring.makeTarget} target`);
-if (!isWiringTargetReachable(makefile, "contract-gates", wiring)) {
-    fail(`Makefile contract-gates cannot reach ${wiring.makeTarget}`);
-}
-for (const target of ["perfect-fast", "perfect-full"]) {
-    if (!isWiringTargetReachable(makefile, target, wiring)) {
-        fail(`Makefile ${target} cannot reach ${wiring.makeTarget}`);
-    }
-}
-if (!makefile.includes(`node ${wiring.checker}`)) fail(`Makefile ${wiring.makeTarget} target does not run checker`);
-
-const docsIndex = readRelative("docs/README.md");
-if (!docsIndex.includes(`./${wiring.docsIndexContract}`)) fail(`docs/README.md missing ${wiring.docsIndexContract}`);
-
-const qualityGates = readRelative("docs/quality-gates.md");
-if (!qualityGates.includes(wiring.qualityGate)) fail(`docs/quality-gates.md missing ${wiring.qualityGate}`);
-
-const inventory = readRelative("docs/contract-inventory.json");
-if (!inventory.includes(`"id": "${wiring.inventoryId}"`)) {
-    fail(`docs/contract-inventory.json missing ${wiring.inventoryId}`);
-}
-
-const audit = readRelative("docs/enterprise-hardening-audit.json");
-if (!audit.includes(`"id": "${wiring.auditId}"`)) {
-    fail(`docs/enterprise-hardening-audit.json missing ${wiring.auditId}`);
-}
-
 if (failures.length > 0) {
     reportGateFailure({
         label: "MCP contract check",
         failures,
-        makeTarget: wiring.makeTarget,
+        makeTarget: "mcp-contract",
         contractPath: "docs/mcp-contract.json",
     });
 }
@@ -253,19 +212,18 @@ console.log(`MCP contract passed (${summary.totalTools} tools, ${contract.expect
 // short instead of looking identical to a clean pass (R2). checksExecuted
 // approximates every assertion this run actually performed: 3 toolManifest
 // shape checks, 3 summary-field comparisons, 2 array-length cross-checks,
-// the 6 wiring anchors, the 3 fixed output-schema checks, and 3 per
+// the 3 fixed output-schema checks, and 3 per
 // expected resource/prompt.
 const checksExecuted =
     3 +
     3 +
     2 +
-    6 +
     3 +
     (contract.expected.resources?.length ?? 0) * 3 +
     (contract.expected.prompts?.length ?? 0) * 3;
 reportGateSuccess({
     checksExecuted,
-    makeTarget: wiring.makeTarget,
+    makeTarget: "mcp-contract",
     extra: `${summary.totalTools} tools, ${contract.expected.resources.length} resources, ${contract.expected.prompts.length} prompts`,
 });
 

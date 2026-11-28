@@ -24,13 +24,5 @@
     "outputSchema": "mcp/src/output-schema.ts",
     "serverTest": "mcp/tests/server.test.ts",
     "readme": "mcp/README.md"
-  },
-  "wiring": {
-    "makeTarget": "mcp-contract",
-    "checker": "scripts/check-mcp-contract.mjs",
-    "docsIndexContract": "mcp-contract.json",
-    "qualityGate": "make mcp-contract",
-    "inventoryId": "mcp-contract",
-    "auditId": "mcp-contract"
   }
 }

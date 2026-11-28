@@ -332,13 +332,9 @@ test("creates and validates a deterministic exact-artifact build receipt", () =>
 
 test("make mcpb and mcpb-smoke both execute the artifact unit tests", () => {
     const makefile = readFileSync(new URL("../Makefile", import.meta.url), "utf8");
-    const mcpbTarget = makefile.slice(makefile.indexOf("mcpb:"), makefile.indexOf("\nmcpb-validate:"));
-    const smokeTarget = makefile.slice(
-        makefile.indexOf("mcpb-smoke:"),
-        makefile.indexOf("\ngoclmcp-drift:"),
-    );
-    assert.match(mcpbTarget, /mcpb:\s+mcpb-validate/);
-    assert.match(smokeTarget, /mcpb-smoke:\s+mcpb(?:\s+mcpb-validate)?/);
+    assert.match(makefile, /^mcpb:\s+mcpb-validate\s*$/m);
+    assert.match(makefile, /^mcpb-smoke:\s+mcpb(?:\s+mcpb-validate)?\s*$/m);
+    assert.match(makefile, /^mcpb-validate:\n(?:\t.*\n)*\tnode --test scripts\/mcpb-artifacts\.test\.mjs/m);
 });
 
 test("requires the exact tool names and seven resources/two prompts", () => {

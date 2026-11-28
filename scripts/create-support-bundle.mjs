@@ -3,8 +3,6 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { buildReport as buildContractInventoryReport } from "./contract-inventory-report.mjs";
-import { buildReport as buildRiskStatusReport } from "./risk-status-report.mjs";
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(scriptDir, "..");
@@ -22,12 +20,31 @@ const knownEnvNames = [
 ];
 
 const safeCommandHints = [
-    "node scripts/plan.mjs workflow --workflow first-run-support",
-    "make diagnostics",
-    "make support-bundle",
+    "make repo-doctor",
     "make mock-clockify",
+    "make perfect-fast",
     "make perfect-live",
     "make perfect-full",
+];
+
+// Fields a maintainer needs to triage an escalation; paired with this bundle.
+const escalationTemplateFields = [
+    "Surface",
+    "Package/version",
+    "Prepublish gate",
+    "Runtime",
+    "Package-lock",
+    "Command/tool/import/operation",
+    "Sanitized receipt",
+    "Request ID",
+    "Stable error code",
+    "Retryable",
+    "Recovery shown",
+    "Changed",
+    "Live workspace type",
+    "Proof attempted",
+    "What changed recently",
+    "What must not be retried automatically",
 ];
 
 const diagnosticsSurfaces = [
@@ -203,11 +220,8 @@ export async function buildBundle() {
         mcpPkg,
         rootLockfile,
         productSurface,
-        contract,
         envContract,
         errorCodes,
-        riskStatus,
-        contractInventory,
     ] =
         await Promise.all([
             readJson("wrapper/package.json"),
@@ -215,11 +229,8 @@ export async function buildBundle() {
             readJson("mcp/package.json"),
             readJson("package-lock.json"),
             readJson("docs/product-surface.json"),
-            readJson("docs/support-bundle-contract.json"),
             readJson("docs/env-contract.json"),
             readJson("docs/error-codes.json"),
-            buildRiskStatusReport({ status: "all" }),
-            buildContractInventoryReport(),
         ]);
 
     return {
@@ -248,23 +259,6 @@ export async function buildBundle() {
         ],
         productSurface: summarizeProductSurface(productSurface),
         diagnostics: diagnosticsSurfaces,
-        readinessContext: {
-            network: "none",
-            commandsExecuted: [],
-            reportsCaptured: [
-                "risk-status",
-                "contract-inventory",
-            ],
-            riskStatus: {
-                riskRoutingSummary: riskStatus.riskRoutingSummary,
-                readinessBlockingRiskIds: riskStatus.readinessBlockingRiskIds,
-                nonBlockingOpenOrProvisionalRiskIds: riskStatus.nonBlockingOpenOrProvisionalRiskIds,
-            },
-            contractInventory: {
-                inventoryInvariantFailures: contractInventory.counts?.inventoryInvariantFailures ?? null,
-                orderedProofChainCoverage: contractInventory.orderedProofChainCoverage,
-            },
-        },
         environmentShape: envShape(),
         safeCommandHints,
         liveBoundary: {
@@ -285,11 +279,6 @@ export async function buildBundle() {
             localDotEnvFilesCaptured: false,
         },
         localContracts: {
-            supportBundle: {
-                path: contract.path,
-                available: contract.ok,
-                schemaVersion: contract.ok ? contract.data.schemaVersion ?? null : null,
-            },
             envContract: {
                 path: envContract.path,
                 available: envContract.ok,
@@ -303,7 +292,7 @@ export async function buildBundle() {
                 count: errorCodes.ok && Array.isArray(errorCodes.data.codes) ? errorCodes.data.codes.length : null,
             },
         },
-        escalationTemplateFields: contract.ok ? contract.data.bundleFields ?? [] : [],
+        escalationTemplateFields,
         operatorNotes: [
             "Review this JSON before attaching it to an issue, chat, or handoff.",
             "Add sanitized receipts manually if needed; do not paste token values or production payloads.",

@@ -85,4 +85,3 @@ Escalate before accepting a coverage drop when:
   count-mismatched, reclassified, or semantically misattributed operations fail
   closed.
 - `make generator-comparison` checks SDK stamps against generated TypeScript methods.
-- `make naming-taxonomy` checks cross-surface vocabulary around the mappings.

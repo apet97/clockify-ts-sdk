@@ -402,7 +402,7 @@ Every MCP tool returns the shared envelope in `content[0].text` and `structuredC
 
 ## Breaking change review
 
-Replacement first: add the new SDK export, CLI command, MCP tool, package path, or OpenAPI-generated method before removing the old one. Changelog and migration notes must land in the same change as public breakage, and `make breaking-change-review` is the narrow gate before broader package and final proof gates.
+Replacement first: add the new SDK export, CLI command, MCP tool, package path, or OpenAPI-generated method before removing the old one. Changelog and migration notes must land in the same change as public breakage, and `make release-proof` (breaking-typecheck plus the published-surface diff) is the narrow gate before broader package and final proof gates.
 
 ### 1.0 SDK closure
 

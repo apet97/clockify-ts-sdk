@@ -7,13 +7,12 @@
 //      generator that drifts one surface but not another.
 //   2. Stale-prose denylist — hand-written docs must not contain a known-stale
 //      headline-count string (e.g. "47 exports", "15 subpaths").
-// Plus the standard five-anchor wiring assertions. The checker prints the
-// authoritative counts derived from the generated metadata.
+// The checker prints the authoritative counts derived from the generated
+// metadata.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { isWiringTargetReachable } from "./lib/gate-targets.mjs";
 import { reportGateFailure, reportGateSuccess } from "./lib/gate-failure-footer.mjs";
 
 const rootArgIndex = process.argv.indexOf("--root");
@@ -61,15 +60,7 @@ const contract = readJson("docs/docs-counts-contract.json") ?? {};
 if (contract.schemaVersion !== 1) fail("schemaVersion: must be 1");
 if (typeof contract.purpose !== "string" || !contract.purpose.trim()) fail("purpose: required");
 
-const wiring = contract.wiring ?? {};
-for (const key of ["makeTarget", "checker", "qualityGate", "inventoryId", "auditId"]) {
-    if (typeof wiring[key] !== "string" || !wiring[key].trim()) fail(`wiring.${key}: required`);
-}
-
 if (failures.length > 0) {
-    // Hardcoded, not wiring.makeTarget: this branch runs precisely when the
-    // wiring block itself might be malformed, so the footer cannot depend on
-    // the field it is reporting a possible defect in.
     reportGateFailure({
         label: "docs counts contract shape",
         failures,
@@ -184,33 +175,11 @@ if (liveCfg && typeof liveCfg === "object") {
     }
 }
 
-// --- five-anchor wiring ---
-const makefile = readRelative("Makefile");
-if (!makefile.includes(`${wiring.makeTarget}:`)) fail(`Makefile: missing target ${wiring.makeTarget}`);
-if (!makefile.includes(`node ${wiring.checker}`)) fail(`Makefile: missing ${wiring.checker} invocation`);
-if (!isWiringTargetReachable(makefile, "governance-audit", wiring)) {
-    fail(`Makefile: governance-audit cannot reach ${wiring.makeTarget}`);
-}
-const docsIndex = Array.isArray(wiring.docsIndex) ? wiring.docsIndex : [];
-const docsIndexText = readRelative("docs/README.md");
-for (const doc of docsIndex) {
-    if (!docsIndexText.includes(`./${doc}`)) fail(`docs/README.md: missing link ./${doc}`);
-}
-if (!readRelative("docs/quality-gates.md").includes(wiring.qualityGate)) {
-    fail(`docs/quality-gates.md: missing ${wiring.qualityGate}`);
-}
-if (!readRelative("docs/contract-inventory.json").includes(`"id": "${wiring.inventoryId}"`)) {
-    fail(`docs/contract-inventory.json: missing id ${wiring.inventoryId}`);
-}
-if (!readRelative("docs/enterprise-hardening-audit.json").includes(`"id": "${wiring.auditId}"`)) {
-    fail(`docs/enterprise-hardening-audit.json: missing id ${wiring.auditId}`);
-}
-
 if (failures.length > 0) {
     reportGateFailure({
         label: "docs counts contract",
         failures,
-        makeTarget: wiring.makeTarget,
+        makeTarget: "docs-counts",
         contractPath: "docs/docs-counts-contract.json",
     });
 }
@@ -234,7 +203,7 @@ console.log(`docs counts contract passed (${printed}${liveNote})`);
 // approximates every assertion this run actually performed: the 9 fixed
 // cross-source consistency checks, every prose-doc x forbidden-string pair,
 // every derived-claim template, the live-success headline checks (if
-// configured), and the five wiring anchors.
+// configured).
 const checksExecuted =
     9 +
     proseDocs.length * forbidden.length +
@@ -247,6 +216,5 @@ const checksExecuted =
             ),
         0,
     ) +
-    (liveCfg && typeof liveCfg === "object" ? (Array.isArray(liveCfg.mustAppearIn) ? liveCfg.mustAppearIn.length : 0) : 0) +
-    5;
-reportGateSuccess({ checksExecuted, makeTarget: wiring.makeTarget, extra: printed });
+    (liveCfg && typeof liveCfg === "object" ? (Array.isArray(liveCfg.mustAppearIn) ? liveCfg.mustAppearIn.length : 0) : 0);
+reportGateSuccess({ checksExecuted, makeTarget: "docs-counts", extra: printed });

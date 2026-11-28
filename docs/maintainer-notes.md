@@ -23,14 +23,14 @@ catalogue is [`quality-gates.md`](./quality-gates.md).
   `test`, `build`); they skip the startup budgets. Note that `perfect-fast`
   also runs `lint` (including the MCP eslint config), which the per-package
   scripts do not. Run `npm run lint -w <pkg>` before claiming a package green.
-- `make perfect-full` adds the whole `contract-gates` suite, GOCLMCP drift,
-  `make codegen-determinism`, `make build-determinism`, packed-consumer smoke,
-  coverage, and `make mutation-ci` workflow wiring. It does not run Stryker.
+- `make perfect-full` adds the whole `contract-gates` suite, `release-proof`,
+  GOCLMCP drift, `make codegen-determinism`, `make build-determinism`,
+  packed-consumer smoke, coverage, and `make mutation-ci` workflow wiring. It
+  does not run Stryker.
 - The canonical verify plan (`scripts/lib/verify-plan.mjs`, consumed by
   `scripts/verify.mjs`) owns aggregate order, keeping `performance-budgets`
   fatal, exactly once, and last. Make prerequisites only provide setup; never
-  infer execution order from the Makefile layout. The exact-once contract
-  across the reached Make graph lives in `docs/aggregate-gates-contract.json`.
+  infer execution order from the Makefile layout.
 - `make perfect-fast` runs the make exit code last; capture it directly. A
   `make ... ; echo $?` compound masks make's real status.
 - Transient tsserver diagnostics during or after `npm install` or
@@ -91,7 +91,7 @@ catalogue is [`quality-gates.md`](./quality-gates.md).
   (`CANONICAL_SDK_OPERATION_COUNTS`), `scripts/lint-openapi-contract.mjs`,
   `docs/operation-coverage-contract.json`,
   `docs/generator-comparison-contract.json`, `docs/schema-quality-contract.json`,
-  `docs/risk-register.json` markers, `docs/openapi-source-lock.json`, and the
+  `docs/openapi-source-lock.json`, and the
   index-based fixtures in `scripts/generate-operation-parity.test.mjs` and
   `scripts/operation-evidence-semantics.test.mjs`.
 
@@ -101,13 +101,16 @@ catalogue is [`quality-gates.md`](./quality-gates.md).
 the imported manifest, the sanitized receipt, and the operator approval to the
 content hashes of every governed input listed in
 `docs/live-evidence-currentness-contract.json`. Those inputs include
-`spec/corrected/**`, `Makefile`, `package.json`, `package-lock.json`, the
-wrapper package manifest and tsconfigs, and the codegen and live scripts.
+`spec/corrected/**`, the source lock and operation inventory, the sandbox
+fingerprint, the wrapper package manifest, tsconfigs and wire-transport files,
+and the codegen and live scripts. Root build files (`Makefile`, `package.json`,
+`package-lock.json`) are deliberately not inputs, so a devDependency bump or a
+Makefile edit does not invalidate live wire evidence.
 Changing any of them reds the gate until you re-run the sandbox evidence run
 and a human approves the exact artifact hashes.
 
-- Batch every governed edit — spec, versions, `Makefile`, `package-lock.json`
-  — before the run, or you pay for it twice.
+- Batch every governed edit — spec, wrapper manifest, codegen, live harness —
+  before the run, or you pay for it twice.
 - Follow the exact approval, import, and currentness steps in
   [`maintenance-playbook.md`](./maintenance-playbook.md#live-evidence-campaign-approval-and-import).
   `make live-evidence-campaign` writes both candidates to
@@ -224,13 +227,10 @@ and a human approves the exact artifact hashes.
   heading fragments, path case, repository escapes, symlink boundaries).
   `node scripts/check-doc-links.mjs --format=json` prints the receipt; exit 1
   reports findings, exit 2 means the scanner failed. Links into `docs/api/**`
-  are excluded (gitignored TypeDoc output). `make docs-index-drift` checks
-  `docs/README.md` links and required generated surfaces.
+  are excluded (gitignored TypeDoc output). `make docs-quality` also runs
+  `make docs-counts`, which keeps headline counts derived from generated sources.
 - `docs/troubleshooting.md` is generated from `docs/error-codes.json`; run
   `make troubleshooting` after error-registry changes.
-- Every non-retired `docs/contract-inventory.json` entry must have its
-  `contracts[]` read by some script (`contracts-have-a-reading-script` in
-  `check-contract-inventory.mjs`).
 
 ## Release ordering
 
@@ -251,18 +251,7 @@ and a human approves the exact artifact hashes.
   `release-please-config.json` stay because `version-consistency` reconciles
   them with the package manifests; never merge a release-please PR.
 - `docs/ci-contract.json` is enforced by `check-ci-contract.mjs`
-  (`policyDocument`, `workflows[]`, `supportingDocs[]`, `retiredWorkflows[]`,
-  `actionPinning`). `actionPinning.enforcedFor` ∪ `knownUnpinned` must name
+  (`workflows[]`, `supportingDocs[]`, `retiredWorkflows[]`,
+  `actionPinning`, `crossWorkflowNodeVersion`). `actionPinning.enforcedFor` ∪ `knownUnpinned` must name
   every file in `.github/workflows`; the pin regex matches both `uses:` and
   `- uses:`.
-
-## The `dualSurfaceTargets` exception
-
-`docs/aggregate-gates-contract.json` requires every target reached by an
-aggregate to execute exactly once. One narrow exception keeps the full
-aggregate honest: `dualSurfaceTargets` lists the targets reached by both
-`contract-gates` and the verify plan's own recursive Make invocations, so they
-genuinely execute twice. Each carries a written reason, is held to exactly two
-executions, and is required to still double; a stale declaration reds the
-gate. Do not add an entry to silence a duplicate; add one only when the
-duplication is real and you can write down why.

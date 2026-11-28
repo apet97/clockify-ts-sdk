@@ -16,25 +16,12 @@ and workflow cookbook.
 
 ## Coverage matrix
 
-For a no-network examples plan, run:
+`make examples-contract` checks that every SDK example imports the public package
+and stays catalogued; shell examples must pass `bash -n`.
 
-```bash
-node scripts/plan.mjs examples --example auth-status
-node scripts/plan.mjs examples --example pagination
-node scripts/plan.mjs examples --example business-admin
-node scripts/plan.mjs examples --example demo-cleanup
-```
-
-Use `--example list` to print available IDs or `--format json` for
-machine-readable output. `make examples-matrix` shape-checks the generated
-all-examples plan for no-network, no-command, and no-env posture, plus required
-example IDs, SDK/CLI/MCP paths, safety boundaries, and proof hints. The planner
-does not run Git, npm, Docker, Fern, tests, builds, or Clockify API calls. It is
-a map, not proof.
-
-For runtime proof (not just shape), `make examples-run` (`perfect-full` tier
-only — it builds the SDK and spawns real child processes, so it never runs
-under `perfect-fast`) executes every example on the mock-safe allowlist
+For runtime proof (not just shape), `make examples-run` (part of
+`make contract-gates`; it builds the SDK and spawns real child processes, so it
+is not part of `perfect-fast`) executes every example on the mock-safe allowlist
 (`scripts/run-mock-examples.mjs`) against a real mock Clockify server and
 asserts each one's documented output, so an example regression is caught
 before a reader hits it.

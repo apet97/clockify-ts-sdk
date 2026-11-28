@@ -3,7 +3,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { isWiringTargetReachable } from "./lib/gate-targets.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const failures = [];
 
@@ -31,11 +30,6 @@ function validateContract(contract) {
     if (!Array.isArray(contract.ignoredMembers)) fail("ignoredMembers must be an array");
     if (!Array.isArray(contract.snippetSurfaces) || contract.snippetSurfaces.length === 0) fail("snippetSurfaces must be non-empty");
     if (typeof contract.referenceRegex !== "string" || contract.referenceRegex.trim() === "") fail("referenceRegex must be non-empty");
-    const wiring = contract.wiring ?? {};
-    for (const field of ["makeTarget", "checker", "qualityGate", "inventoryId", "auditId"]) {
-        if (typeof wiring[field] !== "string" || wiring[field].trim() === "") fail(`wiring.${field} must be non-empty`);
-    }
-    if (!Array.isArray(wiring.docsIndex) || wiring.docsIndex.length === 0) fail("wiring.docsIndex must be non-empty");
 }
 
 const contractText = readRelative("docs/snippet-method-parity-contract.json");
@@ -89,22 +83,6 @@ if (failures.length === 0) {
         console.log(`Snippet method parity inspected ${checkedRefs} method references against ${methodsByGroup.size} generated groups.`);
     }
 }
-
-const wiring = contract.wiring ?? {};
-const makefile = readRelative("Makefile");
-if (!makefile.includes(`${wiring.makeTarget}:`)) fail(`Makefile missing ${wiring.makeTarget}`);
-if (!makefile.includes(`node ${wiring.checker}`)) fail(`Makefile missing ${wiring.checker} invocation`);
-if (!isWiringTargetReachable(makefile, "contract-gates", wiring)) {
-    fail(`Makefile contract-gates cannot reach ${wiring.makeTarget}`);
-}
-
-const docsIndex = readRelative("docs/README.md");
-for (const doc of wiring.docsIndex ?? []) {
-    if (!docsIndex.includes(`./${doc}`)) fail(`docs/README.md missing ${doc}`);
-}
-if (!readRelative("docs/quality-gates.md").includes(wiring.qualityGate)) fail(`docs/quality-gates.md missing ${wiring.qualityGate}`);
-if (!readRelative("docs/contract-inventory.json").includes(`"id": "${wiring.inventoryId}"`)) fail(`docs/contract-inventory.json missing ${wiring.inventoryId}`);
-if (!readRelative("docs/enterprise-hardening-audit.json").includes(`"id": "${wiring.auditId}"`)) fail(`docs/enterprise-hardening-audit.json missing ${wiring.auditId}`);
 
 if (failures.length > 0) {
     console.error("snippet method parity contract failed");

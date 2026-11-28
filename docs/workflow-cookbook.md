@@ -3,21 +3,6 @@
 This cookbook turns the product surface into user jobs. If a workflow is
 easy in MCP, the related SDK and CLI path should also be obvious.
 
-For a no-network workflow plan, run:
-
-```bash
-node scripts/plan.mjs workflow --workflow first-run-support
-node scripts/plan.mjs workflow --workflow time-tracking
-node scripts/plan.mjs workflow --workflow work-package
-node scripts/plan.mjs workflow --workflow business-workflows
-node scripts/plan.mjs workflow --workflow demo-and-cleanup
-node scripts/plan.mjs workflow --workflow recovery
-```
-
-Use `--workflow list` to print available IDs or `--format json` for
-machine-readable output. The planner does not run Git, npm, Docker, Fern, tests,
-builds, or Clockify API calls. It is a map, not proof.
-
 ## First-run diagnostics and support handoff
 
 Use this when a user needs to diagnose setup, auth, runtime, or support-readiness
@@ -26,7 +11,7 @@ issues before mock proof, live sandbox proof, or final acceptance.
 | Surface | Path |
 |---|---|
 | SDK | `clockifyDiagnostics()` plus the quickstart receipt template. |
-| CLI | `clk115 doctor --json`, `clk115 status --json`, `make diagnostics`, and `make support-bundle`. |
+| CLI | `clk115 doctor --json`, `clk115 status --json`, `make repo-doctor`, and `node scripts/create-support-bundle.mjs`. |
 | MCP | `clockify://mcp/doctor` as the diagnostic resource. |
 
 Safety notes:

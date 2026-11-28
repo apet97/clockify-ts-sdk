@@ -1,14 +1,7 @@
 // Tests for scripts/lib/published-artifact.mjs. Every case injects
 // npmViewImpl/fetchImpl/unpackImpl -- no real registry or filesystem tar is
-// touched, so this suite stays offline and deterministic.
-//
-// Wiring note: this file is NOT yet named in Makefile (adding that line
-// would touch a live-evidence-currentness governed input, see
-// docs/live-evidence-currentness-contract.json's governedInputs: Makefile).
-// It is deliberately exempted in docs/test-wiring-contract.json's
-// unwiredTests with a disposition to land its own `node --test` line in the
-// Phase D governed batch, mirroring the existing
-// earlier retired-test precedent.
+// touched, so this suite stays offline and deterministic. Run by
+// `make published-surface-diff`.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createHash } from "node:crypto";

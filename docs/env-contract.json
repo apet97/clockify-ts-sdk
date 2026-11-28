@@ -181,7 +181,7 @@
         "mcp/src/client.ts",
         "cli/README.md",
         "mcp/README.md",
-        "docs/quality-gates.md",
+        "docs/config-precedence-policy.md",
         "docs/dependency-policy.md"
       ],
       "mustMentionSafety": true
@@ -483,15 +483,5 @@
     "Do not set",
     "mock/replay",
     "private test"
-  ],
-  "wiring": {
-    "makeTarget": "env-contract",
-    "checker": "scripts/check-env-contract.mjs",
-    "docsIndex": [
-      "env-contract.json"
-    ],
-    "qualityGate": "make env-contract",
-    "inventoryId": "env-contract",
-    "auditId": "env-contract"
-  }
+  ]
 }

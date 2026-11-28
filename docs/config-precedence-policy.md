@@ -110,7 +110,6 @@ a routing-specific conflict error before a client is constructed.
 
 ## Proof gates
 
-- `make config-precedence` checks this policy and source evidence.
-- `make env-contract` checks variable inventory and base URL safety markers.
-- `make user-docs` checks the user-facing docs that describe configuration.
+- `make env-contract` checks variable inventory, rc-file keys, and base URL safety markers.
+- `wrapper/tests/authenticated-host-equality.test.ts` pins the host rules this policy states.
 - `make cli-contract` and `make mcp-contract` check the command/server surfaces.

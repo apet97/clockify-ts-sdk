@@ -30,9 +30,9 @@ The SDK helper lives in `wrapper/deprecation.ts`; tests live in
 The approved 1.0 closure removes three already-replaced pre-1.0 names without
 keeping aliases: `allowInsecureBaseUrl` → `allowNonClockifyHttpsHost`,
 `findOrCreateClient` → `ensureClient`, and `ArchiveThenDeleteResource` →
-`ArchiveThenDeleteAdapter<TCurrent>`. The executable mapping is governed by
-`docs/breaking-change-review-contract.json`; compile-negative fixtures prove the
-old SDK names/options stay absent.
+`ArchiveThenDeleteAdapter<TCurrent>`. Compile-negative fixtures, compiled by
+`make breaking-typecheck` inside `make release-proof`, prove the old SDK
+names/options stay absent.
 
 ## Compatibility window
 
@@ -46,8 +46,8 @@ Before claiming compatibility-safe readiness, run or cite:
 - `make mcp-contract`
 - `make operation-parity-drift`
 - `make changelog-drift`
-- `make breaking-change-review`
-- `make compatibility-contract`
+- `make release-proof` (breaking-typecheck, operation coverage, cast budget, published-surface diff)
+- `make version-consistency`
 
 For broad release claims, these are inputs to `make perfect-fast` and
 `make perfect-full`, not replacements for those larger gates.

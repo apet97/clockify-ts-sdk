@@ -33,60 +33,6 @@
     "discrepancyLedger": "spec/evidence/discrepancies.md",
     "sdkCodegenReceipt": "output/ts-sdk/codegen-receipt.json"
   },
-  "generatedInputWiring": {
-    "coveragePrerequisites": [
-      "operation-parity-drift"
-    ],
-    "coverageRecipes": [
-      "$(MAKE) --no-print-directory operation-coverage-run"
-    ],
-    "coverageAggregateTarget": "operation-coverage-run",
-    "coverageAggregatePrerequisites": [],
-    "coverageAggregateRecipes": [
-      "node --test scripts/operation-evidence-semantics.test.mjs",
-      "node --test scripts/generate-operation-parity.test.mjs",
-      "node scripts/check-operation-coverage.mjs"
-    ],
-    "sdkBuildTarget": "sdk-wrapper-build",
-    "sdkBuildPrerequisites": [
-      "sdk-codegen-sync"
-    ],
-    "codegenTarget": "sdk-codegen-sync",
-    "codegenRecipes": [
-      "node scripts/generate-sdk-from-openapi.mjs --write",
-      "cd wrapper && npm run sync"
-    ]
-  },
-  "driftWiring": {
-    "target": "operation-parity-drift",
-    "requiredPrerequisites": [
-      "mcp-tool-manifest-drift"
-    ],
-    "forbiddenPrerequisites": [
-      "mcp-tool-manifest"
-    ]
-  },
-  "manifestProofWiring": {
-    "driftTarget": "mcp-tool-manifest-drift",
-    "driftPrerequisites": [
-      "sdk-wrapper-build"
-    ],
-    "driftRecipes": [
-      "$(MAKE) --no-print-directory mcp-tool-manifest-drift-run"
-    ],
-    "driftExecutionTarget": "mcp-tool-manifest-drift-run",
-    "driftExecutionPrerequisites": [],
-    "driftExecutionRecipes": [
-      "cd mcp && node --import tsx scripts/generate-tool-manifest.mjs --check"
-    ],
-    "writerTarget": "mcp-tool-manifest",
-    "writerPrerequisites": [
-      "sdk-wrapper-build"
-    ],
-    "writerRecipes": [
-      "cd mcp && node --import tsx scripts/generate-tool-manifest.mjs --write"
-    ]
-  },
   "thresholds": {
     "operations": {
       "value": 175,
@@ -137,13 +83,6 @@
       "changedOn": "2026-08-10"
     }
   },
-  "requiredTargets": [
-    "operation-coverage",
-    "openapi-lint",
-    "operation-parity-drift",
-    "generator-comparison",
-    "naming-taxonomy"
-  ],
   "requiredDocs": [
     "docs/operation-coverage-policy.md",
     "docs/openapi-operations.json",
@@ -153,9 +92,7 @@
     "docs/operation-evidence-semantic-contract.json",
     "docs/operation-parity.json",
     "docs/operation-parity-overrides.json",
-    "docs/sdk-operation-naming-classifications.json",
-    "docs/naming-taxonomy-policy.md",
-    "docs/risk-register.md"
+    "docs/sdk-operation-naming-classifications.json"
   ],
   "supportingEvidence": [
     {
@@ -264,18 +201,5 @@
         "thresholds.sdkExplicitlyNamed.value"
       ]
     }
-  ],
-  "wiring": {
-    "makeTarget": "operation-coverage",
-    "aggregateTarget": "operation-coverage-run",
-    "aggregateRoot": "release-proof",
-    "checker": "scripts/check-operation-coverage.mjs",
-    "docsIndex": [
-      "operation-coverage-policy.md",
-      "operation-coverage-contract.json"
-    ],
-    "qualityGate": "make operation-coverage",
-    "inventoryId": "operation-coverage",
-    "auditId": "operation-coverage"
-  }
+  ]
 }

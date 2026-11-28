@@ -4,7 +4,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { isWiringTargetReachable } from "./lib/gate-targets.mjs";
 import { reportGateFailure, reportGateSuccess } from "./lib/gate-failure-footer.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -130,21 +129,10 @@ function validateContractShape() {
         }
         assertUnique("sourceEvidence", Object.values(contract.sourceEvidence).filter((value) => typeof value === "string"));
     }
-
-    if (assertObject("wiring", contract.wiring)) {
-        assertNonEmptyString("wiring.makeTarget", contract.wiring.makeTarget);
-        safeRelativePath("wiring.checker", contract.wiring.checker);
-        assertNonEmptyString("wiring.docsIndexContract", contract.wiring.docsIndexContract);
-        assertNonEmptyString("wiring.qualityGate", contract.wiring.qualityGate);
-        assertNonEmptyString("wiring.inventoryId", contract.wiring.inventoryId);
-        assertNonEmptyString("wiring.auditId", contract.wiring.auditId);
-    }
 }
 
 validateContractShape();
 if (failures.length > 0) {
-    // Hardcoded, not wiring.makeTarget: this branch runs precisely when the
-    // wiring block itself might be malformed.
     reportGateFailure({
         label: "CLI contract shape",
         failures,
@@ -161,35 +149,6 @@ if ((metadata.commands ?? []).length !== contract.expected.commandCount) {
 
 checkCommandStructureDrift(metadata);
 checkExamplesCoverage();
-
-const makefile = readRelative("Makefile");
-const wiring = contract.wiring ?? {};
-if (!makefile.includes(`${wiring.makeTarget}:`)) fail(`Makefile missing ${wiring.makeTarget} target`);
-if (!isWiringTargetReachable(makefile, "contract-gates", wiring)) {
-    fail(`Makefile contract-gates cannot reach ${wiring.makeTarget}`);
-}
-for (const target of ["perfect-fast", "perfect-full"]) {
-    if (!isWiringTargetReachable(makefile, target, wiring)) {
-        fail(`Makefile ${target} cannot reach ${wiring.makeTarget}`);
-    }
-}
-if (!makefile.includes(`node ${wiring.checker}`)) fail(`Makefile ${wiring.makeTarget} target does not run checker`);
-
-const docsIndex = readRelative("docs/README.md");
-if (!docsIndex.includes(`./${wiring.docsIndexContract}`)) fail(`docs/README.md missing ${wiring.docsIndexContract}`);
-
-const qualityGates = readRelative("docs/quality-gates.md");
-if (!qualityGates.includes(wiring.qualityGate)) fail(`docs/quality-gates.md missing ${wiring.qualityGate}`);
-
-const inventory = readRelative("docs/contract-inventory.json");
-if (!inventory.includes(`"id": "${wiring.inventoryId}"`)) {
-    fail(`docs/contract-inventory.json missing ${wiring.inventoryId}`);
-}
-
-const audit = readRelative("docs/enterprise-hardening-audit.json");
-if (!audit.includes(`"id": "${wiring.auditId}"`)) {
-    fail(`docs/enterprise-hardening-audit.json missing ${wiring.auditId}`);
-}
 
 const readme = readEvidence("readme");
 const entrypoint = readEvidence("entrypoint");
@@ -252,7 +211,7 @@ if (failures.length > 0) {
     reportGateFailure({
         label: "CLI contract check",
         failures,
-        makeTarget: wiring.makeTarget,
+        makeTarget: "cli-contract",
         contractPath: "docs/cli-contract.json",
     });
 }
@@ -262,12 +221,11 @@ console.log(`CLI contract passed (${metadata.commands.length} commands)`);
 // A checker that dies mid-run (e.g. ENOSPC) leaves this line missing or
 // short instead of looking identical to a clean pass (R2). checksExecuted
 // approximates every assertion this run actually performed: command
-// count + structure drift, the 6 wiring anchors, 2 per command (prefix +
+// count + structure drift, 2 per command (prefix +
 // README row), 2 per expected binary/global-flag/completion-shell, and the
 // 4 fixed index/exit-contract-test checks.
 const checksExecuted =
     2 +
-    6 +
     (metadata.commands?.length ?? 0) * 2 +
     (contract.expected.binaries?.length ?? 0) * 2 +
     (contract.expected.globalFlags?.length ?? 0) * 2 +
@@ -275,7 +233,7 @@ const checksExecuted =
     4;
 reportGateSuccess({
     checksExecuted,
-    makeTarget: wiring.makeTarget,
+    makeTarget: "cli-contract",
     extra: `${metadata.commands.length} commands`,
 });
 

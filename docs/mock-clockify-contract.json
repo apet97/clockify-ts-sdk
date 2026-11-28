@@ -64,25 +64,11 @@
   ],
   "docs": [
     {
-      "path": "docs/quality-gates.md",
-      "contains": [
-        "make mock-clockify",
-        "CLOCKIFY_BASE_URL"
-      ]
-    },
-    {
       "path": "docs/install-personas.md",
       "contains": [
         "CLOCKIFY_BASE_URL",
         "mock/replay"
       ]
     }
-  ],
-  "wiring": {
-    "makeTarget": "mock-contract",
-    "qualityGate": "make mock-contract",
-    "docsIndexContract": "mock-clockify-contract.json",
-    "inventoryId": "mock-contract",
-    "auditId": "mock-contract"
-  }
+  ]
 }

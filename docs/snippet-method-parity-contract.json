@@ -22,16 +22,5 @@
     "wrapper/README.md",
     "mcp/README.md"
   ],
-  "referenceRegex": "(?:clockify|client)\\.([A-Za-z_][A-Za-z0-9_]*)\\.([A-Za-z_][A-Za-z0-9_]*)",
-  "wiring": {
-    "makeTarget": "snippet-method-parity",
-    "checker": "scripts/check-snippet-method-parity.mjs",
-    "qualityGate": "make snippet-method-parity",
-    "inventoryId": "snippet-method-parity",
-    "auditId": "snippet-method-parity",
-    "docsIndex": [
-      "snippet-method-parity-policy.md",
-      "snippet-method-parity-contract.json"
-    ]
-  }
+  "referenceRegex": "(?:clockify|client)\\.([A-Za-z_][A-Za-z0-9_]*)\\.([A-Za-z_][A-Za-z0-9_]*)"
 }

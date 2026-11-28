@@ -87,16 +87,6 @@
     "cli/tests/mutation-leaves.test.ts"
   ],
   "requiredDocs": [
-    "docs/cli-write-safety-policy.md",
     "cli/README.md"
-  ],
-  "wiring": {
-    "makeTarget": "cli-write-safety",
-    "checker": "scripts/check-cli-write-safety.mjs",
-    "docsIndexPolicy": "cli-write-safety-policy.md",
-    "docsIndexContract": "cli-write-safety-contract.json",
-    "qualityGate": "make cli-write-safety",
-    "inventoryId": "cli-write-safety",
-    "auditId": "cli-write-safety"
-  }
+  ]
 }

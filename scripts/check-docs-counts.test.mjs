@@ -10,13 +10,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const script = path.join(root, "scripts", "check-docs-counts.mjs");
 const footerModulePath = path.join(root, "scripts", "lib", "gate-failure-footer.mjs");
 
-// scripts/lib/gate-failure-footer.mjs has no dedicated sibling test file on
-// purpose (R2): wiring a new .test.mjs file into `make docs-counts` would
-// touch the Makefile, and the Makefile is a governed live-evidence-campaign
-// input -- a change that alone reds live-evidence-currentness and forces a
-// second human-approved campaign (the recorded S3 lesson). docs-counts is
-// this shared module's first adopter, its own test file is already wired,
-// so the module's unit proof lives here instead.
+// Unit proof for scripts/lib/gate-failure-footer.mjs lives here, beside its
+// first adopter, instead of in a separate test file.
 function runFooterModuleInline(code) {
     try {
         const stdout = execFileSync("node", ["--input-type=module", "-e", code], { encoding: "utf8" });
@@ -106,11 +101,6 @@ async function createFixture() {
         "docs/cli-commands.json",
         "docs/sdk-public-api.json",
         "spec/corrected/clockify.corrected.openapi.yaml",
-        "docs/README.md",
-        "docs/quality-gates.md",
-        "docs/contract-inventory.json",
-        "docs/enterprise-hardening-audit.json",
-        "docs/risk-register.json",
         ...(contract.proseDocs ?? []),
         ...(contract.derivedClaims ?? []).map((entry) => entry.path),
         ...((contract.liveSuccessProse?.mustAppearIn ?? []).map((file) => file)),
@@ -127,10 +117,6 @@ async function createFixture() {
             await cp(path.join(root, claim.sourceDir), path.join(fixtureRoot, claim.sourceDir), { recursive: true });
         }
     }
-    await writeFile(
-        path.join(fixtureRoot, "Makefile"),
-        "governance-audit: docs-counts\ndocs-counts:\n\tnode scripts/check-docs-counts.mjs\n",
-    );
     return fixtureRoot;
 }
 

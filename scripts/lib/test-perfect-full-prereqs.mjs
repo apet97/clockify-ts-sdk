@@ -1,15 +1,10 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import path from "node:path";
 import test from "node:test";
-import { fileURLToPath } from "node:url";
 
 import {
     parsePerfectFullPrereqs,
     perfectFullRunsLocalMutation,
 } from "./perfect-full-prereqs.mjs";
-
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 
 test("perfectFullRunsLocalMutation matches only the exact `mutation` prerequisite token", () => {
     // Current real shape: the Make prerequisite list carries only the light fast
@@ -46,17 +41,4 @@ test("perfectFullRunsLocalMutation matches only the exact `mutation` prerequisit
 
 test("parsePerfectFullPrereqs returns an empty array for a target with no prerequisites", () => {
     assert.deepEqual(parsePerfectFullPrereqs("perfect-full:"), []);
-});
-
-test("perfect-full guidance names the canonical verify-plan owner", () => {
-    const makefile = readFileSync(path.join(root, "Makefile"), "utf8");
-    const helper = readFileSync(path.join(root, "scripts/lib/perfect-full-prereqs.mjs"), "utf8");
-
-    for (const [label, source] of [
-        ["Makefile", makefile],
-        ["perfect-full-prereqs.mjs", helper],
-    ]) {
-        assert.match(source, /canonical verify plan|sole fast\/full command authority/i, label);
-    }
-    assert.doesNotMatch(helper, /only the lightweight `mutation-ci` wiring check belongs there/i);
 });

@@ -13,11 +13,6 @@
     "cli",
     "mcp"
   ],
-  "wiring": {
-    "makeTarget": "version-policy",
-    "checker": "scripts/check-version-policy.mjs",
-    "enterpriseAuditId": "version-policy"
-  },
   "packages": [
     {
       "id": "wrapper",
