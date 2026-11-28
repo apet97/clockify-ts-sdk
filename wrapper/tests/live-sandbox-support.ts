@@ -24,6 +24,8 @@ export interface LiveTagRoundTripResult {
 }
 
 export interface LiveMutationEnvironment {
+    /** `CLOCKIFY_RUN_LIVE_E2E`: the opt-in the root live orchestrator sets to `1`. */
+    runLive?: string;
     apiKey?: string;
     workspaceId?: string;
     workspaceConfirm?: string;
@@ -34,11 +36,26 @@ function trimmed(value: string | undefined): string {
     return value?.trim() ?? "";
 }
 
-/** Return undefined for an offline run; reject any partially armed live mutation run. */
+/**
+ * Decide whether the live sandbox suite is armed.
+ *
+ * Live E2E runs only on the explicit `CLOCKIFY_RUN_LIVE_E2E=1` opt-in that
+ * `scripts/live/orchestrator.mjs` generates. Without it this returns
+ * `undefined` no matter which credentials the shell happens to export, so an
+ * ordinary `npm test` neither reaches the network nor crashes at collection.
+ * Once live E2E IS requested every check fails closed: a malformed opt-in,
+ * missing or partial credentials, a missing or foreign prefix, and an
+ * unconfirmed workspace all throw instead of skipping, so a requested run can
+ * never report a green suite that executed nothing.
+ */
 export function resolveLiveMutationPrefix(env: LiveMutationEnvironment): string | undefined {
+    const runLive = trimmed(env.runLive);
+    if (!runLive) return undefined;
+    if (runLive !== "1") {
+        throw new Error("Live mutation opt-in is malformed; CLOCKIFY_RUN_LIVE_E2E must be 1.");
+    }
     const apiKey = trimmed(env.apiKey);
     const workspaceId = trimmed(env.workspaceId);
-    if (!apiKey && !workspaceId) return undefined;
     if (!apiKey || !workspaceId) {
         throw new Error("Live mutation credentials are incomplete.");
     }
