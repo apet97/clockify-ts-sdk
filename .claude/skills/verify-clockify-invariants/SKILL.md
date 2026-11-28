@@ -101,6 +101,7 @@ back to the code it cites in the `.tla` file.
 | P8 | `NeverUndoReused` | Rollback only deletes entities this run created, never a reused one. | Deleting the user's existing project or client. |
 | P9 | `SingleUse` | However requests race across replicas, one `confirm_token` causes at most one Clockify dispatch. | A double delete, invoice or payment. |
 | P10 | `DispatchMatchesIssue` | A dispatch happens only for the principal, OAuth client, tool call (tool, risk, args), credential revision and workspace the token was issued under. | Executing a different action than the one previewed. |
+| P10b | `CrossWorkspaceIsolation` | A token never dispatches into a workspace other than the one it was issued in, even after `setCredential` moves the principal's credential to another workspace. Two independent guards hold this: the revision check plus the rotation `DELETE`, and the `workspace_id` check in `verifyConsumedRow`. The mutant suite shows each guard alone keeps it (`layer-*` runs) and removing both breaks it. | A preview approved in one workspace executes in another. |
 | P11 | `WrongCallBurnsToken` | If the owner presents the token with mismatched arguments or tool, the token is burned with zero dispatches, and a later replay with the original arguments fails too. | Probing tokens with altered arguments until one goes through. |
 | P12 | `CrossPrincipalIsolation` | Only the owning principal and OAuth client can consume or burn a token. The only other removals are expiry sweeps and the owner's own admin operations. | Another user hijacking or destroying your pending confirmation. |
 | P13 | `ExpiryRespected` | A token is never honoured after `expires_at`. | A stale preview is executed. |
@@ -110,6 +111,10 @@ back to the code it cites in the `.tla` file.
 | P17 | `NoAdmissionAfterDrain` | Once `setReady(false)` has run, no request becomes admitted. | Writes starting during shutdown. **Violated (F4).** |
 | P18 | `AdmittedRequestsDrain` | Every admitted request finishes before its connection is torn down, unless the 25 s hard deadline fired. | Admitted writes cut mid-flight, leaving an unknown outcome. **Violated (F5).** |
 | P19 | `PoolOutlivesAdmitted` | The pool is never ended while an admitted request may still need it. | "Cannot use a pool after calling end on the pool" in live requests. **Violated (F5).** |
+
+`TypeOK` (SDK model) is a typing sanity check on the model's own variables, not a promise about the code,
+so it has no mutant. P6, P17, P18 and P19 fail on the current code. Their known-finding runs are the
+failing variant, and the `fix-*` runs show the proposed fix makes them hold.
 
 ## 4. Open findings at `305c0fd7` (product code NOT changed)
 
@@ -156,7 +161,7 @@ Never change a property to make a finding go away.
 
 - **SDK model:** one logical call. Generated `maxRetries` ∈ {0,1} and `retryPolicy.maxRetries` ∈ {0,1}, with both loops nested (up to 4 dispatches). Methods GET/DELETE/POST: PUT takes exactly DELETE's branches and PATCH exactly POST's, and `--deep` runs all five. Covers `request()` and the passthrough path, three host classes, redirect modes manual/error/follow, a disturbed body, timeout on or off, and abort at every await.
 - **Composition model:** the four-step `create_work_package` shape, every step outcome, and every undo succeeding or failing. Generic steps without an undo are included.
-- **Confirmation model:** `confirm-race` has 3 concurrent requests in any role (leaked tokens included), 2 principals, 1 OAuth client, 2 scopes, quota 1, a TTL of 1 tick and the clock running 0..2. `confirm-clients` has 1 principal with 2 OAuth clients. `confirm-admin` has 2 requests plus one rotate, revoke or disable. `--deep` runs 3 requests plus admin. Principals and scopes use symmetry reduction.
+- **Confirmation model:** `confirm-race` has 3 concurrent requests in any role (leaked tokens included), 2 principals, 1 OAuth client, 2 scopes, quota 1, a TTL of 1 tick and the clock running 0..2. `confirm-clients` has 1 principal with 2 OAuth clients. `confirm-admin` has 2 requests plus one rotate, revoke or disable, and a rotation may move the credential to either of 2 workspaces. `--deep` runs 3 requests plus admin. Principals and scopes use symmetry reduction.
 - **Drain model:** 3 requests, one SIGTERM, the 10 s fallback, and the 25 s deadline.
 - **Assumptions:**
   - A1: the platform fetch rejects an already-aborted signal without sending. `runSingleAttempt` has no check of its own; the `mut-platform-abort` run shows the dependence.

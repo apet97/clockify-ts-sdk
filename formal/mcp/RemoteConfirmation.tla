@@ -38,9 +38,10 @@ CONSTANTS
     MUT_NoOwnerPredicate,    \* DELETE ... WHERE token_hash = $1 only
     MUT_NoPrincipalLock,     \* issue() without SELECT ... FOR UPDATE on mcp_principals
     MUT_NoExpiryCheck,       \* verifyConsumedRow ignores `unexpired`
-    MUT_NoRevisionCheck      \* verifyConsumedRow ignores credential_revision AND
+    MUT_NoRevisionCheck,     \* verifyConsumedRow ignores credential_revision AND
                              \* setCredential stops deleting the old revision's rows
                              \* (either guard alone is enough: both are removed)
+    MUT_NoWorkspaceCheck     \* verifyConsumedRow ignores row.workspace_id (confirmations.ts:241)
 
 Workspaces == {"w1", "w2"}
 \* Principals and Scopes are interchangeable in every action: symmetry reduction.
@@ -201,7 +202,7 @@ OwnerMatch(p, r) ==
 Verified(p, r, fresh) ==
     /\ fresh \/ MUT_NoExpiryCheck
     /\ (r.rev = binding[p].rev) \/ MUT_NoRevisionCheck
-    /\ r.ws = binding[p].ws                    \* row.workspace_id !== scope.workspaceId
+    /\ (r.ws = binding[p].ws) \/ MUT_NoWorkspaceCheck   \* row.workspace_id !== scope.workspaceId (241)
     /\ r.sc = role[p].sc                       \* tool_name, risk, business_args_hash
 
 ConsumeDelete(p) ==
@@ -323,6 +324,14 @@ DispatchMatchesIssue ==
         LET q == d.tok IN
         /\ d.pr = role[q].pr /\ d.cl = role[q].cl /\ d.sc = role[q].sc
         /\ d.rev = binding[q].rev /\ d.ws = binding[q].ws
+
+\* P10b. Cross-workspace isolation: a token never dispatches into a workspace
+\* other than the one it was issued in, even after setCredential moves the
+\* principal's credential to another workspace. Two independent guards hold
+\* it: the revision check plus the rotation DELETE, and the workspace check in
+\* verifyConsumedRow. The mutant suite removes each one alone (still holds)
+\* and both together (violated).
+CrossWorkspaceIsolation == \A d \in dispatches : d.ws = binding[d.tok].ws
 
 \* P11. Wrong-argument burn: once the owner presents the token with a
 \* mismatching call, that token never dispatches -- not even a later replay

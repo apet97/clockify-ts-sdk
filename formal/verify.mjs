@@ -81,6 +81,8 @@ const MUTANT_RUNS = [
     // ---- SDK ----
     m("mut-idem-post", SDK, "sdk/sdk-full.cfg", { MUT_IdemKeyRetriesPost: "TRUE" }, "NoUnsafeRedispatch",
         "request.ts:280 methodRetryable also accepts POST carrying Idempotency-Key"),
+    m("mut-composed-budget", SDK, "sdk/sdk-full.cfg", { MUT_ComposedIgnoresBudget: "TRUE" }, "RetryBudget",
+        "composed-fetch.ts:505/518 compare attempt against the default maxRetries instead of the configured retryPolicy.maxRetries"),
     m("mut-composed-post", SDK, "sdk/sdk-full.cfg", { MUT_ComposedAllowsPost: "TRUE" }, "NoUnsafeRedispatch",
         "composed-fetch.ts:418-425 mergeRetryPolicy stops rejecting POST"),
     m("mut-platform-abort", SDK, "sdk/sdk-full.cfg", { MUT_PlatformIgnoresAbort: "TRUE" }, "NoDispatchAfterAbort",
@@ -123,6 +125,12 @@ const MUTANT_RUNS = [
         "confirmations.ts:238 `row.unexpired !== true` check removed"),
     m("mut-no-revision-check", CONFIRM, "mcp/confirm-admin.cfg", { MUT_NoRevisionCheck: "TRUE" }, "DispatchMatchesIssue",
         "confirmations.ts:239-240 revision check AND credentials.ts:212-215 rotation DELETE removed"),
+    m("mut-no-workspace-guards", CONFIRM, "mcp/confirm-admin.cfg", { MUT_NoRevisionCheck: "TRUE", MUT_NoWorkspaceCheck: "TRUE" }, "CrossWorkspaceIsolation",
+        "confirmations.ts:241 workspace check AND the revision guard (239-240 + credentials.ts:212-215 rotation DELETE) removed"),
+    layer("layer-workspace-check-alone", CONFIRM, "mcp/confirm-admin.cfg", { MUT_NoRevisionCheck: "TRUE" }, "CrossWorkspaceIsolation",
+        "revision guard removed: confirmations.ts:241 workspace check alone keeps P10b"),
+    layer("layer-revision-guard-alone", CONFIRM, "mcp/confirm-admin.cfg", { MUT_NoWorkspaceCheck: "TRUE" }, "CrossWorkspaceIsolation",
+        "workspace check removed: revision check + rotation DELETE alone keep P10b"),
     // ---- drain ----
     m("mut-no-entry-gate", DRAIN, "mcp/drain-current.cfg", { MUT_NoEntryGate: "TRUE" }, "LateArrivalsRejected",
         "http.ts:302 `handlerState !== \"ready\"` and http.ts:154 lifecycle check removed"),
@@ -146,6 +154,10 @@ function m(id, spec, base, set, invariant, breaks) {
 }
 function residual(id, spec, base, set, invariant, breaks) {
     return { id, spec, base, set, only: [invariant], breaks, expect: { mutant: true, residual: true, invariant } };
+}
+// A defence-in-depth layer: with one guard removed, the property must still hold.
+function layer(id, spec, base, set, invariant, breaks) {
+    return { id, spec, base, set, only: [invariant], breaks, layer: true, expect: "pass" };
 }
 function fix(id, spec, base, set, breaks) {
     return { id, spec, base, set, breaks, expect: "pass" };
@@ -212,6 +224,11 @@ const ANCHORS = [
         "if (signal.aborted) {",
         "if (isAbortError(error)) {",
         "if (attempt >= policy.maxRetries || !policy.retryableMethods.includes(method)) {",
+    ]),
+    a("wrapper/composed-fetch.ts", "C: retry budget is the configured retryPolicy.maxRetries (CBudget)", [
+        "maxRetries: user.maxRetries ?? DEFAULT_RETRY_POLICY.maxRetries,",
+        "attempt >= policy.maxRetries ||",
+        "!policy.retryableStatusCodes.includes(response.status) ||",
     ]),
     a("wrapper/internal/authenticated-boundary-fetch.ts", "boundary: host check + follow rejection per dispatch", [
         "validateClockifyBaseUrl(destination, allowNonClockifyHttpsHost);",
@@ -558,13 +575,13 @@ for (const r of results) {
     const what = r.verdict === "FINDING" ? `${r.run.expect.finding} ${r.violated} violated (known finding)`
         : r.verdict === "CAUGHT" ? `${r.violated} violated, as required${r.run.expect.residual ? " (residual)" : ""}`
         : r.verdict === "PASS" ? "all invariants hold"
-        : r.violated ? `${r.violated} VIOLATED` : r.deadlock ? "DEADLOCK" : "TLC did not complete (rerun with --only; check free disk space)";
+        : r.violated ? `${r.violated} VIOLATED` : r.deadlock ? "DEADLOCK" : "TLC did not complete (rerun once; if it repeats, read the excerpt: it may be a parse error)";
     console.log(`${r.verdict.padEnd(10)} ${r.run.id.padEnd(30)} ${what.padEnd(48)} ` +
         `generated=${r.generated ?? "?"} distinct=${r.distinct ?? "?"} depth=${r.depth ?? "?"} ${r.seconds.toFixed(1)}s`);
     if (r.verdict !== "PASS" && r.actions.length > 0) {
         console.log(`           shortest trace: ${r.actions.join(" -> ")}`);
     }
-    if (r.run.breaks && r.verdict !== "UNEXPECTED") console.log(`           ${r.run.expect === "pass" ? "fix" : "break"}: ${r.run.breaks}`);
+    if (r.run.breaks && r.verdict !== "UNEXPECTED") console.log(`           ${r.run.layer ? "layer" : r.run.expect === "pass" ? "fix" : "break"}: ${r.run.breaks}`);
     if (r.note) console.log(`           ${r.note}`);
     if (r.verdict === "UNEXPECTED" || (showTrace && r.violated)) {
         console.log(traceExcerpt(r.out).split("\n").map((l) => `           | ${l}`).join("\n"));

@@ -40,7 +40,8 @@ CONSTANTS
     MUT_FollowRedirects,             \* request.ts:83 sends redirect "follow" AND the boundary stops rejecting it
     MUT_NoHostCheck,                 \* validatedBaseUrl + boundary validateClockifyBaseUrl both skipped
     MUT_DispatchTemplateNoClone,     \* composed-fetch.ts:551 dispatches `template` instead of `template.clone()`
-    MUT_StatuslessIsDefinite         \* classifyWriteOutcome: statusCode == null -> "definitely-failed"
+    MUT_StatuslessIsDefinite,        \* classifyWriteOutcome: statusCode == null -> "definitely-failed"
+    MUT_ComposedIgnoresBudget        \* composed-fetch.ts:505/518 compare against the default maxRetries, not the configured one
 
 AllMethods   == {"GET", "PUT", "DELETE", "POST", "PATCH"}
 ReadOnly     == {"GET", "HEAD", "OPTIONS"}                \* request.ts:255, composed-fetch.ts:71
@@ -352,6 +353,9 @@ IsError(o) == o \in {"abort", "blocked", "neterr", "typeError"}
 \* Resume after afterResponse / onError hooks: runWithRetries 590-655
 \* (classifyErrorAttempt 480-509, classifyResponseAttempt 511-529), or the
 \* single-shot rethrow/return.
+\* The retry budget runWithRetries compares `attempt` against (composed-fetch.ts:505, 518).
+CBudget == IF MUT_ComposedIgnoresBudget THEN ComposedMaxRetries ELSE cMax
+
 CPost(g) ==
     /\ cpc[g] = "post"
     /\ LET o == cOut[g] IN
@@ -360,11 +364,11 @@ CPost(g) ==
                             ELSE cpc' = [cpc EXCEPT ![g] = "resolved"]
        ELSE IF IsError(o)
          THEN IF o = "blocked" \/ CSigAborted(g) \/ o = "abort"
-                   \/ cAttempt[g] >= cMax \/ method \notin ComposedRetryable
+                   \/ cAttempt[g] >= CBudget \/ method \notin ComposedRetryable
                 THEN cpc' = [cpc EXCEPT ![g] = "rejected"]
                      \* classifyErrorAttempt: signal.aborted -> rethrow abortReason(signal)
               ELSE cpc' = [cpc EXCEPT ![g] = "sleep"]
-       ELSE IF o = "5xx" /\ cAttempt[g] < cMax /\ method \in ComposedRetryable
+       ELSE IF o = "5xx" /\ cAttempt[g] < CBudget /\ method \in ComposedRetryable
          THEN cpc' = [cpc EXCEPT ![g] = "sleep"]   \* body cancel; assertSignalNotAborted at sleep
        ELSE cpc' = [cpc EXCEPT ![g] = "resolved"]
     /\ cOut' = [cOut EXCEPT ![g] = IF RetryPath /\ IsError(@) /\ CSigAborted(g) THEN "abort" ELSE @]
