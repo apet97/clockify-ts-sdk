@@ -65,7 +65,14 @@ The runner copies each spec and config into a temp directory, so it writes nothi
 Exit codes: `0` all clear and no open finding · `2` only the known findings
 F1–F5 reproduced (**the expected result at the sync commit**) · `1` something
 unexpected (new violation, a known finding stopped reproducing, an uncaught mutant,
-a deadlock, a parse error) · `4` drift (a pinned code fragment is gone) · `3` toolchain missing.
+a deadlock, a parse error) · `4` anchor drift (a pinned code fragment is gone) · `3` toolchain missing.
+
+Exit 4 is not the section 7 verdict "model drift". It only means the code moved under the model. With
+exit 4, the PASS lines checked the model of the **old** code and say nothing about the new code. The `NOTE`
+(covered files differ from the sync commit) never changes the exit code, so an `--only` run can say
+`exit 0` while a `NOTE` is showing. Treat a `NOTE` as "re-check the models" either way. A run that
+says `TLC did not complete` without a violation is usually the machine, not the model: rerun it with
+`--only ID` and check free disk space before you investigate.
 
 Baseline at `305c0fd7`: `node formal/verify.mjs` exits 2. The PASS runs are `sdk-full`,
 `sdk-default-writes`, `compose-current`, `compose-ambiguous`, `confirm-race`,
@@ -181,15 +188,32 @@ When a run is `UNEXPECTED`:
    - SDK: `createClockifyClient({ apiKey: "k", fetch: fakeFetch })` with a fake fetch that returns the trace's statuses.
    - `runComposition` with step closures.
    - The MCP handler: `createClockifyMcpHttpHandler` with a stub verifier, stub `resolveContext` and a controllable `readiness`.
+   - `PostgresConfirmationStore` (no PostgreSQL needed): construct it over a fake `pool` whose
+     `query`/`connect` apply each SQL statement atomically to an in-memory table and log it. Run
+     two calls with `Promise.all` and order them with a gate promise so the trace's interleaving
+     happens. This assumes A4 (each statement is atomic, a plain `SELECT` takes no lock), and the
+     report must say so. Run the TypeScript source directly with the repo's `tsx`.
 
-   Build first (`wrapper/dist`, `mcp/dist`) and check the build is newer than the source.
+   If you import `wrapper/dist` or `mcp/dist`, build first and check the build is newer than the source.
 5. A real bug stays a finding. Add a finding run, report it with the counterexample in code terms, and leave product code alone unless asked. Never weaken a property or a bound to get a pass.
 
 When the runner exits 4 (`DRIFT`) or prints `NOTE`, the code changed under the model:
 
 1. Read the diff of the covered functions.
 2. Update the model actions so they describe the new code, and the matching `ANCHORS` fragments.
-3. Rerun the default and `--mutants` suites.
+   Keep one action per await or per SQL statement (section 7 step 3). If the new code replaces a
+   step that existing mutants or fixes are built on, keep the old step behind a `FIX_*` constant
+   (default `FALSE` = the new code). Set it `TRUE` in those mutant and fix runs. Check that `TRUE`
+   reproduces the old baseline state counts exactly: that is your control that the re-derivation
+   changed only what the code changed.
+3. Rerun the default and `--mutants` suites, then follow the `UNEXPECTED` steps above for any new violation.
+
+**Reviewing a change versus recording an old bug.** Section 4's known-finding runs are for bugs
+that already exist at the sync commit. A violation that a pending change *introduces* is a regression.
+Do not drop the broken invariant from a current-code config, and do not add a known-finding run for it.
+Either would bring the exit code back to 2 and hide the regression. Leave the current-code runs
+expecting a pass, so the suite exits 1, and report the change as unsafe with the counterexample.
+Add a finding run only when the user decides to keep the behaviour and track it as an open finding.
 
 A deliberate change of behaviour can change which properties hold. Say so in the PR, and keep the property and its harm statement unless the promise itself changed.
 

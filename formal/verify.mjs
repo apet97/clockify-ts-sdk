@@ -454,6 +454,10 @@ function runTlc(jar, run, workers) {
     const started = Date.now();
     return new Promise((resolve) => {
         const child = spawn("java", [
+            // Per-run java.io.tmpdir: SANY extracts the standard modules (TLC.tla, ...)
+            // into the tmpdir, and concurrent JVMs sharing one would read each other's
+            // half-written copy ("Lexical error ... Encountered: <EOF>").
+            `-Djava.io.tmpdir=${scratch}`,
             "-XX:+UseParallelGC", "-cp", jar, "tlc2.TLC",
             "-workers", String(workers), "-metadir", path.join(scratch, "states"),
             "-cleanup", "-config", cfg, spec,
@@ -554,7 +558,7 @@ for (const r of results) {
     const what = r.verdict === "FINDING" ? `${r.run.expect.finding} ${r.violated} violated (known finding)`
         : r.verdict === "CAUGHT" ? `${r.violated} violated, as required${r.run.expect.residual ? " (residual)" : ""}`
         : r.verdict === "PASS" ? "all invariants hold"
-        : r.violated ? `${r.violated} VIOLATED` : r.deadlock ? "DEADLOCK" : "TLC did not complete";
+        : r.violated ? `${r.violated} VIOLATED` : r.deadlock ? "DEADLOCK" : "TLC did not complete (rerun with --only; check free disk space)";
     console.log(`${r.verdict.padEnd(10)} ${r.run.id.padEnd(30)} ${what.padEnd(48)} ` +
         `generated=${r.generated ?? "?"} distinct=${r.distinct ?? "?"} depth=${r.depth ?? "?"} ${r.seconds.toFixed(1)}s`);
     if (r.verdict !== "PASS" && r.actions.length > 0) {
@@ -569,11 +573,11 @@ for (const r of results) {
 console.log(`total ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 
 if (drift.length > 0) {
-    console.log("\nDRIFT: these code facts the models are built on are gone -- re-derive the named model part before trusting any result:");
+    console.log("\nDRIFT: these code facts the models are built on are gone. The PASS lines above checked the model of the OLD code and are not evidence about the new code. Re-derive the named model part, then rerun:");
     for (const d of drift) console.log(`  ${d.file}: ${d.model}\n      missing: ${d.missing}`);
 }
 if (changed.length > 0 || dirty.length > 0) {
-    console.log(`\nNOTE: covered files differ from the sync commit ${SYNC_COMMIT} -- review the models against them, then move the sync commit:`);
+    console.log(`\nNOTE: covered files differ from the sync commit ${SYNC_COMMIT} -- review the models against them, then move the sync commit (this NOTE does not change the exit code):`);
     for (const f of [...new Set([...changed, ...dirty.map((l) => l.slice(3))])]) console.log(`  ${f}`);
 }
 const findings = [...new Set(results.filter((r) => r.verdict === "FINDING").map((r) => r.run.expect.finding))];
@@ -583,5 +587,5 @@ if (findings.length > 0) {
 }
 const worst = Math.max(0, ...results.map((r) => order[r.verdict]));
 const exitCode = worst === 2 ? 1 : drift.length > 0 ? 4 : worst === 1 ? 2 : 0;
-console.log(`\nexit ${exitCode} (${{ 0: "all clear", 1: "UNEXPECTED result -- see above", 2: "only known findings", 4: "model drift" }[exitCode]})`);
+console.log(`\nexit ${exitCode} (${{ 0: "all clear", 1: "UNEXPECTED result -- see above", 2: "only known findings", 4: "anchor drift -- a pinned code fragment is gone; results above describe the old code" }[exitCode]})`);
 process.exit(exitCode);
