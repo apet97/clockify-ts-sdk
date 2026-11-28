@@ -29,38 +29,52 @@ describe("CLI live sandbox support", () => {
     });
 
     it("requires an orchestrator prefix and matching workspace confirmation", () => {
+        const armed = { runLive: "1", apiKey: "key", workspaceId: "workspace" };
         expect(
             resolveLiveMutationPrefix({
-                apiKey: "key",
-                workspaceId: "workspace",
+                ...armed,
                 workspaceConfirm: "workspace",
                 prefix: "clockify115-live-20260712T050607890Z-a1b2c3d4-",
             }),
         ).toBe("clockify115-live-20260712T050607890Z-a1b2c3d4-");
         expect(() =>
             resolveLiveMutationPrefix({
-                apiKey: "key",
-                workspaceId: "workspace",
+                ...armed,
                 workspaceConfirm: "different",
                 prefix: "clockify115-live-20260712T050607890Z-a1b2c3d4-",
             }),
         ).toThrow("unconfirmed");
         expect(() =>
-            resolveLiveMutationPrefix({
-                apiKey: "key",
-                workspaceId: "workspace",
-                workspaceConfirm: "workspace",
-            }),
+            resolveLiveMutationPrefix({ ...armed, workspaceConfirm: "workspace" }),
         ).toThrow("prefix");
         expect(() =>
             resolveLiveMutationPrefix({
-                apiKey: "key",
-                workspaceId: "workspace",
+                ...armed,
                 workspaceConfirm: "workspace",
                 prefix: "clockify115-live-unsafe path-",
             }),
         ).toThrow("prefix");
         expect(resolveLiveMutationPrefix({})).toBeUndefined();
+    });
+
+    it("stays offline unless the orchestrator opt-in is exactly 1", () => {
+        // A developer shell that exports real credentials must not arm (or
+        // crash) an ordinary `npm test`.
+        const ambient = { apiKey: "key", workspaceId: "6b0982f20193acb2789dbf3e" };
+        expect(resolveLiveMutationPrefix(ambient)).toBeUndefined();
+        for (const runLive of ["", "0", "true", "yes"]) {
+            expect(resolveLiveMutationPrefix({ ...ambient, runLive })).toBeUndefined();
+        }
+    });
+
+    it("fails closed once armed, including when credentials are absent", () => {
+        expect(() => resolveLiveMutationPrefix({ runLive: "1" })).toThrow("incomplete");
+        expect(() => resolveLiveMutationPrefix({ runLive: "1", apiKey: "key" })).toThrow(
+            "incomplete",
+        );
+        expect(() =>
+            resolveLiveMutationPrefix({ runLive: "1", apiKey: "key", workspaceId: "workspace" }),
+        ).toThrow("prefix");
     });
 
     it("reads non-empty IDs from structured CLI receipts", () => {

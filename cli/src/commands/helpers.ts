@@ -2,12 +2,14 @@
  * Helpers shared by command modules: resolves the workspace + client
  * + output options in one call, so each handler is a short orchestration.
  */
+import { entityId } from "clockify-sdk-ts-115/operation-receipt";
 import { InvalidArgumentError, type Command } from "commander";
 
 import type { ClockifyClient } from "../client.js";
 import { requireWorkspaceId } from "../config.js";
 import type { CliConfig } from "../config.js";
-import { globalFlags, resolveFlags } from "../index.js";
+import { UsageError } from "../failure.js";
+import { globalFlags, resolveFlags } from "../flags.js";
 import type { OutputOptions } from "../output.js";
 
 import type { Services } from "./types.js";
@@ -150,7 +152,7 @@ function isRfc3339Timestamp(value: string): boolean {
 export function requireCalendarDate(value: string, flag: string): string {
     const match = BARE_DATE_PATTERN.exec(value);
     if (match === null || !hasValidCalendarDate(match[1], match[2], match[3])) {
-        throw new Error(
+        throw new UsageError(
             `--${flag} ${JSON.stringify(value)} is not a valid calendar date (YYYY-MM-DD); provide a real calendar date`,
         );
     }
@@ -160,7 +162,7 @@ export function requireCalendarDate(value: string, flag: string): string {
 /** Validate one RFC3339 timestamp and return it unchanged. */
 export function requireRfc3339Timestamp(value: string, flag: string): string {
     if (!isRfc3339Timestamp(value)) {
-        throw new Error(
+        throw new UsageError(
             `--${flag} ${JSON.stringify(value)} is not a valid RFC3339 timestamp; provide a value such as 2026-06-22T09:30:00Z`,
         );
     }
@@ -173,7 +175,7 @@ export function requireDateOrRfc3339(value: string, flag: string): string {
         return requireCalendarDate(value, flag);
     }
     if (!isRfc3339Timestamp(value)) {
-        throw new Error(
+        throw new UsageError(
             `--${flag} ${JSON.stringify(value)} is not a valid date (YYYY-MM-DD) or RFC3339 timestamp; provide YYYY-MM-DD or an RFC3339 timestamp`,
         );
     }
@@ -235,4 +237,19 @@ export async function resolveBaseContext(cmd: Command, services: Services): Prom
 export async function resolveContext(cmd: Command, services: Services): Promise<ResolvedContext> {
     const { client, config, output } = await resolveBaseContext(cmd, services);
     return { client, workspaceId: requireWorkspaceId(config), output };
+}
+
+/**
+ * The calling user's ID from `GET /user`. Clockify always returns one; a
+ * response without a string `id` is a runtime failure (exit 1). `hint` names a
+ * flag that bypasses the lookup, where the command has one.
+ */
+export async function requireCurrentUserId(client: ClockifyClient, hint?: string): Promise<string> {
+    const userId = entityId(await client.users.getCurrentUser());
+    if (!userId) {
+        throw new Error(
+            `could not determine user ID from the current-user response${hint ? `; ${hint}` : ""}`,
+        );
+    }
+    return userId;
 }

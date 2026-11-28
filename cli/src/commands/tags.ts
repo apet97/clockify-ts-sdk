@@ -4,6 +4,7 @@
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
+import { UsageError } from "../failure.js";
 import { printObject, printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
 
@@ -107,7 +108,7 @@ export const registerTagsCommand: Registrar = (program, services) => {
             // body build below, so `--name ""` alone cannot still send an empty
             // body (mirrors mcp/src/tools/tags.ts).
             if (!opts.name && opts.archived === undefined) {
-                throw new Error("tags.update needs a change: provide at least one tag field.");
+                throw new UsageError("tags.update needs a change: provide at least one tag field.");
             }
             const { client, workspaceId, output } = await resolveContext(this, services);
             // tags.update.replace-resets-archived (live-proven 2026-08-09):

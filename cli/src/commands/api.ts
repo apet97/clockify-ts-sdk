@@ -1,21 +1,40 @@
 /**
  * `clk115 api <method> <path>` — a scriptable raw API tier for endpoints
  * without a curated command. Calls go through the generated SDK client's
- * `fetch`, so auth, base URL, retries, and timeouts are already applied.
+ * `fetch`, so auth, base URL, retries, and timeouts are already applied, and
+ * the SDK refuses any target outside the configured origin.
+ *
+ * Every argv check runs before credentials are resolved, so a malformed
+ * invocation is a usage error (exit 2) whether or not a key is configured.
  */
 import { readFileSync } from "node:fs";
 
 import type { Command } from "commander";
-import pc from "picocolors";
 
 import type { ClockifyClient } from "../client.js";
-import { AlreadyReportedError, printJson, printNdjson, type OutputOptions } from "../output.js";
+import { UsageError } from "../failure.js";
+import {
+    AlreadyReportedError,
+    printJson,
+    printNdjson,
+    printWarning,
+    type OutputOptions,
+} from "../output.js";
 
 import { parseIntArg, resolveBaseContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
 const METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
+
+/**
+ * The SDK sets these from the configured credential and silently overwrites
+ * or deletes a caller's copy, so accepting them would only hide a no-op.
+ * Credentials come from CLOCKIFY_API_KEY / CLOCKIFY_ADDON_TOKEN, never argv.
+ */
+const CREDENTIAL_HEADERS = new Set(["x-api-key", "x-addon-token"]);
+/** RFC 9110 `token`: the characters a header field name may contain. */
+const HEADER_NAME = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
 
 interface ApiOptions {
     query: string[];
@@ -37,37 +56,48 @@ export const registerApiCommand: Registrar = (program, services) => {
             "\nExamples:\n" +
                 "  $ clk115 api GET /workspaces/{workspaceId}/tags\n" +
                 "  $ clk115 api POST /workspaces/{workspaceId}/tags --body '{\"name\":\"focus\"}'\n" +
-                "  $ clk115 api GET /workspaces/{workspaceId}/projects --all --page-size 100\n",
+                "  $ clk115 api GET /workspaces/{workspaceId}/projects --all --page-size 100\n" +
+                "\nPaths resolve against the regular API base (https://api.clockify.me/api/v1).\n" +
+                "Reports-host endpoints need --base-url https://reports.api.clockify.me/v1,\n" +
+                "or use the curated `clk115 reports` and `clk115 audit-log` commands.\n",
         )
         .argument("<method>", "HTTP method: GET, POST, PUT, PATCH, or DELETE.")
         .argument("<path>", "API path, e.g. /workspaces/{workspaceId}/tags.")
         .option("-q, --query <key=value>", "Query parameter (repeatable).", collect, [])
-        .option("-H, --header <key=value>", "Request header (repeatable).", collect, [])
+        .option(
+            "-H, --header <key=value>",
+            "Request header as key=value or 'Key: value' (repeatable).",
+            collect,
+            [],
+        )
         .option("--body <json|@file|->", "JSON body: inline, @file, or - for stdin.")
         .option("--all", "Walk page/page-size pagination, honoring Last-Page when present.", false)
         .option("--page-size <n>", "Page size for --all.", parseIntArg, 50)
         .option("--max-pages <n>", "Maximum pages for --all.", parseIntArg, 20)
         .option("--include-headers", "Include status and response headers in output.", false)
         .action(async function (this: Command, methodArg: string, pathArg: string, options: ApiOptions) {
-            const { client, config, output } = await resolveBaseContext(this, services);
             const method = methodArg.toUpperCase();
             if (!METHODS.has(method)) {
-                throw new Error(`Unsupported method "${methodArg}". Provide one of: GET, POST, PUT, PATCH, DELETE.`);
+                throw new UsageError(
+                    `Unsupported method "${methodArg}". Provide one of: GET, POST, PUT, PATCH, DELETE.`,
+                );
+            }
+            requireRelativePath(pathArg);
+            const query = options.query.map((value) => parsePair(value, "--query"));
+            const headers = parseHeaders(options.header);
+            validatePagingFlags(this, method, options);
+            const body = readBody(options.body);
+            if (body !== undefined && method === "GET") {
+                throw new UsageError("--body cannot be sent with GET; use POST, PUT, PATCH, or DELETE.");
+            }
+            if (body !== undefined && !hasHeader(headers, "content-type")) {
+                requireJson(body);
             }
 
+            const { client, config, output } = await resolveBaseContext(this, services);
             const path = resolvePath(pathArg, config.workspaceId);
-            const query = parseQueryPairs(options.query);
-            const headers = parsePairs(options.header);
 
             if (options.all) {
-                if (method !== "GET") {
-                    throw new Error("--all is only supported for GET requests.");
-                }
-                if (options.includeHeaders) {
-                    throw new Error(
-                        "--include-headers is not supported with --all; each page's status and headers are consumed by the pagination walk.",
-                    );
-                }
                 const { items, truncated } = await fetchAllPages(
                     client,
                     path,
@@ -81,16 +111,15 @@ export const registerApiCommand: Registrar = (program, services) => {
                 // whole set. Warn on stderr and leave stdout byte-identical, so
                 // piping into jq keeps working.
                 if (truncated) {
-                    const prefix = output.color ? pc.yellow("WARN") : "WARN";
-                    console.error(
-                        `${prefix} --all stopped at the --max-pages limit (${options.maxPages}); the results are incomplete. Re-run with a larger --max-pages.`,
+                    printWarning(
+                        `--all stopped at the --max-pages limit (${options.maxPages}); the results are incomplete. Re-run with a larger --max-pages.`,
+                        output,
                     );
                 }
                 printApiOutput(items, output);
                 return;
             }
 
-            const body = readBody(options.body);
             const response = await client.fetch(buildPath(path, query), requestInit(method, headers, body));
             const data = await readResponseData(response);
             // Fail loudly on HTTP errors so scripts can rely on the exit code,
@@ -112,30 +141,101 @@ function collect(value: string, previous: string[]): string[] {
     return previous;
 }
 
-function parsePairs(values: string[]): Record<string, string> {
-    return Object.fromEntries(values.map(parsePair));
-}
-
-function parseQueryPairs(values: string[]): QueryPair[] {
-    return values.map(parsePair);
-}
-
-function parsePair(value: string): QueryPair {
+function parsePair(value: string, flag: string): QueryPair {
     const index = value.indexOf("=");
     if (index <= 0) {
-        throw new Error(`Expected key=value, received "${value}".`);
+        throw new UsageError(`${flag} expected key=value, received "${value}".`);
     }
     const key = value.slice(0, index).trim();
     if (!key) {
-        throw new Error(`Expected non-empty key in "${value}".`);
+        throw new UsageError(`${flag} expected a non-empty key in "${value}".`);
     }
     return [key, value.slice(index + 1)];
 }
 
-function resolvePath(path: string, workspaceId?: string): string {
-    if (!path.startsWith("/")) {
-        throw new Error("API path must start with /.");
+/**
+ * Parse `-H` values. `Key: value` (curl's spelling) is accepted when the colon
+ * comes before any `=`, so `-H 'Prefer: a=b'` keeps its `=`. A header line
+ * cannot carry CR, LF, or NUL, and the credential headers are refused.
+ */
+function parseHeaders(values: readonly string[]): Record<string, string> {
+    const headers: Record<string, string> = {};
+    for (const value of values) {
+        const colon = value.indexOf(":");
+        const equals = value.indexOf("=");
+        const [rawKey, rawValue] =
+            colon > 0 && (equals === -1 || colon < equals)
+                ? [value.slice(0, colon).trim(), value.slice(colon + 1).trim()]
+                : parsePair(value, "--header");
+        if (!HEADER_NAME.test(rawKey)) {
+            throw new UsageError(`--header name ${JSON.stringify(rawKey)} is not a valid HTTP header name.`);
+        }
+        if (/[\r\n\0]/.test(rawValue)) {
+            throw new UsageError(`--header ${rawKey} value must not contain CR, LF, or NUL characters.`);
+        }
+        if (CREDENTIAL_HEADERS.has(rawKey.toLowerCase())) {
+            throw new UsageError(
+                `--header ${rawKey} is not accepted: the SDK sets credentials itself. Provide them through CLOCKIFY_API_KEY or CLOCKIFY_ADDON_TOKEN.`,
+            );
+        }
+        headers[rawKey] = rawValue;
     }
+    return headers;
+}
+
+function hasHeader(headers: Record<string, string>, name: string): boolean {
+    return Object.keys(headers).some((key) => key.toLowerCase() === name);
+}
+
+/**
+ * Only a path relative to the configured base is accepted. `//host/x` is a
+ * scheme-relative URL that would name another host; the SDK refuses it too,
+ * but as an opaque runtime error rather than a usage error.
+ */
+function requireRelativePath(path: string): void {
+    if (!path.startsWith("/") || path.startsWith("//")) {
+        throw new UsageError(
+            "API path must start with a single /, relative to the API base URL (e.g. /workspaces/{workspaceId}/tags).",
+        );
+    }
+}
+
+function validatePagingFlags(command: Command, method: string, options: ApiOptions): void {
+    if (!options.all) {
+        for (const [option, flag] of [
+            ["pageSize", "--page-size"],
+            ["maxPages", "--max-pages"],
+        ] as const) {
+            if (command.getOptionValueSource(option) === "cli") {
+                throw new UsageError(
+                    `${flag} only applies with --all; for a single page pass -q page-size=N instead.`,
+                );
+            }
+        }
+        return;
+    }
+    if (method !== "GET") {
+        throw new UsageError("--all is only supported for GET requests.");
+    }
+    if (options.includeHeaders) {
+        throw new UsageError(
+            "--include-headers is not supported with --all; each page's status and headers are consumed by the pagination walk.",
+        );
+    }
+}
+
+function requireJson(body: string): void {
+    try {
+        JSON.parse(body);
+    } catch (err) {
+        const detail = err instanceof Error ? err.message : String(err);
+        throw new UsageError(
+            `--body is not valid JSON (${detail}); provide valid JSON, or set a Content-Type header to send another format.`,
+        );
+    }
+}
+
+function resolvePath(path: string, workspaceId?: string): string {
     if (path.includes("{workspaceId}")) {
         if (!workspaceId) {
             throw new Error("Path uses {workspaceId}; provide --workspace or CLOCKIFY_WORKSPACE_ID.");
@@ -186,7 +286,7 @@ function readBody(body?: string): string | undefined {
             // maintainer-facing recovery. Name the flag and end on "provide" so
             // it classifies invalid_request with an actionable hint.
             const detail = err instanceof Error ? err.message : String(err);
-            throw new Error(
+            throw new UsageError(
                 `--body ${JSON.stringify(body)} could not be read: ${detail}; provide a readable JSON file path or pipe the body on stdin`,
             );
         }

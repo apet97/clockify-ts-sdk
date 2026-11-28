@@ -157,6 +157,40 @@ describe("loadConfig", () => {
         expect(() => loadConfig({}, envWithHome())).not.toThrow(/failed to read/);
     });
 
+    it("rejects any credential-shaped rc-file key, not only apiKey", () => {
+        for (const key of ["api_key", "addonToken", "CLOCKIFY_API_KEY", "password"]) {
+            writeFileSync(join(home, "clockifyrc.json"), JSON.stringify({ [key]: "secret" }));
+            expect(() => loadConfig({}, envWithHome()), key).toThrow(
+                new RegExp(`remove ${key}.*CLOCKIFY_API_KEY`),
+            );
+        }
+    });
+
+    it("rejects an rc file whose JSON is not an object", () => {
+        for (const body of ["null", "[]", '"workspace"']) {
+            writeFileSync(join(home, "clockifyrc.json"), body);
+            expect(() => loadConfig({}, envWithHome()), body).toThrow(/must contain a JSON object/);
+        }
+    });
+
+    it("treats a blank CLOCKIFY_HOME as unset instead of reading the current directory", () => {
+        const cwd = process.cwd();
+        // The fallback is os.homedir(); point it at an empty directory so a
+        // developer's real rc file cannot affect (or fail) this test.
+        const realHome = mkdtempSync(join(tmpdir(), "clk115-home-"));
+        vi.stubEnv("HOME", realHome);
+        vi.stubEnv("USERPROFILE", realHome);
+        writeFileSync(join(home, "clockifyrc.json"), JSON.stringify({ workspaceId: "planted" }));
+        process.chdir(home);
+        try {
+            expect(loadConfig({}, { CLOCKIFY_HOME: "" })).toEqual({});
+        } finally {
+            process.chdir(cwd);
+            vi.unstubAllEnvs();
+            rmSync(realHome, { recursive: true, force: true });
+        }
+    });
+
     it("throws a helpful message on malformed rc file", () => {
         writeFileSync(join(home, "clockifyrc.json"), "{ not json }");
         expect(() => loadConfig({}, envWithHome())).toThrow(/failed to read Clockify rc file/);

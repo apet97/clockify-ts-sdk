@@ -8,6 +8,7 @@
 import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
+import { UsageError } from "../failure.js";
 import { printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
 
@@ -62,23 +63,27 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
         )
         .option("--user <ids>", "Comma-separated user IDs to scope the search.")
         .action(async function (this: Command, opts) {
+            // CLI-4: promote bare dates and reject junk locally, as
+            // entries.ts does — an unparseable value must not 400 on the wire.
+            const start = opts.start ? promoteDateBoundary(opts.start, "start", "start") : undefined;
+            const end = opts.end ? promoteDateBoundary(opts.end, "end", "end") : undefined;
+            const statuses = opts.status
+                ? splitList(opts.status).map((s) => s.toUpperCase())
+                : undefined;
+            if (statuses !== undefined) {
+                const known = new Set(["PENDING", "APPROVED", "REJECTED", "ALL"]);
+                const invalid = statuses.filter((status) => !known.has(status));
+                if (invalid.length > 0) throw new UsageError(`Unknown time-off status: ${invalid.join(", ")}; provide PENDING, APPROVED, REJECTED, or ALL`);
+            }
             const { client, workspaceId, output } = await resolveContext(this, services);
             const req: TimeOffListRequest = {
                 workspaceId,
                 page: opts.page,
                 pageSize: clampPageSize(opts.limit, 200),
             };
-            // CLI-4: promote bare dates and reject junk locally, as
-            // entries.ts does — an unparseable value must not 400 on the wire.
-            if (opts.start) req.start = promoteDateBoundary(opts.start, "start", "start");
-            if (opts.end) req.end = promoteDateBoundary(opts.end, "end", "end");
-            if (opts.status) {
-                const statuses = splitList(opts.status).map((s) => s.toUpperCase());
-                const known = new Set(["PENDING", "APPROVED", "REJECTED", "ALL"]);
-                const invalid = statuses.filter((status) => !known.has(status));
-                if (invalid.length > 0) throw new Error(`Unknown time-off status: ${invalid.join(", ")}; provide PENDING, APPROVED, REJECTED, or ALL`);
-                req.statuses = statuses as ClockifyApi.RequestStatusType[];
-            }
+            if (start !== undefined) req.start = start;
+            if (end !== undefined) req.end = end;
+            if (statuses !== undefined) req.statuses = statuses as ClockifyApi.RequestStatusType[];
             if (opts.user) req.users = splitList(opts.user);
             const response = await client.timeOff.list(req);
             const items = response.requests ?? [];
@@ -144,21 +149,21 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
             // start+days, HOURS-unit wants start+end, live-verified 2026-06-21);
             // the CLI can't see the unit, so require one of --end / --days.
             if (opts.end === undefined && !Number.isFinite(opts.days)) {
-                throw new Error(
+                throw new UsageError(
                     "provide --end (date-range / HOURS-unit policies) or --days (DAYS-unit policies)",
                 );
             }
             // CLI-5: the two encode the SAME period edge for different policy
             // units; sending both lets the server pick one silently.
             if (opts.end !== undefined && Number.isFinite(opts.days)) {
-                throw new Error(
+                throw new UsageError(
                     "--end and --days are mutually exclusive: --end for HOURS-unit policies, --days for DAYS-unit policies",
                 );
             }
             const halfDayPeriod =
                 opts.halfDayPeriod === undefined ? "NOT_DEFINED" : String(opts.halfDayPeriod).toUpperCase();
             if (!["FIRST_HALF", "SECOND_HALF", "NOT_DEFINED"].includes(halfDayPeriod)) {
-                throw new Error(
+                throw new UsageError(
                     `--half-day-period must be FIRST_HALF, SECOND_HALF, or NOT_DEFINED (got "${String(opts.halfDayPeriod)}").`,
                 );
             }

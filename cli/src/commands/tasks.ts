@@ -5,6 +5,7 @@
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
+import { UsageError } from "../failure.js";
 import { printObject, printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
 
@@ -21,10 +22,18 @@ function requireTaskName(value: unknown, source: string): string {
     return value;
 }
 
-function taskStatus(value: unknown, source: string): ClockifyApi.TaskStatus {
+/**
+ * `Failure` is `UsageError` for a value the operator typed (exit 2) and plain
+ * `Error` for a value Clockify returned (exit 1).
+ */
+function taskStatus(
+    value: unknown,
+    source: string,
+    Failure: new (message: string) => Error = Error,
+): ClockifyApi.TaskStatus {
     const status = String(value).toUpperCase();
     if (status !== "ACTIVE" && status !== "DONE") {
-        throw new Error(`${source} has unknown task status: ${String(value)}; provide ACTIVE or DONE`);
+        throw new Failure(`${source} has unknown task status: ${String(value)}; provide ACTIVE or DONE`);
     }
     return status;
 }
@@ -220,7 +229,6 @@ export const registerTasksCommand: Registrar = (program, services) => {
                 "  $ clk115 tasks update project_123 task_456 --name \"New name\"\n",
         )
         .action(async function (this: Command, projectId: string, id: string, opts) {
-            const { client, workspaceId, output } = await resolveContext(this, services);
             const hasChanges =
                 opts.name !== undefined ||
                 opts.status !== undefined ||
@@ -228,8 +236,14 @@ export const registerTasksCommand: Registrar = (program, services) => {
                 opts.billable !== undefined ||
                 opts.assignee !== undefined;
             if (!hasChanges) {
-                throw new Error("tasks.update needs a change: provide at least one task field.");
+                throw new UsageError("tasks.update needs a change: provide at least one task field.");
             }
+            // Validated before the GET of the current task, so a typo costs no request.
+            const requestedStatus =
+                opts.status === undefined
+                    ? undefined
+                    : taskStatus(opts.status, "Task update request", UsageError);
+            const { client, workspaceId, output } = await resolveContext(this, services);
             const current = (await client.tasks.get({
                 workspaceId,
                 projectId,
@@ -237,10 +251,9 @@ export const registerTasksCommand: Registrar = (program, services) => {
             })) as Partial<ClockifyApi.Task>;
             const body = reconstructTaskBody(current, opts.name);
             let changed = opts.name !== undefined && opts.name !== current.name;
-            if (opts.status !== undefined) {
-                const status = taskStatus(opts.status, "Task update request");
-                changed = changed || status !== body.status;
-                body.status = status;
+            if (requestedStatus !== undefined) {
+                changed = changed || requestedStatus !== body.status;
+                body.status = requestedStatus;
             }
             if (opts.estimate !== undefined) {
                 changed = changed || opts.estimate !== body.estimate;

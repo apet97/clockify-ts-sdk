@@ -19,6 +19,7 @@ import { detailedFilter, summaryFilter, weeklyFilter } from "clockify-sdk-ts-115
 import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
+import { UsageError } from "../failure.js";
 import { printObject } from "../output.js";
 
 import { clampPageSize, parseIntArg, resolveContext } from "./helpers.js";
@@ -40,7 +41,7 @@ function resolveRange(opts: RangeOpts): { dateRangeStart: string; dateRangeEnd: 
         .toLowerCase()
         .replace(/[\s-]+/g, "_");
     if (!(REPORT_PERIODS as readonly string[]).includes(periodInput)) {
-        throw new Error(
+        throw new UsageError(
             `Unknown --period "${opts.period}". Provide one of: ${REPORT_PERIODS.join(", ")}.`,
         );
     }
@@ -49,7 +50,7 @@ function resolveRange(opts: RangeOpts): { dateRangeStart: string; dateRangeEnd: 
     if (opts.from) {
         const start = resolveInstant(now, opts.from, "start");
         if (!start)
-            throw new Error(
+            throw new UsageError(
                 `--from "${opts.from}" is not a valid date, ISO timestamp, or period; provide YYYY-MM-DD, an ISO timestamp, or a period name.`,
             );
         dateRangeStart = start;
@@ -57,7 +58,7 @@ function resolveRange(opts: RangeOpts): { dateRangeStart: string; dateRangeEnd: 
     if (opts.to) {
         const end = resolveInstant(now, opts.to, "end");
         if (!end)
-            throw new Error(
+            throw new UsageError(
                 `--to "${opts.to}" is not a valid date, ISO timestamp, or period; provide YYYY-MM-DD, an ISO timestamp, or a period name.`,
             );
         dateRangeEnd = end;
@@ -91,7 +92,7 @@ function resolveWeeklyRange(opts: RangeOpts): { dateRangeStart: string; dateRang
         dateRangeEnd = isExactWeeklyRange(dateRangeStart, exclusive) ? exclusive : inclusive;
     }
     if (!isExactWeeklyRange(dateRangeStart, dateRangeEnd)) {
-        throw new Error(
+        throw new UsageError(
             "Weekly reports require one exact seven-day interval (exclusive next-midnight end or inclusive final-day 23:59:59 end). Provide --from and --to for one Monday-Sunday window or use --period last_week.",
         );
     }
@@ -110,7 +111,7 @@ function inspectWeeklyInput(
     if (raw === undefined) return undefined;
     const trimmed = raw.trim();
     if (trimmed.length === 0) {
-        throw new Error(
+        throw new UsageError(
             `${option} must not be empty; provide YYYY-MM-DD, a full-seconds weekly timestamp, or a period name.`,
         );
     }
@@ -131,7 +132,7 @@ function isDateOnly(value: string): boolean {
 }
 
 function invalidWeeklyInput(option: "--from" | "--to", raw: string): Error {
-    return new Error(
+    return new UsageError(
         `${option} "${raw}" is not a valid date, full-seconds weekly timestamp, or period; use YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS[.fffffffff][Z].`,
     );
 }
@@ -160,7 +161,7 @@ function parseSummaryGroups(raw: unknown): SummaryGroup[] {
         .map((group) => group.trim().toUpperCase())
         .filter(Boolean);
     if (groups.length === 0 || groups.length > 3) {
-        throw new Error(
+        throw new UsageError(
             `--groups must contain between one and three summary groups; provide 1-3 of: ${SUMMARY_GROUPS.join(", ")}.`,
         );
     }
@@ -168,7 +169,7 @@ function parseSummaryGroups(raw: unknown): SummaryGroup[] {
         (group) => !SUMMARY_GROUPS.includes(group as (typeof SUMMARY_GROUPS)[number]),
     );
     if (unknown) {
-        throw new Error(
+        throw new UsageError(
             `Unknown summary group: ${unknown}. Provide one of: ${SUMMARY_GROUPS.join(", ")}.`,
         );
     }
@@ -181,7 +182,7 @@ type WeeklySubgroup = Parameters<typeof weeklyFilter>[1];
 function parseWeeklyGroup(raw: unknown): WeeklyGroup {
     const group = String(raw).toUpperCase();
     if (group !== "USER" && group !== "PROJECT") {
-        throw new Error("Unknown --group for the weekly report. Provide one of: USER, PROJECT.");
+        throw new UsageError("Unknown --group for the weekly report. Provide one of: USER, PROJECT.");
     }
     return group;
 }
@@ -189,7 +190,7 @@ function parseWeeklyGroup(raw: unknown): WeeklyGroup {
 function parseWeeklySubgroup(raw: unknown): WeeklySubgroup {
     const subgroup = String(raw).toUpperCase();
     if (subgroup !== "TIME") {
-        throw new Error("Unknown --subgroup for the weekly report. Provide one of: TIME.");
+        throw new UsageError("Unknown --subgroup for the weekly report. Provide one of: TIME.");
     }
     return subgroup;
 }
@@ -219,9 +220,9 @@ export const registerReportsCommand: Registrar = (program, services) => {
         .option("--project <name|id...>", "Scope to one or more project names or ids.")
         .option("--client <name|id...>", "Scope to one or more client names or ids.")
         .action(async function (this: Command, opts) {
-            const { client, workspaceId, output } = await resolveContext(this, services);
             const { dateRangeStart, dateRangeEnd } = resolveRange(opts);
             const groups = parseSummaryGroups(opts.groups);
+            const { client, workspaceId, output } = await resolveContext(this, services);
             // Bind the generated union directly through its flattened arm so
             // later billable/projects/clients assignments stay strictly typed.
             const req: ClockifyApi.SummaryReportsRequest = {
@@ -283,16 +284,14 @@ export const registerReportsCommand: Registrar = (program, services) => {
         .option("--group <group>", "Top grouping: USER or PROJECT.", "USER")
         .option("--subgroup <subgroup>", "Subgrouping (TIME).", "TIME")
         .action(async function (this: Command, opts) {
-            const { client, workspaceId, output } = await resolveContext(this, services);
             const { dateRangeStart, dateRangeEnd } = resolveWeeklyRange(opts);
+            const filter = weeklyFilter(parseWeeklyGroup(opts.group), parseWeeklySubgroup(opts.subgroup));
+            const { client, workspaceId, output } = await resolveContext(this, services);
             const req: ClockifyApi.WeeklyReportsRequest = {
                 workspaceId,
                 dateRangeStart,
                 dateRangeEnd,
-                weeklyFilter: weeklyFilter(
-                    parseWeeklyGroup(opts.group),
-                    parseWeeklySubgroup(opts.subgroup),
-                ),
+                weeklyFilter: filter,
             };
             const data = await client.reports.weekly(req);
             printObject(data, output);

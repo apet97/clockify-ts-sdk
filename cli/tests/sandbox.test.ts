@@ -4,10 +4,12 @@
  * mode, captures stdout, and parses the result against the real
  * Clockify API at the workspace pinned by CLOCKIFY_WORKSPACE_ID.
  *
- * Gated on `CLOCKIFY_API_KEY` + `CLOCKIFY_WORKSPACE_ID`; without
- * them the entire suite skips cleanly (`describe.skip`). Mirrors
- * `wrapper/tests/sandbox.test.ts` so CI machines without credentials
- * (the default for GitHub-hosted runners) keep passing.
+ * Armed only by `CLOCKIFY_RUN_LIVE_E2E=1`, which `make perfect-live`'s root
+ * orchestrator sets together with `CLOCKIFY_API_KEY`, `CLOCKIFY_WORKSPACE_ID`,
+ * `CLOCKIFY_LIVE_WORKSPACE_CONFIRM`, and `CLOCKIFY_LIVE_PREFIX`. Without the
+ * opt-in the entire suite skips cleanly (`describe.skip`), even when a
+ * developer's shell exports real credentials. With it, a missing credential,
+ * prefix, or confirmation fails collection instead of skipping.
  *
  * Read smokes are paired with prefixed mutation round-trips. Every created
  * resource is tracked immediately and has an SDK-backed `finally` cleanup,
@@ -31,6 +33,9 @@ import {
 const apiKey = process.env.CLOCKIFY_API_KEY;
 const workspaceId = process.env.CLOCKIFY_WORKSPACE_ID;
 const livePrefix = resolveLiveMutationPrefix({
+    ...(process.env.CLOCKIFY_RUN_LIVE_E2E !== undefined
+        ? { runLive: process.env.CLOCKIFY_RUN_LIVE_E2E }
+        : {}),
     ...(apiKey !== undefined ? { apiKey } : {}),
     ...(workspaceId !== undefined ? { workspaceId } : {}),
     ...(process.env.CLOCKIFY_LIVE_WORKSPACE_CONFIRM !== undefined
@@ -46,7 +51,7 @@ const describeLive = liveSandboxAvailable ? describe : describe.skip;
 
 if (!liveSandboxAvailable) {
     console.warn(
-        "[sandbox.test] CLOCKIFY_API_KEY and/or CLOCKIFY_WORKSPACE_ID not set in env; CLI live tests skipped.",
+        "[sandbox.test] CLOCKIFY_RUN_LIVE_E2E is not 1 (only the root live orchestrator sets it); CLI live tests skipped.",
     );
 }
 

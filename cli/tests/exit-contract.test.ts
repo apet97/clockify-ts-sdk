@@ -1,3 +1,7 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ClockifyClient } from "../src/client.js";
@@ -9,6 +13,7 @@ let logged: string[];
 let errored: string[];
 let logSpy: ReturnType<typeof vi.spyOn>;
 let errorSpy: ReturnType<typeof vi.spyOn>;
+let emptyHome: string;
 
 beforeEach(() => {
     logged = [];
@@ -21,12 +26,16 @@ beforeEach(() => {
     });
     vi.stubEnv("CLOCKIFY_API_KEY", "");
     vi.stubEnv("CLOCKIFY_WORKSPACE_ID", "");
+    // Keep a developer's real ~/.clockifyrc.json out of these assertions.
+    emptyHome = mkdtempSync(join(tmpdir(), "clk115-exit-home-"));
+    vi.stubEnv("CLOCKIFY_HOME", emptyHome);
 });
 
 afterEach(() => {
     logSpy.mockRestore();
     errorSpy.mockRestore();
     vi.unstubAllEnvs();
+    rmSync(emptyHome, { recursive: true, force: true });
 });
 
 describe("CLI exit and JSON error contract", () => {
@@ -59,6 +68,54 @@ describe("CLI exit and JSON error contract", () => {
         };
         expect(payload).toMatchObject({ ok: false, code: "invalid_request" });
         expect(payload.error).toMatch(/positive integer/i);
+    });
+
+    it("redacts an inline value from an unknown-option error so a mistyped secret never prints", async () => {
+        const code = await main(["node", "clk115", "--json", "status", "--api-key=sk_live_SECRET"]);
+
+        expect(code).toBe(2);
+        expect(errored.join("\n")).not.toContain("sk_live_SECRET");
+        const payload = JSON.parse(errored[errored.length - 1] ?? "{}") as { error?: string };
+        expect(payload.error).toBe("unknown option '--api-key=<redacted>'");
+    });
+
+    it("returns 2 for locally rejected input before credentials are even checked", async () => {
+        // No CLOCKIFY_API_KEY is set, so reaching credential resolution would
+        // print "API key not set" with exit 1. Each case names the message it
+        // must produce, so a commander parse error cannot stand in for it.
+        const cases: Array<[string[], RegExp]> = [
+            [["api", "FETCH", "/x"], /Unsupported method/],
+            [["api", "GET", "//evil.example/x"], /single \//],
+            [["api", "POST", "/x", "--body", "{not json"], /not valid JSON/],
+            [["api", "GET", "/x", "-H", "X-Api-Key=other"], /sets credentials itself/],
+            [["log", "nonsense", "work"], /could not parse duration/],
+            [["projects", "update", "p1"], /needs a change/],
+            [["clients", "update", "c1"], /needs a change/],
+            [["tasks", "update", "p1", "t1"], /needs a change/],
+            [["tasks", "update", "p1", "t1", "--status", "bogus"], /unknown task status/],
+            [["start", "--task", "t1"], /--task requires --project/],
+            [["entries", "list", "--from", "2026-13-40"], /not a valid calendar date/],
+            [["expenses", "create", "--amount", "5", "--category", "c", "--date", "junk"], /--date/],
+            [["timeoff", "list", "--status", "maybe"], /Unknown time-off status/],
+            [["timeoff", "balance-assignment", "create", "--policy", "p", "--user", ",", "--balance", "1"], /at least one user ID/],
+            [["audit-log", "search", "--start", "2026-06-01", "--end", "2026-06-02", "--actions", "NOPE"], /Unknown audit action/],
+            [["webhooks", "list", "--type", "nope"], /Unknown webhook type/],
+            [["webhooks", "create", "--name", "n", "--url", "u", "--event", "NOT_AN_EVENT"], /webhooks\.create|Unknown webhook event/],
+            [["scheduling", "list", "--from", "x", "--to", "y"], /--from/],
+        ];
+        for (const [argv, message] of cases) {
+            errored = [];
+            const code = await main(["node", "clk115", "--json", ...argv]);
+            const payload = JSON.parse(errored[errored.length - 1] ?? "{}") as {
+                code?: string;
+                error?: string;
+            };
+            const label = argv.join(" ");
+            expect(code, label).toBe(2);
+            expect(payload.code, label).toBe("invalid_request");
+            expect(payload.error, label).toMatch(message);
+            expect(payload.error, label).not.toMatch(/API key not set|required option/);
+        }
     });
 
     it("returns 1 for runtime configuration errors", async () => {
@@ -173,6 +230,30 @@ describe("CLI exit and JSON error contract", () => {
         const program = buildProgram();
         program.setOptionValue("output", "xml");
         expect(() => resolveFlags(program)).toThrow(/Unsupported output mode/);
+    });
+
+    it("lets --select and --compact imply JSON instead of being dropped by the table renderer", async () => {
+        const code = await main(["node", "clk115", "--select", "checks.node.status", "doctor"]);
+        expect(code).toBe(0);
+        expect(JSON.parse(logged.join("\n"))).toBe("supported");
+
+        const withOptions = (values: Record<string, unknown>) => {
+            const program = buildProgram();
+            for (const [key, value] of Object.entries(values)) program.setOptionValue(key, value);
+            return program;
+        };
+        expect(resolveFlags(withOptions({ compact: true })).mode).toBe("json");
+        expect(resolveFlags(withOptions({ select: "x", output: "ndjson" })).mode).toBe("ndjson");
+        expect(resolveFlags(withOptions({})).mode).toBe("table");
+        expect(() => resolveFlags(withOptions({ output: "table", select: "x" }))).toThrow(
+            /--output json or ndjson/,
+        );
+    });
+
+    it("returns 2 when --select is paired with an explicit --output table", async () => {
+        const code = await main(["node", "clk115", "--output", "table", "--select", "x", "doctor"]);
+        expect(code).toBe(2);
+        expect(logged).toEqual([]);
     });
 
     it("returns 0 for version output", async () => {

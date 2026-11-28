@@ -5,6 +5,7 @@ import { archiveThenDeleteProject } from "clockify-sdk-ts-115/ensure";
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
+import { UsageError } from "../failure.js";
 import { printObject, printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
 
@@ -165,7 +166,7 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                 opts.billable !== undefined ||
                 opts.archived !== undefined;
             if (!hasChanges) {
-                throw new Error("projects.update needs a change: provide at least one project field.");
+                throw new UsageError("projects.update needs a change: provide at least one project field.");
             }
             const { client, workspaceId, output } = await resolveContext(this, services);
             const current = await client.projects.get({ workspaceId, projectId: id });

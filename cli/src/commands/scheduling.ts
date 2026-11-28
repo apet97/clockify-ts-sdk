@@ -58,11 +58,13 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
         .option("--page <n>", "Page number.", parseIntArg, 1)
         .option("--name <text>", "Filter by assignment name substring.")
         .action(async function (this: Command, opts) {
+            const start = promoteDateBoundary(opts.from, "from", "start");
+            const end = promoteDateBoundary(opts.to, "to", "end");
             const { client, workspaceId, output } = await resolveContext(this, services);
             const req: ClockifyApi.ListSchedulingRequest = {
                 workspaceId,
-                start: promoteDateBoundary(opts.from, "from", "start"),
-                end: promoteDateBoundary(opts.to, "to", "end"),
+                start,
+                end,
                 page: opts.page,
                 "page-size": clampPageSize(opts.limit, 200),
             };

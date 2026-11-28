@@ -2,13 +2,12 @@
  * `clk115 stop` — stop the running timer for the current user.
  */
 import { iterAll } from "clockify-sdk-ts-115/iter";
-import { entityId } from "clockify-sdk-ts-115/operation-receipt";
 import type { Command } from "commander";
 
 
 import { printReceipt } from "../receipt.js";
 
-import { resolveContext } from "./helpers.js";
+import { requireCurrentUserId, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -27,11 +26,7 @@ export const registerStopCommand: Registrar = (program, services) => {
         )
         .action(async function (this: Command) {
             const { client, workspaceId, output } = await resolveContext(this, services);
-            const user = await client.users.getCurrentUser();
-            const userId = entityId(user);
-            if (!userId) {
-                throw new Error("could not determine user ID from getCurrentUser response");
-            }
+            const userId = await requireCurrentUserId(client);
 
             // The dedicated /stop route (timeEntries.stopTimer) is dead (404 code 3000);
             // detect a running timer via listInProgress, then stop it through the bound

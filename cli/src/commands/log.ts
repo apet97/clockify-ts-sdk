@@ -7,6 +7,7 @@ import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/
 import type { Command } from "commander";
 
 import { parseDuration } from "../duration.js";
+import { UsageError } from "../failure.js";
 import { printReceipt } from "../receipt.js";
 
 import { requireRfc3339Timestamp, resolveContext } from "./helpers.js";
@@ -45,7 +46,7 @@ export const registerLogCommand: Registrar = (program, services) => {
             opts: LogOpts,
         ) {
             if (opts.task && !opts.project) {
-                throw new Error(
+                throw new UsageError(
                     "--task requires --project: a task entry must be scoped to its project.",
                 );
             }

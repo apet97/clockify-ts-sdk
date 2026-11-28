@@ -9,8 +9,7 @@
 import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
-import { clockifyErrorDetail } from "clockify-sdk-ts-115/errors";
-import { Command, InvalidArgumentError } from "commander";
+import { Argument, Command } from "commander";
 
 import { buildClient } from "./client.js";
 import { registerApiCommand } from "./commands/api.js";
@@ -36,18 +35,13 @@ import { registerTimeOffCommand } from "./commands/timeoff.js";
 import type { Services } from "./commands/types.js";
 import { registerUsersCommand } from "./commands/users.js";
 import { registerWebhooksCommand } from "./commands/webhooks.js";
-import { parseCompletionShell, renderCompletion } from "./completions.js";
-import type { GlobalFlags } from "./config.js";
+import { COMPLETION_SHELLS, parseCompletionShell, renderCompletion } from "./completions.js";
 import { loadConfig } from "./config.js";
+import { reportFailure } from "./failure.js";
+import { parseOutputMode, resolveFlagsSafe } from "./flags.js";
 import { PACKAGE_VERSION } from "./generated/version.js";
-import {
-    AlreadyReportedError,
-    printError,
-    type OutputMode,
-    type OutputOptions,
-} from "./output.js";
 
-type ResolvedFlags = OutputOptions;
+export { globalFlags, resolveFlags } from "./flags.js";
 
 const defaultServices: Services = {
     loadConfig,
@@ -79,10 +73,12 @@ export function buildProgram(services: Services = defaultServices): Command {
         )
         .option("--json", "Emit machine-readable JSON instead of human-friendly tables.", false)
         .option("--output <mode>", "Output mode: table, json, or ndjson.", parseOutputMode)
-        .option("--compact", "Print compact JSON without indentation.", false)
-        .option("--select <path>", "Select a dot-path before printing JSON or NDJSON.")
-        .option("--no-color", "Disable ANSI color output.")
-        .showHelpAfterError(true);
+        .option("--compact", "Print compact JSON without indentation (implies --output json).", false)
+        .option(
+            "--select <path>",
+            "Select a dot-path before printing JSON or NDJSON (implies --output json).",
+        )
+        .option("--no-color", "Disable ANSI color output (NO_COLOR and FORCE_COLOR are also honored).");
 
     registerApiCommand(program, services);
     registerStatusCommand(program, services);
@@ -107,7 +103,12 @@ export function buildProgram(services: Services = defaultServices): Command {
     registerApprovalsCommand(program, services);
 
     leafCommand(program, "completion", "read")
-        .argument("[shell]", "Shell to generate completion for: zsh, bash, or fish.", "zsh")
+        .addArgument(
+            new Argument("[shell]", "Shell to generate completion for: zsh, bash, or fish.")
+                .choices(COMPLETION_SHELLS)
+                .argParser(parseCompletionShell)
+                .default("zsh"),
+        )
         .description("Print shell completion script for zsh, bash, or fish.")
         .addHelpText(
             "after",
@@ -116,159 +117,45 @@ export function buildProgram(services: Services = defaultServices): Command {
                 "  $ clk115 completion bash\n",
         )
         .action((shell: string) => {
-            console.log(renderCompletion(parseCompletionShell(shell)));
+            console.log(renderCompletion(parseCompletionShell(shell), program));
         });
 
     return program;
 }
 
 /**
- * Resolve the global --json / --no-color flags into the shared
- * OutputOptions shape. Used by every command's handler.
+ * Run one CLI invocation and return its exit code (see failure.ts for the
+ * 0 / 1 / 2 contract). Never throws and never calls `process.exit`.
  */
-/**
- * True when the stream is a terminal.
- *
- * `@types/node` declares `isTTY` as a required boolean, but Node only sets it
- * on TTY streams and leaves it `undefined` otherwise. The parameter type states
- * that reality, so the check below is necessary rather than always-true.
- */
-function isTty(stream: { isTTY?: boolean }): boolean {
-    return stream.isTTY === true;
-}
-
-export function resolveFlags(program: Command): ResolvedFlags {
-    const opts = program.opts<{
-        json?: boolean;
-        color?: boolean;
-        output?: string;
-        compact?: boolean;
-        select?: string;
-    }>();
-    const mode = resolveMode(opts.output, opts.json);
-    const resolved: ResolvedFlags = {
-        mode,
-        color: opts.color !== false && isTty(process.stdout),
-    };
-    if (opts.compact) resolved.compact = true;
-    if (opts.select !== undefined) resolved.select = opts.select;
-    return resolved;
-}
-
-/**
- * Like {@link resolveFlags} but never throws: an invalid `--output` in the
- * error path falls back to a plain `{ mode: "table", color }` reporter.
- * Unreachable from argv since {@link parseOutputMode} rejects at parse time;
- * retained as defence-in-depth for programmatic callers that set the option
- * value directly.
- */
-function resolveFlagsSafe(program: Command): ResolvedFlags {
-    try {
-        return resolveFlags(program);
-    } catch {
-        const opts = program.opts<{ color?: boolean }>();
-        return {
-            mode: "table",
-            color: opts.color !== false && isTty(process.stdout),
-        };
-    }
-}
-
-/**
- * Commander option parser for the global `--output` flag. Mirrors
- * {@link parseIntArg}: reject an unsupported mode at PARSE time with
- * `commander.InvalidArgumentError` so the process exits 2 (the documented
- * usage-error code in docs/cli-contract.json) instead of 1 from the
- * action-site {@link resolveMode} throw.
- */
-function parseOutputMode(value: string): OutputMode {
-    const modes: OutputMode[] = ["table", "json", "ndjson"];
-    const match = modes.find((mode) => mode === value);
-    if (!match) {
-        throw new InvalidArgumentError("Provide one of: table, json, ndjson.");
-    }
-    return match;
-}
-
-function resolveMode(output: string | undefined, json: boolean | undefined): OutputMode {
-    if (output === undefined) {
-        return json ? "json" : "table";
-    }
-    const modes: OutputMode[] = ["table", "json", "ndjson"];
-    const match = modes.find((mode) => mode === output);
-    if (!match) {
-        throw new Error(
-            `Unsupported output mode "${output}". Provide one of: table, json, ndjson.`,
-        );
-    }
-    return match;
-}
-
-export function globalFlags(program: Command): GlobalFlags {
-    const opts = program.opts<{
-        workspace?: string;
-        baseUrl?: string;
-        region?: string;
-        subdomain?: string;
-    }>();
-    const out: GlobalFlags = {};
-    if (opts.workspace) out.workspace = opts.workspace;
-    if (opts.baseUrl) out.baseUrl = opts.baseUrl;
-    if (opts.region) out.region = opts.region;
-    if (opts.subdomain) out.subdomain = opts.subdomain;
-    return out;
-}
-
 export async function main(argv: string[], services: Services = defaultServices): Promise<number> {
     const program = buildProgram(services);
-    // exitOverride() must reach every subcommand (commander copies _exitCallback into
-    // children at .command() time) or a usage error in a child calls process.exit() raw.
-    const applyExitOverride = (cmd: Command): void => {
+    // The command that was parsing or running when the invocation failed; it
+    // names the `--help` to run in the usage hint.
+    let active: Command | undefined;
+    // Both settings are copied into children at `.command()` time, so they must
+    // be applied to every node of the already-built tree. Without exitOverride
+    // a usage error in a child calls process.exit() raw; without the output
+    // override commander writes its own prose error to stderr, which would
+    // precede (and in --json mode corrupt) the single report from reportFailure.
+    const prepare = (cmd: Command): void => {
         cmd.exitOverride();
-        for (const sub of cmd.commands) applyExitOverride(sub);
+        cmd.configureOutput({
+            outputError: () => {
+                active = cmd;
+            },
+        });
+        for (const sub of cmd.commands) prepare(sub);
     };
-    applyExitOverride(program);
+    prepare(program);
+    program.hook("preAction", (_root, actionCommand) => {
+        active = actionCommand;
+    });
     try {
         await program.parseAsync(argv);
         return 0;
     } catch (err) {
-        if (isCommanderHelpError(err)) {
-            return err.exitCode ?? 0;
-        }
-        if (err instanceof AlreadyReportedError) {
-            return 1;
-        }
-        // The operator reading this is the caller that submitted the values
-        // Clockify echoes back, and printError classifies on the upstream text,
-        // so this is the full detail string rather than the body-free message.
-        const message = clockifyErrorDetail(err);
-        const statusCode = (err as { statusCode?: number }).statusCode;
-        const flags = resolveFlagsSafe(program);
-        printError(message, { mode: flags.mode, color: flags.color }, statusCode);
-        return isCommanderUsageError(err) ? 2 : 1;
+        return reportFailure(err, resolveFlagsSafe(program), active);
     }
-}
-
-function isCommanderHelpError(err: unknown): err is { exitCode?: number; code?: string } {
-    return (
-        typeof err === "object" &&
-        err !== null &&
-        "code" in err &&
-        typeof (err as { code?: unknown }).code === "string" &&
-        ((err as { code: string }).code === "commander.helpDisplayed" ||
-            (err as { code: string }).code === "commander.help" ||
-            (err as { code: string }).code === "commander.version")
-    );
-}
-
-function isCommanderUsageError(err: unknown): err is { code?: string } {
-    return (
-        typeof err === "object" &&
-        err !== null &&
-        "code" in err &&
-        typeof (err as { code?: unknown }).code === "string" &&
-        (err as { code: string }).code.startsWith("commander.")
-    );
 }
 
 function isDirectInvocation(argv1: string | undefined): boolean {
@@ -283,18 +170,21 @@ function isDirectInvocation(argv1: string | undefined): boolean {
 }
 
 // Run only when this exact module is the resolved process entrypoint.
-const invokedDirectly =
-    typeof process !== "undefined" &&
-    Array.isArray(process.argv) &&
-    isDirectInvocation(process.argv[1]);
-
-if (invokedDirectly) {
+if (isDirectInvocation(process.argv[1])) {
+    // `clk115 … | head -1` closes the pipe while output is still being written.
+    // console.log already ignores that; this covers direct stream writes
+    // (commander's help, config warnings) so a closed reader is never a crash.
+    for (const stream of [process.stdout, process.stderr]) {
+        stream.on("error", (err: NodeJS.ErrnoException) => {
+            if (err.code !== "EPIPE") throw err;
+        });
+    }
     main(process.argv).then(
         (code) => {
             process.exitCode = code;
         },
         (err: unknown) => {
-            console.error(`fatal: ${clockifyErrorDetail(err)}`);
+            console.error(`fatal: ${err instanceof Error ? err.message : String(err)}`);
             process.exitCode = 1;
         },
     );

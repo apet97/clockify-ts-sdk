@@ -9,6 +9,7 @@
 import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
+import { UsageError } from "../failure.js";
 import { printReceipt } from "../receipt.js";
 
 import { requireRfc3339Timestamp, resolveContext } from "./helpers.js";
@@ -34,7 +35,7 @@ function requireEnum<T extends string>(
     const upper = value.toUpperCase();
     const match = allowed.find((candidate) => candidate === upper);
     if (!match) {
-        throw new Error(`--${flag} must be one of: ${allowed.join(", ")} (got ${JSON.stringify(value)}).`);
+        throw new UsageError(`--${flag} must be one of: ${allowed.join(", ")} (got ${JSON.stringify(value)}).`);
     }
     return match;
 }
@@ -72,11 +73,11 @@ export const registerApprovalsCommand: Registrar = (program, services) => {
         .action(async function (this: Command, opts) {
             const type = requireEnum(opts.type, SELF_TYPES, "type");
             const periodStart = requireRfc3339Timestamp(opts.periodStart, "period-start");
-            const { client, workspaceId, output } = await resolveContext(this, services);
             const body: ClockifyRequestBody<ClockifyApi.SubmitWithTypeApprovalsRequest> = {
                 periodStart,
             };
             if (opts.period) body.period = requireEnum(opts.period, PERIODS, "period");
+            const { client, workspaceId, output } = await resolveContext(this, services);
             const created = await client.approvals.submitWithType({
                 workspaceId,
                 approvalRequestId: type,
@@ -120,11 +121,11 @@ export const registerApprovalsCommand: Registrar = (program, services) => {
         .action(async function (this: Command, opts) {
             const type = requireEnum(opts.type, OTHER_TYPES, "type");
             const periodStart = requireRfc3339Timestamp(opts.periodStart, "period-start");
-            const { client, workspaceId, output } = await resolveContext(this, services);
             const body: ClockifyRequestBody<ClockifyApi.SubmitForUserWithTypeApprovalsRequest> = {
                 periodStart,
             };
             if (opts.period) body.period = requireEnum(opts.period, PERIODS, "period");
+            const { client, workspaceId, output } = await resolveContext(this, services);
             const created = await client.approvals.submitForUserWithType({
                 workspaceId,
                 userId: opts.user,

@@ -6,6 +6,7 @@
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
+import { UsageError } from "../failure.js";
 import { printReceipt } from "../receipt.js";
 
 import { resolveContext } from "./helpers.js";
@@ -37,16 +38,16 @@ export const registerStartCommand: Registrar = (program, services) => {
         .option("--tag <name...>", "Tag name(s) or ID(s). Repeat the flag for multiple tags.")
         .option("--billable", "Mark the entry as billable.", false)
         .action(async function (this: Command, description: string | undefined, opts: StartOpts) {
+            if (opts.task && !opts.project) {
+                throw new UsageError(
+                    "--task requires --project: a task can only be resolved within a project.",
+                );
+            }
             const { client, workspaceId, output } = await resolveContext(this, services);
 
             const projectId = opts.project
                 ? await resolveProjectId(client, workspaceId, opts.project)
                 : undefined;
-            if (opts.task && !projectId) {
-                throw new Error(
-                    "--task requires --project: a task can only be resolved within a project.",
-                );
-            }
             const taskId =
                 opts.task && projectId
                     ? await resolveTaskId(client, workspaceId, projectId, opts.task)

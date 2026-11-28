@@ -4,6 +4,7 @@
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
+import { UsageError } from "../failure.js";
 import { printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
 
@@ -77,7 +78,6 @@ export const registerInvoicesCommand: Registrar = (program, services) => {
         .requiredOption("--due <date>", "Due date (YYYY-MM-DD or RFC3339).")
         .option("--time-view-mode <mode>", "Time view mode: TIME_SENSITIVE_VIEW or AGGREGATED_TIME_VIEW.")
         .action(async function (this: Command, opts) {
-            const { client, workspaceId, output } = await resolveContext(this, services);
             const body: ClockifyRequestBody<ClockifyApi.InvoiceCreateRequest> = {
                 clientId: opts.client,
                 number: opts.number,
@@ -88,12 +88,13 @@ export const registerInvoicesCommand: Registrar = (program, services) => {
             if (opts.timeViewMode !== undefined) {
                 const mode = String(opts.timeViewMode).toUpperCase();
                 if (!(TIME_VIEW_MODES as readonly string[]).includes(mode)) {
-                    throw new Error(
+                    throw new UsageError(
                         `Unknown --time-view-mode "${String(opts.timeViewMode)}". Provide one of: ${TIME_VIEW_MODES.join(", ")}.`,
                     );
                 }
                 body.timeViewMode = mode as ClockifyApi.TimeViewMode;
             }
+            const { client, workspaceId, output } = await resolveContext(this, services);
             const req: ClockifyApi.InvoiceCreateRequest = { workspaceId, body };
             const created = (await client.invoices.create(req)) as {
                 id?: string;

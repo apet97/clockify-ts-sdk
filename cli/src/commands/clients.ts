@@ -5,6 +5,7 @@ import { archiveThenDeleteClient } from "clockify-sdk-ts-115/ensure";
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
+import { UsageError } from "../failure.js";
 import { printObject, printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
 
@@ -184,15 +185,15 @@ export const registerClientsCommand: Registrar = (program, services) => {
                 "  $ clk115 clients update client_123 --archived\n",
         )
         .action(async function (this: Command, id: string, opts) {
-            const { client, workspaceId, output } = await resolveContext(this, services);
             const hasChanges =
                 opts.name !== undefined ||
                 opts.note !== undefined ||
                 opts.address !== undefined ||
                 opts.archived !== undefined;
             if (!hasChanges) {
-                throw new Error("clients.update needs a change: provide at least one client field.");
+                throw new UsageError("clients.update needs a change: provide at least one client field.");
             }
+            const { client, workspaceId, output } = await resolveContext(this, services);
             const current = (await client.clients.get({
                 workspaceId,
                 clientId: id,
