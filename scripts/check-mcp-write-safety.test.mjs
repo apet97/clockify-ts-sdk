@@ -7,8 +7,7 @@
 // the real file and restored it with a `writeFileSync` safety net, but a
 // crash or SIGINT before that ran left a dirty tracked file, which docs-
 // drift's `git diff --check` / generated-edit-check would then red for the
-// wrong reason (docs/test-wiring-contract.json quarantine, resolved
-// 2026-08-07). check-mcp-write-safety.mjs already honors
+// wrong reason. check-mcp-write-safety.mjs already honors
 // MCP_WRITE_SAFETY_MANIFEST as an override (repo-relative only --
 // safeRelativePath rejects absolute paths and `..` traversal), resolved
 // against the real repo root via import.meta.url regardless of cwd. Writing

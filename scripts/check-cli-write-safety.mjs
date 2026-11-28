@@ -4,7 +4,6 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { isWiringTargetReachable } from "./lib/gate-targets.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const failures = [];
@@ -143,21 +142,6 @@ const cliBehavioralTests = behavioralTests
 const requiredDocs = stringArray("requiredDocs", contract.requiredDocs);
 for (const docPath of requiredDocs) await readRel(docPath);
 
-const wiring = objectValue("wiring", contract.wiring);
-for (const field of [
-    "makeTarget",
-    "checker",
-    "docsIndexPolicy",
-    "docsIndexContract",
-    "qualityGate",
-    "inventoryId",
-    "auditId",
-]) {
-    if (typeof wiring[field] !== "string" || wiring[field].trim() === "") {
-        fail(`wiring.${field}`, "must be a non-empty string");
-    }
-}
-
 if (expectedByPath.size !== expected.totalLeaves) {
     fail("riskPaths", `contains ${expectedByPath.size} leaves, expected ${expected.totalLeaves}`);
 }
@@ -223,34 +207,6 @@ if (failures.length === 0) {
                 `exited ${behavioral.status}`,
         );
     }
-}
-
-const makefile = await readRel("Makefile");
-if (!makefile.includes(`${wiring.makeTarget}:`)) fail("Makefile", `missing ${wiring.makeTarget} target`);
-if (!makefile.includes(`node ${wiring.checker}`)) {
-    fail("Makefile", `${wiring.makeTarget} target does not run ${wiring.checker}`);
-}
-if (!isWiringTargetReachable(makefile, "contract-gates", wiring)) {
-    fail("Makefile", `contract-gates cannot reach ${wiring.makeTarget}`);
-}
-for (const target of ["perfect-fast", "perfect-full"]) {
-    if (!isWiringTargetReachable(makefile, target, wiring)) {
-        fail("Makefile", `${target} cannot reach ${wiring.makeTarget}`);
-    }
-}
-
-const qualityGates = await readRel("docs/quality-gates.md");
-if (!qualityGates.includes(wiring.qualityGate)) fail("docs/quality-gates.md", `missing ${wiring.qualityGate}`);
-const docsIndex = await readRel("docs/README.md");
-if (!docsIndex.includes(`./${wiring.docsIndexPolicy}`)) fail("docs/README.md", "missing policy link");
-if (!docsIndex.includes(`./${wiring.docsIndexContract}`)) fail("docs/README.md", "missing contract link");
-const contractInventory = await readRel("docs/contract-inventory.json");
-if (!contractInventory.includes(`"id": "${wiring.inventoryId}"`)) {
-    fail("docs/contract-inventory.json", `missing ${wiring.inventoryId}`);
-}
-const enterpriseAudit = await readRel("docs/enterprise-hardening-audit.json");
-if (!enterpriseAudit.includes(`"id": "${wiring.auditId}"`)) {
-    fail("docs/enterprise-hardening-audit.json", `missing ${wiring.auditId}`);
 }
 
 if (failures.length > 0) {

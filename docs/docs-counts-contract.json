@@ -110,25 +110,6 @@
       ]
     },
     {
-      "path": "docs/risk-register.json",
-      "claims": [
-        {
-          "source": "docs/openapi-operations.json",
-          "pointer": "operationCount",
-          "templates": [
-            "\"summary\": \"All {value} corrected OpenAPI operations"
-          ]
-        },
-        {
-          "source": "docs/operation-parity.json",
-          "pointer": "summary.sdkExplicitlyNamed",
-          "templates": [
-            "{value} explicitly named"
-          ]
-        }
-      ]
-    },
-    {
       "path": "README.md",
       "claims": [
         {
@@ -310,15 +291,5 @@
     "| TS MCP exact operation/tool matches | 92 |",
     "| Curated parity overrides | 32 |",
     "governs the exact 14"
-  ],
-  "wiring": {
-    "makeTarget": "docs-counts",
-    "checker": "scripts/check-docs-counts.mjs",
-    "qualityGate": "make docs-counts",
-    "inventoryId": "docs-counts",
-    "auditId": "docs-counts",
-    "docsIndex": [
-      "docs-counts-contract.json"
-    ]
-  }
+  ]
 }

@@ -80,15 +80,5 @@
       "Every generated-output mutator must be registered in `docs/generator-independence-contract.json`.",
       "No ad-hoc postgen scripts."
     ]
-  },
-  "wiring": {
-    "makeTarget": "generator-independence",
-    "checker": "scripts/check-generator-independence.mjs",
-    "docsIndex": [
-      "generator-independence-contract.json"
-    ],
-    "qualityGate": "make generator-independence",
-    "inventoryId": "generator-independence",
-    "auditId": "generator-independence"
   }
 }

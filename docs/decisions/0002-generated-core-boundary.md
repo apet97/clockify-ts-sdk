@@ -31,4 +31,3 @@ Prefer upstream OpenAPI source or local generator fixes first. Durable wrapper s
 - `make generated-edit-check`
 - `make generator-independence`
 - `make sdk-public-api`
-- `make sdk-runtime-contract`

@@ -1,60 +1,12 @@
 {
   "schemaVersion": 2,
   "purpose": "Local deterministic budgets for package size and startup/import smoke. Ceilings are intentionally explicit so regressions are visible before publish or handoff.",
-  "wiring": {
-    "makeTarget": "performance-budgets",
-    "checker": "scripts/check-performance-budgets.mjs",
-    "enterpriseAuditId": "performance-budgets"
-  },
   "calibrationPolicy": {
     "status": "calibrated",
     "finalStatus": "calibrated",
     "requiredSuccessfulRuns": 3,
     "receiptPath": "docs/performance-baseline-latest.json",
     "tighteningRule": "After calibrationPolicy.requiredSuccessfulRuns successful runs on a clean built tree, set each ceiling to the greater of actual * 1.35 or actual + the smallest practical fixed buffer."
-  },
-  "calibrationPlanContract": {
-    "exactFields": {
-      "schemaVersion": 1,
-      "network": "none",
-      "commandsExecuted": [],
-      "envValuesCaptured": false,
-      "reportScope": "performance-calibration-plan",
-      "status": "preflight-only",
-      "trackedRiskId": "performance-budgets-provisional",
-      "budgetPath": "docs/performance-budgets.json",
-      "finalProofMarker": "Budget status: tightened"
-    },
-    "requiresPositiveRequiredSuccessfulRuns": true,
-    "requiredStepIds": [
-      "prepare-built-tree",
-      "record-required-receipts",
-      "tighten-ceilings",
-      "prove-calibrated-state"
-    ],
-    "requiredReceiptStep": {
-      "id": "record-required-receipts",
-      "command": "make performance-receipt"
-    },
-    "requiredReportKeys": [
-      "budgetSchemaVersion",
-      "budgetFingerprint"
-    ],
-    "requiredLatestReceiptKeys": [
-      "path",
-      "status",
-      "successfulReceiptPresent",
-      "measuredAt",
-      "source",
-      "budgetsSchemaVersion",
-      "budgetFingerprint",
-      "calibrationPolicyStatus",
-      "calibrationPolicyFinalStatus",
-      "measurementCount",
-      "failedMeasurementCount",
-      "failureCount",
-      "parseError"
-    ]
   },
   "fileSize": [
     {
@@ -92,7 +44,7 @@
     {
       "name": "mcp-tools-list",
       "maxMs": 1200,
-      "rationale": "MCP clients should be able to discover the default 162-tool surface (163 registered, with the discovery-only search tool hidden) quickly on local stdio startup. Calibrated from measured baseline ~440ms."
+      "rationale": "MCP clients should be able to discover the default 162-tool surface (163 registered, with the discovery-only search tool hidden) quickly on local stdio startup. Measured ~518ms end to end, which includes the client-side AJV output-schema validator compilation the SDK client performs on tools/list; the 1200ms ceiling keeps >2x headroom for CI runner variance."
     }
   ]
 }

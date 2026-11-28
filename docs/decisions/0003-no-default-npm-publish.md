@@ -30,7 +30,6 @@ Do not publish by default — nothing publishes on a routine commit. Publication
 ## Proof
 
 - `make package-contract`
-- `make supply-chain`
-- `make release-support-contract`
-- `make risk-register`
+- `make ci-contract`
+- `make release-scripts`
 - `make pack-smoke`

@@ -95,6 +95,57 @@ export class ReleaseBoundaryError extends Error {
     }
 }
 
+// npm gained tokenless OIDC Trusted Publishing in 11.5.1.
+export const TRUSTED_PUBLISHING_MIN_NPM = "11.5.1";
+
+function versionAtLeast(actual, minimum) {
+    const parse = (value) => String(value ?? "").trim().split(".").map((part) => Number.parseInt(part, 10));
+    const a = parse(actual);
+    const b = parse(minimum);
+    if (a.length < 3 || a.slice(0, 3).some((part) => !Number.isInteger(part))) return false;
+    for (let index = 0; index < 3; index += 1) {
+        if (a[index] !== b[index]) return a[index] > b[index];
+    }
+    return true;
+}
+
+/**
+ * Decide how `npm publish` will authenticate before any registry write.
+ *
+ * - A non-empty NODE_AUTH_TOKEN (the `secrets.NPM_TOKEN` transition path) wins.
+ * - Otherwise the job must expose a GitHub OIDC id-token (`permissions:
+ *   id-token: write`) and run npm >= 11.5.1, which exchanges it for a
+ *   short-lived publish token (Trusted Publishing).
+ *
+ * An empty NODE_AUTH_TOKEN is the correct tokenless state and must stay
+ * defined: setup-node's .npmrc references `${NODE_AUTH_TOKEN}`, and npm keeps
+ * an undefined reference as the literal string, which it would send as a
+ * bogus token if OIDC were unavailable.
+ */
+export function resolvePublishAuth({ env = process.env, npmVersion } = {}) {
+    if (typeof env.NODE_AUTH_TOKEN === "string" && env.NODE_AUTH_TOKEN.trim() !== "") {
+        return { mode: "token" };
+    }
+    const hasOidc =
+        typeof env.ACTIONS_ID_TOKEN_REQUEST_URL === "string" &&
+        env.ACTIONS_ID_TOKEN_REQUEST_URL !== "" &&
+        typeof env.ACTIONS_ID_TOKEN_REQUEST_TOKEN === "string" &&
+        env.ACTIONS_ID_TOKEN_REQUEST_TOKEN !== "";
+    if (!hasOidc) {
+        throw new ReleaseBoundaryError(
+            "no npm credential: NODE_AUTH_TOKEN is empty and the job has no GitHub OIDC id-token (permissions: id-token: write)",
+            { code: "publish_auth_unavailable" },
+        );
+    }
+    if (!versionAtLeast(npmVersion, TRUSTED_PUBLISHING_MIN_NPM)) {
+        throw new ReleaseBoundaryError(
+            `tokenless trusted publishing needs npm >= ${TRUSTED_PUBLISHING_MIN_NPM}; found ${JSON.stringify(String(npmVersion ?? "").trim())}`,
+            { code: "publish_auth_npm_too_old" },
+        );
+    }
+    return { mode: "oidc" };
+}
+
 function persistFailure(filePath, { clock } = {}) {
     try {
         return updateStateFile(filePath, "fail", {}, { clock });

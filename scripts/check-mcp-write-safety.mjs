@@ -3,13 +3,12 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { isTargetReachable } from "./lib/gate-targets.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const failures = [];
 const contract = await readJson("docs/mcp-write-safety-contract.json", "contractPath");
 const manifest = await readJson(
     process.env.MCP_WRITE_SAFETY_MANIFEST ??
-        contract.wiring?.toolManifest ??
+        contract.sources?.toolManifest ??
         "docs/mcp-tool-manifest.json",
     "toolManifest",
 );
@@ -74,22 +73,6 @@ function sameRecord(left, right) {
     return [...keys].every((key) => left?.[key] === right?.[key]);
 }
 
-function makeTargetRule(makefile, target) {
-    const lines = makefile.split("\n");
-    const lineIndex = lines.findIndex((line) => line.startsWith(`${target}:`));
-    const targetLine = lineIndex < 0 ? "" : lines[lineIndex];
-    const prerequisites = targetLine
-        .slice(targetLine.indexOf(":") + 1)
-        .trim()
-        .split(/\s+/)
-        .filter(Boolean);
-    const recipes = [];
-    for (let index = lineIndex + 1; index < lines.length && lines[index].startsWith("\t"); index += 1) {
-        recipes.push(lines[index].slice(1));
-    }
-    return { prerequisites, recipes };
-}
-
 function validateContract() {
     if (contract.schemaVersion !== 2) fail("schemaVersion", "must be 2");
     if (typeof contract.purpose !== "string" || contract.purpose.trim().length === 0) {
@@ -105,57 +88,9 @@ function validateContract() {
             fail(`metadata.${key}`, `must be ${JSON.stringify(value)}`);
         }
     }
-    for (const [key, value] of Object.entries({
-        makeTarget: "mcp-write-safety",
-        aggregateExecutionTarget: "mcp-write-safety-run",
-        aggregateExecutionRecipe: "$(MAKE) --no-print-directory mcp-write-safety-run",
-        checker: "scripts/check-mcp-write-safety.mjs",
-        toolManifestDriftTarget: "mcp-tool-manifest-drift",
-        toolManifestDriftExecutionTarget: "mcp-tool-manifest-drift-run",
-        toolManifestWriterTarget: "mcp-tool-manifest",
-    })) {
-        if (contract.wiring?.[key] !== value) {
-            fail(`wiring.${key}`, `must be ${JSON.stringify(value)}`);
-        }
-    }
-    safeRelativePath("wiring.toolManifest", contract.wiring?.toolManifest);
-    safeRelativePath("wiring.toolsDirectory", contract.wiring?.toolsDirectory);
-    safeRelativePath("wiring.registrationModule", contract.wiring?.registrationModule);
-}
-
-async function validateMakeWiring() {
-    const makefile = await readRel("Makefile");
-    const publicRule = makeTargetRule(makefile, contract.wiring?.makeTarget);
-    const requiredDependencies = [contract.wiring?.toolManifestDriftTarget];
-    if (JSON.stringify(publicRule.prerequisites) !== JSON.stringify(requiredDependencies)) {
-        fail(
-            "Makefile",
-            `${contract.wiring?.makeTarget} must depend only on exact target ${contract.wiring?.toolManifestDriftTarget}; found ${JSON.stringify(publicRule.prerequisites)}`,
-        );
-    }
-    const requiredRecipes = [contract.wiring?.aggregateExecutionRecipe];
-    if (JSON.stringify(publicRule.recipes) !== JSON.stringify(requiredRecipes)) {
-        fail(
-            "Makefile",
-            `${contract.wiring?.makeTarget} must run ${contract.wiring?.aggregateExecutionTarget} once in its recipe after setup; found ${JSON.stringify(publicRule.recipes)}`,
-        );
-    }
-    if (publicRule.prerequisites.includes(contract.wiring?.toolManifestWriterTarget)) {
-        fail(
-            "Makefile",
-            `${contract.wiring?.makeTarget} must not depend on writer ${contract.wiring?.toolManifestWriterTarget}`,
-        );
-    }
-
-    if (!isTargetReachable(makefile, "contract-gates", contract.wiring?.aggregateExecutionTarget)) {
-        fail(
-            "Makefile",
-            `contract-gates cannot reach ${contract.wiring?.aggregateExecutionTarget}`,
-        );
-    }
-    if (!makefile.includes(`node ${contract.wiring?.checker}`)) {
-        fail("Makefile", `missing ${contract.wiring?.checker} invocation`);
-    }
+    safeRelativePath("sources.toolManifest", contract.sources?.toolManifest);
+    safeRelativePath("sources.toolsDirectory", contract.sources?.toolsDirectory);
+    safeRelativePath("sources.registrationModule", contract.sources?.registrationModule);
 }
 
 function validateManifest() {
@@ -246,8 +181,8 @@ function validateManifest() {
 
 async function validateRegistrationBoundary() {
     const toolsDirectory = safeRelativePath(
-        "wiring.toolsDirectory",
-        contract.wiring?.toolsDirectory,
+        "sources.toolsDirectory",
+        contract.sources?.toolsDirectory,
     );
     if (toolsDirectory) {
         const files = await listTypeScriptFiles(path.join(root, toolsDirectory));
@@ -261,14 +196,14 @@ async function validateRegistrationBoundary() {
             }
         }
     }
-    const registrationModule = await readRel(contract.wiring?.registrationModule);
+    const registrationModule = await readRel(contract.sources?.registrationModule);
     for (const marker of [
         "export function defineTool",
         "export function defineGuardedTool",
         "server.registerTool(",
     ]) {
         if (!registrationModule.includes(marker)) {
-            fail(contract.wiring?.registrationModule ?? "registrationModule", `missing ${marker}`);
+            fail(contract.sources?.registrationModule ?? "registrationModule", `missing ${marker}`);
         }
     }
 }
@@ -286,7 +221,6 @@ async function listTypeScriptFiles(directory) {
 
 validateContract();
 validateManifest();
-await validateMakeWiring();
 await validateRegistrationBoundary();
 
 if (failures.length > 0) {

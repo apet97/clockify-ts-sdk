@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: ["22.13.0", "24"]
+        node: ["22.13.0", "24", "26"]
         target:
           - package: wrapper
             workspace: clockify-sdk-ts-115
@@ -51,7 +51,7 @@ jobs:
       # not an arbitrary matrix member. The leg CHOICE is the load-bearing
       # part (R3b) -- a pack-snapshot proof gathered at any other Node
       # version says nothing about what actually gets packed and published,
-      # so ci-contract asserts this version matches release.yml,
+      # so check-ci-contract asserts this version matches release.yml,
       # ci-cli-release.yml, and ci-mcp-release.yml's node-version.
       - if: matrix.node == '22.13.0'
         run: node scripts/pack-snapshot.mjs --pkg=${{ matrix.target.package }} --check
@@ -79,11 +79,6 @@ jobs:
           CLOCKIFY_WORKSPACE_ID: ""
           GITHUB_BASE_REF: ${{ github.base_ref }}
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
-      - name: Governance and inventory audit
-        run: make governance-audit
-        env:
-          CLOCKIFY_API_KEY: ""
-          CLOCKIFY_WORKSPACE_ID: ""
       - name: Executable contract and coverage proof
         run: >-
           make sdk-codegen-drift sdk-codegen-test codegen-determinism

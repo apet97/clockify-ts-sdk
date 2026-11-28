@@ -27,6 +27,6 @@ and adds product seams above the generated core.
 ## Proof
 
 - `make generated-edit-check`
-- `make openapi-evidence`
-- `make generator-config`
+- `make operation-parity-drift`
+- `make sdk-codegen-drift`
 - `make perfect-full`

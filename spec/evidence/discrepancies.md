@@ -4773,3 +4773,52 @@ The live official OpenAPI refresh on 2026-09-11 added seven operations that the 
   2. Nineteen shared time-entry, time-off, approval, shared-report, and report operations declare an optional `timeViewMode` query parameter in the official spec that has not yet been imported through the upstream `GOCLMCP` generator into `spec/corrected/clockify.corrected.openapi.yaml`.
 - **Surfaces affected:** `spec/official/clockify.official.openapi.yaml` and generated drift surfaces (`docs/spec-diff-official.md`) now surface the 19 `DROPPED_OFFICIAL_PARAM` (`timeViewMode`) rows explicitly; SDK adaptive rate limiting (`wrapper/rate-limit.ts`) incorporates the official plan-tier schedule; `spec/corrected/**` remains read-only until `timeViewMode` is live-probed and ingested upstream in `GOCLMCP`.
 - **Status:** `documented`
+
+### `time-view-mode.query-param.enforced-live-2026-11-28` — OPEN 2026-11-28 (live)
+
+Follows up `official-openapi.snapshot-refresh-2026-11-11`, which deferred
+ingestion of `timeViewMode` until the parameter was live-probed.
+
+- **Official claim:** the October 2026 official OpenAPI
+  (`../official/clockify.official.openapi.yaml`) declares an optional query
+  parameter `timeViewMode` (enum `TIME_SENSITIVE_VIEW` | `AGGREGATED_TIME_VIEW`,
+  default `TIME_SENSITIVE_VIEW`) on 19 operations:
+  - user time entries — `GET`/`POST`/`PUT /workspaces/{workspaceId}/user/{userId}/time-entries`
+    and `POST .../time-entries/{id}/duplicate`;
+  - reports — `POST /workspaces/{workspaceId}/reports/{summary,detailed,weekly,attendance}`;
+  - `GET /shared-reports/{sharedReportId}`;
+  - six approval-request submit/resubmit routes under `/workspaces/{workspaceId}/approval-requests`;
+  - four time-off request routes under `/workspaces/{workspaceId}/time-off/policies/{policyId}/...`.
+
+  The corrected snapshot (`../corrected/clockify.corrected.openapi.yaml`)
+  omits it on all 19; `docs/spec-diff-official.md` lists each as a
+  `DROPPED_OFFICIAL_PARAM` row.
+- **Actual behavior:** the server validates and enforces the parameter; it is
+  not decorative.
+  - `GET .../user/{userId}/time-entries?timeViewMode=TIME_SENSITIVE_VIEW` → HTTP 200.
+  - `GET .../user/{userId}/time-entries?timeViewMode=AGGREGATED_TIME_VIEW` → HTTP 400
+    `{"message":"Action cannot be performed because Original time view is disabled on workspace.","code":501}`.
+  - `GET .../user/{userId}/time-entries?timeViewMode=INVALID_BOGUS_MODE` → HTTP 400
+    validation error listing `[TIME_SENSITIVE_VIEW, AGGREGATED_TIME_VIEW]`.
+  - `POST .../reports/summary?timeViewMode=AGGREGATED_TIME_VIEW` → HTTP 400 code 501;
+    an invalid value → HTTP 400 listing `[TIME_SENSITIVE_VIEW, AGGREGATED_TIME_VIEW]`.
+- **Live evidence:** read-only wire probes on 2026-11-28 against the
+  authorized TRIAL sandbox workspace pinned by `docs/live-sandbox-fingerprint.json`.
+  Only the time-entries list and summary-report routes were probed; the other
+  17 operations are inferred from the shared official declaration, not probed.
+- **Surfaces affected:** the generated SDK, CLI, and MCP expose no typed
+  `timeViewMode`, so default behavior (`TIME_SENSITIVE_VIEW`) is what every
+  typed call gets. Callers who need the parameter can pass it today through
+  `ClockifyApiClient.fetch()` (see `wrapper/README.md`) or
+  `clk115 api GET <path> --query timeViewMode=TIME_SENSITIVE_VIEW`.
+  Code 501 on `AGGREGATED_TIME_VIEW` depends on a workspace setting, so it is
+  not a stable client error to special-case.
+- **Open questions:**
+  - Restore `timeViewMode` on all 19 operations in the canonical OpenAPI through
+    upstream `apet97/go-clockify` (GOCLMCP), then re-sync
+    `spec/corrected/**` from the source lock. Editing the downstream snapshot
+    alone would break `spec-sync-drift`.
+  - What `AGGREGATED_TIME_VIEW` returns on a workspace with Original time view
+    enabled is unproven.
+  - Whether the approval-request and time-off routes enforce identically is unprobed.
+- **Status:** `open`

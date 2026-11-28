@@ -2,8 +2,7 @@
 // surface differ. No I/O here -- deliberately separated from the per-module
 // extractors (extract-sdk-surface.mjs / extract-cli-surface.mjs /
 // extract-mcp-surface.mjs) and the network-touching orchestrator (run.mjs)
-// so this half is unit-testable offline and fast, mirroring
-// scripts/lib/wiring-contract.mjs's split from scripts/check-test-wiring.mjs.
+// so this half is unit-testable offline and fast.
 
 const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)$/;
 

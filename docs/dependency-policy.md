@@ -51,10 +51,10 @@ The tested-floor decision is conservative: 22.13.0 is the lowest Node 22 patch c
 The package dependency shape is intentionally small and guarded by
 `make dependency-boundary`:
 
-The runtime dependency license and purpose ledger is guarded by
-`make dependency-license`; update `docs/dependency-license-policy.md` and
-`docs/dependency-license-contract.json` in the same change as any runtime
-dependency change.
+Runtime dependency licenses are reviewed in the same change as any runtime
+dependency change; CI's dependency review denies GPL/AGPL families once the
+repository Dependency graph is enabled, and `node scripts/check-npm-audit.mjs`
+gates known vulnerabilities.
 
 | Package | Runtime dependencies | SDK relationship |
 |---|---|---|

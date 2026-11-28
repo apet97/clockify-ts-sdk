@@ -131,8 +131,8 @@ You republish to a private registry (Verdaccio, Artifactory, GitHub Packages).
   Keep `wrapper/CHANGELOG.md` authoritative for what changed.
 - **Support / debug:** the same doctors; if your registry records provenance,
   verify signatures on install.
-- **Security:** keep registry auth tokens server-side; run `make supply-chain` and
-  `make dependency-license` before publishing internally.
+- **Security:** keep registry auth tokens server-side; run `make package-contract`,
+  `make dependency-boundary`, and `node scripts/check-npm-audit.mjs` before publishing internally.
 
 ### 3. Public npm user
 
@@ -143,7 +143,7 @@ Public npm publication is tag-gated and requires explicit maintainer approval;
 - **Smoke test:** the same `make pack-smoke`; consumers can verify provenance.
 - **Update path:** track semver; watch `wrapper/CHANGELOG.md` and
   [`migration-guide.md`](./migration-guide.md) for breaking changes.
-- **Support / debug:** file issues per [`issue-intake-policy.md`](./issue-intake-policy.md);
-  attach a `make support-bundle` artifact.
+- **Support / debug:** follow [`support-runbook.md`](./support-runbook.md) and
+  attach the output of `node scripts/create-support-bundle.mjs`.
 - **Security:** releases carry sigstore provenance via the gated release
   workflow; the `-115` suffix is intentional trademark distance from Clockify.

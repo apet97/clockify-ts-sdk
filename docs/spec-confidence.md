@@ -25,6 +25,6 @@ against the evidence ledger (`spec/evidence/discrepancies.md`).
 
 ## Known open wire-shape risks
 
-_No entries are currently marked `open` in the evidence ledger._
+- `time-view-mode.query-param.enforced-live-2026-11-28` — status: `open`
 
 Phantom/dead routes quarantined: 0.

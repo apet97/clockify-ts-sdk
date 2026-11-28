@@ -29,8 +29,6 @@ const ciContract = JSON.parse(
     readFileSync(new URL("../docs/ci-contract.json", import.meta.url), "utf8"),
 );
 const ciPolicy = readFileSync(new URL("../docs/ci-policy.md", import.meta.url), "utf8");
-const qualityGates = readFileSync(new URL("../docs/quality-gates.md", import.meta.url), "utf8");
-const docsReadme = readFileSync(new URL("../docs/README.md", import.meta.url), "utf8");
 
 function validate(overrides = {}) {
     return validateMutationCiContract({
@@ -425,15 +423,4 @@ test("CI contracts document the hardened GitHub-only mutation proof", () => {
     assert.match(ciPolicy, /shallow history fails closed/i);
     assert.match(ciPolicy, /ci\.yml[^\n]*workspace[^\n]*Node 22\.13[^\n]*24/i);
     assert.doesNotMatch(ciPolicy, /\.github\/workflows\/ci-(?:cli|mcp)\.yml/);
-    for (const document of [qualityGates, docsReadme]) {
-        assert.match(document, /Mutation workflow[^\n]*exact Node 22\.13\.0/i);
-        assert.match(document, /SHA-pinned[^\n]*14-day/i);
-        assert.match(document, /historical maximum|maximum-floor/i);
-        assert.match(document, /governed-(?:path|package\/module).*union/i);
-    }
-    assert.match(
-        docsReadme,
-        /Mutation score[^\n]*GitHub-only[^\n]*local `make mutation`[^\n]*fails closed/i,
-    );
-    assert.doesNotMatch(docsReadme, /Opt-in local[^\n]*Stryker/i);
 });

@@ -951,6 +951,38 @@
       "operationIds": [
         "downloadExpenseReceipt"
       ]
+    },
+    {
+      "evidenceId": "official-openapi.snapshot-refresh-2026-11-11",
+      "applicability": "not-operation-specific",
+      "operationIds": [],
+      "reason": "Documentation-only refresh of spec/official (plan-tiered rate-limit prose and the timeViewMode declaration); no corrected-spec operation contract changed. The timeViewMode operations are anchored by time-view-mode.query-param.enforced-live-2026-11-28."
+    },
+    {
+      "evidenceId": "time-view-mode.query-param.enforced-live-2026-11-28",
+      "applicability": "operation-specific",
+      "operationIds": [
+        "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
+        "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+        "putWorkspacesWorkspaceIdUserUserIdTimeEntries",
+        "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate",
+        "generateSummaryReport",
+        "generateDetailedReport",
+        "generateWeeklyReport",
+        "generateAttendanceReport",
+        "getSharedReportsSharedReportId",
+        "submitApprovalRequest",
+        "createApprrovalRequest_1",
+        "resubmitEntriesForApproval",
+        "submitApprovalRequestForUser",
+        "createApprovalForOtherWithType",
+        "resubmitEntriesForApprovalForUser",
+        "createTimeOffRequest",
+        "createTimeOffRequestForUser",
+        "changeTimeOffRequestStatus",
+        "deleteTimeOffRequest"
+      ],
+      "reason": "Official OpenAPI declares optional timeViewMode on these 19 operations and the corrected snapshot drops it; live 2026-11-28 probes show the server validates the enum and rejects AGGREGATED_TIME_VIEW (code 501) when Original time view is disabled."
     }
   ]
 }

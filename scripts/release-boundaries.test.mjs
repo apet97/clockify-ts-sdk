@@ -9,6 +9,7 @@ import {
     classifyRegistryIntegrity,
     ReleaseBoundaryError,
     publishRelease,
+    resolvePublishAuth,
     verifyAttestation,
 } from "./lib/release-boundaries.mjs";
 import {
@@ -365,5 +366,41 @@ test("corrupt attestation output fails without claiming absence", () => {
         assert.equal(state.finalStatus, "failed");
     } finally {
         cleanup(fixture);
+    }
+});
+
+const OIDC_ENV = {
+    ACTIONS_ID_TOKEN_REQUEST_URL: "https://token.actions.example/id",
+    ACTIONS_ID_TOKEN_REQUEST_TOKEN: "request-token",
+};
+
+test("a non-empty NODE_AUTH_TOKEN keeps the classic token publish path", () => {
+    assert.deepEqual(resolvePublishAuth({ env: { NODE_AUTH_TOKEN: "npm_x" }, npmVersion: "10.9.2" }), {
+        mode: "token",
+    });
+});
+
+test("an empty NODE_AUTH_TOKEN with an OIDC id-token and npm >= 11.5.1 is trusted publishing", () => {
+    for (const npmVersion of ["11.5.1", "11.20.0\n", "12.0.0"]) {
+        assert.deepEqual(resolvePublishAuth({ env: { NODE_AUTH_TOKEN: "", ...OIDC_ENV }, npmVersion }), {
+            mode: "oidc",
+        });
+    }
+    assert.equal(resolvePublishAuth({ env: { ...OIDC_ENV }, npmVersion: "11.5.1" }).mode, "oidc");
+});
+
+test("tokenless publish without an OIDC id-token fails closed before any registry write", () => {
+    assert.throws(
+        () => resolvePublishAuth({ env: { NODE_AUTH_TOKEN: "  " }, npmVersion: "11.20.0" }),
+        (error) => error instanceof ReleaseBoundaryError && error.code === "publish_auth_unavailable",
+    );
+});
+
+test("tokenless publish on an npm without trusted publishing fails closed", () => {
+    for (const npmVersion of ["10.9.2", "11.5.0", "", undefined, "not-a-version"]) {
+        assert.throws(
+            () => resolvePublishAuth({ env: { NODE_AUTH_TOKEN: "", ...OIDC_ENV }, npmVersion }),
+            (error) => error instanceof ReleaseBoundaryError && error.code === "publish_auth_npm_too_old",
+        );
     }
 });

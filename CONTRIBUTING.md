@@ -203,10 +203,11 @@ commands per tier, is in [`docs/quality-gates.md`](./docs/quality-gates.md);
 - `perfect-fast` also runs `lint` (including the MCP eslint config), which the
   per-package `type-check`/`test`/`build` scripts do not. Run
   `npm run lint -w <pkg>` before claiming a package green.
-- `make contract-gates` is the CI-enforced doc/contract drift suite;
-  `make perfect-full` runs it plus the heavy proof (GOCLMCP drift, codegen and
-  build determinism, packed-consumer smoke, coverage, mutation-workflow
-  wiring).
+- `make contract-gates` is the CI-enforced offline suite (API truth, packages,
+  MCP/CLI contracts, security, release workflows, docs). `make perfect-full`
+  runs it plus `make release-proof` and the heavy proof (GOCLMCP drift,
+  codegen and build determinism, packed-consumer smoke, coverage,
+  mutation-workflow wiring).
 - Mutation score is measured only by the GitHub **Mutation** workflow. Never
   run Stryker locally.
 
@@ -214,13 +215,17 @@ Per change scope:
 
 | You changed | Run |
 |---|---|
-| `scripts/generate-sdk-from-openapi.mjs` | `make sdk-codegen sdk-codegen-drift sdk-codegen-test generator-comparison`, then the wrapper type-check/test/build/smoke |
-| `wrapper/*.ts` root files or `wrapper/internal/*.ts` | `npm run type-check && npm test && npm run build && npm run build:smoke && npm pack --dry-run` in `wrapper/` |
+| OpenAPI snapshot (`spec/corrected/**`) | In `../GOCLMCP`: `make gen-openapi openapi-drift catalog-drift selfinspect-drift raw-allowlist-drift`; here: `make sync-locked-openapi sdk-codegen sdk-codegen-drift sdk-codegen-test generator-comparison openapi-lint operation-parity` and `make release-proof` |
+| `scripts/generate-sdk-from-openapi.mjs` | `make sdk-codegen sdk-codegen-drift sdk-codegen-test generator-comparison`, then `make wrapper-gates` |
+| `wrapper/*.ts` root files or `wrapper/internal/*.ts` | `make wrapper-gates sdk-public-api examples-contract snippet-compile changelog-drift` |
 | `wrapper/scripts/sync-sdk.mjs` | `npm run sync` and confirm the synced file count is plausible |
-| `cli/**` | `cd cli && npm run type-check && npm test && npm run build && npm pack --dry-run` |
-| `mcp/**` | `cd mcp && npm run type-check && npm test && npm run build && npm pack --dry-run`; for behavior changes also probe `tools/list`, one success envelope, one recovery envelope, and cleanup over stdio or in-memory transport |
-| `docs/**` | `make docs-drift docs-index-drift docs-quality` |
-| `.github/workflows/**` | `make ci-contract`; lint with `gh workflow view <name>` |
+| `cli/**` | `make cli-gates cli-contract cli-write-safety changelog-drift` (plus `npm run lint -w @apet97/clockify-cli-115`) |
+| `mcp/**` | `make mcp-gates mcp-contract mcp-write-safety mcp-tool-schemas mcp-schema-parity changelog-drift`; for behavior changes also probe `tools/list`, one success envelope, one recovery envelope, and cleanup over stdio or in-memory transport |
+| Remote MCP service | `make mcp-gates mcp-remote-proof mcp-container-smoke mcp-container-service-proof env-contract secret-hygiene` |
+| `docs/**`, READMEs | `make docs-quality` (plus the regenerate target for any generated surface you touched) |
+| `.github/workflows/**` | `make ci-contract release-scripts`; `actionlint .github/workflows/*.yml` |
+| Dependencies or runtime floor | `make repo-doctor package-contract dependency-boundary performance-budgets` and `node scripts/check-npm-audit.mjs` |
+| Live harness (`scripts/live/**`) | `make live-harness-tests live-evidence-currentness` |
 | `wrapper/typedoc.json` | `npm run docs` (regenerates `docs/api/`) |
 
 After any spec or generator change, the full chain above must run end to end
@@ -390,29 +395,6 @@ Do not do any of these without explicit maintainer agreement:
   generation path.
 - Force-push, delete branches, or reset `main`.
 
-<!-- BEGIN GENERATED CONTRIBUTOR PROOF MATRIX -->
-<!-- Generated from docs/change-impact-contract.json by scripts/generate-contributing-matrix.mjs. Do not edit by hand. -->
-
-## Contributor proof matrix
-
-Use the row whose canonical change-impact scopes match the files being changed. Each proof cell contains copy-paste commands; scope ownership is derived from `docs/change-impact-contract.json`.
-
-| Change surface | Canonical change-impact scopes | Copy-paste proof |
-|---|---|---|
-| OpenAPI truth and generated SDK | `openapi-truth`<br>`schema-quality`<br>`upstream-drift`<br>`generator-portability`<br>`operation-coverage` | `cd ../GOCLMCP`<br>`make gen-openapi`<br>`make openapi-drift catalog-drift selfinspect-drift raw-allowlist-drift`<br>`go test ./internal/tools/...`<br>`cd ../clockify-ts-sdk`<br>`cp ../GOCLMCP/docs/openapi/clockify-openapi.yaml spec/corrected/clockify.corrected.openapi.yaml`<br>`make sdk-codegen sdk-codegen-drift sdk-codegen-test generator-comparison`<br>`npm run type-check -w clockify-sdk-ts-115`<br>`npm test -w clockify-sdk-ts-115`<br>`npm run build -w clockify-sdk-ts-115`<br>`npm run build:smoke -w clockify-sdk-ts-115`<br>`make openapi-lint operation-coverage` |
-| SDK wrapper and public package | `sdk-runtime` | `npm run type-check -w clockify-sdk-ts-115`<br>`npm test -w clockify-sdk-ts-115`<br>`npm run build -w clockify-sdk-ts-115`<br>`npm run build:smoke -w clockify-sdk-ts-115`<br>`npm pack --dry-run -w clockify-sdk-ts-115`<br>`make sdk-public-api sdk-runtime-contract examples-contract wrapper-gates changelog-drift` |
-| CLI surface | `cli-surface` | `npm run build -w clockify-sdk-ts-115`<br>`npm run lint -w @apet97/clockify-cli-115`<br>`npm run type-check -w @apet97/clockify-cli-115`<br>`npm test -w @apet97/clockify-cli-115`<br>`npm run build -w @apet97/clockify-cli-115`<br>`npm pack --dry-run -w @apet97/clockify-cli-115`<br>`make cli-contract cli-write-safety changelog-drift` |
-| TypeScript MCP surface | `mcp-surface`<br>`mcp-agent-ux` | `npm run build -w clockify-sdk-ts-115`<br>`npm run type-check -w @apet97/clockify-mcp-115`<br>`npm test -w @apet97/clockify-mcp-115`<br>`npm run build -w @apet97/clockify-mcp-115`<br>`npm pack --dry-run -w @apet97/clockify-mcp-115`<br>`make mcp-contract mcp-write-safety changelog-drift` |
-| Authenticated MCP remote service | `mcp-remote-service` | `make mcp-gates mcp-remote-proof`<br>`make mcp-container-smoke mcp-container-service-proof`<br>`make env-contract secret-hygiene data-handling security-threat-model observability dependency-boundary`<br>`make changelog-drift` |
-| MCP Reports App | `mcp-reports-app` | `make mcp-gates mcp-contract mcp-agent-ux mcp-tool-manifest-drift`<br>`make data-handling security-threat-model mcpb-smoke changelog-drift` |
-| Cross-package runtime, configuration, and observability | `observability`<br>`diagnostics`<br>`config-precedence` | `make observability diagnostics config-precedence`<br>`make sdk-runtime-contract cli-contract mcp-contract`<br>`make user-docs docs-index-drift` |
-| Documentation, first-run support, and examples | `first-run-support`<br>`docs-and-contracts`<br>`axioms-contract`<br>`docs-quality`<br>`snippet-safety`<br>`quickstart-receipt`<br>`support-bundle`<br>`issue-intake`<br>`examples-matrix`<br>`acceptance-scenarios`<br>`operator-onboarding`<br>`operator-toolbox`<br>`naming-taxonomy` | `make workflow-cookbook acceptance-scenarios examples-matrix`<br>`make diagnostics support-bundle issue-intake`<br>`make axioms-contract naming-taxonomy`<br>`make snippet-safety docs-quality user-docs docs-index-drift docs-drift`<br>`make contract-inventory change-impact` |
-| Security, data handling, and live/test lifecycle | `security-threat-model`<br>`data-handling`<br>`live-proof`<br>`test-data-lifecycle`<br>`mutation-safety` | `make secret-hygiene data-handling security-threat-model`<br>`make live-safety test-data-lifecycle mock-contract`<br>`make mutation-safety`<br>`make fixture-mock-parity cassettes` |
-| Release, compatibility, and supply chain | `release-ci-supply-chain`<br>`breaking-change-review`<br>`release-readiness` | `make package-contract supply-chain release-support-contract`<br>`make release-readiness version-policy tag-hygiene ci-contract`<br>`make breaking-change-review changelog-drift`<br>`node scripts/check-npm-audit.mjs` |
-| Runtime floor and dependency changes | `dependency-license`<br>`performance-calibration`<br>`maintenance-playbook` | `make repo-doctor developer-environment runtime-support`<br>`make dependency-boundary dependency-license performance-budgets`<br>`make maintenance-playbook change-impact` |
-| Receipts and compatibility evidence | `receipt-examples` | `make observability diagnostics`<br>`make sdk-runtime-contract cli-contract mcp-contract compatibility-contract` |
-
-<!-- END GENERATED CONTRIBUTOR PROOF MATRIX -->
 
 ## What ships, what doesn't
 

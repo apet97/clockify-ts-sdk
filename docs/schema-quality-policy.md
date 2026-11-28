@@ -42,7 +42,6 @@ Before claiming schema/model quality readiness, run or cite:
 
 - `make schema-quality`
 - `make openapi-lint`
-- `make openapi-evidence`
 - `make generator-comparison`
-- `make sdk-runtime-contract`
+- `make generator-independence`
 - `make operation-coverage`

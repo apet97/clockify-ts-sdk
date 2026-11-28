@@ -1,6 +1,4 @@
-// Shared success/failure footer for the scripts/check-*.mjs gate family,
-// living beside contract-io.mjs and riding its opportunistic-conversion
-// convention: checkers adopt one at a time, new checkers must import (R2).
+// Shared success/failure footer for the scripts/check-*.mjs gate family.
 //
 // The success footer exists because of a real failure class: a checker that
 // dies mid-run (e.g. ENOSPC) can leave a truncated or entirely missing

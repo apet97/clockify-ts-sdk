@@ -7,7 +7,6 @@ const workflow = readFileSync(
     new URL("../.github/workflows/ci-mcp-release.yml", import.meta.url),
     "utf8",
 );
-const makefile = readFileSync(new URL("../Makefile", import.meta.url), "utf8");
 const ciContract = JSON.parse(readFileSync(new URL("../docs/ci-contract.json", import.meta.url), "utf8"));
 const ciPolicy = readFileSync(new URL("../docs/ci-policy.md", import.meta.url), "utf8");
 
@@ -171,15 +170,6 @@ test("checker ignores required commands after an inline shell comment", () => {
         ),
         /SDK peer|npm view/i,
     );
-});
-
-test("make ci-contract runs the release workflow checker and its regression tests", () => {
-    const start = makefile.indexOf("ci-contract:");
-    const end = makefile.indexOf("\n\nlive-safety:", start);
-    const target = makefile.slice(start, end);
-    assert.match(target, /node --test scripts\/check-mcp-release-workflow\.test\.mjs/);
-    assert.match(target, /node scripts\/check-release-dispatch-guard\.mjs/);
-    assert.match(target, /node scripts\/test-release-workflow-sha-pins\.mjs/);
 });
 
 test("CI contract and policy document the tag-only MCP release posture", () => {

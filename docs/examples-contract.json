@@ -57,14 +57,6 @@
         "body: clientArchiveReplacementBody(current)",
         "client.clients.delete"
       ]
-    },
-    {
-      "path": "docs/snippet-safety-contract.json",
-      "mustContain": [
-        "Snippet rules",
-        "Copy-paste safety checklist",
-        "Forbidden snippet patterns"
-      ]
     }
   ],
   "cliExamples": {
@@ -79,15 +71,5 @@
       "mock-run.sh",
       "status.sh"
     ]
-  },
-  "wiring": {
-    "makeTarget": "examples-contract",
-    "checker": "scripts/check-examples-contract.mjs",
-    "docsIndex": [
-      "examples-contract.json"
-    ],
-    "qualityGate": "make examples-contract",
-    "inventoryId": "examples-contract",
-    "auditId": "examples-contract"
   }
 }

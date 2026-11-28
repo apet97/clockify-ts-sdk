@@ -8,7 +8,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { isWiringTargetReachable } from "./lib/gate-targets.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const failures = [];
 const contract = readJson("docs/generator-independence-contract.json", "contract") ?? {};
@@ -208,14 +207,6 @@ function validateContractShape() {
             min: 1,
         });
     }
-
-    if (assertObject("wiring", contract.wiring)) {
-        for (const key of ["makeTarget", "checker", "qualityGate", "inventoryId", "auditId"]) {
-            assertNonEmptyString(`wiring.${key}`, contract.wiring[key]);
-        }
-        safeRelativePath("wiring.checker", contract.wiring.checker);
-        assertStringArray("wiring.docsIndex", contract.wiring.docsIndex, { min: 1 });
-    }
 }
 
 validateContractShape();
@@ -315,28 +306,6 @@ for (const scriptDir of contract.postgenEscapeHatch.scannedScriptDirs) {
             fail(`${scriptPath}: generated-output mutator name contains unregistered escape hatch marker ${matchedFragment}`);
         }
     }
-}
-
-const makefile = read("Makefile");
-if (!makefile.includes(`${contract.wiring.makeTarget}:`)) fail(`Makefile missing ${contract.wiring.makeTarget} target`);
-if (!makefile.includes(`node ${contract.wiring.checker}`)) fail(`Makefile missing ${contract.wiring.checker} invocation`);
-if (!isWiringTargetReachable(makefile, "contract-gates", contract.wiring)) {
-    fail(`Makefile contract-gates missing ${contract.wiring.makeTarget}`);
-}
-
-const docsIndex = read("docs/README.md");
-for (const requiredDoc of contract.wiring.docsIndex) {
-    if (!docsIndex.includes(`./${requiredDoc}`)) fail(`docs/README.md missing ${requiredDoc}`);
-}
-
-if (!read("docs/quality-gates.md").includes(contract.wiring.qualityGate)) {
-    fail(`docs/quality-gates.md missing ${contract.wiring.qualityGate}`);
-}
-if (!read("docs/contract-inventory.json").includes(`"id": "${contract.wiring.inventoryId}"`)) {
-    fail(`docs/contract-inventory.json missing ${contract.wiring.inventoryId}`);
-}
-if (!read("docs/enterprise-hardening-audit.json").includes(`"id": "${contract.wiring.auditId}"`)) {
-    fail(`docs/enterprise-hardening-audit.json missing ${contract.wiring.auditId}`);
 }
 
 if (failures.length > 0) {

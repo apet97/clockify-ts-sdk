@@ -3,7 +3,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { isWiringTargetReachable } from "./lib/gate-targets.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const failures = [];
 
@@ -54,16 +53,6 @@ function validateContract(contract) {
     }
     if (typeof contract.compiledBy !== "string" || contract.compiledBy.trim() === "") {
         fail("compiledBy must be non-empty");
-    }
-
-    const wiring = contract.wiring ?? {};
-    for (const field of ["makeTarget", "checker", "qualityGate", "inventoryId", "auditId"]) {
-        if (typeof wiring[field] !== "string" || wiring[field].trim() === "") {
-            fail(`wiring.${field} must be non-empty`);
-        }
-    }
-    if (!Array.isArray(wiring.docsIndex) || wiring.docsIndex.length === 0) {
-        fail("wiring.docsIndex must be non-empty");
     }
 }
 
@@ -142,30 +131,6 @@ if (failures.length === 0) {
                 `found ${inspected}`,
         );
     }
-}
-
-const wiring = contract.wiring ?? {};
-const makefile = readRelative("Makefile");
-if (!makefile.includes(`${wiring.makeTarget}:`)) fail(`Makefile missing ${wiring.makeTarget}`);
-if (!makefile.includes(`node ${wiring.checker}`)) {
-    fail(`Makefile missing ${wiring.checker} invocation`);
-}
-if (!isWiringTargetReachable(makefile, "contract-gates", wiring)) {
-    fail(`Makefile contract-gates cannot reach ${wiring.makeTarget}`);
-}
-
-const docsIndex = readRelative("docs/README.md");
-for (const doc of wiring.docsIndex ?? []) {
-    if (!docsIndex.includes(`./${doc}`)) fail(`docs/README.md missing ${doc}`);
-}
-if (!readRelative("docs/quality-gates.md").includes(wiring.qualityGate)) {
-    fail(`docs/quality-gates.md missing ${wiring.qualityGate}`);
-}
-if (!readRelative("docs/contract-inventory.json").includes(`"id": "${wiring.inventoryId}"`)) {
-    fail(`docs/contract-inventory.json missing ${wiring.inventoryId}`);
-}
-if (!readRelative("docs/enterprise-hardening-audit.json").includes(`"id": "${wiring.auditId}"`)) {
-    fail(`docs/enterprise-hardening-audit.json missing ${wiring.auditId}`);
 }
 
 if (failures.length > 0) {

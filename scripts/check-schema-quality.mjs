@@ -3,7 +3,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { isWiringTargetReachable } from "./lib/gate-targets.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const failures = [];
 const contract = readJson("docs/schema-quality-contract.json", "contract") ?? {};
@@ -137,15 +136,6 @@ function validateContractShape() {
         assertPositiveInteger("thresholds.minimumSdkMethodStamps", contract.thresholds.minimumSdkMethodStamps);
     }
 
-    assertStringArray("requiredMakeTargets", contract.requiredMakeTargets, { min: 1 });
-
-    if (assertObject("wiring", contract.wiring)) {
-        for (const key of ["makeTarget", "checker", "qualityGate", "inventoryId", "auditId"]) {
-            assertNonEmptyString(`wiring.${key}`, contract.wiring[key]);
-        }
-        safeRelativePath("wiring.checker", contract.wiring.checker);
-        assertStringArray("wiring.docsIndex", contract.wiring.docsIndex, { min: 1 });
-    }
 }
 
 function checkEntry(entry) {
@@ -197,35 +187,6 @@ if (enumCount < contract.thresholds.minimumEnumBlocks) {
 const sdkStampCount = (specText.match(/x-fern-sdk-method-name:/g) ?? []).length;
 if (sdkStampCount < contract.thresholds.minimumSdkMethodStamps) {
     fail(contract.correctedSpec.path, `expected at least ${contract.thresholds.minimumSdkMethodStamps} x-fern-sdk-method-name stamps, got ${sdkStampCount}`);
-}
-
-const makefile = readRelative("Makefile");
-for (const target of contract.requiredMakeTargets ?? []) {
-    if (!makefile.includes(`${target}:`)) fail("Makefile", `missing target ${target}`);
-}
-if (!makefile.includes(`node ${contract.wiring.checker}`)) fail("Makefile", `missing ${contract.wiring.checker} invocation`);
-if (!isWiringTargetReachable(makefile, "contract-gates", contract.wiring)) {
-    fail("Makefile", `contract-gates missing ${contract.wiring.makeTarget}`);
-}
-
-const docsIndex = readRelative("docs/README.md");
-for (const requiredDoc of contract.wiring.docsIndex ?? []) {
-    if (!docsIndex.includes(`./${requiredDoc}`)) fail("docs/README.md", `missing ${requiredDoc}`);
-}
-
-const qualityGates = readRelative("docs/quality-gates.md");
-if (!qualityGates.includes(contract.wiring.qualityGate)) {
-    fail("docs/quality-gates.md", `missing ${contract.wiring.qualityGate}`);
-}
-
-const inventory = readRelative("docs/contract-inventory.json");
-if (!inventory.includes(`"id": "${contract.wiring.inventoryId}"`)) {
-    fail("docs/contract-inventory.json", `missing ${contract.wiring.inventoryId}`);
-}
-
-const audit = readRelative("docs/enterprise-hardening-audit.json");
-if (!audit.includes(`"id": "${contract.wiring.auditId}"`)) {
-    fail("docs/enterprise-hardening-audit.json", `missing ${contract.wiring.auditId}`);
 }
 
 if (failures.length > 0) {

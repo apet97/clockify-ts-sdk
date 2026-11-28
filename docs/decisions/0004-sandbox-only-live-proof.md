@@ -30,7 +30,6 @@ live proof only with a concrete reason.
 
 ## Proof
 
-- `make live-safety`
+- `make live-harness-tests`
 - `make mock-contract`
 - `make perfect-live`
-- `make enterprise-audit`

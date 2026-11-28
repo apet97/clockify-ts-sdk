@@ -25,16 +25,5 @@
       "examplesDir": "wrapper/examples"
     }
   ],
-  "compiledBy": "npm run type-check -w clockify-sdk-ts-115",
-  "wiring": {
-    "makeTarget": "snippet-compile",
-    "checker": "scripts/check-snippet-compile.mjs",
-    "qualityGate": "make snippet-compile",
-    "inventoryId": "snippet-compile",
-    "auditId": "snippet-compile",
-    "docsIndex": [
-      "snippet-compile-policy.md",
-      "snippet-compile-contract.json"
-    ]
-  }
+  "compiledBy": "npm run type-check -w clockify-sdk-ts-115"
 }

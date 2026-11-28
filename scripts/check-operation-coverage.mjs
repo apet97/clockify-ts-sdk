@@ -3,7 +3,6 @@ import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
 
-import { isTargetReachable } from "./lib/gate-targets.mjs";
 import { validateOperationDisposition } from "./lib/operation-parity-contract.mjs";
 import { buildOperationEvidenceSemanticExpectations } from "./lib/operation-evidence-semantics.mjs";
 
@@ -137,28 +136,6 @@ function validateSupportingEvidence() {
     );
 }
 
-function makeTargetRule(makefile, target) {
-    const lines = makefile.split("\n");
-    const targetIndex = lines.findIndex((line) => line.startsWith(`${target}:`));
-    if (targetIndex < 0) return { prerequisites: [], recipes: [] };
-
-    const targetLine = lines[targetIndex];
-    const prerequisites = targetLine
-        .slice(targetLine.indexOf(":") + 1)
-        .trim()
-        .split(/\s+/)
-        .filter(Boolean);
-    const recipes = [];
-    for (
-        let index = targetIndex + 1;
-        index < lines.length && lines[index].startsWith("\t");
-        index += 1
-    ) {
-        recipes.push(lines[index].slice(1));
-    }
-    return { prerequisites, recipes };
-}
-
 function validateContractShape() {
     if (contract.schemaVersion !== 1) fail("schemaVersion", "must be 1");
     assertNonEmptyString("purpose", contract.purpose);
@@ -177,95 +154,6 @@ function validateContractShape() {
         safeRelativePath("reportInputs.correctedOpenapi", contract.reportInputs.correctedOpenapi);
         safeRelativePath("reportInputs.discrepancyLedger", contract.reportInputs.discrepancyLedger);
         safeRelativePath("reportInputs.sdkCodegenReceipt", contract.reportInputs.sdkCodegenReceipt);
-    }
-
-    if (assertObject("generatedInputWiring", contract.generatedInputWiring)) {
-        for (const key of ["coveragePrerequisites", "coverageRecipes", "coverageAggregateRecipes", "sdkBuildPrerequisites", "codegenRecipes"]) {
-            assertStringArray(`generatedInputWiring.${key}`, contract.generatedInputWiring[key], { min: 1 });
-        }
-        assertStringArray(
-            "generatedInputWiring.coverageAggregatePrerequisites",
-            contract.generatedInputWiring.coverageAggregatePrerequisites,
-        );
-        for (const key of ["coverageAggregateTarget", "sdkBuildTarget", "codegenTarget"]) {
-            assertNonEmptyString(`generatedInputWiring.${key}`, contract.generatedInputWiring[key]);
-        }
-        const exactGeneratedInputWiring = {
-            coveragePrerequisites: ["operation-parity-drift"],
-            coverageRecipes: ["$(MAKE) --no-print-directory operation-coverage-run"],
-            coverageAggregateTarget: "operation-coverage-run",
-            coverageAggregatePrerequisites: [],
-            coverageAggregateRecipes: [
-                "node --test scripts/operation-evidence-semantics.test.mjs",
-                "node --test scripts/generate-operation-parity.test.mjs",
-                "node scripts/check-operation-coverage.mjs",
-            ],
-            sdkBuildTarget: "sdk-wrapper-build",
-            sdkBuildPrerequisites: ["sdk-codegen-sync"],
-            codegenTarget: "sdk-codegen-sync",
-            codegenRecipes: [
-                "node scripts/generate-sdk-from-openapi.mjs --write",
-                "cd wrapper && npm run sync",
-            ],
-        };
-        if (JSON.stringify(contract.generatedInputWiring) !== JSON.stringify(exactGeneratedInputWiring)) {
-            fail("generatedInputWiring", `must equal ${JSON.stringify(exactGeneratedInputWiring)}`);
-        }
-    }
-
-    if (assertObject("driftWiring", contract.driftWiring)) {
-        assertNonEmptyString("driftWiring.target", contract.driftWiring.target);
-        assertStringArray("driftWiring.requiredPrerequisites", contract.driftWiring.requiredPrerequisites, { min: 1 });
-        assertStringArray("driftWiring.forbiddenPrerequisites", contract.driftWiring.forbiddenPrerequisites, { min: 1 });
-        if (contract.driftWiring.target !== "operation-parity-drift") {
-            fail("driftWiring.target", "must be operation-parity-drift");
-        }
-        if (JSON.stringify(contract.driftWiring.requiredPrerequisites) !== JSON.stringify(["mcp-tool-manifest-drift"])) {
-            fail("driftWiring.requiredPrerequisites", "must require only mcp-tool-manifest-drift");
-        }
-        if (JSON.stringify(contract.driftWiring.forbiddenPrerequisites) !== JSON.stringify(["mcp-tool-manifest"])) {
-            fail("driftWiring.forbiddenPrerequisites", "must forbid writer mcp-tool-manifest");
-        }
-    }
-
-    if (assertObject("manifestProofWiring", contract.manifestProofWiring)) {
-        for (const key of ["driftTarget", "driftExecutionTarget", "writerTarget"]) {
-            assertNonEmptyString(`manifestProofWiring.${key}`, contract.manifestProofWiring[key]);
-        }
-        for (const key of [
-            "driftPrerequisites",
-            "driftRecipes",
-            "driftExecutionRecipes",
-            "writerPrerequisites",
-            "writerRecipes",
-        ]) {
-            assertStringArray(`manifestProofWiring.${key}`, contract.manifestProofWiring[key], {
-                min: 1,
-            });
-        }
-        for (const key of ["driftExecutionPrerequisites"]) {
-            assertStringArray(`manifestProofWiring.${key}`, contract.manifestProofWiring[key]);
-        }
-        const exactManifestProofWiring = {
-            driftTarget: "mcp-tool-manifest-drift",
-            driftPrerequisites: ["sdk-wrapper-build"],
-            driftRecipes: ["$(MAKE) --no-print-directory mcp-tool-manifest-drift-run"],
-            driftExecutionTarget: "mcp-tool-manifest-drift-run",
-            driftExecutionPrerequisites: [],
-            driftExecutionRecipes: ["cd mcp && node --import tsx scripts/generate-tool-manifest.mjs --check"],
-            writerTarget: "mcp-tool-manifest",
-            writerPrerequisites: ["sdk-wrapper-build"],
-            writerRecipes: ["cd mcp && node --import tsx scripts/generate-tool-manifest.mjs --write"],
-        };
-        if (
-            JSON.stringify(contract.manifestProofWiring) !==
-            JSON.stringify(exactManifestProofWiring)
-        ) {
-            fail("manifestProofWiring", `must equal ${JSON.stringify(exactManifestProofWiring)}`);
-        }
-        if (contract.manifestProofWiring.driftTarget === contract.manifestProofWiring.writerTarget) {
-            fail("manifestProofWiring", "driftTarget and writerTarget must be distinct");
-        }
     }
 
     // Each threshold is a dated, reasoned decision, not a bare number: a
@@ -297,37 +185,10 @@ function validateContractShape() {
         }
     }
 
-    assertStringArray("requiredTargets", contract.requiredTargets, { min: 1 });
     for (const [index, docPath] of assertStringArray("requiredDocs", contract.requiredDocs, { min: 1 }).entries()) {
         safeRelativePath(`requiredDocs[${index}]`, docPath);
     }
     validateSupportingEvidence();
-
-    if (assertObject("wiring", contract.wiring)) {
-        for (const key of ["makeTarget", "aggregateTarget", "checker", "qualityGate", "inventoryId", "auditId"]) {
-            assertNonEmptyString(`wiring.${key}`, contract.wiring[key]);
-        }
-        safeRelativePath("wiring.checker", contract.wiring.checker);
-        assertStringArray("wiring.docsIndex", contract.wiring.docsIndex, { min: 1 });
-        if (contract.wiring.makeTarget !== "operation-coverage") {
-            fail("wiring.makeTarget", "must be operation-coverage");
-        }
-        if (contract.wiring.aggregateTarget !== "operation-coverage-run") {
-            fail("wiring.aggregateTarget", "must be operation-coverage-run");
-        }
-        if (contract.wiring.checker !== "scripts/check-operation-coverage.mjs") {
-            fail("wiring.checker", "must be scripts/check-operation-coverage.mjs");
-        }
-        if (contract.wiring.qualityGate !== "make operation-coverage") {
-            fail("wiring.qualityGate", "must be make operation-coverage");
-        }
-        if (contract.wiring.inventoryId !== "operation-coverage") {
-            fail("wiring.inventoryId", "must be operation-coverage");
-        }
-        if (contract.wiring.auditId !== "operation-coverage") {
-            fail("wiring.auditId", "must be operation-coverage");
-        }
-    }
 }
 
 function includesAll(text, markers, label) {
@@ -371,11 +232,6 @@ const discrepancyLedger = await readRel(
     contract.reportInputs.discrepancyLedger,
     "reportInputs.discrepancyLedger",
 );
-const makefile = await readRel("Makefile");
-const docsIndex = await readRel("docs/README.md");
-const qualityGates = await readRel("docs/quality-gates.md");
-const contractInventory = await readRel("docs/contract-inventory.json");
-const enterpriseAudit = await readRel("docs/enterprise-hardening-audit.json");
 
 const policy = await readRel(contract.policyDocument.path);
 includesAll(policy, contract.policyDocument.contains, contract.policyDocument.path);
@@ -512,7 +368,7 @@ for (const row of Array.isArray(parity.operations) ? parity.operations : []) {
 // from the last sibling-present regeneration -- a circular fallback that,
 // left unchecked, could carry stale data indefinitely. This assertion is
 // release-proof-tier ONLY (reached via operation-coverage-run ->
-// release-proof/heavy-proof/perfect-full, never contract-gates): CI staying
+// release-proof/perfect-full, never contract-gates): CI staying
 // green on a carried-forward stamp is by design, but a RELEASE must reflect
 // a real GOCLMCP comparison from within the freshness window. The window
 // (90 days) is a bootstrap default, not a measured policy figure.
@@ -582,161 +438,6 @@ for (const evidence of contract.supportingEvidence ?? []) {
     includesAll(await readRel(evidence.path), evidence.contains, evidence.path);
 }
 
-for (const target of contract.requiredTargets ?? []) {
-    if (!makefile.includes(`${target}:`)) fail("Makefile", `missing target ${target}`);
-}
-
-const driftPrerequisites = makeTargetRule(makefile, contract.driftWiring.target).prerequisites;
-for (const prerequisite of contract.driftWiring.requiredPrerequisites) {
-    if (!driftPrerequisites.includes(prerequisite)) {
-        fail("Makefile", `${contract.driftWiring.target} missing exact prerequisite ${prerequisite}`);
-    }
-}
-for (const prerequisite of contract.driftWiring.forbiddenPrerequisites) {
-    if (driftPrerequisites.includes(prerequisite)) {
-        fail("Makefile", `${contract.driftWiring.target} must not depend on writer ${prerequisite}`);
-    }
-}
-
-const manifestDriftRule = makeTargetRule(makefile, contract.manifestProofWiring.driftTarget);
-const manifestDriftExecutionRule = makeTargetRule(
-    makefile,
-    contract.manifestProofWiring.driftExecutionTarget,
-);
-const manifestWriterRule = makeTargetRule(makefile, contract.manifestProofWiring.writerTarget);
-for (const [target, label, actual, expected] of [
-    [
-        contract.manifestProofWiring.driftTarget,
-        "prerequisites",
-        manifestDriftRule.prerequisites,
-        contract.manifestProofWiring.driftPrerequisites,
-    ],
-    [
-        contract.manifestProofWiring.driftTarget,
-        "recipes",
-        manifestDriftRule.recipes,
-        contract.manifestProofWiring.driftRecipes,
-    ],
-    [
-        contract.manifestProofWiring.driftExecutionTarget,
-        "prerequisites",
-        manifestDriftExecutionRule.prerequisites,
-        contract.manifestProofWiring.driftExecutionPrerequisites,
-    ],
-    [
-        contract.manifestProofWiring.driftExecutionTarget,
-        "recipes",
-        manifestDriftExecutionRule.recipes,
-        contract.manifestProofWiring.driftExecutionRecipes,
-    ],
-    [
-        contract.manifestProofWiring.writerTarget,
-        "prerequisites",
-        manifestWriterRule.prerequisites,
-        contract.manifestProofWiring.writerPrerequisites,
-    ],
-    [
-        contract.manifestProofWiring.writerTarget,
-        "recipes",
-        manifestWriterRule.recipes,
-        contract.manifestProofWiring.writerRecipes,
-    ],
-]) {
-    if (JSON.stringify(actual) !== JSON.stringify(expected)) {
-        fail(
-            "Makefile",
-            `${target} ${label} expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`,
-        );
-    }
-}
-if (manifestDriftRule.prerequisites.includes(contract.manifestProofWiring.writerTarget)) {
-    fail(
-        "Makefile",
-        `${contract.manifestProofWiring.driftTarget} must not depend on writer ${contract.manifestProofWiring.writerTarget}`,
-    );
-}
-if (manifestDriftRule.recipes.some((recipe) => recipe.includes("--write"))) {
-    fail("Makefile", `${contract.manifestProofWiring.driftTarget} must not run a manifest writer`);
-}
-if (manifestWriterRule.recipes.some((recipe) => recipe.includes("--check"))) {
-    fail(
-        "Makefile",
-        `${contract.manifestProofWiring.writerTarget} must remain the explicit manifest writer`,
-    );
-}
-
-const coverageRule = makeTargetRule(makefile, contract.wiring.makeTarget);
-const coverageAggregateRule = makeTargetRule(
-    makefile,
-    contract.generatedInputWiring.coverageAggregateTarget,
-);
-const sdkBuildRule = makeTargetRule(makefile, contract.generatedInputWiring.sdkBuildTarget);
-const codegenRule = makeTargetRule(makefile, contract.generatedInputWiring.codegenTarget);
-for (const [target, label, actual, expected] of [
-    [
-        contract.wiring.makeTarget,
-        "prerequisites",
-        coverageRule.prerequisites,
-        contract.generatedInputWiring.coveragePrerequisites,
-    ],
-    [
-        contract.wiring.makeTarget,
-        "recipes",
-        coverageRule.recipes,
-        contract.generatedInputWiring.coverageRecipes,
-    ],
-    [
-        contract.generatedInputWiring.coverageAggregateTarget,
-        "prerequisites",
-        coverageAggregateRule.prerequisites,
-        contract.generatedInputWiring.coverageAggregatePrerequisites,
-    ],
-    [
-        contract.generatedInputWiring.coverageAggregateTarget,
-        "recipes",
-        coverageAggregateRule.recipes,
-        contract.generatedInputWiring.coverageAggregateRecipes,
-    ],
-    [
-        contract.generatedInputWiring.sdkBuildTarget,
-        "prerequisites",
-        sdkBuildRule.prerequisites,
-        contract.generatedInputWiring.sdkBuildPrerequisites,
-    ],
-    [
-        contract.generatedInputWiring.codegenTarget,
-        "recipes",
-        codegenRule.recipes,
-        contract.generatedInputWiring.codegenRecipes,
-    ],
-]) {
-    if (JSON.stringify(actual) !== JSON.stringify(expected)) {
-        fail(
-            "Makefile",
-            `${target} ${label} expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`,
-        );
-    }
-}
-
-if (!makefile.includes(`node ${contract.wiring.checker}`)) {
-    fail("Makefile", `missing ${contract.wiring.checker} invocation`);
-}
-const aggregateRoot = contract.wiring.aggregateRoot ?? "contract-gates";
-if (!isTargetReachable(makefile, aggregateRoot, contract.wiring.aggregateTarget)) {
-    fail("Makefile", `${aggregateRoot} missing ${contract.wiring.aggregateTarget}`);
-}
-if (!qualityGates.includes(contract.wiring.qualityGate)) {
-    fail("docs/quality-gates.md", `missing ${contract.wiring.qualityGate}`);
-}
-for (const requiredDoc of contract.wiring.docsIndex) {
-    if (!docsIndex.includes(`./${requiredDoc}`)) fail("docs/README.md", `missing ${requiredDoc}`);
-}
-if (!contractInventory.includes(`"id": "${contract.wiring.inventoryId}"`)) {
-    fail("docs/contract-inventory.json", `missing ${contract.wiring.inventoryId}`);
-}
-if (!enterpriseAudit.includes(`"id": "${contract.wiring.auditId}"`)) {
-    fail("docs/enterprise-hardening-audit.json", `missing ${contract.wiring.auditId}`);
-}
 
 if (failures.length > 0) {
     console.error("Operation coverage contract failed:");

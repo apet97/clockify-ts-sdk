@@ -182,4 +182,4 @@ names, and GOCLMCP tool catalog.
 closed on receipt, disposition, classification, path, anchor-review, and
 operation-evidence drift; `docs/operation-parity-overrides.json` carries curated MCP
 renames. `make mcp-contract` now pins the 163-tool count and split (23 workflow +
-140 domain). `make decision-records` verifies this record.
+140 domain).

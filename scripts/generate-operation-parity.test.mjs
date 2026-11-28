@@ -483,8 +483,8 @@ test("classifies every unique current discrepancy-ledger anchor exactly once", (
     // users.list settings-always-present, time-entries start-filter (negative
     // result), approvals userId/date params ignored, expenses receipt bytes
     // available (negative result).
-    assert.equal(ledgerIds.size, 110);
-    assert.equal(anchorIds.length, 110);
+    assert.equal(ledgerIds.size, 112);
+    assert.equal(anchorIds.length, 112);
     assert.deepEqual(new Set(anchorIds), ledgerIds);
 });
 

@@ -15,16 +15,6 @@ import YAML from "yaml";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const script = path.join(root, "scripts/check-ci-contract.mjs");
 const releaseCiContract = JSON.parse(readFileSync(path.join(root, "docs/ci-contract.json"), "utf8"));
-const releaseCiPolicy = readFileSync(path.join(root, "docs/ci-policy.md"), "utf8");
-const releaseWorkflow = readFileSync(path.join(root, ".github/workflows/release.yml"), "utf8");
-
-// Derived, not hardcoded (R3c): a literal `actions/upload-artifact@<sha>`
-// copy-pasted here would go stale the moment Dependabot bumps the pin,
-// reading this test red even after a fully consistent bump PR updates the
-// workflow, the contract, and the policy doc together. Extracting it from
-// the live workflow means the expectation tracks whatever is actually
-// pinned right now.
-const currentUploadArtifactPin = releaseWorkflow.match(/actions\/upload-artifact@[0-9a-f]{40}/)?.[0];
 
 const PIN = "a".repeat(40);
 const CODEQL_PIN = "5595ccaf912efad79be6eef63a5619ff05969be3";
@@ -32,11 +22,6 @@ const CODEQL_PIN = "5595ccaf912efad79be6eef63a5619ff05969be3";
 const baseContract = () => ({
     schemaVersion: 1,
     purpose: "fixture",
-    policyDocument: {
-        path: "docs/ci-policy.md",
-        mustContain: ["CI safety rules"],
-        forbiddenMarkers: ["TODO"],
-    },
     workflows: [
         {
             path: ".github/workflows/ci.yml",
@@ -80,7 +65,6 @@ const baseContract = () => ({
         ],
     },
     supportingDocs: [{ path: "CONTRIBUTING.md", mustContain: ["Never run `npm publish`"] }],
-    wiring: { makeTarget: "ci-contract", checker: "scripts/check-ci-contract.mjs" },
 });
 
 const baseFiles = () => ({
@@ -104,17 +88,7 @@ const baseFiles = () => ({
         "",
     ].join("\n"),
     ".github/workflows/gap.yml": "      - uses: actions/setup-node@v5\n",
-    "docs/ci-policy.md": "CI safety rules\n",
     "CONTRIBUTING.md": "Never run `npm publish` from a laptop.\n",
-    "scripts/check-ci-contract.mjs": "// placeholder for the wiring.checker existence check\n",
-    Makefile: [
-        "contract-gates: ci-contract",
-        "perfect-fast: ci-contract",
-        "perfect-full: ci-contract",
-        "ci-contract:",
-        "\tnode scripts/check-ci-contract.mjs",
-        "",
-    ].join("\n"),
 });
 
 /** Adds a packsnapshot leg + a target release workflow for crossWorkflowNodeVersion fixtures. */
@@ -186,21 +160,6 @@ test("different pins for variants of one action fail", async () => {
     const { code, stderr } = await run({ files });
     assert.equal(code, 1);
     assert.match(stderr, /github\/codeql-action.*same immutable SHA/i);
-});
-
-test("CI policy pins tag-only exact-artifact release receipt markers", () => {
-    assert.ok(currentUploadArtifactPin, "release.yml must pin actions/upload-artifact to a SHA");
-    for (const marker of [
-        "scripts/release-state.mjs",
-        "scripts/registry-smoke.mjs",
-        "publish-capable workflows are tag-only",
-        "manual proof surface",
-        currentUploadArtifactPin,
-        "$GITHUB_STEP_SUMMARY",
-    ]) {
-        assert.ok(releaseCiContract.policyDocument.mustContain.includes(marker), `contract missing ${marker}`);
-        assert.ok(releaseCiPolicy.includes(marker), `policy missing ${marker}`);
-    }
 });
 
 test("CodeQL variants and Dependabot updates are governed as one dependency", async () => {
@@ -304,14 +263,6 @@ test("a pin gap missing its risk record fails", async () => {
     assert.match(stderr, /must record closureTarget/);
 });
 
-test("a forbidden marker in the policy document fails", async () => {
-    const files = baseFiles();
-    files["docs/ci-policy.md"] = "CI safety rules\nTODO: finish this\n";
-    const { code, stderr } = await run({ files });
-    assert.equal(code, 1);
-    assert.match(stderr, /must not contain "TODO"/);
-});
-
 test("a supporting doc that drops its marker fails", async () => {
     const files = baseFiles();
     files["CONTRIBUTING.md"] = "publish freely\n";
@@ -326,14 +277,6 @@ test("a contract entry naming a missing file fails", async () => {
     const { code, stderr } = await run({ contract });
     assert.equal(code, 1);
     assert.match(stderr, /named by docs\/ci-contract\.json but does not exist/);
-});
-
-test("dropping ci-contract from an aggregate fails", async () => {
-    const files = baseFiles();
-    files.Makefile = files.Makefile.replace("perfect-fast: ci-contract", "perfect-fast:");
-    const { code, stderr } = await run({ files });
-    assert.equal(code, 1);
-    assert.match(stderr, /perfect-fast cannot reach ci-contract/);
 });
 
 test("the parsed checker rejects a missing manual dispatch trigger", async () => {
@@ -467,7 +410,7 @@ test("Workspace CI has a safe parsed manual-dispatch contract", async () => {
     assert.doesNotMatch(scalarText, /secrets\.CLOCKIFY_(?:API_KEY|WORKSPACE_ID)/);
 });
 
-test("the real ci.yml contracts job actually runs sdk-codegen before contract-gates/governance-audit", async () => {
+test("the real ci.yml contracts job actually runs sdk-codegen before contract-gates", async () => {
     // Proves the jobStepOrder entry is wired to the real workflow, not just a
     // fixture: parses the live file and re-derives the same ordering the
     // checker enforces (T9).

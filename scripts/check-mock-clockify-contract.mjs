@@ -3,7 +3,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { isWiringTargetReachable } from "./lib/gate-targets.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const failures = [];
 const contract = readJson("docs/mock-clockify-contract.json", "contractPath");
@@ -148,14 +147,6 @@ function validateContractShape() {
     for (const [index, doc] of (contract.docs ?? []).entries()) {
         validateMarkerEntry(`docs[${index}]`, doc);
     }
-
-    if (assertObject("wiring", contract.wiring)) {
-        assertNonEmptyString("wiring.makeTarget", contract.wiring.makeTarget);
-        assertNonEmptyString("wiring.qualityGate", contract.wiring.qualityGate);
-        assertNonEmptyString("wiring.docsIndexContract", contract.wiring.docsIndexContract);
-        assertNonEmptyString("wiring.inventoryId", contract.wiring.inventoryId);
-        assertNonEmptyString("wiring.auditId", contract.wiring.auditId);
-    }
 }
 
 validateContractShape();
@@ -224,31 +215,6 @@ for (const doc of contract.docs ?? []) {
     for (const marker of doc.contains ?? []) {
         if (!text.includes(marker)) fail(`${doc.path} missing marker ${JSON.stringify(marker)}`);
     }
-}
-
-const makefile = readRelative("Makefile");
-const wiring = contract.wiring ?? {};
-if (!makefile.includes(`${wiring.makeTarget}:`)) fail(`Makefile missing ${wiring.makeTarget} target`);
-if (!isWiringTargetReachable(makefile, "contract-gates", wiring)) {
-    fail(`Makefile contract-gates cannot reach ${wiring.makeTarget}`);
-}
-
-const qualityGates = readRelative("docs/quality-gates.md");
-if (!qualityGates.includes(wiring.qualityGate)) fail(`docs/quality-gates.md missing ${wiring.qualityGate}`);
-
-const docsIndex = readRelative("docs/README.md");
-if (!docsIndex.includes(`./${wiring.docsIndexContract}`)) {
-    fail(`docs/README.md missing ${wiring.docsIndexContract}`);
-}
-
-const inventory = readRelative("docs/contract-inventory.json");
-if (!inventory.includes(`"id": "${wiring.inventoryId}"`)) {
-    fail(`docs/contract-inventory.json missing ${wiring.inventoryId}`);
-}
-
-const audit = readRelative("docs/enterprise-hardening-audit.json");
-if (!audit.includes(`"id": "${wiring.auditId}"`)) {
-    fail(`docs/enterprise-hardening-audit.json missing ${wiring.auditId}`);
 }
 
 if (failures.length > 0) {

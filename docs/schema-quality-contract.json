@@ -72,44 +72,11 @@
         "generated TypeScript SDK root",
         "generated method missing"
       ]
-    },
-    {
-      "path": "docs/openapi-evidence-policy.md",
-      "mustContain": [
-        "five questions",
-        "Generated TypeScript is an output"
-      ]
-    },
-    {
-      "path": "docs/sdk-runtime-policy.md",
-      "mustContain": [
-        "local generated SDK is the transport layer",
-        "hand-written seams"
-      ]
     }
   ],
   "thresholds": {
     "minimumAdditionalPropertiesMarkers": 1,
     "minimumEnumBlocks": 10,
     "minimumSdkMethodStamps": 149
-  },
-  "requiredMakeTargets": [
-    "schema-quality",
-    "openapi-lint",
-    "openapi-evidence",
-    "generator-comparison",
-    "sdk-runtime-contract",
-    "operation-coverage"
-  ],
-  "wiring": {
-    "makeTarget": "schema-quality",
-    "checker": "scripts/check-schema-quality.mjs",
-    "docsIndex": [
-      "schema-quality-policy.md",
-      "schema-quality-contract.json"
-    ],
-    "qualityGate": "make schema-quality",
-    "inventoryId": "schema-quality",
-    "auditId": "schema-quality"
   }
 }

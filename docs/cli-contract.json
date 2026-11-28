@@ -37,13 +37,5 @@
     "indexTest": "cli/tests/index.test.ts",
     "completionTest": "cli/tests/completions.test.ts",
     "exitContractTest": "cli/tests/exit-contract.test.ts"
-  },
-  "wiring": {
-    "makeTarget": "cli-contract",
-    "checker": "scripts/check-cli-contract.mjs",
-    "docsIndexContract": "cli-contract.json",
-    "qualityGate": "make cli-contract",
-    "inventoryId": "cli-contract",
-    "auditId": "cli-contract"
   }
 }

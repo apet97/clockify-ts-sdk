@@ -125,14 +125,15 @@ make perfect-fast              # local runtime/package proof: type-check, build,
 
 `node scripts/repo-doctor.mjs` runs no network, git, or build steps — it just confirms the repo
 shape (Node 22.13+, the three workspaces, the local-generator wiring) so a fresh clone fails fast
-before `npm ci`. The first three rows run offline; the last two need a dedicated sandbox
-workspace:
+before `npm ci`. The first four rows need no Clockify credentials (`release-proof` reads the
+published npm baselines); the last two need a dedicated sandbox workspace:
 
 | Gate | What it proves |
 |---|---|
-| `make contract-gates` | CI-enforced readiness and doc/contract drift suite; run locally before push |
+| `make contract-gates` | CI-enforced offline suite: API truth, packages, MCP/CLI contracts, security, release workflows, docs; run before push |
+| `make release-proof` | Breaking-change type-check, operation coverage, consumer cast budget, published-surface diff |
 | `make perfect-fast` | Deterministic local SDK/CLI/MCP runtime/package proof (no network, no live Clockify) |
-| `make perfect-full` | Runs `contract-gates` **and** adds slower proof: upstream spec drift, codegen determinism, packed-consumer smoke, coverage, and mutation-workflow wiring |
+| `make perfect-full` | Runs `contract-gates` and `release-proof`, **and** adds slower proof: upstream spec drift, codegen determinism, packed-consumer smoke, coverage, and mutation-workflow wiring |
 | `make perfect-live` | Separate explicit sandbox cleanup proof (needs a dedicated sandbox workspace `CLOCKIFY_API_KEY`) |
 | `make mcp-remote-live-proof` | Separate authenticated HTTP/OAuth/PostgreSQL acceptance against the same confirmed sandbox workspace |
 

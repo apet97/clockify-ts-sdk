@@ -57,70 +57,53 @@ async function readJson(relPath) {
     return JSON.parse(await readText(relPath));
 }
 
-async function packageDefinitions() {
-    const contracts = [
-        {
-            path: "docs/developer-environment-contract.json",
-            checkId: "developer-environment.package-contract",
-        },
-        {
-            path: "docs/package-contract.json",
-            checkId: "package-contract",
-        },
-    ];
-    const packagesByContract = new Map();
+// Script names each workspace must define so the root gates can drive it.
+const REQUIRED_SCRIPT_NAMES = {
+    wrapper: ["sync", "type-check", "build", "build:smoke", "test", "prepublishOnly"],
+    cli: ["type-check", "build", "test", "prepublishOnly"],
+    mcp: ["type-check", "build", "test", "prepublishOnly"],
+};
 
-    for (const contractDefinition of contracts) {
-        if (!(await exists(contractDefinition.path))) {
-            return {
-                packages: [],
-                failure: check(contractDefinition.checkId, "fail", `${contractDefinition.path} is missing`),
-            };
-        }
-        try {
-            const contract = await readJson(contractDefinition.path);
-            if (!Array.isArray(contract.packages)) {
-                return {
-                    packages: [],
-                    failure: check(
-                        contractDefinition.checkId,
-                        "fail",
-                        `${contractDefinition.path} packages must be an array`,
-                    ),
-                };
-            }
-            packagesByContract.set(contractDefinition.path, contract.packages);
-        } catch (error) {
-            return {
-                packages: [],
-                failure: check(
-                    contractDefinition.checkId,
-                    "fail",
-                    `${contractDefinition.path} could not be read`,
-                    { error: error instanceof Error ? error.message : String(error) },
-                ),
-            };
-        }
+async function packageDefinitions() {
+    const contractPath = "docs/package-contract.json";
+    if (!(await exists(contractPath))) {
+        return { packages: [], failure: check("package-contract", "fail", `${contractPath} is missing`) };
+    }
+    let contract;
+    try {
+        contract = await readJson(contractPath);
+    } catch (error) {
+        return {
+            packages: [],
+            failure: check("package-contract", "fail", `${contractPath} could not be read`, {
+                error: error instanceof Error ? error.message : String(error),
+            }),
+        };
+    }
+    if (!Array.isArray(contract.packages)) {
+        return { packages: [], failure: check("package-contract", "fail", `${contractPath} packages must be an array`) };
     }
 
-    const environmentPackages = packagesByContract.get("docs/developer-environment-contract.json");
-    const packageContracts = new Map(
-        packagesByContract.get("docs/package-contract.json").map((packageContract) => [packageContract.id, packageContract]),
-    );
     const packages = [];
-    for (const environmentPackage of environmentPackages) {
-        const packageContract = packageContracts.get(environmentPackage.id);
+    for (const packageContract of contract.packages) {
         if (packageContract?.requiredScripts == null || typeof packageContract.requiredScripts !== "object") {
             return {
                 packages: [],
                 failure: check(
                     "package-contract",
                     "fail",
-                    `docs/package-contract.json is missing requiredScripts for ${environmentPackage.id}`,
+                    `${contractPath} is missing requiredScripts for ${packageContract?.id}`,
                 ),
             };
         }
-        packages.push({ ...environmentPackage, requiredScriptValues: packageContract.requiredScripts });
+        packages.push({
+            id: packageContract.id,
+            manifest: packageContract.manifest,
+            lockfile: "package-lock.json",
+            engine: packageContract.expectedNodeEngine,
+            requiredScripts: REQUIRED_SCRIPT_NAMES[packageContract.id] ?? [],
+            requiredScriptValues: packageContract.requiredScripts,
+        });
     }
 
     return { packages };

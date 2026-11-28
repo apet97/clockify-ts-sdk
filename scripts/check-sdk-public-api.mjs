@@ -3,7 +3,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { isWiringTargetReachable } from "./lib/gate-targets.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const failures = [];
@@ -150,14 +149,6 @@ function validateContractShape() {
             safeRelativePath(`packageMarkerScan.paths[${index}]`, scanPath);
         }
     }
-
-    if (assertObject("wiring", contract.wiring)) {
-        for (const key of ["makeTarget", "checker", "qualityGate", "inventoryId", "auditId"]) {
-            assertNonEmptyString(`wiring.${key}`, contract.wiring[key]);
-        }
-        safeRelativePath("wiring.checker", contract.wiring.checker);
-        assertStringArray("wiring.docsIndex", contract.wiring.docsIndex, { min: 1 });
-    }
 }
 
 function sorted(value) {
@@ -247,33 +238,6 @@ if (markerScan?.forbiddenRegex) {
             fail(`${relativePath}:${line} contains stale SDK package marker ${match[0]}`);
         }
     }
-}
-
-const makefile = readRelative("Makefile");
-if (!makefile.includes(`${contract.wiring.makeTarget}:`)) fail(`Makefile missing ${contract.wiring.makeTarget} target`);
-if (!makefile.includes(`node ${contract.wiring.checker}`)) fail(`Makefile missing ${contract.wiring.checker} invocation`);
-if (!isWiringTargetReachable(makefile, "contract-gates", contract.wiring)) {
-    fail(`Makefile contract-gates cannot reach ${contract.wiring.makeTarget}`);
-}
-for (const aggregateTarget of ["perfect-fast", "perfect-full"]) {
-    if (!isWiringTargetReachable(makefile, aggregateTarget, contract.wiring)) {
-        fail(`Makefile ${aggregateTarget} missing ${contract.wiring.makeTarget}`);
-    }
-}
-
-const docsIndex = readRelative("docs/README.md");
-for (const requiredDoc of contract.wiring.docsIndex) {
-    if (!docsIndex.includes(`./${requiredDoc}`)) fail(`docs/README.md missing ${requiredDoc}`);
-}
-
-if (!readRelative("docs/quality-gates.md").includes(contract.wiring.qualityGate)) {
-    fail(`docs/quality-gates.md missing ${contract.wiring.qualityGate}`);
-}
-if (!readRelative("docs/contract-inventory.json").includes(`"id": "${contract.wiring.inventoryId}"`)) {
-    fail(`docs/contract-inventory.json missing ${contract.wiring.inventoryId}`);
-}
-if (!readRelative("docs/enterprise-hardening-audit.json").includes(`"id": "${contract.wiring.auditId}"`)) {
-    fail(`docs/enterprise-hardening-audit.json missing ${contract.wiring.auditId}`);
 }
 
 if (failures.length > 0) {

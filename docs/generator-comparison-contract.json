@@ -24,15 +24,5 @@
   "thresholds": {
     "minimumStampedOperations": 149,
     "minimumGeneratedMethods": 163
-  },
-  "wiring": {
-    "makeTarget": "generator-comparison",
-    "checker": "scripts/check-generator-comparison.mjs",
-    "docsIndex": [
-      "generator-comparison-contract.json"
-    ],
-    "qualityGate": "make generator-comparison",
-    "inventoryId": "generator-comparison",
-    "auditId": "generator-comparison"
   }
 }

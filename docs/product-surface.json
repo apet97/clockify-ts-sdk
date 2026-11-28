@@ -179,8 +179,8 @@
       "cli": [
         "clk115 doctor",
         "clk115 status",
-        "make diagnostics",
-        "make support-bundle"
+        "make repo-doctor",
+        "node scripts/create-support-bundle.mjs"
       ],
       "tsMcp": [
         "clockify://mcp/doctor"
@@ -190,13 +190,12 @@
       ],
       "proof": [
         "docs/quickstart-receipt.md",
-        "docs/support-bundle-contract.json",
-        "docs/issue-intake-contract.json",
+        "docs/support-runbook.md",
         "docs/acceptance-scenarios.md"
       ],
       "surfaceAvailability": {
         "sdk": "supported through no-network diagnostics and generated support bundle metadata",
-        "cli": "supported through doctor/status plus quickstart and support-bundle gates",
+        "cli": "supported through doctor/status plus the quickstart receipt and support-bundle script",
         "tsMcp": "supported through the doctor resource, not a mutating tool",
         "goMcp": "supported through the matching doctor resource"
       },
@@ -468,7 +467,7 @@
     "openapiLint": "make openapi-lint",
     "readmeTablesDrift": "make readme-tables-drift",
     "changelogDrift": "make changelog-drift",
-    "docsIndexDrift": "make docs-index-drift",
+    "docIntegrity": "make doc-integrity",
     "performanceBudgets": "make performance-budgets",
     "packedConsumerSmoke": "make pack-smoke"
   }

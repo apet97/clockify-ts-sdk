@@ -9,8 +9,7 @@
 // published tarball) -- the tarball ships only `dist`, `README.md`,
 // `LICENSE` (no `docs/`, no `src/`), so using anything but each root's own
 // dist would compare two different KINDS of artifact and produce phantom
-// deltas. See docs/published-surface-diff-contract.json's `purpose` for the
-// symmetry rationale.
+// deltas.
 //
 // Scope: this captures VALUE exports only (what `Object.keys()` on the
 // imported module sees at runtime) -- TypeScript `export type`/`export

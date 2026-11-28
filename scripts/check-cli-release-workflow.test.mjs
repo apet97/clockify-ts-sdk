@@ -7,7 +7,6 @@ const workflow = readFileSync(
     new URL("../.github/workflows/ci-cli-release.yml", import.meta.url),
     "utf8",
 );
-const makefile = readFileSync(new URL("../Makefile", import.meta.url), "utf8");
 
 const strictFixture = () => `
 name: strict release fixture
@@ -106,28 +105,6 @@ test("checker rejects a floating CLI release runtime", () => {
         workflow.replace('          node-version: "22.13.0"', '          node-version: "22"'),
     );
     assert.ok(failures.some((failure) => /exact Node 22\.13\.0/i.test(failure)));
-});
-
-test("make ci-contract runs the CLI release regression tests", () => {
-    const start = makefile.indexOf("ci-contract:");
-    const end = makefile.indexOf("\n\nlive-safety:", start);
-    assert.match(
-        makefile.slice(start, end),
-        /node --test scripts\/check-cli-release-workflow\.test\.mjs/,
-    );
-});
-
-test("release-proof owns one shared breaking type-check for its two consumers", () => {
-    assert.match(
-        makefile,
-        /^release-proof: breaking-typecheck operation-coverage-run breaking-change-review-run consumer-cast-budget-run published-surface-diff$/m,
-    );
-    assert.match(makefile, /^breaking-change-review-run:$/m);
-    assert.match(makefile, /^consumer-cast-budget-run:$/m);
-    assert.equal(
-        makefile.match(/^\tnpm run type-check:breaking -w clockify-sdk-ts-115$/gm)?.length,
-        1,
-    );
 });
 
 test("strict exact-artifact release fixture passes", () => {

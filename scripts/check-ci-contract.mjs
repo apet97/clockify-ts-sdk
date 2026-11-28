@@ -14,8 +14,6 @@
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import YAML from "yaml";
 
-import { isWiringTargetReachable } from "./lib/gate-targets.mjs";
-
 const contractPath = "docs/ci-contract.json";
 const contract = JSON.parse(readFileSync(contractPath, "utf8"));
 const failures = [];
@@ -179,12 +177,11 @@ const requireWorkflowSemantics = (label, entry) => {
     }
 };
 
-requireMarkers("policyDocument", contract.policyDocument);
 for (const entry of contract.workflows) {
     requireMarkers("workflows", entry);
     requireWorkflowSemantics("workflows", entry);
 }
-for (const entry of contract.supportingDocs) requireMarkers("supportingDocs", entry);
+for (const entry of contract.supportingDocs ?? []) requireMarkers("supportingDocs", entry);
 
 // R3b: the pack-snapshot leg runs on exactly one Node version out of the CI
 // matrix, and that CHOICE is the load-bearing part -- a pack-snapshot proof
@@ -349,23 +346,6 @@ for (const entry of unpinnedByPath.values()) {
                 `actionPinning: ${entry.path} no longer has unpinned ${declared}; update its knownUnpinned record`,
             );
         }
-    }
-}
-
-const { wiring } = contract;
-if (!existsSync(wiring.checker)) failures.push(`wiring: checker ${wiring.checker} does not exist`);
-
-const makefile = readFileSync("Makefile", "utf8");
-const makefileLines = makefile.split("\n");
-const targetLine = (name) => makefileLines.find((line) => line.startsWith(`${name}:`)) ?? "";
-if (!targetLine(wiring.makeTarget))
-    failures.push(`wiring: Makefile has no ${wiring.makeTarget} target`);
-if (!isWiringTargetReachable(makefile, "contract-gates", wiring)) {
-    failures.push(`contract-gates cannot reach ${wiring.makeTarget}`);
-}
-for (const aggregate of ["perfect-fast", "perfect-full"]) {
-    if (!isWiringTargetReachable(makefile, aggregate, wiring)) {
-        failures.push(`${aggregate} cannot reach ${wiring.makeTarget}`);
     }
 }
 

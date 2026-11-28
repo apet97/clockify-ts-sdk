@@ -359,15 +359,5 @@
       "wrapper/tests/ensure.test.ts",
       "wrapper/tests/requests.test.ts"
     ]
-  },
-  "wiring": {
-    "makeTarget": "sdk-public-api",
-    "checker": "scripts/check-sdk-public-api.mjs",
-    "docsIndex": [
-      "sdk-public-api.json"
-    ],
-    "qualityGate": "make sdk-public-api",
-    "inventoryId": "sdk-public-api",
-    "auditId": "sdk-public-api"
   }
 }

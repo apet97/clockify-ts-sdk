@@ -13,31 +13,9 @@ commands that produced that evidence.
 
 ## Required evidence
 
-For a preflight view of what still needs proof, run:
-
-```bash
-make release-readiness
-```
-
-This preflight is static and no-network. It does not run Git, npm, Docker,
-Fern, tests, builds, or Clockify API calls, and it is not release proof. It
-validates the release-readiness contract and prints only the contract-pass
-result; it does not print a blocker report or blocker arrays.
-
-To inspect the active risk-routing report and its blocker array, run:
-
-```bash
-make risk-status-report
-```
-
-That no-network report prints the final-readiness status, blocker count, and
-`readinessBlockingRiskIds`. It is orientation only, not proof; use it to decide
-which receipt or risk-register item to close next.
-
-For the completed historical 1.0 campaign, `docs/risk-register.json` currently reports zero required open final-readiness blockers. If a future blocker is open, the risk
-report must remain `blocked`; no release-ready conclusion may be emitted from
-this checklist, static contract, source marker, or documentation marker. Close
-a blocker only through its exact closure gate and recorded command receipt.
+Readiness is the evidence in this table, not a static preflight. Open
+blockers live in [`risk-register.md`](./risk-register.md); close one only
+through its exact closure gate and a recorded command receipt.
 
 | Area | Evidence | Gate or file |
 |---|---|---|
@@ -47,11 +25,11 @@ a blocker only through its exact closure gate and recorded command receipt.
 | CLI package | Type-check, tests, build, and dry-run pack pass. | `make cli-gates` |
 | MCP package | Type-check, tests, build, and dry-run pack pass. | `make mcp-gates` |
 | Packed consumer | Fresh temp consumers can install and run packed SDK, CLI, and MCP tarballs. | `make pack-smoke` |
-| Public contracts | Package, runtime, env, public API, compatibility, receipts, examples, support, and axioms contracts pass. | `make axioms-contract`, `make perfect-fast` |
-| Docs | README tables, docs index, troubleshooting, workflow cookbook, support runbook, and user docs are current. | `make readme-tables-drift`, `make docs-index-drift`, `make user-docs` |
+| Public contracts | Package, env, public API, CLI/MCP, write-safety, examples, and snippet contracts pass. | `make contract-gates`, `make perfect-fast` |
+| Docs | README tables, troubleshooting, error docs, links, and headline counts are current. | `make readme-tables-drift`, `make troubleshooting-drift`, `make docs-quality` |
 | Changelogs | Public package scopes touched by the change have `[Unreleased]` entries. | `make changelog-drift` |
-| Breaking-change review | Public SDK, CLI, MCP, OpenAPI, package, and install breakage has replacement-first migration evidence. | `make breaking-change-review` |
-| Security posture | Secret hygiene, threat model, support bundle, supply chain, and live-safety contracts pass. | `make secret-hygiene`, `make security-threat-model`, `make support-bundle`, `make supply-chain`, `make live-safety` |
+| Breaking-change review | Public SDK, CLI, MCP, OpenAPI, package, and install breakage has replacement-first migration evidence. | `make release-proof` |
+| Security posture | Secret hygiene, npm audit, dependency boundary, release workflows, and live-harness safety tests pass. | `make secret-hygiene`, `node scripts/check-npm-audit.mjs`, `make dependency-boundary`, `make ci-contract`, `make live-harness-tests` |
 | Performance | Built artifacts are under tightened budgets calibrated from measured receipts. | `make performance-budgets`, `make performance-receipt` |
 | Live proof | Live cleanup ran in a sacrificial sandbox; failed live proof must be rerun before acceptance. | `make perfect-live` |
 
@@ -62,32 +40,13 @@ all readiness evidence is present and a maintainer explicitly approves a publish
 or tag workflow. The presence of `publishConfig.provenance` and
 `prepublishOnly` gates is safety equipment, not permission to publish.
 
-## Release workflow maintainer decision planner
+## Release decisions
 
-Use `node scripts/plan.mjs release-decision --decision all` before any tag,
-GitHub release, npm publication, or release-workflow change. The planner is a
-static no-network decision packet. `make release-readiness` shape-checks the
-generated decision plan so it preserves no publish permission, no CI/CD change
-permission, the local-tarball default-safe path, and maintainer approval
-requirements for tag, npm, and release-workflow changes. It does not run Git,
-npm, Docker, Fern, tests, builds, Clockify API calls, `npm publish`, or CI/CD
-changes.
-
-Before treating any release decision as safe, generate and review the support
-bundle readiness context:
-
-```bash
-node scripts/plan.mjs workflow --workflow first-run-support
-node scripts/create-support-bundle.mjs --output /tmp/clockify-support-bundle.json
-```
-
-The workflow plan is no-network and not proof; it keeps setup/support ambiguity
-on the diagnostic path before any release, tag, npm publication, or workflow
-change. Preserve `safeCommandHints`, `readinessContext`,
-`finalBlockingSignalIds`, `blockingSignalIds`, `riskRoutingSummary`, and
-`orderedProofChainCoverage` in handoff notes or the support packet when those
-fields explain why a release, tag, npm publication, or workflow change is
-blocked.
+Before treating any release decision as safe, generate and review the
+no-network support bundle (`node scripts/create-support-bundle.mjs --output
+/tmp/clockify-support-bundle.json`) and keep its `safeCommandHints` in the
+handoff notes when they explain why a release, tag, npm publication, or
+workflow change is blocked.
 
 Supported decisions:
 

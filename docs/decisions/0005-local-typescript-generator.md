@@ -41,9 +41,9 @@ source-shape fix to preserve compatibility.
 
 ## Proof
 
-- `make generator-config`
 - `make generator-independence`
-- `make generator-portability`
+- `make generator-comparison`
+- `make sdk-codegen-drift`
 - `make dependency-boundary`
 - `make sdk-codegen`
 - `make perfect-full`
