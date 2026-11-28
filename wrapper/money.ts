@@ -40,11 +40,32 @@ function assertSafeMinorUnits(value: number, context: string): number {
     return value;
 }
 
+/** `Math.round` would coerce `null`/`""` to 0 and `true` to 1. */
+function assertNumber(value: unknown, context: string): asserts value is number {
+    if (typeof value !== "number") {
+        throw new TypeError(`${context}: amount must be a number, got ${value === null ? "null" : typeof value}`);
+    }
+}
+
+/** Half away from zero (`Math.round(-2.5)` is -2), never -0. */
+function roundHalfAwayFromZero(value: number): number {
+    return Math.sign(value) * Math.round(Math.abs(value)) + 0;
+}
+
+/** ×100 on the written decimal: `1.005 * 100` is 100.4999…, `"1.005e2"` is 100.5. */
+function scaleByHundred(value: number): number {
+    const text = String(value);
+    return text.includes("e") ? value * 100 : Number(`${text}e2`);
+}
+
 /**
  * Resolve a major/minor amount to the integer minor units (cents) Clockify
- * wants. Rounds AFTER the ×100 so float dust (e.g. `19.99 * 100`) never
- * under-bills. Throws `RangeError` if the result would fall outside the
- * exact-integer envelope — see {@link assertSafeMinorUnits}.
+ * wants. Scales the decimal amount as written (so neither `19.99` nor the
+ * half-cent literal `1.005` is under-billed by float dust), then rounds half
+ * away from zero, so `toMinor(-x)` is always `-toMinor(x)`.
+ * Throws `TypeError` for a non-number amount or an unknown unit, and
+ * `RangeError` if the result would fall outside the exact-integer envelope —
+ * see {@link assertSafeMinorUnits}.
  *
  * @example
  * ```ts
@@ -53,7 +74,13 @@ function assertSafeMinorUnits(value: number, context: string): number {
  * ```
  */
 export function toMinor(amount: number, unit: AmountUnit): number {
-    const minor = unit === "minor" ? Math.round(amount) : Math.round(amount * 100);
+    assertNumber(amount, "toMinor");
+    // `unknown` keeps this guard for untyped callers (was a silent 100x).
+    const requestedUnit: unknown = unit;
+    if (requestedUnit !== "minor" && requestedUnit !== "major") {
+        throw new TypeError('toMinor: unit must be "minor" or "major"');
+    }
+    const minor = roundHalfAwayFromZero(unit === "minor" ? amount : scaleByHundred(amount));
     return assertSafeMinorUnits(minor, "toMinor");
 }
 
@@ -106,11 +133,13 @@ export const INVOICE_ITEM_UNIT_PRICE_WIRE_SCALE = 100;
 
 /**
  * Map a unit price in minor units (cents) to the invoice-item wire value
- * (minor×100). Throws `RangeError` if the result would fall outside the
+ * (minor×100), rounding like {@link toMinor}. Throws `TypeError` for a
+ * non-number and `RangeError` if the result would fall outside the
  * exact-integer envelope — see {@link assertSafeMinorUnits}.
  */
 export function invoiceItemUnitPriceToWire(minor: number): number {
-    return assertSafeMinorUnits(Math.round(minor * INVOICE_ITEM_UNIT_PRICE_WIRE_SCALE), "invoiceItemUnitPriceToWire");
+    assertNumber(minor, "invoiceItemUnitPriceToWire");
+    return assertSafeMinorUnits(roundHalfAwayFromZero(scaleByHundred(minor)), "invoiceItemUnitPriceToWire");
 }
 
 /**
@@ -119,7 +148,9 @@ export function invoiceItemUnitPriceToWire(minor: number): number {
  * exact-integer envelope — see {@link assertSafeMinorUnits}.
  */
 export function invoiceItemUnitPriceFromWire(wire: number): number {
-    return Math.round(assertSafeMinorUnits(wire, "invoiceItemUnitPriceFromWire") / INVOICE_ITEM_UNIT_PRICE_WIRE_SCALE);
+    return roundHalfAwayFromZero(
+        assertSafeMinorUnits(wire, "invoiceItemUnitPriceFromWire") / INVOICE_ITEM_UNIT_PRICE_WIRE_SCALE,
+    );
 }
 
 /**

@@ -101,3 +101,45 @@ describe("CLOCKIFY_AMOUNT_UNITS", () => {
         expect(CLOCKIFY_AMOUNT_UNITS.rate).toBe("minor");
     });
 });
+
+describe("money helpers reject inputs they would otherwise silently corrupt", () => {
+    it.each([
+        ["an uppercase unit", "MINOR"],
+        ["a synonym", "cents"],
+        ["a missing unit", undefined],
+    ])("toMinor refuses %s instead of treating it as major (a silent 100x)", (_label, unit) => {
+        // Regression: any unit other than "minor" fell through to the major
+        // branch, so toMinor(1999, "MINOR") returned 199900.
+        expect(() => toMinor(1999, unit as unknown as "minor")).toThrow(TypeError);
+        expect(() => toMinor(1999, unit as unknown as "minor")).toThrow(
+            'toMinor: unit must be "minor" or "major"',
+        );
+    });
+
+    it.each([
+        ["null", null],
+        ["an empty string", ""],
+        ["a numeric string", "19.99"],
+        ["a boolean", true],
+        ["an array", []],
+    ])("toMinor and invoiceItemUnitPriceToWire refuse %s instead of coercing it", (_label, value) => {
+        // Regression: Math.round coerced these: null/""/[] -> 0 (a missing
+        // amount silently became $0) and true -> 100.
+        expect(() => toMinor(value as unknown as number, "major")).toThrow(TypeError);
+        expect(() => toMinor(value as unknown as number, "minor")).toThrow(TypeError);
+        expect(() => invoiceItemUnitPriceToWire(value as unknown as number)).toThrow(TypeError);
+    });
+
+    it("keeps the RangeError contract for non-finite numbers", () => {
+        expect(() => toMinor(Number.NaN, "major")).toThrow(RangeError);
+        expect(() => toMinor(Number.POSITIVE_INFINITY, "minor")).toThrow(RangeError);
+    });
+
+    it("rounds invoice item unit prices symmetrically in both directions", () => {
+        expect(invoiceItemUnitPriceFromWire(150)).toBe(2);
+        expect(invoiceItemUnitPriceFromWire(-150)).toBe(-2);
+        expect(invoiceItemUnitPriceToWire(12.345)).toBe(1235);
+        expect(invoiceItemUnitPriceToWire(-12.345)).toBe(-1235);
+        expect(invoiceItemUnitPriceToWire(1.005)).toBe(101);
+    });
+});

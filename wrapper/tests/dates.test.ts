@@ -256,16 +256,16 @@ describe("resolveInstant", () => {
         expect(resolveInstant(NOW, "2026-06-01 10:30:00", "start")).toBe("2026-06-01T10:30:00.000Z");
     });
 
-    it("only rewrites a space that a digit follows", () => {
-        // Kills the `(?=\d)` lookahead mutant: without the lookahead this
-        // becomes "2026-06-01Tto 2026-06-05" and Date.parse NaNs it to undefined.
-        expect(resolveInstant(NOW, "2026-06-01 to 2026-06-05", "start")).toBe("2026-06-01T00:00:00.000Z");
+    it("refuses a range instead of truncating it to its first day", () => {
+        // "--to 2026-06-01 to 2026-06-05" used to resolve to the END of
+        // 2026-06-01: a silently wrong bound, not a clarification request.
+        expect(resolveInstant(NOW, "2026-06-01 to 2026-06-05", "start")).toBeUndefined();
+        expect(resolveInstant(NOW, "2026-06-01 to 2026-06-05", "end")).toBeUndefined();
+        expect(resolveInstant(NOW, "2026-06-01/2026-06-05", "end")).toBeUndefined();
     });
 
-    it("does NOT treat an arbitrary separator as a datetime", () => {
-        // Pins that the class is [Tt], not a widened one: a widened class would
-        // take the datetime branch and Date.parse would NaN it to undefined.
-        expect(resolveInstant(NOW, "2026-06-09x10:30:00Z", "start")).toBe("2026-06-09T00:00:00.000Z");
+    it("refuses an arbitrary separator instead of discarding the time after it", () => {
+        expect(resolveInstant(NOW, "2026-06-09x10:30:00Z", "start")).toBeUndefined();
     });
 
     it("preserves an explicit offset in a full ISO datetime", () => {
@@ -334,5 +334,35 @@ describe("resolveInstant", () => {
         expect(resolveInstant(NOW, "this   quarter", "end")).toBe(
             resolvePeriod(NOW, "this_quarter").dateRangeEnd,
         );
+    });
+});
+
+describe("resolveRelativeDay refuses input it cannot resolve to exactly one day", () => {
+    it("lets a literal YYYY-MM-DD win over dayOffset, as documented", () => {
+        expect(resolveRelativeDay(NOW, { date: "2026-01-01", dayOffset: -1 })).toBe("2026-01-01");
+        expect(resolveRelativeDay(NOW, { date: "2026-01-01T09:00:00Z", dayOffset: 3 })).toBe("2026-01-01");
+        // A relative word does not outrank an explicit offset.
+        expect(resolveRelativeDay(NOW, { date: "tomorrow", dayOffset: -1 })).toBe("2026-06-14");
+    });
+
+    it("accepts a bare day or an ISO datetime on that day", () => {
+        expect(resolveRelativeDay(NOW, { date: "2026-06-01" })).toBe("2026-06-01");
+        expect(resolveRelativeDay(NOW, { date: "2026-06-01T10:30:00Z" })).toBe("2026-06-01");
+        expect(resolveRelativeDay(NOW, { date: "2026-06-01T10:30:00.123+02:00" })).toBe("2026-06-01");
+        expect(resolveRelativeDay(NOW, { date: "2026-06-01T10:30" })).toBe("2026-06-01");
+        // RFC 3339 §5.6 lets a space replace the `T`; resolveInstant accepts it too.
+        expect(resolveRelativeDay(NOW, { date: "2026-06-01 10:30:00" })).toBe("2026-06-01");
+        expect(resolveRelativeDay(NOW, { date: "2026-06-01 10:30" })).toBe("2026-06-01");
+    });
+
+    it.each(["2026-06-01/2026-06-30", "2026-06-01 to 2026-06-05", "2026-06-01x", "2026-06-01, 10:30", "2026-06-012"])(
+        "returns undefined for %j rather than silently picking its first day",
+        (date) => {
+            expect(resolveRelativeDay(NOW, { date })).toBeUndefined();
+        },
+    );
+
+    it.each([0.5, -0.5, 1e-9])("returns undefined for the fractional dayOffset %d", (dayOffset) => {
+        expect(resolveRelativeDay(NOW, { dayOffset })).toBeUndefined();
     });
 });

@@ -11,7 +11,14 @@ type ClockifyClient = ReturnType<typeof createClockifyClient>;
 
 const apiKey = process.env.CLOCKIFY_API_KEY;
 const workspaceId = process.env.CLOCKIFY_WORKSPACE_ID;
+// Armed only by the orchestrator-generated CLOCKIFY_RUN_LIVE_E2E=1 opt-in.
+// CLOCKIFY_API_KEY / CLOCKIFY_WORKSPACE_ID exported by a developer shell do
+// not arm (or crash) an ordinary `npm test`; once the opt-in is present every
+// missing or mismatched input below throws instead of skipping.
 const livePrefix = resolveLiveMutationPrefix({
+    ...(process.env.CLOCKIFY_RUN_LIVE_E2E !== undefined
+        ? { runLive: process.env.CLOCKIFY_RUN_LIVE_E2E }
+        : {}),
     ...(apiKey !== undefined ? { apiKey } : {}),
     ...(workspaceId !== undefined ? { workspaceId } : {}),
     ...(process.env.CLOCKIFY_LIVE_WORKSPACE_CONFIRM !== undefined
@@ -27,7 +34,7 @@ const describeLive = liveSandboxAvailable ? describe : describe.skip;
 
 if (!liveSandboxAvailable) {
     console.warn(
-        "[sandbox.test] CLOCKIFY_API_KEY and/or CLOCKIFY_WORKSPACE_ID not set in env; live tests skipped.",
+        "[sandbox.test] CLOCKIFY_RUN_LIVE_E2E is not set; live tests skipped. Use `make perfect-live` (scripts/run-live-proof.mjs) to run them.",
     );
 }
 

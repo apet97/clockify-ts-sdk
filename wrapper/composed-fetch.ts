@@ -467,13 +467,7 @@ async function runSingleAttempt(
 
 type AttemptOutcome =
     | { readonly kind: "response"; readonly response: Response; readonly durationMs: number }
-    | { readonly kind: "error"; readonly error: unknown; readonly durationMs: number }
-    | { readonly kind: "empty" };
-
-type RetryHistoryState =
-    | { readonly kind: "none" }
-    | { readonly kind: "last_response"; readonly response: Response }
-    | { readonly kind: "last_error"; readonly error: unknown };
+    | { readonly kind: "error"; readonly error: unknown; readonly durationMs: number };
 
 type ErrorAttemptDisposition =
     | { readonly retry: true; readonly nextAttempt: number }
@@ -541,8 +535,6 @@ async function executeRetryableAttempt(
     hooks: ComposedFetchHooks | undefined,
 ): Promise<AttemptOutcome> {
     const start = Date.now();
-    let response: Response | undefined;
-    let error: unknown;
     await safeHook(hooks?.beforeRequest, ctx);
     try {
         // Inside the try on purpose: an abort that lands WHILE an async
@@ -556,21 +548,28 @@ async function executeRetryableAttempt(
         // rethrow — the loop's error branch always throws before falling
         // out for these terminal cases.)
         assertSignalNotAborted(template.signal);
-        response = await abortable(template.signal, () => baseFetch(template.clone()));
+        const response = await abortable(template.signal, () => baseFetch(template.clone()));
+        // A non-conforming fetch that resolves nothing is a failed attempt,
+        // not an "empty" one: it goes through onError, the method check and
+        // backoff like any transport error. (Deliberately not `instanceof
+        // Response`, which would reject a polyfill or cross-realm Response.)
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- out-of-contract fetch doubles
+        if (response == null) {
+            throw new TypeError("composedFetch: the underlying fetch resolved without a Response");
+        }
         // A blocked redirect is terminal, not transient: surface it as an
         // error (so auth headers are never re-sent to the target) and do
         // NOT retry. Converting to the error branch routes it through the
-        // existing `onError` path; that branch then rethrows it directly
-        // (`if (error instanceof RedirectNotAllowedError) throw error`).
+        // existing `onError` path; classifyErrorAttempt then rethrows it.
         assertNotRedirect(response, template.redirect);
-    } catch (e) {
-        error = e;
-        response = undefined;
+        return { kind: "response", response, durationMs: Date.now() - start };
+    } catch (error) {
+        // Decided by WHERE control landed, never by the value: a fetch may
+        // reject with `undefined` or `null`, and testing `error != null`
+        // used to turn that into a silent, undelayed re-dispatch of any
+        // method -- POST included -- with no onError and no backoff.
+        return { kind: "error", error, durationMs: Date.now() - start };
     }
-    const durationMs = Date.now() - start;
-    if (error != null) return { kind: "error", error, durationMs };
-    if (response != null) return { kind: "response", response, durationMs };
-    return { kind: "empty" };
 }
 
 async function runWithRetries(
@@ -580,21 +579,19 @@ async function runWithRetries(
     hooks: ComposedFetchHooks | undefined,
     base: Omit<RequestContext, "attempt">,
 ): Promise<Response> {
-    let history: RetryHistoryState = { kind: "none" };
-
-    for (let attempt = 0; attempt <= policy.maxRetries; attempt++) {
+    // Every attempt either returns, throws, or sleeps and retries; the final
+    // attempt (attempt === maxRetries) can never be classified as retryable,
+    // so the loop needs no exit condition and no post-loop fallback.
+    for (let attempt = 0; ; attempt++) {
         assertSignalNotAborted(template.signal);
         const ctx: RequestContext = { ...base, attempt };
         const outcome = await executeRetryableAttempt(baseFetch, template, ctx, hooks);
 
         switch (outcome.kind) {
-            case "empty":
-                break;
             case "error": {
                 const { error, durationMs } = outcome;
                 await safeHook(hooks?.onError, { ...ctx, error, durationMs });
                 await emitErrorMetrics(hooks, ctx, durationMs);
-                history = { kind: "last_error", error };
                 const disposition = classifyErrorAttempt(
                     error,
                     attempt,
@@ -620,7 +617,6 @@ async function runWithRetries(
                 const { response, durationMs } = outcome;
                 await safeHook(hooks?.afterResponse, { ...ctx, response, durationMs });
                 await emitResponseMetrics(hooks, ctx, response, durationMs);
-                history = { kind: "last_response", response };
                 const disposition = classifyResponseAttempt(
                     response,
                     attempt,
@@ -658,15 +654,6 @@ async function runWithRetries(
                 break;
             }
         }
-    }
-
-    switch (history.kind) {
-        case "last_response":
-            return history.response;
-        case "last_error":
-            throw toError(history.error);
-        case "none":
-            throw new Error("composedFetch: exhausted retries with no response and no error");
     }
 }
 

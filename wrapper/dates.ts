@@ -91,7 +91,20 @@ function parseMonthNameDay(now: Date, raw: string): string | undefined {
  */
 export function resolveRelativeDay(now: Date, args: { date?: string; dayOffset?: number }): string | undefined {
     const today = now.toISOString().slice(0, 10);
+    const raw = args.date?.trim().toLowerCase();
+    // A literal day, alone or as the date part of an ISO datetime (`T` or, per
+    // RFC 3339 §5.6, a space before the time). Anything else
+    // after the day (a range "…/2026-06-30", "… to …", a typo) is not ONE day:
+    // taking its first ten characters silently answered a different question.
+    const literal = raw?.match(/^(\d{4}-\d{2}-\d{2})(?:[t ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:z|[+-]\d{2}:?\d{2})?)?$/);
+    if (literal) {
+        const day = literal[1] ?? "";
+        return isRealDay(day) ? day : undefined;
+    }
+    if (raw !== undefined && /^\d{4}-\d{2}-\d{2}/.test(raw)) return undefined;
     if (args.dayOffset !== undefined) {
+        // A fractional offset is not a day count; flooring it would guess.
+        if (!Number.isInteger(args.dayOffset)) return undefined;
         const ms = Date.parse(`${today}T00:00:00.000Z`) + args.dayOffset * DAY_MS;
         // Out-of-range Dates make toISOString() throw and years >9999 would yield
         // "+012019-…" not the promised YYYY-MM-DD, so reject anything outside
@@ -99,12 +112,7 @@ export function resolveRelativeDay(now: Date, args: { date?: string; dayOffset?:
         if (!(ms >= -62_167_219_200_000 && ms <= 253_402_214_400_000)) return undefined;
         return new Date(ms).toISOString().slice(0, 10);
     }
-    const raw = args.date?.trim().toLowerCase();
     if (!raw) return today;
-    if (/^\d{4}-\d{2}-\d{2}/.test(raw)) {
-        const day = raw.slice(0, 10);
-        return isRealDay(day) ? day : undefined;
-    }
     if (raw === "today" || raw === "now") return today;
     if (raw === "yesterday") return addDays(today, -1);
     if (raw === "tomorrow") return addDays(today, 1);
@@ -254,9 +262,9 @@ export function resolveInstant(now: Date, raw: string, edge: "start" | "end"): s
     // most often. Normalize that one separator to `T` before the gate below so
     // it takes the datetime branch instead of being truncated to a day edge
     // (which silently discarded the time, and on the `end` edge WIDENED the
-    // bound to 23:59:59.999). The `(?=\d)` lookahead keeps a non-time remainder
-    // ("2026-06-01 to 2026-06-05") on the day-edge path rather than NaN-ing it.
-    const trimmed = raw.trim().replace(/^(\d{4}-\d{2}-\d{2}) (?=\d)/, "$1T");
+    // bound to 23:59:59.999). A non-time remainder ("2026-06-01 to 2026-06-05")
+    // then fails Date.parse and is refused, never truncated to its first day.
+    const trimmed = raw.trim().replace(/^(\d{4}-\d{2}-\d{2}) /, "$1T");
     if (/^\d{4}-\d{2}-\d{2}[Tt]/.test(trimmed)) {
         // The separator accepts `t` as well as `T` (RFC 3339 §5.6 permits either,
         // exactly as the `hasZone` check below accepts `z` as well as `Z`).

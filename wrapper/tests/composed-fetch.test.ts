@@ -9,6 +9,7 @@ import {
     USER_AGENT_HEADER,
     type RequestContext,
     type ResponseContext,
+    type RetryPolicy,
 } from "../composed-fetch.js";
 import { authenticatedBoundaryFetch } from "../internal/authenticated-boundary-fetch.js";
 
@@ -1082,86 +1083,101 @@ describe("composedFetch — default retry policy (no override of the internals)"
         expect(calls408).toBe(2);
     });
 
+    // The delay tests below run on fake timers. They used to sleep for real
+    // (2s + 5s + ~22s + ...: 30s of wall clock for this file) and could only
+    // bound a jittered delay loosely. A virtual clock makes them instant AND
+    // lets each one pin the delay twice: the value reported to `onRetry`, and
+    // the instant the next attempt is actually dispatched (not at delay-1ms,
+    // exactly at delay).
+    const FROZEN_NOW_MS = 1_700_000_000_000; // a whole epoch second
+
+    /** Drive one retried GET on a virtual clock and assert the first backoff. */
+    async function expectFirstRetryDelay(
+        response: () => Response,
+        retryPolicy: RetryPolicy,
+        expectedDelayMs: number,
+    ): Promise<void> {
+        vi.useFakeTimers({ now: FROZEN_NOW_MS });
+        try {
+            const onRetry = vi.fn();
+            let calls = 0;
+            const f = composedFetch({
+                fetch: (async () => {
+                    calls++;
+                    return response();
+                }) as typeof fetch,
+                retryPolicy: { ...retryPolicy, maxRetries: 1 },
+                hooks: { onRetry },
+            });
+            const pending = f("https://example.test/x", { method: "GET" });
+            // setTimeout rounds a fractional delay down to whole milliseconds.
+            const timerMs = Math.floor(expectedDelayMs);
+            await vi.advanceTimersByTimeAsync(0);
+            expect(onRetry).toHaveBeenCalledTimes(1);
+            expect(onRetry.mock.calls[0]![0].delayMs).toBe(expectedDelayMs);
+            if (timerMs > 0) {
+                expect(calls).toBe(1);
+                await vi.advanceTimersByTimeAsync(timerMs - 1);
+                expect(calls, "retry must not fire before the delay elapses").toBe(1);
+                await vi.advanceTimersByTimeAsync(1);
+            }
+            expect(calls, "retry must fire once the delay elapses").toBe(2);
+            await pending;
+            expect(vi.getTimerCount()).toBe(0);
+        } finally {
+            vi.useRealTimers();
+        }
+    }
+
     it("schedules the exact Retry-After (seconds) delay through the internal computeRetryDelay", async () => {
-        const onRetry = vi.fn();
-        const f = composedFetch({
-            fetch: (async () =>
-                new Response("rate", {
-                    status: 429,
-                    headers: { "Retry-After": "2" },
-                })) as typeof fetch,
+        await expectFirstRetryDelay(
+            () => new Response("rate", { status: 429, headers: { "Retry-After": "2" } }),
             // initialDelayMs is huge so a missed Retry-After branch would be obvious;
             // jitter:0 keeps the value exact. No computeDelay override.
-            retryPolicy: { maxRetries: 1, initialDelayMs: 99_999, maxDelayMs: 60_000, jitter: 0 },
-            hooks: { onRetry },
-        });
-        await f("https://example.test/x", { method: "GET" });
-        expect(onRetry).toHaveBeenCalledTimes(1);
-        expect(onRetry.mock.calls[0]![0].delayMs).toBe(2000);
+            { initialDelayMs: 99_999, maxDelayMs: 60_000, jitter: 0 },
+            2000,
+        );
     });
 
     it("caps Retry-After (seconds) at maxDelayMs", async () => {
-        const onRetry = vi.fn();
-        const f = composedFetch({
-            fetch: (async () =>
-                new Response("rate", {
-                    status: 429,
-                    headers: { "Retry-After": "9999" },
-                })) as typeof fetch,
-            retryPolicy: { maxRetries: 1, initialDelayMs: 0, maxDelayMs: 5_000, jitter: 0 },
-            hooks: { onRetry },
-        });
-        await f("https://example.test/x", { method: "GET" });
-        expect(onRetry.mock.calls[0]![0].delayMs).toBe(5_000);
+        await expectFirstRetryDelay(
+            () => new Response("rate", { status: 429, headers: { "Retry-After": "9999" } }),
+            { initialDelayMs: 0, maxDelayMs: 5_000, jitter: 0 },
+            5_000,
+        );
     });
 
     it("treats Retry-After: 0 as 0ms (not the exponential fallback) through computeRetryDelay", async () => {
-        const onRetry = vi.fn();
-        const f = composedFetch({
-            fetch: (async () =>
-                new Response("rate", {
-                    status: 429,
-                    headers: { "Retry-After": "0" },
-                })) as typeof fetch,
-            retryPolicy: { maxRetries: 1, initialDelayMs: 50_000, jitter: 0 },
-            hooks: { onRetry },
-        });
-        await f("https://example.test/x", { method: "GET" });
-        expect(onRetry.mock.calls[0]![0].delayMs).toBe(0);
+        await expectFirstRetryDelay(
+            () => new Response("rate", { status: 429, headers: { "Retry-After": "0" } }),
+            { initialDelayMs: 50_000, jitter: 0 },
+            0,
+        );
     });
 
     it("falls back to X-RateLimit-Reset (epoch seconds, jittered) when Retry-After is absent", async () => {
         // positiveOnly jitter branch: delay * (1 + Math.random() * jitter).
         // random=0 → multiplier 1 (the base); random=1 → multiplier (1 + jitter).
-        // Asserting BOTH pins the `1 +` and `* jitter` arithmetic.
-        for (const [rand, lo, hi] of [
-            [0, 9_000, 10_100],
-            [1, 11_000, 12_100],
+        // The clock is frozen on a whole second, so the reset is EXACTLY 10s
+        // out and both extremes are pinned to the millisecond — this pins the
+        // `1 +` and `* jitter` arithmetic and proves the jitter never shortens
+        // the server-requested wait.
+        const resetEpoch = FROZEN_NOW_MS / 1000 + 10;
+        for (const [rand, expected] of [
+            [0, 10_000],
+            [1, 10_000 * (1 + 1 * 0.2)],
         ] as const) {
             vi.spyOn(Math, "random").mockReturnValue(rand);
             try {
-                const onRetry = vi.fn();
-                const resetEpoch = Math.floor(Date.now() / 1000) + 10; // ~10s out
-                const f = composedFetch({
-                    fetch: (async () =>
+                await expectFirstRetryDelay(
+                    () =>
                         new Response("rate", {
                             status: 429,
                             headers: { "X-RateLimit-Reset": String(resetEpoch) },
-                        })) as typeof fetch,
-                    retryPolicy: {
-                        maxRetries: 1,
-                        initialDelayMs: 50_000,
-                        maxDelayMs: 60_000,
-                        jitter: 0.2,
-                    },
-                    hooks: { onRetry },
-                });
-                await f("https://example.test/x", { method: "GET" });
-                const delay = onRetry.mock.calls[0]![0].delayMs;
-                // random=1 must inflate the ~10s base by +20% (jitter 0.2) → ~12s,
-                // strictly more than the random=0 base (~10s).
-                expect(delay).toBeGreaterThan(lo);
-                expect(delay).toBeLessThan(hi);
+                        }),
+                    { initialDelayMs: 50_000, maxDelayMs: 60_000, jitter: 0.2 },
+                    expected,
+                );
             } finally {
                 vi.restoreAllMocks();
             }
@@ -1170,51 +1186,60 @@ describe("composedFetch — default retry policy (no override of the internals)"
 
     it("uses exponential initialDelayMs * 2**attempt for the fallback (no headers)", async () => {
         vi.spyOn(Math, "random").mockReturnValue(0.5); // (random-0.5)=0 → applyJitter returns delay unchanged
+        vi.useFakeTimers({ now: FROZEN_NOW_MS });
         try {
             const onRetry = vi.fn();
+            let calls = 0;
             const f = composedFetch({
-                fetch: (async () => new Response("err", { status: 500 })) as typeof fetch,
+                fetch: (async () => {
+                    calls++;
+                    return new Response("err", { status: 500 });
+                }) as typeof fetch,
                 retryPolicy: { maxRetries: 2, initialDelayMs: 100, maxDelayMs: 60_000, jitter: 0.4 },
                 hooks: { onRetry },
             });
-            await f("https://example.test/x", { method: "GET" });
+            const pending = f("https://example.test/x", { method: "GET" });
             // attempt 0 → 100 * 2**0 = 100; attempt 1 → 100 * 2**1 = 200.
+            await vi.advanceTimersByTimeAsync(99);
+            expect(calls).toBe(1);
+            await vi.advanceTimersByTimeAsync(1);
+            expect(calls).toBe(2);
+            await vi.advanceTimersByTimeAsync(199);
+            expect(calls).toBe(2);
+            await vi.advanceTimersByTimeAsync(1);
+            expect(calls).toBe(3);
+            await pending;
             expect(onRetry.mock.calls[0]![0].delayMs).toBe(100);
             expect(onRetry.mock.calls[1]![0].delayMs).toBe(200);
         } finally {
+            vi.useRealTimers();
             vi.restoreAllMocks();
         }
     });
 
     it("applyJitter is a no-op when jitter <= 0 (boundary), so the fallback delay is exact", async () => {
-        const onRetry = vi.fn();
-        const f = composedFetch({
-            fetch: (async () => new Response("err", { status: 500 })) as typeof fetch,
-            retryPolicy: { maxRetries: 1, initialDelayMs: 250, jitter: 0 },
-            hooks: { onRetry },
-        });
-        await f("https://example.test/x", { method: "GET" });
         // jitter 0 → applyJitter returns 250 unchanged (no randomness involved).
-        expect(onRetry.mock.calls[0]![0].delayMs).toBe(250);
+        await expectFirstRetryDelay(
+            () => new Response("err", { status: 500 }),
+            { initialDelayMs: 250, jitter: 0 },
+            250,
+        );
     });
 
     it("applyJitter with a positive symmetric jitter stays within ±jitter of the base delay", async () => {
         // Symmetric branch: delay * (1 + (random-0.5)*jitter). With random=1 the
         // multiplier is (1 + 0.5*jitter); with random=0 it is (1 - 0.5*jitter).
         for (const [rand, expected] of [
-            [1, 250 * (1 + 0.5 * 0.4)],
-            [0, 250 * (1 - 0.5 * 0.4)],
+            [1, 250 * (1 + (1 - 0.5) * 0.4)],
+            [0, 250 * (1 + (0 - 0.5) * 0.4)],
         ] as const) {
             vi.spyOn(Math, "random").mockReturnValue(rand);
             try {
-                const onRetry = vi.fn();
-                const f = composedFetch({
-                    fetch: (async () => new Response("err", { status: 500 })) as typeof fetch,
-                    retryPolicy: { maxRetries: 1, initialDelayMs: 250, maxDelayMs: 60_000, jitter: 0.4 },
-                    hooks: { onRetry },
-                });
-                await f("https://example.test/x", { method: "GET" });
-                expect(onRetry.mock.calls[0]![0].delayMs).toBeCloseTo(expected, 5);
+                await expectFirstRetryDelay(
+                    () => new Response("err", { status: 500 }),
+                    { initialDelayMs: 250, maxDelayMs: 60_000, jitter: 0.4 },
+                    expected,
+                );
             } finally {
                 vi.restoreAllMocks();
             }
@@ -1625,63 +1650,95 @@ describe("composedFetch — AbortError name guard on the retry path", () => {
     });
 });
 
-describe("composedFetch — exhaustion with neither response nor error (mutants 237-243)", () => {
-    // Only a non-conforming fetch double that RESOLVES `undefined` reaches
-    // the post-loop fallback (L552-555): such an attempt skips both the
-    // error arm and the response arm. `redirect: "follow"` is required so
-    // assertNotRedirect returns before touching the undefined response.
+describe("composedFetch — a non-conforming attempt is a failed attempt, never an empty one", () => {
+    // Regression: the retry loop decided an attempt's outcome by testing the
+    // VALUE (`error != null`, `response != null`). A fetch that rejected with
+    // `undefined`/`null`, or resolved `undefined`, fell into a third "empty"
+    // state that re-dispatched immediately -- any method, POST included -- with
+    // no onError, no method check and no backoff, then threw a generic
+    // "exhausted retries" error. Such an attempt is now an ordinary error.
 
-    it("throws the exhausted-retries Error when every attempt yields neither response nor error", async () => {
-        // S1: exact-message containment kills the emptied string literal
-        // (243) and the forced toError(undefined) -> Error("undefined") arm
-        // (240); the dispatch count proves the loop ran to exhaustion.
-        const dispatch = vi
-            .fn<typeof fetch>()
-            .mockImplementation(async () => undefined as unknown as Response);
+    it.each([
+        // Out-of-contract fetch doubles on purpose: nullish rejection reasons.
+        // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
+        ["rejects with undefined", () => Promise.reject(undefined)],
+        // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
+        ["rejects with null", () => Promise.reject(null)],
+        ["resolves undefined", () => Promise.resolve(undefined)],
+    ])("never re-dispatches a POST whose fetch %s", async (_label, behaviour) => {
+        const onError = vi.fn();
+        const onRetry = vi.fn();
+        const dispatch = vi.fn(behaviour) as unknown as typeof fetch;
         const f = composedFetch({
             fetch: dispatch,
-            retryPolicy: { maxRetries: 1, initialDelayMs: 0, jitter: 0 },
+            retryPolicy: { maxRetries: 3, initialDelayMs: 0, jitter: 0 },
+            hooks: { onError, onRetry },
         });
         await expect(
-            f("https://example.test/x", { method: "GET", redirect: "follow" }),
-        ).rejects.toThrow("composedFetch: exhausted retries with no response and no error");
-        expect(dispatch).toHaveBeenCalledTimes(2);
+            f("https://example.test/x", { method: "POST", body: "{}" }),
+        ).rejects.toBeInstanceOf(Error);
+        expect(dispatch).toHaveBeenCalledTimes(1);
+        expect(onError).toHaveBeenCalledTimes(1);
+        expect(onRetry).not.toHaveBeenCalled();
     });
 
-    it("returns the last real response when the final attempt yields neither response nor error", async () => {
-        // S2: lastResponse must win over the fallback throw — asserted by
-        // IDENTITY, so a substituted response cannot pass.
-        const first = new Response("srv", { status: 503 });
-        const dispatch = vi
-            .fn<typeof fetch>()
-            .mockResolvedValueOnce(first)
-            .mockResolvedValueOnce(undefined as unknown as Response);
+    it("retries a GET whose fetch resolved nothing with real backoff, then reports it", async () => {
+        vi.useFakeTimers();
+        try {
+            const onRetry = vi.fn();
+            const dispatch = vi
+                .fn<typeof fetch>()
+                .mockImplementation(async () => undefined as unknown as Response);
+            const f = composedFetch({
+                fetch: dispatch,
+                retryPolicy: { maxRetries: 1, initialDelayMs: 500, jitter: 0 },
+                hooks: { onRetry },
+            });
+            const outcome = f("https://example.test/x", { method: "GET" }).then(
+                () => undefined,
+                (reason: unknown) => reason,
+            );
+            await vi.advanceTimersByTimeAsync(499);
+            expect(dispatch).toHaveBeenCalledTimes(1);
+            await vi.advanceTimersByTimeAsync(1);
+            expect(dispatch).toHaveBeenCalledTimes(2);
+            const error = await outcome;
+            expect(error).toBeInstanceOf(TypeError);
+            expect((error as Error).message).toBe(
+                "composedFetch: the underlying fetch resolved without a Response",
+            );
+            expect(onRetry).toHaveBeenCalledTimes(1);
+            expect(onRetry.mock.calls[0]![0].delayMs).toBe(500);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it("keeps a nullish rejection reachable as the Error's cause", async () => {
         const f = composedFetch({
-            fetch: dispatch,
-            retryPolicy: { maxRetries: 1, initialDelayMs: 0, jitter: 0 },
+            // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
+            fetch: (() => Promise.reject(null)) as typeof fetch,
+            retryPolicy: { maxRetries: 0 },
         });
-        const res = await f("https://example.test/x", { method: "GET", redirect: "follow" });
-        expect(res).toBe(first);
-        expect(res.status).toBe(503);
-        expect(dispatch).toHaveBeenCalledTimes(2);
+        const error = await f("https://example.test/x", { method: "GET" }).then(
+            () => undefined,
+            (reason: unknown) => reason,
+        );
+        expect(error).toBeInstanceOf(Error);
+        expect((error as Error).cause).toBeNull();
     });
 
-    it("rethrows the last network error rather than the exhausted-retries fallback", async () => {
-        // S3: rejection IDENTITY (toBe, not toThrow) — toError must return
-        // the original Error instance, and the `lastError != null` arm must
-        // win over the fallback message.
+    it("rethrows the last network error by identity once retries are exhausted", async () => {
         const netErr = new Error("net-flake");
         const dispatch = vi
             .fn<typeof fetch>()
-            .mockRejectedValueOnce(netErr)
-            .mockResolvedValueOnce(undefined as unknown as Response);
+            .mockResolvedValueOnce(undefined as unknown as Response)
+            .mockRejectedValueOnce(netErr);
         const f = composedFetch({
             fetch: dispatch,
             retryPolicy: { maxRetries: 1, initialDelayMs: 0, jitter: 0 },
         });
-        await expect(
-            f("https://example.test/x", { method: "GET", redirect: "follow" }),
-        ).rejects.toBe(netErr);
+        await expect(f("https://example.test/x", { method: "GET" })).rejects.toBe(netErr);
         expect(dispatch).toHaveBeenCalledTimes(2);
     });
 });
@@ -2441,28 +2498,20 @@ describe("composedFetch — retry-path hook receipt payloads (mutants 171/182/21
     });
 });
 
-describe("composedFetch — nullish-rejection exhaustion guard (mutant 213)", () => {
-    // Mutant 213 (L527 `response != null` -> `true`). The false arm is
-    // reachable ONLY when an attempt's rejection value is itself nullish,
-    // leaving BOTH `response` and `error` unset. MAINTAINER SIGN-OFF FLAG:
-    // pins an out-of-TS-contract fetch double (rejects with `null`) — the only
-    // input class reaching this branch (disposition v2, id 213). retryPolicy
-    // MUST be a truthy object: `retryPolicy: false` short-circuits into
-    // runSingleAttempt and never reaches L527.
-    it("rejects with the exhausted-retries error when every attempt rejects nullish (mutant 213)", async () => {
+describe("composedFetch — nullish rejection never reaches the response hooks", () => {
+    it("does not fire afterResponse or resolve when every attempt rejects nullish", async () => {
         const afterResponse = vi.fn();
+        const onError = vi.fn();
         const f = composedFetch({
             // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
             fetch: (() => Promise.reject(null)) as typeof fetch,
             retryPolicy: { maxRetries: 0 },
-            hooks: { afterResponse },
+            hooks: { afterResponse, onError },
         });
-        await expect(f("https://example.test/x", { method: "GET" })).rejects.toThrow(
-            /exhausted retries with no response and no error/,
-        );
-        // The mutant instead enters the response block with `response ===
-        // undefined`, fires afterResponse once, and RESOLVES to undefined.
+        await expect(f("https://example.test/x", { method: "GET" })).rejects.toThrow("null");
         expect(afterResponse).not.toHaveBeenCalled();
+        expect(onError).toHaveBeenCalledTimes(1);
+        expect(onError.mock.calls[0]![0].error).toBeNull();
     });
 });
 
