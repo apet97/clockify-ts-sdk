@@ -5,10 +5,11 @@
  * `InMemoryTransport.createLinkedPair()` so the assertions can run
  * inside vitest without spawning a child process.
  *
- * Gated on `CLOCKIFY_API_KEY` + `CLOCKIFY_WORKSPACE_ID`; without
- * them the suite skips cleanly. When credentials exist, the root live
- * orchestrator's governed `CLOCKIFY_LIVE_PREFIX` is mandatory so every
- * created object belongs to one discoverable cleanup run. Mirrors
+ * Gated on the root live orchestrator's `CLOCKIFY_RUN_LIVE_E2E=1`
+ * opt-in (see `liveSandboxDecision`). Without it the suite skips, even
+ * when credentials are ambient in the shell. With it, credentials, the
+ * workspace confirmation, and the governed `CLOCKIFY_LIVE_PREFIX` are all
+ * mandatory so every created object belongs to one discoverable cleanup run. Mirrors
  * `wrapper/tests/sandbox.test.ts` and `cli/tests/sandbox.test.ts` so
  * GitHub-hosted CI runners (which intentionally don't get production
  * credentials) keep passing.
@@ -32,8 +33,8 @@ import {
     entitlementMarker,
     exerciseGuardedLiveWrite,
     liveObjectName,
+    liveSandboxDecision,
     parseLiveEnvelope,
-    requireLivePrefix,
     runCleanupSteps,
     type LiveCleanupReceipt,
     type LiveCleanupStep,
@@ -41,20 +42,16 @@ import {
     type GuardedLiveWriteResult,
 } from "./live-sandbox-support.js";
 
-const apiKey = process.env.CLOCKIFY_API_KEY;
 const workspaceId = process.env.CLOCKIFY_WORKSPACE_ID;
-const liveCredentialsAvailable = Boolean(apiKey && workspaceId);
-// Fail closed when someone supplies credentials outside the governed root
-// orchestrator. A missing prefix must never create unowned sandbox objects.
-const livePrefix = liveCredentialsAvailable ? requireLivePrefix() : undefined;
-const liveSandboxAvailable = liveCredentialsAvailable && livePrefix !== undefined;
+// Throws (fails the file) when the live run is requested but any governed
+// input is missing; a missing prefix must never create unowned sandbox objects.
+const liveDecision = liveSandboxDecision();
+const livePrefix = liveDecision.kind === "run" ? liveDecision.prefix : undefined;
 
-const describeLive = liveSandboxAvailable ? describe : describe.skip;
+const describeLive = liveDecision.kind === "run" ? describe : describe.skip;
 
-if (!liveSandboxAvailable) {
-    console.warn(
-        "[sandbox.test] CLOCKIFY_API_KEY and/or CLOCKIFY_WORKSPACE_ID not set in env; MCP live tests skipped.",
-    );
+if (liveDecision.kind === "skip") {
+    console.warn(`[sandbox.test] MCP live tests skipped: ${liveDecision.reason}.`);
 }
 
 describeLive("@apet97/clockify-mcp-115 live sandbox", () => {

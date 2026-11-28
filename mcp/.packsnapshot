@@ -61,6 +61,8 @@ dist/http.d.ts
 dist/http.js
 dist/index.d.ts
 dist/index.js
+dist/listed-schema.d.ts
+dist/listed-schema.js
 dist/orchestration/confirmation.d.ts
 dist/orchestration/confirmation.js
 dist/orchestration/webhook-url.d.ts
@@ -107,6 +109,8 @@ dist/scope-filter.d.ts
 dist/scope-filter.js
 dist/server.d.ts
 dist/server.js
+dist/setup-error.d.ts
+dist/setup-error.js
 dist/tool-authorization.d.ts
 dist/tool-authorization.js
 dist/tool-observability.d.ts

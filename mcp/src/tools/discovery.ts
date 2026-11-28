@@ -20,7 +20,11 @@
 import type { McpServer, RegisteredTool } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { rankDocuments, type RankableDocument } from "../agent-docs/search.js";
+import {
+    MAX_SEARCH_QUERY_LENGTH,
+    rankDocuments,
+    type RankableDocument,
+} from "../agent-docs/search.js";
 import { defineTool, successResult } from "../result.js";
 import { registeredToolsFor } from "../tool-registry.js";
 
@@ -316,6 +320,7 @@ export function registerDiscoveryTools(
                 query: z
                     .string()
                     .min(2)
+                    .max(MAX_SEARCH_QUERY_LENGTH)
                     .describe('What you are trying to do, for example "log time against a task".'),
                 limit: z
                     .number()

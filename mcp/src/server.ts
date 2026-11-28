@@ -7,6 +7,7 @@ import { McpServer } from "@modelcontextprotocol/server";
 
 import type { Context } from "./client.js";
 import { PACKAGE_VERSION } from "./generated/version.js";
+import { shareListedSchemas, type ListedSchemaCache } from "./listed-schema.js";
 import { registerClockifyPrompts } from "./prompts.js";
 import { registerClockifyResources } from "./resources.js";
 import { configureToolAuthorization } from "./tool-authorization.js";
@@ -51,6 +52,10 @@ const SERVER_INSTRUCTIONS =
     "Inspect ids, changed, warnings, next, stable error codes, and recovery hints. " +
     "If a feature is unavailable on the workspace plan, report the recovery hint and continue.";
 
+// buildServer registers the same tool schemas on every call, so their JSON
+// Schema listings are converted once per process, not once per server.
+const TOOL_LISTINGS: ListedSchemaCache = new Map();
+
 export interface BuildServerOptions {
     discoveryEnv?: NodeJS.ProcessEnv;
     /** Request-owned, sanitized tool outcome observer. Omit for local stdio. */
@@ -70,6 +75,7 @@ export function buildServer(ctx: Context, options: BuildServerOptions = {}): Mcp
             capabilities: { tools: {}, resources: {}, prompts: {} },
         },
     );
+    shareListedSchemas(server, TOOL_LISTINGS);
     configureToolAuthorization(server, ctx.authorizeTool);
     configureToolObserver(server, options.toolObserver);
     registerClockifyResources(server);
