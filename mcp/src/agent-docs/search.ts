@@ -50,6 +50,9 @@ const SYNONYMS: ReadonlyArray<readonly [string, string]> = [
     ["receipt|reimbursement|spend", "expense"],
     ["label", "tag"],
     ["history|audit", "audit_log entity_changes"],
+    ["hour|minute|yesterday|today|worked", "entries_log entries"],
+    ["remaining|left|accrued|allowance", "balance"],
+    ["archive|unarchive", "update archive"],
 ];
 
 function stemTerm(term: string): string {
