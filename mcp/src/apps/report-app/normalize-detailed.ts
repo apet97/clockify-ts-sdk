@@ -16,6 +16,7 @@ import {
     optionalBoolean,
     optionalText,
     REPORT_ROW_LIMIT,
+    pageAvailable,
     reportLimits,
     reportPaging,
     reportQuery,
@@ -41,7 +42,7 @@ export function normalizeDetailedReport(
     const rows = pageRows.map((entry) => detailedRow(entry, budget));
     if (sourceRows.length > rows.length) noteReportsAppBudget(budget, BUDGET_WARNINGS.rows);
     const totals = reportTotals(data.totals, budget);
-    const available = totals.entriesCount;
+    const available = pageAvailable(totals.entriesCount, appPaging.page, appPaging.pageSize);
     const model: ReportsAppModelV1 = {
         version: REPORTS_APP_MODEL_VERSION,
         sourceTool: "clockify_reports_detailed",

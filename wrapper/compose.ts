@@ -90,6 +90,17 @@ interface Undoable {
     undo: () => Promise<void>;
 }
 
+/** Render a thrown value without ever throwing: `String()` throws for a
+ *  null-prototype object or a value whose `toString` throws, and an escape
+ *  from here would skip the rollback of every completed step. */
+function describeError(err: unknown): string {
+    try {
+        return err instanceof Error ? err.message : String(err);
+    } catch {
+        return Object.prototype.toString.call(err);
+    }
+}
+
 async function rollback(undos: Undoable[]): Promise<{ rolledBack: EntityRef[]; rollbackWarnings: Warning[] }> {
     const rolledBack: EntityRef[] = [];
     const rollbackWarnings: Warning[] = [];
@@ -102,7 +113,7 @@ async function rollback(undos: Undoable[]): Promise<{ rolledBack: EntityRef[]; r
             const what = entry.refs.map((r) => `${r.type} ${r.name ?? r.id}`).join(", ");
             rollbackWarnings.push({
                 code: "rollback_failed",
-                message: `Could not roll back ${what}: ${err instanceof Error ? err.message : String(err)}`,
+                message: `Could not roll back ${what}: ${describeError(err)}`,
             });
         }
     }
@@ -143,7 +154,7 @@ export async function runComposition(steps: CompositionStep[]): Promise<Composit
         try {
             result = await step.run();
         } catch (err) {
-            const message = err instanceof Error ? err.message : String(err);
+            const message = describeError(err);
             if (!step.required) {
                 warnings.push({ code: "step_failed", message: `${step.label}: ${message}` });
                 continue;

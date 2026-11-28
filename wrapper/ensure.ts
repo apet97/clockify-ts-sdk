@@ -1,9 +1,11 @@
 /**
  * Safe "create or reuse" helpers for the Clockify entities where the API lets you
- * create duplicate names (tags, projects, clients). Clockify does NOT enforce
- * name uniqueness, so a naive "create" re-run silently makes a second "Acme".
- * These helpers list + case-insensitively match BEFORE creating, so a re-run
- * reuses the existing record. Plus `archiveThenDeleteProject`, which encodes the
+ * duplicate-name collisions bite (tags, projects, clients). Clockify rejects a
+ * create whose name is already held — archived entities included — with a 400
+ * ("... with this name already exists", code 501), so a naive "create" re-run
+ * fails instead of reusing. These helpers list + case-insensitively match BEFORE
+ * creating, so a re-run reuses the existing record, and re-list once when a
+ * create loses a race to another writer. Plus `archiveThenDeleteProject`, which encodes the
  * live-verified rule that deleting an ACTIVE project returns 400 — you must
  * archive it first.
  *
@@ -82,7 +84,10 @@ async function findOrCreate<T extends NamedRecord>(
     if (opts.scopeKey) {
         const effectiveKey = flightKeyFor(opts.scopeKey, noun, opts.name, opts.includeArchived);
         const current = ensureFlights.get(effectiveKey);
-        if (current) return (await current) as EnsureResult<T>;
+        // A joiner reuses the owner's entity; only the owner created it. Reporting
+        // `created: true` to every joiner would hand each one an undo that
+        // deletes an entity the others are still using.
+        if (current) return { ...((await current) as EnsureResult<T>), created: false };
         const { scopeKey: _scopeKey, ...unscoped } = opts;
         const flight = findOrCreate(noun, unscoped);
         ensureFlights.set(effectiveKey, flight);
@@ -95,6 +100,29 @@ async function findOrCreate<T extends NamedRecord>(
             if (ensureFlights.get(effectiveKey) === flight) ensureFlights.delete(effectiveKey);
         }
     }
+    const existing = await findExisting(noun, opts);
+    if (existing) return existing;
+    let entity: T;
+    try {
+        entity = await opts.create(opts.name);
+    } catch (err) {
+        // Another writer (another process, or a request this one cannot see)
+        // created the name between our list and our create: the server answers
+        // with a 400/409 name conflict. Re-list once and reuse the winner; if it
+        // still is not a usable match (e.g. an archived holder under the default
+        // active-only matching) surface the original error.
+        if (!isConflict(err)) throw err;
+        const winner = await findExisting(noun, opts);
+        if (winner) return winner;
+        throw err;
+    }
+    return { entity, id: entity.id, created: true };
+}
+
+async function findExisting<T extends NamedRecord>(
+    noun: string,
+    opts: FindOrCreateOptions<T>,
+): Promise<EnsureResult<T> | undefined> {
     const match = matchByName(
         await opts.list(),
         opts.name,
@@ -106,8 +134,12 @@ async function findOrCreate<T extends NamedRecord>(
             `More than one ${noun} is named "${opts.name}"; resolve the duplicate explicitly before ensuring it.`,
         );
     }
-    const entity = await opts.create(opts.name);
-    return { entity, id: entity.id, created: true };
+    return undefined;
+}
+
+function isConflict(err: unknown): boolean {
+    const status = (err as { statusCode?: unknown } | null | undefined)?.statusCode;
+    return status === 400 || status === 409;
 }
 
 /**

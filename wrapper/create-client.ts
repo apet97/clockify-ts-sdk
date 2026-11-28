@@ -32,6 +32,7 @@ import {
 import { hostEnvVar } from "./internal/host-env.js";
 import {
     buildServiceBaseUrlOverrides,
+    hasQueryOrFragment,
     validateRoutingOptions,
     type ClockifyRegion,
     type ClockifyRoutingOptions,
@@ -415,8 +416,11 @@ export function createClockifyClient(options: CreateClockifyClientOptions = {}):
     // redundant second opt-in for a decision the caller already made
     // explicitly -- so selecting `custom` satisfies both.
     const allowAlternateHost = routing?.profile === "custom" || allowNonClockifyHttpsHost === true;
-    const validatedEnvironment = validateClockifyBaseUrl(rawEnvironment, allowAlternateHost);
-    const validatedBaseUrl = validateClockifyBaseUrl(rawBaseUrl, allowAlternateHost);
+    const validatedEnvironment = rejectBaseUrlQuery(
+        validateClockifyBaseUrl(rawEnvironment, allowAlternateHost),
+        "environment",
+    );
+    const validatedBaseUrl = rejectBaseUrlQuery(validateClockifyBaseUrl(rawBaseUrl, allowAlternateHost), "baseUrl");
     const sanitizedPassthrough = {
         ...basePassthrough,
         ...(validatedEnvironment !== undefined ? { environment: validatedEnvironment } : {}),
@@ -498,4 +502,16 @@ export function createClockifyClient(options: CreateClockifyClientOptions = {}):
             }),
         ),
     );
+}
+
+/** Construction-time only: the dispatch boundary sees full request URLs, whose
+ *  query strings are legitimate. A string base URL that already validated
+ *  parses, so `new URL` cannot throw here. */
+function rejectBaseUrlQuery<T>(value: T, option: string): T {
+    if (typeof value === "string" && hasQueryOrFragment(value, new URL(value))) {
+        throw new TypeError(
+            `createClockifyClient: ${option} must not contain a query string or fragment; operation paths are appended to it.`,
+        );
+    }
+    return value;
 }

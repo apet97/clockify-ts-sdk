@@ -124,3 +124,77 @@ describe("leftBehindNote", () => {
         expect(note).toContain("project Launch");
     });
 });
+
+describe("runComposition with non-stringifiable thrown values (security-deep-audit)", () => {
+    it("still rolls back completed creates when a required step throws a null-prototype object", async () => {
+        const undone: string[] = [];
+        const outcome = await runComposition([
+            {
+                label: "client",
+                required: true,
+                run: async () => ({
+                    kind: "done",
+                    created: [{ type: "client", id: "c1", name: "Acme" }],
+                    undo: async () => {
+                        undone.push("c1");
+                    },
+                }),
+            },
+            {
+                label: "project",
+                required: true,
+                run: async () => {
+                    throw Object.create(null);
+                },
+            },
+        ]);
+        expect(undone).toEqual(["c1"]);
+        expect(outcome.status).toMatchObject({ kind: "failed", label: "project", rolledBack: [{ id: "c1" }] });
+    });
+
+    it("keeps undoing earlier steps when one undo throws a non-stringifiable value", async () => {
+        const undone: string[] = [];
+        const outcome = await runComposition([
+            {
+                label: "a",
+                required: true,
+                run: async () => ({
+                    kind: "done",
+                    created: [{ type: "client", id: "c1" }],
+                    undo: async () => {
+                        undone.push("c1");
+                    },
+                }),
+            },
+            {
+                label: "b",
+                required: true,
+                run: async () => ({
+                    kind: "done",
+                    created: [{ type: "project", id: "p1" }],
+                    undo: async () => {
+                        // eslint-disable-next-line @typescript-eslint/only-throw-error -- the hostile non-Error value is the point
+                        throw {
+                            toString() {
+                                throw new Error("boom");
+                            },
+                        };
+                    },
+                }),
+            },
+            {
+                label: "c",
+                required: true,
+                run: async () => {
+                    throw new Error("step c failed");
+                },
+            },
+        ]);
+        expect(undone).toEqual(["c1"]);
+        expect(outcome.status).toMatchObject({ kind: "failed", message: "step c failed", rolledBack: [{ id: "c1" }] });
+        if (outcome.status.kind === "failed") {
+            expect(outcome.status.rollbackWarnings).toHaveLength(1);
+            expect(outcome.status.rollbackWarnings[0]!.code).toBe("rollback_failed");
+        }
+    });
+});

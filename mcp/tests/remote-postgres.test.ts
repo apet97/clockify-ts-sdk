@@ -19,6 +19,9 @@ interface CapturedPool extends EventEmitter {
 
 const capturedConfigs = vi.hoisted(() => [] as unknown[]);
 const capturedPools = vi.hoisted(() => [] as CapturedPool[]);
+const capturedClients = vi.hoisted(
+    () => [] as Array<EventEmitter & { releasedWith: unknown[] }>,
+);
 
 vi.mock("pg", () => ({
     Pool: class extends EventEmitter {
@@ -38,12 +41,17 @@ vi.mock("pg", () => ({
         }
 
         async connect() {
-            return {
+            const client = Object.assign(new EventEmitter(), {
+                releasedWith: [] as unknown[],
                 async query(): Promise<{ rows: never[]; rowCount: number }> {
                     return { rows: [], rowCount: 0 };
                 },
-                release(): void {},
-            };
+                release(error?: unknown): void {
+                    client.releasedWith.push(error);
+                },
+            });
+            capturedClients.push(client);
+            return client;
         }
 
         async end(): Promise<void> {}
@@ -268,6 +276,40 @@ describe("PostgreSQL environment boundary", () => {
         ).not.toThrow();
         expect(onIdleClientError).toHaveBeenCalledOnce();
         expect(onIdleClientError).toHaveBeenCalledWith();
+        await pool.end();
+    });
+
+    it("contains a checked-out client error instead of crashing the process", async () => {
+        // pg removes its idle listener on checkout and then emits 'error' on the
+        // client when the backend disconnects mid-transaction; with no listener
+        // Node throws "Unhandled 'error' event" and the whole service exits.
+        const onIdleClientError = vi.fn();
+        const pool = await PostgresPool.fromEnvironment({}, { onIdleClientError });
+        const connection = await pool.connect();
+        const client = capturedClients.at(-1)!;
+
+        expect(() => client.emit("error", new Error("secret database detail"))).not.toThrow();
+        expect(onIdleClientError).toHaveBeenCalledOnce();
+        expect(onIdleClientError).toHaveBeenCalledWith();
+        expect(client.releasedWith).toHaveLength(1);
+        expect(client.releasedWith[0]).toBeInstanceOf(Error);
+        await expect(connection.query("SELECT 1")).rejects.toThrow(/no longer usable/u);
+        connection.release();
+        expect(client.releasedWith).toHaveLength(1);
+        // The discarded client may still report its own teardown; that stays contained.
+        expect(() => client.emit("error", new Error("late teardown"))).not.toThrow();
+        expect(onIdleClientError).toHaveBeenCalledOnce();
+        await pool.end();
+    });
+
+    it("removes its client error listener on a normal release", async () => {
+        const pool = await PostgresPool.fromEnvironment({});
+        const connection = await pool.connect();
+        const client = capturedClients.at(-1)!;
+        expect(client.listenerCount("error")).toBe(1);
+        connection.release();
+        expect(client.listenerCount("error")).toBe(0);
+        expect(client.releasedWith).toEqual([undefined]);
         await pool.end();
     });
 

@@ -66,6 +66,37 @@ describe("validateRoutingOptions", () => {
         );
     });
 
+    test.each(["toString", "__proto__", "constructor", "valueOf", "hasOwnProperty"])(
+        "rejects a subdomain region that is only an inherited prototype key: %s",
+        (region) => {
+            assert.throws(
+                () =>
+                    validateRoutingOptions({
+                        profile: "subdomain",
+                        region,
+                        subdomain: "acme",
+                        acknowledgeUnconfirmedRegion: true,
+                    } as unknown as ClockifyRoutingOptions),
+                /has no regional prefix/,
+            );
+        },
+    );
+
+    test.each(["https://proxy.example.com/api/v1?x=", "https://proxy.example.com/api/v1#frag"])(
+        "rejects a custom service URL with a query or fragment (it would swallow the operation path): %s",
+        (url) => {
+            assert.throws(
+                () =>
+                    validateRoutingOptions({
+                        profile: "custom",
+                        allowCustomHttpsHosts: true,
+                        services: { regular: url },
+                    } as unknown as ClockifyRoutingOptions),
+                /must not contain a query string or fragment/,
+            );
+        },
+    );
+
     test("rejects an invalid subdomain label", () => {
         assert.throws(
             () =>

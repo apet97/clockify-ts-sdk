@@ -21,6 +21,16 @@ interface Intent {
 // agent can explain (and a human can approve) which tools a change will use, in
 // order, BEFORE anything mutates.
 const INTENTS: Intent[] = [
+    // First: a delete goal names its entity ("delete the draft invoice"), so
+    // any entity intent above it would plan the opposite create workflow.
+    {
+        match: /delete|remove|clean.?up|tear.?down|purge/i,
+        label: "delete / clean up data",
+        steps: [
+            { tool: "clockify_review_day", mutates: false, requiresConfirmation: false, why: "See exactly what exists before deleting." },
+            { tool: "clockify_demo_cleanup", mutates: true, requiresConfirmation: true, why: "Delete demo objects by prefix; domain *_delete tools also take dry_run + confirm_token." },
+        ],
+    },
     {
         match: /invoice|bill|billing/i,
         label: "invoice a client",
@@ -57,14 +67,6 @@ const INTENTS: Intent[] = [
         label: "set up a webhook",
         steps: [
             { tool: "clockify_setup_webhook", mutates: true, requiresConfirmation: true, why: "Validate the HTTPS URL, then create it (dry_run first, then confirm_token)." },
-        ],
-    },
-    {
-        match: /delete|remove|clean.?up|tear.?down|purge/i,
-        label: "delete / clean up data",
-        steps: [
-            { tool: "clockify_review_day", mutates: false, requiresConfirmation: false, why: "See exactly what exists before deleting." },
-            { tool: "clockify_demo_cleanup", mutates: true, requiresConfirmation: true, why: "Delete demo objects by prefix; domain *_delete tools also take dry_run + confirm_token." },
         ],
     },
     {

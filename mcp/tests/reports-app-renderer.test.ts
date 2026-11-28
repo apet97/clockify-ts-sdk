@@ -70,6 +70,25 @@ describe("Reports ledger DOM renderer", () => {
         expect(document.querySelectorAll("table")).toHaveLength(1);
     });
 
+    it("does not draw an unknown (null) Other total as zero time", () => {
+        // >2048 groups: the Other row's duration is deliberately null (unknown).
+        const groupOne = Array.from({ length: 3_000 }, (_, index) => ({
+            id: `g${index}`,
+            name: `G${index}`,
+            duration: 3_600,
+            amount: 10,
+        }));
+        const model = normalizeSummaryReport({ groupOne }, { ...RANGE, groups: ["PROJECT"] });
+        if (model.view.kind !== "summary") throw new Error("Expected summary view");
+        expect(model.view.chart.at(-1)).toMatchObject({ label: "Other", durationSeconds: null });
+        view.render(model);
+        const labels = [...document.querySelectorAll("[aria-label]")].map((element) =>
+            element.getAttribute("aria-label") ?? "",
+        );
+        expect(labels.some((label) => /Other: 0:00/u.test(label))).toBe(false);
+        expect(labels.some((label) => /^G0: /u.test(label))).toBe(true);
+    });
+
     it("renders detailed rows and uses only validated six-digit project colors", () => {
         const model = normalizeDetailedReport(
             {

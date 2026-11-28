@@ -231,11 +231,13 @@ export class PostgresConfirmationStore implements ConfirmationStore {
         scope: ConfirmationScope,
     ): RemoteConfirmationConsumeOutcome {
         if (!row) return { kind: "missing_or_used" };
+        // Expired-but-unpruned is reported like a pruned row ("…expired, or was
+        // already used"), not as an argument mismatch. The row is burned either way.
+        if (row.unexpired !== true) return { kind: "missing_or_used" };
 
         const expiresAt = requireDate(row.expires_at).toISOString();
         const revision = BigInt(row.credential_revision);
         if (
-            row.unexpired !== true ||
             row.credential_id !== this.binding.credentialId ||
             revision !== this.binding.credentialRevision ||
             row.workspace_id !== scope.workspaceId ||

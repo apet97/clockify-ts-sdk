@@ -217,6 +217,35 @@ describe("composedFetch redirect classification edge contracts", () => {
         );
     });
 
+    it("drops the Location query string and fragment from the message (they can carry auth codes)", async () => {
+        const location = "https://sso.example.test/cb?code=AUTHCODE123&state=s#access_token=TOKEN456";
+        const dispatch = vi
+            .fn<typeof fetch>()
+            .mockResolvedValue(new Response(null, { status: 302, headers: { Location: location } }));
+        const f = composedFetch({ fetch: dispatch, userAgent: false, requestId: false });
+
+        const error = (await rejectionOf(f("https://example.test/redirect-with-secret"))) as RedirectFailure;
+
+        expect(error.location).toBe(location);
+        expect(error.message).toBe(
+            'composedFetch: refusing to follow HTTP 302 redirect to "https://sso.example.test/cb?…" — auth headers are not re-sent across redirects; every Clockify endpoint answers with a direct 2xx/4xx.',
+        );
+    });
+
+    it("blocks a browser opaqueredirect (status 0) under manual handling", async () => {
+        const opaque = new Response(null, { status: 200 });
+        Object.defineProperty(opaque, "status", { value: 0 });
+        Object.defineProperty(opaque, "type", { value: "opaqueredirect" });
+        const dispatch = vi.fn<typeof fetch>().mockResolvedValue(opaque);
+        const f = composedFetch({ fetch: dispatch, userAgent: false, requestId: false });
+
+        const error = (await rejectionOf(f("https://example.test/opaque"))) as RedirectFailure;
+
+        expect(error.name).toBe("RedirectNotAllowedError");
+        expect(error.status).toBe(0);
+        expect(error.location).toBeUndefined();
+    });
+
     it("omits the Location clause when the blocked redirect has no Location header", async () => {
         const dispatch = vi
             .fn<typeof fetch>()

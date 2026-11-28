@@ -17,7 +17,21 @@
 
 export type WebhookUrlValidation = { ok: true; url: URL } | { ok: false; reason: string };
 
+// WHATWG URL rewrites `\` to `/`, drops ASCII tab/LF/CR anywhere, and trims
+// leading/trailing C0 controls and spaces. Callers forward the RAW candidate to
+// Clockify, so any of those would make this guard validate a different host
+// than the one registered ("https://example.com\\@169.254.169.254/" parses here
+// as example.com but as 169.254.169.254 under RFC 3986 parsers). Refuse them
+// outright instead of validating the rewritten form.
+const PARSER_REWRITTEN = /[\\\t\n\r]|^[\u0000-\u0020]|[\u0000-\u0020]$/;
+
 export function validateWebhookUrl(candidate: string): WebhookUrlValidation {
+    if (PARSER_REWRITTEN.test(candidate)) {
+        return {
+            ok: false,
+            reason: "webhook URL must not contain backslashes, control characters, or surrounding whitespace",
+        };
+    }
     let url: URL;
     try {
         url = new URL(candidate);
@@ -86,6 +100,17 @@ function classifyHost(host: string): string | null {
 function classifyHostname(name: string): string | null {
     if (name === "localhost") return "loopback hostname";
     if (name.endsWith(".localhost")) return "loopback hostname";
+    // Common /etc/hosts loopback aliases.
+    if (name === "localdomain" || name.endsWith(".localdomain")) return "loopback hostname";
+    if (name === "ip6-localhost" || name === "ip6-loopback") return "loopback hostname";
+    // Search-domain short names for cloud metadata services; the
+    // fully-qualified metadata.google.internal is caught by .internal below.
+    if (name === "metadata" || name === "instance-data") return "cloud metadata hostname";
+    // Kubernetes in-cluster service names (`svc` is not a public TLD; the
+    // fully-qualified *.svc.cluster.local is caught by .local below).
+    if (name === "kubernetes" || name === "kubernetes.default" || name === "svc" || name.endsWith(".svc")) {
+        return "cluster-internal service name";
+    }
     if (name === "local" || name.endsWith(".local")) return "mDNS/.local internal hostname";
     if (name === "internal" || name.endsWith(".internal")) return ".internal hostname";
     if (name === "home.arpa" || name.endsWith(".home.arpa")) {

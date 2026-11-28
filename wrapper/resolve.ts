@@ -43,6 +43,14 @@ export type NameMatch<T> =
     | { kind: "one"; entity: T }
     | { kind: "many"; matches: T[] };
 
+/** Comparison key for names: NFC-normalized, every Unicode whitespace
+ *  codepoint read as a plain space (Clockify stores U+00A0 as U+0020), trimmed,
+ *  case-folded. Without the first two steps a re-run with the same NBSP/NFD
+ *  input misses the stored record and an ensure* creates a duplicate. */
+function nameKey(value: string): string {
+    return value.normalize("NFC").replace(/\s/gu, " ").trim().toLowerCase();
+}
+
 /**
  * Case-insensitive EXACT name match (Clockify's own `name` filter is contains+ci).
  * `matchKeys` (default `["name"]`) lets a caller match across extra fields — e.g.
@@ -54,14 +62,14 @@ export function matchByName<T extends { name: string; archived?: boolean }>(
     name: string,
     opts?: { includeArchived?: boolean; matchKeys?: readonly string[] },
 ): NameMatch<T> {
-    const target = name.trim().toLowerCase();
+    const target = nameKey(name);
     const keys = opts?.matchKeys ?? ["name"];
     const matches = items.filter(
         (item) =>
             (opts?.includeArchived || !item.archived) &&
             keys.some((key) => {
                 const value = (item as Record<string, unknown>)[key];
-                return typeof value === "string" && value.trim().toLowerCase() === target;
+                return typeof value === "string" && nameKey(value) === target;
             }),
     );
     if (matches.length === 0) return { kind: "none" };
@@ -85,8 +93,8 @@ export function suggestOptions<T extends { id: string; name: string; archived?: 
     opts?: { includeArchived?: boolean },
 ): ClarifyOption[] {
     const candidates = opts?.includeArchived ? items : items.filter((item) => !item.archived);
-    const q = query.trim().toLowerCase();
-    const contains = q ? candidates.filter((item) => item.name.toLowerCase().includes(q)) : [];
+    const q = nameKey(query);
+    const contains = q ? candidates.filter((item) => nameKey(item.name).includes(q)) : [];
     const pool = contains.length > 0 ? contains : candidates;
     return pool
         .slice(0, MAX_SUGGESTIONS)
@@ -151,7 +159,7 @@ export async function resolveEntityRef<T extends { id: string; name: string; arc
     const rawId = ref.id?.trim();
     const isHexId = !!rawId && looksLikeClockifyId(rawId);
     if (rawId && isHexId && !opts.verifyId) return { ok: true, id: rawId, name: ref.name };
-    const query = (ref.name ?? rawId ?? "").trim();
+    const query = (ref.name?.trim() || rawId || "").trim();
     const includeArchived = opts.includeArchived === true;
     const items = includeArchived ? await listBothArchivedStates(opts.list) : await opts.list();
     if (rawId) {
@@ -287,7 +295,7 @@ export async function resolveUserRef(
         trustIds?: boolean;
     },
 ): Promise<{ ok: true; userId: string; label: string } | { ok: false; clarify: ClarifyResult }> {
-    if ((ref.id ?? ref.name ?? "").trim().toLowerCase() === "me") {
+    if ((ref.id?.trim() || ref.name || "").trim().toLowerCase() === "me") {
         return { ok: true, userId: opts.meUserId, label: "you" };
     }
     const rawId = ref.id?.trim();
@@ -295,7 +303,7 @@ export async function resolveUserRef(
         return { ok: true, userId: rawId, label: ref.name ?? rawId };
     }
     const users = await opts.listUsers();
-    const query = (ref.name ?? ref.id ?? "").trim();
+    const query = (ref.name?.trim() || ref.id || "").trim();
     let user = rawId ? users.find((u) => u.id === rawId) : undefined;
     // A VERIFIED hex id that isn't in the list must clarify — never fall through to
     // matching a DIFFERENT user by the (unverified) name. Mirrors resolveEntityRef's

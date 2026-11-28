@@ -44,7 +44,13 @@ export function registerReportsAppResource(
 }
 
 function loadReportsAppHtml(): Promise<string> {
-    reportsAppHtml ??= readBuiltOrSourceApp();
+    // Cache only a successful read: a cached rejection (missing bundle,
+    // EMFILE) would fail every later read until restart, even after
+    // `npm run build:app` fixed it as the error message suggests.
+    reportsAppHtml ??= readBuiltOrSourceApp().catch((error: unknown) => {
+        reportsAppHtml = undefined;
+        throw error;
+    });
     return reportsAppHtml;
 }
 

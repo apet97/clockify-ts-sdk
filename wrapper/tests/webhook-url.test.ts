@@ -840,3 +840,106 @@ describe("global-unicast IPv6 neighbours of each special-purpose arm stay accept
 // If a future change ever lets a malformed literal past new URL(), this guard
 // is what returns a reason instead of throwing.
 // ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
+// Parser-differential inputs. WHATWG URL silently rewrites `\` to `/`, strips
+// ASCII tab/LF/CR anywhere, and trims leading/trailing C0 controls and spaces.
+// Callers (MCP webhook create/update, the CLI) forward the RAW candidate to
+// Clockify, so a guard that only inspects the rewritten URL validates a
+// different host than the one registered: "https://example.com\@169.254.169.254/"
+// parses here as host example.com, but RFC 3986 parsers (e.g. Python urlsplit)
+// read host 169.254.169.254. Reject every candidate the parser would rewrite.
+// ---------------------------------------------------------------------------
+describe("parser-differential candidates are rejected before parsing", () => {
+    const reason =
+        "webhook URL must not contain backslashes, control characters, or surrounding whitespace";
+    const candidates: readonly [string, string][] = [
+        ["https://example.com\\@169.254.169.254/", "backslash before userinfo"],
+        ["https://example.com\\hook", "backslash in path"],
+        ["https://169.254.169.254\t.example.com/", "tab inside host"],
+        ["https://exa\nmple.com/", "LF inside host"],
+        ["https://example.com/\rhook", "CR inside path"],
+        [" https://example.com/", "leading space"],
+        ["https://example.com/ ", "trailing space"],
+        ["\u0000https://example.com/", "leading NUL"],
+        ["https://example.com/\u001f", "trailing C0 control"],
+    ];
+    for (const [candidate, note] of candidates) {
+        it(`rejects ${JSON.stringify(candidate)} (${note}) with the exact reason`, () => {
+            expect(validateWebhookUrl(candidate)).toEqual({ ok: false, reason });
+        });
+    }
+
+    it("still accepts a percent-encoded backslash-free URL with a space-free query", () => {
+        expect(validateWebhookUrl("https://example.com/a%5Cb?q=1%202").ok).toBe(true);
+    });
+
+    it("rejects only LEADING/TRAILING whitespace: an interior path space is not a rewrite", () => {
+        expect(validateWebhookUrl("https://example.com/a b").ok).toBe(true);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// Well-known loopback aliases and resolver-completed internal service names.
+// These are /etc/hosts or search-domain names that never resolve publicly,
+// and the guard already blocks their fully-qualified forms
+// (metadata.google.internal, *.cluster.local).
+// ---------------------------------------------------------------------------
+describe("loopback aliases and internal service short names are rejected", () => {
+    const loopback: readonly string[] = [
+        "https://localdomain/hook",
+        "https://localhost.localdomain/hook",
+        "https://box.localdomain/hook",
+        "https://ip6-localhost/hook",
+        "https://ip6-loopback/hook",
+    ];
+    for (const candidate of loopback) {
+        it(`rejects ${candidate} as a loopback hostname`, () => {
+            const host = new URL(candidate).hostname;
+            expect(validateWebhookUrl(candidate)).toEqual({
+                ok: false,
+                reason: `webhook URL host ${host} is not allowed: loopback hostname`,
+            });
+        });
+    }
+
+    const metadata: readonly string[] = ["https://metadata/computeMetadata/v1/", "https://instance-data/latest/"];
+    for (const candidate of metadata) {
+        it(`rejects ${candidate} as a cloud metadata hostname`, () => {
+            const host = new URL(candidate).hostname;
+            expect(validateWebhookUrl(candidate)).toEqual({
+                ok: false,
+                reason: `webhook URL host ${host} is not allowed: cloud metadata hostname`,
+            });
+        });
+    }
+
+    const cluster: readonly string[] = [
+        "https://svc/api",
+        "https://kubernetes/api",
+        "https://kubernetes.default/api",
+        "https://kubernetes.default.svc/api",
+        "https://api.billing.svc/hook",
+    ];
+    for (const candidate of cluster) {
+        it(`rejects ${candidate} as a cluster-internal service name`, () => {
+            const host = new URL(candidate).hostname;
+            expect(validateWebhookUrl(candidate)).toEqual({
+                ok: false,
+                reason: `webhook URL host ${host} is not allowed: cluster-internal service name`,
+            });
+        });
+    }
+
+    it("accepts public names that merely contain those words", () => {
+        for (const candidate of [
+            "https://metadata.example.com/hook",
+            "https://kubernetes.io/hook",
+            "https://svc.example.com/hook",
+            "https://mylocaldomain.com/hook",
+            "https://ip6-localhost.example.com/hook",
+        ]) {
+            expect(validateWebhookUrl(candidate).ok, candidate).toBe(true);
+        }
+    });
+});

@@ -818,7 +818,10 @@ connection failure/abort (no HTTP response at all), or a 5xx is
 4xx is `"definitely-failed"` — the server rejected it before applying
 anything. Anything else (a non-SDK error, or a status this SDK does not
 classify) is `"unknown"`. Classification only — it does not retry or
-change the defaults above.
+change the defaults above. Only the final attempt is classified: if you opted
+writes into retries (`retryMutationMethods`, or a write verb in
+`retryPolicy.retryableMethods`), an earlier attempt may have committed before a
+later one got the 4xx, so treat that case as possibly-committed.
 
 ```typescript
 import { classifyWriteOutcome, createClockifyClient } from "clockify-sdk-ts-115";

@@ -245,3 +245,57 @@ describe("otelHooks", () => {
         expect(spans[2]?.attrs["http.request.resend_count"]).toBe(2);
     });
 });
+
+describe("otelHooks redaction and robustness (security-deep-audit)", () => {
+    it("redacts URL userinfo and secret-bearing query values in url.full and the error status", async () => {
+        const span = mockSpan();
+        let statusMessage: string | undefined;
+        span.setStatus = function (status: { code: 1 | 2; message?: string }) {
+            this.statusCode = status.code;
+            statusMessage = status.message;
+            return this;
+        };
+        const hooks = otelHooks({ startSpan: () => span });
+        const headers = new Headers();
+        const url = "https://user:p4ssw0rd@api.clockify.me/api/v1/x?page=2&api_key=QSECRET&addonToken=eyJabc";
+        await hooks.beforeRequest?.({ url, method: "GET", headers, attempt: 0, requestId: "r" });
+        expect(span.attrs["url.full"]).toBe(
+            "https://REDACTED:REDACTED@api.clockify.me/api/v1/x?page=2&api_key=REDACTED&addonToken=REDACTED",
+        );
+        expect(span.attrs["server.address"]).toBe("api.clockify.me");
+        await hooks.onError?.({
+            url,
+            method: "GET",
+            headers,
+            attempt: 0,
+            requestId: "r",
+            error: new TypeError(`Request cannot be constructed from a URL that includes credentials: ${url}`),
+            durationMs: 1,
+        } as never);
+        expect(statusMessage).not.toContain("p4ssw0rd");
+        expect(statusMessage).not.toContain("QSECRET");
+        expect(span.exceptions).toHaveLength(1);
+        expect(span.exceptions[0]!.name).toBe("TypeError");
+        expect(`${span.exceptions[0]!.message}\n${span.exceptions[0]!.stack ?? ""}`).not.toMatch(/p4ssw0rd|QSECRET|eyJabc/u);
+        expect(span.ended).toBe(true);
+    });
+
+    it("still ends the span when the thrown value cannot be stringified", async () => {
+        const span = mockSpan();
+        const hooks = otelHooks({ startSpan: () => span });
+        const headers = new Headers();
+        const url = "https://api.clockify.me/api/v1/x";
+        await hooks.beforeRequest?.({ url, method: "GET", headers, attempt: 0, requestId: "r" });
+        await hooks.onError?.({
+            url,
+            method: "GET",
+            headers,
+            attempt: 0,
+            requestId: "r",
+            error: Object.create(null),
+            durationMs: 1,
+        } as never);
+        expect(span.statusCode).toBe(2);
+        expect(span.ended).toBe(true);
+    });
+});

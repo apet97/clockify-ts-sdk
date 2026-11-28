@@ -113,6 +113,26 @@ export function reportPaging(
     };
 }
 
+/**
+ * Rows this page can hold out of a whole-report `total`: `limits.omitted` is
+ * shown-vs-available for THIS page, so the multi-page total must not be used
+ * directly (page 3 of 150 would announce "100 rows omitted"). A total that is
+ * not a non-negative safe integer is unknown (`null`), which also keeps the
+ * model inside its own client validator.
+ */
+export function pageAvailable(total: number | null, page: number, pageSize: number): number | null {
+    if (total === null || !Number.isSafeInteger(total) || total < 0) return null;
+    return Math.min(Math.max(total - (page - 1) * pageSize, 0), pageSize);
+}
+
+/** `total + value`, saturated at ±Number.MAX_VALUE: two finite upstream
+ *  numbers can overflow to Infinity, which JSON serializes as `null` and the
+ *  widget's model validator then rejects. */
+export function addFinite(total: number, value: number): number {
+    const sum = total + value;
+    return Number.isFinite(sum) ? sum : Math.sign(sum) * Number.MAX_VALUE;
+}
+
 export function reportLimits(shown: number, available: number | null): ReportsAppLimits {
     const omitted = available === null ? null : Math.max(available - shown, 0);
     return {

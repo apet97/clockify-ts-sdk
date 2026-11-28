@@ -10,6 +10,7 @@ import {
 } from "./model-budget.js";
 import {
     boundedText,
+    addFinite,
     CHART_ROW_LIMIT,
     DESCRIPTION_BYTE_LIMIT,
     displayText,
@@ -17,6 +18,7 @@ import {
     optionalBoolean,
     optionalText,
     REPORT_ROW_LIMIT,
+    pageAvailable,
     reportLimits,
     reportPaging,
     reportQuery,
@@ -51,7 +53,7 @@ export function normalizeExpenseReport(
     if (expenseTotals.billableAmount !== null) {
         amounts.push({ type: "BILLABLE", value: expenseTotals.billableAmount });
     }
-    const available = expenseTotals.count;
+    const available = pageAvailable(expenseTotals.count, appPaging.page, appPaging.pageSize);
     const model: ReportsAppModelV1 = {
         version: REPORTS_APP_MODEL_VERSION,
         sourceTool: "clockify_reports_expense",
@@ -110,7 +112,7 @@ function expenseChart(
     const byCategory = new Map<string, number>();
     for (const row of rows) {
         const label = displayText(row.categoryName, budget, "(uncategorized)");
-        byCategory.set(label, (byCategory.get(label) ?? 0) + (finiteNumber(row.amount) ?? 0));
+        byCategory.set(label, addFinite(byCategory.get(label) ?? 0, finiteNumber(row.amount) ?? 0));
     }
     const sorted = [...byCategory.entries()]
         .map(([label, amount]) => ({ label, amount, aggregated: false }))
@@ -123,7 +125,7 @@ function expenseChart(
         ...shown,
         {
             label: "Other",
-            amount: remainder.reduce((total, row) => total + row.amount, 0),
+            amount: remainder.reduce((total, row) => addFinite(total, row.amount), 0),
             aggregated: true,
         },
     ];

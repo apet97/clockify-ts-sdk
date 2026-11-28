@@ -41,6 +41,38 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 
 ### Fixed
 
+- **Remote HTTP availability.** `subscriptions/listen` is refused in-band
+  (JSON-RPC `-32603`, HTTP 200) instead of opening an endless SSE stream. Each
+  open stream held a Node admission slot, so a few read-scope clients could
+  return 503 to every tenant and stall SIGTERM drain.
+- **PostgreSQL disconnects no longer crash the service.** A checked-out pool
+  client now has an `error` listener. A backend disconnect mid-transaction (for
+  example failover, `pg_terminate_backend` or an idle-in-transaction timeout)
+  poisons that connection and emits only the sanitized notification. Before, it
+  threw `Unhandled 'error' event` and the process exited.
+- **Reports App.**
+  - Budget fitting no longer re-serializes the whole model once per pruned
+    field. An escape-heavy page took about 1,100 full serializations (~2 s of
+    blocked event loop); it now takes milliseconds, with byte-identical output.
+  - Detailed and expense views measure omitted rows against the current page,
+    not the whole multi-page total.
+  - Overflowing sums saturate instead of serializing as `null`, so the widget no
+    longer rejects its own model.
+  - An unknown (`null`) chart value is not drawn as zero.
+  - A failed bundle read is no longer cached for the life of the process.
+- **OAuth issuer.** A bare-origin issuer such as `https://as.example` is accepted
+  and compared exactly as configured, by the service and by the admin CLI.
+  Before, it was rejected, and the trailing-slash form failed every token whose
+  `iss` had no slash.
+- **Small fixes.**
+  - An expired-but-unpruned remote confirmation token reports "expired" instead
+    of "does not match this tool call".
+  - `clockify115-mcp-admin credential set` lowercases and validates
+    `--workspace` before contacting Clockify. A malformed id is a usage error
+    (exit 2) and no key is sent.
+  - `clockify_plan_change` plans delete and remove goals as clean-up instead of
+    the matching create workflow.
+
 - `clockify_tools_search`, `clockify_docs_search`, and
   `clockify_operation_guide` now cap each search field at 500 characters.
   Unbounded queries let one call hold the event loop (~0.6s at the 1 MiB
