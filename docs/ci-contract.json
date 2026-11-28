@@ -6,7 +6,7 @@
       "path": ".github/workflows/ci.yml",
       "mustContain": [
         "name: Workspace CI",
-        "node: [\"22.13.0\", \"24\"]",
+        "node: [\"22.13.0\", \"24\", \"26\"]",
         "package: wrapper",
         "package: cli",
         "package: mcp",
