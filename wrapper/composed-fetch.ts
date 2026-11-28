@@ -322,6 +322,7 @@ export function composedFetch(options: ComposedFetchOptions = {}): typeof fetch 
         }
         return await runWithRetries(
             baseFetch,
+            input,
             template,
             retryPolicy,
             hooks,
@@ -370,6 +371,26 @@ export function getRequestIdFromError(err: unknown): string | undefined {
 }
 
 // ---------- internals ----------
+
+// Latches read by the generated loop (src/core/request.ts) and errors.ts.
+const AMBIGUOUS_WRITE = Symbol.for("clockify-sdk-ts-115.ambiguousWrite");
+const BLOCKED_REDIRECT = Symbol.for("clockify-sdk-ts-115.blockedRedirect");
+const READ_ONLY_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+function latch(target: unknown, key: symbol, value: unknown): void {
+    if (typeof target !== "object" || target === null) return;
+    try {
+        Object.defineProperty(target, key, { value, configurable: true });
+    } catch {
+        // frozen
+    }
+}
+
+// Latched before any hook is awaited: a timeout during the hook must not
+// let the generated loop re-send a blocked redirect (F1).
+function latchBlockedRedirect(input: RequestInfo | URL, error: unknown): void {
+    if (error instanceof RedirectNotAllowedError) latch(input, BLOCKED_REDIRECT, error);
+}
 
 /**
  * Throw {@link RedirectNotAllowedError} when `response` is a 3xx and we asked
@@ -460,6 +481,7 @@ async function runSingleAttempt(
         await emitResponseMetrics(hooks, ctx, response, durationMs);
         return response;
     } catch (error) {
+        latchBlockedRedirect(input, error);
         const durationMs = Date.now() - start;
         await safeHook(hooks?.onError, { ...ctx, error, durationMs });
         await emitErrorMetrics(hooks, ctx, durationMs);
@@ -532,6 +554,7 @@ function classifyResponseAttempt(
 
 async function executeRetryableAttempt(
     baseFetch: typeof fetch,
+    input: RequestInfo | URL,
     template: Request,
     ctx: RequestContext,
     hooks: ComposedFetchHooks | undefined,
@@ -570,24 +593,34 @@ async function executeRetryableAttempt(
         // reject with `undefined` or `null`, and testing `error != null`
         // used to turn that into a silent, undelayed re-dispatch of any
         // method -- POST included -- with no onError and no backoff.
+        latchBlockedRedirect(input, error);
         return { kind: "error", error, durationMs: Date.now() - start };
     }
 }
 
 async function runWithRetries(
     baseFetch: typeof fetch,
+    input: RequestInfo | URL,
     template: Request,
     policy: ReturnType<typeof mergeRetryPolicy>,
     hooks: ComposedFetchHooks | undefined,
     base: Omit<RequestContext, "attempt">,
 ): Promise<Response> {
+    // A write re-sent after a retryable outcome may already have applied: the
+    // final Response/failure is latched so it is never "definitely-failed" (F2).
+    const isWrite = !READ_ONLY_METHODS.has(base.method);
+    let ambiguous = false;
+    const remember = <T>(final: T): T => {
+        if (ambiguous) latch(final, AMBIGUOUS_WRITE, true);
+        return final;
+    };
     // Every attempt either returns, throws, or sleeps and retries; the final
     // attempt (attempt === maxRetries) can never be classified as retryable,
     // so the loop needs no exit condition and no post-loop fallback.
     for (let attempt = 0; ; attempt++) {
         assertSignalNotAborted(template.signal);
         const ctx: RequestContext = { ...base, attempt };
-        const outcome = await executeRetryableAttempt(baseFetch, template, ctx, hooks);
+        const outcome = await executeRetryableAttempt(baseFetch, input, template, ctx, hooks);
 
         switch (outcome.kind) {
             case "error": {
@@ -602,8 +635,9 @@ async function runWithRetries(
                     template.signal,
                 );
                 if (!disposition.retry) {
-                    throw disposition.failure;
+                    throw remember(disposition.failure);
                 }
+                ambiguous ||= isWrite;
                 const delayMs = computeRetryDelay(attempt, undefined, policy);
                 await safeHook(hooks?.onRetry, {
                     ...ctx,
@@ -626,8 +660,9 @@ async function runWithRetries(
                     base.method,
                 );
                 if (!disposition.retry) {
-                    return disposition.response;
+                    return remember(disposition.response);
                 }
+                ambiguous ||= isWrite;
                 // Body cancellation is best-effort cleanup: an `afterResponse` hook
                 // that read the body (e.g. `await ctx.response.json()`) leaves the
                 // stream locked, and letting that TypeError escape would abort the

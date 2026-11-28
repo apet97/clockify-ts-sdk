@@ -279,6 +279,10 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
         if (cause instanceof FinalResponseError) throw cause.cause;
         if (cause instanceof ClockifyApiTimeoutError) throw cause;
         if (cause instanceof ClockifyApiError) throw cause;
+        // A blocked redirect is a deliberate security stop, not a transport
+        // failure: surface the RedirectNotAllowedError itself, never a
+        // status-less ClockifyApiError that reads as a retryable network error.
+        if (isBlockedRedirectError(cause)) throw cause;
         if (requestOptions?.abortSignal?.aborted) throw abortReason(requestOptions.abortSignal);
         throw new ClockifyApiError({ message: cause instanceof Error ? cause.message : "Request failed", cause });
     }
@@ -434,6 +438,41 @@ class FinalResponseError {
     constructor(readonly cause: unknown) {}
 }
 
+// Cross-module latches shared with wrapper/composed-fetch.ts and
+// wrapper/errors.ts through the global symbol registry (this generated module
+// cannot import the hand-written wrapper, and ESM and CJS builds load
+// separate copies of each module). Both are non-enumerable properties.
+//   AMBIGUOUS_WRITE  on a Response or an error: an earlier attempt of this
+//                    write had an ambiguous outcome (5xx, timeout or transport
+//                    failure after dispatch), so classifyWriteOutcome must
+//                    never call the final failure "definitely-failed".
+//   BLOCKED_REDIRECT on the attempt Request: composed-fetch blocked a redirect
+//                    for it; the value is the RedirectNotAllowedError.
+const AMBIGUOUS_WRITE = Symbol.for("clockify-sdk-ts-115.ambiguousWrite");
+const BLOCKED_REDIRECT = Symbol.for("clockify-sdk-ts-115.blockedRedirect");
+
+function latch(target: unknown, key: symbol, value: unknown): void {
+    if (typeof target !== "object" || target === null) return;
+    try {
+        Object.defineProperty(target, key, { value, configurable: true });
+    } catch {
+        // A frozen or exotic object cannot carry the latch.
+    }
+}
+
+function latched(target: unknown, key: symbol): unknown {
+    return typeof target === "object" && target !== null ? (target as Record<symbol, unknown>)[key] : undefined;
+}
+
+function isBlockedRedirectError(cause: unknown): boolean {
+    // Matched by name: the class lives in the hand-written wrapper.
+    return (
+        typeof cause === "object" &&
+        cause !== null &&
+        (cause as { name?: unknown }).name === "RedirectNotAllowedError"
+    );
+}
+
 async function executeRequest<T>(
     fetchFn: typeof fetch,
     template: Request,
@@ -443,6 +482,13 @@ async function executeRequest<T>(
     const method = template.method.toUpperCase();
     const methodRetryable = RETRYABLE_METHODS.has(method) || (options.retryMutationMethods && RETRYABLE_MUTATION_METHODS.has(method));
     const mayRetry = options.maxRetries > 0 && methodRetryable;
+    const isWrite = !RETRYABLE_METHODS.has(method);
+    // Set once a write is re-sent: the attempt before it may have applied.
+    let ambiguous = false;
+    const remember = <E>(error: E, response?: Response): E => {
+        if (ambiguous || latched(response, AMBIGUOUS_WRITE) === true) latch(error, AMBIGUOUS_WRITE, true);
+        return error;
+    };
     assertNotAborted(template.signal);
     if (mayRetry) template.clone();
 
@@ -469,20 +515,24 @@ async function executeRequest<T>(
                         // HTTP and ordinary parser errors were never retryable.
                         // Return them as data so only transport timeout/abort
                         // failures enter the replay-safe retry branch below.
-                        return { kind: "error", error };
+                        return { kind: "error", error: remember(error, response) };
                     }
                 },
             );
         } catch (cause) {
+            // F1: a blocked redirect is terminal -- never slept on, never re-sent.
+            if (isBlockedRedirectError(cause)) throw remember(cause);
             if (cause instanceof ClockifyApiTimeoutError && template.signal.aborted) throw cause;
             if (isAbortError(cause)) throw cause;
             assertNotAborted(template.signal);
-            if (!mayRetry || attempt >= options.maxRetries) throw cause;
+            if (!mayRetry || attempt >= options.maxRetries) throw remember(cause);
+            ambiguous ||= isWrite;
             await abortableDelay(retryDelayMs(undefined, attempt), template.signal);
             continue;
         }
         if (outcome.kind === "complete") return outcome.value;
         if (outcome.kind === "error") throw new FinalResponseError(outcome.error);
+        ambiguous ||= isWrite;
         assertNotAborted(template.signal);
         await abortableDelay(retryDelayMs(outcome.response, attempt), template.signal);
     }
@@ -526,19 +576,28 @@ async function dispatchTemplate<T>(
         () => win({ kind: "timeout", error: new ClockifyApiTimeoutError("Request timed out") }),
         timeoutInSeconds * 1000,
     );
+    let timedAttempt: Request | undefined;
     try {
         throwWinner();
-        const timedAttempt = new Request(attempt, {
+        timedAttempt = new Request(attempt, {
             ...preservedRequestInit(attempt),
             headers: attempt.headers,
             signal: controller.signal,
         });
-        const response = await abortable(controller.signal, () => fetchFn(timedAttempt));
+        const sent = timedAttempt;
+        const response = await abortable(controller.signal, () => fetchFn(sent));
         throwWinner();
         const value = await abortable(controller.signal, () => consume(response));
         throwWinner();
         return value;
     } catch (cause) {
+        // fix-F1-residual: the timeout can win while composed-fetch is still
+        // awaiting a hook for a 3xx it already blocked. The attempt is a
+        // blocked redirect, not a timed-out transport attempt, so surface the
+        // RedirectNotAllowedError (which the retry loop never re-sends). A
+        // caller abort still wins: its reason is the caller's contract.
+        const blocked = latched(timedAttempt, BLOCKED_REDIRECT);
+        if (blocked !== undefined && winner?.kind !== "caller") throw blocked;
         throwWinner();
         throw cause;
     } finally {
