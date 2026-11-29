@@ -366,3 +366,36 @@ describe("resolveRelativeDay refuses input it cannot resolve to exactly one day"
         expect(resolveRelativeDay(NOW, { dayOffset })).toBeUndefined();
     });
 });
+
+// L4: the ISO-datetime shape check let impossible clock times through, so
+// "2026-06-01T99:99" answered "2026-06-01" while resolveInstant refused it.
+describe("resolveRelativeDay refuses impossible times and offsets (L4)", () => {
+    const now = new Date("2026-06-03T12:00:00Z");
+
+    it.each([
+        "2026-06-01T99:99",
+        "2026-06-01 25:00",
+        "2026-06-01T23:60",
+        "2026-06-01T23:59:60Z",
+        "2026-06-01T10:00+99:99",
+        "2026-06-01T10:00-24:00",
+        "2026-06-01T10:00+0560",
+    ])("%s -> undefined (matching resolveInstant)", (raw) => {
+        expect(resolveRelativeDay(now, { date: raw })).toBeUndefined();
+        expect(resolveInstant(now, raw, "start")).toBeUndefined();
+    });
+
+    it("refuses hour 24 (the ISO end-of-day spelling names the NEXT day's midnight)", () => {
+        expect(resolveRelativeDay(now, { date: "2026-06-01T24:00" })).toBeUndefined();
+    });
+
+    it.each([
+        ["2026-06-01T00:00", "2026-06-01"],
+        ["2026-06-01T23:59:59.999Z", "2026-06-01"],
+        ["2026-06-01 10:30", "2026-06-01"],
+        ["2026-06-01T10:00+23:59", "2026-06-01"],
+        ["2026-06-01T10:00-0000", "2026-06-01"],
+    ])("%s keeps its literal day", (raw, day) => {
+        expect(resolveRelativeDay(now, { date: raw })).toBe(day);
+    });
+});

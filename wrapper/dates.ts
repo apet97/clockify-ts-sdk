@@ -96,10 +96,18 @@ export function resolveRelativeDay(now: Date, args: { date?: string; dayOffset?:
     // RFC 3339 §5.6, a space before the time). Anything else
     // after the day (a range "…/2026-06-30", "… to …", a typo) is not ONE day:
     // taking its first ten characters silently answered a different question.
-    const literal = raw?.match(/^(\d{4}-\d{2}-\d{2})(?:[t ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:z|[+-]\d{2}:?\d{2})?)?$/);
+    const literal = raw?.match(
+        /^(\d{4}-\d{2}-\d{2})(?:[t ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:z|[+-](\d{2}):?(\d{2}))?)?$/,
+    );
     if (literal) {
         const day = literal[1] ?? "";
-        return isRealDay(day) ? day : undefined;
+        // The time and offset must be real clock values too (as resolveInstant
+        // requires): "2026-06-01T99:99" is not a time on 2026-06-01.
+        const [, , hour, minute, second, offsetHour, offsetMinute] = literal;
+        const inRange = (part: string | undefined, max: number) => part === undefined || Number(part) <= max;
+        const realTime =
+            inRange(hour, 23) && inRange(minute, 59) && inRange(second, 59) && inRange(offsetHour, 23) && inRange(offsetMinute, 59);
+        return realTime && isRealDay(day) ? day : undefined;
     }
     if (raw !== undefined && /^\d{4}-\d{2}-\d{2}/.test(raw)) return undefined;
     if (args.dayOffset !== undefined) {
