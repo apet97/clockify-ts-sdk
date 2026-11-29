@@ -1,7 +1,7 @@
 import { Buffer } from "node:buffer";
 
 import { REPORTS_APP_MODEL_BYTE_LIMIT } from "./constants.js";
-import type { ReportsAppModelV1, ReportsAppView } from "./model-types.js";
+import type { ReportsAppModelV1, ReportsAppView, SummaryChartRow } from "./model-types.js";
 
 export type ReportsAppBudget = Set<string>;
 
@@ -230,11 +230,33 @@ function clearLastClientName(rows: Array<{ clientName: string | null }>): number
     return undefined;
 }
 
+export function combineSummaryChartRows(row: SummaryChartRow, other?: SummaryChartRow): SummaryChartRow {
+    function sum(metric: "durationSeconds" | "amount"): number | null {
+        const left = row[metric];
+        const right = other === undefined ? 0 : other[metric];
+        if (left === null || right === null) return null;
+        const value = left + right;
+        return Number.isFinite(value) ? value : null;
+    }
+    return { key: "other", label: "Other", durationSeconds: sum("durationSeconds"), amount: sum("amount"), aggregated: true };
+}
+
 function removeAncillary(
     view: ReportsAppView,
 ): { kind: "chart" | "usersWithoutTime"; bytes: number } | undefined {
     switch (view.kind) {
-        case "summary":
+        case "summary": {
+            const amountChart = view.amountChart ?? [];
+            const chart = amountChart.length > view.chart.length ? amountChart : view.chart;
+            const last = chart.pop();
+            if (last === undefined) return undefined;
+            const previous = chart.pop();
+            if (!previous) return { kind: "chart", bytes: elementBytes(last) };
+            // Fold the lowest ranked remaining group(s) into Other so pruning
+            // still accounts for every known value in this cohort.
+            chart.push(combineSummaryChartRows(previous, last));
+            return { kind: "chart", bytes: elementBytes(last) + elementBytes(previous) };
+        }
         case "attendance":
         case "expense": {
             const item = view.chart.pop();

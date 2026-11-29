@@ -13,7 +13,7 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 - Ambiguous writes preserve the upstream error code and require read-back before retry. Schedule publication reads back ambiguous outcomes, and series creates and copies report every distinct ID.
 - Switching work resolves the next entry before stopping the timer. Partial switches, cleanup, guarded deletion and work-package rollback report confirmed changes.
 - Planning and discovery distinguish opposing operations. Day/week review rejects half-specified ranges, entry corrections can clear the description, and demo seeds supply their exact cleanup window.
-- Plain report calls skip App-only page fetches. The Reports App honors exact page totals and identifies the ranking used for chart amounts.
+- Plain report calls skip App-only page fetches. The Reports App honors exact page totals, ranks summary charts by the selected metric, labels amounts in cents, and shows readable timestamps and date ranges.
 - Discovery ranks entity and action matches and indexes writable fields. Search defaults to three results.
 - Status, search and the two executors advertise the Claude Code `anthropic/alwaysLoad` hint.
 - **BREAKING** — HTTP defaults to caller-owned API keys and replica-local confirmations. Existing OAuth deployments must set `CLOCKIFY_MCP_AUTH_MODE=oauth` before upgrading.

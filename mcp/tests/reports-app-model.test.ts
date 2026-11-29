@@ -390,6 +390,40 @@ describe("Reports App model normalization", () => {
         expect(reportsAppModelBytes(model)).toBeLessThanOrEqual(64 * 1_024);
     });
 
+    it("ranks top-level amounts beyond the visible table and excludes missing metrics", () => {
+        const groupOne = Array.from({ length: 110 }, (_, index) => ({
+            name: `Group ${index}`, duration: 110 - index, amount: index,
+        }));
+        const model = normalizeSummaryReport({
+            groupOne: [...groupOne, { name: "Amount only", amount: 50_000 }],
+        }, { ...RANGE, groups: ["PROJECT"] });
+        if (model.view.kind !== "summary") throw new Error("Expected summary");
+        expect(model.view.amountChart?.[0]).toMatchObject({ label: "Amount only", amount: 50_000 });
+        expect(model.view.chart[0]?.label).toBe("Group 0");
+        expect(model.view.rows.some((row) => row.label === "Amount only")).toBe(false);
+        expect(isReportsAppModel(model)).toBe(true);
+        expect(isReportsAppModel({ ...model, view: { ...model.view, amountChart: [{}] } })).toBe(false);
+    });
+
+    it("reduces both ranked cohorts before ledger rows and preserves known remainders", () => {
+        const model = normalizeSummaryReport({
+            groupOne: Array.from({ length: 20 }, (_, i) => ({
+                name: `Group ${i}`, amount: i + 1, duration: 20 - i,
+            })),
+        }, { ...RANGE, groups: ["PROJECT"] });
+        if (model.view.kind !== "summary" || !model.view.amountChart) throw new Error("Missing amount cohort");
+        const initialBytes = reportsAppModelBytes(model);
+        model.view.rows[0]!.path.push("x".repeat(64 * 1024 - initialBytes + 600));
+        fitReportsAppModel(model, createReportsAppBudget());
+        expect(reportsAppModelBytes(model)).toBeLessThanOrEqual(64 * 1024);
+        expect(model.view.rows).toHaveLength(20);
+        for (const [chart, metric] of [[model.view.chart, "durationSeconds"], [model.view.amountChart, "amount"]] as const) {
+            expect(chart.length).toBeLessThan(13);
+            expect(chart.at(-1)).toMatchObject({ label: "Other", aggregated: true });
+            expect(chart.reduce((total, row) => total + (row[metric] ?? 0), 0)).toBe(210);
+        }
+    });
+
     it("fails closed on sparse summary group arrays", () => {
         const groups = new Array<ClockifyApi.GroupOneDto>(3);
         groups[0] = { id: "first", name: "First" };
