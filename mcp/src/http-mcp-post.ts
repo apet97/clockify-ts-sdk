@@ -1,5 +1,7 @@
 import {
     createMcpHandler,
+    isLegacyRequest,
+    WebStandardStreamableHTTPServerTransport,
     type AuthInfo,
 } from "@modelcontextprotocol/server";
 
@@ -87,6 +89,7 @@ interface McpPostPipeline {
         request: Request,
         requestId: string,
         readiness: () => Promise<boolean>,
+        ingressBodyLimit?: number,
     ): Promise<McpPostOutcome>;
     close(): Promise<void>;
 }
@@ -115,59 +118,84 @@ export function createMcpPostPipeline(
     const maxConcurrentRequests = requireMaxConcurrentMcpRequests(
         options.maxConcurrentRequests,
     );
+    async function requestServer({ authInfo }: { authInfo?: AuthInfo }) {
+        if (!authInfo || !isRequestAuthInfo(authInfo)) {
+            throw new Error("authenticated MCP context is absent");
+        }
+        try {
+            const context = await authInfo[REQUEST_RESOLVER](authInfo);
+            authInfo[REQUEST_AUTH_STATE] = { kind: "resolved" };
+            const requestId = ingressRequestIdFromAuth(authInfo);
+            const groups = authInfo[REQUEST_TOOL_GROUPS];
+            return buildServer(context, {
+                // One server per request: no change can ever be emitted,
+                // and subscriptions/listen is refused below.
+                advertiseListChanged: false,
+                toolObserver: (outcome) => {
+                    options.observeTool(requestId, outcome);
+                },
+                ...(groups === undefined ? {} : { statelessToolGroups: groups }),
+            });
+        } catch (error) {
+            authInfo[REQUEST_AUTH_STATE] = {
+                kind: "failed",
+                reason:
+                    error instanceof PrincipalNotProvisionedError
+                        ? "not_provisioned"
+                        : "unavailable",
+            };
+            throw error;
+        }
+    }
+
     // SDK v2 emits a construction-time warning for JSON response mode and has
     // no logger hook for it. Keep the process-wide console untouched; the
     // warning is safer than temporarily replacing another component's sink.
-    const mcp = createMcpHandler(
-        async ({ authInfo }) => {
-            if (!authInfo || !isRequestAuthInfo(authInfo)) {
-                throw new Error("authenticated MCP context is absent");
-            }
-            try {
-                const context = await authInfo[REQUEST_RESOLVER](authInfo);
-                authInfo[REQUEST_AUTH_STATE] = { kind: "resolved" };
-                const requestId = ingressRequestIdFromAuth(authInfo);
-                const groups = authInfo[REQUEST_TOOL_GROUPS];
-                return buildServer(context, {
-                    // One server per request: no change can ever be emitted,
-                    // and subscriptions/listen is refused below.
-                    advertiseListChanged: false,
-                    toolObserver: (outcome) => {
-                        options.observeTool(requestId, outcome);
-                    },
-                    ...(groups === undefined ? {} : { statelessToolGroups: groups }),
-                });
-            } catch (error) {
-                authInfo[REQUEST_AUTH_STATE] = {
-                    kind: "failed",
-                    reason:
-                        error instanceof PrincipalNotProvisionedError
-                            ? "not_provisioned"
-                            : "unavailable",
-                };
-                throw error;
-            }
+    const mcp = createMcpHandler(requestServer, {
+        legacy: "stateless",
+        responseMode: "json",
+        // `subscriptions/listen` is an endless SSE stream. The Node adapter
+        // holds an admission slot until a response body finishes, so open
+        // listen streams would starve every tenant of MCP capacity; this
+        // stateless service advertises listChanged: false (buildServer
+        // above), so a conforming client has nothing to subscribe to.
+        // 0 refuses every listen in-band (JSON-RPC -32603, HTTP 200).
+        maxSubscriptions: 0,
+        onerror: () => {
+            // Per-request failures are represented on the response and in
+            // the bounded request log; never emit error objects here.
         },
-        {
-            legacy: "stateless",
-            responseMode: "json",
-            // `subscriptions/listen` is an endless SSE stream. The Node adapter
-            // holds an admission slot until a response body finishes, so open
-            // listen streams would starve every tenant of MCP capacity; this
-            // stateless service advertises listChanged: false (buildServer
-            // above), so a conforming client has nothing to subscribe to.
-            // 0 refuses every listen in-band (JSON-RPC -32603, HTTP 200).
-            maxSubscriptions: 0,
-            onerror: () => {
-                // Per-request failures are represented on the response and in
-                // the bounded request log; never emit error objects here.
-            },
-        },
-    );
+    });
+    const dispatch: Dispatch = async (request, authInfo, parsedBody, protectResponse) => {
+        const inputs = { authInfo, parsedBody };
+        if (!protectResponse || !(await isLegacyRequest(request, parsedBody))) {
+            return mcp.fetch(request, inputs);
+        }
+        // The SDK's default stateless legacy transport always emits SSE. Use
+        // its JSON response mode so API-key redaction only sees finite bodies.
+        const server = await requestServer({ authInfo });
+        const transport = new WebStandardStreamableHTTPServerTransport({
+            sessionIdGenerator: undefined,
+            enableJsonResponse: true,
+        });
+        let onDisconnect!: () => void;
+        const disconnected = new Promise<Response>(resolve => {
+            onDisconnect = () => { resolve(new Response(null, { status: 499 })); };
+        });
+        request.signal.addEventListener("abort", onDisconnect, { once: true });
+        try {
+            await server.connect(transport);
+            if (request.signal.aborted) return new Response(null, { status: 499 });
+            return await Promise.race([transport.handleRequest(request, inputs), disconnected]);
+        } finally {
+            request.signal.removeEventListener("abort", onDisconnect);
+            await server.close();
+        }
+    };
     let activeRequests = 0;
 
     return {
-        async handle(request, requestId, readiness): Promise<McpPostOutcome> {
+        async handle(request, requestId, readiness, ingressBodyLimit): Promise<McpPostOutcome> {
             const state: McpPostRequestState = {
                 requestId,
                 auth: request.headers.has("authorization") ? "rejected" : "missing",
@@ -185,9 +213,9 @@ export function createMcpPostPipeline(
                         state,
                         readiness,
                         admission.authenticate,
-                        bodyLimit,
+                        Math.min(bodyLimit, requireBodyLimit(ingressBodyLimit)),
                         options.defaultToolCategories,
-                        mcp,
+                        dispatch,
                     );
                 } finally {
                     admission.release?.();
@@ -207,6 +235,10 @@ export function createMcpPostPipeline(
     };
 }
 
+type Dispatch = (
+    request: Request, authInfo: RequestAuthInfo, parsedBody: unknown, protectResponse: boolean,
+) => Promise<Response>;
+
 async function serveAdmittedMcpPost(
     request: Request,
     initialState: McpPostRequestState,
@@ -214,7 +246,7 @@ async function serveAdmittedMcpPost(
     authenticate: AuthAdmission["authenticate"],
     bodyLimit: number,
     defaultToolCategories: ToolCategorySelection | undefined,
-    mcp: ReturnType<typeof createMcpHandler>,
+    dispatch: Dispatch,
 ): Promise<McpPostOutcome> {
     const authResult = await authenticate();
     if (authResult instanceof Response) {
@@ -241,15 +273,18 @@ async function serveAdmittedMcpPost(
     }
 
     const headerValue = request.headers.get(TOOL_CATEGORY_HEADER);
-    const selection =
-        headerValue === null ? defaultToolCategories : parseToolCategories(headerValue);
-    if (headerValue !== null && selection === undefined) {
+    const extraGroups = headerValue === null ? undefined : parseToolCategories(headerValue);
+    if (headerValue !== null && extraGroups === undefined) {
         return failedOutcome(
             authenticatedState,
             jsonResponse(400, { error: "invalid_tool_categories" }),
             "invalid_request",
         );
     }
+
+    const selection = defaultToolCategories === "all" || extraGroups === "all"
+        ? "all"
+        : new Set([...(defaultToolCategories ?? []), ...(extraGroups ?? [])]);
 
     const bodyOutcome = await readJsonBody(request, bodyLimit);
     if ("failure" in bodyOutcome) {
@@ -268,10 +303,7 @@ async function serveAdmittedMcpPost(
         [REQUEST_AUTH_STATE]: { kind: "pending" },
         [REQUEST_TOOL_GROUPS]: selection,
     };
-    const response = await mcp.fetch(forwarded, {
-        authInfo: requestAuthInfo,
-        parsedBody: bodyOutcome.parsedBody,
-    });
+    const response = await dispatch(forwarded, requestAuthInfo, bodyOutcome.parsedBody, authResult.protectResponse !== undefined);
     const resolution: ContextResolutionState = requestAuthInfo[REQUEST_AUTH_STATE];
     if (resolution.kind === "failed") {
         switch (resolution.reason) {

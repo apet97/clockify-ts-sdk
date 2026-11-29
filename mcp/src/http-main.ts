@@ -11,10 +11,7 @@ import {
 import type { pruneExpiredConfirmations as PruneConfirmations } from "./remote/confirmations.js";
 import type { PostgresPool, PostgresPoolPressure } from "./remote/postgres.js";
 import { REMOTE_SCOPES } from "./remote/types.js";
-import {
-    parseToolCategories,
-    type ToolCategorySelection,
-} from "./tools/discovery.js";
+import { selectToolSurface } from "./tools/discovery.js";
 
 const HELP = `clockify115-mcp-http
 
@@ -26,7 +23,7 @@ Options:
 Configuration is file/environment based. The service binds to
 CLOCKIFY_MCP_BIND_HOST (default 127.0.0.1) and CLOCKIFY_MCP_PORT (default 3000).
 CLOCKIFY_MCP_AUTH_MODE defaults to api-key. Set it to oauth for PostgreSQL deployments.
-Optional CLOCKIFY_MCP_TOOL_CATEGORIES sets a default stateless domain-tool filter.
+CLOCKIFY_MCP_TOOLS selects lean (default), full, or lean,<group-or-category>.
 `;
 
 const SHUTDOWN_DEADLINE_MS = 25_000;
@@ -238,9 +235,7 @@ export async function main(
                 maxConcurrentMcpRequests: config.maxConcurrentMcpRequests,
                 timeoutInSeconds: config.clockifyTimeoutSeconds,
                 ...config.apiKeyOptions,
-                ...(config.defaultToolCategories === undefined
-                    ? {}
-                    : { defaultToolCategories: config.defaultToolCategories }),
+                defaultToolCategories: config.defaultToolCategories,
             });
         }
         runtime.state = { kind: "starting", stage: "listener", exitCode: runtime.state.exitCode };
@@ -348,7 +343,7 @@ export async function main(
         const { migrateDatabase, verifyDatabaseMigrations } = await import("./remote/migrations.js");
         const { pruneExpiredConfirmations } = await import("./remote/confirmations.js");
         runtime.state = { kind: "starting", stage: "postgresql", exitCode: runtime.state.exitCode };
-        const databasePool = await PostgresPool.fromEnvironment(env, {
+        const databasePool = await PostgresPool.fromEnvironment(withoutBlankOptions(env), {
             onIdleClientError: () => {
                 writeOperational({
                     event: "service_dependency",
@@ -403,9 +398,7 @@ export async function main(
                 return true;
             },
             maxConcurrentMcpRequests: config.maxConcurrentMcpRequests,
-            ...(config.defaultToolCategories === undefined
-                ? {}
-                : { defaultToolCategories: config.defaultToolCategories }),
+            defaultToolCategories: config.defaultToolCategories,
         });
         return { handler,
             startCleanup: () => startConfirmationCleanup(databasePool, pruneExpiredConfirmations),
@@ -525,17 +518,31 @@ type CommonConfig = ReturnType<typeof commonConfig>;
 
 class ModeConfigurationError extends TypeError {}
 
+// Only normalize supported options. Forbidden credentials and libpq session
+// controls keep their presence-based rejection semantics.
+function withoutBlankOptions(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+    return Object.fromEntries(Object.entries(env).filter(([name, value]) => {
+        const option = name.startsWith("CLOCKIFY_MCP_") ||
+            ["PGHOST", "PGUSER", "PGPORT", "PGDATABASE", "PGPASSFILE", "PGSSLMODE"].includes(name);
+        return !option || Boolean(value?.trim());
+    }));
+}
+
 function requireServiceConfig(env: NodeJS.ProcessEnv) {
-    const mode = env.CLOCKIFY_MCP_AUTH_MODE ?? "api-key";
+    const mode = env.CLOCKIFY_MCP_AUTH_MODE?.trim() || "api-key";
     if (mode !== "oauth" && mode !== "api-key") {
         throw new ModeConfigurationError("Set CLOCKIFY_MCP_AUTH_MODE to api-key or oauth.");
     }
-    if (mode === "api-key" && Object.keys(env).some((name) =>
-        name.startsWith("PG") || name === "DATABASE_URL" || name.startsWith("CLOCKIFY_MCP_DATABASE_") ||
-        name.startsWith("CLOCKIFY_MCP_OAUTH_") ||
-        name === "CLOCKIFY_MCP_KEYRING_FILE" || name === "CLOCKIFY_MCP_MIGRATION_MODE")) {
-        throw new ModeConfigurationError("OAuth or PostgreSQL settings are present. Set CLOCKIFY_MCP_AUTH_MODE=oauth.");
+    if (mode === "api-key") {
+        const conflicts = Object.keys(env).filter(name =>
+            name.startsWith("CLOCKIFY_MCP_DATABASE_") || name.startsWith("CLOCKIFY_MCP_OAUTH_") ||
+            ["CLOCKIFY_MCP_PUBLIC_URL", "CLOCKIFY_MCP_KEYRING_FILE", "CLOCKIFY_MCP_MIGRATION_MODE"].includes(name)
+        ).sort();
+        if (conflicts.length) {
+            throw new ModeConfigurationError(`Remove ${conflicts.join(", ")} or set CLOCKIFY_MCP_AUTH_MODE=oauth.`);
+        }
     }
+    env = withoutBlankOptions(env);
     const config = commonConfig(env);
     if (mode === "oauth") return { ...config, ...requireOAuthConfig(env), mode } as const;
     const loopback = ["127.0.0.1", "localhost", "::1"].includes(config.bindHost);
@@ -544,6 +551,8 @@ function requireServiceConfig(env: NodeJS.ProcessEnv) {
     }
     const apiKeyOptions = {
         ...(env.CLOCKIFY_MCP_WORKSPACE_ID === undefined ? {} : { workspaceId: env.CLOCKIFY_MCP_WORKSPACE_ID }),
+        verificationTtlSeconds: parseBoundedInteger(env.CLOCKIFY_MCP_VERIFICATION_TTL_SECONDS,
+            "CLOCKIFY_MCP_VERIFICATION_TTL_SECONDS", 60, 1, 300),
         maxConcurrentPerCaller: parseBoundedInteger(env.CLOCKIFY_MCP_MAX_CONCURRENT_PER_CALLER,
             "CLOCKIFY_MCP_MAX_CONCURRENT_PER_CALLER", 8, 1, 10_000),
     };
@@ -599,15 +608,11 @@ function requireOAuthConfig(env: NodeJS.ProcessEnv) {
 }
 
 function commonConfig(env: NodeJS.ProcessEnv) {
-    const rawCategories = env.CLOCKIFY_MCP_TOOL_CATEGORIES?.trim();
-    let defaultToolCategories: ToolCategorySelection | undefined;
-    if (rawCategories) {
-        defaultToolCategories = parseToolCategories(rawCategories);
-        if (defaultToolCategories === undefined) {
-            throw new TypeError(
-                "CLOCKIFY_MCP_TOOL_CATEGORIES must be a valid comma-separated category or resource-group list",
-            );
-        }
+    let defaultToolCategories;
+    try {
+        defaultToolCategories = selectToolSurface(env);
+    } catch (cause) {
+        throw new TypeError("invalid tool surface", { cause });
     }
     return {
         originAllowlist: env.CLOCKIFY_MCP_ORIGIN_ALLOWLIST

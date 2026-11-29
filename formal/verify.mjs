@@ -72,6 +72,7 @@ const DEFAULT_RUNS = [
 // break exactly the named property; each layer run must still hold.
 // `set` overrides CONSTANTS of `base`; `only` replaces its INVARIANTS.
 const MUTANT_RUNS = [
+    m("mut-key-unverified", API_KEY, API_KEY_CFG, { SkipVerification: "TRUE" }, "VerifiedOwners", "issue a preview before confirming workspace access"),
     m("mut-key-replay", API_KEY, API_KEY_CFG, { KeepToken: "TRUE" }, "SingleUse", "keep the token after consume"),
     m("mut-key-foreign", API_KEY, API_KEY_CFG, { IgnoreBinding: "TRUE" }, "BindingIsolation", "delete a foreign binding's token"),
     m("mut-key-expiry", API_KEY, API_KEY_CFG, { IgnoreExpiry: "TRUE" }, "ExpiryRespected", "dispatch an expired preview"),
@@ -190,10 +191,18 @@ function layer(id, spec, base, set, invariant, breaks) {
 const GENERATED = "wrapper/src/core/request.ts";
 const EMITTER = "scripts/sdk-codegen/emitter.mjs";
 const ANCHORS = [
-    a("mcp/src/http-auth.ts", "credential-workspace binding and independent sweep", [
+    a("mcp/src/http-auth.ts", "credential-workspace verification, binding and independent sweep", [
+        'const url = "https://api.clockify.me/api/v1/workspaces/" + workspaceId;',
+        'case 200: return { status: 200 };',
+        'if (verdict.status === 200) { verifiedUntil.delete(binding);',
         "setInterval(() => { tokens.pruneExpired(); }, 60_000); timer.unref();",
         'createHmac("sha256", hmacSecret).update(key).digest("hex").slice(0, 32)',
-        'tokens.forBinding(fingerprint + ":" + workspaceId,',
+        'const binding = fingerprint + ":" + workspaceId;',
+        'const verdict = await verifyBinding(binding, key, workspaceId); switch (verdict.status)',
+        'case 401: return Response.json',
+        'case 403: return Response.json',
+        'case 429: case 503: return Response.json',
+        'tokens.forBinding(binding,',
     ]),
     a("mcp/src/orchestration/confirmation.ts", "atomic issue, bound delete-before-validate, expiry, per-binding and global quotas", [
         "this.pruneExpired(); const previewJson = requireCanonicalJson(preview);",

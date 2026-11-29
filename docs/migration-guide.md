@@ -10,8 +10,8 @@ Executors accept `{tool, arguments}`. Keep `dry_run` and `confirm_token`
 inside the target arguments. A token works through either route for the
 same target, workspace and business arguments within its confirmation store.
 
-For the previous direct catalog set `CLOCKIFY_MCP_TOOLS=full` on stdio or
-`CLOCKIFY_MCP_TOOL_CATEGORIES=all` on remote HTTP. The deprecated
+For the previous direct catalog set `CLOCKIFY_MCP_TOOLS=full` on either transport.
+`CLOCKIFY_MCP_TOOL_CATEGORIES` remains a deprecated additive alias. The deprecated
 `CLOCKIFY_MCP_DISCOVERY=1` now selects static lean discovery. Use
 `lean,reports` for stdio hosts that render the Reports App.
 
@@ -20,7 +20,10 @@ For the previous direct catalog set `CLOCKIFY_MCP_TOOLS=full` on stdio or
 **BREAKING** — Before upgrading an OAuth HTTP service set `CLOCKIFY_MCP_AUTH_MODE=oauth`.
 Use `deploy/mcp-remote/oauth/compose.yaml` and keep your existing Compose project,
 database volume and secret files. The default Compose deployment now runs a single
-API-key service. See the [remote operations guide](./mcp-remote-operations.md).
+API-key service. API-key connections now require Clockify to verify access to the
+selected workspace, including for discovery. Successful checks are reused for
+60 seconds by default. Ambient libpq settings may stay in API-key deployments.
+A configured category header adds to the deployment selection. See the [remote operations guide](./mcp-remote-operations.md).
 
 ## Package names
 

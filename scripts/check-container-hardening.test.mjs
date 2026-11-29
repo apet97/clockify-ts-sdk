@@ -132,20 +132,22 @@ test("image liveness requires a Node healthcheck against /healthz", () => {
     assert.ok(checkDockerfile(missing).failures.some(f => f.includes("HEALTHCHECK")));
 });
 
-test("primary Compose readiness sends the configured public Host through loopback", async () => {
-    const primary = parse(readFileSync(path.join(root, COMPOSE_PATH), "utf8"));
-    const [cmd, node, ...args] = primary.services.mcp.healthcheck.test;
-    assert.deepEqual([cmd, node], ["CMD", "node"]);
-    const host = "mcp.probe.invalid";
-    const probe = createServer((req, res) => {
-        res.writeHead(req.headers.host === host && req.url === "/readyz" ? 200 : 403).end();
+for (const composePath of [COMPOSE_PATH, OAUTH_COMPOSE_PATH]) {
+    test(`${composePath} readiness sends the configured public Host through loopback`, async () => {
+        const primary = parse(readFileSync(path.join(root, composePath), "utf8"));
+        const [cmd, node, ...args] = primary.services.mcp.healthcheck.test;
+        assert.deepEqual([cmd, node], ["CMD", "node"]);
+        const host = "mcp.probe.invalid";
+        const probe = createServer((req, res) => {
+            res.writeHead(req.headers.host === host && req.url === "/readyz" ? 200 : 403).end();
+        });
+        await new Promise(resolve => probe.listen(0, "127.0.0.1", resolve));
+        try {
+            await promisify(execFile)(process.execPath, args, { env: {
+                CLOCKIFY_MCP_HOST_ALLOWLIST: host, CLOCKIFY_MCP_PORT: String(probe.address().port),
+            } });
+        } finally {
+            await new Promise(resolve => probe.close(resolve));
+        }
     });
-    await new Promise(resolve => probe.listen(0, "127.0.0.1", resolve));
-    try {
-        await promisify(execFile)(process.execPath, args, { env: {
-            CLOCKIFY_MCP_HOST_ALLOWLIST: host, CLOCKIFY_MCP_PORT: String(probe.address().port),
-        } });
-    } finally {
-        await new Promise(resolve => probe.close(resolve));
-    }
-});
+}

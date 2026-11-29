@@ -17,6 +17,7 @@ import {
     releaseLiveLock,
     validateLiveEnvironment,
 } from "../../scripts/live/orchestrator.mjs";
+import { discoveredExecutor } from "./container-service-proof-http.mjs";
 import { proveReports } from "./remote-live-proof-reports.mjs";
 import {
     assertExactRemoteTables,
@@ -302,7 +303,11 @@ export async function main(env = process.env) {
 
         phase = "remote-reports";
         const reports = await proveReports({
-            call,
+            call: async (token, tool, args) => {
+                const search = await call(token, "clockify_tools_search", { query: tool, limit: 1 });
+                const executor = discoveredExecutor(search.structuredContent, tool, "clockify_tools_read");
+                return call(token, executor, { tool, arguments: args });
+            },
             token: jwtToken,
             isReportsAppModel: candidate.isReportsAppModel,
             marker,

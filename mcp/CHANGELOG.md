@@ -5,13 +5,21 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 ## [Unreleased]
 
 - **BREAKING** Stdio and HTTP now advertise a fixed lean tool list. Set
-  `CLOCKIFY_MCP_TOOLS=full` on stdio or select the HTTP category `all` to
+  `CLOCKIFY_MCP_TOOLS=full` on stdio or HTTP to
   list every tool directly. Search returns schemas and execution routes.
   The desktop bundle selects the five Reports App tools with `lean,group:reports`.
   Bare category selectors keep their existing meaning. Report schemas share repeated filter definitions.
 - Discovery ranks entity and action matches and indexes writable fields. Search defaults to three results.
 - Status, search and the two executors advertise the Claude Code `anthropic/alwaysLoad` hint.
 - **BREAKING** — HTTP defaults to caller-owned API keys and replica-local confirmations. Existing OAuth deployments must set `CLOCKIFY_MCP_AUTH_MODE=oauth` before upgrading.
+
+- API-key HTTP verifies workspace access before discovery, body processing and
+  confirmation previews. Each replica caches successful checks for 60 seconds by
+  default. Throttling and upstream failures return retryable HTTP errors.
+- Blank optional HTTP settings use defaults. API-key startup ignores ambient
+  libpq variables and names conflicting service-owned OAuth settings. Host
+  category headers add groups to the deployment surface.
+- OAuth Compose readiness now sends the configured Host on its loopback probe.
 
 ### Semver / behavioral-change summary
 

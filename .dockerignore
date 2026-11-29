@@ -44,6 +44,8 @@ mcp/**
 !mcp/scripts/
 mcp/scripts/**
 !mcp/scripts/build-reports-app.mjs
+!mcp/scripts/generate-mcp-tool-schemas.mjs
+!mcp/scripts/introspect-harness.mjs
 !mcp/migrations/
 !mcp/migrations/**
 !mcp/Dockerfile.remote

@@ -226,19 +226,19 @@
     },
     {
       "name": "CLOCKIFY_MCP_TOOLS",
-      "surfaces": ["mcp"],
+      "surfaces": ["mcp", "mcp-remote"],
       "secret": false,
-      "requiredFor": ["optional static stdio selection: lean, full or lean plus categories"],
+      "requiredFor": ["optional shared stdio and HTTP selection: lean, full or lean plus categories"],
       "evidence": ["mcp/src/tools/discovery.ts", "mcp/README.md"]
     },
     {
       "name": "CLOCKIFY_MCP_DISCOVERY",
       "surfaces": [
-        "mcp"
+        "mcp", "mcp-remote"
       ],
       "secret": false,
       "requiredFor": [
-        "deprecated alias for stdio tool selection (1 lean, 0 full); authenticated remote HTTP does not read it"
+        "deprecated alias for stdio and HTTP tool selection (1 lean, 0 full)"
       ],
       "evidence": [
         "mcp/src/tools/discovery.ts",
@@ -272,6 +272,13 @@
       "evidence": [
         "wrapper/examples/verify-webhook.ts"
       ]
+    },
+    {
+      "name": "CLOCKIFY_MCP_VERIFICATION_TTL_SECONDS",
+      "surfaces": ["mcp-remote"],
+      "secret": false,
+      "requiredFor": ["positive API-key workspace verdict lifetime, 1 to 300 seconds, default 60"],
+      "evidence": ["mcp/src/http-main.ts", "docs/mcp-remote-operations.md"]
     },
     {
       "name": "CLOCKIFY_MCP_MAX_CONCURRENT_PER_CALLER",
@@ -415,12 +422,12 @@
     },
     {
       "name": "CLOCKIFY_MCP_TOOL_CATEGORIES",
-      "surfaces": ["mcp-remote"],
+      "surfaces": ["mcp", "mcp-remote"],
       "secret": false,
       "requiredFor": [
-        "optional deployment-default tool category filter for stateless remote HTTP; a context-window optimization, not an authorization boundary; unset advertises workflows and discovery"
+        "deprecated additive alias for deployment-default groups on stdio and HTTP"
       ],
-      "evidence": ["mcp/src/http-main.ts", "docs/mcp-remote-operations.md"]
+      "evidence": ["mcp/src/tools/discovery.ts", "docs/mcp-remote-operations.md"]
     },
     {
       "name": "CLOCKIFY_MCP_DATABASE_URL_FILE",
@@ -440,7 +447,7 @@
       "name": "DATABASE_URL",
       "surfaces": ["mcp-remote", "mcp-admin"],
       "secret": true,
-      "requiredFor": ["explicitly rejected; use CLOCKIFY_MCP_DATABASE_URL_FILE"],
+      "requiredFor": ["ignored by API-key HTTP; rejected by OAuth and admin, which use CLOCKIFY_MCP_DATABASE_URL_FILE"],
       "evidence": ["mcp/src/remote/postgres.ts", "mcp/tests/remote-postgres.test.ts", "docs/mcp-remote-operations.md"]
     },
     {

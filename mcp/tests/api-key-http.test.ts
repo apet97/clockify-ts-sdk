@@ -1,6 +1,6 @@
 import { randomBytes, randomInt } from "node:crypto";
 
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { main } from "../src/http-main.js";
 import { createClockifyMcpHttpHandler } from "../src/http.js";
@@ -10,10 +10,11 @@ const secret = () => randomBytes(32).toString("hex");
 const workspace = () => randomBytes(12).toString("hex");
 
 describe("API-key deployment", () => {
+    beforeEach(() => vi.stubGlobal("fetch", vi.fn(async () => Response.json({}))));
+    afterEach(() => vi.unstubAllGlobals());
+
     it.each([
-        "PGHOST",
-        "PGUNRECOGNIZED",
-        "DATABASE_URL",
+        "CLOCKIFY_MCP_PUBLIC_URL",
         "CLOCKIFY_MCP_DATABASE_URL_FILE",
         "CLOCKIFY_MCP_OAUTH_ISSUER",
         "CLOCKIFY_MCP_KEYRING_FILE",
@@ -23,12 +24,26 @@ describe("API-key deployment", () => {
         try {
             for (const mode of [{}, { CLOCKIFY_MCP_AUTH_MODE: "api-key" }]) {
                 expect(await main([], { ...mode, [name]: "" })).toBe(1);
-                expect(log.mock.calls.flat().join("")).toContain("CLOCKIFY_MCP_AUTH_MODE=oauth");
+                const message = log.mock.calls.flat().join("");
+                expect(message).toContain(name);
+                expect(message).toMatch(/remove/i);
+                expect(message).toContain("CLOCKIFY_MCP_AUTH_MODE=oauth");
                 log.mockClear();
             }
         } finally {
             log.mockRestore();
         }
+    });
+
+    it("reports all conflicting variable names without their values", async () => {
+        const value = secret();
+        const log = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+        try {
+            expect(await main([], { CLOCKIFY_MCP_KEYRING_FILE: value, CLOCKIFY_MCP_OAUTH_ISSUER: value })).toBe(1);
+            const message = log.mock.calls.flat().join("");
+            expect(message).toContain("Remove CLOCKIFY_MCP_KEYRING_FILE, CLOCKIFY_MCP_OAUTH_ISSUER or set CLOCKIFY_MCP_AUTH_MODE=oauth");
+            expect(message).not.toContain(value);
+        } finally { log.mockRestore(); }
     });
 
     it("validates credential and workspace before dispatch and omits OAuth metadata", async () => {

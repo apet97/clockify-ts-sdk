@@ -7,6 +7,7 @@ import {
     type OAuthTokenVerifier,
 } from "@modelcontextprotocol/server";
 
+import { cancelStreamWithoutWaiting } from "./bounded-stream.js";
 import { createContext } from "./client.js";
 import { ingressRequestIdFromAuth, type AuthenticatedContextResolver } from "./http-context.js";
 import type { McpPostAuthOutcome, McpPostFailure } from "./http-mcp-post.js";
@@ -86,10 +87,79 @@ export interface ApiKeyOptions {
     workspaceId?: string;
     timeoutInSeconds?: number;
     maxConcurrentPerCaller?: number;
+    verificationTtlSeconds?: number;
 }
 
 const WORKSPACE = /^[0-9a-f]{24}$/iu;
 const KEY = /^[A-Za-z0-9._~+/-]{16,512}=*$/u;
+
+const BEARER_CHALLENGE = { "www-authenticate": 'Bearer realm="clockify-mcp"' };
+const MAX_VERIFIED_BINDINGS = 256;
+const MAX_VERIFICATIONS = 4;
+
+type Verdict = { status: 200 | 401 | 403 } | { status: 429 | 503; retryAfter: string };
+
+function boundedRetryAfter(value: string | null): string {
+    if (!value) return "1";
+    const seconds = /^\d+$/u.test(value) ? Number(value) : (Date.parse(value) - Date.now()) / 1000;
+    return String(Math.min(60, Math.max(1, Math.ceil(seconds) || 1)));
+}
+
+// getWorkspaceInfo (SDK workspaces.get). The status of this authenticated,
+// workspace-scoped read is sufficient. Never follow redirects or buffer its body.
+async function probeWorkspace(key: string, workspaceId: string): Promise<Verdict> {
+    const url = "https://api.clockify.me/api/v1/workspaces/" + workspaceId;
+    if (url.includes(key)) return { status: 403 };
+    try {
+        const response = await fetch(url, {
+            headers: { "x-api-key": key, "cache-control": "no-store" },
+            redirect: "error",
+            signal: AbortSignal.timeout(5_000),
+        });
+        if (response.body) cancelStreamWithoutWaiting(response.body);
+        switch (response.status) {
+            case 200:
+                return { status: 200 };
+            case 401:
+                return { status: 401 };
+            case 403:
+            case 404:
+                return { status: 403 };
+            case 429:
+                return { status: 429, retryAfter: boundedRetryAfter(response.headers.get("retry-after")) };
+            default:
+                return { status: 503, retryAfter: "1" };
+        }
+    } catch {
+        return { status: 503, retryAfter: "1" };
+    }
+}
+
+function workspaceVerifier(ttlSeconds: number) {
+    if (!Number.isSafeInteger(ttlSeconds) || ttlSeconds < 1 || ttlSeconds > 300) {
+        throw new TypeError("verification TTL must be between 1 and 300 seconds");
+    }
+    const verifiedUntil = new Map<string, number>();
+    const pending = new Map<string, Promise<Verdict>>();
+    return async (binding: string, key: string, workspaceId: string): Promise<Verdict> => {
+        if ((verifiedUntil.get(binding) ?? 0) > performance.now()) return { status: 200 };
+        const existing = pending.get(binding);
+        if (existing) return existing;
+        if (pending.size >= MAX_VERIFICATIONS) return { status: 503, retryAfter: "1" };
+        const verification = probeWorkspace(key, workspaceId).then(verdict => {
+            if (verdict.status === 200) {
+                verifiedUntil.delete(binding);
+                if (verifiedUntil.size >= MAX_VERIFIED_BINDINGS) {
+                    verifiedUntil.delete(verifiedUntil.keys().next().value!);
+                }
+                verifiedUntil.set(binding, performance.now() + ttlSeconds * 1_000);
+            }
+            return verdict;
+        }).finally(() => pending.delete(binding));
+        pending.set(binding, verification);
+        return verification;
+    };
+}
 
 export function apiKeyStrategy(options: ApiKeyOptions): HttpAuthStrategy {
     const pin = options.workspaceId?.toLowerCase();
@@ -100,6 +170,7 @@ export function apiKeyStrategy(options: ApiKeyOptions): HttpAuthStrategy {
     if (!Number.isSafeInteger(concurrency) || concurrency < 1 || concurrency > 10_000) {
         throw new TypeError("invalid per-caller concurrency limit");
     }
+    const verifyBinding = workspaceVerifier(options.verificationTtlSeconds ?? 60);
     const hmacSecret = randomBytes(32);
     const active = new Map<string, number>();
     const tokens = new ConfirmationTokenStore({
@@ -142,7 +213,7 @@ export function apiKeyStrategy(options: ApiKeyOptions): HttpAuthStrategy {
                     failure: missing ? "auth_missing" : "auth_rejected",
                     response: Response.json(
                         { error: "invalid_api_key" },
-                        { status: 401, headers: { "www-authenticate": 'Bearer realm="clockify-mcp"' } },
+                        { status: 401, headers: BEARER_CHALLENGE },
                     ),
                 };
             }
@@ -162,9 +233,23 @@ export function apiKeyStrategy(options: ApiKeyOptions): HttpAuthStrategy {
             }
             if (pin !== undefined && pin !== workspaceId) return invalid(403, "workspace_forbidden");
             const fingerprint = createHmac("sha256", hmacSecret).update(key).digest("hex").slice(0, 32);
+            const binding = fingerprint + ":" + workspaceId;
             let admitted = false;
             return {
                 async authenticate() {
+                    const verdict = await verifyBinding(binding, key, workspaceId);
+                    switch (verdict.status) {
+                        case 401:
+                            return Response.json({ error: "invalid_api_key" }, { status: 401, headers: BEARER_CHALLENGE });
+                        case 403:
+                            return Response.json({ error: "workspace_forbidden" }, { status: 403 });
+                        case 429:
+                        case 503:
+                            return Response.json({ error: "verification_unavailable" }, {
+                                status: verdict.status,
+                                headers: { "retry-after": verdict.retryAfter },
+                            });
+                    }
                     const count = active.get(fingerprint) ?? 0;
                     if (count >= concurrency) {
                         return Response.json(
@@ -183,7 +268,11 @@ export function apiKeyStrategy(options: ApiKeyOptions): HttpAuthStrategy {
                                 requestId: ingressRequestIdFromAuth(info),
                                 fetch: (input, init) => {
                                     const url = input instanceof Request ? input.url : input.toString();
-                                    if (decodeURIComponent(url).includes(key)) {
+                                    // Keys are ASCII. Decode individual octets so a stray
+                                    // percent sign cannot mask an encoded credential elsewhere.
+                                    const decoded = url.replace(/%([0-9a-f]{2})/giu,
+                                        (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
+                                    if (url.includes(key) || decoded.includes(key)) {
                                         throw new Error(
                                             "a Clockify credential cannot be used in a tool URL",
                                         );
@@ -191,7 +280,7 @@ export function apiKeyStrategy(options: ApiKeyOptions): HttpAuthStrategy {
                                     return globalThis.fetch(input, init);
                                 },
                                 timeoutInSeconds: options.timeoutInSeconds ?? 180,
-                                confirmationStore: tokens.forBinding(fingerprint + ":" + workspaceId, (json) => {
+                                confirmationStore: tokens.forBinding(binding, (json) => {
                                     if (json.includes(key)) {
                                         throw new Error("a confirmation preview cannot contain a Clockify credential");
                                     }
@@ -222,6 +311,10 @@ function invalid(status: number, error: string) {
 // Receipts can contain upstream error details or echoed tool arguments. Work
 // on serialized frames only when they actually contain the private value.
 async function redactCredential(response: Response, key: string): Promise<Response> {
+    if (response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase() === "text/event-stream") {
+        if (response.body) cancelStreamWithoutWaiting(response.body);
+        return Response.json({ error: "stream_unavailable" }, { status: 503 });
+    }
     const headers = new Headers(response.headers);
     headers.forEach((value, name) => {
         if (value.includes(key)) headers.delete(name);
@@ -236,13 +329,7 @@ async function redactCredential(response: Response, key: string): Promise<Respon
                 typeof value === "number" && String(value).includes(key) ? null : value);
             return safe.replaceAll(key, "[redacted]");
         };
-        if (headers.get("content-type")?.startsWith("text/event-stream")) {
-            body = body.split("\n").map(line => {
-                if (!line.includes(key)) return line;
-                return line.startsWith("data:") ? "data: " + sanitizeJson(line.slice(5))
-                    : line.replaceAll(key, "[redacted]");
-            }).join("\n");
-        } else if (headers.get("content-type")?.startsWith("application/json")) {
+        if (headers.get("content-type")?.startsWith("application/json")) {
             body = sanitizeJson(body);
         } else {
             body = body.replaceAll(key, "[redacted]");

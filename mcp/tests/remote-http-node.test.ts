@@ -1,4 +1,5 @@
-import { once } from "node:events";
+import { randomBytes } from "node:crypto";
+import { EventEmitter, once } from "node:events";
 import { createServer } from "node:http";
 import { connect } from "node:net";
 
@@ -44,6 +45,45 @@ describe("Clockify MCP Node HTTP adapter", () => {
             },
         };
         resolveContext = vi.fn<AuthenticatedContextResolver>(async () => loadContext({}));
+    });
+
+    it("rejects an unverified API-key request before reading the Node body", async () => {
+        const upstream = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 401 }));
+        const service = createClockifyMcpHttpHandler({ mode: "api-key", hostAllowlist: ["localhost"], logger() {} });
+        const reads = vi.fn();
+        try {
+            service.setReady(true);
+            const outgoing = new FakeNodeResponse();
+            await toClockifyMcpNodeHandler(service)({
+                method: "POST", url: "/mcp", headers: {
+                    host: "localhost", "x-api-key": randomBytes(32).toString("hex"),
+                    "x-clockify-workspace-id": randomBytes(12).toString("hex"),
+                },
+                async *[Symbol.asyncIterator]() { reads(); yield new Uint8Array(); },
+            }, outgoing);
+            expect(reads).not.toHaveBeenCalled();
+            expect(outgoing.status).toBe(401);
+        } finally { upstream.mockRestore(); await service.close(); }
+    });
+
+    it("carries a Node peer disconnect into the deferred API-key request", async () => {
+        const handler = createClockifyMcpHttpHandler({ mode: "api-key", hostAllowlist: ["localhost"], logger() {} });
+        const events = new EventEmitter();
+        const outgoing = Object.assign(new FakeNodeResponse(), { on: events.on.bind(events) });
+        let observed = false;
+        const handle = vi.spyOn(handler, "fetchMcpPostBeforeBody").mockImplementation(async request => {
+            events.emit("close");
+            observed = request.signal.aborted;
+            return new Response(null, { status: 499 });
+        });
+        try {
+            await toClockifyMcpNodeHandler(handler)({
+                method: "POST", url: "/mcp", headers: { host: "localhost" },
+                async *[Symbol.asyncIterator]() { yield new Uint8Array(); },
+            }, outgoing);
+            expect(handle).toHaveBeenCalledOnce();
+            expect(observed).toBe(true);
+        } finally { await handler.close(); }
     });
 
     it("bounds Node chunked ingress independently of the portable handler limit", async () => {

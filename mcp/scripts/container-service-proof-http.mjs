@@ -127,6 +127,13 @@ export function toolEnvelope(response, expectedId) {
     return parsed;
 }
 
+export function discoveredExecutor(search, target, expected) {
+    const match = search.data?.matches?.[0];
+    assert(search.ok && match?.tool === target && match.entryPoint === expected && match.inputSchema,
+        "exact-name search did not return the target schema and expected executor");
+    return match.entryPoint;
+}
+
 export function confirmationToken(envelope) {
     assert(isRecord(envelope.data), "confirmation envelope has no data object");
     const token = envelope.data.confirm_token;

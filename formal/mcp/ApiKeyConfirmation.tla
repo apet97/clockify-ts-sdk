@@ -5,10 +5,13 @@ EXTENDS Naturals, FiniteSets
 \* are fresh, HMACs do not collide, time advances one tick per five-minute TTL.
 \* A binding is the ordered pair (key fingerprint, workspace). The same key
 \* may use multiple workspaces and two callers may share one workspace.
-CONSTANTS KeepToken, IgnoreBinding, IgnoreExpiry, IgnoreCapacity
-Tokens == 1..4
+CONSTANTS KeepToken, IgnoreBinding, IgnoreExpiry, IgnoreCapacity, SkipVerification
+Tokens == 1..5
 Bindings == {<<"a","x">>, <<"a","y">>, <<"b","x">>, <<"b","y">>}
-Owner == << <<"a","x">>, <<"a","y">>, <<"b","x">>, <<"a","x">> >>
+Owner == << <<"a","x">>, <<"a","y">>, <<"b","x">>, <<"a","x">>, <<"b","y">> >>
+\* Model the upstream verdict for this request. Both keys can access x;
+\* only a can access y. Verified at issue time is independent of later TTL expiry.
+Verified == Bindings \ {<<"b","y">>}
 VARIABLES live, issued, expires, size, now, uses, foreign, stale
 vars == <<live, issued, expires, size, now, uses, foreign, stale>>
 Init == /\ live = {} /\ issued = {} /\ now = 0
@@ -24,6 +27,7 @@ Fits(rows, sizes) ==
 
 Issue(t, n) ==
     /\ t \notin issued
+    /\ SkipVerification \/ Owner[t] \in Verified
     /\ LET rows == Fresh \cup {t} IN
        LET sizes == [size EXCEPT ![t] = n] IN
        /\ IgnoreCapacity \/ Fits(rows, sizes)
@@ -50,5 +54,6 @@ Spec == Init /\ [][Next]_vars
 SingleUse == \A t \in Tokens : uses[t] <= 1
 BindingIsolation == ~foreign
 ExpiryRespected == ~stale
+VerifiedOwners == \A t \in live : Owner[t] \in Verified
 CapacityBound == Fits(live, size)
 =============================================================================

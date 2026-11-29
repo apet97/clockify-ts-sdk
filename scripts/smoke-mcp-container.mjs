@@ -1,10 +1,15 @@
 #!/usr/bin/env node
+import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { once } from "node:events";
 import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
+import { requestHttp } from "../mcp/scripts/container-service-proof-http.mjs";
 import {
     proveApiKeyImage,
     requireDigestImageReference,
@@ -13,6 +18,62 @@ import {
 import { createProofProcessRunner } from "../mcp/scripts/container-service-proof-process.mjs";
 
 const REPOSITORY_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+// This mode needs only the Compose CLI and the already-built service.
+if (process.argv.includes("--compose-config-only")) {
+    await proveDefaultComposeEnvironment();
+    console.log("Rendered default Compose service reached readiness on loopback and drained");
+    process.exit(0);
+}
+
+async function proveDefaultComposeEnvironment() {
+    const raw = execFileSync("docker", ["compose", "--env-file", "/dev/null", "-f",
+        "deploy/mcp-remote/compose.yaml", "config", "--format", "json"], {
+        cwd: REPOSITORY_ROOT, encoding: "utf8", env: { PATH: process.env.PATH, HOME: process.env.HOME },
+    });
+    const env = JSON.parse(raw).services.mcp.environment;
+    const preferred = Number(env.CLOCKIFY_MCP_PORT);
+    const reservation = createServer();
+    async function reserve(port) {
+        reservation.listen(port, "127.0.0.1");
+        await once(reservation, "listening");
+    }
+    try {
+        await reserve(preferred);
+    } catch (error) {
+        if (error.code !== "EADDRINUSE") throw error;
+        await reserve(0);
+        console.log("Compose port occupied; using an ephemeral loopback port with the rendered Host");
+    }
+    const port = reservation.address().port;
+    await new Promise(resolve => reservation.close(resolve));
+    const child = spawn(process.execPath, ["mcp/dist/http-main.js"], {
+        cwd: REPOSITORY_ROOT, stdio: ["ignore", "ignore", "pipe"],
+        env: { ...env, CLOCKIFY_MCP_BIND_HOST: "127.0.0.1", CLOCKIFY_MCP_PORT: String(port) },
+    });
+    const exited = once(child, "exit");
+    let logs = "";
+    child.stderr.on("data", chunk => { logs += chunk; });
+    try {
+        const until = Date.now() + 8_000;
+        while (!logs.includes('"phase":"ready"')) {
+            if (child.exitCode !== null || child.signalCode !== null || Date.now() >= until) {
+                const failure = logs.match(/"failure":"([a-z_]+)"/u)?.[1] ?? "no ready event";
+                throw new Error(`Compose startup failed (${failure}, exit ${child.exitCode ?? child.signalCode ?? "pending"})`);
+            }
+            await delay(20);
+        }
+        const ready = await requestHttp(port, "/readyz", {
+            method: "GET", headers: { host: env.CLOCKIFY_MCP_HOST_ALLOWLIST },
+        });
+        if (ready.status !== 200) throw new Error("Compose readiness failed");
+        child.kill("SIGTERM");
+        if ((await exited)[0] !== 0) throw new Error("Compose drain failed");
+    } finally {
+        if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
+        await exited;
+    }
+}
+
 const NODE_IMAGE = requireDigestImageReference(
     process.env.CLOCKIFY_MCP_NODE_IMAGE ??
         "node:22.23.1-bookworm-slim@sha256:6c74791e557ce11fc957704f6d4fe134a7bc8d6f5ca4403205b2966bd488f6b3",

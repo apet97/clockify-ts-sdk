@@ -842,8 +842,9 @@ describe("Clockify MCP HTTP boundary", () => {
             const response = await service.fetch(toolsListRequest(extraHeaders));
             expect(response.status).toBe(200);
             const payload = (await response.json()) as {
-                result: { tools: Array<{ name: string }> };
+                result: { tools: Array<{ name: string }>; cacheScope: string };
             };
+            expect(payload.result.cacheScope).toBe("private");
             return payload.result.tools.map((tool) => tool.name);
         }
 
@@ -877,7 +878,7 @@ describe("Clockify MCP HTTP boundary", () => {
             await service.close();
         });
 
-        it("applies defaultToolCategories when header is omitted, and lets header override or reset to all", async () => {
+        it("applies defaultToolCategories when header is omitted, and lets the header add reports or all groups", async () => {
             const service = makeService({
                 defaultToolCategories: parseToolCategories("time")!,
             });
@@ -902,22 +903,23 @@ describe("Clockify MCP HTTP boundary", () => {
             expect(allNames.length).toBeGreaterThan(150);
             expect(allNames).toContain(SEARCH_TOOL_NAME);
 
-            const overrideNames = await fetchToolNames(service, {
+            const expandedNames = await fetchToolNames(service, {
                 [TOOL_CATEGORY_HEADER]: "reports",
             });
-            const overrideDomain = overrideNames.filter(
-                (name) => !ALWAYS_ADVERTISED_TOOLS.includes(name),
+            expect(expandedNames).toEqual(expect.arrayContaining(defaultNames));
+            const addedDomain = expandedNames.filter(
+                (name) => !defaultNames.includes(name),
             );
-            expect(overrideDomain).toHaveLength(10);
+            expect(addedDomain).toHaveLength(10);
             expect(
-                overrideDomain.every(
+                addedDomain.every(
                     (name) =>
                         name.startsWith("clockify_reports_") ||
                         name.startsWith("clockify_shared_reports_"),
                 ),
             ).toBe(true);
             expect(
-                overrideDomain.some((name) => name.startsWith("clockify_entries_")),
+                addedDomain.some((name) => name.startsWith("clockify_entries_")),
             ).toBe(false);
 
             await service.close();

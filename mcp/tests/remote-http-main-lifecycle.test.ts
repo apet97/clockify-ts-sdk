@@ -156,6 +156,45 @@ describe("remote HTTP binary lifecycle", () => {
         stderr.mockRestore();
     });
 
+    it.each(["PGHOST", "PGUSER", "PGUNRECOGNIZED", "DATABASE_URL"])(
+        "ignores ambient %s in API-key mode", async name => {
+            expect(await main([], { [name]: "unused" })).toBe(0);
+            expect(mocks.fromEnvironment).not.toHaveBeenCalled();
+        },
+    );
+
+    it.each([
+        "AUTH_MODE", "BIND_HOST", "PORT", "HOST_ALLOWLIST", "ORIGIN_ALLOWLIST",
+        "TOOLS", "DISCOVERY", "TOOL_CATEGORIES", "WORKSPACE_ID", "CLOCKIFY_TIMEOUT_SECONDS",
+        "MAX_CONCURRENT_REQUESTS", "MAX_CONCURRENT_PER_CALLER", "VERIFICATION_TTL_SECONDS",
+    ])("defaults blank CLOCKIFY_MCP_%s", async suffix => {
+        const name = "CLOCKIFY_MCP_" + suffix;
+        for (const value of [undefined, "", "   "]) {
+            expect(await main([], { [name]: value })).toBe(0);
+        }
+        const [unset, empty, whitespace] = mocks.createHandler.mock.calls;
+        expect(empty).toEqual(unset);
+        expect(whitespace).toEqual(unset);
+    });
+
+    it.each([
+        ["full", "all"], ["lean,billing", new Set(["invoices", "expenses"])],
+    ])("uses the stdio selector for %s on HTTP", async (surface, expected) => {
+        expect(await main([], { CLOCKIFY_MCP_TOOLS: String(surface) })).toBe(0);
+        expect(mocks.createHandler.mock.calls[0]?.[0].defaultToolCategories).toEqual(expected);
+    });
+
+    it.each(["CLOCKIFY_MCP_MIGRATION_MODE", "PGHOST", "PGUSER", "PGDATABASE", "PGPORT",
+        "PGSSLMODE", "PGPASSFILE", "CLOCKIFY_MCP_DATABASE_URL_FILE", "CLOCKIFY_MCP_DATABASE_CA_FILE"])(
+        "uses OAuth defaults for empty or whitespace %s", async name => {
+            for (const value of ["", "  "]) {
+                expect(await main([], { ...BASE_ENV, [name]: value })).toBe(0);
+                expect(mocks.fromEnvironment.mock.lastCall?.[0][name]).toBeUndefined();
+                expect(mocks.migrateDatabase).toHaveBeenCalled();
+            }
+        },
+    );
+
     it("starts in apply mode, bounds requests, reports dependencies, and drains on signal", async () => {
         await expect(main([], BASE_ENV)).resolves.toBe(0);
 
@@ -397,9 +436,7 @@ describe("remote HTTP binary lifecycle", () => {
             }),
         ).resolves.toBe(0);
 
-        expect(mocks.createHandler.mock.calls[0]?.[0]).not.toHaveProperty(
-            "defaultToolCategories",
-        );
+        expect(mocks.createHandler.mock.calls[0]?.[0].defaultToolCategories).toEqual(new Set());
 
         expect(mocks.migrateDatabase).not.toHaveBeenCalled();
         expect(mocks.verifyDatabaseMigrations).toHaveBeenCalledWith({

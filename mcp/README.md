@@ -158,9 +158,11 @@ host can load the entry points upfront. [Claude Code MCP tool search](https://co
 
 `CLOCKIFY_MCP_DISCOVERY` is deprecated. With the new selector unset, 1,
 true, yes and on select lean. 0 and false select full. The new selector wins.
-Remote HTTP uses `CLOCKIFY_MCP_TOOL_CATEGORIES` as its deployment default.
-The optional `x-clockify-tool-categories` header overrides it per request.
-Both add groups to lean, and `all` selects full. Search and execution work
+HTTP uses the same `CLOCKIFY_MCP_TOOLS` selector. The deprecated
+`CLOCKIFY_MCP_TOOL_CATEGORIES` alias adds groups. Host operators can add
+more groups per request with `x-clockify-tool-categories`. API-key HTTP
+verifies workspace access before discovery or previews and reuses a successful
+check for 60 seconds by default. Search and execution work
 with the original headers throughout. See [context measurements](../docs/mcp-context-efficiency.md).
 
 ```json

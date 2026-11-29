@@ -3,6 +3,7 @@ import {
     callMcpTool,
     confirmationToken,
     discoverMcp,
+    discoveredExecutor,
     requestHttp,
     toolEnvelope,
 } from "./container-service-proof-http.mjs";
@@ -47,8 +48,18 @@ export async function proveReplicaRuntime(options) {
         );
     }
 
+    const target = "clockify_tags_delete";
+    const search = toolEnvelope(await callMcpTool(portA, publicHost, jwt, 199,
+        "clockify_tools_search", { query: target, limit: 1 }), 199);
+    const executor = discoveredExecutor(search, target, "clockify_tools_write");
+    const remove = (port, token, id, args) =>
+        callMcpTool(port, publicHost, token, id, executor, { tool: target, arguments: args });
+    const plan = toolEnvelope(await callMcpTool(portA, publicHost, jwt, 200,
+        "clockify_plan_change", { goal: "review time" }), 200);
+    assert(plan.ok === true, "replica A did not complete the direct planning workflow");
+
     const preview = toolEnvelope(
-        await callMcpTool(portA, publicHost, jwt, 201, "clockify_tags_delete", {
+        await remove(portA, jwt, 201, {
             tagId: TAG_A,
             dry_run: true,
         }),
@@ -58,7 +69,7 @@ export async function proveReplicaRuntime(options) {
     const confirmToken = confirmationToken(preview);
 
     const mismatch = toolEnvelope(
-        await callMcpTool(portB, publicHost, opaqueToken, 202, "clockify_tags_delete", {
+        await remove(portB, opaqueToken, 202, {
             tagId: TAG_B,
             confirm_token: confirmToken,
         }),
@@ -71,7 +82,7 @@ export async function proveReplicaRuntime(options) {
     );
 
     const replay = toolEnvelope(
-        await callMcpTool(portA, publicHost, jwt, 203, "clockify_tags_delete", {
+        await remove(portA, jwt, 203, {
             tagId: TAG_A,
             confirm_token: confirmToken,
         }),
@@ -84,7 +95,7 @@ export async function proveReplicaRuntime(options) {
     );
 
     const retainedPreview = toolEnvelope(
-        await callMcpTool(portA, publicHost, opaqueToken, 204, "clockify_tags_delete", {
+        await remove(portA, opaqueToken, 204, {
             tagId: TAG_RETAINED,
             dry_run: true,
         }),
