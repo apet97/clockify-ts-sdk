@@ -16,7 +16,7 @@ import { proveRuntimeRole } from "./remote-proof-runtime-role.mjs";
 import { proveStorageAndEncryption } from "./remote-proof-storage.mjs";
 
 const POSTGRES_IMAGE =
-    "postgres:17.11-bookworm@sha256:84560e3b9c6874893fc4e2854f5dc3e7c1a37bc9d1dfd7a8c641310ae22ba5ad";
+    "postgres:17.11-bookworm@sha256:665dc7b37ac52a17e298511414c21d23ffa4e6a6ef6225b3e5d59c7afb35e994";
 const ISSUER = "https://issuer.proof.invalid/";
 const RESOURCE = new URL("https://mcp.proof.invalid/mcp");
 const PROOF_WORKSPACE_ID = "00000000000000000000c115";
