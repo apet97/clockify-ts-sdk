@@ -370,15 +370,59 @@ it.each([[], ["--all"]])("classifies raw API body codes with paging flags %j", a
     });
 });
 
-it("reports an incomplete expense scan even when no rows match", async () => {
-    const services = offline({ expenses: { list: async () => ({
-        expenses: { expenses: [{ date: "2026-05-01" }] },
-    }) } });
-    const code = await main(["node", "clk115", "--json", "expenses", "list", "--start", "2026-06-01",
-        "--page-size", "1", "--max-pages", "1"], services);
-    expect(code).toBe(0);
-    expect(JSON.parse(logged.join(""))).toMatchObject({ items: [], meta: { hasMore: true, nextPage: 2 } });
-    expect(errored.join(" ")).toMatch(/incomplete.*--page 2/i);
+it.each(["json", "ndjson"])("encodes the completion script as a single string in %s mode", async mode => {
+    const args = ["node", "clk115", "completion", "bash"];
+    expect(await main(args)).toBe(0);
+    const [script] = logged;
+    expect(script).toContain("_clk115_completion");
+    logged = [];
+    expect(await main([...args, "--output", mode])).toBe(0);
+    expect(logged).toHaveLength(1);
+    expect(JSON.parse(logged[0]!)).toBe(script);
+    expect(errored).toEqual([]);
+});
+
+function expensePages(...pages: Array<Array<{ id: string; date?: string }>>): Services {
+    return offline({ expenses: {
+        list: async ({ page }: { page: number }) => ({ expenses: { expenses: pages[page - 1] ?? [] } }),
+    } });
+}
+
+function printedExpenseCursor(): string[] {
+    const flags = errored.join("\n").match(/--page \d+ --offset \d+ --max-pages \d+$/m);
+    expect(flags, "expected continuation flags on stderr").not.toBeNull();
+    return flags![0].split(" ");
+}
+
+it("keeps the default expense JSON array past 25 matches and resumes from stderr", async () => {
+    const rows = Array.from({ length: 26 }, (_, index) => ({ id: String(index) }));
+    const services = expensePages(rows);
+    const args = ["node", "clk115", "expenses", "list", "--json"];
+    expect(await main(args, services)).toBe(0);
+    const first = JSON.parse(logged.join(""));
+    expect(Array.isArray(first)).toBe(true);
+    expect(first).toHaveLength(25);
+    expect(errored).toHaveLength(1);
+    expect(errored[0]).toMatch(/--limit.*--page 1 --offset 25 --max-pages 100/);
+    const flags = printedExpenseCursor();
+    logged = [];
+    errored = [];
+    expect(await main([...args, ...flags], services)).toBe(0);
+    expect([...first, ...JSON.parse(logged.join(""))].map(row => row.id)).toEqual(rows.map(row => row.id));
+    expect(errored).toEqual([]);
+});
+
+it("warns when the page cap leaves matches unexamined and resumes on the next page", async () => {
+    const services = expensePages([{ id: "old", date: "2026-05-01" }], [{ id: "match", date: "2026-06-01" }]);
+    const args = ["node", "clk115", "expenses", "list", "--json", "--start", "2026-06-01", "--page-size", "1"];
+    expect(await main([...args, "--max-pages", "1"], services)).toBe(0);
+    expect(JSON.parse(logged.join(""))).toEqual([]);
+    expect(errored).toContainEqual(expect.stringMatching(/--max-pages.*matches may be missing/i));
+    const flags = printedExpenseCursor();
+    expect(flags.join(" ")).toBe("--page 2 --offset 0 --max-pages 1");
+    logged = [];
+    expect(await main([...args, ...flags], services)).toBe(0);
+    expect(JSON.parse(logged.join(""))).toMatchObject([{ id: "match" }]);
 });
 
 it("separates expense validation from request failures", async () => {
@@ -396,25 +440,71 @@ it("separates expense validation from request failures", async () => {
     expect(list).toHaveBeenCalledOnce();
 });
 
-it("resumes a partial expense page at its reported matching-row offset", async () => {
-    const services = offline({ expenses: { list: async () => ({
-        expenses: { expenses: [
-            { id: "older", date: "2026-05-01" },
-            { id: "first", date: "2026-06-01" },
-            { id: "second", date: "2026-06-02" },
-        ] },
-    }) } });
-    const args = ["node", "clk115", "--output", "ndjson", "expenses", "list",
-        "--start", "2026-06-01", "--limit", "1", "--page-size", "4"];
+it.each(["json", "ndjson"])("opts into stable expense metadata in %s for either scan outcome", async mode => {
+    const services = expensePages([{ id: "a" }, { id: "b" }, { id: "c" }]);
+    for (const limit of [2, 3]) {
+        logged = [];
+        const args = ["node", "clk115", "expenses", "list", "--with-meta", "--output", mode, "--limit", String(limit)];
+        expect(await main(args, services)).toBe(0);
+        const items = ["a", "b", "c"].slice(0, limit).map(id => ({ id }));
+        const meta = limit === 2
+            ? { hasMore: true, nextPage: 1, nextOffset: 2, nextMaxPages: 100 }
+            : { hasMore: false };
+        if (mode === "json") {
+            expect(JSON.parse(logged.join("\n"))).toMatchObject({ items, meta });
+        } else {
+            expect(logged.join("\n").split("\n").map(line => JSON.parse(line))).toMatchObject([...items, { meta }]);
+        }
+    }
+});
+
+it("prints only the metadata line when a capped NDJSON scan has zero matching expenses", async () => {
+    const services = expensePages([{ id: "old", date: "2026-05-01" }]);
+    const args = ["node", "clk115", "expenses", "list", "--output", "ndjson", "--start", "2026-06-01",
+        "--page-size", "1", "--max-pages", "1", "--select", "id"];
     expect(await main(args, services)).toBe(0);
-    const partial = JSON.parse(logged.join(""));
-    expect(partial).toMatchObject({
-        items: [{ id: "first" }], meta: { hasMore: true, nextPage: 1, nextOffset: 1 },
-    });
+    expect(logged).toEqual([]);
+    expect(await main([...args, "--with-meta"], services)).toBe(0);
+    expect(logged).toHaveLength(1);
+    expect(JSON.parse(logged[0]!)).toMatchObject({ meta: { hasMore: true, nextPage: 2, nextMaxPages: 1 } });
+});
+
+it("prints the reduced page budget near the SDK ceiling and identifies the final supported page", async () => {
+    const services = offline({ expenses: { list: async () => ({ expenses: { expenses: [{ id: "row" }] } }) } });
+    const args = ["node", "clk115", "expenses", "list", "--json", "--page-size", "1", "--limit", "1"];
+    expect(await main([...args, "--page", "999999", "--max-pages", "2"], services)).toBe(0);
+    const cursor = printedExpenseCursor();
+    expect(cursor.join(" ")).toBe("--page 1000000 --offset 0 --max-pages 1");
+    errored = [];
+    expect(await main([...args, ...cursor], services)).toBe(0);
+    expect(errored).toEqual([expect.stringMatching(/last supported page/i)]);
+    expect(errored[0]).not.toContain("--page ");
+});
+
+it("prints plain NDJSON rows and resumes at the matching-row offset after filtering", async () => {
+    const services = expensePages([
+        { id: "old", date: "2026-05-01" }, { id: "a", date: "2026-06-01" },
+        { id: "b", date: "2026-06-02" }, { id: "c", date: "2026-06-03" },
+    ]);
+    const args = ["node", "clk115", "expenses", "list", "--output", "ndjson", "--start", "2026-06-01", "--limit", "2"];
+    expect(await main(args, services)).toBe(0);
+    const lines = () => logged.join("\n").split("\n").map(line => JSON.parse(line));
+    expect(lines()).toMatchObject([{ id: "a" }, { id: "b" }]);
+    const flags = printedExpenseCursor();
+    expect(flags.join(" ")).toBe("--page 1 --offset 2 --max-pages 100");
     logged = [];
     errored = [];
-    expect(await main([...args, "--page", String(partial.meta.nextPage),
-        "--offset", String(partial.meta.nextOffset)], services)).toBe(0);
-    expect(JSON.parse(logged.join(""))).toMatchObject({ id: "second" });
-    expect(errored.join(" ")).not.toMatch(/incomplete/i);
+    expect(await main([...args, ...flags], services)).toBe(0);
+    expect(lines()).toMatchObject([{ id: "c" }]);
+    expect(errored).toEqual([expect.stringMatching(/applied client-side/i)]);
+});
+
+it.each([1, 2])("prints the expense table with a limit of %i", async limit => {
+    const services = expensePages([{ id: "first" }, { id: "second" }]);
+    expect(await main(["node", "clk115", "expenses", "list", "--limit", String(limit)], services)).toBe(0);
+    expect(logged).toHaveLength(1);
+    expect(logged[0]).toMatch(/│ id .*│ date/);
+    expect(logged[0]).toContain("first");
+    expect(logged[0]?.includes("second")).toBe(limit === 2);
+    expect(errored).toEqual(limit === 2 ? [] : [expect.stringMatching(/--limit.*--page 1 --offset 1 --max-pages 100/)]);
 });

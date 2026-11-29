@@ -101,12 +101,19 @@ with the created assignment ID and publish request. If the read cannot verify
 publication, the receipt says `published: "unknown"` and gives a read-back
 command to run before retrying.
 
-A complete expense scan prints its rows as usual. If the SDK reports more
-results, `expenses list` exits 0, warns on stderr, and emits `{items, meta}`
-in JSON or a single envelope in NDJSON. Resume with the same filters and
-page size, using `nextPage`, `nextOffset` (defaults to zero), and
-`nextMaxPages` for `--page`, `--offset`, and `--max-pages`. At the
-maximum supported page the SDK omits the continuation.
+`expenses list` prints a JSON array, one expense per NDJSON line, or a table.
+Reaching `--limit` returns the requested prefix. Reaching `--max-pages` first
+can leave matching expenses unexamined. In either case the command exits 0
+and warns on stderr. To continue, keep the same filters and page size and
+append the printed `--page N --offset M --max-pages K` flags. At the last
+supported page the warning says when there is no further cursor.
+
+Add `--with-meta` for machine-readable scan metadata. JSON then returns
+`{"items":[…],"meta":{…}}`. NDJSON appends one final `{"meta":{…}}` line,
+even for zero expenses. With NDJSON, `--select` applies to the expense rows.
+Complete scans report `meta.hasMore: false`. When a cursor is available,
+`nextPage`, `nextOffset` (defaults to zero), and `nextMaxPages` provide the
+three continuation values.
 
 ### Money units
 
@@ -162,7 +169,7 @@ without unit conversion.
 | `clk115 webhooks delete <id>` | Delete a webhook subscription. |
 | `clk115 invoices list [--limit N] [--page N]` | List invoices in the workspace. |
 | `clk115 invoices create --client id --number N --currency USD --issued YYYY-MM-DD --due YYYY-MM-DD [--time-view-mode mode]` | Create an invoice draft. |
-| `clk115 expenses list [--limit N] [--page-size N] [--max-pages N] [--page N] [--offset N] [--start date] [--end date]` | List workspace expenses; date bounds are applied client-side across bounded pages. |
+| `clk115 expenses list [--limit N] [--page-size N] [--max-pages N] [--page N] [--offset N] [--with-meta] [--start date] [--end date]` | List workspace expenses; date bounds are applied client-side across bounded pages. |
 | `clk115 expenses get <id>` | Get one expense by ID. |
 | `clk115 expenses create --amount N --category id --date YYYY-MM-DD [--user id] [--project id] [--task id] [--notes text] [--billable\|--no-billable]` | Create an expense (scalar body; --user defaults to the API-key owner). |
 | `clk115 expenses update <id> --amount N --category id --date YYYY-MM-DD --user id [--project id] [--task id] [--notes text] [--billable\|--no-billable]` | Update an expense (full replace of amount, category, date). |
@@ -264,6 +271,8 @@ clk115 completion zsh > "${fpath[1]}/_clk115"
 # fish
 clk115 completion fish > ~/.config/fish/completions/clk115.fish
 ```
+
+With `--json` or `--output ndjson`, the completion script is one JSON string.
 
 For a one-off in the current shell: `source <(clk115 completion bash)`. The
 `clockify115` binary accepts the same subcommand. See `examples/` for runnable

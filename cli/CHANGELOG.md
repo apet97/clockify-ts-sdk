@@ -12,8 +12,12 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
   project, task and tag details.
 - Raw API pagination stops at repeated pages. Piped binary responses preserve
   every byte, and HTTP failures retain Clockify body codes.
-- Incomplete expense scans report continuation metadata and support resuming
-  with `--offset`. Invalid local scan options exit 2.
+- `expenses list` keeps its JSON array, NDJSON rows and table for all scan
+  outcomes. A stderr warning identifies the row limit or page cap and gives
+  the available continuation flags. `--with-meta` requests a JSON
+  `{items, meta}` envelope or one final NDJSON `{meta}` line, including on
+  complete scans. Invalid local scan options exit 2.
+- Shell completion honors JSON and NDJSON output, encoding the script as one string.
 - Doctor detects conflicting routing settings. The audit search, time-off
   submission and shared-report update help examples pass local validation.
 

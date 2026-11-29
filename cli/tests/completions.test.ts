@@ -75,9 +75,12 @@ describe("shell completions", () => {
         expect(script).toContain("complete -c clk115 -l output -x -a 'table json ndjson'");
     });
 
-    it("completes the expense continuation offset as a value-taking flag", () => {
+    it("completes the expense cursor and metadata flags", () => {
         expect(nodeAt("expenses list").flags).toContainEqual(expect.objectContaining({
             names: ["--offset"], takesValue: true,
+        }));
+        expect(nodeAt("expenses list").flags).toContainEqual(expect.objectContaining({
+            names: ["--with-meta"], takesValue: false,
         }));
     });
 
