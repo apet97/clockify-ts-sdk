@@ -17,7 +17,7 @@ import { normalizeSummaryReport } from "../apps/report-app/normalize-summary.js"
 import { normalizeWeeklyReport } from "../apps/report-app/normalize-weekly.js";
 import { canonicalReportsAppPaging } from "../apps/report-app/paging.js";
 import { withReportsAppModel } from "../apps/report-app/registration.js";
-import { zNumberLike } from "../arg-shapes.js";
+import { zNumberLike, zTimeViewMode } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { throwIfRequestAborted } from "../request-cancellation.js";
 import { defineTool, successResult } from "../result.js";
@@ -539,6 +539,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 summaryFilter: summaryFilterSchema.describe(
                     'e.g. { "groups": ["PROJECT", "TASK"] }',
                 ),
+                timeViewMode: zTimeViewMode.optional(),
             },
             idempotent: true,
             _meta: REPORTS_APP_TOOL_META,
@@ -552,6 +553,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 dateRangeStart: args.dateRangeStart,
                 dateRangeEnd: args.dateRangeEnd,
                 summaryFilter: summaryFilter(args.summaryFilter),
+                ...(args.timeViewMode !== undefined ? { timeViewMode: args.timeViewMode } : {}),
             };
             const data = await ctx.client.reports.summary(request);
             const result = successResult("clockify_reports_summary", data, undefined, {
@@ -592,6 +594,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
             inputSchema: {
                 ...reportCore,
                 detailedFilter: detailedFilterSchema.describe('e.g. { "page": 1, "pageSize": 50 }'),
+                timeViewMode: zTimeViewMode.optional(),
             },
             idempotent: true,
             _meta: REPORTS_APP_TOOL_META,
@@ -605,6 +608,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 dateRangeStart: args.dateRangeStart,
                 dateRangeEnd: args.dateRangeEnd,
                 detailedFilter: detailedFilter(args.detailedFilter),
+                ...(args.timeViewMode !== undefined ? { timeViewMode: args.timeViewMode } : {}),
             };
             const data = await ctx.client.reports.detailed(request);
             const result = successResult("clockify_reports_detailed", data, undefined, {
@@ -655,6 +659,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 weeklyFilter: weeklyFilterSchema.describe(
                     'e.g. { "group": "USER", "subgroup": "TIME" }',
                 ),
+                timeViewMode: zTimeViewMode.optional(),
             },
             idempotent: true,
             _meta: REPORTS_APP_TOOL_META,
@@ -669,6 +674,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 dateRangeStart: weeklyRange.dateRangeStart,
                 dateRangeEnd: weeklyRange.dateRangeEnd,
                 weeklyFilter: args.weeklyFilter,
+                ...(args.timeViewMode !== undefined ? { timeViewMode: args.timeViewMode } : {}),
             };
             const data = await ctx.client.reports.weekly(request);
             const result = successResult("clockify_reports_weekly", data, undefined, {
@@ -708,6 +714,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 attendanceFilter: attendanceFilterSchema.describe(
                     'e.g. { "page": 1, "pageSize": 50, "hasTimeOff": true }',
                 ),
+                timeViewMode: zTimeViewMode.optional(),
             },
             idempotent: true,
             _meta: REPORTS_APP_TOOL_META,
@@ -721,6 +728,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 dateRangeStart: args.dateRangeStart,
                 dateRangeEnd: args.dateRangeEnd,
                 attendanceFilter: attendanceFilter(args.attendanceFilter),
+                ...(args.timeViewMode !== undefined ? { timeViewMode: args.timeViewMode } : {}),
             };
             const data = await ctx.client.reports.attendance(request);
             const result = successResult("clockify_reports_attendance", data, undefined, {

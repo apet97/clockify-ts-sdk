@@ -4943,6 +4943,10 @@ ingestion of `timeViewMode` until the parameter was live-probed.
     - Recurring-assignment writes stay OWNER/ADMIN (or the managing PM) even when the scheduling
       setting allows anyone.
 - **Surfaces affected:** generated SDK request/response types (additive or widening only).
+  CLI `--time-view-mode` on `entries list`, `reports summary|detailed|weekly|attendance`, and
+  `shared-reports view`; MCP `timeViewMode` on `clockify_entries_list` and the four time report
+  tools; SDK error classification gains `manual_time_tracking_disabled` and `entry_locked`, and
+  `active_resource_delete_blocked` now also covers time-off policies and expense categories.
 - **Open questions:** the overlay still needs to go upstream to `apet97/go-clockify`
   (`docs/openapi/clockify-openapi.yaml`), followed by a source-lock refresh.
   `docs/openapi-source-lock.json` still names the pre-overlay upstream bytes on purpose;
