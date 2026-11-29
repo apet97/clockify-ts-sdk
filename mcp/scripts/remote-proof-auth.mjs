@@ -223,7 +223,8 @@ function clockifyFetch(expectedApiKey, workspaceId) {
         if (
             request.method === "GET" &&
             url.pathname ===
-                `/api/v1/workspaces/${workspaceId}/time-entries/status/in-progress`
+                `/api/v1/workspaces/${workspaceId}/user/00000000000000000000a115/time-entries` &&
+            url.searchParams.get("in-progress") === "true"
         ) {
             return jsonResponse(200, []);
         }
