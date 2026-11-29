@@ -9,6 +9,7 @@ import {
     type ReportsAppBudget,
 } from "./model-budget.js";
 import {
+    appMoney,
     boundedText,
     DESCRIPTION_BYTE_LIMIT,
     displayText,
@@ -48,9 +49,8 @@ export function normalizeDetailedReport(
         sourceTool: "clockify_reports_detailed",
         kind: "detailed",
         query: reportQuery({ ...input, ...appPaging }, budget),
-        totals,
+        ...appMoney(data.totals, pageRows, totals, budget),
         limits: reportLimits(rows.length, available),
-        warnings: [],
         view: {
             kind: "detailed",
             rows,

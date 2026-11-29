@@ -31,6 +31,13 @@ export function reviewInputSchema({ week }: { week: boolean }) {
     };
 }
 
+export function entryRateMeta(entries: readonly ClockifyApi.TimeEntry[] | undefined) {
+    if (entries?.some(entry => typeof entry.hourlyRate?.amount === "number" || typeof entry.costRate?.amount === "number")) {
+        return { amountUnit: "minor", rateUnit: "minor units (cents) per hour" };
+    }
+    return undefined;
+}
+
 export async function reviewPeriod(ctx: Context, action: string, args: AnyRecord) {
     const range = dateRange(action, args);
     // Use the per-server single-flight memo (fetched at most once) when present;
@@ -62,7 +69,7 @@ export async function reviewPeriod(ctx: Context, action: string, args: AnyRecord
         entries.push(entry);
     }
     const review = summarizeEntries(entries, args);
-    return successResult(action, review, { workspaceId: ctx.workspaceId, userId, count: entries.length }, {
+    return successResult(action, review, { workspaceId: ctx.workspaceId, userId, count: entries.length, ...entryRateMeta(review.entries) }, {
         entity: "entry_review",
         ids: { workspaceId: ctx.workspaceId, userId },
         next: review.suggestedActions.length

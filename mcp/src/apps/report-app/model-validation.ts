@@ -1,4 +1,5 @@
 import {
+    isCurrencyCode,
     REPORTS_APP_MODEL_BYTE_LIMIT,
     REPORTS_APP_MODEL_VERSION,
 } from "./constants.js";
@@ -11,6 +12,7 @@ export function isReportsAppModel(value: unknown): value is ReportsAppModelV1 {
         model.version !== REPORTS_APP_MODEL_VERSION ||
         !isQuery(model.query) ||
         !isTotals(model.totals) ||
+        !optional(model.currency, isCurrencyCode) ||
         !isLimits(model.limits) ||
         !arrayOf(model.warnings, isString)
     ) {
@@ -64,7 +66,8 @@ function isTotals(value: unknown): boolean {
         nullable(totals.entriesCount, isFiniteNumber) &&
         arrayOf(totals.amounts, (amount) => {
             const item = record(amount);
-            return item !== undefined && isString(item.type) && isFiniteNumber(item.value);
+            return item !== undefined && isString(item.type) && isFiniteNumber(item.value) &&
+                optional(item.currency, isCurrencyCode);
         })
     );
 }

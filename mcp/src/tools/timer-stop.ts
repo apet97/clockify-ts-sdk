@@ -15,6 +15,7 @@
  */
 
 import { classifyWriteOutcome, clockifyErrorDetail } from "clockify-sdk-ts-115/errors";
+import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
 
 import type { Context } from "../client.js";
 import { dispatchedWrite, PartialWorkflowError } from "../result.js";
@@ -31,8 +32,6 @@ export type StopOutcome =
           readonly entry: unknown;
       };
 
-type RunningEntry = { id?: string; userId?: string; timeInterval?: { end?: string | null } };
-
 /**
  * The caller's own running time entry, or null. Uses the self-scoped
  * `GET /workspaces/{ws}/user/{userId}/time-entries?in-progress=true&page-size=1`
@@ -41,14 +40,14 @@ type RunningEntry = { id?: string; userId?: string; timeInterval?: { end?: strin
  * managers, team managers, and regular users when the workspace sets
  * `onlyAdminsSeeAllTimeEntries`, and would page through everyone else's timers.
  */
-export async function findRunningEntry(ctx: Context, userId: string): Promise<RunningEntry | null> {
+export async function findRunningEntry(ctx: Context, userId: string): Promise<ClockifyApi.TimeEntry | null> {
     if (!userId) return null;
-    const entries = (await ctx.client.timeEntries.listForUser({
+    const entries = await ctx.client.timeEntries.listForUser({
         workspaceId: ctx.workspaceId,
         userId,
         "in-progress": true,
         "page-size": 1,
-    })) as RunningEntry[];
+    });
     return (
         entries.find((entry) => entry.userId === userId && entry.id && entry.timeInterval?.end == null) ?? null
     );

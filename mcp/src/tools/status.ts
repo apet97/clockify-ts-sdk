@@ -6,6 +6,7 @@ import type { ClockifyErrorCode } from "../error-codes.js";
 import { defineTool, entityId, successResult, type RecoveryHint } from "../result.js";
 
 import { findRunningEntry } from "./timer-stop.js";
+import { entryRateMeta } from "./workflows/review.js";
 
 /**
  * Recovery resolver for clockify_status. Reuses the shared failure-class hint
@@ -48,7 +49,7 @@ export function registerStatusTool(server: McpServer, ctx: Context): void {
                     },
                     runningEntry: running,
                 },
-                undefined,
+                entryRateMeta(running ? [running] : undefined),
                 {
                     entity: "workspace",
                     ids: { workspaceId: ctx.workspaceId, userId },

@@ -7,6 +7,7 @@ import { resolve } from "node:path";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { isReportsAppModel } from "../src/apps/report-app/model-validation.js";
 import { normalizeAttendanceReport } from "../src/apps/report-app/normalize-attendance.js";
 import { normalizeDetailedReport } from "../src/apps/report-app/normalize-detailed.js";
 import { normalizeExpenseReport } from "../src/apps/report-app/normalize-expense.js";
@@ -51,6 +52,101 @@ beforeEach(async () => {
 });
 
 describe("Reports ledger DOM renderer", () => {
+    const page = { ...RANGE, page: 1, pageSize: 50 };
+    const total = {
+        totalAmount: 120001,
+        amounts: [{ type: "EARNED" as const, value: 120001, amountByCurrency: [{ currency: "CAD", amount: 120001 }] }],
+    };
+    it.each([
+        ["summary", () => normalizeSummaryReport({ totals: [total], groupOne: [{ amount: 120001 }] }, { ...RANGE, groups: ["CLIENT"] })],
+        ["detailed", () => normalizeDetailedReport({ totals: [total], timeentries: [{ description: "Work" }] }, page)],
+        ["weekly", () => normalizeWeeklyReport({ totals: [total], groupOne: [{ name: "Team" }] }, { ...RANGE, group: "USER" })],
+        ["expense", () => normalizeExpenseReport({ totals: { totalAmount: 120001 }, expenses: [{ ...{ currency: "CAD" }, amount: 120001 }] }, page)],
+    ] as const)("renders %s amounts in major units with their currency", (kind, makeModel) => {
+        const model = makeModel();
+        expect(model).toMatchObject({ currency: "CAD" });
+        expect(isReportsAppModel(model)).toBe(true);
+        view.render(model);
+        expect(document.querySelector("#totals")?.textContent).toContain("1,200.01\u00a0CAD");
+        if (kind === "summary" || kind === "expense") {
+            const metric = required(document.querySelector<HTMLSelectElement>("#metric"), "metric");
+            metric.value = "amount";
+            metric.dispatchEvent(new Event("change"));
+            expect(document.querySelector("tbody")?.textContent).toContain("1,200.01\u00a0CAD");
+            expect(document.querySelector(".chart-value")?.textContent).toBe("1,200.01\u00a0CAD");
+            expect(document.querySelector(".chart-row")?.getAttribute("aria-label")).toContain("1,200.01\u00a0CAD");
+            expect([...document.querySelectorAll("th")].map(th => th.textContent)).toContain("Amount");
+        }
+    });
+
+    it("formats one cent, negative and large amounts at Clockify's hundredths scale", () => {
+        const amounts = [1, -501, Number.MAX_SAFE_INTEGER];
+        view.render(normalizeSummaryReport({ groupOne: amounts.map(amount => ({ currency: "JPY", amount })) },
+            { ...RANGE, groups: ["PROJECT"] }));
+        expect([...document.querySelectorAll("tbody tr td:last-child")].map(cell => cell.textContent))
+            .toEqual(["0.01\u00a0JPY", "−5.01\u00a0JPY", "90,071,992,547,409.91\u00a0JPY"]);
+    });
+
+    it.each(["totalAmountByCurrency", "amountByCurrency"])("shows separate totals from %s and a bounded mixed-currency notice", source => {
+        const codes = ["CAD", "USD", "EUR", "GBP", "CHF", "AUD"];
+        const breakdown = codes.map((currency, i) => ({ currency, amount: 100 + i }));
+        const data = { totals: [{ totalAmount: 615, amounts: [{ value: 615, ...(source === "amountByCurrency" && { amountByCurrency: breakdown }) }],
+            ...(source === "totalAmountByCurrency" && { totalAmountByCurrency: breakdown }) }], groupOne: [{ currency: "CAD", amount: 1 }] };
+        const model = normalizeSummaryReport(data, { ...RANGE, groups: ["CLIENT"] });
+        expect(model).not.toHaveProperty("currency");
+        view.render(model);
+        const notice = document.querySelector("#notice")?.textContent;
+        expect(notice).toMatch(/totals mix currencies/i);
+        expect(notice).toContain("CAD, USD, EUR, GBP, CHF");
+        expect(notice).not.toContain("AUD");
+        expect(document.querySelector("tbody")?.textContent).toContain("1 cent");
+        const totals = document.querySelector("#totals")?.textContent;
+        expect(totals).toContain("1.00\u00a0CAD");
+        expect(totals).toContain("1.01\u00a0USD");
+        expect(totals).not.toContain("615");
+    });
+
+    it("suppresses a mixed aggregate even when the expense total has a currency-shaped ID", () => {
+        const totals = { _id: "CAD", numOfCurrencies: 2, totalAmount: 99999 };
+        view.render(normalizeExpenseReport({ totals }, page));
+        expect(document.querySelector("#notice")?.textContent).toMatch(/totals mix currencies/i);
+        expect(document.querySelector("#totals")?.textContent).not.toContain("999.99");
+    });
+
+    it("keeps independently currency-labelled totals and omits their mixed aggregate", () => {
+        const model = normalizeSummaryReport({ totals: [
+            { currency: "EUR", totalAmount: 123 }, { currency: "CAD", totalAmount: 456 },
+        ] }, { ...RANGE, groups: ["CLIENT"] });
+        view.render(model);
+        expect(document.querySelector("#notice")?.textContent).toContain("EUR, CAD");
+        expect(document.querySelector("#totals")?.textContent).toContain("1.23\u00a0EUR");
+        expect(document.querySelector("#totals")?.textContent).toContain("4.56\u00a0CAD");
+    });
+
+    it("keeps a differently denominated expense row out of the total's currency", () => {
+        const expenses = [{ currency: "USD", amount: 700 }];
+        const totals = { totalAmount: 500, totalAmountByCurrency: [{ currency: "CAD", amount: 500 }] };
+        const model = normalizeExpenseReport({ expenses, totals }, page);
+        view.render(model);
+        expect(document.querySelector("#notice")?.textContent).toContain("CAD, USD");
+        expect(document.querySelector("tbody")?.textContent).toContain("700 cents");
+        expect(document.querySelector("#totals")?.textContent).toContain("5.00\u00a0CAD");
+    });
+
+    it("requires a shared row currency, including nested groups, before labelling fallback amounts", () => {
+        const build = (child: { currency?: string }) => normalizeSummaryReport({
+            groupOne: [{ amount: 400, currency: "CAD", children: [{ amount: 100, ...child }] }],
+        }, { ...RANGE, groups: ["CLIENT", "PROJECT"] });
+        view.render(build({ currency: "USD" }));
+        expect(document.querySelector("#notice")?.textContent).toContain("CAD, USD");
+        expect(build({})).not.toHaveProperty("currency");
+        const legacy = build({});
+        expect(isReportsAppModel(legacy)).toBe(true);
+        view.render(legacy);
+        expect(document.querySelector("tbody")?.textContent).toContain("400 cents");
+        for (const currency of ["cad", "EURO", 42]) expect(isReportsAppModel({ ...legacy, currency })).toBe(false);
+    });
+
     it("renders only the current summary, with accessible bars and escaped external strings", () => {
         const malicious = '<img id="injected" src=x onerror=alert(1)>';
         const model = normalizeSummaryReport(

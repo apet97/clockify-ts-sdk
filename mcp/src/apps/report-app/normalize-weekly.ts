@@ -10,6 +10,7 @@ import {
     type ReportsAppBudget,
 } from "./model-budget.js";
 import {
+    appMoney,
     displayText,
     finiteNumber,
     optionalBoolean,
@@ -78,9 +79,8 @@ export function normalizeWeeklyReport(
         sourceTool: "clockify_reports_weekly",
         kind: "weekly",
         query: reportQuery(input, budget),
-        totals: reportTotals(data.totals, budget),
+        ...appMoney(data.totals, sourceRows.slice(0, REPORT_ROW_LIMIT), reportTotals(data.totals, budget), budget),
         limits: reportLimits(rows.length, sourceRows.length),
-        warnings: [],
         view: {
             kind: "weekly",
             group: input.group,

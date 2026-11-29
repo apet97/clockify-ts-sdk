@@ -2,7 +2,7 @@ import { Buffer } from "node:buffer";
 
 import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
 
-import { REPORTS_APP_MODEL_BYTE_LIMIT } from "./constants.js";
+import { isCurrencyCode, REPORTS_APP_MODEL_BYTE_LIMIT } from "./constants.js";
 import {
     BUDGET_WARNINGS,
     noteReportsAppBudget,
@@ -88,6 +88,96 @@ export function reportTotals(
                 : [{ type: displayText(amount.type, budget, "AMOUNT"), value }];
         }),
     };
+}
+
+function record(value: unknown): Record<string, unknown> | undefined {
+    return value !== null && typeof value === "object" && !Array.isArray(value)
+        ? value as Record<string, unknown>
+        : undefined;
+}
+
+/** The reports host adds currency breakdowns beyond the declared SDK shapes. */
+export function reportMoney(totals: unknown, rows: readonly unknown[] = []) {
+    const records = (Array.isArray(totals) ? totals : [totals]).map(record).filter(total => total !== undefined);
+    const codes = new Set<string>();
+    const breakdown: ReportsAppTotals["amounts"] = [];
+    let missingCode = false;
+    let mixed = false;
+    let omitted = false;
+
+    function readBreakdown(values: unknown, type: string, include: boolean) {
+        if (!Array.isArray(values)) return;
+        for (const item of values) {
+            const part = record(item);
+            if (!isCurrencyCode(part?.currency)) {
+                missingCode = true;
+                continue;
+            }
+            codes.add(part.currency);
+            if (include && typeof part.amount === "number" && Number.isFinite(part.amount)) {
+                if (breakdown.length < AMOUNT_TOTAL_LIMIT) {
+                    breakdown.push({ type, currency: part.currency, value: part.amount });
+                } else {
+                    omitted = true;
+                }
+            }
+        }
+    }
+
+    for (const total of records) {
+        const multipleCurrencies = typeof total.numOfCurrencies === "number" && total.numOfCurrencies > 1;
+        mixed ||= multipleCurrencies;
+        const code = isCurrencyCode(total.currency) ? total.currency : total._id;
+        const direct = total.totalAmountByCurrency;
+        const hasDirect = Array.isArray(direct) && direct.length > 0;
+        if (isCurrencyCode(code)) codes.add(code);
+        readBreakdown(direct, "TOTAL", true);
+        const amounts = Array.isArray(total.amounts) ? total.amounts : [];
+        for (const item of amounts) {
+            const amount = record(item);
+            const type = amount?.type;
+            readBreakdown(
+                amount?.amountByCurrency,
+                type === "EARNED" || type === "COST" || type === "PROFIT" ? type : "AMOUNT",
+                !hasDirect,
+            );
+        }
+        // Some responses carry one total record per currency instead of a breakdown array.
+        if (records.length > 1 && !multipleCurrencies && !hasDirect && !amounts.length && isCurrencyCode(code)) {
+            readBreakdown([{ currency: code, amount: total.totalAmount }], "TOTAL", true);
+        }
+    }
+    const hasTotalCode = codes.size > 0;
+    for (const row of rows) {
+        const code = record(row)?.currency;
+        if (isCurrencyCode(code)) codes.add(code);
+        else if (!hasTotalCode) missingCode = true;
+    }
+    mixed ||= codes.size > 1;
+    const [first] = codes;
+    const currency = !mixed && !missingCode ? first : undefined;
+    const total = records.length === 1 && !mixed ? records[0] : undefined;
+    const amounts = total?.amounts;
+    const soleValue = Array.isArray(amounts) && amounts.length === 1 ? record(amounts[0])?.value : undefined;
+    const soleSubtotal = breakdown.length === 1 && !missingCode ? breakdown[0]?.value : undefined;
+    const totalAmount = total && (total.totalAmount ?? soleValue ?? soleSubtotal);
+    return { currency, mixed, codes, breakdown, omitted, totalAmount };
+}
+
+export function appMoney(
+    source: unknown, rows: readonly unknown[], totals: ReportsAppTotals, budget: ReportsAppBudget,
+) {
+    const { currency, mixed, codes, breakdown, omitted, totalAmount } = reportMoney(source, rows);
+    const warnings: string[] = [];
+    if (mixed) {
+        const labels = [...codes].slice(0, 5).join(", ");
+        warnings.push(`Totals mix currencies${labels ? ` (${labels}${codes.size > 5 ? ", …" : ""})` : ""}.`);
+        totals.amounts = breakdown;
+        if (omitted) noteReportsAppBudget(budget, BUDGET_WARNINGS.totals);
+    } else if (!totals.amounts.length && typeof totalAmount === "number" && Number.isFinite(totalAmount)) {
+        totals.amounts.push({ type: "TOTAL", value: totalAmount });
+    }
+    return { ...(currency && { currency }), totals, warnings };
 }
 
 export function requiredReportsAppPaging(

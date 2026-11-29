@@ -10,6 +10,7 @@ import {
     type ReportsAppBudget,
 } from "./model-budget.js";
 import {
+    appMoney,
     CHART_ROW_LIMIT,
     displayText,
     finiteNumber,
@@ -50,9 +51,13 @@ export function normalizeSummaryReport(
         sourceTool: "clockify_reports_summary",
         kind: "summary",
         query: reportQuery(input, budget),
-        totals: reportTotals(data.totals, budget),
+        ...appMoney(
+            data.totals,
+            [...sourceGroups.slice(0, SUMMARY_CHART_SCAN_LIMIT), ...flattened.childRows],
+            reportTotals(data.totals, budget),
+            budget,
+        ),
         limits: reportLimits(rows.length, flattened.complete ? flattened.count : null),
-        warnings: [],
         view: {
             kind: "summary",
             groupBy: [...input.groups],
@@ -68,7 +73,8 @@ function flattenSummaryGroups(
     groups: ClockifyApi.GroupOneDto[],
     groupBy: ReportsGroup[],
     budget: ReportsAppBudget,
-): { rows: SummaryRow[]; count: number; complete: boolean } {
+) {
+    const childRows: ClockifyApi.GroupOneDto[] = [];
     const rows: SummaryRow[] = [];
     let count = 0;
     let complete = true;
@@ -100,6 +106,7 @@ function flattenSummaryGroups(
         const label = displayText(value.name, budget, "(unnamed)");
         const path = [...frame.parentPath, label];
         if (rows.length < SUMMARY_ROW_LIMIT) {
+            if (frame.depth > 0) childRows.push(value);
             const id = optionalText(value.id, budget);
             rows.push({
                 key: `${frame.depth}:${id ?? path.join("/")}:${index}`,
@@ -128,7 +135,7 @@ function flattenSummaryGroups(
             parentPath: path,
         });
     }
-    return { rows, count, complete };
+    return { rows, childRows, count, complete };
 }
 
 function requireGroups(value: unknown): ClockifyApi.GroupOneDto[] {

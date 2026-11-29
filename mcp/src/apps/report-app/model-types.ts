@@ -17,7 +17,7 @@ export interface ReportsAppTotals {
     durationSeconds: number | null;
     billableSeconds: number | null;
     entriesCount: number | null;
-    amounts: Array<{ type: string; value: number }>;
+    amounts: Array<{ type: string; value: number; currency?: string }>;
 }
 
 export interface ReportsAppLimits {
@@ -196,6 +196,7 @@ export type ReportsAppView =
     | ExpenseView;
 
 interface ReportsAppModelBase {
+    currency?: string;
     version: typeof REPORTS_APP_MODEL_VERSION;
     query: ReportsAppQuery;
     totals: ReportsAppTotals;

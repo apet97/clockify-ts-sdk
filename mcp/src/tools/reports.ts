@@ -6,10 +6,12 @@
  */
 import type { McpServer, ServerContext } from "@modelcontextprotocol/server";
 import { isExactWeeklyRange, parseWeeklyDateTime } from "clockify-sdk-ts-115/dates";
+import { toMajor } from "clockify-sdk-ts-115/money";
 import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import { z } from "zod";
 
 import { REPORTS_APP_MIME_TYPE, REPORTS_APP_RESOURCE_URI } from "../apps/report-app/constants.js";
+import { reportMoney } from "../apps/report-app/model-shared.js";
 import { normalizeAttendanceReport } from "../apps/report-app/normalize-attendance.js";
 import { normalizeDetailedReport } from "../apps/report-app/normalize-detailed.js";
 import { normalizeExpenseReport } from "../apps/report-app/normalize-expense.js";
@@ -20,7 +22,7 @@ import { withReportsAppModel } from "../apps/report-app/registration.js";
 import { zNumberLike, zTimeViewMode } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { throwIfRequestAborted } from "../request-cancellation.js";
-import { defineTool, successResult } from "../result.js";
+import { defineTool, successResult, type SuccessOptions } from "../result.js";
 import { delegatedInvocation } from "../tool-observability.js";
 
 const DATE_RANGE_TYPES = [
@@ -537,13 +539,25 @@ async function reportsAppPage<T>(
     }
 }
 
+function moneyReportResult(action: string, data: { totals?: unknown }, next?: SuccessOptions["next"]) {
+    const { currency, totalAmount } = reportMoney(data?.totals);
+    return successResult(action, data, {
+        amountUnit: "minor",
+        ...(currency && { currency }),
+        ...(typeof totalAmount === "number" && Number.isSafeInteger(totalAmount) && { totalAmountMajor: toMajor(totalAmount) }),
+    }, {
+        entity: "report",
+        ...(next && { next }),
+    });
+}
+
 export function registerReportsTools(server: McpServer, ctx: Context): void {
     defineTool(
         server,
         "clockify_reports_summary",
         {
             title: "Summary report",
-            description: "Summarize tracked time by up to three groups.",
+            description: "Summarize tracked time by up to three groups. Amounts are minor units (cents).",
             inputSchema: {
                 ...reportCore,
                 summaryFilter: summaryFilterSchema,
@@ -564,15 +578,12 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 ...(args.timeViewMode !== undefined ? { timeViewMode: args.timeViewMode } : {}),
             };
             const data = await ctx.client.reports.summary(request);
-            const result = successResult("clockify_reports_summary", data, undefined, {
-                entity: "report",
-                next: [
-                    {
-                        tool: "clockify_reports_detailed",
-                        reason: "Drill into the time entries behind these totals.",
-                    },
-                ],
-            });
+            const result = moneyReportResult("clockify_reports_summary", data, [
+                {
+                    tool: "clockify_reports_detailed",
+                    reason: "Drill into the time entries behind these totals.",
+                },
+            ]);
             return withReportsAppModel(
                 result,
                 () =>
@@ -597,7 +608,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
         "clockify_reports_detailed",
         {
             title: "Detailed report",
-            description: "List individual time entries in a paginated detailed report.",
+            description: "List individual time entries in a paginated detailed report. Amounts are minor units (cents).",
             inputSchema: {
                 ...reportCore,
                 detailedFilter: detailedFilterSchema,
@@ -618,9 +629,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 ...(args.timeViewMode !== undefined ? { timeViewMode: args.timeViewMode } : {}),
             };
             const data = await ctx.client.reports.detailed(request);
-            const result = successResult("clockify_reports_detailed", data, undefined, {
-                entity: "report",
-            });
+            const result = moneyReportResult("clockify_reports_detailed", data);
             if (!canRenderReportsApp(server, extra)) return result;
             const appPage = await reportsAppPage(
                 data,
@@ -661,7 +670,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
         {
             title: "Weekly report",
             description:
-                "Weekly totals over exactly seven wall-clock days. Date-only end bounds accept day seven inclusive or day eight exclusive. Timestamps accept T/t, 1–9 fractional digits and optional uppercase Z.",
+                "Weekly totals over exactly seven wall-clock days. Date-only end bounds accept day seven inclusive or day eight exclusive. Timestamps accept T/t, 1–9 fractional digits and optional uppercase Z. Amounts are minor units (cents).",
             inputSchema: {
                 ...reportCore,
                 weeklyFilter: weeklyFilterSchema,
@@ -683,9 +692,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 ...(args.timeViewMode !== undefined ? { timeViewMode: args.timeViewMode } : {}),
             };
             const data = await ctx.client.reports.weekly(request);
-            const result = successResult("clockify_reports_weekly", data, undefined, {
-                entity: "report",
-            });
+            const result = moneyReportResult("clockify_reports_weekly", data);
             return withReportsAppModel(
                 result,
                 () =>
@@ -774,7 +781,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
         "clockify_reports_expense",
         {
             title: "Expense detailed report",
-            description: "List expenses by date range with optional filters.",
+            description: "List expenses by date range with optional filters. Amounts are minor units (cents).",
             inputSchema: {
                 ...reportBase,
                 page: zNumberLike(z.number().int().min(1)).optional(),
@@ -796,9 +803,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 dateRangeEnd: args.dateRangeEnd,
             };
             const data = await ctx.client.expenseReport.generateDetailedReportV1(request);
-            const result = successResult("clockify_reports_expense", data, undefined, {
-                entity: "report",
-            });
+            const result = moneyReportResult("clockify_reports_expense", data);
             if (!canRenderReportsApp(server, extra)) return result;
             const appPage = await reportsAppPage(
                 data,
