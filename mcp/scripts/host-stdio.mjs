@@ -53,9 +53,13 @@ createInterface({ input: child.stdout }).on("line", (line) => {
         if (!data && result?.content?.[0]?.type === "text") {
             try { data = JSON.parse(result.content[0].text); } catch { /* Protocol-level error */ }
         }
-        // Only a target handler emits an action envelope. Input validation and
-        // executor dispatch failures never masquerade as validated target calls.
-        write({ index: call.index, valid: !!data && data.action === call.target,
+        // A target handler emits an action envelope. So does the server's own
+        // argument validation (code invalid_request, "Input validation error: ..."),
+        // which must not count as a validated target call; nor do executor
+        // dispatch failures, whose action is the executor's name.
+        const rejectedArguments = data?.ok === false && data.error?.code === "invalid_request" &&
+            /^Input validation error\b/.test(data.error?.message ?? "");
+        write({ index: call.index, valid: !!data && data.action === call.target && !rejectedArguments,
             ok: data?.ok === true && !data.clarification && !result.isError,
             preview: data?.entity === "confirmation" || !!data?.data?.confirm_token,
             ...(call.name === "clockify_tools_search" ? { found: (data?.data?.matches ?? data?.data?.loaded ?? [])
