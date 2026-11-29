@@ -2,7 +2,7 @@
 // Formal verification runner for clockify-ts-sdk (TLA+ / TLC).
 //
 //   node formal/verify.mjs              current-code suite (default, < 30 s)
-//   node formal/verify.mjs --mutants    prove every property can fail + check proposed fixes
+//   node formal/verify.mjs --mutants    prove every property can fail, every fix revert is caught
 //   node formal/verify.mjs --deep       larger bounds (minutes)
 //   node formal/verify.mjs --all        default + mutants + deep
 //   node formal/verify.mjs --only ID    one run by id (any suite)
@@ -14,8 +14,8 @@
 //      model error), a known finding stopped reproducing, a mutant was not
 //      caught, a proposed fix did not pass, a parse error, a deadlock, or a crash
 //   4  drift: a code anchor the models are built on is gone from the source
-//   2  only the documented open findings (F1-F5) reproduced -- the expected
-//      state at the sync commit
+//   2  only the documented open findings (FINDINGS) reproduced; none is open
+//      at the sync commit, so the expected result there is 0
 //   3  toolchain missing or wrong version (checked first; nothing runs)
 //   0  everything passed and no finding is open
 //
@@ -35,7 +35,7 @@ import { fileURLToPath } from "node:url";
 
 const FORMAL = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(FORMAL, "..");
-const SYNC_COMMIT = "305c0fd7";
+const SYNC_COMMIT = "490bbc47";
 const JAR_VERSION = "v1.7.4";
 const JAR_SHA256 = "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88";
 const DEFAULT_JAR = path.join(homedir(), ".cache", "tla2tools", JAR_VERSION, "tla2tools.jar");
@@ -48,68 +48,65 @@ const DRAIN = "mcp/HttpDrain.tla";
 // ---------------------------------------------------------------------------
 // Open findings: the current code violates these properties.  A finding run
 // must keep reproducing until the code is fixed; then flip it to "pass".
-const FINDINGS = {
-    F1: "generated executeRequest retries a blocked redirect (RedirectNotAllowedError) on GET/opted-in PUT/DELETE",
-    F2: "classifyWriteOutcome says definitely-failed after an earlier attempt of an opted-in PUT/DELETE retry was applied",
-    F3: "runComposition/leftBehindNote says 'Nothing partial was left behind.' after a possibly-committed create",
-    F4: "currentReadiness reads lifecycleState before awaiting the readiness probe: a request is admitted after setReady(false)",
-    F5: "closeServer's 10s fallback cuts admitted requests and pool.end() runs under them, before the 25s hard deadline",
-};
+// None is open at the sync commit.  F1-F5 (found at 305c0fd7) were fixed in
+// 1c628266 (F1, F2), 6a60b553 (F3), d6c0d67a (F4) and 561b9691 (F5); each fix
+// is folded into its model and the pre-fix code survives as a REVERT_* constant,
+// so the revert-* mutant runs below prove that undoing a fix breaks its property.
+const FINDINGS = {};
 
 // Default suite: the code at the sync commit.
 const DEFAULT_RUNS = [
     { id: "sdk-full", spec: SDK, cfg: "sdk/sdk-full.cfg", expect: "pass" },
-    { id: "sdk-default-writes", spec: SDK, cfg: "sdk/sdk-default-writes.cfg", expect: "pass" },
-    { id: "sdk-F1", spec: SDK, cfg: "sdk/sdk-finding-F1.cfg", expect: { finding: "F1", invariant: "BlockedRedirectIsTerminal" } },
-    { id: "sdk-F2", spec: SDK, cfg: "sdk/sdk-finding-F2.cfg", expect: { finding: "F2", invariant: "WriteOutcomeSound" } },
     { id: "compose-current", spec: COMPOSE, cfg: "sdk/compose-current.cfg", expect: "pass" },
     { id: "compose-ambiguous", spec: COMPOSE, cfg: "sdk/compose-ambiguous.cfg", expect: "pass" },
-    { id: "compose-F3", spec: COMPOSE, cfg: "sdk/compose-finding-F3.cfg", expect: { finding: "F3", invariant: "CleanNoteIsTruthful" } },
     { id: "confirm-race", spec: CONFIRM, cfg: "mcp/confirm-race.cfg", expect: "pass" },
     { id: "confirm-admin", spec: CONFIRM, cfg: "mcp/confirm-admin.cfg", expect: "pass" },
     { id: "confirm-clients", spec: CONFIRM, cfg: "mcp/confirm-clients.cfg", expect: "pass" },
     { id: "drain-current", spec: DRAIN, cfg: "mcp/drain-current.cfg", expect: "pass" },
-    { id: "drain-F4", spec: DRAIN, cfg: "mcp/drain-finding-F4.cfg", expect: { finding: "F4", invariant: "NoAdmissionAfterDrain" } },
-    { id: "drain-F5-cut", spec: DRAIN, cfg: "mcp/drain-finding-F5-cut.cfg", expect: { finding: "F5", invariant: "AdmittedRequestsDrain" } },
-    { id: "drain-F5-pool", spec: DRAIN, cfg: "mcp/drain-finding-F5-pool.cfg", expect: { finding: "F5", invariant: "PoolOutlivesAdmitted" } },
 ];
 
-// Mutant suite: each guard removed in the model must break exactly the named
-// property; each proposed fix must make its finding's property hold.
+// Mutant suite: each guard removed in the model, and each fix reverted, must
+// break exactly the named property; each layer run must still hold.
 // `set` overrides CONSTANTS of `base`; `only` replaces its INVARIANTS.
 const MUTANT_RUNS = [
     // ---- SDK ----
     m("mut-idem-post", SDK, "sdk/sdk-full.cfg", { MUT_IdemKeyRetriesPost: "TRUE" }, "NoUnsafeRedispatch",
-        "request.ts:280 methodRetryable also accepts POST carrying Idempotency-Key"),
+        "request.ts:319 methodRetryable also accepts POST carrying Idempotency-Key"),
     m("mut-composed-budget", SDK, "sdk/sdk-full.cfg", { MUT_ComposedIgnoresBudget: "TRUE" }, "RetryBudget",
-        "composed-fetch.ts:505/518 compare attempt against the default maxRetries instead of the configured retryPolicy.maxRetries"),
+        "composed-fetch.ts:529/542 compare attempt against the default maxRetries instead of the configured retryPolicy.maxRetries"),
     m("mut-composed-post", SDK, "sdk/sdk-full.cfg", { MUT_ComposedAllowsPost: "TRUE" }, "NoUnsafeRedispatch",
-        "composed-fetch.ts:418-425 mergeRetryPolicy stops rejecting POST"),
+        "composed-fetch.ts:438-448 mergeRetryPolicy stops rejecting POST"),
     m("mut-platform-abort", SDK, "sdk/sdk-full.cfg", { MUT_PlatformIgnoresAbort: "TRUE" }, "NoDispatchAfterAbort",
         "assumption A1 broken: the platform fetch sends a request whose signal is already aborted (runSingleAttempt has no check of its own)"),
     m("mut-follow", SDK, "sdk/sdk-full.cfg", { MUT_FollowRedirects: "TRUE" }, "AuthStaysOnTrustedOrigin",
-        "request.ts:83 redirect 'follow' + authenticated-boundary-fetch.ts:164 check removed"),
+        "request.ts:83 redirect 'follow' + authenticated-boundary-fetch.ts:171 check removed"),
     m("mut-no-host-check", SDK, "sdk/sdk-full.cfg", { MUT_NoHostCheck: "TRUE" }, "AuthStaysOnTrustedOrigin",
-        "validatedBaseUrl (request.ts:520) and validateClockifyBaseUrl (authenticated-boundary-fetch.ts:162) removed"),
+        "validatedBaseUrl (request.ts:579) and validateClockifyBaseUrl (authenticated-boundary-fetch.ts:169) removed"),
     m("mut-no-clone", SDK, "sdk/sdk-full.cfg", { MUT_DispatchTemplateNoClone: "TRUE" }, "ReplayIsComplete",
-        "composed-fetch.ts:551 dispatches `template` instead of `template.clone()`"),
-    m("mut-statusless-definite", SDK, "sdk/sdk-default-writes.cfg", { MUT_StatuslessIsDefinite: "TRUE" }, "WriteOutcomeSound",
-        "errors.ts:416 `if (status == null) return \"definitely-failed\"`"),
-    fix("fix-F1", SDK, "sdk/sdk-finding-F1.cfg", { FIX_GenStopsOnBlockedRedirect: "TRUE", TimeoutChoices: "{FALSE}" },
-        "executeRequest catch rethrows RedirectNotAllowedError before the retry branch (no timeoutInSeconds)"),
-    residual("fix-F1-residual", SDK, "sdk/sdk-finding-F1.cfg", { FIX_GenStopsOnBlockedRedirect: "TRUE" }, "BlockedRedirectIsTerminal",
-        "that fix alone still re-sends when timeoutInSeconds fires while an async onError hook runs after the 3xx"),
-    fix("fix-F2", SDK, "sdk/sdk-finding-F2.cfg", { FIX_ClassifyRemembersRetries: "TRUE" },
-        "classifyWriteOutcome never returns definitely-failed for a call that dispatched more than once"),
+        "composed-fetch.ts:576 dispatches `template` instead of `template.clone()`"),
+    m("mut-statusless-definite", SDK, "sdk/sdk-full.cfg", { MUT_StatuslessIsDefinite: "TRUE" }, "WriteOutcomeSound",
+        "errors.ts:454 `if (status == null) return \"definitely-failed\"`"),
+    m("revert-F1", SDK, "sdk/sdk-full.cfg", { REVERT_F1: "TRUE" }, "BlockedRedirectIsTerminal",
+        "F1 fix reverted: executeRequest catch loses `if (isBlockedRedirectError(cause)) throw remember(cause)` (request.ts:360) and request() wraps it (121)"),
+    m("revert-F1-residual", SDK, "sdk/sdk-full.cfg", { REVERT_F1_RESIDUAL: "TRUE" }, "BlockedRedirectIsTerminal",
+        "F1 residual fix reverted: no BLOCKED_REDIRECT latch (composed-fetch.ts:484/596, request.ts:435-436); timeoutInSeconds fires while an async onError hook runs after the 3xx"),
+    m("revert-F2", SDK, "sdk/sdk-full.cfg", { REVERT_F2: "TRUE" }, "WriteOutcomeSound",
+        "F2 fix reverted: no AMBIGUOUS_WRITE latch; classifyWriteOutcome reads the final status only"),
+    m("mut-no-gen-ambiguous", SDK, "sdk/sdk-full.cfg", { MUT_NoGenAmbiguous: "TRUE" }, "WriteOutcomeSound",
+        "request.ts:365/371 `ambiguous ||= isWrite` removed from the generated loop"),
+    m("mut-no-composed-ambiguous", SDK, "sdk/sdk-full.cfg", { MUT_NoComposedAmbiguous: "TRUE" }, "WriteOutcomeSound",
+        "composed-fetch.ts:640/665 `ambiguous ||= isWrite` removed from runWithRetries"),
+    m("mut-promote-drops-latch", SDK, "sdk/sdk-full.cfg", { MUT_PromoteDropsLatch: "TRUE" }, "WriteOutcomeSound",
+        "errors.ts:306-308 promoteApiError stops copying the latch onto the new subclass instance"),
     // ---- composition ----
     m("mut-skip-rollback", COMPOSE, "sdk/compose-current.cfg", { MUT_SkipRollback: "TRUE" }, "CleanNoteIsTruthful",
-        "compose.ts:151 rollback(undos) never runs the undos"),
+        "compose.ts:179 rollback(undos) never runs the undos"),
     m("mut-drop-no-undo", COMPOSE, "sdk/compose-current.cfg", { MUT_DropNoUndoWarning: "TRUE" }, "CleanNoteIsTruthful",
-        "compose.ts:152-157 no_undo warning removed"),
+        "compose.ts:180-185 no_undo warning removed"),
     m("mut-undo-reused", COMPOSE, "sdk/compose-current.cfg", { MUT_UndoReused: "TRUE" }, "NeverUndoReused",
-        "compose.ts:167 registers an undo for a reused entity"),
-    fix("fix-F3", COMPOSE, "sdk/compose-finding-F3.cfg", { FIX_ReportAmbiguousFailures: "TRUE" },
-        "every possibly-committed step failure becomes a rollback warning"),
+        "compose.ts:196 registers an undo for a reused entity"),
+    m("revert-F3", COMPOSE, "sdk/compose-ambiguous.cfg", { REVERT_F3: "TRUE" }, "CleanNoteIsTruthful",
+        "F3 fix reverted: no possibly_committed rollback warning (compose.ts:169-174, 186)"),
     // ---- confirmation ----
     m("mut-split-consume", CONFIRM, "mcp/confirm-race.cfg", { MUT_SplitSelectDelete: "TRUE" }, "SingleUse",
         "confirmations.ts:192 DELETE ... RETURNING split into SELECT then DELETE"),
@@ -122,26 +119,34 @@ const MUTANT_RUNS = [
     m("mut-no-principal-lock", CONFIRM, "mcp/confirm-race.cfg", { MUT_NoPrincipalLock: "TRUE" }, "QuotaBound",
         "confirmations.ts:95-98 issue() without SELECT ... FOR UPDATE"),
     m("mut-no-expiry-check", CONFIRM, "mcp/confirm-race.cfg", { MUT_NoExpiryCheck: "TRUE" }, "ExpiryRespected",
-        "confirmations.ts:238 `row.unexpired !== true` check removed"),
+        "confirmations.ts:236 `if (row.unexpired !== true) return missing_or_used` removed"),
     m("mut-no-revision-check", CONFIRM, "mcp/confirm-admin.cfg", { MUT_NoRevisionCheck: "TRUE" }, "DispatchMatchesIssue",
-        "confirmations.ts:239-240 revision check AND credentials.ts:212-215 rotation DELETE removed"),
+        "confirmations.ts:241-242 revision check AND credentials.ts:212-215 rotation DELETE removed"),
     m("mut-no-workspace-guards", CONFIRM, "mcp/confirm-admin.cfg", { MUT_NoRevisionCheck: "TRUE", MUT_NoWorkspaceCheck: "TRUE" }, "CrossWorkspaceIsolation",
-        "confirmations.ts:241 workspace check AND the revision guard (239-240 + credentials.ts:212-215 rotation DELETE) removed"),
+        "confirmations.ts:243 workspace check AND the revision guard (241-242 + credentials.ts:212-215 rotation DELETE) removed"),
     layer("layer-workspace-check-alone", CONFIRM, "mcp/confirm-admin.cfg", { MUT_NoRevisionCheck: "TRUE" }, "CrossWorkspaceIsolation",
-        "revision guard removed: confirmations.ts:241 workspace check alone keeps P10b"),
+        "revision guard removed: confirmations.ts:243 workspace check alone keeps P10b"),
     layer("layer-revision-guard-alone", CONFIRM, "mcp/confirm-admin.cfg", { MUT_NoWorkspaceCheck: "TRUE" }, "CrossWorkspaceIsolation",
         "workspace check removed: revision check + rotation DELETE alone keep P10b"),
     // ---- drain ----
     m("mut-no-entry-gate", DRAIN, "mcp/drain-current.cfg", { MUT_NoEntryGate: "TRUE" }, "LateArrivalsRejected",
-        "http.ts:302 `handlerState !== \"ready\"` and http.ts:154 lifecycle check removed"),
+        "every lifecycle read removed: http.ts:310 `handlerState !== \"ready\"` and both isReady() reads in currentReadiness (158, 162)"),
+    layer("layer-no-entry-check", DRAIN, "mcp/drain-current.cfg", { MUT_NoEntryCheck: "TRUE" }, "LateArrivalsRejected",
+        "http.ts:310 entry check removed: the two currentReadiness reads alone keep P15"),
+    layer("layer-no-pre-probe-check", DRAIN, "mcp/drain-current.cfg", { MUT_NoPreProbeCheck: "TRUE" }, "NoAdmissionAfterDrain",
+        "http.ts:158 pre-await read removed: the post-await re-read (162) alone keeps P17"),
     m("mut-pool-end-first", DRAIN, "mcp/drain-current.cfg", { MUT_PoolEndFirst: "TRUE" }, "PoolEndsLast",
-        "http-main.ts:179 pool.end() moved before closeServer"),
-    fix("fix-F4", DRAIN, "mcp/drain-finding-F4.cfg", { FIX_RecheckLifecycleAfterProbe: "TRUE" },
-        "currentReadiness re-reads lifecycleState after `await readiness()`"),
-    fix("fix-F5-cut", DRAIN, "mcp/drain-finding-F5-cut.cfg", { FIX_DrainAwaitsAdmitted: "TRUE" },
-        "drain waits for admitted handlers, bounded only by the 25s deadline"),
-    fix("fix-F5-pool", DRAIN, "mcp/drain-finding-F5-pool.cfg", { FIX_DrainAwaitsAdmitted: "TRUE" },
-        "same fix, pool side"),
+        "http-main.ts:180 pool.end() moved before closeServer"),
+    m("revert-F4", DRAIN, "mcp/drain-current.cfg", { REVERT_F4: "TRUE" }, "NoAdmissionAfterDrain",
+        "F4 fix reverted: currentReadiness returns `await readiness()` without re-reading lifecycleState (http.ts:162)"),
+    m("revert-F5-cut", DRAIN, "mcp/drain-current.cfg", { REVERT_F5: "TRUE" }, "AdmittedRequestsDrain",
+        "F5 fix reverted: closeServer's 10s fallback closeAllConnections() instead of awaiting handlers.idle() (http-main.ts:717)"),
+    m("revert-F5-pool", DRAIN, "mcp/drain-current.cfg", { REVERT_F5: "TRUE" }, "PoolOutlivesAdmitted",
+        "same revert, pool side: pool.end() runs under a live admitted handler"),
+    m("mut-no-handler-wait", DRAIN, "mcp/drain-current.cfg", { MUT_NoHandlerWait: "TRUE" }, "PoolOutlivesAdmitted",
+        "http-main.ts:717 `await Promise.race([handlers.idle(), deadline])` removed (or handlers.enter() at 317): a peer disconnect lets server.close resolve while the handler still runs"),
+    m("mut-local-deadline-first", DRAIN, "mcp/drain-current.cfg", { MUT_LocalDeadlineFirst: "TRUE" }, "AdmittedRequestsDrain",
+        "assumption A6 broken: closeServer's own SHUTDOWN_DEADLINE_MS timer (http-main.ts:713) fires before the process.exit(1) deadline"),
 ];
 
 const DEEP_RUNS = [
@@ -152,55 +157,65 @@ const DEEP_RUNS = [
 function m(id, spec, base, set, invariant, breaks) {
     return { id, spec, base, set, only: [invariant], breaks, expect: { mutant: true, invariant } };
 }
-function residual(id, spec, base, set, invariant, breaks) {
-    return { id, spec, base, set, only: [invariant], breaks, expect: { mutant: true, residual: true, invariant } };
-}
 // A defence-in-depth layer: with one guard removed, the property must still hold.
 function layer(id, spec, base, set, invariant, breaks) {
     return { id, spec, base, set, only: [invariant], breaks, layer: true, expect: "pass" };
-}
-function fix(id, spec, base, set, breaks) {
-    return { id, spec, base, set, breaks, expect: "pass" };
 }
 
 // ---------------------------------------------------------------------------
 // Code anchors: facts the models encode.  Each entry is a list of fragments
 // that must appear in this order (whitespace-insensitive) in the file.  When
 // one disappears, the covered code changed: re-derive the named model action
-// before trusting a pass.
+// before trusting a pass.  A line that occurs twice is pinned twice, with a
+// distinct fragment between the copies, so deleting either copy is drift.
+// wrapper/src/core/request.ts is generated and gitignored; every anchor on it
+// is also checked against its tracked source, scripts/sdk-codegen/emitter.mjs.
+const GENERATED = "wrapper/src/core/request.ts";
+const EMITTER = "scripts/sdk-codegen/emitter.mjs";
 const ANCHORS = [
-    a("wrapper/src/core/request.ts", "G: read-only + opt-in retry sets (GenMayRetry)", [
-        'const RETRYABLE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);',
-        'const RETRYABLE_MUTATION_METHODS = new Set(["PUT", "DELETE"]);',
-        "const methodRetryable = RETRYABLE_METHODS.has(method) || (options.retryMutationMethods && RETRYABLE_MUTATION_METHODS.has(method));",
-        "const mayRetry = options.maxRetries > 0 && methodRetryable;",
+    ...gen("G: read-only + opt-in retry sets, isWrite (GenMayRetry, Writes)", [
+        'const RETRYABLE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]); const RETRYABLE_MUTATION_METHODS = new Set(["PUT", "DELETE"]);',
+        "const methodRetryable = RETRYABLE_METHODS.has(method) || (options.retryMutationMethods && RETRYABLE_MUTATION_METHODS.has(method)); " +
+            "const mayRetry = options.maxRetries > 0 && methodRetryable; const isWrite = !RETRYABLE_METHODS.has(method);",
+        "if (ambiguous || latched(response, AMBIGUOUS_WRITE) === true) latch(error, AMBIGUOUS_WRITE, true);",
     ]),
-    a("wrapper/src/core/request.ts", "request() always sends redirect manual (Init redirectMode)", [
+    ...gen("request() always sends redirect manual (Init redirectMode)", [
         'const init: RequestInit = { method: operation.method, headers, redirect: "manual", signal: requestOptions?.abortSignal ?? null };',
     ]),
-    a("wrapper/src/core/request.ts", "G catch: retry branch with no RedirectNotAllowedError stop (GOnCRejected, F1)", [
-        "} catch (cause) {",
-        "if (cause instanceof ClockifyApiTimeoutError && template.signal.aborted) throw cause;",
-        "if (isAbortError(cause)) throw cause;",
-        "assertNotAborted(template.signal);",
-        "if (!mayRetry || attempt >= options.maxRetries) throw cause;",
-        "await abortableDelay(retryDelayMs(undefined, attempt), template.signal);",
+    ...gen("G consume: HTTP errors are remember()'d, a retry outcome latches ambiguity (GOnCResolved, GConsumeDone, FinalLatched)", [
+        'return { kind: "error", error: remember(error, response) };',
+        'if (outcome.kind === "complete") return outcome.value; if (outcome.kind === "error") throw new FinalResponseError(outcome.error); ' +
+            "ambiguous ||= isWrite; assertNotAborted(template.signal); await abortableDelay(retryDelayMs(outcome.response, attempt), template.signal);",
     ]),
-    a("wrapper/src/core/request.ts", "G: every attempt dispatches a fresh clone (GStart)", [
-        "assertNotAborted(template.signal);",
-        "const attempt = template.clone();",
+    ...gen("G catch: blocked redirect terminal first, then retry branch with ambiguity (GCatch; F1, F2)", [
+        "if (isBlockedRedirectError(cause)) throw remember(cause); " +
+            "if (cause instanceof ClockifyApiTimeoutError && template.signal.aborted) throw cause; " +
+            "if (isAbortError(cause)) throw cause; assertNotAborted(template.signal); " +
+            "if (!mayRetry || attempt >= options.maxRetries) throw remember(cause); ambiguous ||= isWrite; " +
+            "await abortableDelay(retryDelayMs(undefined, attempt), template.signal); continue;",
+    ]),
+    ...gen("G: every attempt dispatches a fresh clone (GStart)", [
+        "assertNotAborted(template.signal); const attempt = template.clone();",
         "const response = await abortable(template.signal, () => fetchFn(attempt));",
     ]),
-    a("wrapper/src/core/request.ts", "passthrough rejects redirect follow (PassthroughRejectsFollow)", [
-        'const effectiveRedirect = init.redirect ?? (input instanceof Request ? input.redirect : "manual");',
-        'if (effectiveRedirect === "follow") {',
+    ...gen("dispatchTemplate catch reads the BLOCKED_REDIRECT latch before throwWinner (GAbandonOnSignal; F1 residual)", [
+        "timedAttempt = new Request(attempt, {",
+        "const response = await abortable(controller.signal, () => fetchFn(sent));",
+        "const blocked = latched(timedAttempt, BLOCKED_REDIRECT); " +
+            'if (blocked !== undefined && winner?.kind !== "caller") throw blocked; throwWinner(); throw cause;',
     ]),
-    a("wrapper/src/core/request.ts", "request() rethrow mapping (WrapCause)", [
-        "if (cause instanceof FinalResponseError) throw cause.cause;",
-        "if (cause instanceof ClockifyApiTimeoutError) throw cause;",
-        "if (cause instanceof ClockifyApiError) throw cause;",
-        "if (requestOptions?.abortSignal?.aborted) throw abortReason(requestOptions.abortSignal);",
-        'throw new ClockifyApiError({ message: cause instanceof Error ? cause.message : "Request failed", cause });',
+    ...gen("passthrough rejects redirect follow (PassthroughRejectsFollow)", [
+        'const effectiveRedirect = init.redirect ?? (input instanceof Request ? input.redirect : "manual"); if (effectiveRedirect === "follow") {',
+    ]),
+    ...gen("passthrough returns every HTTP status as a Response (Classify passthrough)", [
+        "{ maxRetries, timeoutInSeconds, retryMutationMethods }, (response) => response, );",
+    ]),
+    ...gen("request() rethrow mapping: RedirectNotAllowedError unwrapped (WrapCause, final blocked)", [
+        "if (cause instanceof FinalResponseError) throw cause.cause; if (cause instanceof ClockifyApiTimeoutError) throw cause; " +
+            "if (cause instanceof ClockifyApiError) throw cause;",
+        "if (isBlockedRedirectError(cause)) throw cause; " +
+            "if (requestOptions?.abortSignal?.aborted) throw abortReason(requestOptions.abortSignal); " +
+            'throw new ClockifyApiError({ message: cause instanceof Error ? cause.message : "Request failed", cause });',
     ]),
     a("wrapper/composed-fetch.ts", "C: default retryable methods + POST/PATCH rejected (ComposedRetryable)", [
         'retryableMethods: ["GET", "HEAD", "OPTIONS"],',
@@ -209,15 +224,22 @@ const ANCHORS = [
     a("wrapper/composed-fetch.ts", "C: redirect default manual", [
         'init?.redirect ?? (input instanceof Request ? input.redirect : "manual");',
     ]),
-    a("wrapper/composed-fetch.ts", "C single path: no abort check before baseFetch (assumption A1)", [
-        "await safeHook(hooks?.beforeRequest, ctx);",
-        "try {",
-        "const response = await baseFetch(input, init);",
-        "assertNotRedirect(response, redirect);",
+    a("wrapper/composed-fetch.ts", "C: blocked redirect latched on input before any hook (LatchBlocked; F1 residual)", [
+        "function latchBlockedRedirect(input: RequestInfo | URL, error: unknown): void { " +
+            "if (error instanceof RedirectNotAllowedError) latch(input, BLOCKED_REDIRECT, error); }",
+        'if ((response.status >= 300 && response.status < 400) || response.type === "opaqueredirect") {',
+        "throw RedirectNotAllowedError.blockedResponse(response.status, location);",
     ]),
-    a("wrapper/composed-fetch.ts", "C retry path: abort pre-check + clone per attempt (CDispatch)", [
-        "assertSignalNotAborted(template.signal);",
-        "const response = await abortable(template.signal, () => baseFetch(template.clone()));",
+    a("wrapper/composed-fetch.ts", "C single path: no abort check before baseFetch (assumption A1); latch before onError", [
+        "await safeHook(hooks?.beforeRequest, ctx); try { const response = await baseFetch(input, init);",
+        "assertNotRedirect(response, redirect);",
+        "} catch (error) { latchBlockedRedirect(input, error); const durationMs = Date.now() - start; " +
+            "await safeHook(hooks?.onError, { ...ctx, error, durationMs });",
+    ]),
+    a("wrapper/composed-fetch.ts", "C retry path: abort pre-check + clone per attempt (CDispatch); latch in the catch", [
+        "assertSignalNotAborted(template.signal); const response = await abortable(template.signal, () => baseFetch(template.clone()));",
+        'assertNotRedirect(response, template.redirect); return { kind: "response", response, durationMs: Date.now() - start };',
+        'latchBlockedRedirect(input, error); return { kind: "error", error, durationMs: Date.now() - start };',
     ]),
     a("wrapper/composed-fetch.ts", "C: classifyErrorAttempt order (CPost)", [
         "if (error instanceof RedirectNotAllowedError) {",
@@ -227,61 +249,63 @@ const ANCHORS = [
     ]),
     a("wrapper/composed-fetch.ts", "C: retry budget is the configured retryPolicy.maxRetries (CBudget)", [
         "maxRetries: user.maxRetries ?? DEFAULT_RETRY_POLICY.maxRetries,",
-        "attempt >= policy.maxRetries ||",
-        "!policy.retryableStatusCodes.includes(response.status) ||",
+        "attempt >= policy.maxRetries || !policy.retryableStatusCodes.includes(response.status) ||",
+    ]),
+    a("wrapper/composed-fetch.ts", "C: runWithRetries ambiguity latch on both retry branches (CAmbigNext; F2)", [
+        "const isWrite = !READ_ONLY_METHODS.has(base.method); let ambiguous = false; " +
+            "const remember = <T>(final: T): T => { if (ambiguous) latch(final, AMBIGUOUS_WRITE, true); return final; };",
+        "if (!disposition.retry) { throw remember(disposition.failure); } ambiguous ||= isWrite; " +
+            "const delayMs = computeRetryDelay(attempt, undefined, policy);",
+        "if (!disposition.retry) { return remember(disposition.response); } ambiguous ||= isWrite;",
     ]),
     a("wrapper/internal/authenticated-boundary-fetch.ts", "boundary: host check + follow rejection per dispatch", [
         "validateClockifyBaseUrl(destination, allowNonClockifyHttpsHost);",
         'if (redirect === "follow") {',
         "throw RedirectNotAllowedError.followNotAllowed();",
-        "return await dispatch(input, init);",
+        'if (redirect === undefined) return await dispatch(input, { ...init, redirect: "manual" }); return await dispatch(input, init);',
     ]),
     a("wrapper/create-client.ts", "pipeline wiring + retry layer handoff", [
         "fetch: authenticatedBoundaryFetch(rawFetch, allowAlternateHost),",
         "const effectiveMaxRetries = retryPolicy !== undefined ? 0 : maxRetries;",
     ]),
-    a("wrapper/errors.ts", "classifyWriteOutcome (Classify)", [
-        'if (err instanceof ClockifyApiTimeoutError) return "possibly-committed";',
-        "const promoted = promoteApiError(err);",
-        'if (!(promoted instanceof ClockifyApiError)) return "unknown";',
-        'if (status == null) return "possibly-committed";',
-        'if (status >= 500) return "possibly-committed";',
-        'if (status >= 400) return "definitely-failed";',
+    a("wrapper/errors.ts", "promoteApiError keeps the latch; classifyWriteOutcome reads it first (Classify)", [
+        "const promoted = promoteUnlatched(err);",
+        "if (promoted !== err && hadAmbiguousAttempt(err)) { Object.defineProperty(promoted, AMBIGUOUS_WRITE, { value: true, configurable: true }); }",
+        'const AMBIGUOUS_WRITE = Symbol.for("clockify-sdk-ts-115.ambiguousWrite");',
+        'if (hadAmbiguousAttempt(err)) return "possibly-committed"; if (err instanceof ClockifyApiTimeoutError) return "possibly-committed";',
+        'if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) { return "possibly-committed"; }',
+        'const promoted = promoteApiError(err); if (!(promoted instanceof ClockifyApiError)) return "unknown"; const status = promoted.statusCode; ' +
+            'if (status == null) return "possibly-committed"; if (status >= 500) return "possibly-committed"; if (status >= 400) return "definitely-failed";',
     ]),
-    a("wrapper/compose.ts", "runComposition / rollback / leftBehindNote", [
+    a("wrapper/compose.ts", "runComposition / rollback / leftBehindNote; possibly-committed failures reported (F3)", [
         'if (rollbackWarnings.length === 0) return "Nothing partial was left behind.";',
         "for (let i = undos.length - 1; i >= 0; i -= 1) {",
+        'if ((step.classifyFailure ?? classifyWriteOutcome)(err) !== "definitely-failed") { possiblyCommitted.push({',
         "if (!step.required) {",
-        "const { rolledBack, rollbackWarnings } = await rollback(undos);",
-        "if (unrollbackable.length > 0) {",
-        "if (result.undo) undos.push({ refs: result.created, undo: result.undo });",
-        "else unrollbackable.push(...result.created);",
+        "const { rolledBack, rollbackWarnings } = await rollback(undos); if (unrollbackable.length > 0) {",
+        "rollbackWarnings.push(...possiblyCommitted);",
+        "if (result.undo) undos.push({ refs: result.created, undo: result.undo }); else unrollbackable.push(...result.created);",
     ]),
-    a("mcp/src/tools/workflows/resolve.ts", "create_work_package step order (McpWorkPackageSteps)", [
-        'label: "client",', "required: false,",
-        'label: "project",', "required: true,",
-        'label: "task",', "required: true,",
-        "label: `tag:${name}`,", "required: false,",
+    a("mcp/src/tools/workflows/resolve.ts", "create_work_package step order + per-step write tracker (McpWorkPackageSteps)", [
+        'label: "client", classifyFailure: clientWrite.classify, required: false,', "clientWrite.sending();",
+        'label: "project", classifyFailure: projectWrite.classify, required: true,', "projectWrite.sending();",
+        'label: "task", classifyFailure: taskWrite.classify, required: true,', "taskWrite.sending();",
+        "label: `tag:${name}`, classifyFailure: tagWrite.classify, required: false,", "tagWrite.sending();",
         "const outcome = await runComposition(steps);",
         "leftBehindNote(outcome.status.rollbackWarnings)",
+        'classify: (err) => (sent ? classifyWriteOutcome(err) : "definitely-failed"),',
     ]),
     a("mcp/src/remote/confirmations.ts", "consume: one autocommit DELETE ... RETURNING keyed by owner (ConsumeDelete)", [
-        "const consumed = await this.pool.query<ConfirmationRow>(",
-        "`DELETE FROM mcp_confirmations",
-        "WHERE token_hash = $1",
-        "AND principal_id = $2",
-        "AND oauth_client_id = $3",
+        "const consumed = await this.pool.query<ConfirmationRow>( `DELETE FROM mcp_confirmations WHERE token_hash = $1 AND principal_id = $2 AND oauth_client_id = $3",
         "(expires_at > now()) AS unexpired`,",
         "const outcome = this.verifyConsumedRow(consumed.rows[0], scope);",
     ]),
     a("mcp/src/remote/confirmations.ts", "verifyConsumedRow checks after the delete (Verified)", [
-        "row.unexpired !== true ||",
-        "row.credential_id !== this.binding.credentialId ||",
-        "revision !== this.binding.credentialRevision ||",
-        "row.workspace_id !== scope.workspaceId ||",
-        "row.tool_name !== scope.toolName ||",
-        "row.risk !== scope.risk ||",
-        "row.business_args_hash !== hashCanonical(scope.businessArgs)",
+        'if (!row) return { kind: "missing_or_used" };',
+        'if (row.unexpired !== true) return { kind: "missing_or_used" };',
+        "row.credential_id !== this.binding.credentialId || revision !== this.binding.credentialRevision || " +
+            "row.workspace_id !== scope.workspaceId || row.tool_name !== scope.toolName || row.risk !== scope.risk || " +
+            "row.business_args_hash !== hashCanonical(scope.businessArgs)",
     ]),
     a("mcp/src/remote/confirmations.ts", "issue: prune, principal FOR UPDATE, credential, quota, insert (Issue*)", [
         "await pruneExpiredConfirmations(this.pool, REQUEST_CLEANUP_BATCH);",
@@ -314,8 +338,10 @@ const ANCHORS = [
         "workspaceId: credential.workspaceId,",
         "confirmationStore,",
     ]),
-    a("mcp/src/http.ts", "admission gates (Arrive, AuthDone, ProbeDone; F4)", [
-        'return lifecycleState === "ready" && (await readiness());',
+    a("mcp/src/http.ts", "admission gates: pre-await read, probe, post-await re-read, entry check (Arrive, AuthDone, ProbeDone; F4)", [
+        'const isReady = (): boolean => lifecycleState === "ready";',
+        "async function currentReadiness(): Promise<boolean> { if (!isReady()) return false; const probed = await readiness();",
+        "return probed && isReady();",
         "const handlerState = context.state();",
         'if (handlerState !== "ready") {',
     ]),
@@ -323,21 +349,36 @@ const ANCHORS = [
         "const authResult = await authenticate(request);",
         "if (!(await readiness())) {",
     ]),
-    a("mcp/src/http-main.ts", "drain order + bounds (Sigterm, CloseFallback, ServiceClose, PoolEnd, Deadline; F5)", [
+    a("mcp/src/http-main.ts", "drain order + handler tracking (Sigterm, HandlerRunning, ServiceClose, PoolEnd; F5)", [
         "const SHUTDOWN_DEADLINE_MS = 25_000;",
+        "const handlers = createHandlerTracker();",
         "const drainPromise = Promise.resolve().then(async () => {",
         "service?.setReady(false);",
-        "if (server) await closeServer(server);",
+        "if (server) await closeServer(server, handlers);",
         "await service?.close();",
         "await pool?.end();",
-        "server.closeIdleConnections();",
-        "const timeout = setTimeout(finish, 10_000);",
-        "server.close(finish);",
-        "server.closeAllConnections();",
+        "const handlerDone = handlers.enter(); void nodeHandler(boundedRequest, response).catch(() => {",
+        "}).finally(handlerDone);",
     ]),
-];
-function a(file, model, fragments) {
+    a("mcp/src/http-main.ts", "process deadline armed synchronously after shutdown() queues the drain (Deadline; A6)", [
+        "const pending = shutdown(reason); if (runtime.state.kind === \"draining\" && runtime.state.deadline === undefined) { const deadline = setTimeout(() => {",
+        "process.exit(1); }, SHUTDOWN_DEADLINE_MS);",
+    ]),
+    a("mcp/src/http-main.ts", "closeServer: wait for handlers, then connections, force-close last (HandlersIdle, CloseResolved; F5)", [
+        "active -= 1; if (active > 0) return;",
+        "if (active === 0) return Promise.resolve();",
+        "async function closeServer(server: Server, handlers: HandlerTracker): Promise<void> { const closed = new Promise<void>((resolve) => { server.close(() => {",
+        "server.closeIdleConnections(); let timer: ReturnType<typeof setTimeout> | undefined;",
+        "timer = setTimeout(resolve, SHUTDOWN_DEADLINE_MS);",
+        "await Promise.race([handlers.idle(), deadline]); server.closeIdleConnections(); await Promise.race([closed, deadline]);",
+        "} finally { clearTimeout(timer); } server.closeAllConnections(); }",
+    ]),
+];function a(file, model, fragments) {
     return { file, model, fragments };
+}
+// One anchor on the generated request.ts and the same one on its emitter.
+function gen(model, fragments) {
+    return [a(GENERATED, model, fragments), a(EMITTER, model, fragments)];
 }
 
 // Files whose change since SYNC_COMMIT means the models need another look.
@@ -573,7 +614,7 @@ results.sort((x, y) => runs.indexOf(x.run) - runs.indexOf(y.run));
 const order = { PASS: 0, CAUGHT: 0, FINDING: 1, UNEXPECTED: 2 };
 for (const r of results) {
     const what = r.verdict === "FINDING" ? `${r.run.expect.finding} ${r.violated} violated (known finding)`
-        : r.verdict === "CAUGHT" ? `${r.violated} violated, as required${r.run.expect.residual ? " (residual)" : ""}`
+        : r.verdict === "CAUGHT" ? `${r.violated} violated, as required`
         : r.verdict === "PASS" ? "all invariants hold"
         : r.violated ? `${r.violated} VIOLATED` : r.deadlock ? "DEADLOCK" : "TLC did not complete (rerun once; if it repeats, read the excerpt: it may be a parse error)";
     console.log(`${r.verdict.padEnd(10)} ${r.run.id.padEnd(30)} ${what.padEnd(48)} ` +

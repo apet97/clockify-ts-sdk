@@ -2,13 +2,13 @@
 \* Durable confirm_token lifecycle shared by every replica of the remote MCP
 \* service through one PostgreSQL database.
 \*
-\*   preview  : defineGuardedTool "preview" (mcp/src/result.ts:433-470)
+\*   preview  : defineGuardedTool "preview" (mcp/src/result.ts:436-473)
 \*              -> PostgresConfirmationStore.issue (mcp/src/remote/confirmations.ts:74-183)
-\*   commit   : defineGuardedTool "commit"  (result.ts:472-484)
-\*              -> PostgresConfirmationStore.consume + verifyConsumedRow (185-272)
+\*   commit   : defineGuardedTool "commit"  (result.ts:474-486)
+\*              -> PostgresConfirmationStore.consume + verifyConsumedRow (185-274)
 \*              -> handlers.execute(storedPreview): the Clockify dispatch
-\*   sweep    : pruneExpiredConfirmations (281-304), run by issue() and by the
-\*              60s interval of every replica (mcp/src/http-main.ts:690-714)
+\*   sweep    : pruneExpiredConfirmations (284-306), run by issue() and by the
+\*              60s interval of every replica (mcp/src/http-main.ts:738-762)
 \*   admin    : PostgresCredentialStore.setCredential / revokeCredential /
 \*              disablePrincipal (mcp/src/remote/credentials.ts:133-262)
 \*   binding  : createPostgresContextResolver (mcp/src/remote/context.ts:36-51)
@@ -41,7 +41,7 @@ CONSTANTS
     MUT_NoRevisionCheck,     \* verifyConsumedRow ignores credential_revision AND
                              \* setCredential stops deleting the old revision's rows
                              \* (either guard alone is enough: both are removed)
-    MUT_NoWorkspaceCheck     \* verifyConsumedRow ignores row.workspace_id (confirmations.ts:241)
+    MUT_NoWorkspaceCheck     \* verifyConsumedRow ignores row.workspace_id (confirmations.ts:243)
 
 Workspaces == {"w1", "w2"}
 \* Principals and Scopes are interchangeable in every action: symmetry reduction.
@@ -118,7 +118,7 @@ Load(p) ==
     /\ UNCHANGED <<role, clock, rows, cred, enabledP, lockHolder, txnStart, seen, tokenOut,
                    adminPc, adminOp, adminPr, dispatches, removedBy, mismatched>>
 
-\* pruneExpiredConfirmations: one DELETE of expired rows (confirmations.ts:289-301).
+\* pruneExpiredConfirmations: one DELETE of expired rows (confirmations.ts:292-302).
 \* FOR UPDATE SKIP LOCKED only skips rows another statement is deleting.
 SweepRows == {r \in rows : r.exp <= clock}
 SweepEffect ==
@@ -198,7 +198,10 @@ IssueCommit(p) ==
 OwnerMatch(p, r) ==
     MUT_NoOwnerPredicate \/ (r.pr = role[p].pr /\ r.cl = role[p].cl)
 
-\* verifyConsumedRow (229-272): the checks that run AFTER the row is gone.
+\* verifyConsumedRow (229-274): the checks that run AFTER the row is gone.  Every
+\* failed check throws (missing_or_used for an expired row, 236; mismatch for the
+\* rest, 240-248) with the row already deleted; the order of the checks is
+\* irrelevant because none of them dispatches.
 Verified(p, r, fresh) ==
     /\ fresh \/ MUT_NoExpiryCheck
     /\ (r.rev = binding[p].rev) \/ MUT_NoRevisionCheck

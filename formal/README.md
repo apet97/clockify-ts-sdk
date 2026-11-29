@@ -5,7 +5,7 @@ and unit tests reach the least:
 
 | Model | Code it describes | Properties |
 | --- | --- | --- |
-| `sdk/SdkRequestLifecycle.tla` | `wrapper/src/core/request.ts` (generated retry loop), `wrapper/composed-fetch.ts`, `wrapper/internal/authenticated-boundary-fetch.ts`, `wrapper/create-client.ts` wiring, `classifyWriteOutcome` in `wrapper/errors.ts` | P1–P6 |
+| `sdk/SdkRequestLifecycle.tla` | `wrapper/src/core/request.ts` (generated retry loop, emitted by `scripts/sdk-codegen/emitter.mjs`), `wrapper/composed-fetch.ts`, `wrapper/internal/authenticated-boundary-fetch.ts`, `wrapper/create-client.ts` wiring, `classifyWriteOutcome` in `wrapper/errors.ts` | P1–P6 |
 | `sdk/WorkPackageComposition.tla` | `runComposition` / `leftBehindNote` in `wrapper/compose.ts`, driven by `create_work_package` in `mcp/src/tools/workflows/resolve.ts` | P7–P8 |
 | `mcp/RemoteConfirmation.tla` | `PostgresConfirmationStore` in `mcp/src/remote/confirmations.ts`, `defineGuardedTool` in `mcp/src/result.ts`, credential admin in `mcp/src/remote/credentials.ts` | P9–P14 |
 | `mcp/HttpDrain.tla` | `shutdown` / `closeServer` in `mcp/src/http-main.ts`, `currentReadiness` / `dispatchHttpRequest` in `mcp/src/http.ts`, `mcp/src/http-mcp-post.ts` | P15–P19 |
@@ -13,9 +13,9 @@ and unit tests reach the least:
 Run everything that describes the current code (under 30 seconds):
 
 ```sh
-node formal/verify.mjs            # exit 2 at the sync commit: the five open findings reproduce
-node formal/verify.mjs --mutants  # exit 0: every property fails on a broken variant; every proposed fix passes
-node formal/verify.mjs --deep     # larger bounds, a few minutes
+node formal/verify.mjs            # exit 0 at the sync commit: every property holds, no open finding
+node formal/verify.mjs --mutants  # exit 0: every property fails on a broken variant, and on every reverted F1-F5 fix
+node formal/verify.mjs --deep     # larger bounds, about a minute
 ```
 
 Requirements: Java 11+ and `tla2tools.jar` v1.7.4 (TLC 2.19) at
@@ -23,6 +23,6 @@ Requirements: Java 11+ and `tla2tools.jar` v1.7.4 (TLC 2.19) at
 The runner pins the jar's sha256 and prints the install command if it is missing.
 
 The procedure for agents and maintainers (what each property promises, the
-bounds and assumptions, the open findings F1–F5, how to tell a real bug from
+bounds and assumptions, the fixed findings F1–F5 and their regression runs, how to tell a real bug from
 model drift, and how to move the sync commit) lives in the project skill
 `.claude/skills/verify-clockify-invariants/SKILL.md`.
