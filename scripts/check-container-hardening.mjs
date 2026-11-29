@@ -24,6 +24,7 @@ import { reportGateFailure, reportGateSuccess } from "./lib/gate-failure-footer.
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const COMPOSE_PATH = "deploy/mcp-remote/compose.yaml";
+export const OAUTH_COMPOSE_PATH = "deploy/mcp-remote/oauth/compose.yaml";
 export const DOCKERFILE_PATH = "mcp/Dockerfile.remote";
 const MCP_IMAGE_SERVICES = ["mcp", "admin"];
 const DIGEST_PINNED = /^[^\s@]+@sha256:[0-9a-f]{64}$/;
@@ -38,49 +39,60 @@ export function composeDefault(value) {
 }
 
 /** @returns {{ failures: string[], checks: number }} */
-export function checkCompose(source) {
+export function checkCompose(source, composePath = OAUTH_COMPOSE_PATH) {
     const failures = [];
     let checks = 0;
     let doc;
     try {
         doc = parse(source);
     } catch (error) {
-        return { failures: [`${COMPOSE_PATH}: not valid YAML (${error.message})`], checks: 1 };
+        return { failures: [`${composePath}: not valid YAML (${error.message})`], checks: 1 };
     }
     const services = doc?.services;
     if (services == null || typeof services !== "object") {
-        return { failures: [`${COMPOSE_PATH}: no services`], checks: 1 };
+        return { failures: [`${composePath}: no services`], checks: 1 };
     }
     for (const [name, service] of Object.entries(services)) {
         checks += 1;
         const securityOpt = Array.isArray(service?.security_opt) ? service.security_opt : [];
         if (!securityOpt.includes("no-new-privileges:true")) {
-            failures.push(`${COMPOSE_PATH}: service ${name} must set security_opt no-new-privileges:true`);
+            failures.push(`${composePath}: service ${name} must set security_opt no-new-privileges:true`);
         }
     }
-    for (const name of MCP_IMAGE_SERVICES) {
+    const oauth = composePath === OAUTH_COMPOSE_PATH;
+    for (const name of oauth ? MCP_IMAGE_SERVICES : ["mcp"]) {
         const service = services[name];
         checks += 2;
         if (service == null) {
-            failures.push(`${COMPOSE_PATH}: service ${name} is missing`);
+            failures.push(`${composePath}: service ${name} is missing`);
             continue;
         }
-        if (service.read_only !== true) failures.push(`${COMPOSE_PATH}: service ${name} must set read_only: true`);
+        if (service.read_only !== true) failures.push(`${composePath}: service ${name} must set read_only: true`);
         const capDrop = Array.isArray(service.cap_drop) ? service.cap_drop : [];
-        if (!capDrop.includes("ALL")) failures.push(`${COMPOSE_PATH}: service ${name} must cap_drop ALL`);
+        if (!capDrop.includes("ALL")) failures.push(`${composePath}: service ${name} must cap_drop ALL`);
     }
-    checks += 1;
+    if (!oauth) {
+        const mcp = services.mcp;
+        checks += 4;
+        if (mcp?.ports?.length !== 1 || !/^127\.0\.0\.1:\d+:\d+$/.test(mcp.ports[0])) {
+            failures.push(`${composePath}: publish only on host loopback`);
+        }
+        for (const field of ["mem_limit", "cpus", "pids_limit"]) {
+            if (!(Number.parseFloat(mcp?.[field]) > 0)) failures.push(`${composePath}: set a positive ${field}`);
+        }
+    }
     const postgresImage = composeDefault(services.postgres?.image);
-    if (!postgresImage?.startsWith("postgres:") || !DIGEST_PINNED.test(postgresImage)) {
+    if (oauth) checks += 1;
+    if (oauth && (!postgresImage?.startsWith("postgres:") || !DIGEST_PINNED.test(postgresImage))) {
         failures.push(
-            `${COMPOSE_PATH}: postgres image default must be a digest-pinned postgres:<tag>@sha256:<digest> (got ${JSON.stringify(postgresImage ?? null)})`,
+            `${composePath}: postgres image default must be a digest-pinned postgres:<tag>@sha256:<digest> (got ${JSON.stringify(postgresImage ?? null)})`,
         );
     }
     checks += 1;
     const nodeImage = composeDefault(services.mcp?.build?.args?.NODE_IMAGE);
     if (!nodeImage || !DIGEST_PINNED.test(nodeImage)) {
         failures.push(
-            `${COMPOSE_PATH}: mcp build arg NODE_IMAGE default must be digest-pinned <image>@sha256:<digest> (got ${JSON.stringify(nodeImage ?? null)})`,
+            `${composePath}: mcp build arg NODE_IMAGE default must be digest-pinned <image>@sha256:<digest> (got ${JSON.stringify(nodeImage ?? null)})`,
         );
     }
     return { failures, checks };
@@ -128,20 +140,25 @@ export function checkDockerfile(source) {
     if (stopSignal !== "SIGTERM") {
         failures.push(`${DOCKERFILE_PATH}: STOPSIGNAL must be SIGTERM (got ${JSON.stringify(stopSignal ?? null)})`);
     }
-    return { failures, checks: 3 + froms.length };
+    const health = finalStage.filter(step => step.keyword === "HEALTHCHECK").at(-1)?.args ?? "";
+    if (!health.includes('CMD ["node",') || !health.includes("/healthz")) {
+        failures.push(`${DOCKERFILE_PATH}: final stage requires a Node HEALTHCHECK for /healthz`);
+    }
+    return { failures, checks: 4 + froms.length };
 }
 
 function main() {
-    const compose = checkCompose(readFileSync(path.join(root, COMPOSE_PATH), "utf8"));
+    const compose = checkCompose(readFileSync(path.join(root, COMPOSE_PATH), "utf8"), COMPOSE_PATH);
+    const oauth = checkCompose(readFileSync(path.join(root, OAUTH_COMPOSE_PATH), "utf8"));
     const dockerfile = checkDockerfile(readFileSync(path.join(root, DOCKERFILE_PATH), "utf8"));
-    const failures = [...compose.failures, ...dockerfile.failures];
+    const failures = [...compose.failures, ...oauth.failures, ...dockerfile.failures];
     if (failures.length > 0) {
         reportGateFailure({ label: "container hardening contract", failures, makeTarget: "container-hardening" });
     }
     reportGateSuccess({
-        checksExecuted: compose.checks + dockerfile.checks,
+        checksExecuted: compose.checks + oauth.checks + dockerfile.checks,
         makeTarget: "container-hardening",
-        extra: `${COMPOSE_PATH}, ${DOCKERFILE_PATH}`,
+        extra: `${COMPOSE_PATH}, ${OAUTH_COMPOSE_PATH}, ${DOCKERFILE_PATH}`,
     });
 }
 

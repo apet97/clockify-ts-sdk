@@ -12,7 +12,8 @@ sent, especially for auth, workspace, and base URL selection.
 | SDK transport | Explicit `environment` / `baseUrl`, `fetch`, headers, timeout, hooks, and retry options flow through the factory options. | `createClockifyClient` installs composed fetch defaults unless callers opt out. |
 | CLI auth/workspace/base URL/routing | Command-line flags win over env vars; env vars win over rc files; rc files are lowest precedence. | The rc file is `$CLOCKIFY_HOME/clockifyrc.json` or `$CLOCKIFY_HOME/.clockifyrc.json` when `CLOCKIFY_HOME` is set, otherwise the same names under the home directory. `--region`/`--subdomain` (or `CLOCKIFY_REGION`/`CLOCKIFY_SUBDOMAIN`/rc `region`/`subdomain`) follow the same precedence and are mutually exclusive with `--base-url`/`CLOCKIFY_BASE_URL`. |
 | MCP local stdio auth/workspace/base URL/routing | Process env only: `CLOCKIFY_API_KEY`, `CLOCKIFY_WORKSPACE_ID`, optional `CLOCKIFY_BASE_URL`, optional `CLOCKIFY_REGION`/`CLOCKIFY_SUBDOMAIN`. | The local server is intentionally one-user and pinned to one workspace. MCP clients should pass env in their server config. `CLOCKIFY_REGION`/`CLOCKIFY_SUBDOMAIN` are mutually exclusive with `CLOCKIFY_BASE_URL`. |
-| MCP remote HTTP identity/credential/routing | The verified OAuth issuer + subject selects one active PostgreSQL principal and encrypted Clockify credential. That stored credential supplies the workspace and routing profile; token scopes are intersected with its database grant. | The HTTP and admin binaries reject local `CLOCKIFY_API_KEY`/`CLOCKIFY_WORKSPACE_ID` variables, even empty ones. There is no ambient or shared-key fallback. API keys enter only through admin stdin. |
+| MCP remote HTTP (default API-key mode) | The caller supplies a Clockify key by bearer or X-Api-Key header and a workspace by header or query. Matching values are required if both forms are present. | The optional deployment workspace pin restricts the selection. Requests use the SDK global route. |
+| MCP remote HTTP (advanced OAuth mode) | The verified OAuth issuer + subject selects one active PostgreSQL principal and encrypted Clockify credential. That stored credential supplies the workspace and routing profile; token scopes are intersected with its database grant. | The HTTP and admin binaries reject local `CLOCKIFY_API_KEY`/`CLOCKIFY_WORKSPACE_ID` variables, even empty ones. There is no ambient or shared-key fallback. API keys enter only through admin stdin. |
 | Examples and live proof | Environment variables only unless an example explicitly demonstrates an override. | Live examples and proof must use a sacrificial sandbox workspace. |
 
 ## Base URL override rule
@@ -75,7 +76,7 @@ via a small per-surface `buildRoutingOptions(region, subdomain)` helper
 same routing options from the same inputs. `--subdomain`/`CLOCKIFY_SUBDOMAIN`
 requires a regional (`eu`/`us`/`uk`/`au`) region to anchor the `regular` host.
 
-Remote HTTP does not read those local routing variables. The admin CLI validates
+Remote HTTP ignores those local routing variables. In OAuth mode the admin CLI validates
 and encrypts one routing profile with the credential, and each authenticated
 request reconstructs SDK routing from that stored region/subdomain pair.
 

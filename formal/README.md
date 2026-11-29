@@ -1,6 +1,6 @@
 # Formal verification (TLA+ / TLC)
 
-Four TLA+ models of the code where an interleaving bug does the most damage
+Five TLA+ models of the code where an interleaving bug does the most damage
 and unit tests reach the least:
 
 | Model | Code it describes | Properties |
@@ -8,6 +8,7 @@ and unit tests reach the least:
 | `sdk/SdkRequestLifecycle.tla` | `wrapper/src/core/request.ts` (generated retry loop, emitted by `scripts/sdk-codegen/emitter.mjs`, and the caller's body read after `client.fetch()` returns), `wrapper/composed-fetch.ts`, `wrapper/internal/authenticated-boundary-fetch.ts`, `wrapper/create-client.ts` wiring, `classifyWriteOutcome` in `wrapper/errors.ts` | P1–P6, P3b |
 | `sdk/WorkPackageComposition.tla` | `runComposition` / `leftBehindNote` in `wrapper/compose.ts`, driven by `create_work_package` in `mcp/src/tools/workflows/resolve.ts` | P7, P7b, P7c, P8 |
 | `mcp/RemoteConfirmation.tla` | `PostgresConfirmationStore` in `mcp/src/remote/confirmations.ts`, `defineGuardedTool` in `mcp/src/result.ts`, credential admin in `mcp/src/remote/credentials.ts` | P9–P14 |
+| `mcp/ApiKeyConfirmation.tla` | Request binding in `http-auth.ts` and atomic in-memory issue, consumption and expiry sweep in `orchestration/confirmation.ts` | Single use, foreign callers cannot burn a token, expiry, binding and global entry/byte quotas |
 | `mcp/HttpDrain.tla` | `shutdown` / `closeServer` in `mcp/src/http-main.ts`, `currentReadiness` / `dispatchHttpRequest` in `mcp/src/http.ts`, `mcp/src/http-mcp-post.ts` | P15–P19 |
 
 Run everything that describes the current code (under 30 seconds):

@@ -6,6 +6,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
+    proveApiKeyImage,
     requireDigestImageReference,
     verifyRemoteImage,
 } from "../mcp/scripts/container-service-proof-image.mjs";
@@ -116,6 +117,7 @@ async function smokeContainer() {
         expectedRevision: "container-smoke",
         expectedVersion: mcpVersion,
     });
+    await proveApiKeyImage({ run, imageId: candidateImageId, containerName: names.versions, label, root: REPOSITORY_ROOT });
 
     const help = await runCandidateContainer(names.help, [], ["--help"]);
     if (!/usage|clockify115-mcp-http/iu.test(help)) {

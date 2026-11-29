@@ -1,20 +1,25 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+
+import { parse } from "yaml";
 
 import {
     checkCompose,
     checkDockerfile,
     COMPOSE_PATH,
+    OAUTH_COMPOSE_PATH,
     composeDefault,
     DOCKERFILE_PATH,
 } from "./check-container-hardening.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const compose = readFileSync(path.join(root, COMPOSE_PATH), "utf8");
+const compose = readFileSync(path.join(root, OAUTH_COMPOSE_PATH), "utf8");
 const dockerfile = readFileSync(path.join(root, DOCKERFILE_PATH), "utf8");
 
 /** Apply one textual mutation and insist it actually changed the fixture. */
@@ -110,4 +115,37 @@ test("Dockerfile: a different or missing STOPSIGNAL is red", () => {
         checkDockerfile(mutate(dockerfile, "STOPSIGNAL SIGTERM\n", "")).failures.join("\n"),
         /STOPSIGNAL must be SIGTERM/,
     );
+});
+
+test("API-key Compose requires loopback publication and bounded resources", () => {
+    const primary = readFileSync(path.join(root, COMPOSE_PATH), "utf8");
+    for (const setting of ["mem_limit", "cpus", "pids_limit"]) {
+        const changed = mutate(primary, new RegExp("    " + setting + ": [^\n]+\n"), "");
+        assert.ok(checkCompose(changed, COMPOSE_PATH).failures.some(f => f.includes(setting)));
+    }
+    const exposed = mutate(primary, "127.0.0.1:3000:3000", "3000:3000");
+    assert.ok(checkCompose(exposed, COMPOSE_PATH).failures.some(f => f.includes("loopback")));
+});
+
+test("image liveness requires a Node healthcheck against /healthz", () => {
+    const missing = mutate(dockerfile, /^HEALTHCHECK .*$/m, "");
+    assert.ok(checkDockerfile(missing).failures.some(f => f.includes("HEALTHCHECK")));
+});
+
+test("primary Compose readiness sends the configured public Host through loopback", async () => {
+    const primary = parse(readFileSync(path.join(root, COMPOSE_PATH), "utf8"));
+    const [cmd, node, ...args] = primary.services.mcp.healthcheck.test;
+    assert.deepEqual([cmd, node], ["CMD", "node"]);
+    const host = "mcp.probe.invalid";
+    const probe = createServer((req, res) => {
+        res.writeHead(req.headers.host === host && req.url === "/readyz" ? 200 : 403).end();
+    });
+    await new Promise(resolve => probe.listen(0, "127.0.0.1", resolve));
+    try {
+        await promisify(execFile)(process.execPath, args, { env: {
+            CLOCKIFY_MCP_HOST_ALLOWLIST: host, CLOCKIFY_MCP_PORT: String(probe.address().port),
+        } });
+    } finally {
+        await new Promise(resolve => probe.close(resolve));
+    }
 });

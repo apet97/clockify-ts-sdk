@@ -2,6 +2,13 @@
 
 This project intentionally uses package names with `115` suffixes for trademark distance from Clockify.
 
+## [Unreleased]
+
+**BREAKING** — Before upgrading an OAuth HTTP service set `CLOCKIFY_MCP_AUTH_MODE=oauth`.
+Use `deploy/mcp-remote/oauth/compose.yaml` and keep your existing Compose project,
+database volume and secret files. The default Compose deployment now runs a single
+API-key service. See the [remote operations guide](./mcp-remote-operations.md).
+
 ## Package names
 
 | Old or generic expectation | Current package |

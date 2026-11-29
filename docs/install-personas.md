@@ -84,11 +84,10 @@ MCP client config:
 
 Start with `clockify_status`, then prefer workflow tools such as `clockify_create_work_package`, `clockify_log_work`, and `clockify_review_day` before low-level domain tools.
 
-That configuration is the single-user local stdio path. A remote operator can
-install version 6.0.1 or build the source, then provision OAuth principals and
-encrypted Clockify credentials in PostgreSQL and follow the separate
-[remote operations guide](./mcp-remote-operations.md); remote mode rejects
-local Clockify credential variables and ignores local routing variables.
+That configuration is the single-user local stdio path. With the unreleased HTTP service, a remote caller supplies their own Clockify API key and
+workspace on each request. The advanced deployment supports OAuth principals and
+encrypted Clockify credentials in PostgreSQL. Both reject local Clockify credential
+variables. See the [remote operations guide](./mcp-remote-operations.md).
 
 ## Distribution personas (how you ship and update)
 

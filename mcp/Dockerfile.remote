@@ -30,7 +30,8 @@ RUN --mount=type=secret,id=npmrc,target=/root/.npmrc,required=false \
     npm ci --ignore-scripts --omit=dev \
         --workspace clockify-sdk-ts-115 \
         --workspace @apet97/clockify-mcp-115 \
-    && npm cache clean --force
+    && npm cache clean --force \
+    && find wrapper/dist/esm mcp/dist -type f \( -name "*.map" -o -name "*.d.ts" \) -delete
 
 FROM ${NODE_IMAGE} AS runtime
 ARG SOURCE_REVISION
@@ -39,6 +40,10 @@ ARG SOURCE_URL
 ENV NODE_ENV=production
 WORKDIR /srv/clockify-mcp
 
+# The service and offline admin both run directly under Node.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
+    && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
+
 LABEL org.opencontainers.image.title="Clockify 115 MCP remote service" \
       org.opencontainers.image.description="Authenticated stateless Clockify MCP HTTP service" \
       org.opencontainers.image.source="${SOURCE_URL}" \
@@ -46,15 +51,16 @@ LABEL org.opencontainers.image.title="Clockify 115 MCP remote service" \
       org.opencontainers.image.version="${IMAGE_VERSION}" \
       org.opencontainers.image.licenses="MIT"
 
-COPY --from=build --chown=node:node /workspace/package.json /workspace/package-lock.json ./
-COPY --from=build --chown=node:node /workspace/node_modules/ ./node_modules/
-COPY --from=build --chown=node:node /workspace/wrapper/package.json ./wrapper/package.json
-COPY --from=build --chown=node:node /workspace/wrapper/dist/ ./wrapper/dist/
-COPY --from=build --chown=node:node /workspace/mcp/package.json ./mcp/package.json
-COPY --from=build --chown=node:node /workspace/mcp/dist/ ./mcp/dist/
-COPY --from=build --chown=node:node /workspace/mcp/migrations/ ./mcp/migrations/
+COPY --from=build /workspace/package.json ./
+COPY --from=build /workspace/node_modules/ ./node_modules/
+COPY --from=build /workspace/wrapper/package.json ./wrapper/package.json
+COPY --from=build /workspace/wrapper/dist/esm/ ./wrapper/dist/esm/
+COPY --from=build /workspace/mcp/package.json ./mcp/package.json
+COPY --from=build /workspace/mcp/dist/ ./mcp/dist/
+COPY --from=build /workspace/mcp/migrations/ ./mcp/migrations/
 
 USER node
 EXPOSE 3000
+HEALTHCHECK --interval=10s --timeout=3s --retries=3 CMD ["node", "-e", "const p=process.env.CLOCKIFY_MCP_PORT||3000; const h=process.env.CLOCKIFY_MCP_HOST_ALLOWLIST?.split(',')[0]?.trim()||new URL(process.env.CLOCKIFY_MCP_PUBLIC_URL||('http://127.0.0.1:'+p)).host; require('node:http').get({hostname:'127.0.0.1',port:p,path:'/healthz',headers:{host:h}},r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
 STOPSIGNAL SIGTERM
 ENTRYPOINT ["node", "/srv/clockify-mcp/mcp/dist/http-main.js"]

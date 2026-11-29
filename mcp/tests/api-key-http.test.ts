@@ -1,0 +1,184 @@
+import { randomBytes, randomInt } from "node:crypto";
+
+import { describe, expect, it, vi } from "vitest";
+
+import { main } from "../src/http-main.js";
+import { createClockifyMcpHttpHandler } from "../src/http.js";
+import { ConfirmationTokenStore } from "../src/orchestration/confirmation.js";
+
+const secret = () => randomBytes(32).toString("hex");
+const workspace = () => randomBytes(12).toString("hex");
+
+describe("API-key deployment", () => {
+    it.each([
+        "PGHOST",
+        "PGUNRECOGNIZED",
+        "DATABASE_URL",
+        "CLOCKIFY_MCP_DATABASE_URL_FILE",
+        "CLOCKIFY_MCP_OAUTH_ISSUER",
+        "CLOCKIFY_MCP_KEYRING_FILE",
+        "CLOCKIFY_MCP_MIGRATION_MODE",
+    ])("refuses even an empty %s with migration instructions", async (name) => {
+        const log = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+        try {
+            for (const mode of [{}, { CLOCKIFY_MCP_AUTH_MODE: "api-key" }]) {
+                expect(await main([], { ...mode, [name]: "" })).toBe(1);
+                expect(log.mock.calls.flat().join("")).toContain("CLOCKIFY_MCP_AUTH_MODE=oauth");
+                log.mockClear();
+            }
+        } finally {
+            log.mockRestore();
+        }
+    });
+
+    it("validates credential and workspace before dispatch and omits OAuth metadata", async () => {
+        const pin = workspace();
+        const key = secret();
+        const logs: unknown[] = [];
+        const service = createClockifyMcpHttpHandler({
+            mode: "api-key",
+            workspaceId: pin,
+            hostAllowlist: ["localhost"],
+            logger: (entry) => {
+                logs.push(entry);
+            },
+        });
+        service.setReady(true);
+        const post = (headers: Record<string, string>, query = "") =>
+            service.fetch(
+                new Request("http://localhost/mcp" + query, {
+                    method: "POST",
+                    headers: { host: "localhost", "x-request-id": key, ...headers },
+                }),
+            );
+        try {
+            for (const headers of [
+                {},
+                { authorization: "Basic " + key },
+                { "x-api-key": "bad key" },
+                { "x-api-key": "a".repeat(513) },
+            ] as Record<string, string>[]) {
+                const res = await post(headers);
+                expect(res.status).toBe(401);
+                expect(res.headers.get("www-authenticate")).toBe('Bearer realm="clockify-mcp"');
+            }
+            const missing = await post({ "x-api-key": key });
+            expect(missing.status).toBe(400);
+            expect(await missing.text()).toContain("X-Clockify-Workspace-Id");
+            expect((await post({ "x-api-key": key }, "?workspace_id=no")).status).toBe(400);
+            expect((await post({ "x-api-key": key }, "?workspace_id=" + workspace())).status).toBe(403);
+            expect(
+                (
+                    await post(
+                        { "x-api-key": key, "x-clockify-workspace-id": workspace() },
+                        "?workspace_id=" + pin,
+                    )
+                ).status,
+            ).toBe(400);
+            expect((await post({ authorization: "Bearer " + secret(), "x-api-key": key })).status).toBe(
+                400,
+            );
+            expect(
+                (
+                    await post(
+                        { authorization: "Bearer " + key, "x-api-key": key },
+                        "?workspace_id=" + pin,
+                    )
+                ).status,
+            ).toBe(415);
+            for (const suffix of [
+                "oauth-protected-resource",
+                "oauth-protected-resource/mcp",
+                "oauth-authorization-server",
+            ]) {
+                expect(
+                    (
+                        await service.fetch(
+                            new Request("http://localhost/.well-known/" + suffix, {
+                                headers: { host: "localhost" },
+                            }),
+                        )
+                    ).status,
+                ).toBe(404);
+            }
+            expect(JSON.stringify(logs)).not.toContain(key);
+        } finally {
+            await service.close();
+        }
+    });
+
+    it("never emits malformed JSON when the credential also appears as a numeric RPC id", async () => {
+        const id = 1_000_000_000_000_000 + randomInt(1_000_000);
+        const service = createClockifyMcpHttpHandler({ mode: "api-key", hostAllowlist: ["localhost"], logger() {} });
+        try {
+            service.setReady(true);
+            const result = await service.fetch(new Request("http://localhost/mcp", {
+                method: "POST",
+                headers: { host: "localhost", "x-api-key": String(id), "x-clockify-workspace-id": workspace(),
+                    "content-type": "application/json", accept: "application/json, text/event-stream",
+                    "mcp-protocol-version": "2026-07-28", "mcp-method": "server/discover" },
+                body: JSON.stringify({ jsonrpc: "2.0", id, method: "server/discover", params: {
+                    _meta: { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {} },
+                } }),
+            }));
+            const raw = await result.text();
+            expect(raw).not.toContain(String(id));
+            expect(JSON.parse(raw)).toMatchObject({ jsonrpc: "2.0" });
+        } finally {
+            await service.close();
+        }
+    });
+
+    it("sweeps while ready and stops sweeping on drain", async () => {
+        vi.useFakeTimers();
+        const sweep = vi.spyOn(ConfirmationTokenStore.prototype, "pruneExpired");
+        const service = createClockifyMcpHttpHandler({ mode: "api-key", hostAllowlist: ["localhost"] });
+        try {
+            service.setReady(true);
+            vi.advanceTimersByTime(60_000);
+            expect(sweep).toHaveBeenCalledTimes(1);
+            service.setReady(false);
+            vi.advanceTimersByTime(60_000);
+            expect(sweep).toHaveBeenCalledTimes(1);
+            service.setReady(true);
+            vi.advanceTimersByTime(60_000);
+            expect(sweep).toHaveBeenCalledTimes(2);
+        } finally {
+            await service.close();
+            sweep.mockRestore();
+            vi.useRealTimers();
+        }
+    });
+
+    it("partitions tokens, enforces binding/global quotas and reclaims expired capacity", async () => {
+        const pool = new ConfirmationTokenStore({
+            maxEntries: 3,
+            maxTotalBytes: 16,
+            bindingEntries: 2,
+            bindingBytes: 10,
+            now: () => now,
+        });
+        let now = 100;
+        const a = pool.forBinding(secret());
+        const b = pool.forBinding(secret());
+        const scope = {
+            toolName: "delete",
+            workspaceId: workspace(),
+            risk: "destructive" as const,
+            businessArgs: {},
+        };
+        const first = await a.issue(scope, "hello");
+        await expect(a.issue(scope, "hi")).rejects.toThrow(/capacity/);
+        const second = await a.issue(scope, 1);
+        await expect(a.issue(scope, 2)).rejects.toThrow(/capacity/);
+        await expect(b.issue(scope, "1234567")).rejects.toThrow(/capacity/);
+        await b.issue(scope, 1);
+        await expect(b.issue(scope, 2)).rejects.toThrow(/capacity/);
+        await expect(b.consume(first.confirmToken, scope)).rejects.toThrow(/not issued.*dry_run/);
+        expect(await a.consume(first.confirmToken, scope)).toBe("hello");
+        await expect(a.consume(first.confirmToken, scope)).rejects.toThrow(/not issued/);
+        now += 300_000;
+        await expect(a.consume(second.confirmToken, scope)).rejects.toThrow(/expired/);
+        await expect(b.issue(scope, "123456")).resolves.toHaveProperty("confirmToken");
+    });
+});

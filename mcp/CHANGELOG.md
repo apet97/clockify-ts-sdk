@@ -4,6 +4,8 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 
 ## [Unreleased]
 
+- **BREAKING** — HTTP defaults to caller-owned API keys and replica-local confirmations. Existing OAuth deployments must set `CLOCKIFY_MCP_AUTH_MODE=oauth` before upgrading.
+
 ### Semver / behavioral-change summary
 
 For release planning. Each item changes an observable result for an existing

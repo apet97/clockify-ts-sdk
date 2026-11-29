@@ -8,6 +8,7 @@ import {
 } from "@modelcontextprotocol/server";
 
 import { cancelStreamWithoutWaiting } from "./bounded-stream.js";
+import { apiKeyStrategy, oauthStrategy, type ApiKeyOptions } from "./http-auth.js";
 import type { AuthenticatedContextResolver } from "./http-context.js";
 import {
     createMcpPostPipeline,
@@ -58,17 +59,21 @@ type HttpFailure =
 export type RemoteLogEntry = HttpRequestLog | McpToolOutcomeLog;
 export type RemoteLogger = (entry: RemoteLogEntry) => void | Promise<void>;
 
-export interface CreateClockifyMcpHttpHandlerOptions {
+export interface OAuthOptions {
+    mode?: "oauth";
     verifier: OAuthTokenVerifier;
     resolveContext: AuthenticatedContextResolver;
     /** Exact externally visible HTTPS URL, including the `/mcp` path. */
     publicUrl: URL;
+    oauthMetadata: AuthMetadataOptions["oauthMetadata"];
+    trustedIssuer: string;
+}
+
+interface HttpOptions {
     /** Exact HTTP Host values, including a non-default port when one is used. */
     hostAllowlist: readonly string[];
     /** Exact serialized origins. Missing Origin is accepted; every present Origin is checked. */
     originAllowlist?: readonly string[];
-    oauthMetadata: AuthMetadataOptions["oauthMetadata"];
-    trustedIssuer: string;
     readiness?: () => boolean | Promise<boolean>;
     logger?: RemoteLogger;
     bodyLimitBytes?: number;
@@ -79,6 +84,8 @@ export interface CreateClockifyMcpHttpHandlerOptions {
     /** Short single-flight cache for the anonymous readiness endpoint. */
     readinessCacheMs?: number;
 }
+
+export type CreateClockifyMcpHttpHandlerOptions = HttpOptions & (OAuthOptions | ApiKeyOptions);
 
 export interface ClockifyMcpHttpHandler {
     fetch(request: Request): Promise<Response>;
@@ -98,39 +105,21 @@ export interface ClockifyMcpHttpHandler {
 export function createClockifyMcpHttpHandler(
     options: CreateClockifyMcpHttpHandlerOptions,
 ): ClockifyMcpHttpHandler {
-    const publicUrl = requirePublicMcpUrl(options.publicUrl);
-    const allowedHosts = requireHostAllowlist(options.hostAllowlist, publicUrl.host);
+    const oauth = options.mode === "api-key" ? undefined : options;
+    const publicUrl = oauth && requirePublicMcpUrl(oauth.publicUrl);
+    const allowedHosts = requireHostAllowlist(options.hostAllowlist, publicUrl?.host);
     const allowedOrigins = new Set(
         (options.originAllowlist ?? []).map((origin) => requireOrigin(origin)),
-    );
-    const trustedIssuer = requireIssuer(options.trustedIssuer);
-    const oauthMetadata = requireOAuthMetadata(
-        structuredClone(options.oauthMetadata),
-        trustedIssuer,
     );
     const readiness = cachedReadiness(
         options.readiness,
         options.readinessCacheMs ?? DEFAULT_READINESS_CACHE_MS,
     );
-    const metadataOptions: AuthMetadataOptions = {
-        oauthMetadata,
-        resourceServerUrl: publicUrl,
-        scopesSupported: [...REMOTE_SCOPES],
-        resourceName: "Clockify 115 MCP",
-    };
-    // Build once at startup so issuer/resource metadata errors fail closed.
-    const metadataProbe = new Request(
-        getOAuthProtectedResourceMetadataUrl(publicUrl),
-    );
-    if (!oauthMetadataResponse(metadataProbe, metadataOptions)) {
-        throw new Error("failed to configure OAuth protected-resource metadata");
-    }
-
+    const metadataOptions = oauth && publicUrl ? configureMetadata(oauth, publicUrl) : undefined;
+    const strategy = options.mode === "api-key" ? apiKeyStrategy(options) : oauthStrategy(options);
     const logger = options.logger ?? writeStructuredLog;
     const mcpPost = createMcpPostPipeline({
-        verifier: options.verifier,
-        resolveContext: options.resolveContext,
-        publicUrl,
+        strategy,
         ...(options.bodyLimitBytes === undefined
             ? {}
             : { bodyLimitBytes: options.bodyLimitBytes }),
@@ -164,7 +153,7 @@ export function createClockifyMcpHttpHandler(
 
     return {
         async fetch(request): Promise<Response> {
-            const scope = startHttpRequest(request, publicUrl.pathname);
+            const scope = startHttpRequest(request, oauth !== undefined);
             let outcome: HttpRequestOutcome;
             try {
                 const invalidHost = validateHost(request, allowedHosts);
@@ -190,7 +179,7 @@ export function createClockifyMcpHttpHandler(
             return finishHttpRequest(logger, scope, outcome);
         },
         preflightIngress(request, ingressFailure): Response | undefined {
-            const scope = startHttpRequest(request, publicUrl.pathname);
+            const scope = startHttpRequest(request, oauth !== undefined);
             const invalidHost = validateHost(request, allowedHosts);
             const invalidOrigin = validateOrigin(request, allowedOrigins);
             if (!invalidHost && !invalidOrigin && ingressFailure === undefined) {
@@ -214,6 +203,7 @@ export function createClockifyMcpHttpHandler(
         async close(): Promise<void> {
             if (lifecycleState === "closed") return;
             lifecycleState = transitionHttpHandlerLifecycle(lifecycleState, "close");
+            strategy.setReady?.(false);
             await mcpPost.close();
         },
         setReady(next): void {
@@ -221,6 +211,7 @@ export function createClockifyMcpHttpHandler(
                 lifecycleState,
                 next ? "ready" : "not_ready",
             );
+            strategy.setReady?.(isReady());
         },
     };
 }
@@ -251,15 +242,15 @@ interface HttpRequestOutcome {
 interface HttpDispatchContext {
     state(): HttpHandlerLifecycleState;
     currentReadiness(): Promise<boolean>;
-    metadataOptions: AuthMetadataOptions;
+    metadataOptions: AuthMetadataOptions | undefined;
     mcpPost: ReturnType<typeof createMcpPostPipeline>;
 }
 
-function startHttpRequest(request: Request, mcpPath: string): HttpRequestScope {
+function startHttpRequest(request: Request, oauth: boolean): HttpRequestScope {
     return {
         request,
-        requestId: sanitizedRequestId(request.headers.get("x-request-id")),
-        route: routeFor(new URL(request.url).pathname, mcpPath),
+        requestId: oauth ? sanitizedRequestId(request.headers.get("x-request-id")) : randomUUID(),
+        route: routeFor(new URL(request.url).pathname, "/mcp"),
         startedAt: performance.now(),
     };
 }
@@ -276,7 +267,7 @@ async function dispatchHttpRequest(
             "not_ready",
         );
     }
-    if (scope.route === "oauth_metadata") {
+    if (scope.route === "oauth_metadata" && context.metadataOptions) {
         if (request.method !== "GET") {
             return failedOutcome(methodNotAllowed("GET"), "method_not_allowed");
         }
@@ -447,6 +438,29 @@ function serviceOverloaded(): Response {
     });
 }
 
+function configureMetadata(oauth: OAuthOptions, publicUrl: URL): AuthMetadataOptions {
+    const trustedIssuer = requireIssuer(oauth.trustedIssuer);
+    const oauthMetadata = requireOAuthMetadata(
+        structuredClone(oauth.oauthMetadata),
+        trustedIssuer,
+    );
+    const metadataOptions: AuthMetadataOptions = {
+        oauthMetadata,
+        resourceServerUrl: publicUrl,
+        scopesSupported: [...REMOTE_SCOPES],
+        resourceName: "Clockify 115 MCP",
+    };
+    // Build once at startup so issuer/resource metadata errors fail closed.
+    const metadataProbe = new Request(
+        getOAuthProtectedResourceMetadataUrl(publicUrl),
+    );
+    if (!oauthMetadataResponse(metadataProbe, metadataOptions)) {
+        throw new Error("failed to configure OAuth protected-resource metadata");
+    }
+
+    return metadataOptions;
+}
+
 function requirePublicMcpUrl(value: URL): URL {
     const url = new URL(value);
     if (
@@ -487,11 +501,11 @@ function requireOAuthMetadata(
 
 function requireHostAllowlist(
     values: readonly string[],
-    publicHost: string,
+    publicHost: string | undefined,
 ): ReadonlySet<string> {
     if (values.length === 0) throw new Error("Host allowlist must not be empty");
     const hosts = new Set(values.map((value) => requireHost(value)));
-    if (!hosts.has(publicHost.toLowerCase())) {
+    if (publicHost !== undefined && !hosts.has(publicHost.toLowerCase())) {
         throw new Error("Host allowlist must contain the exact public URL host");
     }
     return hosts;

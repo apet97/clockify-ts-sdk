@@ -1006,7 +1006,7 @@ describe("Clockify MCP HTTP boundary", () => {
     function makeService(
         overrides: Partial<
             Pick<
-                Parameters<typeof createClockifyMcpHttpHandler>[0],
+                Extract<Parameters<typeof createClockifyMcpHttpHandler>[0], { verifier: unknown }>,
                 | "hostAllowlist"
                 | "originAllowlist"
                 | "bodyLimitBytes"

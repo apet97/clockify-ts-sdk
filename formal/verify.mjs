@@ -43,6 +43,8 @@ const DEFAULT_JAR = path.join(homedir(), ".cache", "tla2tools", JAR_VERSION, "tl
 const SDK = "sdk/SdkRequestLifecycle.tla";
 const COMPOSE = "sdk/WorkPackageComposition.tla";
 const CONFIRM = "mcp/RemoteConfirmation.tla";
+const API_KEY = "mcp/ApiKeyConfirmation.tla";
+const API_KEY_CFG = "mcp/api-key-confirm.cfg";
 const DRAIN = "mcp/HttpDrain.tla";
 
 // ---------------------------------------------------------------------------
@@ -56,6 +58,7 @@ const FINDINGS = {};
 
 // Default suite: the code at the sync commit.
 const DEFAULT_RUNS = [
+    { id: "api-key-confirm", spec: API_KEY, cfg: API_KEY_CFG, expect: "pass" },
     { id: "sdk-full", spec: SDK, cfg: "sdk/sdk-full.cfg", expect: "pass" },
     { id: "compose-current", spec: COMPOSE, cfg: "sdk/compose-current.cfg", expect: "pass" },
     { id: "compose-ambiguous", spec: COMPOSE, cfg: "sdk/compose-ambiguous.cfg", expect: "pass" },
@@ -69,6 +72,10 @@ const DEFAULT_RUNS = [
 // break exactly the named property; each layer run must still hold.
 // `set` overrides CONSTANTS of `base`; `only` replaces its INVARIANTS.
 const MUTANT_RUNS = [
+    m("mut-key-replay", API_KEY, API_KEY_CFG, { KeepToken: "TRUE" }, "SingleUse", "keep the token after consume"),
+    m("mut-key-foreign", API_KEY, API_KEY_CFG, { IgnoreBinding: "TRUE" }, "BindingIsolation", "delete a foreign binding's token"),
+    m("mut-key-expiry", API_KEY, API_KEY_CFG, { IgnoreExpiry: "TRUE" }, "ExpiryRespected", "dispatch an expired preview"),
+    m("mut-key-capacity", API_KEY, API_KEY_CFG, { IgnoreCapacity: "TRUE" }, "CapacityBound", "insert without checking capacity"),
     // ---- SDK ----
     m("mut-idem-post", SDK, "sdk/sdk-full.cfg", { MUT_IdemKeyRetriesPost: "TRUE" }, "NoUnsafeRedispatch",
         "request.ts:319 methodRetryable also accepts POST carrying Idempotency-Key"),
@@ -179,6 +186,20 @@ function layer(id, spec, base, set, invariant, breaks) {
 const GENERATED = "wrapper/src/core/request.ts";
 const EMITTER = "scripts/sdk-codegen/emitter.mjs";
 const ANCHORS = [
+    a("mcp/src/http-auth.ts", "credential-workspace binding and independent sweep", [
+        "setInterval(() => { tokens.pruneExpired(); }, 60_000); timer.unref();",
+        'createHmac("sha256", hmacSecret).update(key).digest("hex").slice(0, 32)',
+        'tokens.forBinding(fingerprint + ":" + workspaceId,',
+    ]),
+    a("mcp/src/orchestration/confirmation.ts", "atomic issue, bound delete-before-validate, expiry, per-binding and global quotas", [
+        "this.pruneExpired(); const previewJson = requireCanonicalJson(preview);",
+        "this.assertCapacity(previewBytes, binding);",
+        "this.tokens.set(confirmToken, stored); this.totalBytes += previewBytes;",
+        'if (!stored || stored.binding !== binding) return { kind: "missing_or_used" }; this.deleteStored(confirmToken, stored);',
+        'if (this.now() >= stored.expiresAt) return { kind: "expired" };',
+        "this.tokens.size >= this.maxEntries || this.totalBytes + previewBytes > this.maxTotalBytes ||",
+        "entries >= this.bindingEntries || bytes + previewBytes > this.bindingBytes",
+    ]),
     ...gen("G: read-only + opt-in retry sets, isWrite (GenMayRetry, Writes)", [
         'const RETRYABLE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]); const RETRYABLE_MUTATION_METHODS = new Set(["PUT", "DELETE"]);',
         "const methodRetryable = RETRYABLE_METHODS.has(method) || (options.retryMutationMethods && RETRYABLE_MUTATION_METHODS.has(method)); " +
@@ -358,7 +379,7 @@ const ANCHORS = [
         'if (handlerState !== "ready") {',
     ]),
     a("mcp/src/http-mcp-post.ts", "admission point: readiness after authentication", [
-        "const authResult = await authenticate(request);",
+        "const authResult = await authenticate();",
         "if (!(await readiness())) {",
     ]),
     a("mcp/src/http-main.ts", "drain order + handler tracking (Sigterm, HandlerRunning, ServiceClose, PoolEnd; F5)", [

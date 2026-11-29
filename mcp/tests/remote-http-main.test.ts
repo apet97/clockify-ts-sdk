@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { main } from "../src/http-main.js";
 
 const BASE_ENV: NodeJS.ProcessEnv = {
+    CLOCKIFY_MCP_AUTH_MODE: "oauth",
     CLOCKIFY_MCP_PUBLIC_URL: "https://mcp.example/mcp",
     CLOCKIFY_MCP_OAUTH_ISSUER: "https://issuer.example/",
     CLOCKIFY_MCP_OAUTH_JWKS_URL: "https://issuer.example/jwks",

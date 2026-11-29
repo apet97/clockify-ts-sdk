@@ -4,16 +4,15 @@ TypeScript MCP server for Clockify, built on
 `clockify-sdk-ts-115`. It is the Node sibling to
 [`apet97/go-clockify`](https://github.com/apet97/go-clockify). Local stdio
 serves one user and one pinned `CLOCKIFY_WORKSPACE_ID`; the optional remote
-binary serves provisioned OAuth principals over stateless HTTP. Both keep
+binary accepts each caller’s Clockify API key over stateless HTTP. Both keep
 workflow tools first and domain CRUD second.
 
 Current release: `6.0.1`. Requires Node.js `>=22.13.0` and
 `clockify-sdk-ts-115 ^5.2.0`.
 
 The 6.0.x line ships MCP `2026-07-28`, the remote HTTP/admin service, and the
-Reports App. Remote mode is self-hosted and needs an existing OAuth issuer,
-PostgreSQL, TLS proxy, and operator-managed secrets; installing this package
-does not provision or operate a hosted endpoint.
+Reports App. Remote mode is self-hosted. The unreleased API-key deployment needs a TLS proxy.
+Operators can also use an existing OAuth issuer with PostgreSQL.
 
 This package ships 163 tools: 23 workflow tools plus 140
 domain tools across Clockify's major resources. The local stdio binary can set
@@ -197,49 +196,22 @@ clockify115-mcp-http --help
 clockify115-mcp-admin --help
 ```
 
-The remote service exposes only:
+The default HTTP deployment accepts `POST /mcp` with a caller-owned Clockify key
+in `Authorization: Bearer <key>` or `X-Api-Key`. Pin each request with
+`X-Clockify-Workspace-Id` or `?workspace_id=<workspace>`. Each request gets a fresh
+SDK client and MCP context. Clockify enforces the caller’s permissions. Keep
+`CLOCKIFY_API_KEY` and `CLOCKIFY_WORKSPACE_ID` absent from the service environment.
 
-- `POST /mcp`
-- `GET /.well-known/oauth-protected-resource/mcp`
-- `GET /.well-known/oauth-authorization-server`
-- `GET /healthz`
-- `GET /readyz`
+Use the [single-service Compose deployment](../deploy/mcp-remote/compose.yaml)
+behind HTTPS. Monitor `GET /healthz` and `GET /readyz` with an allowed Host.
+Confirmation tokens expire after five minutes and live on one replica. Route a
+caller’s preview and confirmation to that replica, or repeat the preview.
 
-It is stateless: each POST builds one authenticated context and no response
-creates an MCP session. Modern clients use MCP 2026 JSON responses; legacy
-clients use the SDK's stateless fallback. GET event streams and DELETE session
-termination are not supported.
-
-Authentication trusts exactly one HTTPS issuer. JWT-shaped tokens are checked
-locally against JWKS and an explicit asymmetric algorithm allowlist. A failed
-JWT never falls back to introspection. Other tokens use bounded, timed RFC 7662
-introspection with `client_secret_basic`, redirects disabled, and a mode-`0600`
-secret file. Both paths require an exact issuer, subject, client ID, expiry,
-audience/resource, and at least one recognized Clockify scope. Bearer tokens are
-never reused as Clockify credentials or stored.
-
-PostgreSQL holds one encrypted Clockify key and workspace per principal plus
-short-lived confirmation previews. API keys and previews use AES-256-GCM with
-authenticated metadata and external versioned keys; confirmation tokens are
-stored only as hashes. Credential relinking increments a revision and clears
-outstanding confirmations. No email address is stored.
-
-The process accepts at most 64 concurrent MCP requests by default and gives
-each Clockify request attempt a 180-second deadline. Both values are bounded
-configuration settings. Every route validates the exact public `Host`,
-including health probes. Readiness remains false until migration state,
-PostgreSQL, and all stored ciphertext key IDs are valid. Production operators
-can apply migrations with a separate owner and run the HTTP process in
-verify-only mode.
-
-The complete environment contract, migration procedure, admin commands,
-backup/restore, rollback, key rotation, health semantics, capacity notes, and
-container example are in the
-[remote operations guide](../docs/mcp-remote-operations.md). The public URL
-must terminate TLS at a configured reverse proxy. The binary binds loopback by
-default and deliberately includes no authorization server or HTTP admin route.
-Deploy the image by immutable digest. The Compose example also provides a
-no-port `admin` profile for offline administration.
+For the advanced service with OAuth metadata, encrypted credentials and
+cross-replica confirmations, set `CLOCKIFY_MCP_AUTH_MODE=oauth`. Existing OAuth
+operators must set this before upgrading. Deployment, client configuration,
+proxy requirements, admin procedures and rollback are in the
+[remote operations guide](../docs/mcp-remote-operations.md).
 
 Programmatic deployments can import the transport without starting a process:
 

@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 
 import {
+    proveApiKeyImage,
     requireDigestImageReference,
     verifyRemoteImage,
 } from "./container-service-proof-image.mjs";
@@ -241,6 +242,7 @@ async function proveContainerService() {
         expectedRevision: "container-service-proof",
         expectedVersion: mcpVersion,
     });
+    await proveApiKeyImage({ run, imageId: candidateImageId, containerName: names.imageVerify, label, root: REPOSITORY_ROOT });
 
     phase = "owned-infrastructure";
     await run("docker", ["network", "create", "--label", label, names.network]);
@@ -529,6 +531,7 @@ function serviceContainerArguments(containerName, platform, databaseSettings, pu
             "NODE_EXTRA_CA_CERTS=/run/clockify-mcp-proof/tls.crt",
             "CLOCKIFY_MCP_BIND_HOST=0.0.0.0",
             "CLOCKIFY_MCP_PORT=3000",
+            "CLOCKIFY_MCP_AUTH_MODE=oauth",
             `CLOCKIFY_MCP_PUBLIC_URL=${PUBLIC_URL.href}`,
             `CLOCKIFY_MCP_OAUTH_ISSUER=${OAUTH_ISSUER}`,
             "CLOCKIFY_MCP_OAUTH_JWKS_URL=https://oauth-proof:8443/jwks",
