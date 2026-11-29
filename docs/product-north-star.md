@@ -10,6 +10,8 @@ point is the kind of product users expect from a focused SDK vendor:
 consistent APIs, current docs, trusted generation, reliable CI, clear
 release gates, and examples that survive contact with a real account.
 
+The [vendor adoption procedure](./naming-taxonomy-policy.md#if-clockify-adopts-the-project) defines the ownership and naming changes and the public interfaces to preserve.
+
 ## What "Perfect" Means Here
 
 - **One trusted API truth.** GOCLMCP owns canonical OpenAPI generation,

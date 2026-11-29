@@ -4,17 +4,24 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 
 ## [Unreleased]
 
+## [7.0.0] — 2026-11-29
+
 - **BREAKING** Stdio and HTTP now advertise a fixed lean tool list. Set
   `CLOCKIFY_MCP_TOOLS=full` on stdio or HTTP to
   list every tool directly. Search returns schemas and execution routes.
   The desktop bundle selects the five Reports App tools with `lean,group:reports`.
   Bare category selectors keep their existing meaning. All listing and search schemas inline their filters for host compatibility.
 - Validation failures on direct and delegated calls include field diagnostics and schema recovery in the structured error envelope.
-- Ambiguous writes preserve the upstream error code and require read-back before retry. Schedule publication reads back ambiguous outcomes, and series creates and copies report every distinct ID.
-- Switching work resolves the next entry before stopping the timer. Partial switches, cleanup, guarded deletion and work-package rollback report confirmed changes.
-- Planning and discovery distinguish opposing operations. Day/week review rejects half-specified ranges, entry corrections can clear the description, and demo seeds supply their exact cleanup window.
-- Plain report calls skip App-only page fetches. The Reports App honors exact page totals, ranks summary charts by the selected metric, labels amounts in cents, and shows readable timestamps and date ranges.
-- Discovery ranks entity and action matches and indexes writable fields. Search defaults to three results.
+- Ambiguous writes preserve the upstream error code and direct the caller to read back before retrying.
+- Schedule publication reads back ambiguous outcomes. Series creation and copying report every distinct assignment ID.
+- Switching work resolves the next entry before stopping the timer.
+- Partial switches, cleanup, guarded deletion and work-package rollback report confirmed changes.
+- Day and week review reject half-specified ranges.
+- Entry corrections can clear the description.
+- Demo seeds return the exact window to use for cleanup.
+- Plain report calls skip App-only page fetches.
+- The Reports App honors exact page totals, ranks summary charts by the selected metric, and shows readable timestamps and date ranges.
+- Tool search ranks entity and action matches, distinguishes opposing operations, and indexes writable fields. It returns three results by default.
 - Status, search and the two executors advertise the Claude Code `anthropic/alwaysLoad` hint.
 - **BREAKING** — HTTP defaults to caller-owned API keys and replica-local confirmations. Existing OAuth deployments must set `CLOCKIFY_MCP_AUTH_MODE=oauth` before upgrading.
 
@@ -26,66 +33,33 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
   `CLOCKIFY_SUBDOMAIN` and `CLOCKIFY_BASE_URL` and names the conflicting variable.
 - Preview quotas apply per key across workspaces. At global capacity a lighter
   caller can displace the oldest preview of a heaviest holder.
-- Blank optional HTTP settings use defaults. API-key startup ignores ambient
+- Blank supported HTTP settings use defaults. API-key startup ignores ambient
   libpq variables and names conflicting service-owned OAuth settings. Host
   category headers add groups to the deployment surface.
 - OAuth Compose readiness now sends the configured Host on its loopback probe.
-
-### Semver / behavioral-change summary
-
-For release planning. Each item changes an observable result for an existing
-caller and is detailed below:
-
-- `registeredToolsFor` (`./server`) handles carry Standard Schema wrappers for
-  `inputSchema`/`outputSchema`, not Zod objects.
-- `clockify_projects_memberships_update` and `clockify_users_revoke_role`
-  move to the `destructive` risk class (`destructiveHint:true`).
-- A 401/403 `"Wrong subscription plan"` error reports `feature_unavailable`
-  (previously `auth_or_permission`).
-- A successful `clockify_create_work_package` can now carry
-  `possibly_committed` warnings.
-- A Force-timer 403 (code 4030) reports `manual_time_tracking_disabled` and a
-  locked-period 403 reports `entry_locked` (both previously
-  `auth_or_permission`); an unarchived time-off policy or expense category
-  delete reports `active_resource_delete_blocked` (previously
-  `invalid_request`). A settings-gated 400 (code 501: Original time view or
-  Breaks disabled) reports `feature_unavailable` (previously
-  `invalid_request`).
-- The stateless remote HTTP surface no longer advertises `listChanged: true`
-  for tools, resources, or prompts.
-- `clockify_status`, `clockify_timer_stop`, `clockify_stop_work`, and
-  `clockify_switch_work` find the caller's timer through the self-scoped
-  in-progress lookup, so they work for non-admins when the workspace sets
-  `onlyAdminsSeeAllTimeEntries` (previously a 403).
-- Error envelopes gain optional `error.status` and `error.serverCode`.
-- Rates-disabled 403s, off-plan export types, and plan-quota 400s (codes `4000`,
-  `4033`, `40999`) report `feature_unavailable`.
 
 ### Added
 
 - MCP `2026-07-28` (SEP-2549) cache hints, scoped by what each response can
   leak: `server/discover`, `prompts/list`, `resources/list`, and
   `resources/templates/list` are 300 s public; `tools/list` is private with a
-  300 s TTL for static selection and a zero TTL for `x-clockify-tool-categories` overrides;
+  300 s TTL for static selection and a zero TTL for request-specific category additions;
   `resources/read` defaults to uncached/private, with 300 s public hints on the
   six static guide resources and the bundled Reports App HTML. 2025-era
   responses carry no cache fields.
 - Error envelopes carry `error.status` (the HTTP status) and
   `error.serverCode` (Clockify's numeric body code, e.g. `403` / `4030`) when the
-  failure has them. The output schema's `error` object was already open, so
-  advertised tool schemas are unchanged.
+  failure has them.
 
-- Stateless tool-category filtering for remote HTTP: `CLOCKIFY_MCP_TOOL_CATEGORIES`
-  (deployment default) and the bounded, allowlisted `x-clockify-tool-categories`
-  request header; `buildServer(ctx, { statelessToolGroups })` for embedders.
-  Filtering is a context-window optimization and does not replace authorization.
-- `clockify_tools_search` stateless catalog mode: returns exact tool names,
-  group, category, and a ready-to-send header value; never mutates the tool list.
-- Official `@modelcontextprotocol/conformance` server suite (all 32 scenarios),
-  run offline against the authenticated remote HTTP pipeline by
-  `scripts/run-conformance.mjs` and `tests/conformance.test.ts`. Six applicable
-  scenarios pass, including DNS-rebinding protection. The rest are baselined by
-  reason in `conformance-baseline.yml`, and the test pins each to that reason.
+- Remote HTTP hosts can add tool groups per request with the bounded, allowlisted
+  `x-clockify-tool-categories` header; such a response carries a zero list TTL.
+  `CLOCKIFY_MCP_TOOL_CATEGORIES` remains as a deprecated additive alias, and
+  embedders can pass `buildServer(ctx, { statelessToolGroups })`. Selection is a
+  context-window optimization and does not replace authorization.
+- The official `@modelcontextprotocol/conformance` server suite runs offline
+  against the authenticated remote HTTP pipeline (`scripts/run-conformance.mjs`,
+  `tests/conformance.test.ts`); scenarios that do not apply are baselined by
+  reason in `conformance-baseline.yml`.
 - Optional `timeViewMode` (`TIME_SENSITIVE_VIEW` | `AGGREGATED_TIME_VIEW`) input
   on `clockify_entries_list`, `clockify_reports_summary`,
   `clockify_reports_detailed`, `clockify_reports_weekly`,
@@ -100,17 +74,12 @@ caller and is detailed below:
   widget grows from 406,995 to 631,431 bytes because `app-with-deps` now
   bundles the MCP client and zod.
 
-- Internal request types follow the SDK's widened time-entry and expense-update
-  bodies (`start` and `changeFields` are optional). Tool behavior is unchanged.
-
 - Tool and agent-docs search now use stopword filtering, suffix normalization, a
   curated Clockify synonym table, and rarity weighting; direct matches outrank
   synonym matches.
 - `tools/list` converts tool schemas to JSON Schema once per process instead of
   on every call, and every server `buildServer` creates shares those frozen
-  listings. Listed output is byte-identical. In an interleaved benchmark,
-  stateless HTTP `tools/list` p50 dropped from ~29ms to ~9ms and throughput
-  rose ~3.3x.
+  listings.
 - Handles returned by `registeredToolsFor` (from `./server`) now carry
   Standard Schema wrappers for `inputSchema` and `outputSchema`, not Zod
   objects. `outputSchema` is no longer `MCP_RESULT_OUTPUT_SCHEMA` by identity.
@@ -118,16 +87,12 @@ caller and is detailed below:
 - Importing the tool surface (`./server`) no longer loads the generated
   Clockify SDK client (~500 modules). `MissingCredentialsError` moved to an
   internal module and is still exported from `./client`.
-- Made internal lifecycle state machines explicit across the Reports App widget
-  and renderer, remote HTTP process and admission pipeline, confirmation token
-  verification, progressive tool discovery, user memoization, and `switch_work`.
-
 ### Fixed
 
 - The stateless remote HTTP surface stopped advertising `listChanged: true`
   in `server/discover` and `initialize`; it builds one server per request and
   refuses every listen, so no change notification can ever arrive. Local stdio
-  still advertises it.
+  also defaults to a fixed list.
 - `clockify_status`, `clockify_timer_stop`, `clockify_stop_work`, and
   `clockify_switch_work` no longer fail with 403 code 501 "Access Denied" for
   project managers, team managers, and regular users when the workspace sets
@@ -155,6 +120,7 @@ caller and is detailed below:
   client or tag create times out or gets a 5xx and the required steps still
   succeed, the receipt's `warnings` now include `possibly_committed` (with
   verification guidance) next to `step_failed`, instead of only `step_failed`.
+- Force-timer and locked-period refusals report `manual_time_tracking_disabled` and `entry_locked`. Active policy/category deletes report `active_resource_delete_blocked`. Settings-gated time views, Breaks, rates, off-plan exports and plan quotas report `feature_unavailable`.
 - **Plan-gated endpoints report `feature_unavailable`.** HTTP 401/403
   `"Wrong subscription plan"` (for example audit-log on a non-Enterprise
   workspace) maps to `feature_unavailable` instead of `auth_or_permission`; a
@@ -213,15 +179,10 @@ caller and is detailed below:
   `clockify_operation_guide` now cap each search field at 500 characters.
   Unbounded queries let one call hold the event loop (~0.6s at the 1 MiB
   remote body limit).
-- Tool search ranked "log 2 hours yesterday" onto `clockify_audit_log_search`
-  and surfaced no tool that archives a project. Added three synonyms, now pinned
-  by a 25-query accuracy test.
 - Offline `npm test` no longer fails when `CLOCKIFY_API_KEY` and
   `CLOCKIFY_WORKSPACE_ID` are set in the shell. The live sandbox suite now
   runs only when the root orchestrator sets `CLOCKIFY_RUN_LIVE_E2E=1`, and
   still fails closed if any governed input is then missing.
-- Reports App graph checks now resolve TypeScript from the MCP workspace, so
-  clean workspace installs do not depend on an incidental root hoist.
 
 ## [6.0.1](https://github.com/apet97/clockify-ts-sdk/compare/mcp-v6.0.0...mcp-v6.0.1) - 2026-09-05
 

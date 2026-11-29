@@ -6,38 +6,7 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-- Redirect and webhook signature errors now retain their `instanceof` identity
-  between the CommonJS and ES module builds.
-
-### Semver / behavioral-change summary
-
-For release planning. Each item changes an observable result for an existing
-caller and is detailed below:
-
-- A blocked 3xx rejects with the unwrapped `RedirectNotAllowedError`, not a
-  `ClockifyApiError` wrapping it.
-- `money` helpers throw `TypeError` for a non-number amount or an unknown unit
-  (previously coerced) and round half away from zero.
-- `resolveRelativeDay` / `resolveInstant` return `undefined` for a date followed
-  by a non-time suffix, a fractional `dayOffset`, or an impossible clock time or
-  offset (previously the first day was returned).
-- `getStableErrorCode` / `classifyClockifyError` report a 401/403 whose body is
-  exactly `"Wrong subscription plan"` as `feature_unavailable` (previously
-  `auth_or_permission`).
-- `runComposition` `ok` outcomes can now carry `possibly_committed` warnings.
-- `getStableErrorCode` / `classifyClockifyError` report a Force-timer 403
-  (body code `4030`) as `manual_time_tracking_disabled` and a locked-period 403
-  as `entry_locked` (both previously `auth_or_permission`). A 400 time-off-policy
-  or expense-category delete refused for not being archived reports
-  `active_resource_delete_blocked` (previously `invalid_request`).
-- A settings-gated 400 (code 501: "Original time view is disabled" for
-  `timeViewMode=AGGREGATED_TIME_VIEW`, "break feature is not enabled" for a
-  `BREAK` entry) reports `feature_unavailable` (previously `invalid_request`).
-- A 403 code 501 "Enable rates in your workspace settings", a 400 code 501
-  "Export type: ... is not supported on current plan", and a 400 with body code
-  `4000` (seats), `4033` (custom fields), or `40999` (organization workspace cap)
-  report `feature_unavailable` (previously `auth_or_permission` /
-  `invalid_request`).
+## [6.0.0] — 2026-11-29
 
 ### Added
 
@@ -74,7 +43,7 @@ caller and is detailed below:
 - `active_resource_delete_blocked` also covers the time-off policy ("Policy must
   be archived in order to be deleted") and expense category ("Category must be
   archived to be deleted.") prerequisites, with an archive-first recovery.
-- `feature_unavailable` also covers the settings-gated 400s above; its recovery
+- `feature_unavailable` also covers 400 code 501 for disabled Original time view or Breaks; its recovery
   names the option to omit or the setting (Original time view, Breaks) to enable.
 
 - Regenerated the SDK from the current official OpenAPI contract, including
@@ -92,8 +61,6 @@ caller and is detailed below:
   field (`Body["changeFields"][number]`) or `Extract`s a request arm on
   `{ start: string }` needs `NonNullable<…>` or `Exclude<…, { body: unknown }>`.
 
-- Made internal retry, page-walk, filtered expense scan, and archive-then-delete
-  lifecycle state machines explicit with discriminated unions.
 - Generated barrels now re-export modules that declare only types with
   `export type { … }`, so the 300+ empty type modules leave the JavaScript module
   graph: a bare ESM import loads 164 modules instead of 531 (median cold import
@@ -107,19 +74,12 @@ caller and is detailed below:
   non-number amount, or a unit other than `"minor"`/`"major"`, now throws a
   `TypeError` instead of being coerced: before, `null` became `0`, and an unknown
   unit was silently treated as major (100×).
-- **Date resolution (behaviour change for malformed input).**
+- **Date resolution.**
   `resolveRelativeDay` lets a literal `YYYY-MM-DD` win over `dayOffset`, as
   documented. It returns `undefined` for a fractional `dayOffset`, and for a
   date followed by anything other than an ISO time, `T` or space separated (for example
   `"2026-06-01/2026-06-30"` or `"2026-06-01 to 2026-06-05"`). `resolveInstant`
-  inherits the refusal, so these inputs no longer resolve to their first day.
-- Raised the `money` subpath bundle ceiling from 1.95 kB to 2.35 kB for the
-  type, unit and decimal-scaling guards; the measured ESM output is 2.26 kB Brotli.
-- Raised three subpath bundle ceilings for the guards listed under Fixed:
-  `errors` 7.6 → 8 kB (measured 7.81 kB Brotli), `compose` 1.65 → 1.8 kB
-  (1.72 kB), and `ensure` 2.35 → 2.8 kB (2.69 kB). The retry/composition
-  soundness fixes then raised `composed-fetch` 7.6 → 7.9 kB, `errors`
-  8 → 8.15 kB and `compose` 1.8 → 2.05 kB.
+  inherits the refusal, so these inputs no longer resolve to their first day. Invalid hours, minutes, seconds and UTC offsets also return `undefined`.
 - **Blocked redirects surface unwrapped (behaviour change).** A 3xx answered
   through `createClockifyClient` now rejects with the `RedirectNotAllowedError`
   itself (`name`, `.status`, `.location`) instead of a status-less
@@ -129,7 +89,6 @@ caller and is detailed below:
 ### Fixed
 
 - Mapping an add-on restriction after a retried write preserves an earlier ambiguous outcome.
-- Supplied base URLs reject query strings and fragments before dispatch, including empty delimiters.
 - Typed calls resolve a rotating add-on credential once per logical request.
 - JSON media types and structured `+json` suffixes decode case-insensitively.
 - Scoped calls require every field other than the bound workspace ID. Replace an empty
@@ -137,7 +96,7 @@ caller and is detailed below:
   declaration for calls that were already invalid.
 - `invoiceUpdateBodyFromExisting` accepts the typed invoice GET response directly, alongside record inputs.
 - Expense date filters preserve nanosecond precision at inclusive bounds.
-- HTTP error guards, promotion, and classification recognize errors across ESM and CommonJS.
+- HTTP error guards, promotion, and classification recognize errors across ESM and CommonJS. Redirect and webhook signature errors also retain their `instanceof` identity across builds.
 - An interrupted final HTTP error body preserves status, headers, and the read failure as its cause.
 - Multipart uploads generate a matching boundary even with a client-wide JSON content type.
 
@@ -193,10 +152,7 @@ caller and is detailed below:
   concurrent calls for `"Acme Corp"` and `"Acme<NBSP>Corp"`, or NFC and NFD
   `"Café"`, missed each other's flight and created duplicates. Both now use the
   same NFC + whitespace-folded key as `matchByName`.
-- **`resolveRelativeDay` refuses impossible clock times.** `"2026-06-01T99:99"`,
-  `"2026-06-01 25:00"`, `"2026-06-01T23:59:60Z"` and `"2026-06-01T10:00+99:99"`
-  returned `"2026-06-01"`; hours must now be 00–23, minutes and seconds 00–59,
-  and offsets 00–23:00–59, as `resolveInstant` already required.
+
 - **OTel exception scrubbing.** `otelHooks` records a scrubbed copy of an error
   whose message or stack quotes the credentialed URL, instead of the original.
 - **Webhook URL guard.** `validateWebhookUrl` rejects candidates that WHATWG URL
@@ -215,7 +171,7 @@ caller and is detailed below:
   fragment. A blocked redirect's error message drops the `Location` query and
   fragment, because they can carry OAuth codes; the full value stays on `.location`.
 - **Request routing.** A base URL, `environment`, or custom routing service URL
-  containing `?` or `#` is rejected at construction. Before, it silently absorbed
+  containing `?` or `#` (even an empty delimiter) is rejected at construction for static values, or before dispatch when resolved from a supplier. Before, it silently absorbed
   every operation path, so requests went to the wrong endpoint on the right host.
   Inherited prototype keys (`toString`, `__proto__`) are no longer accepted as a
   subdomain routing region. The authenticated dispatch boundary validates
@@ -228,8 +184,7 @@ caller and is detailed below:
   `promoteApiError` no longer
   repeats the `Status code: N` line. `Retry-After` and `X-RateLimit-Reset` are
   parsed strictly: an ISO or HTTP date is read as a date, not as its leading
-  digits (an ISO date used to become a 33-minute delay). The JSDoc now states
-  that only the final attempt is classified when mutation retries are opted in.
+  digits (an ISO date used to become a 33-minute delay).
 - **Composition helpers.**
   - A concurrent `ensure*` caller that joins an in-flight single-flight now gets
     `created: false`; only the owner reports `created: true`, so a joiner's
@@ -243,8 +198,6 @@ caller and is detailed below:
     `resolveEntityRef`, `resolveProjectTaskRefs` and `resolveUserRef`.
   - `runComposition` still rolls back when a step or undo throws a value that
     cannot be stringified.
-- Updated replay-preflight test fixtures to hook `Request.prototype.clone` directly
-  for compatibility with Node 26.13 Undici internal stream teeing.
 - `npm test` no longer crashes when `CLOCKIFY_API_KEY`/`CLOCKIFY_WORKSPACE_ID`
   are set in the ambient shell. The live sandbox suite now runs only with
   `CLOCKIFY_RUN_LIVE_E2E=1` (set by `make perfect-live`). A malformed opt-in,

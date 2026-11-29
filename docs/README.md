@@ -3,6 +3,8 @@
 Product docs, generated truth surfaces, and the small set of machine-read
 contracts that the gates enforce. Start with the surface you use.
 
+See the [MCP host compatibility guide](./mcp-host-compatibility.md) for client setup and Reports App support.
+
 ## Start here
 
 | I want to… | First read |

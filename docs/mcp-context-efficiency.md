@@ -29,12 +29,11 @@ including the ten heaviest tools and timing distributions, are in the
 ## Choosing the surface
 
 Set `CLOCKIFY_MCP_TOOLS=full` for direct access to the entire catalog. Use
-`lean,<category-or-group>,...` for additions. The optional category setting on
-stdio adds to that selection. Remote deployments use `CLOCKIFY_MCP_TOOL_CATEGORIES`
-and callers can add groups to that selection per request with
+`lean,<category-or-group>,...` for additions. The deprecated `CLOCKIFY_MCP_TOOL_CATEGORIES` setting adds groups on both transports.
+HTTP callers can add groups to the deployment selection per request with
 `x-clockify-tool-categories` (the header never removes a deployment-selected group).
 Search and invocation require no header changes, re-list or subscription.
-The deprecated stdio discovery switch selects lean when true and full when
+The deprecated `CLOCKIFY_MCP_DISCOVERY` switch selects lean when true and full when
 false. An explicit new selector wins.
 
 The desktop bundle selects `lean,group:reports`. This adds the five UI-bearing
@@ -154,12 +153,12 @@ CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' node mcp/scripts/host-benchmark.mjs
 CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' node mcp/scripts/host-benchmark.mjs --host codex --model "$CODEX_MODEL" --baseline-dist "$BASELINE_DIST" --tasks 24 --timeout-ms 120000 --output codex-host.json
 ```
 
-Both commands select the same 24 prompts by a fixed seeded hash of the task
-text. Each surface receives those prompts in the same order against fresh
-sessions and loopback mocks. The baseline uses the supplied build's default
+Both commands sample 24 prompts from the held-out split by seeded task hash.
+The oracle preflight checks each task against a synthetic, spec-derived upstream
+and records exclusions before scoring host calls. Each host gets fresh sessions. The baseline uses the supplied build's default
 selector. Lean and full use the current build. For one surface, pass
 `--surface baseline`, `--surface lean` or `--surface full`. Omit `--tasks`
-to run the entire fixture.
+to use the entire selected split. Pass `--split all` to include development tasks.
 
 Claude's six runs cross the three surfaces with tool search at the host default
 and with `ENABLE_TOOL_SEARCH=false`. The harness includes the built-in
@@ -173,3 +172,7 @@ targets, route outcomes, completion, elapsed time and reported token usage.
 Missing host measurements are null. A matching selection, preview or request
 for missing arguments can still yield an incomplete task. The offline fake-host
 test exercises the harness. Model-host measurements require the reviewer run.
+
+## Real-host results
+
+Pending the reviewer’s Claude Code and Codex CLI receipts.

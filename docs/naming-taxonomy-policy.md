@@ -37,3 +37,22 @@ These are vocabulary drift, not cosmetic noise:
 - `make product-surface-drift`, `make operation-parity-drift`, and `make readme-tables-drift` keep generated naming surfaces current.
 - `make sdk-public-api`, `make cli-contract`, and `make mcp-contract` check the public package surfaces.
 - `make examples-contract` and `make snippet-method-parity` check that examples and snippets use real SDK names.
+
+## If Clockify adopts the project
+
+Adoption requires the vendor to accept ownership. Transfer the repository,
+choose the vendor npm scope and three package names, and switch npm trusted
+publishing and provenance to the transferred repository and release workflows.
+Agree on new binary names for `clk115`, `clockify115` and the `clockify115-mcp*`
+commands. Register the vendor-owned MCP registry identity. Replace the
+independence and trademark notice with vendor-approved wording and point
+support and private security reports at the vendor's contacts.
+
+Preserve the SDK API and subpaths, CLI subcommands and flags, MCP tool names,
+and environment variables. Publish the SDK first, update both consumer peers,
+and provide migration instructions for import specifiers, executable paths and
+registry references. Until adoption is agreed, the present identities apply.
+Update the manifests, lockfile, bundle, release ledger and name contracts
+together. Verify with `make package-contract version-consistency mcpb-validate
+product-surface-drift readme-tables-drift sdk-public-api cli-contract mcp-contract
+tag-hygiene` and the three package snapshots.

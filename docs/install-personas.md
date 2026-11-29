@@ -7,11 +7,7 @@ This repo has three user-facing packages. Pick the path that matches what you ar
 Use this when you are writing TypeScript or JavaScript code and want direct Clockify API access.
 
 ```bash
-cd wrapper
-npm install
-npm run build
-npm pack
-npm install ./clockify-sdk-ts-115-<version>.tgz
+npm install clockify-sdk-ts-115
 ```
 
 Minimal code:
@@ -35,19 +31,17 @@ make pack-smoke
 Use this when you want terminal commands or scriptable JSON.
 
 ```bash
-cd cli
-npm install
-npm run build
-npm link
+npm install --global @apet97/clockify-cli-115
 export CLOCKIFY_API_KEY=...
 export CLOCKIFY_WORKSPACE_ID=...
 clk115 status
 clk115 --json tags list --limit 5
 ```
 
-Optional shell completions:
+Optional shell completions (add `~/.zfunc` to zsh’s `fpath` before `compinit`, or source the Bash file in your shell):
 
 ```bash
+mkdir -p ~/.zfunc ~/.config/fish/completions
 clk115 completion zsh > ~/.zfunc/_clk115
 clk115 completion bash > ~/.clk115-completion.bash
 clk115 completion fish > ~/.config/fish/completions/clk115.fish
@@ -60,10 +54,7 @@ clk115 completion fish > ~/.config/fish/completions/clk115.fish
 Use this when an MCP client should call Clockify tools.
 
 ```bash
-cd mcp
-npm install
-npm run build
-npm link
+npm install --global @apet97/clockify-mcp-115
 ```
 
 MCP client config:
@@ -84,14 +75,14 @@ MCP client config:
 
 Start with `clockify_status`, then prefer workflow tools such as `clockify_create_work_package`, `clockify_log_work`, and `clockify_review_day` before low-level domain tools.
 
-That configuration is the single-user local stdio path. With the unreleased HTTP service, a remote caller supplies their own Clockify API key and
+That configuration is the single-user local stdio path. With the API-key HTTP service, a remote caller supplies their own Clockify API key and
 workspace on each request. The advanced deployment supports OAuth principals and
 encrypted Clockify credentials in PostgreSQL. Both reject local Clockify credential
 variables. See the [remote operations guide](./mcp-remote-operations.md).
 
 ## Distribution personas (how you ship and update)
 
-The packages are published to npm under the unofficial `@apet97` scope; the
+The CLI and MCP packages use the unofficial `@apet97` npm scope and the SDK is unscoped; the
 default *dev* loop is still local tarballs. The distribution personas below cover
 how a consumer installs, smoke-tests, updates, debugs, and reasons about security
 for each path. They install the same packages (`clockify-sdk-ts-115`,
@@ -101,13 +92,13 @@ for each path. They install the same packages (`clockify-sdk-ts-115`,
 
 You consume a `npm pack` artifact directly — no registry involved.
 
-- **Install:** `cd wrapper && npm run build && npm pack`, then
-  `npm install ./clockify-sdk-ts-115-<version>.tgz` in your project. Build and
+- **Install:** In a bootstrapped checkout, run `cd wrapper && npm run build && npm pack`.
+  From the consuming project, run `npm install /path/to/the-generated.tgz` with the actual tarball path. Build and
   pack `cli` or `mcp` from its own workspace when consuming that package.
   Commit the resolved tarball integrity to your lockfile.
 - **Smoke test:** `make pack-smoke` (builds, packs, installs into a throwaway
   consumer, and imports the public surface) and `make pack-snapshot-check` (the
-  tarball file list matches the golden `wrapper/.packsnapshot`).
+  file lists match `wrapper/.packsnapshot`, `cli/.packsnapshot` and `mcp/.packsnapshot`).
 - **Update path:** re-pack on each version bump and re-pin the new tarball; diff
   `wrapper/.packsnapshot` to see exactly which files changed in the artifact.
 - **Support / debug:** `node scripts/repo-doctor.mjs`, `clk115 doctor`, and the
@@ -116,7 +107,7 @@ You consume a `npm pack` artifact directly — no registry involved.
   metadata, README, and license. MCP also ships its checksum-verified
   `migrations` directory for remote mode. Verify the exact list with
   `npm pack --dry-run`. Never embed `CLOCKIFY_API_KEY` in code — local stdio
-  reads it from env, while remote administration accepts it only through stdin.
+  reads it from env. API-key HTTP reads it from a request header. Optional OAuth administration accepts it through stdin.
 
 ### 2. Internal registry user
 
@@ -127,7 +118,7 @@ You republish to a private registry (Verdaccio, Artifactory, GitHub Packages).
 - **Smoke test:** `make pack-smoke` before publish; in the consumer repo, an
   import smoke that resolves the public surface.
 - **Update path:** republish on version bump; let Renovate/Dependabot pin ranges.
-  Keep `wrapper/CHANGELOG.md` authoritative for what changed.
+  Use the changelog for each package you distribute.
 - **Support / debug:** the same doctors; if your registry records provenance,
   verify signatures on install.
 - **Security:** keep registry auth tokens server-side; run `make package-contract`,

@@ -60,8 +60,10 @@ Use mock/replay proof when credentials are missing or the operator only needs a
 deterministic local path:
 
 ```bash
-make mock-clockify
+make examples-run
 ```
+
+This starts a loopback fixture, runs six examples (including the health probe), and stops the fixture. To leave the fixture running for interactive use, run `make mock-clockify` in a second terminal.
 
 SDK code should use `environment`; CLI and MCP should use `CLOCKIFY_BASE_URL` or
 `--base-url` only for mock/replay or private test endpoints. Do not set base URL
