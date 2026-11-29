@@ -3,6 +3,7 @@ import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { REPORTS_APP_MODEL_VERSION } from "./constants.js";
 import {
     BUDGET_WARNINGS,
+    combineSummaryChartRows,
     createReportsAppBudget,
     fitReportsAppModel,
     noteReportsAppBudget,
@@ -57,7 +58,7 @@ export function normalizeSummaryReport(
             groupBy: [...input.groups],
             topLevelAvailable: finiteNumber(data.groupTotals?.groupOneTotalCount),
             rows,
-            chart: summaryChart(sourceGroups, budget),
+            ...summaryCharts(sourceGroups, budget),
         },
     };
     return fitReportsAppModel(model, budget);
@@ -151,16 +152,12 @@ function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function summaryChart(
-    groups: ClockifyApi.GroupOneDto[],
-    budget: ReportsAppBudget,
-): SummaryChartRow[] {
-    const top: SummaryChartRow[] = [];
-    let otherDuration: number | null | undefined;
-    let otherAmount: number | null | undefined;
-    let otherCount = 0;
-    let unknownOther = false;
+function summaryCharts(groups: ClockifyApi.GroupOneDto[], budget: ReportsAppBudget) {
+    const chart: SummaryChartRow[] = [];
+    const amountChart: SummaryChartRow[] = [];
     const scanCount = Math.min(groups.length, SUMMARY_CHART_SCAN_LIMIT);
+    let otherTime: SummaryChartRow | undefined;
+    let otherAmount: SummaryChartRow | undefined;
     for (let index = 0; index < scanCount; index += 1) {
         const group = groups[index];
         assertGroup(group);
@@ -171,56 +168,34 @@ function summaryChart(
             amount: finiteNumber(group.amount),
             aggregated: false,
         };
-        if (top.length < CHART_ROW_LIMIT) {
-            insertChartRow(top, row);
-            continue;
-        }
-        const last = top[top.length - 1];
-        if (last !== undefined && chartScore(row) > chartScore(last)) {
-            top.pop();
-            otherDuration = addNullable(otherDuration, last.durationSeconds);
-            otherAmount = addNullable(otherAmount, last.amount);
-            otherCount += 1;
-            insertChartRow(top, row);
-        } else {
-            otherDuration = addNullable(otherDuration, row.durationSeconds);
-            otherAmount = addNullable(otherAmount, row.amount);
-            otherCount += 1;
-        }
+        otherTime = rankChartRow(chart, row, "durationSeconds", otherTime);
+        otherAmount = rankChartRow(amountChart, row, "amount", otherAmount);
     }
     if (groups.length > scanCount) {
-        otherCount += groups.length - scanCount;
-        unknownOther = true;
+        noteReportsAppBudget(budget, "Charts rank the first 2,048 top-level groups. The remainder is unknown.");
+        const unknown = { key: "other", label: "Other", durationSeconds: null, amount: null, aggregated: true };
+        otherTime = unknown;
+        otherAmount = unknown;
     }
-    if (otherCount === 0) return top;
-    noteReportsAppBudget(budget, BUDGET_WARNINGS.chart);
-    return [
-        ...top,
-        {
-            key: "other",
-            label: "Other",
-            durationSeconds: unknownOther ? null : (otherDuration ?? null),
-            amount: unknownOther ? null : (otherAmount ?? null),
-            aggregated: true,
-        },
-    ];
+    if (otherTime || otherAmount) noteReportsAppBudget(budget, BUDGET_WARNINGS.chart);
+    if (otherTime) chart.push(otherTime);
+    if (otherAmount) amountChart.push(otherAmount);
+    return {
+        chart: chart.filter((row) => row.durationSeconds !== null || row.aggregated),
+        amountChart: amountChart.filter((row) => row.amount !== null || row.aggregated),
+    };
 }
 
-function insertChartRow(rows: SummaryChartRow[], row: SummaryChartRow): void {
-    const index = rows.findIndex((candidate) => chartScore(row) > chartScore(candidate));
-    if (index < 0) rows.push(row);
-    else rows.splice(index, 0, row);
-}
-
-function chartScore(row: SummaryChartRow): number {
-    return row.durationSeconds ?? row.amount ?? 0;
-}
-
-function addNullable(
-    total: number | null | undefined,
-    value: number | null,
-): number | null | undefined {
-    if (total === null || value === null) return null;
-    const next = (total ?? 0) + value;
-    return Number.isFinite(next) ? next : null;
+function rankChartRow(
+    top: SummaryChartRow[],
+    row: SummaryChartRow,
+    metric: "durationSeconds" | "amount",
+    other: SummaryChartRow | undefined,
+): SummaryChartRow | undefined {
+    const score = row[metric] ?? -Infinity;
+    const index = top.findIndex((candidate) => score > (candidate[metric] ?? -Infinity));
+    if (index < 0) top.push(row);
+    else top.splice(index, 0, row);
+    const omitted = top.length > CHART_ROW_LIMIT ? top.pop() : undefined;
+    return omitted ? combineSummaryChartRows(omitted, other) : other;
 }

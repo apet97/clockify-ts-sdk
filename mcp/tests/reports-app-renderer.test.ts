@@ -70,13 +70,108 @@ describe("Reports ledger DOM renderer", () => {
         expect(document.querySelectorAll("table")).toHaveLength(1);
     });
 
-    it("identifies the time-ranked cohort in the amount view", () => {
-        const groupOne = Array.from({length: 13}, (_, i) => ({name: `Job ${i}`, duration: i, amount: 20-i}));
+    it("selects the largest groups and sums Other independently for each metric", () => {
+        const groupOne = Array.from({ length: 14 }, (_, i) => ({
+            name: `Job ${i}`, duration: i * 60, amount: 20 - i,
+        }));
         view.render(normalizeSummaryReport({ groupOne }, { ...RANGE, groups: ["PROJECT"] }));
-        const metric = document.querySelector<HTMLSelectElement>("#metric")!;
+        const labels = () => Array.from(document.querySelectorAll(".chart-label"), (el) => el.textContent);
+        expect(labels()).toEqual([...groupOne.slice(2).reverse().map((group) => group.name), "Other"]);
+        expect(document.querySelector("figcaption")?.textContent).toBe("Top group time");
+        expect(document.querySelector(".chart-row:last-child")?.getAttribute("aria-label")).toBe("Other: 0:01");
+        const metric = required(document.querySelector<HTMLSelectElement>("#metric"), "metric");
         metric.value = "amount";
         metric.dispatchEvent(new Event("change"));
-        expect(document.querySelector("figure figcaption")?.textContent).toMatch(/amount.*time/i);
+        expect(labels()).toEqual([...groupOne.slice(0, 12).map((group) => group.name), "Other"]);
+        expect(document.querySelector("figcaption")?.textContent).toBe("Top group amounts");
+        expect(document.querySelector(".chart-row:last-child")?.getAttribute("aria-label")).toBe("Other: 15 cents");
+    });
+
+    it.each([
+        ["2026-11-01", "2026-11-30", undefined, "30 days"],
+        ["2026-02-01", "2026-02-01", undefined, "1 day"],
+        ["2026-10-31", "2026-11-02", "Europe/Belgrade", "Europe/Belgrade"],
+    ] as const)("labels the %s to %s ruler once and hides its plain marks", (start, end, zone, middle) => {
+        view.render(normalizeSummaryReport({}, {
+            dateRangeStart: start, dateRangeEnd: end, groups: ["PROJECT"], ...(zone && { timeZone: zone }),
+        }));
+        const ruler = required(document.querySelector("#ruler"), "ruler");
+        expect(ruler.getAttribute("aria-label")).toContain(start === end ? start : `${start} to ${end}`);
+        expect(Array.from(ruler.children, (tick) => tick.textContent)).toEqual([start, "", "", middle, "", "", end]);
+        const marks = [...ruler.children].filter((tick) => tick.textContent === "");
+        expect(marks).toHaveLength(4);
+        expect(marks.every((tick) => tick.getAttribute("aria-hidden") === "true")).toBe(true);
+    });
+
+    it("keeps the wire instant and separates date and clock in running and completed rows", async () => {
+        const start = "2026-11-10T09:00:00Z";
+        const later = "2026-11-10T10:00:23.125Z";
+        view.render(normalizeDetailedReport({ timeEntries: [
+            { timeInterval: { start } }, { timeInterval: { start: later, end: later } },
+        ] }, { dateRangeStart: RANGE.dateRangeStart, dateRangeEnd: RANGE.dateRangeEnd, page: 1, pageSize: 50 }));
+        const times = [...document.querySelectorAll("tbody time")];
+        expect(times.map((el) => el.getAttribute("datetime"))).toEqual([start, later]);
+        expect(times.map((el) => [...el.children].map((part) => part.textContent))).toEqual([
+            ["2026-11-10", "09:00"], ["2026-11-10", "10:00:23.125"],
+        ]);
+        expect(document.body.textContent?.match(/UTC/gu)).toHaveLength(1);
+        expect(document.body.textContent).toContain("Running");
+        const style = document.createElement("style");
+        style.textContent = await readFile(resolve(TEMPLATE_PATH, "../widget.css"), "utf8");
+        document.head.append(style);
+        for (const part of document.querySelectorAll("tbody time > *")) {
+            expect(getComputedStyle(part).whiteSpace).toBe("nowrap");
+        }
+    });
+
+    it("uses the named report zone across midnight and leaves offsetless clock times local", () => {
+        const startTime = "2026-08-03T23:15:00Z";
+        const date = "2026-08-04T00:00:00+02:00";
+        view.render(normalizeAttendanceReport({ entities: [{ date, startTime, endTime: "09:05" }] },
+            { ...RANGE, page: 1, pageSize: 50 }));
+        const times = [...document.querySelectorAll("tbody time")];
+        expect(times.map((el) => el.getAttribute("datetime"))).toEqual([date, startTime, "09:05"]);
+        expect(times.map((el) => el.textContent)).toEqual(["2026-08-04 00:00", "2026-08-04 01:15", "09:05"]);
+        expect(document.body.textContent?.match(/Europe\/Belgrade/gu)).toHaveLength(1);
+    });
+
+    it("retains the supplied expense instant and offset when there is no requested zone", () => {
+        const date = "2026-08-03T23:15:00-04:00";
+        view.render(normalizeExpenseReport({ expenses: [{ date }] }, {
+            dateRangeStart: RANGE.dateRangeStart, dateRangeEnd: RANGE.dateRangeEnd, page: 1, pageSize: 50,
+        }));
+        const time = required(document.querySelector("tbody time"), "expense date");
+        expect(time.getAttribute("datetime")).toBe(date);
+        expect(time.textContent).toBe("2026-08-03 23:15");
+        expect(document.body.textContent?.match(/-04:00/gu)).toHaveLength(1);
+    });
+
+    it("keeps weekly fallback day keys out of the ruler and column headings", () => {
+        view.render(normalizeWeeklyReport({ groupOne: [{ name: "Ada" }] }, {
+            dateRangeStart: "2026-02-30", dateRangeEnd: "2026-03-09", group: "USER",
+        }));
+        expect(document.body.textContent).not.toMatch(/day-\d/iu);
+        expect(document.querySelector("#ruler")?.textContent).toContain("Weekly dates unavailable");
+        expect(document.querySelectorAll("th")[1]?.textContent).toBe("Day 1");
+    });
+
+    it("identifies the attendance chart's current page and work-time ranking", () => {
+        const entities = Array.from({ length: 13 }, (_, i) => ({
+            userName: `Person ${i}`, totalDuration: i * 60, overtime: 13 - i,
+        }));
+        view.render(normalizeAttendanceReport({ entities }, { ...RANGE, page: 2, pageSize: 50 }));
+        expect(document.querySelector("figcaption")?.textContent).toBe("Work and overtime for top people by work time on this page");
+        expect(document.querySelector(".chart-label")?.textContent).toBe("Person 12");
+        expect(document.querySelectorAll(".chart-label")).toHaveLength(12);
+    });
+
+    it("labels summary group and report totals in the tool receipt's minor units", () => {
+        view.render(normalizeSummaryReport({
+            groupOne: [{ name: "Work", amount: 1299 }],
+            totals: [{ amounts: [{ type: "EARNED", value: 1299 }] }],
+        }, { ...RANGE, groups: ["PROJECT"] }));
+        expect(document.querySelector("#totals")?.textContent).toContain("1,299 cents");
+        expect(document.querySelector("tbody")?.textContent).toContain("1,299 cents");
     });
 
     it("does not draw an unknown (null) Other total as zero time", () => {
@@ -96,6 +191,7 @@ describe("Reports ledger DOM renderer", () => {
         );
         expect(labels.some((label) => /Other: 0:00/u.test(label))).toBe(false);
         expect(labels.some((label) => /^G0: /u.test(label))).toBe(true);
+        expect(document.querySelector("#notice")?.textContent).toContain("Charts rank the first 2,048 top-level groups");
     });
 
     it("renders detailed rows and uses only validated six-digit project colors", () => {
@@ -125,7 +221,7 @@ describe("Reports ledger DOM renderer", () => {
         expect(swatches[0]?.style.backgroundColor).not.toBe("");
         expect(safeProjectColor("#aBc123")).toBe("#aBc123");
         expect(safeProjectColor("red")).toBeNull();
-        expect(document.body.textContent).toContain("2026-08-03T09:00:00+02:00");
+        expect(document.querySelector("tbody time")?.getAttribute("datetime")).toBe("2026-08-03T09:00:00+02:00");
     });
 
     it("renders a weekly heatmap, people without time, and grouping as the only direct switch", () => {
@@ -149,7 +245,9 @@ describe("Reports ledger DOM renderer", () => {
         );
         view.render(model);
 
-        expect(document.querySelectorAll("#ruler .ruler-tick")).toHaveLength(7);
+        expect([...document.querySelectorAll("#ruler .ruler-tick")].map((tick) => tick.textContent)).toEqual([
+            "2026-08-03", "2026-08-04", "2026-08-05", "2026-08-06", "2026-08-07", "2026-08-08", "2026-08-09",
+        ]);
         expect(document.querySelectorAll("td.heat")).toHaveLength(7);
         const absentCaption = Array.from(document.querySelectorAll("caption")).find(
             (caption) => caption.textContent === "People without recorded time",
@@ -194,7 +292,7 @@ describe("Reports ledger DOM renderer", () => {
         expect(document.querySelector('[aria-label*="overtime"]')).not.toBeNull();
     });
 
-    it("renders expense amounts as plain numbers with no currency or receipt action", () => {
+    it("labels expense rows, category bars and totals in cents without a currency symbol or receipt action", () => {
         const model = normalizeExpenseReport(
             {
                 expenses: [
@@ -206,12 +304,15 @@ describe("Reports ledger DOM renderer", () => {
                         fileName: "receipt.pdf",
                     },
                 ],
+                totals: { totalAmount: 12.5 },
             },
             { ...RANGE, page: 1, pageSize: 50 },
         );
         view.render(model);
 
-        expect(document.body.textContent).toContain("12.5");
+        for (const selector of ["tbody", "figure", "#totals"]) {
+            expect(document.querySelector(selector)?.textContent).toContain("12.5 cents");
+        }
         expect(document.body.textContent).not.toContain("$");
         expect(document.body.textContent).not.toContain("receipt.pdf");
         expect(document.querySelectorAll("a")).toHaveLength(0);

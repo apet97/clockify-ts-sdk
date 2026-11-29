@@ -198,7 +198,9 @@ The dashboard resource is
 `text/html;profile=mcp-app`. It has empty external connection, resource, and
 frame allowlists, requests no host permissions, and loads no external fonts or
 scripts. Its app-only model is capped at 64 KiB; the normal text and structured
-receipt remain meaningful in hosts without Apps support.
+receipt remain meaningful in hosts without Apps support. Summary charts rank groups
+separately by time and amount. The ledger labels report amounts in cents, matching
+the raw values in the tool receipt.
 
 The App may repeat only those five read-only report calls. It fixes detailed,
 attendance, and expense pages at 50 rows, and weekly regrouping preserves the

@@ -103,18 +103,21 @@ function isSummaryView(value: unknown): boolean {
                 isNonNegativeInteger(row.childCount)
             );
         }) &&
-        arrayOf(view.chart, (value_) => {
-            const row = record(value_);
-            return (
-                row !== undefined &&
-                isString(row.key) &&
-                isString(row.label) &&
-                nullable(row.durationSeconds, isFiniteNumber) &&
-                nullable(row.amount, isFiniteNumber) &&
-                typeof row.aggregated === "boolean"
-            );
-        })
+        isSummaryChart(view.chart) &&
+        optional(view.amountChart, isSummaryChart)
     );
+}
+
+function isSummaryChart(value: unknown): boolean {
+    return arrayOf(value, (item) => {
+        const row = record(item);
+        return row !== undefined &&
+            isString(row.key) &&
+            isString(row.label) &&
+            nullable(row.durationSeconds, isFiniteNumber) &&
+            nullable(row.amount, isFiniteNumber) &&
+            typeof row.aggregated === "boolean";
+    });
 }
 
 function isDetailedView(value: unknown): boolean {

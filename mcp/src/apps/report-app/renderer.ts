@@ -23,7 +23,7 @@ interface ReportsHostContext {
 }
 
 interface TableCell {
-    text: string;
+    text: string | Node;
     color?: string;
     heat?: number;
     numeric?: boolean;
@@ -126,6 +126,7 @@ export class ReportsLedgerView {
             ? "Report could not be loaded"
             : "Report data is available";
         this.#elements.ruler.replaceChildren();
+        this.#elements.ruler.removeAttribute("aria-label");
         this.#elements.totals.replaceChildren();
         this.#elements.toolbar.hidden = true;
         this.#elements.paging.hidden = true;
@@ -205,20 +206,27 @@ export class ReportsLedgerView {
     #renderRuler(): void {
         const model = this.#activeModelState()?.model;
         if (!model) return;
-        const weeklyDates = model.kind === "weekly" ? model.view.days.map((day) => day.date) : [];
-        const start = datePart(model.query.dateRangeStart);
-        const end = datePart(model.query.dateRangeEnd);
-        const labels =
-            weeklyDates.length === 7
-                ? weeklyDates.map(datePart)
-                : [start, "", "", model.query.timeZone ?? "range", "", "", end];
-        this.#elements.ruler.replaceChildren(
-            ...labels.map((label, index) => {
-                const tick = node(this.#document, "span", "ruler-tick", label || `· ${index + 1}`);
-                tick.setAttribute("aria-label", label || `Range tick ${index + 1}`);
-                return tick;
-            }),
-        );
+        const { ruler } = this.#elements;
+        const weekly = model.kind === "weekly" ? model.view.days.map((day) => day.date) : undefined;
+        if (weekly?.some((day) => day.startsWith("day-"))) {
+            ruler.textContent = "Weekly dates unavailable";
+            ruler.setAttribute("aria-label", "Weekly dates unavailable");
+            return;
+        }
+        const start = weekly?.[0] ?? datePart(model.query.dateRangeStart);
+        const end = weekly?.at(-1) ?? datePart(model.query.dateRangeEnd);
+        const days = (Date.parse(end) - Date.parse(start)) / 86_400_000 + 1;
+        const count = Number.isInteger(days) && days > 0 ? `${days} ${days === 1 ? "day" : "days"}` : "";
+        const middle = model.query.timeZone || count;
+        const labels = weekly ?? [start, "", "", middle, "", "", end];
+        const range = start === end ? start : `${start} to ${end}`;
+        ruler.setAttribute("aria-label", [range, middle].filter(Boolean).join(", "));
+        ruler.replaceChildren(...labels.map((label) => {
+            const tick = node(this.#document, "span", "ruler-tick", label);
+            // The section names the interval. Weekly ticks also identify individual days.
+            if (!weekly) tick.setAttribute("aria-hidden", "true");
+            return tick;
+        }));
     }
 
     #renderTotals(): void {
@@ -235,7 +243,7 @@ export class ReportsLedgerView {
             items.push(["Entries", number(model.totals.entriesCount)]);
         }
         for (const amount of model.totals.amounts.slice(0, 3)) {
-            items.push([amount.type, number(amount.value)]);
+            items.push([amount.type, cents(amount.value)]);
         }
         if (model.kind === "attendance") {
             items.push(["Overtime", duration(model.view.aggregates.overtimeSeconds)]);
@@ -311,17 +319,21 @@ export class ReportsLedgerView {
         if (rows.length === 0) return emptyState(this.#document, search);
         // A null value is unknown (e.g. the Other row past the traversal
         // limit), not zero: leave it out of the chart instead of drawing 0.
-        const chartRows = model.view.chart.flatMap((row) => {
-            const value = metric === "amount" ? row.amount : row.durationSeconds;
+        const amountMetric = metric === "amount";
+        const cohort = amountMetric ? model.view.amountChart ?? model.view.chart : model.view.chart;
+        // Older saved models only contain the time-ranked cohort.
+        const amountTitle = model.view.amountChart ? "Top group amounts" : "Amounts for saved chart groups";
+        const chartRows = cohort.flatMap((row) => {
+            const value = amountMetric ? row.amount : row.durationSeconds;
             return value === null ? [] : [{ label: row.label, value }];
         });
         const container = node(this.#document, "div", "report-stack");
         container.append(
             barChart(
                 this.#document,
-                metric === "amount" ? "Amounts for groups ranked by time (amount when time is missing)" : "Top group time",
+                amountMetric ? amountTitle : "Top group time",
                 chartRows,
-                metric === "amount" ? number : duration,
+                amountMetric ? cents : duration,
             ),
             table(
                 this.#document,
@@ -330,7 +342,7 @@ export class ReportsLedgerView {
                     { text: `${"  ".repeat(Math.min(row.depth, 3))}${row.label}` },
                     { text: row.clientName ?? "—" },
                     numericCell(nullableDuration(row.durationSeconds)),
-                    numericCell(row.amount === null ? "—" : number(row.amount)),
+                    numericCell(row.amount === null ? "—" : cents(row.amount)),
                 ]),
             ),
         );
@@ -352,13 +364,14 @@ export class ReportsLedgerView {
                 ...row.tags.map((tag) => tag.name),
             ].join(" "),
         );
+        const times = reportTimes(this.#document, model.query.timeZone, rows.map((row) => row.start));
         return rows.length === 0
             ? emptyState(this.#document, search)
             : table(
                   this.#document,
                   ["Start", "Description", "Person", "Project / task", "Time", "State"],
                   rows.map((row) => [
-                      { text: row.start ?? "—" },
+                      times.cell(row.start),
                       { text: row.description || "(no description)" },
                       { text: row.user.name || row.user.email || "—" },
                       {
@@ -375,6 +388,7 @@ export class ReportsLedgerView {
                                 : "Recorded",
                       },
                   ]),
+                  times.caption,
               );
     }
 
@@ -432,11 +446,13 @@ export class ReportsLedgerView {
             (row) => `${row.userName} ${row.date ?? ""}`,
         );
         if (rows.length === 0) return emptyState(this.#document, search);
+        const times = reportTimes(this.#document, model.query.timeZone,
+            rows.flatMap((row) => [row.date, row.startTime, row.endTime]));
         const container = node(this.#document, "div", "report-stack");
         container.append(
             barChart(
                 this.#document,
-                "Work and overtime by person",
+                "Work and overtime for top people by work time on this page",
                 model.view.chart.map((row) => ({
                     label: row.label,
                     value: row.workSeconds,
@@ -448,15 +464,16 @@ export class ReportsLedgerView {
                 this.#document,
                 ["Date", "Person", "Start–end", "Work", "Break", "Overtime", "Time off", "State"],
                 rows.map((row) => [
-                    { text: row.date ?? "—" },
+                    times.cell(row.date),
                     { text: row.userName },
-                    { text: [row.startTime, row.endTime].filter(Boolean).join("–") || "—" },
+                    times.cell(row.startTime, row.endTime),
                     numericCell(nullableDuration(row.workSeconds)),
                     numericCell(nullableDuration(row.breakSeconds)),
                     numericCell(nullableDuration(row.overtimeSeconds)),
                     numericCell(nullableDuration(row.timeOffSeconds)),
                     { text: row.running ? "Running" : "Complete" },
                 ]),
+                times.caption,
             ),
         );
         return container;
@@ -470,19 +487,20 @@ export class ReportsLedgerView {
             [row.userName, row.projectName, row.categoryName, row.notes].join(" "),
         );
         if (rows.length === 0) return emptyState(this.#document, search);
+        const times = reportTimes(this.#document, model.query.timeZone, rows.map((row) => row.date));
         const container = node(this.#document, "div", "report-stack");
         container.append(
             barChart(
                 this.#document,
                 "Current page amount by category",
                 model.view.chart.map((row) => ({ label: row.label, value: row.amount })),
-                number,
+                cents,
             ),
             table(
                 this.#document,
                 ["Date", "Category", "Project / person", "Note", "Quantity", "Amount", "State"],
                 rows.map((row) => [
-                    { text: row.date ?? "—" },
+                    times.cell(row.date),
                     { text: row.categoryName },
                     {
                         text: [row.projectName, row.userName].filter(Boolean).join(" / ") || "—",
@@ -496,7 +514,7 @@ export class ReportsLedgerView {
                                 : `${number(row.quantity)}${row.categoryUnit ? ` ${row.categoryUnit}` : ""}`,
                         numeric: true,
                     },
-                    numericCell(row.amount === null ? "—" : number(row.amount)),
+                    numericCell(row.amount === null ? "—" : cents(row.amount)),
                     {
                         text: row.invoiced
                             ? "Invoiced"
@@ -505,6 +523,7 @@ export class ReportsLedgerView {
                               : "Recorded",
                     },
                 ]),
+                times.caption,
             ),
         );
         return container;
@@ -618,8 +637,7 @@ function tableCell(document: Document, value: TableCell): HTMLTableCellElement {
         swatch.setAttribute("aria-hidden", "true");
         cell.append(swatch);
     }
-    const text = document.createTextNode(value.text);
-    cell.append(text);
+    cell.append(value.text);
     if (value.heat !== undefined) {
         cell.classList.add("heat");
         cell.style.setProperty("--heat", String(Math.max(0, Math.min(1, value.heat))));
@@ -641,9 +659,12 @@ function weeklyTable(
         1,
         ...rows.flatMap((row) => row.days.map((day) => day.durationSeconds ?? 0)),
     );
+    const headings = dates.map((day, index) =>
+        day.startsWith("day-") ? `Day ${index + 1}` : datePart(day),
+    );
     return table(
         document,
-        [group === "USER" ? "Person" : "Project", ...dates.map(datePart), "Total"],
+        [group === "USER" ? "Person" : "Project", ...headings, "Total"],
         rows.map((row) => {
             const byDate = new Map(row.days.map((day) => [datePart(day.date), day.durationSeconds]));
             return [
@@ -735,6 +756,93 @@ function number(value: number): string {
     return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value);
 }
 
+function cents(value: number): string {
+    return `${number(value)} ${Math.abs(value) === 1 ? "cent" : "cents"}`;
+}
+
 function datePart(value: string): string {
     return value.length >= 10 ? value.slice(0, 10) : value;
+}
+
+// Attendance can return a date, a wall clock, or a full timestamp.
+const CLOCK = /^(?:(\d{4}-\d{2}-\d{2})[Tt ])?(\d{2}:\d{2})(?::(\d{2})(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/iu;
+const DATE = /^\d{4}-\d{2}-\d{2}$/u;
+
+function zoneLabel(offset: string): string {
+    return offset.toUpperCase() === "Z" ? "UTC" : `UTC${offset}`;
+}
+
+function zoneFormatter(zone?: string): Intl.DateTimeFormat | undefined {
+    if (!zone) return undefined;
+    try {
+        return new Intl.DateTimeFormat("en-GB", {
+            timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit",
+            hourCycle: "h23", hour: "2-digit", minute: "2-digit", second: "2-digit",
+        });
+    } catch {
+        // An unsupported report zone cannot be used to convert an instant.
+        return undefined;
+    }
+}
+
+function reportTimes(document: Document, zone: string | undefined, values: Array<string | null>) {
+    const formatter = zoneFormatter(zone);
+    const offsets = new Set<string | undefined>();
+    for (const value of values) {
+        const clock = value && CLOCK.exec(value);
+        if (clock) offsets.add(clock[5]);
+    }
+    const sharedOffset = !formatter && offsets.size === 1 ? [...offsets][0] : undefined;
+
+    function render(value: string): Node {
+        const time = document.createElement("time");
+        time.setAttribute("datetime", value);
+        const part = (text: string) => {
+            const span = document.createElement("span");
+            span.textContent = text;
+            time.append(span);
+        };
+        if (DATE.test(value)) {
+            part(value);
+            return time;
+        }
+        const match = CLOCK.exec(value);
+        if (!match) return document.createTextNode(value);
+        const [, wireDate, wireClock, wireSeconds, fraction, offset] = match;
+        let date = wireDate;
+        let clock = wireClock;
+        let seconds = wireSeconds;
+        let suffix = offset && offset !== sharedOffset ? ` ${zoneLabel(offset)}` : "";
+        if (formatter && date && offset) {
+            const instant = Date.parse(value);
+            if (Number.isFinite(instant)) {
+                const parts = Object.fromEntries(formatter.formatToParts(instant).map(({ type, value }) => [type, value]));
+                date = `${parts.year}-${parts.month}-${parts.day}`;
+                clock = `${parts.hour}:${parts.minute}`;
+                seconds = parts.second;
+                suffix = "";
+            }
+        }
+        if (date) {
+            part(date);
+            time.append(" ");
+        }
+        const subsecond = fraction && /[1-9]/u.test(fraction) ? fraction : "";
+        const showSeconds = seconds !== undefined && (seconds !== "00" || subsecond !== "");
+        part(`${clock}${showSeconds ? `:${seconds}${subsecond}` : ""}${suffix}`);
+        return time;
+    }
+
+    return {
+        caption: sharedOffset ? `Times in ${zoneLabel(sharedOffset)}` : undefined,
+        cell(...times: Array<string | null>) {
+            const fragment = document.createDocumentFragment();
+            for (const time of times) {
+                if (!time) continue;
+                if (fragment.hasChildNodes()) fragment.append(" – ");
+                fragment.append(render(time));
+            }
+            return { text: fragment.hasChildNodes() ? fragment : "—" };
+        },
+    };
 }

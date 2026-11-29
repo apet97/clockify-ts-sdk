@@ -129,6 +129,7 @@ table { width: 100%; border-collapse: collapse; font-size: 12px; }
 th, td { padding: 8px 10px 8px 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
 th { color: var(--graphite); font-size: 10px; letter-spacing: .07em; text-transform: uppercase; white-space: nowrap; }
 td.numeric { text-align: right; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+td time > span { white-space: nowrap; }
 .project-swatch {
   display: inline-block;
   width: 7px;
