@@ -35,7 +35,7 @@ import { fileURLToPath } from "node:url";
 
 const FORMAL = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(FORMAL, "..");
-const SYNC_COMMIT = "3d7c6bf2";
+const SYNC_COMMIT = "87bac01e";
 const JAR_VERSION = "v1.7.4";
 const JAR_SHA256 = "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88";
 const DEFAULT_JAR = path.join(homedir(), ".cache", "tla2tools", JAR_VERSION, "tla2tools.jar");
@@ -81,15 +81,15 @@ const MUTANT_RUNS = [
     m("mut-follow", SDK, "sdk/sdk-full.cfg", { MUT_FollowRedirects: "TRUE" }, "AuthStaysOnTrustedOrigin",
         "request.ts:83 redirect 'follow' + authenticated-boundary-fetch.ts:171 check removed"),
     m("mut-no-host-check", SDK, "sdk/sdk-full.cfg", { MUT_NoHostCheck: "TRUE" }, "AuthStaysOnTrustedOrigin",
-        "validatedBaseUrl (request.ts:579) and validateClockifyBaseUrl (authenticated-boundary-fetch.ts:169) removed"),
+        "validatedBaseUrl (request.ts:582) and validateClockifyBaseUrl (authenticated-boundary-fetch.ts:169) removed"),
     m("mut-no-clone", SDK, "sdk/sdk-full.cfg", { MUT_DispatchTemplateNoClone: "TRUE" }, "ReplayIsComplete",
         "composed-fetch.ts:576 dispatches `template` instead of `template.clone()`"),
     m("mut-statusless-definite", SDK, "sdk/sdk-full.cfg", { MUT_StatuslessIsDefinite: "TRUE" }, "WriteOutcomeSound",
-        "errors.ts:454 `if (status == null) return \"definitely-failed\"`"),
+        "errors.ts:450 `if (status == null) return \"definitely-failed\"`"),
     m("revert-F1", SDK, "sdk/sdk-full.cfg", { REVERT_F1: "TRUE" }, "BlockedRedirectIsTerminal",
         "F1 fix reverted: executeRequest catch loses `if (isBlockedRedirectError(cause)) throw remember(cause)` (request.ts:360) and request() wraps it (121)"),
     m("revert-F1-residual", SDK, "sdk/sdk-full.cfg", { REVERT_F1_RESIDUAL: "TRUE" }, "BlockedRedirectIsTerminal",
-        "F1 residual fix reverted: no BLOCKED_REDIRECT latch (composed-fetch.ts:484/596, request.ts:435-436); timeoutInSeconds fires while an async onError hook runs after the 3xx"),
+        "F1 residual fix reverted: no BLOCKED_REDIRECT latch (composed-fetch.ts:484/596, request.ts:438-439); timeoutInSeconds fires while an async onError hook runs after the 3xx"),
     m("revert-F2", SDK, "sdk/sdk-full.cfg", { REVERT_F2: "TRUE" }, "WriteOutcomeSound",
         "F2 fix reverted: no AMBIGUOUS_WRITE latch; classifyWriteOutcome reads the final status only"),
     m("mut-no-gen-ambiguous", SDK, "sdk/sdk-full.cfg", { MUT_NoGenAmbiguous: "TRUE" }, "WriteOutcomeSound",
@@ -98,17 +98,19 @@ const MUTANT_RUNS = [
         "composed-fetch.ts:640/665 `ambiguous ||= isWrite` removed from runWithRetries"),
     m("mut-promote-drops-latch", SDK, "sdk/sdk-full.cfg", { MUT_PromoteDropsLatch: "TRUE" }, "WriteOutcomeSound",
         "errors.ts:306-308 promoteApiError stops copying the latch onto the new subclass instance"),
+    m("mut-body-signal-detached", SDK, "sdk/sdk-full.cfg", { MUT_BodySignalDetached: "TRUE" }, "AbortCancelsPassthroughBody",
+        "request.ts:424 timed attempt sent with `signal: controller.signal` only (fbfa7d55 reverted): after headers, a caller abort no longer cancels a client.fetch() body read"),
     // ---- composition ----
     m("mut-skip-rollback", COMPOSE, "sdk/compose-current.cfg", { MUT_SkipRollback: "TRUE" }, "CleanNoteIsTruthful",
-        "compose.ts:198 rollback(undos) never runs the undos"),
+        "compose.ts:202 rollback(undos) never runs the undos"),
     m("mut-drop-no-undo", COMPOSE, "sdk/compose-current.cfg", { MUT_DropNoUndoWarning: "TRUE" }, "CleanNoteIsTruthful",
-        "compose.ts:199-204 no_undo warning removed"),
+        "compose.ts:203-208 no_undo warning removed"),
     m("mut-undo-reused", COMPOSE, "sdk/compose-current.cfg", { MUT_UndoReused: "TRUE" }, "NeverUndoReused",
-        "compose.ts:216 registers an undo for a reused entity"),
+        "compose.ts:220 registers an undo for a reused entity"),
     m("revert-F3", COMPOSE, "sdk/compose-ambiguous.cfg", { REVERT_F3: "TRUE" }, "CleanNoteIsTruthful",
-        "F3 fix reverted: no possibly_committed rollback warning (compose.ts:183-190, 205)"),
+        "F3 fix reverted: no possibly_committed rollback warning (compose.ts:187-194, 209)"),
     m("mut-ok-drops-possibly-committed", COMPOSE, "sdk/compose-ambiguous.cfg", { MUT_OkDropsPossiblyCommitted: "TRUE" }, "OkReceiptIsTruthful",
-        "compose.ts:195 `if (ambiguous) warnings.push(ambiguous)` removed (1edf8485 reverted): an ok run reports a possibly-committed best-effort step only as step_failed"),
+        "compose.ts:199 `if (ambiguous) warnings.push(ambiguous)` removed (1edf8485 reverted): an ok run reports a possibly-committed best-effort step only as step_failed"),
     m("mut-classifier-throw-escapes", COMPOSE, "sdk/compose-ambiguous.cfg", { MUT_ClassifierThrowEscapes: "TRUE" }, "StepFailureSettles",
         "compose.ts:119-125 classifyStepFailure try/catch removed (1edf8485 reverted): a throwing classifyFailure escapes runComposition before rollback"),
     // ---- confirmation ----
@@ -202,11 +204,13 @@ const ANCHORS = [
         "assertNotAborted(template.signal); const attempt = template.clone();",
         "const response = await abortable(template.signal, () => fetchFn(attempt));",
     ]),
-    ...gen("dispatchTemplate catch reads the BLOCKED_REDIRECT latch before throwWinner (GAbandonOnSignal; F1 residual)", [
+    ...gen("dispatchTemplate: timed attempt follows the caller signal too; catch reads the BLOCKED_REDIRECT latch before throwWinner; finally drops timer + listener (CSigAborted, BodySigAborted, GAbandonOnSignal; F1 residual, fbfa7d55)", [
         "timedAttempt = new Request(attempt, {",
+        "signal: AbortSignal.any([template.signal, controller.signal]),",
         "const response = await abortable(controller.signal, () => fetchFn(sent));",
         "const blocked = latched(timedAttempt, BLOCKED_REDIRECT); " +
             'if (blocked !== undefined && winner?.kind !== "caller") throw blocked; throwWinner(); throw cause;',
+        '} finally { clearTimeout(timeout); template.signal.removeEventListener("abort", onAbort); }',
     ]),
     ...gen("passthrough rejects redirect follow (PassthroughRejectsFollow)", [
         'const effectiveRedirect = init.redirect ?? (input instanceof Request ? input.redirect : "manual"); if (effectiveRedirect === "follow") {',
