@@ -42,7 +42,7 @@ function fakeContext(overrides?: {
             // status.ts and other tools registered by buildServer need these to exist
             // for listTools()/initialize, but the doctor test only calls clockify_doctor.
             users: { getCurrentUser: async () => health.user ?? {} },
-            timeEntries: { listInProgress: async () => [] },
+            timeEntries: { listForUser: async () => [] },
         } as never,
     };
 }

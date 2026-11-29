@@ -2,6 +2,7 @@
 // plus structuredContent matching the advertised output schema.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { ClockifyApiError } from "clockify-sdk-ts-115";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";
@@ -13,7 +14,7 @@ const fakeUser = { id: "user-1", email: "alice@example.com", name: "Alice" };
 
 function fakeContext(overrides?: {
     clientsUpdate?: (req: unknown) => Promise<unknown>;
-    listInProgress?: () => Promise<unknown>;
+    listForUser?: (req: Record<string, unknown>) => Promise<unknown>;
     projectsCreate?: (req: unknown) => Promise<unknown>;
     projectsGet?: (req: unknown) => Promise<unknown>;
     projectsList?: (req: unknown) => PromiseLike<unknown[]>;
@@ -25,8 +26,13 @@ function fakeContext(overrides?: {
         client: {
             users: { getCurrentUser: async () => fakeUser },
             timeEntries: {
-                listInProgress: overrides?.listInProgress ?? (async () => []),
-                listForUser: async () => [],
+                // The live 403 code 501 a non-admin gets from the workspace-wide
+                // in-progress list when onlyAdminsSeeAllTimeEntries=true: the
+                // self-timer tools (status, timer_stop) must never depend on it.
+                listInProgress: async () => {
+                    throw new ClockifyApiError({ statusCode: 403, body: { message: "Access Denied", code: 501 } });
+                },
+                listForUser: overrides?.listForUser ?? (async () => []),
                 // Default double is intentionally NOT a realistic TimeEntry (no
                 // nested timeInterval) -- most tests below only need SOME object
                 // back. Tests that assert on the entries_log response shape pass
@@ -458,38 +464,38 @@ describe("@apet97/clockify-mcp-115", () => {
         );
     });
 
-    it("clockify_status surfaces the CURRENT user's running timer and the stop hint", async () => {
+    it("clockify_status surfaces the CURRENT user's running timer via the self-scoped lookup", async () => {
+        // Regression: the workspace-wide in-progress list 403s for non-admins when
+        // onlyAdminsSeeAllTimeEntries=true (the fakeContext double throws it).
+        const requests: Array<Record<string, unknown>> = [];
         const client = await connect(
-            fakeContext({ listInProgress: async () => [{ id: "te-9", userId: "user-1" }] }),
+            fakeContext({
+                listForUser: async (req) => {
+                    requests.push(req);
+                    return [{ id: "te-9", userId: "user-1", timeInterval: { start: "2026-06-01T08:00:00Z", end: null } }];
+                },
+            }),
         );
         const res = await client.callTool({ name: "clockify_status", arguments: {} });
+        expect(res.isError).toBeFalsy();
         const parsed = JSON.parse((res.content as Array<{ text: string }>)[0]?.text ?? "{}");
         expect(parsed.data.runningEntry.id).toBe("te-9");
         expect(parsed.next[1].tool).toBe("clockify_stop_work");
+        expect(requests).toEqual([{ workspaceId: "ws-1", userId: "user-1", "in-progress": true, "page-size": 1 }]);
     });
 
-    it("clockify_status ignores another user's running timer", async () => {
-        // The load-bearing negative: it is what kills a flipped `.find` predicate.
-        const client = await connect(
-            fakeContext({ listInProgress: async () => [{ id: "te-9", userId: "user-2" }] }),
-        );
-        const res = await client.callTool({ name: "clockify_status", arguments: {} });
-        const parsed = JSON.parse((res.content as Array<{ text: string }>)[0]?.text ?? "{}");
-        expect(parsed.data.runningEntry).toBeNull();
-        expect(parsed.next[1].tool).toBe("clockify_start_work");
-    });
-
-    it("clockify_status finds a running timer that sits on page 2 of the in-progress list", async () => {
-        // Page 1 is full (200 rows) of other users' timers; the caller's timer
-        // is on page 2 and must still be reported instead of "no timer running".
-        const filler = Array.from({ length: 200 }, (_, i) => ({ id: `other-${i}`, userId: "user-2" }));
-        const paged = (async (req?: { page?: number }) =>
-            (req?.page ?? 1) >= 2 ? [{ id: "te-9", userId: "user-1" }] : filler) as () => Promise<unknown>;
-        const client = await connect(fakeContext({ listInProgress: paged }));
-        const res = await client.callTool({ name: "clockify_status", arguments: {} });
-        const parsed = JSON.parse((res.content as Array<{ text: string }>)[0]?.text ?? "{}");
-        expect(parsed.data.runningEntry.id).toBe("te-9");
-        expect(parsed.next[1].tool).toBe("clockify_stop_work");
+    it("clockify_status ignores a returned entry that is not the caller's running timer", async () => {
+        // The load-bearing negatives: they kill a flipped or dropped predicate.
+        for (const entry of [
+            { id: "te-9", userId: "user-2" },
+            { id: "te-9", userId: "user-1", timeInterval: { end: "2026-06-01T09:00:00Z" } },
+        ]) {
+            const client = await connect(fakeContext({ listForUser: async () => [entry] }));
+            const res = await client.callTool({ name: "clockify_status", arguments: {} });
+            const parsed = JSON.parse((res.content as Array<{ text: string }>)[0]?.text ?? "{}");
+            expect(parsed.data.runningEntry).toBeNull();
+            expect(parsed.next[1].tool).toBe("clockify_start_work");
+        }
     });
 
     it("clockify_status returns a 401-class recovery hint when auth fails", async () => {
@@ -501,7 +507,7 @@ describe("@apet97/clockify-mcp-115", () => {
                         throw Object.assign(new Error("Unauthorized"), { statusCode: 401 });
                     },
                 },
-                timeEntries: { listInProgress: async () => [] },
+                timeEntries: { listForUser: async () => [] },
             },
         } as unknown as Context;
         const client = await connect(ctx);
@@ -545,7 +551,7 @@ describe("@apet97/clockify-mcp-115", () => {
                         throw Object.assign(new Error("Service Unavailable"), { statusCode: 503 });
                     },
                 },
-                timeEntries: { listInProgress: async () => [] },
+                timeEntries: { listForUser: async () => [] },
             },
         } as unknown as Context;
         const client = await connect(ctx);
@@ -842,7 +848,7 @@ describe("@apet97/clockify-mcp-115", () => {
     });
 
     it("clockify_timer_stop returns a friendly ok when no timer is in progress", async () => {
-        const ctx = fakeContext(); // listInProgress defaults to []
+        const ctx = fakeContext(); // listForUser defaults to []
         const client = await connect(ctx);
         const res = await client.callTool({ name: "clockify_timer_stop", arguments: {} });
         expect(res.isError).toBeFalsy();
@@ -852,10 +858,18 @@ describe("@apet97/clockify-mcp-115", () => {
     });
 
     it("clockify_timer_stop stops the user's in-progress timer via the bound route", async () => {
-        const ctx = fakeContext({ listInProgress: async () => [{ id: "te-1", userId: "user-1" }] });
+        const requests: Array<Record<string, unknown>> = [];
+        const ctx = fakeContext({
+            listForUser: async (req) => {
+                requests.push(req);
+                return [{ id: "te-1", userId: "user-1" }];
+            },
+        });
         const client = await connect(ctx);
         const res = await client.callTool({ name: "clockify_timer_stop", arguments: {} });
         expect(res.isError).toBeFalsy();
+        // Self-scoped lookup, so a non-admin whose workspace-wide list 403s still stops.
+        expect(requests).toEqual([{ workspaceId: "ws-1", userId: "user-1", "in-progress": true, "page-size": 1 }]);
         const parsed = JSON.parse((res.content as Array<{ text: string }>)[0]?.text ?? "");
         expect(parsed.ok).toBe(true);
         expect(parsed.data.stopped).toBe(true);

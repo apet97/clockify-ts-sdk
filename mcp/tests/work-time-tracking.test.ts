@@ -1,3 +1,4 @@
+import { ClockifyApiError } from "clockify-sdk-ts-115";
 import { describe, expect, it } from "vitest";
 
 import { startWork, stopWork, switchWork } from "../src/tools/workflows/time-tracking.js";
@@ -6,20 +7,29 @@ import type { WorkflowContext } from "../src/tools/workflows/types.js";
 /**
  * Behavioral coverage for the start/stop/switch_work workflow tools, pinning the
  * SDK calls they make, the request shapes, and the success receipts with a mocked
- * client (no network). stop_work/switch_work detect a running timer via
- * `timeEntries.listInProgress` and stop it through the bound bare route
- * `timeEntries.updateForUser` (PATCH /workspaces/{ws}/user/{userId}/time-entries,
- * `{ end }`). The dead `/stop` suffix route (`stopTimer`) is gone: "no timer
- * running" now comes from an empty in-progress list, NOT from swallowing a 404 —
- * see spec/evidence/discrepancies.md `entries.stoptimer.route-404...`.
+ * client (no network). stop_work/switch_work detect the caller's running timer via
+ * the self-scoped `timeEntries.listForUser` (`in-progress=true`, `page-size=1`) and
+ * stop it through the bound bare route `timeEntries.updateForUser`
+ * (PATCH /workspaces/{ws}/user/{userId}/time-entries, `{ end }`). The dead `/stop`
+ * suffix route (`stopTimer`) is gone: "no timer running" comes from an empty
+ * in-progress list, NOT from swallowing a 404 — see spec/evidence/discrepancies.md
+ * `entries.stoptimer.route-404...`.
+ *
+ * The workspace-wide `listInProgress` double throws the live 403 code 501
+ * "Access Denied" a non-admin gets when `onlyAdminsSeeAllTimeEntries=true`, so
+ * every test also proves the self-timer lookup never depends on it.
  */
 
 interface Calls {
     create: Record<string, unknown>[];
+    listForUser: Record<string, unknown>[];
     listInProgress: number;
     updateForUser: Record<string, unknown>[];
     getCurrentUser: number;
 }
+
+const accessDenied = (): ClockifyApiError =>
+    new ClockifyApiError({ statusCode: 403, body: { message: "Access Denied", code: 501 } });
 
 function makeCtx(
     opts: {
@@ -28,7 +38,7 @@ function makeCtx(
         create?: (body: Record<string, unknown>) => Promise<unknown>;
     } = {},
 ): { ctx: WorkflowContext; calls: Calls } {
-    const calls: Calls = { create: [], listInProgress: 0, updateForUser: [], getCurrentUser: 0 };
+    const calls: Calls = { create: [], listForUser: [], listInProgress: 0, updateForUser: [], getCurrentUser: 0 };
     const client = {
         users: {
             getCurrentUser: async () => {
@@ -43,9 +53,13 @@ function makeCtx(
                     calls.create.push(body);
                     return { id: "te-1", ...body };
                 }),
+            listForUser: async (req: Record<string, unknown>) => {
+                calls.listForUser.push(req);
+                return opts.inProgress ? await opts.inProgress() : [];
+            },
             listInProgress: async () => {
                 calls.listInProgress += 1;
-                return opts.inProgress ? await opts.inProgress() : [];
+                throw accessDenied();
             },
             updateForUser:
                 opts.updateForUser ??
@@ -57,6 +71,8 @@ function makeCtx(
     };
     return { ctx: { workspaceId: "ws-1", client } as unknown as WorkflowContext, calls };
 }
+
+const SELF_IN_PROGRESS = { workspaceId: "ws-1", userId: "user-1", "in-progress": true, "page-size": 1 };
 
 function envelopeOf(res: unknown): Record<string, unknown> {
     return JSON.parse((res as { content: Array<{ text: string }> }).content[0]?.text ?? "{}") as Record<string, unknown>;
@@ -93,11 +109,14 @@ describe("clockify_start_work", () => {
 });
 
 describe("clockify_stop_work", () => {
-    it("lists in-progress, then stops the user's running timer via updateForUser (never stopTimer)", async () => {
+    it("looks up the caller's own in-progress entry, then stops it via updateForUser (never stopTimer)", async () => {
         const { ctx, calls } = makeCtx({ inProgress: runningForUser });
         const env = envelopeOf(await stopWork(ctx, { end: "2026-06-01T10:00:00.000Z" }));
         expect(calls.getCurrentUser).toBe(1);
-        expect(calls.listInProgress).toBe(1);
+        // Regression (onlyAdminsSeeAllTimeEntries=true): the workspace-wide list
+        // 403s for PM/TM/REGULAR, so the lookup is self-scoped and never touches it.
+        expect(calls.listForUser).toEqual([SELF_IN_PROGRESS]);
+        expect(calls.listInProgress).toBe(0);
         // PIN: the stop goes through the bound bare route, with the minimal { end } body.
         expect(calls.updateForUser).toHaveLength(1);
         expect(calls.updateForUser[0]).toEqual({ workspaceId: "ws-1", userId: "user-1", end: "2026-06-01T10:00:00.000Z" });
@@ -109,7 +128,7 @@ describe("clockify_stop_work", () => {
     it("reports 'no timer running' WITHOUT any update when nothing is in progress", async () => {
         const { ctx, calls } = makeCtx({ inProgress: async () => [] });
         const env = envelopeOf(await stopWork(ctx, {}));
-        expect(calls.listInProgress).toBe(1);
+        expect(calls.listForUser).toEqual([SELF_IN_PROGRESS]);
         expect(calls.updateForUser).toHaveLength(0); // no write when no timer is running
         expect(env.ok).toBe(true);
         const data = env.data as { stopped?: boolean; reason?: string };
@@ -117,8 +136,11 @@ describe("clockify_stop_work", () => {
         expect(data.reason).toMatch(/no timer running/i);
     });
 
-    it("ignores an in-progress entry that belongs to a different user", async () => {
-        const { ctx, calls } = makeCtx({ inProgress: async () => [{ id: "other", userId: "user-2" }] });
+    it.each([
+        ["belongs to a different user", { id: "other", userId: "user-2" }],
+        ["has already ended", { id: "te-1", userId: "user-1", timeInterval: { end: "2026-06-01T09:00:00Z" } }],
+    ])("ignores a returned entry that %s", async (_label, entry) => {
+        const { ctx, calls } = makeCtx({ inProgress: async () => [entry] });
         const env = envelopeOf(await stopWork(ctx, {}));
         expect(calls.updateForUser).toHaveLength(0);
         expect((env.data as { stopped?: boolean }).stopped).toBe(false);
@@ -132,6 +154,8 @@ describe("clockify_switch_work", () => {
         expect(env.ok).toBe(true);
         expect(env.action).toBe("clockify_switch_work");
         expect(calls.getCurrentUser).toBe(1); // stop attempt
+        expect(calls.listForUser).toEqual([SELF_IN_PROGRESS]);
+        expect(calls.listInProgress).toBe(0);
         expect(calls.updateForUser).toHaveLength(1); // old timer stopped via the bound route
         expect(calls.create).toHaveLength(1); // new timer started
         expect(calls.create[0]).toMatchObject({ description: "new task" });
@@ -188,44 +212,19 @@ describe("clockify_switch_work", () => {
     });
 });
 
-describe("in-progress pagination (running timer past page 1)", () => {
-    // A workspace-wide in-progress list is paginated (default 200/page here).
-    // The user's own running timer can sit past page 1; concluding "no timer
-    // running" from page 1 alone silently leaves a real timer ticking.
-    function makePagedCtx(): { ctx: WorkflowContext; calls: Calls } {
-        const calls: Calls = { create: [], listInProgress: 0, updateForUser: [], getCurrentUser: 0 };
-        const filler = Array.from({ length: 200 }, (_, i) => ({ id: `other-${i}`, userId: "someone-else" }));
-        const client = {
-            users: {
-                getCurrentUser: async () => {
-                    calls.getCurrentUser += 1;
-                    return { id: "user-1" };
-                },
-            },
-            timeEntries: {
-                create: async (body: Record<string, unknown>) => {
-                    calls.create.push(body);
-                    return { id: "te-new", ...body };
-                },
-                listInProgress: async (req?: { page?: number }) => {
-                    calls.listInProgress += 1;
-                    return (req?.page ?? 1) >= 2 ? [{ id: "te-42", userId: "user-1" }] : filler;
-                },
-                updateForUser: async (req: Record<string, unknown>) => {
-                    calls.updateForUser.push(req);
-                    return { id: "te-42", ...req };
-                },
-            },
-        };
-        return { ctx: { workspaceId: "ws-1", client } as unknown as WorkflowContext, calls };
-    }
-
-    it("stop_work walks pages and stops a timer found on page 2", async () => {
-        const { ctx, calls } = makePagedCtx();
-        const env = envelopeOf(await stopWork(ctx, { end: "2026-06-01T10:00:00.000Z" }));
-        expect(env.ok).toBe(true);
-        expect(calls.listInProgress).toBeGreaterThanOrEqual(2);
-        expect(calls.updateForUser).toHaveLength(1);
-        expect((env.changed as { updated?: unknown[] }).updated).toHaveLength(1);
+describe("non-admin self-timer lookup (onlyAdminsSeeAllTimeEntries=true)", () => {
+    it("stop_work and switch_work succeed while the workspace-wide in-progress list 403s", async () => {
+        for (const run of [
+            (ctx: WorkflowContext) => stopWork(ctx, { end: "2026-06-01T10:00:00.000Z" }),
+            (ctx: WorkflowContext) => switchWork(ctx, { description: "next", start: "2026-06-01T10:00:00.000Z" }),
+        ]) {
+            const { ctx, calls } = makeCtx({ inProgress: runningForUser });
+            const env = envelopeOf(await run(ctx));
+            expect(env.ok).toBe(true);
+            expect(env.warnings).toBeUndefined();
+            expect(calls.listForUser).toEqual([SELF_IN_PROGRESS]);
+            expect(calls.updateForUser).toHaveLength(1);
+            expect(calls.updateForUser[0]).toMatchObject({ workspaceId: "ws-1", userId: "user-1" });
+        }
     });
 });

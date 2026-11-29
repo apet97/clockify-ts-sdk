@@ -1,5 +1,7 @@
+import { ClockifyApiError } from "clockify-sdk-ts-115";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { reportFailure } from "../src/failure.js";
 import {
     printError,
     printJson,
@@ -319,5 +321,36 @@ describe("table mode strips terminal control sequences from untrusted text (L3)"
         expect(JSON.parse(logged[1] ?? "")).toEqual({ name: clear });
         printError(osc52, json);
         expect((JSON.parse(errored[0] ?? "{}") as { error?: unknown }).error).toBe(osc52);
+    });
+});
+
+describe("JSON error envelope keeps the HTTP status and Clockify body code (M3)", () => {
+    it("adds status and serverCode for a 403 code-4030 SDK error", async () => {
+        const err = new ClockifyApiError({
+            statusCode: 403,
+            body: { message: "Manual time tracking disabled", code: 4030 },
+        });
+        expect(await reportFailure(err, json)).toBe(1);
+        expect(JSON.parse(errored[0] ?? "")).toMatchObject({
+            ok: false,
+            code: "manual_time_tracking_disabled",
+            status: 403,
+            serverCode: 4030,
+            retryable: false,
+        });
+    });
+
+    it("omits both fields when the failure has neither (usage and local errors stay clean)", async () => {
+        expect(await reportFailure(new Error("boom"), json)).toBe(1);
+        const payload = JSON.parse(errored[0] ?? "") as Record<string, unknown>;
+        expect(payload).not.toHaveProperty("status");
+        expect(payload).not.toHaveProperty("serverCode");
+    });
+
+    it("keeps status but drops a non-numeric body code", async () => {
+        await reportFailure(new ClockifyApiError({ statusCode: 500, body: { code: "mock_error" } }), json);
+        const payload = JSON.parse(errored[0] ?? "") as Record<string, unknown>;
+        expect(payload.status).toBe(500);
+        expect(payload).not.toHaveProperty("serverCode");
     });
 });

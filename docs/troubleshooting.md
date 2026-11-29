@@ -6,11 +6,11 @@ Use stable error codes before matching message text. Messages may change; codes,
 
 ## `invalid_request`
 
-Meaning: The request is malformed, missing required fields, or locally invalid before Clockify accepts it.
+Meaning: The request is malformed, missing required fields, or locally invalid before Clockify accepts it, including "Approval period has changed, please update your app version." when an approval request's period does not match the workspace approval period.
 
 Retryable: no
 
-Recovery: Fix the request fields, IDs, dates, pagination values, or enum values, then retry.
+Recovery: Fix the request fields, IDs, dates, pagination values, or enum values, then retry. For "Approval period has changed", send the period matching the workspace's approvalSettings.approvalPeriod (expense approvals: expenseApprovalSettings.approvalPeriod); read it from the workspace settings first.
 
 Surfaces: sdk, cli, mcp
 
@@ -26,11 +26,11 @@ Surfaces: sdk, cli, mcp
 
 ## `feature_unavailable`
 
-Meaning: The endpoint exists but the workspace plan or feature configuration does not expose it: HTTP 402, or HTTP 401/403 whose body is exactly "Wrong subscription plan" (Clockify's plan gate on Enterprise-only endpoints), or HTTP 400 when a workspace setting the request needs is switched off ("Action cannot be performed because Original time view is disabled on workspace." for timeViewMode=AGGREGATED_TIME_VIEW; "...since break feature is not enabled." for a BREAK entry).
+Meaning: The endpoint exists but the workspace plan or feature configuration does not expose it: HTTP 402, or HTTP 401/403 whose body is exactly "Wrong subscription plan" (Clockify's plan gate on Enterprise-only endpoints), or HTTP 400 when a workspace setting the request needs is switched off ("Action cannot be performed because Original time view is disabled on workspace." for timeViewMode=AGGREGATED_TIME_VIEW; "...since break feature is not enabled." for a BREAK entry); HTTP 403 code 501 "Action not allowed. Enable rates in your workspace settings." on a rate write; HTTP 400 code 501 "Export type: ... is not supported on current plan."; or an HTTP 400 plan quota identified by body code alone (4000 seat limit, 4033 custom-field limit, 40999 organization workspace cap).
 
 Retryable: no
 
-Recovery: Use a supported workspace plan, skip the gated workflow, or fall back to a lower-level read operation. For a disabled workspace setting, omit the option (timeViewMode, type BREAK) or have an admin enable Original time view or Breaks.
+Recovery: Use a supported workspace plan, skip the gated workflow, or fall back to a lower-level read operation. For a disabled workspace setting, omit the option (timeViewMode, type BREAK) or have an admin enable Original time view or Breaks. For rates, have an admin enable rates in workspace settings. For an export type, use one the plan supports (or upgrade). For a seat, custom-field, or workspace quota (codes 4000, 4033, 40999), free capacity or upgrade the plan; retrying does not help.
 
 Surfaces: sdk, cli, mcp
 

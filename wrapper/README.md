@@ -252,7 +252,10 @@ auth header is removed. The final merged headers are also checked, so manual
 overrides replace existing values; arrays become ordered repeated values and an
 empty array removes the key. Signal precedence is request options → `init` →
 input Request. Timeout precedence is request options → client options; retry
-precedence is request options → client options → two retries.
+precedence is request options → client options → two retries. Because
+`fetch()` returns the raw `Response`, `timeoutInSeconds` bounds only the wait
+for response headers; the caller's abort signal keeps cancelling the body read
+(`response.text()`, `response.json()`, the stream) after `fetch()` resolves.
 
 Only `GET`, `HEAD`, and `OPTIONS` retry by default (RETRY-001; `PUT`/`DELETE`
 require the explicit `retryMutationMethods` opt-in), for status `408`, `429`,

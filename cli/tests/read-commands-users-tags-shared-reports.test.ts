@@ -245,6 +245,29 @@ describe("users, tags, and shared report read branches", () => {
         expect(rows[1]).toMatchObject({ id: "", name: "", type: "", isPublic: false, link: "" });
     });
 
+    it("shared-reports list reads the live isPublic key, never a `public` alias", async () => {
+        // Live audit 2026-11-15: every GET /shared-reports row carries `isPublic`
+        // and none carries `public` (unlike project write responses).
+        const client = {
+            sharedReports: {
+                list: async () => ({
+                    count: 2,
+                    reports: [
+                        { id: "sr-1", isPublic: false, public: true },
+                        { id: "sr-2", isPublic: true },
+                    ],
+                }),
+            },
+        };
+        await makeProgram(
+            registerSharedReportsCommand,
+            client as unknown as ClockifyClient,
+        ).parseAsync(["node", "clk115", "--json", "shared-reports", "list"]);
+        const rows = lastJson() as Array<Record<string, unknown>>;
+        expect(rows.map((row) => row.isPublic)).toEqual([false, true]);
+        expect(rows[0]).not.toHaveProperty("public");
+    });
+
     it("tags list applies filters and archived flag", async () => {
         const calls: Record<string, unknown>[] = [];
         const client = {

@@ -216,6 +216,54 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
         );
     });
 
+    // Live relay audit 2026-11-15 payloads (messages verbatim, ids omitted).
+    it.each([
+        [403, 501, "Action not allowed. Enable rates in your workspace settings."],
+        [400, 501, "Export type: CSV is not supported on current plan. Please upgrade your subscription plan."],
+        [400, 4000, "You’re trying to add more users than your subscription allows."],
+        [400, 4000, "Exception occurred while Cake acc was checking seat qty."],
+        [400, 4033, "You reached the limit of 50 custom fields."],
+        [400, 40999, "[Creating new workspace failed due to exceeding the allowed number of workspaces in Organization 100/100]"],
+        // The numeric plan/quota code alone decides: a localized message still classifies.
+        [400, 4033, "Vous avez atteint la limite de 50 champs personnalisés."],
+    ])("feature_unavailable: %i code %i %s", (statusCode, code, message) => {
+        const classified = classifyClockifyError(new ClockifyApiError({ statusCode, body: { message, code } }));
+        expect(classified?.code).toBe("feature_unavailable");
+        expect(classified?.retryable).toBe(false);
+        expect(classified?.statusCode).toBe(statusCode);
+        expect(classified?.serverCode).toBe(String(code));
+        expect(classified?.recovery).toMatch(/enable rates/i);
+        expect(classified?.recovery).toMatch(/seat|quota/i);
+    });
+
+    it("plan/quota gating stays status-scoped", () => {
+        // The rates phrase on a 400, a quota code on a 403, and a plain 403 Access
+        // Denied keep their status mapping.
+        expect(
+            getStableErrorCode(
+                new ClockifyApiError({ statusCode: 400, body: { message: "Enable rates in your workspace settings.", code: 501 } }),
+            ),
+        ).toBe("invalid_request");
+        expect(getStableErrorCode(new ClockifyApiError({ statusCode: 403, body: { message: "x", code: 4033 } }))).toBe(
+            "auth_or_permission",
+        );
+        expect(getStableErrorCode(new ClockifyApiError({ statusCode: 400, body: { message: "x", code: 40000 } }))).toBe(
+            "invalid_request",
+        );
+    });
+
+    it("invalid_request: approval period mismatch carries the approvalPeriod recovery", () => {
+        const classified = classifyClockifyError(
+            new ClockifyApiError({
+                statusCode: 400,
+                body: { message: "Approval period has changed, please update your app version.", code: 501 },
+            }),
+        );
+        expect(classified?.code).toBe("invalid_request");
+        expect(classified?.recovery).toMatch(/approvalSettings\.approvalPeriod/);
+        expect(classified?.recovery).toMatch(/expenseApprovalSettings\.approvalPeriod/);
+    });
+
     it("unrelated 400 still stays invalid_request", () => {
         expect(getStableErrorCode(new ClockifyApiError({ statusCode: 400, message: "name is required" }))).toBe(
             "invalid_request",

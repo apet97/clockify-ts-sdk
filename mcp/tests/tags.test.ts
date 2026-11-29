@@ -186,6 +186,7 @@ describe("clockify_tags_list", () => {
         expect((json.error as { code: string; message: string })).toEqual({
             code: "auth_or_permission",
             message: "Unauthorized",
+            status: 401,
         });
     });
 });
@@ -282,6 +283,7 @@ describe("clockify_tags_get", () => {
         expect((envelope(res).error as { code: string; message: string })).toEqual({
             code: "not_found",
             message: "Not Found",
+            status: 404,
         });
     });
 });

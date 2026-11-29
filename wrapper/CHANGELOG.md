@@ -30,8 +30,22 @@ caller and is detailed below:
 - A settings-gated 400 (code 501: "Original time view is disabled" for
   `timeViewMode=AGGREGATED_TIME_VIEW`, "break feature is not enabled" for a
   `BREAK` entry) reports `feature_unavailable` (previously `invalid_request`).
+- A 403 code 501 "Enable rates in your workspace settings", a 400 code 501
+  "Export type: ... is not supported on current plan", and a 400 with body code
+  `4000` (seats), `4033` (custom fields), or `40999` (organization workspace cap)
+  report `feature_unavailable` (previously `auth_or_permission` /
+  `invalid_request`).
 
 ### Added
+
+- `feature_unavailable` also covers rates switched off (403 code 501 on a rate
+  write), an export type the plan does not include, and the plan quotas
+  identified by numeric body code alone (`4000`, `4033`, `40999`), so a
+  localized message still classifies. Its recovery names each case.
+- The `invalid_request` recovery explains "Approval period has changed, please
+  update your app version.": send the `period` matching the workspace's
+  `approvalSettings.approvalPeriod` (`expenseApprovalSettings.approvalPeriod`
+  for expense approvals).
 
 - Optional `timeViewMode` (`TIME_SENSITIVE_VIEW` | `AGGREGATED_TIME_VIEW`) on
   the 19 operations that declare it upstream: the user time-entry list, create,
@@ -110,6 +124,18 @@ caller and is detailed below:
   returns `"unknown"` for it.
 
 ### Fixed
+
+- `client.fetch()` with `timeoutInSeconds`: aborting the caller's signal after
+  the response headers arrived no longer leaves a stalled body read
+  (`response.text()`, `json()`, the stream) hanging. The timed attempt's request
+  now follows the caller signal as well as the timeout (`AbortSignal.any`);
+  `timeoutInSeconds` still bounds only the wait for headers.
+- The `runComposition` JSDoc example undoes creates with
+  `archiveThenDeleteClient` / `archiveThenDeleteProject` instead of a bare delete
+  that Clockify rejects for an active client or project.
+- The corrected spec documents that `POST /workspaces` makes the new workspace
+  the caller's `activeWorkspace` with no public route back, and the 400 code
+  `40999` organization cap.
 
 - **A blocked redirect is never retried (formal finding F1).** The generated
   retry loop treated `RedirectNotAllowedError` as a transient transport error, so

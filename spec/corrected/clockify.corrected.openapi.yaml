@@ -408,6 +408,11 @@ paths:
       tags:
       - Workspaces
       summary: Add a workspace
+      description: Creates a new workspace. Warning - the new workspace
+        immediately becomes the caller's activeWorkspace, and the public API has no route
+        to switch the active workspace back or to delete a workspace. Organizations are
+        capped; past the cap the request fails with HTTP 400 code 40999 ("Creating new
+        workspace failed due to exceeding the allowed number of workspaces in Organization").
       operationId: addWorkspace
       security:
       - ApiKeyAuth: []

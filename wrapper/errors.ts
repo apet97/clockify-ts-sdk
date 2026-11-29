@@ -323,15 +323,11 @@ function promoteUnlatched(err: unknown): unknown {
     if (err instanceof ClockifyConnectionError || err instanceof ClockifyAbortError) {
         return err;
     }
-    // Destructure up front: `err instanceof Ctor` below narrows `err`'s
-    // type and TS would otherwise widen the trailing field access to
-    // `never`. The fields are inherent to `ClockifyApiError`.
+    // Destructure first: `err instanceof Ctor` below would narrow `err` to `never`.
     const { statusCode, body, rawResponse, cause, message } = err;
 
-    // Non-status-code branch: inspect `cause` to differentiate
-    // AbortSignal cancellations from generic network failures.
-    // The generated runtime wraps underlying fetch failures as
-    // `ClockifyApiError({ cause, statusCode: undefined })`.
+    // No status: the runtime wraps fetch failures as `{ cause, statusCode: undefined }`;
+    // `cause` tells an abort from a network failure.
     if (statusCode == null) {
         if (isAbortCause(cause)) {
             return new ClockifyAbortError({ statusCode, body, rawResponse, cause, message });
@@ -457,12 +453,8 @@ export function classifyWriteOutcome(err: unknown): WriteOutcomeClassification {
     return "unknown";
 }
 
-// Only ever called on the output of `promoteApiError`. The abort arm still has
-// to sniff `cause`: a pre-promoted `ClockifyConnectionError` passes through
-// promotion untouched, so an abort-shaped cause inside one is recognized only
-// here. The connection arm does not — promotion has already converted every
-// other statusCode-less error with a cause into `ClockifyConnectionError`, so a
-// second `statusCode == null && cause != null` test there was unreachable.
+// Called only on `promoteApiError` output. The abort arm still sniffs `cause`:
+// a pre-promoted `ClockifyConnectionError` can carry an abort-shaped cause.
 function stableCodeForClockifyError(err: ClockifyApiError): ClockifyErrorCode {
     if (err instanceof ClockifyAbortError || (err.statusCode == null && isAbortCause(err.cause))) {
         return "aborted";
@@ -496,19 +488,22 @@ function stableCodeForClockifyError(err: ClockifyApiError): ClockifyErrorCode {
     // every role): Force timer rejects any manual write -- `end` on create, a
     // `start` edit, a duplicate -- with body code 4030; a locked period rejects
     // non-admin writes with "Can't edit locked time entry." (1003) or the
-    // expense equivalents (1006).
+    // expense equivalents (1006); rates switched off rejects rate writes (501).
     if (err.statusCode === 403) {
         if (getErrorCode(err) === "4030" || /manual time tracking disabled/i.test(errorText(err.message, err.body))) {
             return "manual_time_tracking_disabled";
         }
         if (mentionsLockedEntry(err.message, err.body)) return "entry_locked";
+        if (/enable rates in your workspace settings/i.test(errorText(err.message, err.body))) return "feature_unavailable";
     }
 
-    // Settings-gated 400s (code 501, live audit 2026-11-15): the request is
-    // well-formed but needs a workspace feature that is switched off --
-    // Original time view for `timeViewMode=AGGREGATED_TIME_VIEW`, Breaks for a
-    // `type: BREAK` entry.
-    if (err.statusCode === 400 && mentionsDisabledWorkspaceFeature(err.message, err.body)) {
+    // Settings/plan-gated 400s (live audit 2026-11-15): a switched-off feature
+    // (Original time view, Breaks), an export type off-plan, or a plan quota
+    // by numeric code -- 4000 seats, 4033 custom fields, 40999 workspaces.
+    if (
+        err.statusCode === 400 &&
+        (mentionsDisabledWorkspaceFeature(err.message, err.body) || /^(4000|4033|40999)$/.test(getErrorCode(err) ?? ""))
+    ) {
         return "feature_unavailable";
     }
 
@@ -568,7 +563,7 @@ function mentionsLockedEntry(message: string, body: unknown): boolean {
 }
 
 function mentionsDisabledWorkspaceFeature(message: string, body: unknown): boolean {
-    return /original time view is disabled|break feature is not enabled/i.test(errorText(message, body));
+    return /original time view is disabled|break feature is not enabled|not supported on current plan/i.test(errorText(message, body));
 }
 
 function mentionsResourceNotFound(message: string, body: unknown): boolean {

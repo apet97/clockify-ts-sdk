@@ -149,6 +149,7 @@ describe("clockify_shared_reports_list", () => {
         expect(json.error as { code: string; message: string }).toEqual({
             code: "auth_or_permission",
             message: "Unauthorized",
+            status: 401,
         });
     });
 });
@@ -260,6 +261,7 @@ describe("clockify_shared_reports_view", () => {
         expect(envelope(res).error as { code: string; message: string }).toEqual({
             code: "not_found",
             message: "Not Found",
+            status: 404,
         });
     });
 });
@@ -712,6 +714,7 @@ describe("clockify_shared_reports_delete", () => {
         expect(json.error as { code: string; message: string }).toEqual({
             code: "auth_or_permission",
             message: "Forbidden",
+            status: 403,
         });
     });
 });

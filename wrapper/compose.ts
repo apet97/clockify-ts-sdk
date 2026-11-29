@@ -153,11 +153,15 @@ async function rollback(undos: Undoable[]): Promise<{ rolledBack: EntityRef[]; r
  * const outcome = await runComposition([
  *   { label: "client", required: false, run: async () => {
  *       const c = await api.createClient(name);
- *       return { kind: "done", created: [{ type: "client", id: c.id, name }], undo: () => api.deleteClient(c.id) };
+ *       // Clockify refuses to delete an active client or project (400), so undo
+ *       // archives first — see archiveThenDeleteClient / archiveThenDeleteProject.
+ *       const undo = () => archiveThenDeleteClient({ workspaceId, id: c.id, adapter: clientAdapter });
+ *       return { kind: "done", created: [{ type: "client", id: c.id, name }], undo };
  *   } },
  *   { label: "project", required: true, run: async () => {
  *       const p = await api.createProject(name);
- *       return { kind: "done", created: [{ type: "project", id: p.id, name }], undo: () => api.deleteProject(p.id) };
+ *       const undo = () => archiveThenDeleteProject({ workspaceId, id: p.id, adapter: projectAdapter });
+ *       return { kind: "done", created: [{ type: "project", id: p.id, name }], undo };
  *   } },
  * ]);
  * if (outcome.status.kind === "failed") {

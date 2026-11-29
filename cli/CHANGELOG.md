@@ -24,8 +24,19 @@ caller and is detailed below:
   `invalid_request`). A settings-gated 400 (code 501: Original time view or
   Breaks disabled) reports `feature_unavailable` (previously
   `invalid_request`).
+- `status` and `stop` find the caller's timer through
+  `GET /workspaces/{ws}/user/{self}/time-entries?in-progress=true&page-size=1`
+  instead of the workspace-wide in-progress list, so they work for non-admins
+  when the workspace sets `onlyAdminsSeeAllTimeEntries` (previously a 403).
+- JSON/NDJSON error output gains optional `status` and `serverCode` fields.
+- Rates-disabled 403s, off-plan export types, and plan-quota 400s (codes `4000`,
+  `4033`, `40999`) report `feature_unavailable`.
 
 ### Added
+
+- JSON and NDJSON error envelopes carry `status` (the HTTP status) and
+  `serverCode` (Clockify's numeric body code, e.g. `403` / `4030`) when the
+  failure has them; usage and local errors omit both.
 
 - `--time-view-mode <mode>` (`TIME_SENSITIVE_VIEW` | `AGGREGATED_TIME_VIEW`,
   case-insensitive) on `entries list`, `reports summary`, `reports detailed`,
@@ -73,6 +84,15 @@ caller and is detailed below:
 - `api -H` also accepts curl-style `'Key: value'`.
 
 ### Fixed
+
+- `status` and `stop` no longer fail with 403 code 501 "Access Denied" for
+  project managers, team managers, and regular users when the workspace sets
+  `onlyAdminsSeeAllTimeEntries=true`: the running timer is looked up through the
+  self-scoped `timeEntries.listForUser` (`in-progress=true`, `page-size=1`),
+  which every role may call, instead of walking the workspace-wide
+  `listInProgress`.
+- A closed stdout reader reported as `ENOTCONN` (macOS) now exits cleanly, like
+  `EPIPE`.
 
 - **Untrusted text can no longer drive the terminal.** Table cells, table
   headers, and table-mode `ERR`/`WARN` lines strip CSI, OSC, DCS/SOS/PM/APC and

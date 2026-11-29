@@ -8,16 +8,12 @@
  * (`timeEntries.updateForUser`), which a live sandbox probe (2026-06-17)
  * confirmed stops a running entry with just `{ end }`.
  *
- * Critically, "no timer running" is detected by listing in-progress entries, NOT
- * by catching a 404. The old `/stop` route returned 404 whether or not a timer
- * was running, so callers reported "no timer was running" while a real timer kept
- * ticking. Listing first removes that silent-success trap — and the list walks
- * EVERY page of the paginated, workspace-wide in-progress endpoint, so a timer
- * past page 1 in a busy workspace is still found before "no timer" is reported.
+ * Critically, "no timer running" is detected by looking the running entry up,
+ * NOT by catching a 404. The old `/stop` route returned 404 whether or not a
+ * timer was running, so callers reported "no timer was running" while a real
+ * timer kept ticking. Looking up first removes that silent-success trap.
  */
 import type { Context } from "../client.js";
-
-import { collectPagedList } from "./paging.js";
 
 export type StopOutcome =
     | {
@@ -31,16 +27,31 @@ export type StopOutcome =
           readonly entry: unknown;
       };
 
+type RunningEntry = { id?: string; userId?: string; timeInterval?: { end?: string | null } };
+
+/**
+ * The caller's own running time entry, or null. Uses the self-scoped
+ * `GET /workspaces/{ws}/user/{userId}/time-entries?in-progress=true&page-size=1`
+ * (`timeEntries.listForUser`), which returns 200 for every role. The
+ * workspace-wide `listInProgress` 403s (code 501 "Access Denied") for project
+ * managers, team managers, and regular users when the workspace sets
+ * `onlyAdminsSeeAllTimeEntries`, and would page through everyone else's timers.
+ */
+export async function findRunningEntry(ctx: Context, userId: string): Promise<RunningEntry | null> {
+    if (!userId) return null;
+    const entries = (await ctx.client.timeEntries.listForUser({
+        workspaceId: ctx.workspaceId,
+        userId,
+        "in-progress": true,
+        "page-size": 1,
+    })) as RunningEntry[];
+    return (
+        entries.find((entry) => entry.userId === userId && entry.id && entry.timeInterval?.end == null) ?? null
+    );
+}
+
 export async function stopRunningTimer(ctx: Context, userId: string, end: string): Promise<StopOutcome> {
-    const inProgress = (await collectPagedList((page) =>
-        ctx.client.timeEntries.listInProgress({
-            workspaceId: ctx.workspaceId,
-            page,
-            "page-size": 200,
-        }),
-    )) as Array<{ id?: string; userId?: string }>;
-    const running = inProgress.find((entry) => entry.userId === userId && entry.id);
-    if (!running) return { running: false };
+    if (!(await findRunningEntry(ctx, userId))) return { running: false };
     const entry = await ctx.client.timeEntries.updateForUser({
         workspaceId: ctx.workspaceId,
         userId,

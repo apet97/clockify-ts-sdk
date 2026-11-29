@@ -418,7 +418,8 @@
     {
       "operationId": "getWorkspacesWorkspaceIdUserUserIdTimeEntries",
       "tsMcp": "clockify_entries_list",
-      "reason": "Listing another user's time entries is exposed as an optional userId parameter on the same entries_list tool used for the caller's own entries, not a separate for-user tool."
+      "cli": "entries list",
+      "reason": "Listing another user's time entries is exposed as an optional userId parameter on the same entries_list tool used for the caller's own entries, not a separate for-user tool. The CLI leaf is pinned to entries list because status and stop (registered first) also call this route, self-scoped with in-progress=true, to find the caller's running timer."
     },
     {
       "operationId": "filterWorkspaceUsers",
