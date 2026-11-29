@@ -13,9 +13,14 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 - Status, search and the two executors advertise the Claude Code `anthropic/alwaysLoad` hint.
 - **BREAKING** — HTTP defaults to caller-owned API keys and replica-local confirmations. Existing OAuth deployments must set `CLOCKIFY_MCP_AUTH_MODE=oauth` before upgrading.
 
-- API-key HTTP verifies workspace access before discovery, body processing and
-  confirmation previews. Each replica caches successful checks for 60 seconds by
-  default. Throttling and upstream failures return retryable HTTP errors.
+- API-key HTTP authenticates keys with `GET /user`. Workspace permissions are
+  enforced on each tool operation. Replicas cache definitive 401s for 30 seconds
+  and allow a previously verified key a 60-second grace period during outages
+  or verification saturation. A verification 401 ends that grace immediately.
+- API-key HTTP startup rejects the stdio-only routing settings `CLOCKIFY_REGION`,
+  `CLOCKIFY_SUBDOMAIN` and `CLOCKIFY_BASE_URL` and names the conflicting variable.
+- Preview quotas apply per key across workspaces. At global capacity a lighter
+  caller can displace the oldest preview of a heaviest holder.
 - Blank optional HTTP settings use defaults. API-key startup ignores ambient
   libpq variables and names conflicting service-owned OAuth settings. Host
   category headers add groups to the deployment surface.

@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as client from "../src/client.js";
 import { apiKeyStrategy, type ApiKeyOptions } from "../src/http-auth.js";
@@ -29,9 +29,9 @@ function request(credential: string, ws: string, method = "tools/list", params =
     });
 }
 
-function service(options: Partial<ApiKeyOptions> = {}) {
+function service(options: Partial<ApiKeyOptions> = {}, logger = vi.fn()) {
     const handler = createClockifyMcpHttpHandler({
-        mode: "api-key", hostAllowlist: ["localhost"], logger() {}, ...options,
+        mode: "api-key", hostAllowlist: ["localhost"], logger, ...options,
     });
     handler.setReady(true);
     return handler;
@@ -75,7 +75,36 @@ describe("verified API-key admission", () => {
         } finally { await handler.close(); }
     });
 
-    it.each([[401, 401, null], [403, 403, null], [404, 403, null], [429, 429, "60"], [500, 503, "1"], [0, 503, "1"]])(
+    it("returns workspace denials from the status and delegated tools without binding a preview", async () => {
+        const logger = vi.fn();
+        const handler = service({}, logger);
+        const caller = key();
+        const ws = workspace();
+        const bound = vi.spyOn(ConfirmationTokenStore.prototype, "forBinding");
+        upstream.mockImplementation(async (input, init) => {
+            const req = new Request(input, init);
+            expect(req.headers.get("x-api-key") === caller).toBe(true);
+            if (new URL(req.url).pathname === "/api/v1/user") return Response.json({ id: workspace() });
+            const status = new URL(req.url).pathname.endsWith("/tags") ? 404 : 403;
+            return Response.json({ message: "Denied " + caller }, { status });
+        });
+        try {
+            for (const [name, args, code] of [
+                ["clockify_status", {}, "auth_or_permission"],
+                ["clockify_tools_read", { tool: "clockify_tags_list", arguments: {} }, "not_found"],
+            ] as const) {
+                const response = await handler.fetch(request(caller, ws, "tools/call", { name, arguments: args }));
+                expect(response.status).toBe(200);
+                const body = await response.text();
+                expect(body.includes(caller)).toBe(false);
+                expect(JSON.parse(body).result.structuredContent).toMatchObject({ ok: false, error: { code } });
+            }
+            expect(bound).not.toHaveBeenCalled();
+            expect(JSON.stringify(logger.mock.calls).includes(caller)).toBe(false);
+        } finally { await handler.close(); }
+    });
+
+    it.each([[403, 503, "1"], [404, 503, "1"], [429, 429, "60"], [500, 503, "1"], [0, 503, "1"]])(
         "maps upstream %s without caching or forwarding private details", async (status, expected, retry) => {
             const handler = service();
             const caller = key();
@@ -95,18 +124,21 @@ describe("verified API-key admission", () => {
         },
     );
 
-    it("shares a pending workspace read, isolates pairs and rechecks at TTL expiry", async () => {
+    it("shares a pending key read across workspaces, isolates keys and rechecks at TTL expiry", async () => {
         vi.useFakeTimers();
         const handler = service({ verificationTtlSeconds: 1 });
         const caller = key();
         const ws = workspace();
         try {
-            const replies = await Promise.all(Array.from({ length: 4 }, () => handler.fetch(request(caller, ws))));
+            const cancel = vi.fn();
+            upstream.mockResolvedValueOnce(new Response(new ReadableStream({ cancel })));
+            const replies = await Promise.all(Array.from({ length: 4 }, () => handler.fetch(request(caller, workspace()))));
             expect(replies.map(r => r.status)).toEqual([200, 200, 200, 200]);
             expect(upstream).toHaveBeenCalledTimes(1);
+            expect(cancel).toHaveBeenCalledOnce();
             const [input, init] = upstream.mock.calls[0]!;
             const verification = new Request(input, init);
-            expect(verification.url).toBe("https://api.clockify.me/api/v1/workspaces/" + ws);
+            expect(verification.url).toBe("https://api.clockify.me/api/v1/user");
             expect(verification.method).toBe("GET");
             expect(verification.redirect).toBe("error");
             expect(verification.headers.get("x-api-key") === caller).toBe(true);
@@ -114,22 +146,24 @@ describe("verified API-key admission", () => {
             await handler.fetch(request(key(), ws));
             vi.advanceTimersByTime(999);
             await handler.fetch(request(caller, ws));
-            expect(upstream).toHaveBeenCalledTimes(3);
+            expect(upstream).toHaveBeenCalledTimes(2);
             vi.advanceTimersByTime(1);
             upstream.mockResolvedValueOnce(new Response(null, { status: 401 }));
             expect((await handler.fetch(request(caller, ws))).status).toBe(401);
-            expect(upstream).toHaveBeenCalledTimes(4);
+            expect(upstream).toHaveBeenCalledTimes(3);
         } finally { await handler.close(); }
     });
 
-    it("bounds verification independently while a cached caller can list tools", async () => {
-        const handler = service();
+    it("bounds verification independently while a stale caller can list tools", async () => {
+        vi.useFakeTimers();
+        const handler = service({ verificationTtlSeconds: 1 });
         const ws = workspace();
         const verified = key();
         let release!: () => void;
         const gate = new Promise<void>(resolve => { release = resolve; });
         try {
             await handler.fetch(request(verified, ws));
+            vi.advanceTimersByTime(1_000);
             upstream.mockImplementation(async () => { await gate; return Response.json({}); });
             const pending = Array.from({ length: 4 }, () => handler.fetch(request(key(), ws)));
             const busy = await handler.fetch(request(key(), ws));
@@ -142,8 +176,94 @@ describe("verified API-key admission", () => {
         } finally { release(); await handler.close(); }
     });
 
-    it("evicts the oldest successful binding at the hard cache cap", async () => {
-        const strategy = apiKeyStrategy({ mode: "api-key" });
+    it("admits stale reads during an outage but a revoked key cannot retrieve cached data", async () => {
+        vi.useFakeTimers();
+        const handler = service({ verificationTtlSeconds: 1 });
+        const caller = key();
+        const ws = workspace();
+        let revoked = false;
+        const dataReads: boolean[] = [];
+        upstream.mockImplementation(async (input, init) => {
+            const req = new Request(input, init);
+            if (new URL(req.url).pathname === "/api/v1/user") {
+                return new Response(null, { status: revoked ? 503 : 200 });
+            }
+            dataReads.push(req.headers.get("x-api-key") === caller);
+            return revoked ? Response.json({}, { status: 401 }) : Response.json([{ name: "prior data" }]);
+        });
+        const read = () => handler.fetch(request(caller, ws, "tools/call", {
+            name: "clockify_tools_read", arguments: { tool: "clockify_tags_list", arguments: {} },
+        }));
+        try {
+            expect(await (await read()).text()).toContain("prior data");
+            revoked = true;
+            vi.advanceTimersByTime(1_000);
+            const response = await read();
+            expect(response.status).toBe(200);
+            const body = await response.text();
+            expect(body).not.toContain("prior data");
+            expect(JSON.parse(body).result.structuredContent).toMatchObject({ ok: false, error: { code: "auth_or_permission" } });
+            expect(dataReads).toEqual([true, true]);
+        } finally { await handler.close(); }
+    });
+
+    it("bounds fallback at reply time and cancels grace immediately on a 401", async () => {
+        vi.useFakeTimers();
+        const handler = service({ verificationTtlSeconds: 1 });
+        const caller = key();
+        const list = async () => (await handler.fetch(request(caller, workspace()))).status;
+        try {
+            expect(await list()).toBe(200);
+            vi.advanceTimersByTime(1_000);
+            upstream.mockResolvedValueOnce(new Response(null, { status: 429 }));
+            expect(await list()).toBe(200);
+            vi.advanceTimersByTime(59_999);
+            upstream.mockRejectedValueOnce(new Error("offline"));
+            expect(await list()).toBe(200);
+            upstream.mockImplementationOnce(async () => {
+                vi.advanceTimersByTime(1);
+                throw new Error("timeout");
+            });
+            expect(await list()).toBe(503);
+            expect(await list()).toBe(200);
+            vi.advanceTimersByTime(1_000);
+            upstream.mockResolvedValueOnce(new Response(null, { status: 401 }));
+            expect(await list()).toBe(401);
+            vi.advanceTimersByTime(30_000);
+            upstream.mockRejectedValueOnce(new Error("offline"));
+            expect(await list()).toBe(503);
+        } finally { await handler.close(); }
+    });
+
+    it("shares definitive 401s across workspaces until expiry or oldest-first eviction", async () => {
+        vi.useFakeTimers();
+        const handler = service({ verdictCacheEntries: 256 });
+        const first = key();
+        const second = key();
+        upstream.mockImplementation(async () => new Response(null, { status: 401 }));
+        const reject = async (caller: string) => {
+            expect((await handler.fetch(request(caller, workspace()))).status).toBe(401);
+        };
+        try {
+            await Promise.all([reject(first), reject(first)]);
+            await reject(second);
+            for (let i = 2; i < 257; i++) await reject(key());
+            await reject(second);
+            expect(upstream).toHaveBeenCalledTimes(257);
+            await reject(first);
+            expect(upstream).toHaveBeenCalledTimes(258);
+            vi.advanceTimersByTime(29_999);
+            await reject(first);
+            expect(upstream).toHaveBeenCalledTimes(258);
+            vi.advanceTimersByTime(1);
+            upstream.mockResolvedValueOnce(Response.json({}));
+            expect((await handler.fetch(request(first, workspace()))).status).toBe(200);
+            expect(upstream).toHaveBeenCalledTimes(259);
+        } finally { await handler.close(); }
+    });
+
+    it("evicts the oldest successful key at the hard cache cap", async () => {
+        const strategy = apiKeyStrategy({ mode: "api-key", verdictCacheEntries: 256 });
         const ws = workspace();
         const first = key();
         const second = key();
@@ -254,6 +374,75 @@ describe("verified API-key admission", () => {
             expect(response.headers.get("content-type")).toContain("application/json");
             expect(await response.json()).toMatchObject({ error: { message: "Subscription limit reached" } });
         } finally { await handler.close(); }
+    });
+});
+
+function previewClient(handler: ReturnType<typeof service>) {
+    return async (caller: string, ws: string, tagId: string, token?: string) => {
+        const response = await handler.fetch(request(caller, ws, "tools/call", {
+            name: "clockify_tools_write", arguments: { tool: "clockify_tags_delete", arguments: {
+                tagId, ...(token ? { confirm_token: token } : { dry_run: true }),
+            } },
+        }));
+        expect(response.status).toBe(200);
+        return (await response.json()).result.structuredContent;
+    };
+}
+
+describe.each(["workspaces", "entries", "bytes"])("preview quotas under %s pressure", limit => {
+    const ws = workspace();
+    const caller = key();
+    const victim = key();
+    const holders = Array.from({ length: limit === "workspaces" ? 17 : 16 }, () => ({
+        caller: limit === "workspaces" ? caller : key(),
+        ws: limit === "workspaces" ? workspace() : ws,
+    }));
+    // The delete preview contains the id twice. Two large previews approach
+    // 1 MiB per key closely enough that the victim's write exceeds 16 MiB.
+    const id = limit === "bytes" ? "x".repeat(262_050) : workspace();
+    const quota = limit === "bytes" ? 2 : 64;
+    let handler: ReturnType<typeof service>;
+    let write: ReturnType<typeof previewClient>;
+    let oldest: string;
+    let issued = 0;
+    beforeAll(() => {
+        vi.stubGlobal("fetch", async () => Response.json({}));
+        handler = service();
+        write = previewClient(handler);
+    });
+    afterAll(async () => { await handler.close(); vi.unstubAllGlobals(); });
+
+    // Fill through the real HTTP endpoint. Each holder has its own setup
+    // hook so a slow fixture identifies the caller that failed to fill.
+    for (const holder of holders) {
+        beforeAll(async () => {
+            for (let i = 0; i < quota; i++) {
+                const result = await write(holder.caller, holder.ws, id);
+                if (result.ok) {
+                    issued++;
+                    oldest ??= result.data.confirm_token;
+                } else {
+                    expect(limit).toBe("workspaces");
+                    expect(result.error.message).toContain("at capacity");
+                }
+            }
+        });
+    }
+
+    it("admits a light key and preserves its scoped one-use preview during further writes", async () => {
+        expect(issued).toBe(limit === "workspaces" ? 64 : 16 * quota);
+        const preview = await write(victim, ws, id);
+        expect(preview.ok).toBe(true);
+        if (limit !== "workspaces") {
+            const first = holders[0]!;
+            const evicted = await write(first.caller, first.ws, id, oldest);
+            expect(evicted.error.message).toMatch(/not issued.*expired/);
+        }
+        for (const holder of holders) await write(holder.caller, holder.ws, id);
+        const token = preview.data.confirm_token;
+        expect((await write(victim, workspace(), id, token)).error.message).toContain("not issued");
+        expect((await write(victim, ws, id, token)).ok).toBe(true);
+        expect((await write(victim, ws, id, token)).error.message).toContain("already used");
     });
 });
 

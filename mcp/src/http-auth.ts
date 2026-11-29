@@ -88,16 +88,20 @@ export interface ApiKeyOptions {
     timeoutInSeconds?: number;
     maxConcurrentPerCaller?: number;
     verificationTtlSeconds?: number;
+    /** Positive and negative admission verdicts kept per replica (each cache separately). Default 4096. */
+    verdictCacheEntries?: number;
 }
 
 const WORKSPACE = /^[0-9a-f]{24}$/iu;
 const KEY = /^[A-Za-z0-9._~+/-]{16,512}=*$/u;
 
 const BEARER_CHALLENGE = { "www-authenticate": 'Bearer realm="clockify-mcp"' };
-const MAX_VERIFIED_BINDINGS = 256;
+const DEFAULT_VERDICT_CACHE_ENTRIES = 4096;
 const MAX_VERIFICATIONS = 4;
+const NEGATIVE_TTL_MS = 30_000;
+const VERIFICATION_GRACE_MS = 60_000;
 
-type Verdict = { status: 200 | 401 | 403 } | { status: 429 | 503; retryAfter: string };
+type Verdict = { status: 200 | 401 } | { status: 429 | 503; retryAfter: string };
 
 function boundedRetryAfter(value: string | null): string {
     if (!value) return "1";
@@ -105,11 +109,9 @@ function boundedRetryAfter(value: string | null): string {
     return String(Math.min(60, Math.max(1, Math.ceil(seconds) || 1)));
 }
 
-// getWorkspaceInfo (SDK workspaces.get). The status of this authenticated,
-// workspace-scoped read is sufficient. Never follow redirects or buffer its body.
-async function probeWorkspace(key: string, workspaceId: string): Promise<Verdict> {
-    const url = "https://api.clockify.me/api/v1/workspaces/" + workspaceId;
-    if (url.includes(key)) return { status: 403 };
+// GET /user authenticates the key independently of workspace permissions.
+async function probeKey(key: string): Promise<Verdict> {
+    const url = "https://api.clockify.me/api/v1/user";
     try {
         const response = await fetch(url, {
             headers: { "x-api-key": key, "cache-control": "no-store" },
@@ -122,9 +124,6 @@ async function probeWorkspace(key: string, workspaceId: string): Promise<Verdict
                 return { status: 200 };
             case 401:
                 return { status: 401 };
-            case 403:
-            case 404:
-                return { status: 403 };
             case 429:
                 return { status: 429, retryAfter: boundedRetryAfter(response.headers.get("retry-after")) };
             default:
@@ -135,28 +134,45 @@ async function probeWorkspace(key: string, workspaceId: string): Promise<Verdict
     }
 }
 
-function workspaceVerifier(ttlSeconds: number) {
+function remember(cache: Map<string, number>, fingerprint: string, until: number, max: number): void {
+    cache.delete(fingerprint);
+    if (cache.size >= max) cache.delete(cache.keys().next().value!);
+    cache.set(fingerprint, until);
+}
+
+function keyVerifier(ttlSeconds: number, maxVerdicts: number) {
     if (!Number.isSafeInteger(ttlSeconds) || ttlSeconds < 1 || ttlSeconds > 300) {
         throw new TypeError("verification TTL must be between 1 and 300 seconds");
     }
+    if (!Number.isSafeInteger(maxVerdicts) || maxVerdicts < 1 || maxVerdicts > 65_536) {
+        throw new TypeError("verdict cache size must be between 1 and 65536 entries");
+    }
     const verifiedUntil = new Map<string, number>();
+    const rejectedUntil = new Map<string, number>();
     const pending = new Map<string, Promise<Verdict>>();
-    return async (binding: string, key: string, workspaceId: string): Promise<Verdict> => {
-        if ((verifiedUntil.get(binding) ?? 0) > performance.now()) return { status: 200 };
-        const existing = pending.get(binding);
+    return async (fingerprint: string, key: string): Promise<Verdict> => {
+        const freshUntil = verifiedUntil.get(fingerprint);
+        if (freshUntil !== undefined && freshUntil > performance.now()) return { status: 200 };
+        if ((rejectedUntil.get(fingerprint) ?? 0) > performance.now()) return { status: 401 };
+        const existing = pending.get(fingerprint);
         if (existing) return existing;
-        if (pending.size >= MAX_VERIFICATIONS) return { status: 503, retryAfter: "1" };
-        const verification = probeWorkspace(key, workspaceId).then(verdict => {
+        const withinGrace = () => freshUntil !== undefined && performance.now() < freshUntil + VERIFICATION_GRACE_MS;
+        if (pending.size >= MAX_VERIFICATIONS) {
+            return withinGrace() ? { status: 200 } : { status: 503, retryAfter: "1" };
+        }
+        const verification = probeKey(key).then(verdict => {
             if (verdict.status === 200) {
-                verifiedUntil.delete(binding);
-                if (verifiedUntil.size >= MAX_VERIFIED_BINDINGS) {
-                    verifiedUntil.delete(verifiedUntil.keys().next().value!);
-                }
-                verifiedUntil.set(binding, performance.now() + ttlSeconds * 1_000);
+                rejectedUntil.delete(fingerprint);
+                remember(verifiedUntil, fingerprint, performance.now() + ttlSeconds * 1_000, maxVerdicts);
+            } else if (verdict.status === 401) {
+                verifiedUntil.delete(fingerprint);
+                remember(rejectedUntil, fingerprint, performance.now() + NEGATIVE_TTL_MS, maxVerdicts);
+            } else if (withinGrace()) {
+                return { status: 200 } as const;
             }
             return verdict;
-        }).finally(() => pending.delete(binding));
-        pending.set(binding, verification);
+        }).finally(() => pending.delete(fingerprint));
+        pending.set(fingerprint, verification);
         return verification;
     };
 }
@@ -170,7 +186,10 @@ export function apiKeyStrategy(options: ApiKeyOptions): HttpAuthStrategy {
     if (!Number.isSafeInteger(concurrency) || concurrency < 1 || concurrency > 10_000) {
         throw new TypeError("invalid per-caller concurrency limit");
     }
-    const verifyBinding = workspaceVerifier(options.verificationTtlSeconds ?? 60);
+    const verifyKey = keyVerifier(
+        options.verificationTtlSeconds ?? 60,
+        options.verdictCacheEntries ?? DEFAULT_VERDICT_CACHE_ENTRIES,
+    );
     const hmacSecret = randomBytes(32);
     const active = new Map<string, number>();
     const tokens = new ConfirmationTokenStore({
@@ -234,15 +253,16 @@ export function apiKeyStrategy(options: ApiKeyOptions): HttpAuthStrategy {
             if (pin !== undefined && pin !== workspaceId) return invalid(403, "workspace_forbidden");
             const fingerprint = createHmac("sha256", hmacSecret).update(key).digest("hex").slice(0, 32);
             const binding = fingerprint + ":" + workspaceId;
+            const boundStore = () => tokens.forBinding(binding, json => {
+                if (json.includes(key)) throw new Error("a confirmation preview cannot contain a Clockify credential");
+            }, fingerprint);
             let admitted = false;
             return {
                 async authenticate() {
-                    const verdict = await verifyBinding(binding, key, workspaceId);
+                    const verdict = await verifyKey(fingerprint, key);
                     switch (verdict.status) {
                         case 401:
                             return Response.json({ error: "invalid_api_key" }, { status: 401, headers: BEARER_CHALLENGE });
-                        case 403:
-                            return Response.json({ error: "workspace_forbidden" }, { status: 403 });
                         case 429:
                         case 503:
                             return Response.json({ error: "verification_unavailable" }, {
@@ -280,11 +300,10 @@ export function apiKeyStrategy(options: ApiKeyOptions): HttpAuthStrategy {
                                     return globalThis.fetch(input, init);
                                 },
                                 timeoutInSeconds: options.timeoutInSeconds ?? 180,
-                                confirmationStore: tokens.forBinding(binding, (json) => {
-                                    if (json.includes(key)) {
-                                        throw new Error("a confirmation preview cannot contain a Clockify credential");
-                                    }
-                                }),
+                                confirmationStore: {
+                                    issue: (scope, preview) => boundStore().issue(scope, preview),
+                                    consume: (token, scope) => boundStore().consume(token, scope),
+                                },
                             }),
                         protectResponse: (response) => redactCredential(response, key),
                     };

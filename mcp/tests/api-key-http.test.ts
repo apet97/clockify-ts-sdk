@@ -1,4 +1,5 @@
 import { randomBytes, randomInt } from "node:crypto";
+import { Server } from "node:net";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -34,6 +35,26 @@ describe("API-key deployment", () => {
             log.mockRestore();
         }
     });
+
+    it.each(["CLOCKIFY_REGION", "CLOCKIFY_SUBDOMAIN", "CLOCKIFY_BASE_URL"])(
+        "names the stdio-only %s at API-key startup without logging its value", async name => {
+            const log = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+            const value = secret();
+            const listen = vi.spyOn(Server.prototype, "listen").mockImplementation(() => {
+                throw new Error("unexpected attempt to open the HTTP listener");
+            });
+            try {
+                for (const setting of ["", value]) {
+                    expect(await main([], { [name]: setting })).toBe(1);
+                    const message = log.mock.calls.flat().join("");
+                    expect(message).toContain(name);
+                    expect(message.includes(value)).toBe(false);
+                    expect(listen).not.toHaveBeenCalled();
+                    log.mockClear();
+                }
+            } finally { listen.mockRestore(); log.mockRestore(); }
+        },
+    );
 
     it("reports all conflicting variable names without their values", async () => {
         const value = secret();
@@ -165,6 +186,21 @@ describe("API-key deployment", () => {
         }
     });
 
+    it("preserves a small preview when sixteen single-preview byte-quota holders retry", async () => {
+        const pool = new ConfirmationTokenStore({ maxTotalBytes: 16 * 16, bindingBytes: 16 });
+        const scope = { toolName: "delete", workspaceId: workspace(), risk: "destructive" as const, businessArgs: {} };
+        const heavy = Array.from({ length: 16 }, () => pool.forBinding(secret()));
+        const light = pool.forBinding(secret());
+        const full = "x".repeat(14); // Two JSON quotes bring each preview to its byte quota.
+        for (const caller of heavy) await caller.issue(scope, full);
+        const preview = await light.issue(scope, 1);
+        for (const caller of heavy) {
+            // A key that still owns its full-size token gets its usual quota refusal.
+            await caller.issue(scope, full).catch((error: unknown) => expect(String(error)).toContain("capacity"));
+        }
+        await expect(light.consume(preview.confirmToken, scope)).resolves.toBe(1);
+    });
+
     it("partitions tokens, enforces binding/global quotas and reclaims expired capacity", async () => {
         const pool = new ConfirmationTokenStore({
             maxEntries: 3,
@@ -186,12 +222,13 @@ describe("API-key deployment", () => {
         await expect(a.issue(scope, "hi")).rejects.toThrow(/capacity/);
         const second = await a.issue(scope, 1);
         await expect(a.issue(scope, 2)).rejects.toThrow(/capacity/);
-        await expect(b.issue(scope, "1234567")).rejects.toThrow(/capacity/);
-        await b.issue(scope, 1);
-        await expect(b.issue(scope, 2)).rejects.toThrow(/capacity/);
         await expect(b.consume(first.confirmToken, scope)).rejects.toThrow(/not issued.*dry_run/);
-        expect(await a.consume(first.confirmToken, scope)).toBe("hello");
-        await expect(a.consume(first.confirmToken, scope)).rejects.toThrow(/not issued/);
+        const lighter = await b.issue(scope, "1234567");
+        await expect(b.issue(scope, "hi")).rejects.toThrow(/capacity/);
+        await expect(b.consume(second.confirmToken, scope)).rejects.toThrow(/not issued.*dry_run/);
+        await expect(a.consume(first.confirmToken, scope)).rejects.toThrow(/not issued.*expired/);
+        expect(await b.consume(lighter.confirmToken, scope)).toBe("1234567");
+        await expect(b.consume(lighter.confirmToken, scope)).rejects.toThrow(/already used/);
         now += 300_000;
         await expect(a.consume(second.confirmToken, scope)).rejects.toThrow(/expired/);
         await expect(b.issue(scope, "123456")).resolves.toHaveProperty("confirmToken");

@@ -534,6 +534,11 @@ function requireServiceConfig(env: NodeJS.ProcessEnv) {
         throw new ModeConfigurationError("Set CLOCKIFY_MCP_AUTH_MODE to api-key or oauth.");
     }
     if (mode === "api-key") {
+        for (const name of ["CLOCKIFY_REGION", "CLOCKIFY_SUBDOMAIN", "CLOCKIFY_BASE_URL"]) {
+            if (Object.hasOwn(env, name)) {
+                throw new ModeConfigurationError(`Remove ${name} from the API-key HTTP environment. Use stdio for custom Clockify routing.`);
+            }
+        }
         const conflicts = Object.keys(env).filter(name =>
             name.startsWith("CLOCKIFY_MCP_DATABASE_") || name.startsWith("CLOCKIFY_MCP_OAUTH_") ||
             ["CLOCKIFY_MCP_PUBLIC_URL", "CLOCKIFY_MCP_KEYRING_FILE", "CLOCKIFY_MCP_MIGRATION_MODE"].includes(name)
