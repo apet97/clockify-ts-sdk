@@ -36,8 +36,12 @@ input.on("line", (line) => {
         const name = nameOf(params.name);
         const delegated = name === "clockify_tools_read" || name === "clockify_tools_write";
         const args = delegated ? params.arguments?.arguments : params.arguments;
+        // The search query and limit are the only arguments recorded: without them a
+        // missed selection cannot be told apart from a ranking defect.
+        const search = name === "clockify_tools_search" && typeof args?.query === "string"
+            ? { query: args.query.slice(0, 200), ...(Number.isInteger(args.limit) ? { limit: args.limit } : {}) } : {};
         const call = { index: connection + "/" + ++index, name, target: delegated ? nameOf(params.arguments?.tool) : name,
-            dryRun: args?.dry_run === true };
+            dryRun: args?.dry_run === true, ...search };
         pending.set(id, call);
         write(call);
     }
