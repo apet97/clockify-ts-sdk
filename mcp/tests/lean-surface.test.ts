@@ -6,7 +6,7 @@ import { successResult } from "../src/result.js";
 import { buildServer, registeredToolsFor } from "../src/server.js";
 import type { ToolOutcome } from "../src/tool-observability.js";
 import { CONFIRMATION_META_KEY, RISK_META_KEY } from "../src/tool-risk.js";
-import { toolTaxonomyFor } from "../src/tools/discovery.js";
+import { rankTools, toolTaxonomyFor } from "../src/tools/discovery.js";
 
 async function session(mode?: string, context: Context = loadContext({})) {
     const authorize = vi.fn();
@@ -35,6 +35,69 @@ async function session(mode?: string, context: Context = loadContext({})) {
 }
 
 describe("static discovery and delegation", () => {
+    it.each(["lean", "full", "lean,reports", "lean,group:reports"])("exposes the four host entry points on %s", async (mode) => {
+        const { client, close } = await session(mode);
+        try {
+            const { tools } = await client.listTools();
+            const instructions = client.getInstructions();
+            expect(instructions).toBeTruthy();
+            expect(instructions!.length).toBeLessThanOrEqual(4096);
+            for (const tool of tools) {
+                expect(tool.title?.trim(), tool.name).toBeTruthy();
+                expect(tool.name.length).toBeLessThanOrEqual(63);
+                expect(tool.description!.length, tool.name).toBeLessThanOrEqual(4096);
+            }
+            expect(tools.filter((tool) => tool._meta?.["anthropic/alwaysLoad"] === true)
+                .map((tool) => tool.name).sort()).toEqual([
+                "clockify_status", "clockify_tools_read", "clockify_tools_search", "clockify_tools_write",
+            ]);
+        } finally {
+            await close();
+        }
+    });
+
+    it.each(["project", "client", "tag"])("finds the update that archives a %s", async (entity) => {
+        const { client, close } = await session();
+        try {
+            const reply = await client.callTool({
+                name: "clockify_tools_search",
+                arguments: { query: "archive a " + entity },
+            });
+            expect(reply.structuredContent).toHaveProperty("data.matches");
+            const { data } = reply.structuredContent as { data: { matches: Array<{ tool: string }> } };
+            expect(data.matches).toHaveLength(3);
+            expect(data.matches[0]?.tool).toBe("clockify_" + entity + "s_update");
+        } finally {
+            await close();
+        }
+    });
+
+    it("indexes archive support from update inputs even without descriptive prose", async () => {
+        const server = buildServer(loadContext({}));
+        try {
+            const registry = registeredToolsFor(server);
+            const targets = new Map(["clockify_custom_fields_update", "clockify_tags_update"].map(
+                (name) => [name, { ...registry.get(name)!, title: "Update", description: "" }],
+            ));
+            expect(rankTools(targets, "archive")[0]).toBe("clockify_tags_update");
+        } finally {
+            await server.close();
+        }
+    });
+    it("lists shared report filters once per Reports App tool", async () => {
+        const { client, close } = await session("full");
+        try {
+            const { tools } = await client.listTools();
+            for (const tool of tools.filter((entry) => entry.name.startsWith("clockify_reports_"))) {
+                // Projects, clients and currency accept the same filter.
+                expect(JSON.stringify(tool.inputSchema).match(/"ACTIVE","ARCHIVED","ALL"/g)?.length,
+                    tool.name).toBeLessThanOrEqual(2);
+            }
+        } finally {
+            await close();
+        }
+    });
+
     it("lists a static lean surface and keeps the read executor safe to auto-approve", async () => {
         const lean = await session();
         try {

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { defaultDist, stdio, rpc, initialize } from "./benchmark-transport.mjs";
+import { defaultDist, stdio, rpc, initialize, measure } from "./benchmark-transport.mjs";
 
 export async function selectionTasks() {
     return JSON.parse(
@@ -39,37 +39,61 @@ export async function evaluateSelection(splits, verbose = false, dist = defaultD
         const result = {};
         const tasks = await selectionTasks();
         for (const split of splits) {
-            const ranks = [];
-            let reciprocalSum = 0;
-            for (const { task, expected } of tasks.filter((row) => row.split === split)) {
-                const reply = await call("tools/call", {
-                    name: "clockify_tools_search",
-                    arguments: { query: task, limit: 5 },
-                });
-                const data = reply.result.structuredContent.data;
-                const names = (baseline ? data.loaded : data.matches).map((match) => match.tool);
+            const samples = [];
+            const selected = tasks.filter((row) => row.split === split && (!baseline || !row.cohort));
+            for (const { task, expected, cohort } of selected) {
                 const all = rankedNames(task);
-                assert.deepEqual(all.slice(0, 5), names);
                 const position = all.findIndex((name) => expected.includes(name));
-                if (position >= 0) reciprocalSum += 1 / (position + 1);
-                const rank = names.findIndex((name) => expected.includes(name)) + 1;
-                if (verbose && !rank) console.error(task, names.join(", "));
-                ranks.push(rank);
+                const sizes = {};
+                let defaultHit = false;
+                for (const limit of baseline ? [5] : [3, 5, undefined]) {
+                    const reply = await call("tools/call", {
+                        name: "clockify_tools_search",
+                        arguments: { query: task, limit },
+                    });
+                    const data = reply.result.structuredContent.data;
+                    const names = (baseline ? data.loaded : data.matches).map((match) => match.tool);
+                    if (limit === undefined) defaultHit = names.some((name) => expected.includes(name));
+                    else {
+                        assert.deepEqual(all.slice(0, limit), names);
+                        sizes[limit] = measure(reply.result);
+                    }
+                }
+                if (verbose && position !== 0) console.error(task, position + 1, all.slice(0, 3));
+                samples.push({ rank: position + 1, defaultHit, sizes, cohort });
             }
-            const recall = (k) => ranks.filter((rank) => rank && rank <= k).length / ranks.length;
-            result[split] = {
-                tasks: ranks.length,
-                recall1: recall(1),
-                recall3: recall(3),
-                recall5: recall(5),
-                mrr: reciprocalSum / ranks.length,
-            };
+            result[split] = summarize(samples.filter((row) => !row.cohort), baseline);
+            if (!baseline) result[split + "Expanded"] = summarize(samples, false);
         }
         return result;
     } finally {
         await transport.close();
         await server.close();
     }
+}
+function summarize(samples, baseline) {
+    const mean = (values) => values.reduce((sum, n) => sum + n, 0) / values.length;
+    const recall = (k) => mean(samples.map(({ rank }) => Number(rank > 0 && rank <= k)));
+    const responseSize = {};
+    for (const k of baseline ? [5] : [3, 5]) {
+        responseSize[k] = {};
+        for (const metric of ["bytes", "proxyTokens"]) {
+            const values = samples.map(({ sizes }) => sizes[k][metric]).sort((a, b) => a - b);
+            responseSize[k][metric] = {
+                mean: Math.round(mean(values)),
+                p95: values[Math.ceil(values.length * 0.95) - 1],
+            };
+        }
+    }
+    return {
+        tasks: samples.length,
+        recall1: recall(1),
+        recall3: recall(3),
+        recall5: recall(5),
+        ...(baseline ? {} : { recallDefault: mean(samples.map(({ defaultHit }) => Number(defaultHit))) }),
+        mrr: mean(samples.map(({ rank }) => rank ? 1 / rank : 0)),
+        responseSize,
+    };
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(await evaluateSelection(process.argv.slice(2), true));

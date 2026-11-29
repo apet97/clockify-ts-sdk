@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 
-import { buildServer } from "../src/server.ts";
+import { buildServer, registeredToolsFor } from "../src/server.ts";
 
 import { fakeContext } from "./introspect-harness.mjs";
 
@@ -30,7 +30,17 @@ async function listPublicTools() {
     await client.connect(clientTransport);
 
     try {
-        return (await client.listTools()).tools;
+        const tools = (await client.listTools()).tools;
+        if (!args.has("--build-cache")) return tools;
+        // The client validator reorders schema keys. Cache the converter's
+        // original output so warm and cold servers serialize identically.
+        const registry = registeredToolsFor(server);
+        return tools.map(({ name }) => ({
+            name,
+            inputSchema: registry.get(name).inputSchema["~standard"].jsonSchema.input({
+                target: "draft-2020-12",
+            }),
+        }));
     } finally {
         await client.close();
         await server.close();

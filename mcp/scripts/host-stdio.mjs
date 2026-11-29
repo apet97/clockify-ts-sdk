@@ -3,22 +3,21 @@
 import { spawn } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { createInterface } from "node:readline";
-import { fileURLToPath } from "node:url";
 
-const [port, surface, trace] = process.argv.slice(2);
-if (!/^\d+$/.test(port) || !["lean", "full"].includes(surface))
+const [port, surface, trace, entry] = process.argv.slice(2);
+if (!/^\d+$/.test(port) || !["lean", "full", "baseline"].includes(surface))
     throw new Error("Invalid mock configuration");
 const base = "http://127.0.0.1:" + port + "/api/v1";
 const response = await fetch(base + "/workspaces", { redirect: "error" });
 if (!response.ok) throw new Error("Mock initialization failed");
 const [workspace] = await response.json();
-const child = spawn(process.execPath, [fileURLToPath(new URL("../dist/index.js", import.meta.url))], {
+const child = spawn(process.execPath, [entry], {
     env: {
         PATH: process.env.PATH,
         CLOCKIFY_API_KEY: crypto.randomUUID(),
         CLOCKIFY_WORKSPACE_ID: workspace.id,
         CLOCKIFY_BASE_URL: base,
-        CLOCKIFY_MCP_TOOLS: surface,
+        ...(surface === "baseline" ? {} : { CLOCKIFY_MCP_TOOLS: surface }),
     },
     stdio: ["pipe", "pipe", "inherit"],
 });

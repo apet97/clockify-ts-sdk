@@ -1,5 +1,6 @@
 import { execFile, execFileSync } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile, rmdir } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { access, mkdtemp, readFile, rm, writeFile, rmdir } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -52,28 +53,48 @@ function routes(name) {
         .map((op) => op.method + " " + op.path.replace(/\{[^}]+\}/g, "{id}"));
     return workflows[name.slice(9)] ?? canonical;
 }
+const sampleSeed = "clockify-selection-v1";
+export function sampleTasks(tasks, count = tasks.length) {
+    if (!Number.isSafeInteger(count) || count < 1 || count > tasks.length)
+        throw new Error("Task count must be between 1 and " + tasks.length);
+    return tasks.map((task) => ({
+        task,
+        key: createHash("sha256").update(sampleSeed + "\0" + task.task).digest("hex"),
+    })).sort((a, b) => a.key.localeCompare(b.key)).slice(0, count).map(({ task }) => task);
+}
+
+export function configurations(host, surface, baselineDist, compareSearch) {
+    if (compareSearch && host !== "claude") throw new Error("--compare-tool-search requires Claude");
+    const surfaces = surface ? [surface] : baselineDist ? ["baseline", "lean", "full"] : ["lean", "full"];
+    if (surfaces.includes("baseline") && !baselineDist) throw new Error("Specify --baseline-dist");
+    return surfaces.flatMap((surface) => (compareSearch ? ["default", "disabled"] : ["default"])
+        .map((toolSearch) => ({ surface, toolSearch })));
+}
+
 export function parseHost(host, stdout) {
-    const rows =
-        host === "codex"
-            ? stdout
-                  .trim()
-                  .split("\n")
-                  .filter(Boolean)
-                  .map((line) => JSON.parse(line))
-            : [JSON.parse(stdout)].flat();
+    let rows;
+    try {
+        rows = [JSON.parse(stdout)].flat();
+    } catch {
+        rows = stdout.trim().split("\n").filter(Boolean).map((line) => JSON.parse(line));
+    }
     const calls = [];
-    let inputTokens = 0,
-        outputTokens = 0,
-        hasUsage = false;
+    let inputTokens = null;
+    let outputTokens = null;
+    let reportedModel = null;
     for (const row of rows) {
-        if (row.usage) {
-            inputTokens += row.usage.input_tokens ?? 0;
-            if (host === "claude")
-                inputTokens +=
-                    (row.usage.cache_creation_input_tokens ?? 0) +
-                    (row.usage.cache_read_input_tokens ?? 0);
-            outputTokens += row.usage.output_tokens ?? 0;
-            hasUsage = true;
+        const model = row.message?.model ?? row.model;
+        if (typeof model === "string") reportedModel = model;
+        if (!reportedModel && row.modelUsage && Object.keys(row.modelUsage).length === 1)
+            reportedModel = Object.keys(row.modelUsage)[0];
+        if (row.usage && (host === "claude" ? row.type === "result" : row.type === "turn.completed")) {
+            if (Number.isFinite(row.usage.input_tokens)) {
+                inputTokens = (inputTokens ?? 0) + row.usage.input_tokens;
+                if (host === "claude") inputTokens +=
+                    (row.usage.cache_creation_input_tokens ?? 0) + (row.usage.cache_read_input_tokens ?? 0);
+            }
+            if (Number.isFinite(row.usage.output_tokens))
+                outputTokens = (outputTokens ?? 0) + row.usage.output_tokens;
         }
         if (row.item?.type === "mcp_tool_call" && row.type === "item.completed")
             calls.push(row.item.tool);
@@ -82,8 +103,9 @@ export function parseHost(host, stdout) {
     }
     return {
         hostCalls: calls,
-        inputTokens: hasUsage ? inputTokens : null,
-        outputTokens: hasUsage ? outputTokens : null,
+        reportedModel,
+        inputTokens,
+        outputTokens,
         hostFailure: rows.some(
             (row) => row.is_error || row.type === "error" || row.type === "turn.failed",
         ),
@@ -119,11 +141,18 @@ async function fake(config, task) {
         await client.close();
     }
 }
-export async function benchmarkHost({ host, surface, model, tasks }) {
-    if (!["claude", "codex", "fake"].includes(host) || !["lean", "full"].includes(surface))
+export async function benchmarkHost({ host, surface, model, tasks, baselineDist, toolSearch = "default", timeoutMs = 120_000 }) {
+    if (!["claude", "codex", "fake"].includes(host) || !["baseline", "lean", "full"].includes(surface))
         throw new Error("Unknown host or surface");
     if (host !== "fake" && !model)
         throw new Error("Specify --model to identify the model in the receipt");
+    if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0) throw new Error("Invalid per-task timeout");
+    if (surface === "baseline" && !baselineDist) throw new Error("Specify --baseline-dist");
+    const entry = path.resolve(surface === "baseline" ? baselineDist : path.join(root, "mcp/dist"), "index.js");
+    await access(entry);
+    const hostVersion = host === "fake" ? "1" : execFileSync(host, ["--version"], {
+        encoding: "utf8", timeout: 10_000,
+    }).trim();
     const rows = [];
     for (const task of tasks) {
         const mock = createMockClockifyServer();
@@ -134,7 +163,7 @@ export async function benchmarkHost({ host, surface, model, tasks }) {
             requests = [];
         try {
             const url = new URL(await mock.listen());
-            const config = { command: process.execPath, args: [bridge, url.port, surface, trace] };
+            const config = { command: process.execPath, args: [bridge, url.port, surface, trace, entry] };
             await writeFile(trace, "");
             const known = operations.map((op) => op.path.replace(/\{[^}]+\}/g, "{id}"));
             mock.server.on("request", (req, res) =>
@@ -163,7 +192,7 @@ export async function benchmarkHost({ host, surface, model, tasks }) {
                         ? [
                               "-p",
                               "--output-format",
-                              "json",
+                              "stream-json",
                               "--verbose",
                               "--model",
                               model,
@@ -172,7 +201,7 @@ export async function benchmarkHost({ host, surface, model, tasks }) {
                               configPath,
                               "--no-session-persistence",
                               "--tools",
-                              "",
+                              "ToolSearch",
                               "--allowedTools",
                               "mcp__clockify__*",
                               "--",
@@ -197,11 +226,16 @@ export async function benchmarkHost({ host, surface, model, tasks }) {
                 const env = Object.fromEntries(
                     Object.entries(process.env).filter(([key]) => !key.startsWith("CLOCKIFY_")),
                 );
+                if (host === "claude") {
+                    delete env.ENABLE_TOOL_SEARCH;
+                    if (toolSearch === "disabled") env.ENABLE_TOOL_SEARCH = "false";
+                }
                 try {
                     const { stdout } = await promisify(execFile)(host, flags, {
                         cwd: dir,
                         env,
-                        timeout: 120_000,
+                        timeout: timeoutMs,
+                        killSignal: "SIGKILL",
                         maxBuffer: 8 * 1024 * 1024,
                     });
                     stats = parseHost(host, stdout);
@@ -230,13 +264,14 @@ export async function benchmarkHost({ host, surface, model, tasks }) {
             );
             rows.push({
                 task: task.task,
+                reportedModel: null,
                 ...stats,
                 calls,
                 requests,
                 expectedRoutes,
                 upstream,
                 correctSelection: matched.length > 0,
-                completed: matched.some(
+                completed: !stats.hostFailure && matched.some(
                     (call) =>
                         call.ok &&
                         !call.preview &&
@@ -250,6 +285,11 @@ export async function benchmarkHost({ host, surface, model, tasks }) {
         } catch (error) {
             rows.push({
                 task: task.task,
+                reportedModel: null,
+                hostCalls: [],
+                calls: [],
+                inputTokens: null,
+                outputTokens: null,
                 failure: error.killed ? "timeout" : String(error.code ?? error.name),
                 correctSelection: false,
                 completed: false,
@@ -264,9 +304,15 @@ export async function benchmarkHost({ host, surface, model, tasks }) {
     return {
         date: new Date().toISOString(),
         host,
-        model: model ?? "scripted",
+        hostVersion,
+        requestedModel: model ?? null,
+        sampleSeed,
+        timeoutMs,
+        toolSearch: host === "claude" ? toolSearch : null,
+        entry,
+        reportedModels: [...new Set(rows.map((row) => row.reportedModel).filter(Boolean))],
         surface,
-        serverCommit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
+        harnessCommit: execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim(),
         dirty: !!execFileSync("git", ["status", "--porcelain"], { cwd: root, encoding: "utf8" }).trim(),
         rows,
     };
@@ -279,16 +325,27 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
             model: { type: "string" },
             output: { type: "string" },
             limit: { type: "string" },
+            tasks: { type: "string" },
+            "baseline-dist": { type: "string" },
+            "timeout-ms": { type: "string", default: "120000" },
+            "compare-tool-search": { type: "boolean" },
         },
     });
-    const tasks = await selectionTasks();
-    const receipt = await benchmarkHost({
-        ...values,
-        tasks: values.limit ? tasks.slice(0, Number(values.limit)) : tasks,
-    });
-    await writeFile(
-        values.output ??
-            `host-${values.host}-${values.surface}-${receipt.date.replaceAll(":", "-")}.json`,
-        JSON.stringify(receipt, null, 2) + "\n",
-    );
+    const inventory = await selectionTasks();
+    if (values.limit && values.tasks) throw new Error("Choose --tasks or --limit");
+    const tasks = values.limit
+        ? inventory.slice(0, Number(values.limit))
+        : sampleTasks(inventory, values.tasks === undefined ? undefined : Number(values.tasks));
+    const runs = [];
+    for (const config of configurations(values.host, values.surface, values["baseline-dist"], values["compare-tool-search"])) {
+        runs.push(await benchmarkHost({
+            host: values.host, model: values.model, tasks, ...config,
+            baselineDist: values["baseline-dist"], timeoutMs: Number(values["timeout-ms"]),
+        }));
+    }
+    const output = values.output ?? `host-${values.host}-${runs[0].date.replaceAll(":", "-")}.json`;
+    if (values.limit) for (const run of runs) run.sampleSeed = null;
+    const receipt = runs.length === 1 ? runs[0] : { runs };
+    await writeFile(output, JSON.stringify(receipt, null, 2) + "\n");
+    console.log("Wrote " + output);
 }

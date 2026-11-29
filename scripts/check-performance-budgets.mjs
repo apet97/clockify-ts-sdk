@@ -204,11 +204,16 @@ function runNode(name, maxMs, args, options = {}) {
             stdio: options.capture ? "pipe" : "ignore",
             env: { ...process.env, ...(options.env ?? {}) },
         });
-        samples.push(Date.now() - start);
         if (result.status !== 0) {
             fail(`${name}: command exited ${result.status}${result.stderr ? `: ${result.stderr.trim()}` : ""}`);
             break;
         }
+        const elapsed = options.reportedMs ? Number(result.stdout.trim()) : Date.now() - start;
+        if (!Number.isFinite(elapsed) || elapsed < 0 || (options.reportedMs && !result.stdout.trim())) {
+            fail(name + ": missing measured latency");
+            break;
+        }
+        samples.push(elapsed);
     }
     recordTiming(name, maxMs, Math.min(...samples), failureCountBefore);
 }
@@ -258,6 +263,11 @@ await client.close();
 await server.close();
 `;
 runNode("mcp-tools-list", timing["mcp-tools-list"] ?? 3000, ["--input-type=module", "-e", mcpSmoke], { capture: true });
+
+assertPositiveInteger("mcp-list-latency.maxMs", timing["mcp-list-latency"]);
+runNode("mcp-list-latency", timing["mcp-list-latency"], ["mcp/scripts/context-benchmark.mjs", "--list-latency"], {
+    capture: true, reportedMs: true,
+});
 
 if (writeReceipt) {
     const resolvedReceiptPath = path.join(root, receiptPath);

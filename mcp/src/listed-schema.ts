@@ -74,7 +74,11 @@ export function memoizeListedSchema<Input, Output>(
             const key = JSON.stringify([name, direction, options.target]);
             let listed = cache.get(key);
             if (listed === undefined) {
-                listed = deepFreeze(standard.jsonSchema[direction](options));
+                // The reports reuse several large filters within a single tool.
+                const conversion = direction === "input" && name.startsWith("clockify_reports_")
+                    ? { ...options, libraryOptions: { reused: "ref" } }
+                    : options;
+                listed = deepFreeze(standard.jsonSchema[direction](conversion));
                 cache.set(key, listed);
             }
             return listed;

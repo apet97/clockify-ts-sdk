@@ -21,11 +21,19 @@ function latencies(samples) {
     samples.sort((a, b) => a - b);
     return { min: Math.round(samples[0]), median: Math.round(samples[Math.floor(samples.length / 2)]) };
 }
-async function profile(kind, surface, env, categories, era, dist, runtime) {
+const surfaces = [
+    ["lean", {}, undefined],
+    ["full", { CLOCKIFY_MCP_TOOLS: "full" }, "all"],
+    ["lean,reports", { CLOCKIFY_MCP_TOOLS: "lean,reports" }, "reports"],
+    ["lean,group:reports", { CLOCKIFY_MCP_TOOLS: "lean,group:reports" }, "group:reports"],
+];
+
+async function profile(kind, surface, env, categories, era, dist, runtime, mode) {
     const initTimes = [],
         listTimes = [];
     let metrics;
-    for (let i = 0; i < 9; i++) {
+    const samples = mode === "contract" ? 1 : mode === "latency" ? 3 : 9;
+    for (let i = 0; i < samples; i++) {
         const start = performance.now();
         const transport = kind === "stdio" ? stdio(env, dist) : http(categories, runtime);
         try {
@@ -35,7 +43,7 @@ async function profile(kind, surface, env, categories, era, dist, runtime) {
             initTimes.push(initialized - start);
             const { response, result } = await call("tools/list");
             listTimes.push(performance.now() - initialized);
-            if (metrics) continue;
+            if (mode === "latency" || metrics) continue;
             const tools = result.tools;
             const modelTools = tools.map(({ name, description, inputSchema }) => ({
                 name,
@@ -62,9 +70,9 @@ async function profile(kind, surface, env, categories, era, dist, runtime) {
             await transport.close();
         }
     }
-    return { ...metrics, samples: 9, initMs: latencies(initTimes), listMs: latencies(listTimes) };
+    return { ...metrics, samples, initMs: latencies(initTimes), listMs: latencies(listTimes) };
 }
-export async function benchmark(baseline = false, dist = defaultDist) {
+export async function benchmark(baseline = false, dist = defaultDist, mode = "receipt") {
     const runtime = await httpRuntime(dist);
     const rows = [];
     for (const era of [legacy, modern]) {
@@ -80,13 +88,9 @@ export async function benchmark(baseline = false, dist = defaultDist) {
                           ["workflow", {}, "workflow"],
                           ["reports", {}, "reports"],
                       ]
-                : [
-                      ["lean", {}, undefined],
-                      ["full", { CLOCKIFY_MCP_TOOLS: "full" }, "all"],
-                      ["lean,reports", { CLOCKIFY_MCP_TOOLS: "lean,reports" }, "reports"],
-                  ];
+                : surfaces;
             for (const [surface, env, categories] of modes) {
-                const row = await profile(kind, surface, env, categories, era, dist, runtime);
+                const row = await profile(kind, surface, env, categories, era, dist, runtime, mode);
                 if (baseline && row.surface === "full" && row.toolCount !== 162)
                     throw new Error(
                         "The baseline requires the original 162-tool default. Supply --baseline-dist.",
@@ -95,10 +99,11 @@ export async function benchmark(baseline = false, dist = defaultDist) {
             }
         }
     }
-    const result = { tokenizer: "o200k_base proxy", rows };
+    if (mode === "latency") return Math.max(...rows.map((row) => row.listMs.median));
+    const result = { measuredAt: new Date().toISOString(), tokenizer: "o200k_base proxy", rows };
     result.selection = await evaluateSelection(["development", "heldOut"], false, dist, baseline);
     result.workflows = {};
-    for (const surface of baseline ? ["full", "progressive"] : ["lean", "full", "lean,reports"])
+    for (const surface of baseline ? ["full", "progressive"] : surfaces.map(([name]) => name))
         result.workflows[surface] = await workflows(surface, dist);
     return result;
 }
@@ -106,6 +111,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const { values } = parseArgs({
         options: {
             baseline: { type: "boolean" },
+            "list-latency": { type: "boolean" },
             "baseline-dist": { type: "string" },
             output: { type: "string" },
         },
@@ -115,7 +121,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         : defaultDist;
     const output =
         JSON.stringify(
-            await benchmark(values.baseline || Boolean(values["baseline-dist"]), dist),
+            await benchmark(values.baseline || Boolean(values["baseline-dist"]), dist, values["list-latency"] ? "latency" : "receipt"),
             null,
             2,
         ) + "\n";

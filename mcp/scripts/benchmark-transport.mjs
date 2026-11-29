@@ -23,9 +23,8 @@ export function measure(value) {
     };
 }
 
-export function stdio(env, dist = defaultDist) {
-    const entry = fileURLToPath(new URL("index.js", dist));
-    const child = spawn(process.execPath, [entry], {
+export function stdio(env, dist = defaultDist, args = [fileURLToPath(new URL("index.js", dist))]) {
+    const child = spawn(process.execPath, args, {
         env: { PATH: process.env.PATH, CLOCKIFY_API_KEY: "", CLOCKIFY_WORKSPACE_ID: "", ...env },
         stdio: ["pipe", "pipe", "inherit"],
     });

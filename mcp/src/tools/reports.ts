@@ -177,10 +177,7 @@ const reportBase = {
             "YYYY-MM-DDTHH:MM:SS[.1–9 digits][Z]",
         ),
     dateRangeType: z.enum(DATE_RANGE_TYPES).optional(),
-    exportType: z
-        .enum(REPORT_EXPORT_TYPES)
-        .optional()
-        .describe("JSON or JSON_V1 only; other exports require a bounded file-safe tool"),
+    exportType: z.enum(REPORT_EXPORT_TYPES).optional(),
 };
 const reportCore = {
     ...reportBase,
@@ -532,13 +529,10 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
         "clockify_reports_summary",
         {
             title: "Summary report",
-            description:
-                "Run a summary report over a date range, grouped per summaryFilter.groups (e.g. PROJECT, CLIENT).",
+            description: "Summarize tracked time by up to three groups.",
             inputSchema: {
                 ...reportCore,
-                summaryFilter: summaryFilterSchema.describe(
-                    'e.g. { "groups": ["PROJECT", "TASK"] }',
-                ),
+                summaryFilter: summaryFilterSchema,
                 timeViewMode: zTimeViewMode.optional(),
             },
             idempotent: true,
@@ -589,11 +583,10 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
         "clockify_reports_detailed",
         {
             title: "Detailed report",
-            description:
-                "Run a detailed report listing individual time entries over a date range, paginated via detailedFilter.",
+            description: "List individual time entries in a paginated detailed report.",
             inputSchema: {
                 ...reportCore,
-                detailedFilter: detailedFilterSchema.describe('e.g. { "page": 1, "pageSize": 50 }'),
+                detailedFilter: detailedFilterSchema,
                 timeViewMode: zTimeViewMode.optional(),
             },
             idempotent: true,
@@ -653,12 +646,10 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
         {
             title: "Weekly report",
             description:
-                "Run a weekly report over one exact seven-calendar-day wall-clock interval, grouped per weeklyFilter. Bounds accept YYYY-MM-DD (promoted to full day edges) or Clockify timestamps YYYY-MM-DDTHH:MM:SS with optional 1-9 digit fractions, optional uppercase Z, and T/t; spaces, numeric offsets, and lowercase z are rejected by the reports host. A bare final date seven days after the start remains the exclusive next midnight; the six-days-later form becomes inclusive end-of-day.",
+                "Weekly totals over exactly seven wall-clock days. Date-only end bounds accept day seven inclusive or day eight exclusive. Timestamps accept T/t, 1–9 fractional digits and optional uppercase Z.",
             inputSchema: {
                 ...reportCore,
-                weeklyFilter: weeklyFilterSchema.describe(
-                    'e.g. { "group": "USER", "subgroup": "TIME" }',
-                ),
+                weeklyFilter: weeklyFilterSchema,
                 timeViewMode: zTimeViewMode.optional(),
             },
             idempotent: true,
@@ -704,16 +695,11 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
         "clockify_reports_attendance",
         {
             title: "Attendance report",
-            description:
-                "Run an attendance report of clock-in/out and break activity over a date range, scoped by attendanceFilter.",
+            description: "Report attendance, clock-in/out and breaks.",
             inputSchema: {
                 ...reportBase,
-                extra: attendanceReportExtraSchema
-                    .optional()
-                    .describe("Validated optional attendance-report fields"),
-                attendanceFilter: attendanceFilterSchema.describe(
-                    'e.g. { "page": 1, "pageSize": 50, "hasTimeOff": true }',
-                ),
+                extra: attendanceReportExtraSchema.optional(),
+                attendanceFilter: attendanceFilterSchema,
                 timeViewMode: zTimeViewMode.optional(),
             },
             idempotent: true,
@@ -772,15 +758,12 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
         "clockify_reports_expense",
         {
             title: "Expense detailed report",
-            description:
-                "Report expenses by date range. Use extra for filters. Defaults to JSON.",
+            description: "List expenses by date range with optional filters.",
             inputSchema: {
                 ...reportBase,
                 page: zNumberLike(z.number().int().min(1)).optional(),
                 pageSize: zNumberLike(z.number().int().min(1).max(200)).optional(),
-                extra: expenseReportExtraSchema
-                    .optional()
-                    .describe("Validated optional expense-report fields"),
+                extra: expenseReportExtraSchema.optional(),
             },
             idempotent: true,
             _meta: REPORTS_APP_TOOL_META,

@@ -20,7 +20,7 @@
       "env": {
         "CLOCKIFY_API_KEY": "${user_config.api_key}",
         "CLOCKIFY_WORKSPACE_ID": "${user_config.workspace_id}",
-        "CLOCKIFY_MCP_TOOLS": "lean,reports"
+        "CLOCKIFY_MCP_TOOLS": "lean,group:reports"
       }
     }
   },

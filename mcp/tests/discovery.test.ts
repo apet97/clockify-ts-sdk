@@ -72,6 +72,14 @@ describe("static tool selection", () => {
             /CLOCKIFY_MCP_DISCOVERY/,
         );
     });
+    it("distinguishes a qualified group from its parent category", () => {
+        const select = (token: string) => selectToolSurface({ CLOCKIFY_MCP_TOOLS: "lean," + token });
+        expect(select("group:reports")).toEqual(new Set(["reports"]));
+        expect(select("category:reports")).toEqual(select("reports"));
+        expect(select("category:reports,group:tags")).toEqual(new Set(["reports", "shared_reports", "tags"]));
+        for (const token of ["group:time", "category:timer", "other:reports", "group:all"])
+            expect(() => select(token)).toThrow();
+    });
     it("keeps exactly the advertised workflow set across bounded, deterministic searches", async () => {
         const client = await connect();
         const before = await listNames(client);

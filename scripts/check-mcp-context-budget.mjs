@@ -14,19 +14,17 @@ export function checkBudget(result, limits) {
     const expected = new Set();
     for (const era of ["2025-11-25", "2026-07-28"])
         for (const transport of ["stdio", "http"]) {
-            for (const surface of ["lean", "lean,reports", "full"])
+            for (const surface of ["lean", "lean,reports", "lean,group:reports", "full"])
                 expected.add([era, transport, surface].join("/"));
         }
     for (const row of result.rows) {
         const key = [row.era, row.transport, row.surface].join("/");
         assert.ok(expected.delete(key), "Unexpected or duplicate " + key);
         const limit = limits.surfaces[row.surface];
-        assert.ok(row.samples >= 9, key + " latency sample count");
         assert.equal(row.toolCount, limit.tools, key + " tool count");
         ceiling(row.model.proxyTokens, limit.proxyTokens, key + " model tokens");
         ceiling(row.model.bytes, limit.modelBytes, key + " model bytes");
         ceiling(row.wireBytes, limit.wireBytes, key + " wire bytes");
-        ceiling(row.listMs.min, limit.listMinMs, key + " min latency ms");
         assert.equal(row.top10.length, 10, key + " heaviest tools");
         for (const tool of row.top10)
             ceiling(tool.proxyTokens, limit.toolProxyTokens, key + " " + tool.name);
@@ -35,7 +33,7 @@ export function checkBudget(result, limits) {
     for (const [split, floors] of Object.entries(limits.selection)) {
         const scored = result.selection[split];
         assert.ok(scored.tasks >= floors.tasks, split + " selection count");
-        for (const metric of ["recall1", "recall3", "recall5", "mrr"]) {
+        for (const metric of ["recall1", "recall3", "recall5", "recallDefault", "mrr"]) {
             finite(scored[metric], split + " " + metric);
             assert.ok(
                 scored[metric] >= floors[metric],
@@ -69,8 +67,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         await readFile(new URL("../docs/mcp-context-budget.json", import.meta.url)),
     );
     const { benchmark } = await import("../mcp/scripts/context-benchmark.mjs");
-    checkBudget(await benchmark(), limits);
+    checkBudget(await benchmark(false, undefined, "contract"), limits);
     console.log(
-        "MCP context budget passed: 12 transport profiles, both selection splits, 27 workflow runs.",
+        "MCP context budget passed: 16 transport profiles, original and expanded selection splits, 36 workflow runs.",
     );
 }

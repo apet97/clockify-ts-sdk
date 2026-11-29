@@ -86,6 +86,8 @@ async function connect(kind: string) {
 }
 
 type Schema = {
+    $defs?: Record<string, Schema>;
+    $ref?: string;
     type?: string;
     enum?: unknown[];
     const?: unknown;
@@ -98,17 +100,22 @@ type Schema = {
     anyOf?: Schema[];
     oneOf?: Schema[];
 };
-function example(schema: Schema, field = ""): unknown {
+function example(schema: Schema, field = "", defs = schema.$defs): unknown {
+    if (schema.$ref) {
+        const key = schema.$ref.match(/^#\/\$defs\/([^/]+)$/)?.[1];
+        if (!key || !defs?.[key]) throw new Error("Unresolved input schema reference: " + schema.$ref);
+        return example(defs[key], field, defs);
+    }
     if (schema.const !== undefined) return schema.const;
     if (schema.enum) return schema.enum[0];
     const union = schema.anyOf ?? schema.oneOf;
-    if (union) return example(union[0]!, field);
+    if (union) return example(union[0]!, field, defs);
     if (schema.type === "object")
         return Object.fromEntries(
-            (schema.required ?? []).map((key) => [key, example(schema.properties![key]!, key)]),
+            (schema.required ?? []).map((key) => [key, example(schema.properties![key]!, key, defs)]),
         );
     if (schema.type === "array")
-        return Array.from({ length: schema.minItems ?? 1 }, () => example(schema.items!));
+        return Array.from({ length: schema.minItems ?? 1 }, () => example(schema.items!, "", defs));
     if (schema.type === "integer" || schema.type === "number") return Math.max(1, schema.minimum ?? 0);
     if (schema.type === "boolean") return false;
     if (schema.format === "uri" || schema.format === "url") return "https://callback.example/test";

@@ -136,11 +136,25 @@ the acknowledgement that its route is unproven for data residency.
 
 Set `CLOCKIFY_MCP_TOOLS` to `lean` (default), `full`, or a comma-separated
 selection such as `lean,reports,tags`. Categories and resource groups add
-direct tools. The one-click bundle uses `lean,reports` so App hosts can render
-the five report tools. Ordinary lean clients can execute the same reports.
+direct tools. Bare names retain their category and group meanings. Use
+`group:reports` for the five interactive report tools and `category:reports`
+to include shared-report management. The desktop bundle selects `lean,group:reports`.
+Ordinary lean clients can execute the same reports.
 Search returns risk, confirmation policy, input schema and entry point. Pass
 `{tool, arguments}` to `clockify_tools_read` or `clockify_tools_write`.
+Search returns three matches by default and accepts an explicit limit up to eight.
 If a match contains `describe`, search that exact name for its complete schema.
+
+A direct `tools/call` for a hidden tool returns JSON-RPC error `-32602`, for
+example `Tool clockify_projects_list disabled`. Search the exact name, then
+call its `entryPoint`. For this example, call `clockify_tools_read` with
+`{"tool":"clockify_projects_list","arguments":{}}`. Hidden writes use
+`clockify_tools_write` with the same argument shape.
+
+Claude Code can load definitions on demand. Every surface marks
+`clockify_status`, `clockify_tools_search`, `clockify_tools_read` and
+`clockify_tools_write` with `_meta["anthropic/alwaysLoad"] = true` so the
+host can load the entry points upfront. [Claude Code MCP tool search](https://code.claude.com/docs/en/mcp#scale-with-mcp-tool-search)
 
 `CLOCKIFY_MCP_DISCOVERY` is deprecated. With the new selector unset, 1,
 true, yes and on select lean. 0 and false select full. The new selector wins.

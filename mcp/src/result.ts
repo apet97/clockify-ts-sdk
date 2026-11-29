@@ -622,6 +622,8 @@ async function invokeTool(
     });
 }
 
+const alwaysLoad = new Set(["clockify_status", "clockify_tools_search", "clockify_tools_read", "clockify_tools_write"]);
+
 function registrationConfig<InputArgs extends ZodRawShape>(
     server: McpServer,
     name: string,
@@ -648,6 +650,7 @@ function registrationConfig<InputArgs extends ZodRawShape>(
         },
         _meta: {
             ..._meta,
+            ...(alwaysLoad.has(name) ? { "anthropic/alwaysLoad": true } : {}),
             ui,
             [RISK_META_KEY]: risk,
             [CONFIRMATION_META_KEY]: confirmation,

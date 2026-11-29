@@ -121,7 +121,9 @@ export function parseToolCategories(raw: string): ToolCategorySelection | undefi
     let selectAll = false;
     for (const part of parts) {
         const token = part.trim();
-        if (!/^[a-z_]{1,32}$/.test(token)) return undefined;
+        const match = /^(?:(group|category):)?([a-z_]{1,32})$/.exec(token);
+        if (!match) return undefined;
+        const [, qualifier, value] = match;
         if (token === "all") {
             selectAll = true;
             continue;
@@ -129,7 +131,7 @@ export function parseToolCategories(raw: string): ToolCategorySelection | undefi
         if (token === "workflow") continue;
         let matched = false;
         for (const [, group, category] of TOOL_TAXONOMY) {
-            if (category === token || group === token) {
+            if ((qualifier !== "group" && category === value) || (qualifier !== "category" && group === value)) {
                 selected.add(group);
                 matched = true;
             }
@@ -190,6 +192,36 @@ const WORKFLOW_VOCABULARY: Readonly<Record<string, string>> = {
     clockify_record_expense: "record cost reimbursement receipt",
     clockify_schedule_work: "assign schedule work project staffed worker",
 };
+// Match entity words in public tool names. Multi-word groups retain their
+// meaning (e.g. "time off" never boosts a query just for "time").
+const entityTerms = [...new Set(TOOL_TAXONOMY.map(([, group]) => group))]
+    .map((group) => group.replaceAll("_", " ").replace(/ies$/, "y").replace(/s$/, ""));
+
+const ACTIONS: ReadonlyArray<[RegExp, string]> = [
+    [/\b(delete|purge|erase)\b/, "delete"],
+    [/\b(retrieve|fetch|look up|lookup)\b/, "get"],
+    [/\b(list|show all|which .+ (exist|belong))\b/, "list"],
+    [/\b(add|create)\b/, "create"],
+    [/\b(archive|unarchive)\b/, "archive"],
+    [/\b(update|rename|edit|modify|change)\b/, "update"],
+];
+
+function singularWords(text: string): string {
+    return " " + text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
+        .map((word) => word.replace(/ies$/, "y").replace(/s$/, "")).join(" ") + " ";
+}
+
+function updateCapabilities(name: string, handle: RegisteredTool): string {
+    if (!name.endsWith("_update") || !handle.inputSchema) return "";
+    const schema = handle.inputSchema["~standard"].jsonSchema.input({ target: "draft-2020-12" });
+    const fields = Object.keys(schema.properties ?? {});
+    const words = fields.filter((field) => !/Ids?$/.test(field))
+        .map((field) => field.replace(/([a-z])([A-Z])/g, "$1 $2"));
+    // An update accepting "archived" can both archive and restore the entity.
+    if (fields.includes("archived")) words.push("archive unarchive");
+    return words.join(" ");
+}
+
 /** Exact titles and plain-language permutations of a tool name rank first.
  * Other queries use the shared Clockify vocabulary and rarity weighting. */
 export function rankTools(targets: ReadonlyMap<string, RegisteredTool>, query: string): string[] {
@@ -202,18 +234,32 @@ export function rankTools(targets: ReadonlyMap<string, RegisteredTool>, query: s
             .sort()
             .join(" ");
     const queryWords = words(normalized);
+    const phrase = singularWords(query);
+    const entities = entityTerms.filter((term) => phrase.includes(" " + term + " "));
+    const action = ACTIONS.find(([pattern]) => pattern.test(phrase))?.[1];
+    const boosts = new Map<string, number>();
     const documents: RankableDocument[] = [];
     const exact: string[] = [];
     for (const [name, handle] of targets) {
         const title = (handle.title ?? "").toLowerCase();
         if (normalized === title || words(name.slice(9)) === queryWords) exact.push(name);
+        const entityName = singularWords(name.slice(9));
+        const entityHits = entities.filter((term) => entityName.includes(" " + term + " ")).length;
+        const actionHit = action && (name.endsWith("_" + action) ||
+            (action === "create" && name.endsWith("_add")));
+        // Entity mentions can also qualify a reporting question. Apply the
+        // action/entity boost when the query asks to act on that entity.
+        boosts.set(name, action ? entityHits * 16 + (entityHits && actionHit ? 24 : 0) : 0);
         documents.push({
             key: name,
             name,
-            text: `${name} ${title} ${handle.description ?? ""} ${WORKFLOW_VOCABULARY[name] ?? ""}`.toLowerCase(),
+            text: `${name} ${title} ${handle.description ?? ""} ${WORKFLOW_VOCABULARY[name] ?? ""} ${updateCapabilities(name, handle)}`.toLowerCase(),
         });
     }
-    const ranked = rankDocuments(documents, query, true).map((item) => item.key);
+    const ranked = rankDocuments(documents, query, true)
+        .map(({ key, score }) => ({ key, score: score + boosts.get(key)! }))
+        .sort((a, b) => b.score - a.score || a.key.localeCompare(b.key))
+        .map(({ key }) => key);
     return [...new Set([...exact.sort(), ...ranked])];
 }
 

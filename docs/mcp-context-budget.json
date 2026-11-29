@@ -5,24 +5,28 @@
       "proxyTokens": 4358,
       "modelBytes": 17985,
       "wireBytes": 29244,
-      "toolProxyTokens": 709,
-      "listMinMs": 8
+      "toolProxyTokens": 709
     },
     "full": {
       "tools": 165,
-      "proxyTokens": 37232,
-      "modelBytes": 152667,
-      "wireBytes": 227131,
-      "toolProxyTokens": 1873,
-      "listMinMs": 10
+      "proxyTokens": 32394,
+      "modelBytes": 131360,
+      "wireBytes": 199166,
+      "toolProxyTokens": 1297
     },
     "lean,reports": {
       "tools": 35,
-      "proxyTokens": 14032,
-      "modelBytes": 55995,
-      "wireBytes": 71972,
-      "toolProxyTokens": 1873,
-      "listMinMs": 8
+      "proxyTokens": 11194,
+      "modelBytes": 43476,
+      "wireBytes": 58113,
+      "toolProxyTokens": 1297
+    },
+    "lean,group:reports": {
+      "tools": 30,
+      "proxyTokens": 9523,
+      "modelBytes": 36720,
+      "wireBytes": 49309,
+      "toolProxyTokens": 1297
     }
   },
   "selection": {
@@ -31,14 +35,32 @@
       "recall1": 0.75,
       "recall3": 0.95,
       "recall5": 1,
-      "mrr": 0.85
+      "mrr": 0.85,
+      "recallDefault": 0.9848484848484849
     },
     "heldOut": {
       "tasks": 22,
       "recall1": 0.68,
       "recall3": 0.86,
       "recall5": 0.9,
-      "mrr": 0.78
+      "mrr": 0.78,
+      "recallDefault": 0.8636363636363636
+    },
+    "developmentExpanded": {
+      "tasks": 126,
+      "recall1": 0.8571428571428571,
+      "recall3": 0.9920634920634921,
+      "recall5": 1,
+      "mrr": 0.9212962962962963,
+      "recallDefault": 0.9920634920634921
+    },
+    "heldOutExpanded": {
+      "tasks": 42,
+      "recall1": 0.6428571428571429,
+      "recall3": 0.8809523809523809,
+      "recall5": 0.9523809523809523,
+      "mrr": 0.776814058956916,
+      "recallDefault": 0.8809523809523809
     }
   },
   "workflows": {
@@ -119,6 +141,44 @@
       }
     },
     "lean,reports": {
+      "Log time by project name": {
+        "roundTrips": 1,
+        "discoveryProxyTokens": 0
+      },
+      "Start and stop a timer": {
+        "roundTrips": 2,
+        "discoveryProxyTokens": 0
+      },
+      "Review the week": {
+        "roundTrips": 1,
+        "discoveryProxyTokens": 0
+      },
+      "Create a client, project and task": {
+        "roundTrips": 1,
+        "discoveryProxyTokens": 0
+      },
+      "Invoice a client": {
+        "roundTrips": 2,
+        "discoveryProxyTokens": 0
+      },
+      "Record an expense": {
+        "roundTrips": 2,
+        "discoveryProxyTokens": 0
+      },
+      "Archive a project": {
+        "roundTrips": 2,
+        "discoveryProxyTokens": 1087
+      },
+      "Add a user to a group": {
+        "roundTrips": 2,
+        "discoveryProxyTokens": 885
+      },
+      "Run a summary report": {
+        "roundTrips": 1,
+        "discoveryProxyTokens": 0
+      }
+    },
+    "lean,group:reports": {
       "Log time by project name": {
         "roundTrips": 1,
         "discoveryProxyTokens": 0
