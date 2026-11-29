@@ -111,6 +111,7 @@ describe("expenses list branch coverage", () => {
                 "2026-06-01",
                 "--end",
                 "2026-06-30",
+                "--with-meta",
                 "--limit",
                 "2",
                 "--page-size",

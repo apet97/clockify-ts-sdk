@@ -39,8 +39,9 @@ import { registerWebhooksCommand } from "./commands/webhooks.js";
 import { COMPLETION_SHELLS, parseCompletionShell, renderCompletion } from "./completions.js";
 import { loadConfig } from "./config.js";
 import { reportFailure } from "./failure.js";
-import { parseOutputMode, resolveFlagsSafe } from "./flags.js";
+import { parseOutputMode, resolveFlags, resolveFlagsSafe } from "./flags.js";
 import { PACKAGE_VERSION } from "./generated/version.js";
+import { printJson } from "./output.js";
 
 export { globalFlags, resolveFlags } from "./flags.js";
 
@@ -118,7 +119,10 @@ export function buildProgram(services: Services = defaultServices): Command {
                 "  $ clk115 completion bash\n",
         )
         .action((shell: string) => {
-            console.log(renderCompletion(parseCompletionShell(shell), program));
+            const output = resolveFlags(program);
+            const script = renderCompletion(parseCompletionShell(shell), program);
+            if (output.mode === "table") console.log(script);
+            else printJson(script, output);
         });
 
     return program;

@@ -11,7 +11,7 @@ import { listExpensesFiltered } from "clockify-sdk-ts-115/expense-list";
 import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
-import { printObject, printRecords, printWarning } from "../output.js";
+import { printNdjson, printObject, printRecords, printWarning } from "../output.js";
 import { printReceipt } from "../receipt.js";
 
 import {
@@ -65,8 +65,10 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             "after",
             "\nExamples:\n" +
                 "  $ clk115 expenses list\n" +
+                "  $ clk115 expenses list --json --with-meta\n" +
                 "  $ clk115 expenses list --start 2026-06-01 --end 2026-06-30\n",
         )
+        .option("--with-meta", "Include scan metadata in JSON or as the final NDJSON line.")
         .option("--limit <n>", "Total records to return (default 25, max 10000).", parseIntArg, 25)
         .option(
             "--page-size <n>",
@@ -156,14 +158,18 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             if (meta.hasMore) {
                 const continuation = meta.nextPage === undefined
                     ? "Reached the last supported page."
-                    : `Continue with the same filters and page size, --page ${meta.nextPage} --offset ${meta.nextOffset ?? 0} --max-pages ${meta.nextMaxPages}.`;
-                printWarning(`Incomplete expense scan. ${continuation}`, output);
-                if (output.mode !== "table") {
-                    printObject({ items: rows, meta }, output);
-                    return;
-                }
+                    : `Keep the same filters and page size and append --page ${meta.nextPage} --offset ${meta.nextOffset ?? 0} --max-pages ${meta.nextMaxPages}`;
+                const reason = rows.length === meta.limit
+                    ? `Returned the requested --limit of ${meta.limit} expenses. More rows may be available.`
+                    : "The --max-pages cap stopped the scan before all pages were examined. Matches may be missing.";
+                printWarning(`${reason} ${continuation}`, output);
+            }
+            if (opts.withMeta && output.mode === "json") {
+                printObject({ items: rows, meta }, output);
+                return;
             }
             printRecords(rows, output);
+            if (opts.withMeta && output.mode === "ndjson") printNdjson({ meta });
         });
 
     leafCommand(expenses, "create", "write")

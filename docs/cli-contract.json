@@ -19,6 +19,18 @@
       "--select",
       "--no-color"
     ],
+    "expensesList": {
+      "json": "Array of expense rows",
+      "ndjson": "One expense row per line",
+      "table": "Expense rows",
+      "withMeta": {
+        "flag": "--with-meta",
+        "json": "Object with items and meta on every scan",
+        "ndjson": "Expense rows followed by exactly one {meta} line on every scan"
+      },
+      "complete": "meta.hasMore is false",
+      "incomplete": "Exit 0 and warn on stderr whether --limit was reached or --max-pages left pages unexamined. Include --page N --offset M --max-pages K when a cursor is available."
+    },
     "completionShells": [
       "zsh",
       "bash",
