@@ -73,7 +73,7 @@ const INTENTS: Intent[] = [
         match: /log|track|record time|time entry|timesheet/i,
         label: "log finished work",
         steps: [
-            { tool: "clockify_create_work_package", mutates: true, requiresConfirmation: false, why: "Create or reuse the project/task/tag the entry needs (idempotent)." },
+            { tool: "clockify_create_work_package", mutates: true, requiresConfirmation: false, why: "Create or reuse the project/task/tag the entry needs (repeat-safe with the default upsert)." },
             { tool: "clockify_log_work", mutates: true, requiresConfirmation: false, why: "Log the finished time entry from names or IDs." },
         ],
     },
@@ -96,7 +96,7 @@ const INTENTS: Intent[] = [
         match: /project|task|tag|client|create|set ?up/i,
         label: "create reusable work objects",
         steps: [
-            { tool: "clockify_create_work_package", mutates: true, requiresConfirmation: false, why: "Create or reuse client/project/task/tags (idempotent upsert)." },
+            { tool: "clockify_create_work_package", mutates: true, requiresConfirmation: false, why: "Create or reuse client/project/task/tags (repeat-safe with the default upsert)." },
         ],
     },
 ];

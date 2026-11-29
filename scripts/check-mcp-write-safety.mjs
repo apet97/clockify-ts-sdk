@@ -136,23 +136,31 @@ function validateManifest() {
         if (guarded) guardedCount += 1;
 
         const annotations = tool?.annotations ?? {};
-        const expectedAnnotations = {
-            readOnlyHint: tool?.risk === "read",
-            destructiveHint: tool?.risk === "destructive",
-            openWorldHint: tool?.risk === "external_side_effect",
-        };
-        for (const [key, value] of Object.entries(expectedAnnotations)) {
-            if (annotations[key] !== value) {
-                fail(name, `${key} must be ${value} for risk ${JSON.stringify(tool?.risk)}`);
+        if (annotations.readOnlyHint !== (tool?.risk === "read")) {
+            fail(name, `readOnlyHint must be ${tool?.risk === "read"} for risk ${JSON.stringify(tool?.risk)}`);
+        }
+        // destructiveHint/openWorldHint are risk-derived and raise-only
+        // (TOOL_HINT_ESCALATIONS in mcp/src/tool-risk.ts): the risk class sets
+        // the floor, and only a confirmation-guarded tool may claim more.
+        for (const [key, requiredByRisk] of [
+            ["destructiveHint", tool?.risk === "destructive"],
+            ["openWorldHint", tool?.risk === "external_side_effect"],
+        ]) {
+            if (typeof annotations[key] !== "boolean") {
+                fail(name, `${key} must be a boolean`);
+            } else if (requiredByRisk && !annotations[key]) {
+                fail(name, `${key} must be true for risk ${JSON.stringify(tool?.risk)}`);
+            } else if (annotations[key] && !requiredByRisk && !guarded) {
+                fail(name, `${key}:true requires a confirmation-guarded risk, found ${JSON.stringify(tool?.risk)}`);
             }
         }
         if (typeof annotations.idempotentHint !== "boolean") {
             fail(name, "idempotentHint must be a boolean");
         }
-        if (tool?.destructiveHint !== expectedAnnotations.destructiveHint) {
-            fail(name, `destructiveHint must be ${expectedAnnotations.destructiveHint}`);
+        if (tool?.destructiveHint !== annotations.destructiveHint) {
+            fail(name, `destructiveHint must equal annotations.destructiveHint (${annotations.destructiveHint})`);
         }
-        if (expectedAnnotations.destructiveHint) destructiveCount += 1;
+        if (annotations.destructiveHint === true) destructiveCount += 1;
 
         if (destructiveNamePattern.test(name) && tool?.risk !== "destructive") {
             fail(name, "must publish risk destructive and destructiveHint:true");

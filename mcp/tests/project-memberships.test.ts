@@ -228,7 +228,7 @@ describe("project membership administration", () => {
         expect(preview.isError).toBeFalsy();
         expect(calls.updates).toEqual([]);
         expect(envelope(preview).data).toMatchObject({
-            risk_class: "privileged",
+            risk_class: "destructive",
             preview: {
                 action: "update_memberships",
                 entity: "project",

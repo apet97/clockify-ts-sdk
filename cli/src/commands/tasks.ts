@@ -23,17 +23,19 @@ function requireTaskName(value: unknown, source: string): string {
 }
 
 /**
- * `Failure` is `UsageError` for a value the operator typed (exit 2) and plain
- * `Error` for a value Clockify returned (exit 1).
+ * A value the operator typed fails as `UsageError` (exit 2); a value Clockify
+ * returned fails as a plain `Error` (exit 1). Both constructors are named
+ * explicitly so the consumer-cast analysis can resolve them statically.
  */
 function taskStatus(
     value: unknown,
     source: string,
-    Failure: new (message: string) => Error = Error,
+    operatorInput = false,
 ): ClockifyApi.TaskStatus {
     const status = String(value).toUpperCase();
     if (status !== "ACTIVE" && status !== "DONE") {
-        throw new Failure(`${source} has unknown task status: ${String(value)}; provide ACTIVE or DONE`);
+        const message = `${source} has unknown task status: ${String(value)}; provide ACTIVE or DONE`;
+        throw operatorInput ? new UsageError(message) : new Error(message);
     }
     return status;
 }
@@ -242,7 +244,7 @@ export const registerTasksCommand: Registrar = (program, services) => {
             const requestedStatus =
                 opts.status === undefined
                     ? undefined
-                    : taskStatus(opts.status, "Task update request", UsageError);
+                    : taskStatus(opts.status, "Task update request", true);
             const { client, workspaceId, output } = await resolveContext(this, services);
             const current = (await client.tasks.get({
                 workspaceId,

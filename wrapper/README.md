@@ -261,7 +261,9 @@ validated before dispatch. Retryable bodies must be cloneable: the SDK builds
 one finalized `Request` template, preflights replayability, and dispatches a
 fresh clone for every attempt. Caller abort reasons are preserved, retryable
 response bodies are cancelled before abort-aware backoff, and authenticated
-requests never follow redirects (`redirect: "follow"` is rejected).
+requests never follow redirects (`redirect: "follow"` is rejected). A 3xx
+answer is never retried: it surfaces once as `RedirectNotAllowedError`
+(`err.name === "RedirectNotAllowedError"`, with `.status` and `.location`).
 
 ## No-network diagnostics
 
@@ -818,10 +820,10 @@ connection failure/abort (no HTTP response at all), or a 5xx is
 4xx is `"definitely-failed"` — the server rejected it before applying
 anything. Anything else (a non-SDK error, or a status this SDK does not
 classify) is `"unknown"`. Classification only — it does not retry or
-change the defaults above. Only the final attempt is classified: if you opted
-writes into retries (`retryMutationMethods`, or a write verb in
-`retryPolicy.retryableMethods`), an earlier attempt may have committed before a
-later one got the 4xx, so treat that case as possibly-committed.
+change the defaults above. If you opted writes into retries
+(`retryMutationMethods`, or PUT/DELETE in `retryPolicy.retryableMethods`) and an
+earlier attempt had an ambiguous outcome, the final 4xx (e.g. DELETE: 502 then
+404) is still `"possibly-committed"`: the earlier attempt may have applied.
 
 ```typescript
 import { classifyWriteOutcome, createClockifyClient } from "clockify-sdk-ts-115";

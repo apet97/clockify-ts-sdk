@@ -109,3 +109,30 @@ test("gate fails when runtime risk metadata is missing or inconsistent", () => {
     assert.match(result.stderr, /clockify_approvals_list/);
     assert.match(result.stderr, /risk|confirmation/i);
 });
+
+test("gate refuses a destructive or open-world hint on an unguarded tool", () => {
+    // Hints are raise-only, and only for confirmation-guarded tools
+    // (TOOL_HINT_ESCALATIONS): an unguarded tool claiming destructiveHint
+    // would advertise a destructive effect with no preview/confirm step.
+    for (const key of ["destructiveHint", "openWorldHint"]) {
+        const manifest = JSON.parse(originalManifest);
+        const tool = manifest.tools.find((entry) => entry.risk === "routine_write");
+        tool.annotations[key] = true;
+        if (key === "destructiveHint") {
+            tool.destructiveHint = true;
+            manifest.summary.destructiveTools += 1;
+        }
+        const result = runGate(manifest);
+        assert.notEqual(result.status, 0, `expected the gate to reject an unguarded ${key}`);
+        assert.match(result.stderr, new RegExp(`${tool.name}: ${key}:true requires a confirmation-guarded risk`));
+    }
+});
+
+test("gate refuses lowering a risk-derived hint", () => {
+    const manifest = JSON.parse(originalManifest);
+    const tool = manifest.tools.find((entry) => entry.risk === "external_side_effect");
+    tool.annotations.openWorldHint = false;
+    const result = runGate(manifest);
+    assert.notEqual(result.status, 0, "expected the gate to reject a lowered openWorldHint");
+    assert.match(result.stderr, new RegExp(`${tool.name}: openWorldHint must be true`));
+});

@@ -91,7 +91,7 @@ describe("clockify-sdk-ts-115 on Cloudflare Workers (nodejs_compat)", () => {
       },
     });
     const error = await client.tags
-      .delete({ workspaceId: "6b0982f20193acb2789dbf3e", tagId: ".." })
+      .delete({ workspaceId: "000000000000000000000001", tagId: ".." })
       .then(() => undefined)
       .catch((e) => e);
     expect(error).toBeInstanceOf(TypeError);

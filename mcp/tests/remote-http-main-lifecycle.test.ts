@@ -258,7 +258,8 @@ describe("remote HTTP binary lifecycle", () => {
         await vi.waitFor(() => expect(mocks.poolEnd).toHaveBeenCalledOnce());
 
         expect(mocks.serviceSetReady).toHaveBeenLastCalledWith(false);
-        expect(fakeServer.closeIdleConnections).toHaveBeenCalledOnce();
+        // Once when the drain starts, once after admitted handlers finished.
+        expect(fakeServer.closeIdleConnections).toHaveBeenCalledTimes(2);
         expect(fakeServer.close).toHaveBeenCalledOnce();
         expect(fakeServer.closeAllConnections).toHaveBeenCalledOnce();
         expect(mocks.serviceClose).toHaveBeenCalledOnce();
@@ -273,6 +274,118 @@ describe("remote HTTP binary lifecycle", () => {
             reason: "signal",
         });
     });
+
+    // F5 (formal/mcp HttpDrain AdmittedRequestsDrain + PoolOutlivesAdmitted):
+    // the drain used to force-close every socket after a 10 s fallback and then
+    // end the pool while admitted handlers were still running.
+    it("lets an admitted handler that runs past 10 s finish before sockets close and the pool ends", async () => {
+        await expect(main([], BASE_ENV)).resolves.toBe(0);
+        const exit = vi.spyOn(process, "exit").mockImplementation((() => undefined) as never);
+        vi.useFakeTimers();
+        try {
+            // A real server.close() calls back only once every socket is gone;
+            // the in-flight request's socket stays busy until its handler ends.
+            const sockets = holdServerCloseWhileBusy();
+            let finishHandler!: () => void;
+            mocks.nodeHandler.mockImplementationOnce(
+                async () =>
+                    await new Promise<void>((resolve) => {
+                        finishHandler = () => {
+                            sockets.idle = true;
+                            resolve();
+                        };
+                    }),
+            );
+            if (!requestListener) throw new Error("HTTP request listener was not registered");
+            const response = responseFixture();
+            requestListener(requestFixture("POST"), response);
+
+            process.emit("SIGTERM");
+            await vi.advanceTimersByTimeAsync(12_000);
+
+            expect(mocks.serviceSetReady).toHaveBeenLastCalledWith(false);
+            expect(fakeServer.close).toHaveBeenCalledOnce();
+            expect(fakeServer.closeIdleConnections).toHaveBeenCalled();
+            expect(fakeServer.closeAllConnections).not.toHaveBeenCalled();
+            expect(mocks.serviceClose).not.toHaveBeenCalled();
+            expect(mocks.poolEnd).not.toHaveBeenCalled();
+
+            finishHandler();
+            await vi.advanceTimersByTimeAsync(0);
+
+            expect(fakeServer.closeAllConnections).toHaveBeenCalledOnce();
+            expect(mocks.serviceClose).toHaveBeenCalledOnce();
+            expect(mocks.poolEnd).toHaveBeenCalledOnce();
+            expect(fakeServer.closeAllConnections.mock.invocationCallOrder[0]!).toBeLessThan(
+                mocks.poolEnd.mock.invocationCallOrder[0]!,
+            );
+            expect(mocks.serviceClose.mock.invocationCallOrder[0]!).toBeLessThan(
+                mocks.poolEnd.mock.invocationCallOrder[0]!,
+            );
+            expect(exit).not.toHaveBeenCalled();
+            expect(jsonLines(stderr)).toContainEqual({
+                event: "service_lifecycle",
+                phase: "stopped",
+                reason: "signal",
+            });
+        } finally {
+            vi.useRealTimers();
+            exit.mockRestore();
+        }
+    });
+
+    it("never ends the pool under a handler that outlives the 25 s hard deadline", async () => {
+        await expect(main([], BASE_ENV)).resolves.toBe(0);
+        const exit = vi.spyOn(process, "exit").mockImplementation((() => undefined) as never);
+        vi.useFakeTimers();
+        try {
+            holdServerCloseWhileBusy();
+            mocks.nodeHandler.mockImplementationOnce(async () => await new Promise<void>(() => {}));
+            if (!requestListener) throw new Error("HTTP request listener was not registered");
+            requestListener(requestFixture("POST"), responseFixture());
+
+            process.emit("SIGTERM");
+            await vi.advanceTimersByTimeAsync(24_999);
+            expect(mocks.poolEnd).not.toHaveBeenCalled();
+            expect(fakeServer.closeAllConnections).not.toHaveBeenCalled();
+            expect(exit).not.toHaveBeenCalled();
+
+            await vi.advanceTimersByTimeAsync(1);
+            expect(exit).toHaveBeenCalledWith(1);
+            expect(jsonLines(stderr)).toContainEqual({
+                event: "service_lifecycle",
+                phase: "fatal",
+                reason: "runtime",
+                failure: "shutdown_timeout",
+            });
+            // The hard deadline exits the process; the pool was never ended
+            // while the admitted handler could still use it.
+            expect(mocks.poolEnd.mock.invocationCallOrder.every(
+                (order) => order > exit.mock.invocationCallOrder[0]!,
+            )).toBe(true);
+        } finally {
+            vi.useRealTimers();
+            exit.mockRestore();
+        }
+    });
+
+    function holdServerCloseWhileBusy(): { idle: boolean } {
+        const sockets = { idle: false };
+        let pendingClose: (() => void) | undefined;
+        const settle = (): void => {
+            pendingClose?.();
+            pendingClose = undefined;
+        };
+        fakeServer.close.mockImplementation((callback: () => void) => {
+            pendingClose = callback;
+            return fakeServer.server;
+        });
+        fakeServer.closeIdleConnections.mockImplementation(() => {
+            if (sockets.idle) settle();
+        });
+        fakeServer.closeAllConnections.mockImplementation(settle);
+        return sockets;
+    }
 
     it("verifies migrations and performs bounded cleanup after a runtime server error", async () => {
         await expect(

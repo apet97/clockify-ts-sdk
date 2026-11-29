@@ -150,8 +150,16 @@ export function createClockifyMcpHttpHandler(
     });
     let lifecycleState: HttpHandlerLifecycleState = "not_ready";
 
+    // A function, not an inline comparison, so the post-await re-read is not
+    // narrowed away: the state can change while the probe is pending.
+    const isReady = (): boolean => lifecycleState === "ready";
+
     async function currentReadiness(): Promise<boolean> {
-        return lifecycleState === "ready" && (await readiness());
+        if (!isReady()) return false;
+        const probed = await readiness();
+        // Re-read after the await (F4): SIGTERM's setReady(false) may have run
+        // while the probe was pending, and a drain must admit nothing new.
+        return probed && isReady();
     }
 
     return {

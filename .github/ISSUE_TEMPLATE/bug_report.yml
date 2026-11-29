@@ -100,14 +100,14 @@ body:
     id: quickstart-diagnostics-context
     attributes:
       label: Quickstart and diagnostics context (optional)
-      description: For first-run/setup issues, if available, start with `node scripts/plan.mjs workflow --workflow first-run-support`, say whether the quickstart receipt was used, which diagnostic surface produced evidence (`clockifyDiagnostics()`, `clk115 doctor --json`, or `clockify://mcp/doctor`), and any safeCommandHints. Do not paste env values.
+      description: For first-run/setup issues, if available, attach the redacted output of `node scripts/create-support-bundle.mjs`, say whether the quickstart receipt was used, which diagnostic surface produced evidence (`clockifyDiagnostics()`, `clk115 doctor --json`, or `clockify://mcp/doctor`), and any safeCommandHints. Do not paste env values.
       render: text
 
   - type: textarea
     id: proof-attempted
     attributes:
       label: Proof attempted (optional)
-      description: If available, give the narrowest command or scenario you tried, such as `make mock-contract`, `make acceptance-scenarios`, package tests, or live proof status.
+      description: If available, give the narrowest command or scenario you tried, such as `make mock-contract`, `make replay-fixtures`, package tests, or live proof status.
       render: text
 
   - type: dropdown

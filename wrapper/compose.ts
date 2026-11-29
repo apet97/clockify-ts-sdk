@@ -11,11 +11,16 @@
  * - Only entities a step actually CREATED get an `undo`; reused entities are
  *   never rolled back.
  *
+ * - A step failure that may have been APPLIED (`classifyWriteOutcome` is not
+ *   "definitely-failed") has no undo, so a failed run reports it as a
+ *   `possibly_committed` rollback warning, never as a clean workspace.
+ *
  * This module is pure orchestration — all I/O lives in the step closures, so it
- * has no SDK/transport dependency and is fully fixture-testable. `EntityRef` and
- * `Warning` are defined locally (structurally compatible with the receipt types
- * the CLI/MCP layers use) to keep this subpath dependency-free.
+ * has no transport dependency and is fully fixture-testable. Its only import is
+ * the error classifier. `EntityRef` and `Warning` are defined locally
+ * (structurally compatible with the receipt types the CLI/MCP layers use).
  */
+import { classifyWriteOutcome, type WriteOutcomeClassification } from "./errors.js";
 
 /** A created/reused entity, structurally compatible with the CLI/MCP receipt refs. */
 export interface EntityRef {
@@ -47,6 +52,10 @@ export interface CompositionStep {
     label: string;
     /** Required: a throw rolls back + fails. Best-effort (false): a throw warns + continues. */
     required: boolean;
+    /** How a throw from `run` is judged. Default `classifyWriteOutcome`: anything but
+     *  "definitely-failed" may have left state on Clockify. Override for a step that
+     *  knows its failure came before any write was sent (e.g. an ambiguous-name lookup). */
+    classifyFailure?: (err: unknown) => WriteOutcomeClassification;
     run(): Promise<StepResult>;
 }
 
@@ -148,6 +157,8 @@ export async function runComposition(steps: CompositionStep[]): Promise<Composit
     const warnings: Warning[] = [];
     const undos: Undoable[] = [];
     const unrollbackable: EntityRef[] = [];
+    // Failed steps whose write may still have been applied: never rolled back.
+    const possiblyCommitted: Warning[] = [];
 
     for (const step of steps) {
         let result: StepResult;
@@ -155,6 +166,12 @@ export async function runComposition(steps: CompositionStep[]): Promise<Composit
             result = await step.run();
         } catch (err) {
             const message = describeError(err);
+            if ((step.classifyFailure ?? classifyWriteOutcome)(err) !== "definitely-failed") {
+                possiblyCommitted.push({
+                    code: "possibly_committed",
+                    message: `${step.label} failed with an ambiguous outcome (${message}); it may have changed Clockify and was not rolled back, so verify it`,
+                });
+            }
             if (!step.required) {
                 warnings.push({ code: "step_failed", message: `${step.label}: ${message}` });
                 continue;
@@ -166,6 +183,7 @@ export async function runComposition(steps: CompositionStep[]): Promise<Composit
                     message: `No rollback was registered for ${unrollbackable.map((r) => `${r.type} ${r.name ?? r.id}`).join(", ")}`,
                 });
             }
+            rollbackWarnings.push(...possiblyCommitted);
             return { created, reused, warnings, status: { kind: "failed", label: step.label, message, error: err, rolledBack, rollbackWarnings } };
         }
 

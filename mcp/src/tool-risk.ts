@@ -109,7 +109,8 @@ export const TOOL_RISK_BY_NAME = {
     clockify_projects_get: "read",
     clockify_projects_list: "read",
     clockify_projects_memberships_list: "read",
-    clockify_projects_memberships_update: "privileged",
+    // Replaces the WHOLE membership list: members you omit lose access.
+    clockify_projects_memberships_update: "destructive",
     clockify_projects_set_member_rate: "business_write",
     clockify_projects_templates_list: "read",
     clockify_projects_templates_mark: "business_write",
@@ -179,7 +180,7 @@ export const TOOL_RISK_BY_NAME = {
     clockify_users_grant_role: "privileged",
     clockify_users_invite: "privileged",
     clockify_users_list: "read",
-    clockify_users_revoke_role: "privileged",
+    clockify_users_revoke_role: "destructive",
     clockify_users_set_member_rate: "business_write",
     clockify_users_set_status: "privileged",
     clockify_webhooks_create: "external_side_effect",
@@ -191,6 +192,38 @@ export const TOOL_RISK_BY_NAME = {
     clockify_webhooks_update: "external_side_effect",
     clockify_workspace_settings: "read",
 } as const satisfies Record<string, ToolRisk>;
+
+/**
+ * Raise-only protocol hints for guarded tools whose effect goes beyond what
+ * their risk class implies. The risk class still decides confirmation and the
+ * remote OAuth scope (scopes.ts), so moving `clockify_users_invite` to
+ * `external_side_effect` would have dropped it from admin to write scope.
+ * Risk-derived hints are never lowered; scripts/check-mcp-write-safety.mjs
+ * refuses an escalation on an unguarded tool.
+ */
+export const TOOL_HINT_ESCALATIONS = {
+    // PUT full replace: every omitted optional field is cleared on the entry.
+    clockify_entries_update: { destructiveHint: true },
+    // Sends an invitation email to an address outside the workspace.
+    clockify_users_invite: { openWorldHint: true },
+} as const satisfies Partial<
+    Record<keyof typeof TOOL_RISK_BY_NAME, { destructiveHint?: true; openWorldHint?: true }>
+>;
+
+/** The protocol hints a tool publishes: risk-derived, then raised by TOOL_HINT_ESCALATIONS. */
+export function hintsForTool(
+    name: string,
+    risk: ToolRisk,
+): { destructiveHint: boolean; openWorldHint: boolean } {
+    const raised: { destructiveHint?: true; openWorldHint?: true } | undefined =
+        Object.prototype.hasOwnProperty.call(TOOL_HINT_ESCALATIONS, name)
+            ? TOOL_HINT_ESCALATIONS[name as keyof typeof TOOL_HINT_ESCALATIONS]
+            : undefined;
+    return {
+        destructiveHint: risk === "destructive" || raised?.destructiveHint === true,
+        openWorldHint: risk === "external_side_effect" || raised?.openWorldHint === true,
+    };
+}
 
 type ToolName = keyof typeof TOOL_RISK_BY_NAME;
 type ToolNameForRisk<Risk extends ToolRisk> = {

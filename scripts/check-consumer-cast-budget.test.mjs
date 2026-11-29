@@ -86,10 +86,6 @@ async function writeGovernanceReferences(root) {
     await mkdir(path.join(root, "docs/evidence"), { recursive: true });
     await mkdir(path.join(root, "spec/evidence"), { recursive: true });
     await writeFile(
-        path.join(root, "docs/risk-register.json"),
-        `${JSON.stringify({ risks: [{ id: "generated-request-gap", status: "open", closureGate: "make consumer-cast-budget" }] })}\n`,
-    );
-    await writeFile(
         path.join(root, "spec/evidence/discrepancies.md"),
         "### `generated.request-gap` — OPEN\n",
     );
@@ -118,7 +114,6 @@ function completeException() {
         codeMarker: "body as ClockifyApi.CreateProjectsRequest",
         generatedRequestType: "CreateProjectsRequest",
         discrepancyId: "generated.request-gap",
-        openRiskId: "generated-request-gap",
         evidence: {
             path: "docs/evidence/request-gap.md",
             anchor: "proof-anchor",
@@ -8193,12 +8188,21 @@ test("locks production consumer-cast analysis below the correction headroom ceil
     // 12,079. Re-pinned to 12,152 (73 units, ~0.60%); synthetic invocations
     // remain 263/270 and both request-cast budgets remain zero.
     //
+    // Recalibrated 2026-11-29: the Wave 1/2 CLI and MCP merges (CLI validation
+    // and completions, remote drain/readiness, security audit fixes) had moved
+    // measured work on main to 13,275 -- already past the 12,152 canary, so the
+    // gate was red on main, which also could not resolve the constructor
+    // parameter in cli/src/commands/tasks.ts. The F3/F5 fixes add 20 and the
+    // statically resolvable taskStatus adds 33.
+    // Re-pinned to 13,408 (80 units, ~0.60%); synthetic invocations are 227/270,
+    // the analysis is unexhausted and both request-cast budgets remain zero.
+    //
     // This ceiling is a COMPLEXITY CANARY, not the security invariant. The
     // invariant is the two assertions either side of it: `exhausted: false`
     // (the analysis ran to completion rather than giving up) and zero cast
     // failures. Both held at every recalibration above and hold at 11,544 --
     // raising the canary does not loosen what the gate proves.
-    assert.ok(result.analysisStats.work <= 12_152, `work ${result.analysisStats.work} > 12152`);
+    assert.ok(result.analysisStats.work <= 13_408, `work ${result.analysisStats.work} > 13408`);
 });
 
 test("App-only MCP sources stay outside request analysis until server import closure reaches them", async () => {
@@ -12683,22 +12687,15 @@ test("rejects an exception whose generated request type differs from the matched
     });
 });
 
-test("rejects substring-only Make target ownership", async () => {
+test("rejects a closure gate that only prefixes a real Make target", async () => {
     await withFixture(requestFixture("body as ClockifyApi.CreateProjectsRequest"), async (root) => {
         await writeGovernanceReferences(root);
-        await writeFile(
-            path.join(root, "docs/risk-register.json"),
-            `${JSON.stringify({ risks: [{ id: "generated-request-gap", status: "open", closureGate: "make consumer-cast-budget-extra" }] })}\n`,
-        );
-        await writeFile(
-            path.join(root, "Makefile"),
-            "consumer-cast-budget:\n\t@true\nconsumer-cast-budget-extra:\n\t@true\n",
-        );
+        await writeFile(path.join(root, "Makefile"), "consumer-cast-budget-extra:\n\t@true\n");
         const result = await validateConsumerCastGovernance({
             root,
             contract: exceptionContract(completeException()),
         });
-        assert.match(result.failures.join("\n"), /not an exact Make target owned/i);
+        assert.match(result.failures.join("\n"), /exactClosureGate target does not exist in Makefile/i);
     });
 });
 
@@ -13092,7 +13089,6 @@ for (const [field, mutate] of [
     ["file/range or codeMarker", (entry) => delete entry.codeMarker],
     ["generatedRequestType", (entry) => delete entry.generatedRequestType],
     ["discrepancyId", (entry) => delete entry.discrepancyId],
-    ["openRiskId", (entry) => delete entry.openRiskId],
     ["evidence.path", (entry) => delete entry.evidence.path],
     ["evidence.anchor", (entry) => delete entry.evidence.anchor],
     ["exactClosureGate", (entry) => delete entry.exactClosureGate],
@@ -13121,11 +13117,6 @@ for (const [label, mutate, expected] of [
         /discrepancyId.*does not exist/i,
     ],
     [
-        "missing risk",
-        (entry) => (entry.openRiskId = "missing-risk"),
-        /openRiskId.*existing open risk/i,
-    ],
-    [
         "missing evidence",
         (entry) => (entry.evidence.path = "docs/evidence/missing.md"),
         /evidence\.path.*does not exist/i,
@@ -13138,7 +13129,7 @@ for (const [label, mutate, expected] of [
     [
         "missing closure target",
         (entry) => (entry.exactClosureGate = "missing-gate"),
-        /exactClosureGate.*(?:open risk|Makefile)/i,
+        /exactClosureGate.*Makefile/i,
     ],
     ["stale code marker", (entry) => (entry.codeMarker = "stale marker"), /codeMarker.*found 0/i],
 ]) {

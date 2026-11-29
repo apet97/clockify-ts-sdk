@@ -17,7 +17,7 @@
   {
     "name": "Subpath: composed-fetch (ESM)",
     "path": "dist/esm/composed-fetch.js",
-    "limit": "7.6 kB"
+    "limit": "7.9 kB"
   },
   {
     "name": "Subpath: iter (ESM)",
@@ -47,7 +47,7 @@
   {
     "name": "Subpath: errors (ESM)",
     "path": "dist/esm/errors.js",
-    "limit": "8 kB"
+    "limit": "8.15 kB"
   },
   {
     "name": "Subpath: resolve (ESM)",
@@ -62,7 +62,7 @@
   {
     "name": "Subpath: compose (ESM)",
     "path": "dist/esm/compose.js",
-    "limit": "1.8 kB"
+    "limit": "2.05 kB"
   },
   {
     "name": "Subpath: ensure (ESM)",

@@ -155,7 +155,7 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
         {
             title: "Revoke a workspace role",
             description:
-                "Revokes a workspace role (admin, team manager, project manager) from a user — privileged.",
+                "Revokes a workspace role (admin, team manager, project manager) from a user — destructive and admin-scoped: the user loses that role's permissions immediately. Run dry_run first, then retry with the returned confirm_token.",
             inputSchema: roleInput,
         },
         {
@@ -357,7 +357,7 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
         {
             title: "Invite a user to the workspace",
             description:
-                "Add (invite) a user to the pinned workspace by email; optionally send them the invitation email.",
+                "Add (invite) a user to the pinned workspace by email — privileged. By default Clockify also sends an invitation email to that outside address (sendEmail:false skips it). Run dry_run first, then retry with the returned confirm_token.",
             inputSchema: {
                 email: z.string().min(1),
                 sendEmail: z

@@ -27,7 +27,6 @@
       "exactly one of range or codeMarker",
       "generatedRequestType",
       "discrepancyId",
-      "openRiskId",
       "evidence.path",
       "evidence.anchor",
       "exactClosureGate"

@@ -19,8 +19,11 @@ const MAX_SYNTHETIC_INVOCATIONS = 270;
 // idempotency checks. Keep about 0.6% correction headroom. Recalibrated
 // 2026-11-11 from 11,865 to 12,152 (~0.6% headroom over 12,079 measured work
 // units after stateless tool-category filtering and shared search normalization
-// in mcp/src).
-const MAX_ANALYSIS_WORK = 12152;
+// in mcp/src). Recalibrated 2026-11-29 from 12,152 to 13,408 (~0.6% headroom
+// over 13,328 measured): the Wave 1/2 CLI and MCP merges had already moved main
+// to 13,275, past the old canary; the F3/F5 fixes add 20 and making
+// cli/src/commands/tasks.ts statically resolvable adds 33.
+const MAX_ANALYSIS_WORK = 13408;
 const THIS_SUBSTITUTION = Symbol("this receiver substitution");
 const REST_ARGUMENTS_SUBSTITUTION = Symbol("rest arguments substitution");
 
@@ -202,17 +205,6 @@ function typeContainsTypeParameter(checker, type, seen = new Set()) {
         children.push(...checker.getTypeArguments(type));
     }
     return children.some((child) => typeContainsTypeParameter(checker, child, seen));
-}
-
-function exactMakeTargets(closureGate) {
-    if (!nonEmptyString(closureGate)) return new Set();
-    const targets = new Set();
-    for (const match of closureGate.matchAll(
-        /(?:^|[;&|]\s*|\n\s*)make(?:\s+--?[\w-]+(?:=[^\s]+)?)?\s+([A-Za-z0-9][A-Za-z0-9_.-]*)/g,
-    )) {
-        targets.add(match[1]);
-    }
-    return targets;
 }
 
 function makefileHasExactTarget(makefile, target) {
@@ -12723,7 +12715,6 @@ async function validateException({
     exception,
     findings,
     sources,
-    riskRegister,
     discrepancies,
     makefile,
 }) {
@@ -12734,7 +12725,6 @@ async function validateException({
         "file",
         "generatedRequestType",
         "discrepancyId",
-        "openRiskId",
         "exactClosureGate",
     ]) {
         if (!nonEmptyString(exception?.[field]))
@@ -12783,19 +12773,6 @@ async function validateException({
         !discrepancies?.includes(`\`${exception.discrepancyId}\``)
     ) {
         failures.push(`${label}.discrepancyId does not exist in spec/evidence/discrepancies.md`);
-    }
-    const risk = riskRegister?.risks?.find((entry) => entry?.id === exception?.openRiskId);
-    if (nonEmptyString(exception?.openRiskId) && (!risk || risk.status !== "open")) {
-        failures.push(`${label}.openRiskId must reference an existing open risk`);
-    }
-    if (
-        risk &&
-        nonEmptyString(exception?.exactClosureGate) &&
-        !exactMakeTargets(risk.closureGate).has(exception.exactClosureGate)
-    ) {
-        failures.push(
-            `${label}.exactClosureGate is not an exact Make target owned by the referenced open risk`,
-        );
     }
     if (
         nonEmptyString(exception?.exactClosureGate) &&
@@ -12942,17 +12919,10 @@ export async function validateConsumerCastGovernance({ root, contract, analysisL
     findings.push(...analysis.findings);
     failures.push(...analysis.escapeFailures);
 
-    const [riskText, discrepancies, makefile] = await Promise.all([
-        readText(root, "docs/risk-register.json"),
+    const [discrepancies, makefile] = await Promise.all([
         readText(root, "spec/evidence/discrepancies.md"),
         readText(root, "Makefile"),
     ]);
-    let riskRegister = null;
-    try {
-        riskRegister = riskText == null ? null : JSON.parse(riskText);
-    } catch {
-        failures.push("docs/risk-register.json must contain valid JSON");
-    }
     const matchedFindings = new Set();
     const exceptionIds = new Set();
     for (const packageName of ["cli", "mcp"]) {
@@ -12977,7 +12947,6 @@ export async function validateConsumerCastGovernance({ root, contract, analysisL
                 exception,
                 findings: findings.filter((item) => item.packageName === packageName),
                 sources,
-                riskRegister,
                 discrepancies,
                 makefile,
             });

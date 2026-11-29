@@ -6,6 +6,11 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 
 ### Changed
 
+- `tasks update --status` names its `UsageError`/`Error` failure classes
+  explicitly instead of taking a constructor parameter, so the consumer-cast
+  analysis can resolve it statically. Messages and exit codes (2 for an operator
+  value, 1 for a value Clockify returned) are unchanged.
+
 - Made internal command lifecycle state machines explicit across `doctor`,
   `status`, `scheduling create`, and `api --all` pagination.
 - Refreshed development lint and test toolchain dependencies to resolve upstream advisories.

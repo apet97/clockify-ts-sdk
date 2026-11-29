@@ -38,10 +38,38 @@ this project adheres to [Semantic Versioning](https://semver.org/).
   type, unit and decimal-scaling guards; the measured ESM output is 2.26 kB Brotli.
 - Raised three subpath bundle ceilings for the guards listed under Fixed:
   `errors` 7.6 → 8 kB (measured 7.81 kB Brotli), `compose` 1.65 → 1.8 kB
-  (1.72 kB), and `ensure` 2.35 → 2.8 kB (2.69 kB).
+  (1.72 kB), and `ensure` 2.35 → 2.8 kB (2.69 kB). The retry/composition
+  soundness fixes then raised `composed-fetch` 7.6 → 7.9 kB, `errors`
+  8 → 8.15 kB and `compose` 1.8 → 2.05 kB.
+- **Blocked redirects surface unwrapped (behaviour change).** A 3xx answered
+  through `createClockifyClient` now rejects with the `RedirectNotAllowedError`
+  itself (`name`, `.status`, `.location`) instead of a status-less
+  `ClockifyApiError` whose `cause` was that error. `classifyWriteOutcome`
+  returns `"unknown"` for it.
 
 ### Fixed
 
+- **A blocked redirect is never retried (formal finding F1).** The generated
+  retry loop treated `RedirectNotAllowedError` as a transient transport error, so
+  a default client sent a GET answered 302 three times with backoff, and an
+  opted-in PUT/DELETE answered 3xx was re-sent. It is now terminal, including when
+  `timeoutInSeconds` fires while an async `onError` hook is still running for the
+  3xx.
+- **`classifyWriteOutcome` remembers ambiguous retries (F2).** A PUT/DELETE
+  retried after a 5xx, timeout or transport failure (`retryMutationMethods`, or
+  `retryPolicy.retryableMethods`) whose final attempt got a 4xx was reported
+  `"definitely-failed"` although the earlier attempt may have applied. Both retry
+  layers now mark the final error, and it classifies as `"possibly-committed"`;
+  `promoteApiError` keeps the mark.
+- **`runComposition` never reports a possibly-committed failure as clean (F3).**
+  A step whose create timed out or got a 5xx registered no undo, so
+  `leftBehindNote` said "Nothing partial was left behind." while the entity could
+  exist. Every failed step (best-effort ones included) whose
+  `classifyWriteOutcome` is not `"definitely-failed"` now adds a
+  `possibly_committed` rollback warning; `CompositionStep.classifyFailure` lets a
+  step declare a failure that happened before any write.
+- **OTel exception scrubbing.** `otelHooks` records a scrubbed copy of an error
+  whose message or stack quotes the credentialed URL, instead of the original.
 - **Webhook URL guard.** `validateWebhookUrl` rejects candidates that WHATWG URL
   parsing would silently rewrite (backslashes, ASCII tab/LF/CR, and leading or
   trailing C0 controls or spaces). Callers forward the raw string, so

@@ -41,6 +41,32 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 
 ### Fixed
 
+- **No admission after the drain began (formal finding F4).** A request that
+  read "ready" and then awaited the readiness probe was admitted even when
+  SIGTERM's `setReady(false)` ran during that await; `/readyz` likewise reported
+  ready. Readiness is re-checked after the probe.
+- **Drain no longer cuts admitted requests or ends the pool under them (F5).**
+  The 10 s fallback force-closed every socket (aborting in-flight writes after
+  their `confirm_token` was burned) and then ended the PostgreSQL pool while
+  handlers still ran. Shutdown now waits for every in-flight handler, bounded by
+  the 25 s deadline, closes idle sockets, and only then force-closes stragglers,
+  closes the MCP handler and ends the pool.
+- **`create_work_package` never claims a clean workspace after an ambiguous
+  create (F3).** A client/project/task/tag create that timed out or got a 5xx
+  now yields a `possibly_committed` rollback warning instead of "Nothing partial
+  was left behind."; failures before any create was sent (ambiguous name,
+  lookup) keep the clean note.
+- **Accurate protocol hints for five tools.**
+  `clockify_projects_memberships_update` (full membership replace) and
+  `clockify_users_revoke_role` are now risk `destructive` (`destructiveHint:true`,
+  still preview-token guarded and admin-scoped). `clockify_users_invite` stays
+  `privileged` (admin scope) and now sets `openWorldHint:true` for its
+  invitation email. `clockify_entries_update` sets `destructiveHint:true` for
+  its field-clearing full replace while staying `business_write`.
+  `clockify_create_work_package` sets `idempotentHint:false`, since
+  `upsert:false` creates duplicates. Raised hints come from the governed,
+  raise-only `TOOL_HINT_ESCALATIONS` table; the write-safety gate refuses them on
+  unguarded tools.
 - **Remote HTTP availability.** `subscriptions/listen` is refused in-band
   (JSON-RPC `-32603`, HTTP 200) instead of opening an endless SSE stream. Each
   open stream held a Node admission slot, so a few read-scope clients could

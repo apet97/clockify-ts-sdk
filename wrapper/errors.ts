@@ -300,6 +300,24 @@ const STATUS_TO_CTOR = new Map<number, new (o: SubclassOpts) => ClockifyApiError
  * Existing subclass instances pass through unchanged (idempotent).
  */
 export function promoteApiError(err: unknown): unknown {
+    const promoted = promoteUnlatched(err);
+    // A new instance must keep the "earlier attempt was ambiguous" latch, or
+    // classifyWriteOutcome(promoteApiError(err)) would forget it.
+    if (promoted !== err && hadAmbiguousAttempt(err)) {
+        Object.defineProperty(promoted, AMBIGUOUS_WRITE, { value: true, configurable: true });
+    }
+    return promoted;
+}
+
+/** Set by the retry loops (wrapper/src/core/request.ts, composed-fetch.ts)
+ *  when an opted-in write was re-sent after an ambiguous attempt. */
+const AMBIGUOUS_WRITE = Symbol.for("clockify-sdk-ts-115.ambiguousWrite");
+
+function hadAmbiguousAttempt(err: unknown): boolean {
+    return typeof err === "object" && err !== null && (err as Record<symbol, unknown>)[AMBIGUOUS_WRITE] === true;
+}
+
+function promoteUnlatched(err: unknown): unknown {
     if (!(err instanceof ClockifyApiError)) return err;
     // Pre-promoted instances pass through (idempotent).
     if (err instanceof ClockifyConnectionError || err instanceof ClockifyAbortError) {
@@ -397,13 +415,13 @@ export type WriteOutcomeClassification = "possibly-committed" | "definitely-fail
  * - `"definitely-failed"` -- a 4xx. The server rejected the request
  *   outright (validation, auth, not-found, conflict) before applying
  *   anything; safe to retry after fixing the request, or to surface as-is.
- *   Only the FINAL attempt is classified: if you opted mutations into
- *   retries (`retryMutationMethods`, or `retryPolicy.retryableMethods`
- *   including a write verb), an earlier attempt may have committed before
- *   a later one got the 4xx (e.g. DELETE: 502 then 404). Treat such
- *   outcomes as possibly-committed yourself.
+ *   Never returned after an opted-in write retry (`retryMutationMethods`, or
+ *   `retryPolicy.retryableMethods` including PUT/DELETE): when an earlier
+ *   attempt had an ambiguous outcome (5xx, timeout or transport failure), the
+ *   final 4xx (e.g. DELETE: 502 then 404) is `"possibly-committed"`.
  * - `"unknown"` -- not a recognized SDK error shape (a non-Clockify error,
- *   or a status this SDK does not classify, e.g. a 3xx).
+ *   or a status this SDK does not classify, e.g. a 3xx). A blocked
+ *   redirect surfaces as `RedirectNotAllowedError` and lands here.
  *
  * @example
  * ```ts
@@ -422,6 +440,7 @@ export type WriteOutcomeClassification = "possibly-committed" | "definitely-fail
  * ```
  */
 export function classifyWriteOutcome(err: unknown): WriteOutcomeClassification {
+    if (hadAmbiguousAttempt(err)) return "possibly-committed";
     if (err instanceof ClockifyApiTimeoutError) return "possibly-committed";
     // The generated client rethrows a caller's `signal.reason` unwrapped, so an
     // abort or `AbortSignal.timeout()` after dispatch surfaces as a bare

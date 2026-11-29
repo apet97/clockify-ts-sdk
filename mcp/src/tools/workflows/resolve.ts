@@ -1,5 +1,6 @@
 import { leftBehindNote, runComposition, type CompositionStep } from "clockify-sdk-ts-115/compose";
 import { resolveRelativeDay } from "clockify-sdk-ts-115/dates";
+import { classifyWriteOutcome, type WriteOutcomeClassification } from "clockify-sdk-ts-115/errors";
 import { iterAll } from "clockify-sdk-ts-115/iter";
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import { looksLikeClockifyId, matchByName } from "clockify-sdk-ts-115/resolve";
@@ -32,8 +33,10 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
 
     if (!clientId && str(args.client)) {
         const clientName = str(args.client);
+        const clientWrite = createTracker();
         steps.push({
             label: "client",
+            classifyFailure: clientWrite.classify,
             required: false,
             run: async () => {
                 const found = await findOneByName(
@@ -54,6 +57,7 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                     pushChanged(changed, "reused", ref("client", found));
                     return { kind: "done", reused: [ref("client", found)] };
                 }
+                clientWrite.sending();
                 const created = await ctx.client.clients.create({
                     workspaceId: ctx.workspaceId,
                     body: { name: clientName },
@@ -100,8 +104,10 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
         });
     }
 
+    const projectWrite = createTracker();
     steps.push({
         label: "project",
+        classifyFailure: projectWrite.classify,
         required: true,
         run: async () => {
             if (projectId) return { kind: "done" }; // supplied by id — neither created nor reused
@@ -131,6 +137,7 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                 ...(billable !== undefined ? { billable } : {}),
                 ...(isPublic !== undefined ? { isPublic } : {}),
             };
+            projectWrite.sending();
             const created = await ctx.client.projects.create(request);
             projectId = idOf(created);
             data.project = created;
@@ -163,8 +170,10 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
         const taskName = str(args.task);
         // required: an explicitly-requested task that can't be created rolls back the
         // created client/project rather than leaving a half-built package behind.
+        const taskWrite = createTracker();
         steps.push({
             label: "task",
+            classifyFailure: taskWrite.classify,
             required: true,
             run: async () => {
                 const listed = await collectPagedList((page) =>
@@ -183,6 +192,7 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                     pushChanged(changed, "reused", ref("task", found));
                     return { kind: "done", reused: [ref("task", found)] };
                 }
+                taskWrite.sending();
                 const created = await ctx.client.tasks.create({
                     workspaceId: ctx.workspaceId,
                     projectId,
@@ -277,8 +287,10 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
     const tagNames = [...arrayOfStrings(args.tags), ...(str(args.tag) ? [str(args.tag)] : [])];
     for (const name of tagNames) {
         // best-effort: a tag is decorative — a tag failure warns, it never nukes the package.
+        const tagWrite = createTracker();
         steps.push({
             label: `tag:${name}`,
+            classifyFailure: tagWrite.classify,
             required: false,
             run: async () => {
                 const found = await findOneByName(
@@ -299,6 +311,7 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                     pushChanged(changed, "reused", ref("tag", found));
                     return { kind: "done", reused: [ref("tag", found)] };
                 }
+                tagWrite.sending();
                 const created = await ctx.client.tags.create({
                     workspaceId: ctx.workspaceId,
                     name,
@@ -779,6 +792,26 @@ export class AmbiguousNameError extends Error {
         this.candidates = candidates;
         Object.setPrototypeOf(this, AmbiguousNameError.prototype);
     }
+}
+
+/**
+ * Judges a work-package step's failure by its create: a throw before the create
+ * was sent (a lookup, an ambiguous name, a missing argument) left nothing on
+ * Clockify; once it was sent, `classifyWriteOutcome` decides whether the entity
+ * may exist anyway (timeout, connection error, 5xx), so the failure note never
+ * claims a clean workspace it cannot vouch for.
+ */
+function createTracker(): {
+    sending: () => void;
+    classify: (err: unknown) => WriteOutcomeClassification;
+} {
+    let sent = false;
+    return {
+        sending: () => {
+            sent = true;
+        },
+        classify: (err) => (sent ? classifyWriteOutcome(err) : "definitely-failed"),
+    };
 }
 
 async function findOneByName(
