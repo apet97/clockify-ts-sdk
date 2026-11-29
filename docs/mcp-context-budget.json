@@ -9,23 +9,23 @@
     },
     "full": {
       "tools": 165,
-      "proxyTokens": 33717,
-      "modelBytes": 137659,
-      "wireBytes": 205465,
+      "proxyTokens": 33768,
+      "modelBytes": 137951,
+      "wireBytes": 205757,
       "toolProxyTokens": 1637
     },
     "lean,reports": {
       "tools": 35,
-      "proxyTokens": 12517,
-      "modelBytes": 49775,
-      "wireBytes": 64412,
+      "proxyTokens": 12568,
+      "modelBytes": 50067,
+      "wireBytes": 64704,
       "toolProxyTokens": 1637
     },
     "lean,group:reports": {
       "tools": 30,
-      "proxyTokens": 10846,
-      "modelBytes": 43019,
-      "wireBytes": 55608,
+      "proxyTokens": 10897,
+      "modelBytes": 43311,
+      "wireBytes": 55900,
       "toolProxyTokens": 1637
     }
   },

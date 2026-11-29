@@ -4680,9 +4680,11 @@
                 "type": "object",
                 "properties": {
                   "duration": {
+                    "description": "Threshold in seconds for strictly shorter or at least this duration.",
                     "type": "number"
                   },
                   "durationShorter": {
+                    "description": "With duration, true selects strictly shorter entries and false selects entries at least as long. Omit to leave the direction unspecified.",
                     "type": "boolean"
                   },
                   "withoutProject": {
@@ -6092,7 +6094,8 @@
               },
               "subgroup": {
                 "type": "string",
-                "const": "TIME"
+                "const": "TIME",
+                "description": "Daily time totals within each group."
               }
             },
             "required": [

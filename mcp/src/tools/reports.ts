@@ -213,8 +213,12 @@ const detailedFilterSchema = z
     .object({
         auditFilter: z
             .object({
-                duration: zNumberLike(z.number()).optional(),
-                durationShorter: z.boolean().optional(),
+                duration: zNumberLike(z.number()).optional().describe(
+                    "Threshold in seconds for strictly shorter or at least this duration.",
+                ),
+                durationShorter: z.boolean().optional().describe(
+                    "With duration, true selects strictly shorter entries and false selects entries at least as long. Omit to leave the direction unspecified.",
+                ),
                 withoutProject: z.boolean().optional(),
                 withoutTask: z.boolean().optional(),
             })
@@ -241,7 +245,7 @@ const detailedFilterSchema = z
     })
     .strict();
 const weeklyFilterSchema = z
-    .object({ group: z.enum(["USER", "PROJECT"]), subgroup: z.literal("TIME") })
+    .object({ group: z.enum(["USER", "PROJECT"]), subgroup: z.literal("TIME").describe("Daily time totals within each group.") })
     .strict();
 
 function resolveWeeklyRange(

@@ -6,9 +6,9 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import type { Context } from "../src/client.js";
-import { buildServer } from "../src/server.js";
-import { SEARCH_TOOL_NAME } from "../src/tools/discovery.js";
+import { loadContext } from "../src/client.js";
+import { buildServer, registeredToolsFor } from "../src/server.js";
+import { rankTools, SEARCH_TOOL_NAME } from "../src/tools/discovery.js";
 
 import selection from "./fixtures/tool-selection-tasks.json" with { type: "json" };
 import { envelope } from "./harness.js";
@@ -41,12 +41,25 @@ const CASES: ReadonlyArray<readonly [query: string, expected: string, topOnly?: 
     ["show the audit log", "clockify_audit_log_search", true],
 ];
 
+// Development regressions, separate from the selection benchmark splits.
+const FILTER_CASES = [
+    ["approved time entries for one user on one task shorter than 2 hours", "clockify_reports_detailed", 1],
+    ["unapproved billable entries for a client last month", "clockify_reports_detailed", 1],
+    ["time entries without a project", "clockify_reports_detailed", 2],
+    ["entries longer than 8 hours this week", "clockify_reports_detailed", 1],
+    ["uninvoiced billable hours by project", "clockify_reports_summary", 1],
+    ["hours per user per day for a week", "clockify_reports_weekly", 2],
+    ["expenses for a project by category", "clockify_reports_expense", 2],
+    ["approve the timesheet of a user", "clockify_approvals_update_state", 1],
+    ["pending approval requests", "clockify_approvals_list", 1],
+] as const;
+
 describe("clockify_tools_search accuracy", () => {
     let client: Client;
     let close = async () => {};
 
     beforeAll(async () => {
-        const server = buildServer({ workspaceId: "ws-search", client: {} } as unknown as Context, {
+        const server = buildServer(loadContext({}), {
             discoveryEnv: { CLOCKIFY_MCP_DISCOVERY: "1" },
         });
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
@@ -64,6 +77,63 @@ describe("clockify_tools_search accuracy", () => {
         const result = await client.callTool({name: SEARCH_TOOL_NAME, arguments: {query: task}});
         expect(result.structuredContent).toMatchObject({data: {matches: expect.any(Array)}});
         expect(result.structuredContent).toHaveProperty("data.matches.0.tool", expected[0]);
+    });
+
+    it.each(FILTER_CASES)("%s -> %s (top %i)", async (query, expected, maxRank) => {
+        const result = await client.callTool({ name: SEARCH_TOOL_NAME, arguments: { query } });
+        const { matches } = envelope(result).data as {
+            matches: Array<{ tool: string; inputSchema?: object }>;
+        };
+        const names = matches.map(({ tool }) => tool);
+        expect(names).toHaveLength(3);
+        expect(names.slice(0, maxRank), names.join(", ")).toContain(expected);
+        expect(matches[0]?.inputSchema).toBeDefined();
+        expect(matches.find(({ tool }) => tool === expected)?.inputSchema).toBeDefined();
+        const schemaBytes = matches.reduce((sum, { inputSchema }) =>
+            sum + (inputSchema ? Buffer.byteLength(JSON.stringify(inputSchema)) : 0), 0);
+        expect(schemaBytes).toBeLessThanOrEqual(10_000);
+    });
+
+    it("describes the audit threshold and both directions in the discovery schema", async () => {
+        const result = await client.callTool({
+            name: SEARCH_TOOL_NAME, arguments: { query: "clockify_reports_detailed" },
+        });
+        const path = "data.matches.0.inputSchema.properties.detailedFilter.properties.auditFilter.properties";
+        expect(result.structuredContent).toHaveProperty(path + ".duration.description", expect.stringMatching(/seconds/i));
+        expect(result.structuredContent).toHaveProperty(path + ".durationShorter.description",
+            expect.stringMatching(/true.*strictly shorter.*false.*at least.*omit/i));
+    });
+
+    it("finds an invoice list from its enum and sort column alone", async () => {
+        const result = await client.callTool({
+            name: SEARCH_TOOL_NAME, arguments: { query: "partially paid sort by due on" },
+        });
+        expect(result.structuredContent).toHaveProperty("data.matches.0.tool", "clockify_invoices_list");
+    });
+
+    it("explains what the TIME subgroup returns", async () => {
+        const result = await client.callTool({
+            name: SEARCH_TOOL_NAME, arguments: { query: "clockify_reports_weekly" },
+        });
+        expect(result.structuredContent).toHaveProperty(
+            "data.matches.0.inputSchema.properties.weeklyFilter.properties.subgroup.description",
+            expect.stringMatching(/daily/i),
+        );
+    });
+
+    it("prefers a read when equally relevant tools match a non-mutation query", async () => {
+        const server = buildServer(loadContext({}));
+        try {
+            const tools = registeredToolsFor(server);
+            const handle = tools.get("clockify_entries_list")!;
+            const targets = new Map([
+                ["clockify_entries_delete", handle], ["clockify_entries_list", handle],
+            ]);
+            expect(rankTools(targets, "paginated")[0]).toBe("clockify_entries_list");
+            expect(rankTools(targets, "reject paginated")[0]).toBe("clockify_entries_delete");
+        } finally {
+            await server.close();
+        }
     });
 
     it.each(CASES)("%s -> %s", async (query, expected, topOnly) => {

@@ -222,6 +222,68 @@ function updateCapabilities(name: string, handle: RegisteredTool): string {
     return words.join(" ");
 }
 
+// Match the verb as written. Stemming "approved" into "approve" would treat
+// a requested row state as a request to change that state.
+const MUTATION_VERB = /\b(add|approve|archive|assign|change|correct|create|deactivate|delete|edit|erase|grant|invite|copy|draft|import|mark|modify|pay|publish|purge|record|reject|remove|rename|restore|resubmit|revoke|set|start|stop|submit|switch|unarchive|update)\b|(?<!audit )\blog\b/;
+
+// Cache by the immutable listing schema, which is shared across HTTP servers.
+// A compound field or qualified enum (such as "sort by date") can express
+// a complete filter on its own. A bare enum usually needs more context.
+type FilterTerms = ReadonlyMap<string, boolean>;
+const readFilterIndex = new WeakMap<object, FilterTerms>();
+
+function filterPhrase(value: string): string {
+    return singularWords(value.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/\bstatuses\b/gi, "status")).trim();
+}
+
+function readFilterTerms(schema: z.core.JSONSchema.JSONSchema): FilterTerms {
+    const cached = readFilterIndex.get(schema);
+    if (cached) return cached;
+    const terms = new Map<string, boolean>();
+    function visit(node: z.core.JSONSchema.JSONSchema | boolean, field: string): void {
+        if (typeof node === "boolean") return;
+        for (const [name, child] of Object.entries(node.properties ?? {})) {
+            const term = filterPhrase(name);
+            terms.set(term, term.includes(" "));
+            if (/Ids?$/.test(name)) terms.set(filterPhrase(name.replace(/Ids?$/, "")), false);
+            visit(child, name);
+        }
+        for (const value of node.enum ?? [node.const]) {
+            if (typeof value !== "string") continue;
+            const term = filterPhrase(value);
+            // Distinguish sorting and grouping by a dimension from filtering on it.
+            if (field === "sortColumn") terms.set("sort by " + term, true);
+            else if (field === "group" || field === "groups") terms.set("by " + term, true);
+            else if (!terms.has(term)) terms.set(term, false);
+        }
+        for (const child of [node.items ?? [], node.anyOf ?? [], node.oneOf ?? [], node.allOf ?? []].flat()) {
+            visit(child, field);
+        }
+    }
+    visit(schema, "");
+    readFilterIndex.set(schema, terms);
+    return terms;
+}
+
+function filterQuery(query: string): string {
+    // Both directions of a duration comparison use the durationShorter field.
+    const comparison = /\b(shorter than|longer than|at least|under|over|less than|more than)\s+[\w.]+\s+(hours?|minutes?|seconds?)\b/gi;
+    const text = query.replace(/\b(a|an|the)\s+/gi, "").replace(/\bper\b/gi, "by")
+        .replace(comparison, "durationShorter");
+    return " " + filterPhrase(text) + " ";
+}
+
+function filterScore(terms: FilterTerms, query: string, namedEntities: string[]): number {
+    const hits = [...terms.keys()].filter((term) => query.includes(" " + term + " "));
+    if (!hits.length) return 0;
+    // "This week" and "week" are one constraint, as are "without project" and "project".
+    const distinct = hits.filter((term) => !hits.some((other) =>
+        term !== other && (" " + other + " ").includes(" " + term + " ")));
+    const explicit = distinct.some((term) => query.trim() === term || terms.get(term));
+    if (!explicit && distinct.length < 2 && !namedEntities.some((entity) => !hits.includes(entity))) return 0;
+    return distinct.join(" ").split(" ").length * 32 + namedEntities.length * 16;
+}
+
 /** Exact titles and plain-language permutations of a tool name rank first.
  * Other queries use the shared Clockify vocabulary and rarity weighting. */
 export function rankTools(targets: ReadonlyMap<string, RegisteredTool>, query: string): string[] {
@@ -237,6 +299,9 @@ export function rankTools(targets: ReadonlyMap<string, RegisteredTool>, query: s
     const phrase = singularWords(query);
     const entities = entityTerms.filter((term) => phrase.includes(" " + term + " "));
     const action = ACTIONS.find(([pattern]) => pattern.test(phrase))?.[1];
+    const mutation = MUTATION_VERB.test(normalized);
+    const filters = filterQuery(query);
+    const scores = new Map<string, number>();
     const boosts = new Map<string, number>();
     const documents: RankableDocument[] = [];
     const exact: string[] = [];
@@ -244,23 +309,37 @@ export function rankTools(targets: ReadonlyMap<string, RegisteredTool>, query: s
         const title = (handle.title ?? "").toLowerCase();
         if (normalized === title || words(name.slice(9)) === queryWords) exact.push(name);
         const entityName = singularWords(name.slice(9));
-        const entityHits = entities.filter((term) => entityName.includes(" " + term + " ")).length;
+        const namedEntities = entities.filter((term) => entityName.includes(" " + term + " "));
+        const entityHits = namedEntities.length;
         const actionHit = action && (name.endsWith("_" + action) ||
             (action === "create" && name.endsWith("_add")));
         // Entity mentions can also qualify a reporting question. Apply the
         // action/entity boost when the query asks to act on that entity.
         boosts.set(name, action ? entityHits * 16 + (entityHits && actionHit ? 24 : 0) : 0);
+        const collection = /_list(?:_|$)|_search$|^clockify_reports_/.test(name);
+        if (!mutation && collection && handle.inputSchema && riskForTool(name) === "read") {
+            const schema = handle.inputSchema["~standard"].jsonSchema.input({ target: "draft-2020-12" });
+            // A single incidental field ("fetch one project by name") should not
+            // outweigh an explicit lookup. Multiple requested filters still count.
+            const score = filterScore(readFilterTerms(schema), filters, action === "get" ? [] : namedEntities);
+            if (score > 0) scores.set(name, score);
+        }
         documents.push({
             key: name,
             name,
             text: `${name} ${title} ${handle.description ?? ""} ${WORKFLOW_VOCABULARY[name] ?? ""} ${updateCapabilities(name, handle)}`.toLowerCase(),
         });
     }
-    const ranked = rankDocuments(documents, query, true)
-        .map(({ key, score }) => ({ key, score: score + boosts.get(key)! }))
-        .sort((a, b) => b.score - a.score || a.key.localeCompare(b.key))
-        .map(({ key }) => key);
-    return [...new Set([...exact.sort(), ...ranked])];
+    for (const { key, score } of rankDocuments(documents, query, true)) {
+        scores.set(key, (scores.get(key) ?? 0) + score + boosts.get(key)!);
+    }
+    const breakTie = (a: string, b: string) =>
+        (mutation ? 0 : Number(riskForTool(b) === "read") - Number(riskForTool(a) === "read")) ||
+        a.localeCompare(b);
+    const ranked = [...scores]
+        .sort(([a, left], [b, right]) => right - left || breakTie(a, b))
+        .map(([name]) => name);
+    return [...new Set([...exact.sort(breakTie), ...ranked])];
 }
 
 /** Select visible handles once. Executors retain the original target handles. */
