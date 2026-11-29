@@ -19,7 +19,6 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import type { createClockifyClient } from "../create-client.js";
-import type { ClockifyApi } from "../requests.js";
 import { invoiceUpdateBodyFromExisting } from "../invoice-body.js";
 import {
     CLOCKIFY_AMOUNT_UNITS,
@@ -27,6 +26,7 @@ import {
     invoiceItemUnitPriceToWire,
     toMinor,
 } from "../money.js";
+import type { ClockifyApi } from "../requests.js";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -245,7 +245,7 @@ describe("wire-shape ledger (wrapper helpers)", () => {
         // when omitted, so the corrected spec drops it from `required`. Type
         // assertions fail `make type-check` if a regeneration re-tightens one.
         type Flat<T> = Exclude<T, { body: unknown }>;
-        type Optional<T, K extends keyof T> = {} extends Pick<T, K> ? true : false;
+        type Optional<T, K extends keyof T> = Partial<Pick<T, K>> extends Pick<T, K> ? true : false;
         const optional: true[] = [
             true satisfies Optional<Flat<ClockifyApi.CreateTimeEntryRequest>, "start">,
             true satisfies Optional<Flat<ClockifyApi.CreateForUserTimeEntriesRequest>, "start">,
