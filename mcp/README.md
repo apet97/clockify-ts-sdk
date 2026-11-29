@@ -25,8 +25,14 @@ to npm under the unofficial `@apet97` scope; the `prepublishOnly` gates run on
 every publish.
 
 The server uses the stable MCP `2026-07-28` protocol through the v2 TypeScript
-server/node packages. The stdio and HTTP transports retain legacy clients
-through the SDK's dual-era handlers. Five read-only report tools can render the
+server/node packages and `@modelcontextprotocol/ext-apps` v2. The stdio and HTTP
+transports retain legacy clients through the SDK's dual-era handlers. On
+`2026-07-28`, cacheable responses carry security-scoped SEP-2549 cache hints
+(`public` / 300 s for `server/discover`, static prompts, static resource listings,
+static guides, and the Reports App bundle; `private` / 300 s for per-caller
+`tools/list`; `private` / 0 ms default for live `resources/read`), and the
+stateless remote HTTP surface advertises `listChanged: false` while refusing
+`subscriptions/listen` in-band. Five read-only report tools can render the
 single `ui://clockify115/reports-dashboard` MCP App; all other tools are
 model-only.
 
@@ -570,7 +576,8 @@ agent should pick from.
 }
 ```
 
-Recoverable error:
+Recoverable error (API failures also include optional HTTP `status` and numeric
+Clockify `serverCode` when present):
 
 ```json
 {
@@ -590,7 +597,7 @@ Stable error codes:
 |---|---|
 | `invalid_request` | Local validation or Clockify 400. |
 | `auth_or_permission` | Clockify 401/403. |
-| `feature_unavailable` | Plan-gated or unavailable Clockify feature. |
+| `feature_unavailable` | Plan-gated feature, disabled workspace setting (e.g. Original time view, Breaks, rates), or plan quota (codes 4000, 4033, 40999). |
 | `not_found` | Missing ID or unresolved exact match. |
 | `conflict` | Clockify 409. |
 | `rate_limited` | Clockify 429. |
@@ -599,7 +606,9 @@ Stable error codes:
 | `aborted` | The caller cancelled the request. |
 | `rate_limited_retry_after` | Clockify 429 that named a `Retry-After` / `X-RateLimit-Reset` window. |
 | `addon_token_restricted` | Add-on-token 401 on an endpoint outside the token's allowed surface. |
-| `active_resource_delete_blocked` | Clockify 400 refusing a bare DELETE of an active project, task, or client. |
+| `active_resource_delete_blocked` | Clockify 400 refusing a bare DELETE of an active project, task, client, expense category, or time-off policy. |
+| `manual_time_tracking_disabled` | Workspace enforces Force timer (`STOPWATCH_ONLY`, 403 code 4030). |
+| `entry_locked` | Time entry or expense falls inside a locked period (403 codes 1003 / 1006). |
 | `error` | Unknown local/runtime error. |
 | `setup_required` | Server started without `CLOCKIFY_API_KEY` / `CLOCKIFY_WORKSPACE_ID`. |
 

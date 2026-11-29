@@ -246,9 +246,9 @@ scripts.
 
 ## Exit codes
 
-- `0` — success
-- `1` — any error (API failure, validation, missing config)
-- `2` — commander argument error (unknown flag, missing required arg)
+- `0` — success, including `--help` and `--version`
+- `1` — runtime or API failure (missing credentials, HTTP errors, network failures)
+- `2` — usage or local input validation error (unknown flag, missing required argument, invalid enum/date/filter rejected before any request is sent)
 
 ## Development
 

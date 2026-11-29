@@ -134,14 +134,16 @@ published npm baselines); the last two need a dedicated sandbox workspace:
 | `make release-proof` | Breaking-change type-check, operation coverage, consumer cast budget, published-surface diff, live-evidence currentness (release-blocking; red until a fresh approved sandbox campaign) |
 | `make perfect-fast` | Deterministic local SDK/CLI/MCP runtime/package proof (no network, no live Clockify) |
 | `make perfect-full` | Runs `contract-gates` and `release-proof`, **and** adds slower proof: upstream spec drift, codegen determinism, packed-consumer smoke, coverage, and mutation-workflow wiring |
+| `make formal-verify` | TLA+ / TLC model checks for SDK request lifecycle, work-package composition, remote confirmations, and HTTP drain (`formal/`) |
 | `make perfect-live` | Separate explicit sandbox cleanup proof (needs a dedicated sandbox workspace `CLOCKIFY_API_KEY`) |
 | `make mcp-remote-live-proof` | Separate authenticated HTTP/OAuth/PostgreSQL acceptance against the same confirmed sandbox workspace |
 
 `make help` lists every focused gate. The contribution workflow, contract system, and
 spec/generator relationship are in [`CONTRIBUTING.md`](./CONTRIBUTING.md); the full
-documentation index is [`docs/README.md`](./docs/README.md). The canonical OpenAPI is **not** in
-this repo — it is produced by the sister project [`apet97/go-clockify`](https://github.com/apet97/go-clockify)
-and snapshotted into `spec/corrected/`.
+documentation index is [`docs/README.md`](./docs/README.md). The upstream canonical OpenAPI
+comes from [`apet97/go-clockify`](https://github.com/apet97/go-clockify) and is snapshotted
+into `spec/corrected/`, with any tracked live-verified local overlay recorded in
+[`spec/corrected/local-spec-provenance.json`](./spec/corrected/local-spec-provenance.json).
 
 ## Layout
 
@@ -152,6 +154,7 @@ clockify-ts-sdk/
 ├── mcp/       @apet97/clockify-mcp-115   — local/remote MCP and Reports App
 ├── deploy/    portable deployment examples
 ├── examples/  runnable SDK / CLI / MCP examples
+├── formal/    TLA+ models and pinned TLC runner (make formal-verify)
 ├── spec/      corrected + official OpenAPI snapshots and the evidence ledger
 ├── scripts/   local generator + contract checkers
 ├── docs/      product docs, policies, and generated truth surfaces (see docs/README.md)
