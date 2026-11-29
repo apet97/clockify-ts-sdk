@@ -27,6 +27,26 @@ function newTable(head: string[]): Table.Table {
     return new tableConstructor({ head, style: { head: [], border: [] } });
 }
 
+/**
+ * Terminal control sequences an untrusted string (a Clockify entity name, an
+ * upstream error message) could carry into a human terminal: CSI (`ESC [` /
+ * 8-bit `0x9B`, e.g. `ESC[2J` clears the screen), OSC (`ESC ]` / `0x9D`, e.g.
+ * OSC 52 writes the clipboard, OSC 8 forges a hyperlink), the DCS/SOS/PM/APC
+ * string sequences, and any other `ESC`-introduced escape. Whole sequences are
+ * removed first so their payload text never reaches the screen; an
+ * unterminated string sequence is stripped to the end of the value.
+ */
+const TERMINAL_SEQUENCE = /(?:\u001b\[|\u009b)[\u0030-\u003f]*[\u0020-\u002f]*[\u0040-\u007e]|(?:\u001b[\]PX^_]|[\u0090\u0098\u009d\u009e\u009f])[^\u0007\u001b\u009c]*(?:\u0007|\u001b\\|\u009c)?|\u001b[\u0020-\u002f]*[\u0030-\u007e]?/gu;
+/** Remaining C0 controls (except TAB and LF), DEL, and C1 controls. */
+const CONTROL_CHARACTER = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/gu;
+
+/** Make untrusted text safe to print to a human terminal (table mode only;
+ *  JSON/NDJSON stay byte-faithful because `JSON.stringify` escapes C0 bytes and
+ *  a machine consumer must see the real value). */
+function terminalSafe(text: string): string {
+    return text.replace(TERMINAL_SEQUENCE, "").replace(CONTROL_CHARACTER, "");
+}
+
 export type OutputMode = "table" | "json" | "ndjson";
 export type OutputRecord = Record<string, unknown>;
 
@@ -75,7 +95,8 @@ export function printRecords(rows: OutputRecord[], opts: OutputOptions): void {
         return;
     }
     const headers = collectHeaders(rows);
-    const table = newTable(opts.color ? headers.map((h) => paint.bold(h)) : headers);
+    const labels = headers.map(terminalSafe);
+    const table = newTable(opts.color ? labels.map((h) => paint.bold(h)) : labels);
     for (const row of rows) {
         table.push(headers.map((h) => stringifyCell(row[h])));
     }
@@ -99,7 +120,7 @@ export function printObject(obj: object, opts: OutputOptions): void {
         opts.color ? [paint.bold("field"), paint.bold("value")] : ["field", "value"],
     );
     for (const [key, value] of Object.entries(obj)) {
-        table.push([key, stringifyCell(value)]);
+        table.push([terminalSafe(key), stringifyCell(value)]);
     }
     console.log(table.toString());
 }
@@ -110,7 +131,7 @@ export function printObject(obj: object, opts: OutputOptions): void {
  */
 export function printWarning(message: string, opts: Pick<OutputOptions, "color" | "errorColor">): void {
     const color = opts.errorColor ?? opts.color;
-    console.error(`${color ? paint.yellow("WARN") : "WARN"} ${message}`);
+    console.error(`${color ? paint.yellow("WARN") : "WARN"} ${terminalSafe(message)}`);
 }
 
 /**
@@ -136,9 +157,9 @@ export function printError(
         return;
     }
     const color = opts.errorColor ?? opts.color;
-    console.error(`${color ? paint.red("ERR") : "ERR"} ${message}`);
+    console.error(`${color ? paint.red("ERR") : "ERR"} ${terminalSafe(message)}`);
     if (recovery) {
-        console.error(`${color ? paint.dim("→") : "→"} ${recovery}`);
+        console.error(`${color ? paint.dim("→") : "→"} ${terminalSafe(recovery)}`);
     }
 }
 
@@ -227,7 +248,13 @@ function collectHeaders(rows: OutputRecord[]): string[] {
     return ordered;
 }
 
+/** A table cell's display text, always passed through {@link terminalSafe}:
+ *  `JSON.stringify` escapes C0 bytes in nested values but not DEL or C1. */
 function stringifyCell(value: unknown): string {
+    return terminalSafe(rawCellText(value));
+}
+
+function rawCellText(value: unknown): string {
     if (value === null || value === undefined) {
         return "";
     }
