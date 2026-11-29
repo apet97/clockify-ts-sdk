@@ -299,7 +299,8 @@
       "evidenceIds": [
         "fern-check.no-conflicting-endpoint-paths.literal-vs-id-siblings",
         "money.amount-units.expenses-major-invoices-minor",
-        "routes.literal-vs-parameterized.collisions"
+        "routes.literal-vs-parameterized.collisions",
+        "relay-live-audit.schema-fixes-2026-11-15"
       ]
     },
     {
@@ -344,7 +345,8 @@
       "operationId": "updateHoliday",
       "status": "applicable",
       "evidenceIds": [
-        "holidays.update.replace-and-scope-filter"
+        "holidays.update.replace-and-scope-filter",
+        "relay-live-audit.schema-fixes-2026-11-15"
       ]
     },
     {
@@ -357,7 +359,8 @@
       "operationId": "updateWorkspaceBillableRate",
       "status": "applicable",
       "evidenceIds": [
-        "surface.audit.2026-06-23"
+        "surface.audit.2026-06-23",
+        "relay-live-audit.schema-fixes-2026-11-15"
       ]
     },
     {
@@ -397,7 +400,8 @@
       "evidenceIds": [
         "fern-check.no-conflicting-endpoint-paths.literal-vs-id-siblings",
         "routes.literal-vs-parameterized.collisions",
-        "surface.audit.2026-06-23"
+        "surface.audit.2026-06-23",
+        "relay-live-audit.schema-fixes-2026-11-15"
       ]
     },
     {
@@ -417,7 +421,8 @@
         "invoices.update.missing-bill-from-and-client-address",
         "invoices.update.replace-and-tax-discount-zeroing",
         "money.amount-units.expenses-major-invoices-minor",
-        "routes.literal-vs-parameterized.collisions"
+        "routes.literal-vs-parameterized.collisions",
+        "relay-live-audit.schema-fixes-2026-11-15"
       ]
     },
     {
@@ -922,7 +927,8 @@
       "status": "applicable",
       "evidenceIds": [
         "schemas.minor-wire-mismatches",
-        "time-entries.create.custom-field-write-key"
+        "time-entries.create.custom-field-write-key",
+        "relay-live-audit.schema-fixes-2026-11-15"
       ]
     },
     {
@@ -986,7 +992,8 @@
       "status": "applicable",
       "evidenceIds": [
         "approval-requests.balance-assignment.official-spec-surface-add-2026-08-05",
-        "time-off.balance-assignment.create-is-additive"
+        "time-off.balance-assignment.create-is-additive",
+        "relay-live-audit.schema-fixes-2026-11-15"
       ]
     },
     {
@@ -1011,7 +1018,8 @@
       "operationId": "updateBalance",
       "status": "applicable",
       "evidenceIds": [
-        "surface.audit.2026-06-23"
+        "surface.audit.2026-06-23",
+        "relay-live-audit.schema-fixes-2026-11-15"
       ]
     },
     {
@@ -1057,7 +1065,8 @@
       "evidenceIds": [
         "time-off-policies.response.missing-replacement-fields",
         "time-off.policies.scope.status-active-not-all",
-        "time-off.policies.update.replace-and-scope-filter"
+        "time-off.policies.update.replace-and-scope-filter",
+        "relay-live-audit.schema-fixes-2026-11-15"
       ]
     },
     {
@@ -1181,7 +1190,8 @@
       "evidenceIds": [
         "time-entries.create.archived-project-accepted",
         "time-entries.create.custom-field-write-key",
-        "time-view-mode.query-param.enforced-live-2026-11-28"
+        "time-view-mode.query-param.enforced-live-2026-11-28",
+        "relay-live-audit.schema-fixes-2026-11-15"
       ]
     },
     {
@@ -1338,7 +1348,8 @@
       "operationId": "getWebhookLogs",
       "status": "applicable",
       "evidenceIds": [
-        "surface.audit.2026-06-23"
+        "surface.audit.2026-06-23",
+        "relay-live-audit.schema-fixes-2026-11-15"
       ]
     },
     {

@@ -17,6 +17,22 @@ caller and is detailed below:
   (previously `auth_or_permission`).
 - Table-mode output strips terminal control sequences from values, headers,
   errors and warnings. JSON and NDJSON output is unchanged.
+- A Force-timer 403 (code 4030) reports `manual_time_tracking_disabled` and a
+  locked-period 403 reports `entry_locked` (both previously
+  `auth_or_permission`); an unarchived time-off policy or expense category
+  delete reports `active_resource_delete_blocked` (previously
+  `invalid_request`). A settings-gated 400 (code 501: Original time view or
+  Breaks disabled) reports `feature_unavailable` (previously
+  `invalid_request`).
+
+### Added
+
+- `--time-view-mode <mode>` (`TIME_SENSITIVE_VIEW` | `AGGREGATED_TIME_VIEW`,
+  case-insensitive) on `entries list`, `reports summary`, `reports detailed`,
+  `reports weekly`, `reports attendance`, and `shared-reports view`. An unknown
+  value exits `2` before any request; omitting the flag sends nothing (server
+  default). `invoices create` shares the same validator, and shell completions
+  offer both values.
 
 ### Changed
 

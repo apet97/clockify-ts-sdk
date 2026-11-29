@@ -18,7 +18,7 @@ import { resolveExpenseCategoryId, validateDatePrefix } from "./workflows/resolv
 // Clockify's expense PUT needs an explicit list of which fields to apply;
 // derive it from the scalar fields the caller actually supplied.
 type ExpenseUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateExpensesRequest>;
-type ExpenseChangeField = ExpenseUpdateBody["changeFields"][number];
+type ExpenseChangeField = NonNullable<ExpenseUpdateBody["changeFields"]>[number];
 type ExpenseFields = Pick<ExpenseUpdateBody, "amount" | "categoryId" | "date"> &
     Partial<
         Pick<ExpenseUpdateBody, "billable" | "file" | "notes" | "projectId" | "taskId" | "userId">

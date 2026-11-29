@@ -148,18 +148,35 @@ goclmcp-drift:
 	cd ../GOCLMCP && $(MAKE) openapi-drift catalog-drift selfinspect-drift raw-allowlist-drift
 	cd ../GOCLMCP && go test ./internal/tools/...
 
-# spec/corrected must be a byte-faithful copy of GOCLMCP's canonical OpenAPI.
-# perfect-full only; skips when the sibling checkout is absent.
+# spec/corrected must be a byte-faithful copy of GOCLMCP's canonical OpenAPI, or a
+# local overlay pinned by spec/corrected/local-spec-provenance.json: the sibling must
+# still match upstreamBase.sha256 and the snapshot correctedLocal.sha256. Anything
+# else fails closed. perfect-full only; skips when the sibling checkout is absent.
+GOCLMCP_DIR ?= ../GOCLMCP
+SPEC_PROVENANCE := spec/corrected/local-spec-provenance.json
 spec-sync-drift:
-	@if [ ! -d ../GOCLMCP ]; then echo 'spec-sync-drift: ../GOCLMCP not found, skipping.'; exit 0; fi
-	@a=`shasum -a 256 spec/corrected/clockify.corrected.openapi.yaml | cut -d' ' -f1`; \
-	 b=`shasum -a 256 ../GOCLMCP/docs/openapi/clockify-openapi.yaml | cut -d' ' -f1`; \
-	 if [ "$$a" != "$$b" ]; then \
-	   echo "spec-sync-drift: SDK corrected snapshot $$a != GOCLMCP canonical $$b" >&2; \
-	   echo '  Re-copy: cp ../GOCLMCP/docs/openapi/clockify-openapi.yaml spec/corrected/clockify.corrected.openapi.yaml' >&2; \
-	   exit 1; \
+	@if [ ! -d "$(GOCLMCP_DIR)" ]; then echo 'spec-sync-drift: $(GOCLMCP_DIR) not found, skipping.'; exit 0; fi; \
+	 a=`shasum -a 256 spec/corrected/clockify.corrected.openapi.yaml | cut -d' ' -f1`; \
+	 b=`shasum -a 256 "$(GOCLMCP_DIR)/docs/openapi/clockify-openapi.yaml" 2>/dev/null | cut -d' ' -f1`; \
+	 if [ -n "$$b" ] && [ "$$a" = "$$b" ]; then echo "spec-sync-drift: OK ($$a)"; exit 0; fi; \
+	 if [ -n "$$b" ] && [ -f $(SPEC_PROVENANCE) ] && node -e ' \
+	   const [file, local, base] = process.argv.slice(1); const hex = (v) => /^[0-9a-f]{64}$$/.test(v ?? ""); \
+	   let p; try { p = JSON.parse(require("node:fs").readFileSync(file, "utf8")); } catch (e) { console.error(`  $${file}: $${e.message}`); process.exit(1); } \
+	   const errs = []; \
+	   if (!hex(p.upstreamBase?.sha256)) errs.push("upstreamBase.sha256 missing or malformed"); \
+	   else if (p.upstreamBase.sha256 !== base) errs.push(`upstreamBase.sha256 $${p.upstreamBase.sha256} != sibling $${base}`); \
+	   if (!hex(p.correctedLocal?.sha256)) errs.push("correctedLocal.sha256 missing or malformed"); \
+	   else if (p.correctedLocal.sha256 !== local) errs.push(`correctedLocal.sha256 $${p.correctedLocal.sha256} != snapshot $${local}`); \
+	   if (p.correctedLocal?.upstreamSyncPending !== true) errs.push("correctedLocal.upstreamSyncPending is not true"); \
+	   for (const e of errs) console.error(`  $${file}: $${e}`); process.exit(errs.length ? 1 : 0); \
+	 ' $(SPEC_PROVENANCE) "$$a" "$$b"; then \
+	   echo "spec-sync-drift: OK (verified local overlay active on base $$b; local $$a; upstream $(GOCLMCP_DIR) sync pending)"; exit 0; \
 	 fi; \
-	 echo "spec-sync-drift: OK ($$a)"
+	 echo "spec-sync-drift: SDK corrected snapshot $$a != GOCLMCP canonical $${b:-<missing $(GOCLMCP_DIR)/docs/openapi/clockify-openapi.yaml>}" >&2; \
+	 echo '  and no matching $(SPEC_PROVENANCE) overlay record (see messages above).' >&2; \
+	 echo '  Re-copy: cp $(GOCLMCP_DIR)/docs/openapi/clockify-openapi.yaml spec/corrected/clockify.corrected.openapi.yaml' >&2; \
+	 echo '  or refresh the overlay record after reviewing the diff.' >&2; \
+	 exit 1
 
 openapi-lint:
 	node scripts/lint-openapi-contract.mjs

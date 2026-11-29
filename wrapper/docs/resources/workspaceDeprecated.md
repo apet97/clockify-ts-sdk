@@ -11,5 +11,5 @@
 **Request fields** (`RemoveMemberWorkspaceDeprecatedRequest`):
 
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `userId` (`string`, required)
+- `userId` (`string`, required) — Represents a user identifier across the system.
 

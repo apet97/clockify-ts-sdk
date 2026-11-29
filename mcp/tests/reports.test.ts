@@ -196,6 +196,45 @@ describe("reports tools", () => {
         },
     );
 
+    it.each([
+        ["clockify_reports_summary", "summary", { summaryFilter: { groups: ["PROJECT"] } }],
+        ["clockify_reports_detailed", "detailed", { detailedFilter: { page: 1, pageSize: 50 } }],
+        ["clockify_reports_weekly", "weekly", { weeklyFilter: { group: "USER", subgroup: "TIME" } }],
+        ["clockify_reports_attendance", "attendance", { attendanceFilter: { page: 1, pageSize: 50 } }],
+    ] as const)("%s forwards timeViewMode and rejects values outside the enum", async (name, key, filter) => {
+        const range =
+            key === "weekly"
+                ? { dateRangeStart: "2026-06-01", dateRangeEnd: "2026-06-07" }
+                : { dateRangeStart: "2026-06-01T00:00:00Z", dateRangeEnd: "2026-06-30T23:59:59Z" };
+        const captured: Record<string, unknown> = {};
+        const client = await connect(reportsContext(captured));
+        const ok = await client.callTool({
+            name,
+            arguments: { ...range, ...filter, timeViewMode: "AGGREGATED_TIME_VIEW" },
+        });
+        expect(ok.isError).toBeFalsy();
+        expect(captured[key]).toMatchObject({ timeViewMode: "AGGREGATED_TIME_VIEW" });
+
+        const rejectedCapture: Record<string, unknown> = {};
+        const rejectedClient = await connect(reportsContext(rejectedCapture));
+        const bad = await rejectedClient.callTool({
+            name,
+            arguments: { ...range, ...filter, timeViewMode: "ORIGINAL" },
+        });
+        expect(bad.isError).toBe(true);
+        expect(rejectedCapture[key]).toBeUndefined();
+    });
+
+    it("clockify_reports_expense does not advertise timeViewMode (not declared upstream)", async () => {
+        const client = await connect(reportsContext({}));
+        const { tools } = await client.listTools();
+        const props = (tool: string) =>
+            (tools.find((t) => t.name === tool)?.inputSchema as { properties?: Record<string, unknown> })
+                .properties ?? {};
+        expect(props("clockify_reports_expense")).not.toHaveProperty("timeViewMode");
+        expect(props("clockify_reports_summary")).toHaveProperty("timeViewMode");
+    });
+
     it("clockify_reports_detailed merges extra fields into the SDK request", async () => {
         const captured: Record<string, unknown> = {};
         const client = await connect(reportsContext(captured));

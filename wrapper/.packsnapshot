@@ -899,6 +899,8 @@ dist/cjs/src/api/types/ContainsUsersFilterV1.d.ts
 dist/cjs/src/api/types/ContainsUsersFilterV1.js
 dist/cjs/src/api/types/CopyAssignmentRequest.d.ts
 dist/cjs/src/api/types/CopyAssignmentRequest.js
+dist/cjs/src/api/types/CostRateDtoV1.d.ts
+dist/cjs/src/api/types/CostRateDtoV1.js
 dist/cjs/src/api/types/CreateApprovalRequestNoType.d.ts
 dist/cjs/src/api/types/CreateApprovalRequestNoType.js
 dist/cjs/src/api/types/CreateBalanceAssignmentV1Request.d.ts
@@ -2395,6 +2397,8 @@ dist/esm/src/api/types/ContainsUsersFilterV1.d.ts
 dist/esm/src/api/types/ContainsUsersFilterV1.js
 dist/esm/src/api/types/CopyAssignmentRequest.d.ts
 dist/esm/src/api/types/CopyAssignmentRequest.js
+dist/esm/src/api/types/CostRateDtoV1.d.ts
+dist/esm/src/api/types/CostRateDtoV1.js
 dist/esm/src/api/types/CreateApprovalRequestNoType.d.ts
 dist/esm/src/api/types/CreateApprovalRequestNoType.js
 dist/esm/src/api/types/CreateBalanceAssignmentV1Request.d.ts

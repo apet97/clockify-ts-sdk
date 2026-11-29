@@ -445,3 +445,41 @@ describe("entries get-many", () => {
         ).rejects.toThrow(/--ids needs at least one time-entry ID/u);
     });
 });
+
+describe("entries list --time-view-mode", () => {
+    it("forwards the validated mode as the timeViewMode query value", async () => {
+        const { client, listCalls } = makeListClient([]);
+        await makeProgram(registerEntriesCommand, client).parseAsync([
+            "node",
+            "clk115",
+            "--json",
+            "entries",
+            "list",
+            "--time-view-mode",
+            "time_sensitive_view",
+        ]);
+        expect(listCalls[0]).toMatchObject({ timeViewMode: "TIME_SENSITIVE_VIEW" });
+    });
+
+    it("rejects an unknown mode before the current-user lookup or list call", async () => {
+        let userLookups = 0;
+        const listCalls: unknown[] = [];
+        const client = {
+            users: { getCurrentUser: async () => (userLookups++, { id: "u-1" }) },
+            timeEntries: { listForUser: async (req: unknown) => (listCalls.push(req), []) },
+        } as unknown as ClockifyClient;
+        await expect(
+            makeProgram(registerEntriesCommand, client).parseAsync([
+                "node",
+                "clk115",
+                "--json",
+                "entries",
+                "list",
+                "--time-view-mode",
+                "BOGUS",
+            ]),
+        ).rejects.toThrow(/Unknown --time-view-mode "BOGUS"/);
+        expect(userLookups).toBe(0);
+        expect(listCalls).toHaveLength(0);
+    });
+});

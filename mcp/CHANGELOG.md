@@ -17,6 +17,13 @@ caller and is detailed below:
   (previously `auth_or_permission`).
 - A successful `clockify_create_work_package` can now carry
   `possibly_committed` warnings.
+- A Force-timer 403 (code 4030) reports `manual_time_tracking_disabled` and a
+  locked-period 403 reports `entry_locked` (both previously
+  `auth_or_permission`); an unarchived time-off policy or expense category
+  delete reports `active_resource_delete_blocked` (previously
+  `invalid_request`). A settings-gated 400 (code 501: Original time view or
+  Breaks disabled) reports `feature_unavailable` (previously
+  `invalid_request`).
 
 ### Added
 
@@ -31,8 +38,17 @@ caller and is detailed below:
   `scripts/run-conformance.mjs` and `tests/conformance.test.ts`. Six applicable
   scenarios pass, including DNS-rebinding protection. The rest are baselined by
   reason in `conformance-baseline.yml`, and the test pins each to that reason.
+- Optional `timeViewMode` (`TIME_SENSITIVE_VIEW` | `AGGREGATED_TIME_VIEW`) input
+  on `clockify_entries_list`, `clockify_reports_summary`,
+  `clockify_reports_detailed`, `clockify_reports_weekly`,
+  `clockify_reports_attendance`, and `clockify_shared_reports_view`. Omitted
+  means the server default;
+  `clockify_reports_expense` has no such upstream parameter and does not take it.
 
 ### Changed
+
+- Internal request types follow the SDK's widened time-entry and expense-update
+  bodies (`start` and `changeFields` are optional). Tool behavior is unchanged.
 
 - Tool and agent-docs search now use stopword filtering, suffix normalization, a
   curated Clockify synonym table, and rarity weighting; direct matches outrank

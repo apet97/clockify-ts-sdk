@@ -22,10 +22,8 @@ import {
 import type { AnyRecord, Warning } from "./types.js";
 import type { WorkflowContext as Context } from "./types.js";
 
-type CreateTimeEntryRequest = Extract<
-    ClockifyApi.CreateTimeEntryRequest,
-    { workspaceId: string; start: string }
->;
+// The flattened (non-envelope) arm of the generated request union.
+type CreateTimeEntryRequest = Exclude<ClockifyApi.CreateTimeEntryRequest, { body: unknown }>;
 type UpdateTimeEntryBody = ClockifyRequestBody<ClockifyApi.UpdateTimeEntriesRequest>;
 type WritableCustomField = NonNullable<UpdateTimeEntryBody["customFields"]>[number];
 

@@ -11,9 +11,9 @@
 **Request fields** (`GetProjectTotalsSchedulingDeprecatedRequest`):
 
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
-- `search` (`string`, optional)
-- `start` (`string`, required)
-- `end` (`string`, required)
-- `page` (`number`, optional)
-- `page-size` (`number`, optional)
+- `search` (`string`, optional) — Represents a term for searching projects and clients by name.
+- `start` (`string`, required) — Represents a start date in the yyyy-MM-ddThh:mm:ssZ format.
+- `end` (`string`, required) — Represents an end date in the yyyy-MM-ddThh:mm:ssZ format.
+- `page` (`number`, optional) — Page number.
+- `page-size` (`number`, optional) — Page size.
 

@@ -22,7 +22,7 @@
       "description": "Log a finished entry. Resolves project, task, and tag names to IDs. Duration accepts `1h30m`, `90m`, or `PT1H30M`."
     },
     {
-      "command": "clk115 entries list [--limit N] [--page N] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--description text]",
+      "command": "clk115 entries list [--limit N] [--page N] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--description text] [--time-view-mode mode]",
       "description": "List time entries for the current user."
     },
     {
@@ -190,19 +190,19 @@
       "description": "Search the workspace audit log. Window must be ≤ 31 days."
     },
     {
-      "command": "clk115 reports summary [--period p] [--from date] [--to date] [--groups PROJECT,TASK] [--billable] [--project name|id…] [--client name|id…]",
+      "command": "clk115 reports summary [--period p] [--from date] [--to date] [--groups PROJECT,TASK] [--billable] [--project name|id…] [--client name|id…] [--time-view-mode mode]",
       "description": "Summary report totals over a date range, grouped per --groups. Read-only."
     },
     {
-      "command": "clk115 reports detailed [--period p] [--from date] [--to date] [--page N] [--page-size N]",
+      "command": "clk115 reports detailed [--period p] [--from date] [--to date] [--page N] [--page-size N] [--time-view-mode mode]",
       "description": "Detailed report listing individual time entries over a date range. Read-only."
     },
     {
-      "command": "clk115 reports weekly [--period p] [--from date] [--to date] [--group USER|PROJECT] [--subgroup TIME]",
+      "command": "clk115 reports weekly [--period p] [--from date] [--to date] [--group USER|PROJECT] [--subgroup TIME] [--time-view-mode mode]",
       "description": "Weekly report over exactly one seven-calendar-day window. Read-only."
     },
     {
-      "command": "clk115 reports attendance [--period p] [--from date] [--to date]",
+      "command": "clk115 reports attendance [--period p] [--from date] [--to date] [--time-view-mode mode]",
       "description": "Attendance report of clock-in/out activity over a date range. Read-only."
     },
     {
@@ -210,7 +210,7 @@
       "description": "List the workspace's shared (public-link) reports. Read-only."
     },
     {
-      "command": "clk115 shared-reports view <id> [--export-type JSON_V1|JSON|CSV]",
+      "command": "clk115 shared-reports view <id> [--export-type JSON_V1|JSON|CSV] [--time-view-mode mode]",
       "description": "View a shared report's text-safe rendered data by ID (not workspace-scoped). XLSX/PDF are rejected before the request until output-file streaming exists. Read-only."
     },
     {

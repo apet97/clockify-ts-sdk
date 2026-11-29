@@ -3,6 +3,7 @@
  * + output options in one call, so each handler is a short orchestration.
  */
 import { entityId } from "clockify-sdk-ts-115/operation-receipt";
+import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { InvalidArgumentError, type Command } from "commander";
 
 import type { ClockifyClient } from "../client.js";
@@ -36,6 +37,26 @@ function parseStrictNumber(value: string): number {
         return Number.NaN;
     }
     return Number(trimmed);
+}
+
+/** The wire enum for every `timeViewMode` (query parameter and invoice body).
+ *  The `satisfies` clause makes a future spec change red the type-check. */
+export const TIME_VIEW_MODES = [
+    "TIME_SENSITIVE_VIEW",
+    "AGGREGATED_TIME_VIEW",
+] as const satisfies readonly ClockifyApi.TimeViewMode[];
+
+export const TIME_VIEW_MODE_HELP =
+    "Time view mode: TIME_SENSITIVE_VIEW (server default) or AGGREGATED_TIME_VIEW (needs Original time view enabled on the workspace).";
+
+/** Validate `--time-view-mode` (case-insensitive) before any request; a value
+ *  outside the wire enum is a local usage error (exit code 2). */
+export function parseTimeViewMode(value: unknown): ClockifyApi.TimeViewMode {
+    const mode = String(value).toUpperCase();
+    if (!(TIME_VIEW_MODES as readonly string[]).includes(mode)) {
+        throw new UsageError(`Unknown --time-view-mode "${String(value)}". Provide one of: ${TIME_VIEW_MODES.join(", ")}.`);
+    }
+    return mode as ClockifyApi.TimeViewMode;
 }
 
 /**

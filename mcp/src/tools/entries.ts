@@ -2,7 +2,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import { z } from "zod";
 
-import { zNumberLike, zStringList } from "../arg-shapes.js";
+import { zNumberLike, zStringList, zTimeViewMode } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import {
     defineGuardedTool,
@@ -29,6 +29,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
                 start: z.string().optional().describe("ISO 8601 lower bound (inclusive)."),
                 end: z.string().optional().describe("ISO 8601 upper bound (inclusive)."),
                 description: z.string().optional(),
+                timeViewMode: zTimeViewMode.optional(),
             },
             idempotent: true,
         },
@@ -55,6 +56,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
             if (args.start) req.start = args.start;
             if (args.end) req.end = args.end;
             if (args.description) req.description = args.description;
+            if (args.timeViewMode) req.timeViewMode = args.timeViewMode;
             const { items: entries, meta } = await pageWithMeta(
                 ctx.client.timeEntries.listForUser(req),
                 {

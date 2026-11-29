@@ -125,6 +125,97 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
         expect(getStableErrorCode(err)).toBe("active_resource_delete_blocked");
     });
 
+    it("active_resource_delete_blocked covers the live policy and expense-category prerequisites", () => {
+        for (const message of [
+            "Policy must be archived in order to be deleted",
+            "Category must be archived to be deleted.",
+        ]) {
+            const err = new ClockifyApiError({ statusCode: 400, body: { message, code: 501 } });
+            expect(getStableErrorCode(err), message).toBe("active_resource_delete_blocked");
+        }
+        // The phrase is a 400 prerequisite only; a 403 carrying it stays a permission error.
+        const forbidden = new ClockifyApiError({
+            statusCode: 403,
+            body: { message: "Policy must be archived in order to be deleted" },
+        });
+        expect(getStableErrorCode(forbidden)).toBe("auth_or_permission");
+    });
+
+    it("manual_time_tracking_disabled: Force-timer 403 by body code 4030 or by its message", () => {
+        // Live (2026-11-15, every role): '<workspace>' is the workspace name.
+        const byCode = new ClockifyApiError({
+            statusCode: 403,
+            body: { code: 4030, message: "Manual time tracking disabled on '<workspace>' workspace. Creating time entry with 'end' value is not allowed" },
+        });
+        const classified = classifyClockifyError(byCode);
+        expect(classified?.code).toBe("manual_time_tracking_disabled");
+        expect(classified?.serverCode).toBe("4030");
+        expect(classified?.retryable).toBe(false);
+        expect(classified?.recovery).toMatch(/running timer/);
+
+        expect(getStableErrorCode(new ClockifyApiError({ statusCode: 403, body: { code: 4030 } }))).toBe(
+            "manual_time_tracking_disabled",
+        );
+        expect(
+            getStableErrorCode(
+                new ClockifyApiError({
+                    statusCode: 403,
+                    message: "Manual time tracking disabled on '<workspace>' workspace. Updating time entry 'start' value is not allowed",
+                }),
+            ),
+        ).toBe("manual_time_tracking_disabled");
+        // Status-gated: the same body code on a non-403 does not claim the code.
+        expect(getStableErrorCode(new ClockifyApiError({ statusCode: 400, body: { code: 4030 } }))).toBe(
+            "invalid_request",
+        );
+    });
+
+    it("entry_locked: locked-period 403s for time entries and expenses", () => {
+        for (const [code, message] of [
+            [1003, "Can't edit locked time entry."],
+            [1006, "Can't edit locked expense."],
+            [1006, "Can't set expense to locked date."],
+        ] as const) {
+            const err = new ClockifyApiError({ statusCode: 403, body: { code, message } });
+            expect(getStableErrorCode(err), message).toBe("entry_locked");
+        }
+        // A 400 quoting the phrase is not a lock; a bare 403 stays a permission error.
+        expect(
+            getStableErrorCode(new ClockifyApiError({ statusCode: 400, message: "Can't edit locked time entry." })),
+        ).toBe("invalid_request");
+        expect(getStableErrorCode(new ClockifyApiError({ statusCode: 403, body: { message: "Access Denied", code: 501 } }))).toBe(
+            "auth_or_permission",
+        );
+        // The apostrophe is part of the live phrase; "Cant edit" is not a lock message.
+        expect(getStableErrorCode(new ClockifyApiError({ statusCode: 403, body: { message: "Cant edit locked time entry." } }))).toBe(
+            "auth_or_permission",
+        );
+    });
+
+    it("feature_unavailable: settings-gated 400s (code 501) for Original time view and Breaks", () => {
+        for (const message of [
+            "Action cannot be performed because Original time view is disabled on workspace.",
+            "You don't have permission to create break time entry since break feature is not enabled.",
+        ]) {
+            const classified = classifyClockifyError(
+                new ClockifyApiError({ statusCode: 400, body: { message, code: 501 } }),
+            );
+            expect(classified?.code, message).toBe("feature_unavailable");
+            expect(classified?.retryable, message).toBe(false);
+            expect(classified?.recovery, message).toMatch(/Original time view or Breaks/);
+        }
+        // Status-gated: the same phrase on a 403 keeps the permission code, and an
+        // unrelated 400 code-501 body stays invalid_request.
+        expect(
+            getStableErrorCode(
+                new ClockifyApiError({ statusCode: 403, body: { message: "break feature is not enabled", code: 501 } }),
+            ),
+        ).toBe("auth_or_permission");
+        expect(getStableErrorCode(new ClockifyApiError({ statusCode: 400, body: { message: "Invalid date", code: 501 } }))).toBe(
+            "invalid_request",
+        );
+    });
+
     it("unrelated 400 still stays invalid_request", () => {
         expect(getStableErrorCode(new ClockifyApiError({ statusCode: 400, message: "name is required" }))).toBe(
             "invalid_request",
@@ -145,7 +236,13 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
         for (const code of ["host_routing_required", "dead_route", "name_reserved_after_delete"]) {
             expect((by(code) as { reachable?: boolean } | undefined)?.reachable, code).toBe(false);
         }
-        for (const code of ["addon_token_restricted", "rate_limited_retry_after", "active_resource_delete_blocked"]) {
+        for (const code of [
+            "addon_token_restricted",
+            "rate_limited_retry_after",
+            "active_resource_delete_blocked",
+            "manual_time_tracking_disabled",
+            "entry_locked",
+        ]) {
             expect((by(code) as { reachable?: boolean } | undefined)?.reachable, code).toBe(true);
         }
     });

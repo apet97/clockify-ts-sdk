@@ -81,6 +81,7 @@
 - `icon` (`"UMBRELLA" \| "SNOWFLAKE" \| "FAMILY" \| "PLANE" \| "STETHOSCOPE" \| "HEALTH_METRICS" \| "CHILDCARE" \| "LUGGAGE" \| "MONETIZATION" \| "CALENDAR"`, optional) — Policy icon.
 - `name` (`string`, required) — Name to use for updating the policy.
 - `negativeBalance` (`ClockifyApi.NegativeBalanceRequest`, optional)
+- `toilSyncMethod` (`"ADD_NEW_USERS" \| "IGNORE_NEW_USERS" \| "REMOVE_USERS"`, optional) — How user and user-group changes propagate to related TOIL policies. The server applies ADD_NEW_USERS when omitted.
 - `userGroups` (`ClockifyApi.PoliciesUserGroupIdsSchema`, required)
 - `users` (`ClockifyApi.PoliciesUserIdsSchema`, required)
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
@@ -98,6 +99,7 @@
 - `icon` (`"UMBRELLA" \| "SNOWFLAKE" \| "FAMILY" \| "PLANE" \| "STETHOSCOPE" \| "HEALTH_METRICS" \| "CHILDCARE" \| "LUGGAGE" \| "MONETIZATION" \| "CALENDAR"`, optional) — Policy icon.
 - `name` (`string`, required) — Name to use for updating the policy.
 - `negativeBalance` (`ClockifyApi.NegativeBalanceRequest`, optional)
+- `toilSyncMethod` (`"ADD_NEW_USERS" \| "IGNORE_NEW_USERS" \| "REMOVE_USERS"`, optional) — How user and user-group changes propagate to related TOIL policies. The server applies ADD_NEW_USERS when omitted.
 - `userGroups` (`ClockifyApi.PoliciesUserGroupIdsSchema`, required)
 - `users` (`ClockifyApi.PoliciesUserIdsSchema`, required)
 

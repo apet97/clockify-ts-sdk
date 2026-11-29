@@ -946,7 +946,7 @@
     },
     {
       "name": "clockify_entries_list",
-      "paramCount": 5,
+      "paramCount": 6,
       "required": [],
       "inputSchema": {
         "type": "object",
@@ -973,6 +973,14 @@
           },
           "description": {
             "type": "string"
+          },
+          "timeViewMode": {
+            "type": "string",
+            "enum": [
+              "TIME_SENSITIVE_VIEW",
+              "AGGREGATED_TIME_VIEW"
+            ],
+            "description": "Server default TIME_SENSITIVE_VIEW when omitted; AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace (else 400 code 501)."
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -3600,7 +3608,7 @@
     },
     {
       "name": "clockify_reports_attendance",
-      "paramCount": 6,
+      "paramCount": 7,
       "required": [
         "attendanceFilter",
         "dateRangeEnd",
@@ -4184,6 +4192,14 @@
             },
             "additionalProperties": false,
             "description": "e.g. { \"page\": 1, \"pageSize\": 50, \"hasTimeOff\": true }"
+          },
+          "timeViewMode": {
+            "type": "string",
+            "enum": [
+              "TIME_SENSITIVE_VIEW",
+              "AGGREGATED_TIME_VIEW"
+            ],
+            "description": "Server default TIME_SENSITIVE_VIEW when omitted; AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace (else 400 code 501)."
           }
         },
         "required": [
@@ -4197,7 +4213,7 @@
     },
     {
       "name": "clockify_reports_detailed",
-      "paramCount": 6,
+      "paramCount": 7,
       "required": [
         "dateRangeEnd",
         "dateRangeStart",
@@ -4722,6 +4738,14 @@
             },
             "additionalProperties": false,
             "description": "e.g. { \"page\": 1, \"pageSize\": 50 }"
+          },
+          "timeViewMode": {
+            "type": "string",
+            "enum": [
+              "TIME_SENSITIVE_VIEW",
+              "AGGREGATED_TIME_VIEW"
+            ],
+            "description": "Server default TIME_SENSITIVE_VIEW when omitted; AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace (else 400 code 501)."
           }
         },
         "required": [
@@ -5072,7 +5096,7 @@
     },
     {
       "name": "clockify_reports_summary",
-      "paramCount": 6,
+      "paramCount": 7,
       "required": [
         "dateRangeEnd",
         "dateRangeStart",
@@ -5583,6 +5607,14 @@
             ],
             "additionalProperties": false,
             "description": "e.g. { \"groups\": [\"PROJECT\", \"TASK\"] }"
+          },
+          "timeViewMode": {
+            "type": "string",
+            "enum": [
+              "TIME_SENSITIVE_VIEW",
+              "AGGREGATED_TIME_VIEW"
+            ],
+            "description": "Server default TIME_SENSITIVE_VIEW when omitted; AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace (else 400 code 501)."
           }
         },
         "required": [
@@ -5596,7 +5628,7 @@
     },
     {
       "name": "clockify_reports_weekly",
-      "paramCount": 6,
+      "paramCount": 7,
       "required": [
         "dateRangeEnd",
         "dateRangeStart",
@@ -6082,6 +6114,14 @@
             ],
             "additionalProperties": false,
             "description": "e.g. { \"group\": \"USER\", \"subgroup\": \"TIME\" }"
+          },
+          "timeViewMode": {
+            "type": "string",
+            "enum": [
+              "TIME_SENSITIVE_VIEW",
+              "AGGREGATED_TIME_VIEW"
+            ],
+            "description": "Server default TIME_SENSITIVE_VIEW when omitted; AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace (else 400 code 501)."
           }
         },
         "required": [
@@ -7534,7 +7574,7 @@
     },
     {
       "name": "clockify_shared_reports_view",
-      "paramCount": 2,
+      "paramCount": 3,
       "required": [
         "shared_report_id"
       ],
@@ -7552,6 +7592,14 @@
               "JSON_V1",
               "JSON"
             ]
+          },
+          "timeViewMode": {
+            "type": "string",
+            "enum": [
+              "TIME_SENSITIVE_VIEW",
+              "AGGREGATED_TIME_VIEW"
+            ],
+            "description": "Server default TIME_SENSITIVE_VIEW when omitted; AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace (else 400 code 501)."
           }
         },
         "required": [

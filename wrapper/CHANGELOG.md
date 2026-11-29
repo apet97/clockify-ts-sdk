@@ -22,13 +22,58 @@ caller and is detailed below:
   exactly `"Wrong subscription plan"` as `feature_unavailable` (previously
   `auth_or_permission`).
 - `runComposition` `ok` outcomes can now carry `possibly_committed` warnings.
+- `getStableErrorCode` / `classifyClockifyError` report a Force-timer 403
+  (body code `4030`) as `manual_time_tracking_disabled` and a locked-period 403
+  as `entry_locked` (both previously `auth_or_permission`). A 400 time-off-policy
+  or expense-category delete refused for not being archived reports
+  `active_resource_delete_blocked` (previously `invalid_request`).
+- A settings-gated 400 (code 501: "Original time view is disabled" for
+  `timeViewMode=AGGREGATED_TIME_VIEW`, "break feature is not enabled" for a
+  `BREAK` entry) reports `feature_unavailable` (previously `invalid_request`).
 
 ### Added
+
+- Optional `timeViewMode` (`TIME_SENSITIVE_VIEW` | `AGGREGATED_TIME_VIEW`) on
+  the 19 operations that declare it upstream: the user time-entry list, create,
+  replace, and duplicate calls; the summary, detailed, weekly, and attendance
+  reports; shared-report view; approval-request submit/resubmit; and time-off
+  request create/delete/status. `AGGREGATED_TIME_VIEW` returns 400 code 501 unless
+  the workspace enables Original time view.
+- `CostRateDtoV1` (2026-11-16 official contract). `Project.costRate` and
+  `MembershipDtoV1.costRate` use it, and `Project.hourlyRate` uses
+  `HourlyRateDtoV1`. All rate types keep the same `{ amount?, currency? }` shape.
+- Live-returned optional response fields: hydrated `Project` (`client`,
+  `currency`, `customFields`, `expenses`, `favorite`, `tasks`) and `TimeEntry`
+  (`kiosk`, `project`, `tags`, `task`, `user`); report `customFields`,
+  `filters`, and `timeentries`; attendance `groupOne`/`totals`; expense report
+  `customFields`/`exportFields`/`reportName`; template
+  `entries`/`projectsAndTasks`/`weekStart`. Also adds
+  `UpdateTimeOffPolicyRequest.toilSyncMethod`.
+- Stable error codes `manual_time_tracking_disabled` (403 code 4030: the
+  workspace forces the timer, so manual entries with `end` and start-time edits
+  are refused; recovery suggests a running timer) and `entry_locked` (403
+  "Can't edit locked time entry." / locked expense; recovery suggests writing
+  outside the locked period or asking an owner/admin). Neither is retryable.
+- `active_resource_delete_blocked` also covers the time-off policy ("Policy must
+  be archived in order to be deleted") and expense category ("Category must be
+  archived to be deleted.") prerequisites, with an archive-first recovery.
+- `feature_unavailable` also covers the settings-gated 400s above; its recovery
+  names the option to omit or the setting (Original time view, Breaks) to enable.
 
 - Regenerated the SDK from the current official OpenAPI contract, including
   seven documented deprecated operations and their scoped resource accessors.
 
 ### Changed
+
+- Time-entry create requests no longer require `start`. Omit it to start a
+  running timer at server time; an empty string still returns 400. Live-proven
+  phantom requirements were dropped from holiday update (`occursAnnually`),
+  workspace hourly rate (`currency`), balance and balance-assignment updates
+  (`value`, `balanceChange`), expense update (`changeFields`), invoice labels
+  (`totalAmountDue`), and invoice update (`discountPercent`, `taxPercent`,
+  `tax2Percent`). These are type widenings. Code that indexes into a now-optional
+  field (`Body["changeFields"][number]`) or `Extract`s a request arm on
+  `{ start: string }` needs `NonNullable<…>` or `Exclude<…, { body: unknown }>`.
 
 - Made internal retry, page-walk, filtered expense scan, and archive-then-delete
   lifecycle state machines explicit with discriminated unions.

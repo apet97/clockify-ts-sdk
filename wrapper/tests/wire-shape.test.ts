@@ -26,6 +26,7 @@ import {
     invoiceItemUnitPriceToWire,
     toMinor,
 } from "../money.js";
+import type { ClockifyApi } from "../requests.js";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -112,6 +113,17 @@ const LEDGER_COVERAGE: Record<string, readonly string[]> = {
         "wrapper/tests/expense-list.test.ts",
         "cli/tests/read-commands-expenses.test.ts",
         "mcp/tests/expenses.test.ts",
+    ],
+    "relay-live-audit.schema-fixes-2026-11-15": [
+        "wrapper/tests/wire-shape.test.ts",
+        "wrapper/tests/error-code-wiring.test.ts",
+    ],
+    "time-view-mode.query-param.enforced-live-2026-11-28": [
+        "cli/tests/reports.test.ts",
+        "cli/tests/entries.test.ts",
+        "cli/tests/read-commands-users-tags-shared-reports.test.ts",
+        "mcp/tests/reports.test.ts",
+        "mcp/tests/entries.test.ts",
     ],
 };
 
@@ -226,6 +238,37 @@ describe("wire-shape ledger (wrapper helpers)", () => {
         const listItemIsNotInvoice: Equals<PaymentListItem, InvoiceDoc> = false;
         expect(createReturnsInvoice).toBe(true);
         expect(listItemIsNotInvoice).toBe(false);
+    });
+
+    it("relay live-audit overlay: live-optional request fields are optional in the generated types", () => {
+        // relay-live-audit.schema-fixes-2026-11-15: each field below 2xx'd live
+        // when omitted, so the corrected spec drops it from `required`. Type
+        // assertions fail `make type-check` if a regeneration re-tightens one.
+        type Flat<T> = Exclude<T, { body: unknown }>;
+        type Optional<T, K extends keyof T> = Partial<Pick<T, K>> extends Pick<T, K> ? true : false;
+        const optional: true[] = [
+            true satisfies Optional<Flat<ClockifyApi.CreateTimeEntryRequest>, "start">,
+            true satisfies Optional<Flat<ClockifyApi.CreateForUserTimeEntriesRequest>, "start">,
+            true satisfies Optional<ClockifyApi.UpdateHolidayRequest, "occursAnnually">,
+            true satisfies Optional<ClockifyApi.UpdateWorkspaceBillableRateRequest, "currency">,
+            true satisfies Optional<ClockifyApi.UpdateBalanceAssignmentV1Request, "balanceChange">,
+            true satisfies Optional<ClockifyApi.UpdateBalanceRequest, "value">,
+            true satisfies Optional<ClockifyApi.ExpenseUpdateRequest, "changeFields">,
+            true satisfies Optional<ClockifyApi.LabelsCustomizationRequest, "totalAmountDue">,
+            true satisfies Optional<ClockifyApi.UpdateInvoiceRequest, "discountPercent" | "taxPercent" | "tax2Percent">,
+        ];
+        // The 2026-11-16 official contract's timeViewMode and CostRateDtoV1.
+        const timeViewMode: Equals<
+            NonNullable<Flat<ClockifyApi.SummaryReportsRequest>["timeViewMode"]>,
+            ClockifyApi.TimeViewMode
+        > = true;
+        const listMode: Equals<
+            NonNullable<ClockifyApi.ListForUserTimeEntriesRequest["timeViewMode"]>,
+            ClockifyApi.TimeViewMode
+        > = true;
+        const costRate: Equals<NonNullable<ClockifyApi.Project["costRate"]>, ClockifyApi.CostRateDtoV1> = true;
+        expect(optional).toHaveLength(9);
+        expect([timeViewMode, listMode, costRate]).toEqual([true, true, true]);
     });
 
     it("ledger coverage: every COMPENSATED finding maps to a test file that exists", () => {

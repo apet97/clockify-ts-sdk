@@ -8,7 +8,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import { z } from "zod";
 
-import { zNumberLike } from "../arg-shapes.js";
+import { zNumberLike, zTimeViewMode } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
 
@@ -213,6 +213,7 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
                     .enum(["JSON_V1", "JSON"])
                     .optional()
                     .describe("Defaults to JSON_V1."),
+                timeViewMode: zTimeViewMode.optional(),
             },
             idempotent: true,
         },
@@ -220,6 +221,7 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
             const response = await ctx.client.sharedReports.view({
                 sharedReportId: args.shared_report_id,
                 exportType: args.export_type ?? "JSON_V1",
+                ...(args.timeViewMode !== undefined ? { timeViewMode: args.timeViewMode } : {}),
             });
             const data = await response.json();
             return successResult("clockify_shared_reports_view", data, {

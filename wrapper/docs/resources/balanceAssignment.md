@@ -32,7 +32,7 @@
 - `userId` (`string`, required) — Represents user identifier across the system.
 - `policyId` (`string`, required) — Represents policy identifier across the system.
 - `balanceAssignmentId` (`string`, required) — Represents balance assignment identifier across the system.
-- `balanceChange` (`number`, required) — Represents the change in balance of the balance assignment
+- `balanceChange` (`number`, optional) — Represents the change in balance of the balance assignment
 - `dateRange` (`ClockifyApi.DateRangeV1Request`, optional)
 - `note` (`string`, optional) — Represents note attached to updating balance.
 - `workspaceId` (`string`, required) — Represents workspace identifier across the system.
@@ -40,7 +40,7 @@
 - `policyId` (`string`, required) — Represents policy identifier across the system.
 - `balanceAssignmentId` (`string`, required) — Represents balance assignment identifier across the system.
 - `body` (`UpdateBalanceAssignmentBalanceAssignmentRequestBody`, required)
-- `balanceChange` (`number`, required) — Represents the change in balance of the balance assignment
+- `balanceChange` (`number`, optional) — Represents the change in balance of the balance assignment
 - `dateRange` (`ClockifyApi.DateRangeV1Request`, optional)
 - `note` (`string`, optional) — Represents note attached to updating balance.
 

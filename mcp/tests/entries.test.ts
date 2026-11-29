@@ -75,6 +75,21 @@ describe("clockify_entries_list", () => {
         expect(meta.lastPageHeader).toBe(false);
     });
 
+    it("forwards an optional timeViewMode and omits it by default", async () => {
+        const listForUser = vi.fn((_request: Record<string, unknown>) => responseAware([], {}));
+        const client = await connect({
+            workspaceId: "ws-1",
+            client: {
+                users: { getCurrentUser: async () => ME },
+                timeEntries: { listForUser },
+            } as never,
+        });
+        await client.callTool({ name: "clockify_entries_list", arguments: { timeViewMode: "TIME_SENSITIVE_VIEW" } });
+        await client.callTool({ name: "clockify_entries_list", arguments: {} });
+        expect(listForUser.mock.calls[0]![0]).toMatchObject({ timeViewMode: "TIME_SENSITIVE_VIEW" });
+        expect(listForUser.mock.calls[1]![0]).not.toHaveProperty("timeViewMode");
+    });
+
     it("errors when getCurrentUser yields no id (never lists)", async () => {
         const listForUser = vi.fn();
         const client = await connect({
