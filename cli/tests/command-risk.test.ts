@@ -116,8 +116,8 @@ describe("injectable CLI program services", () => {
                 },
             },
             timeEntries: {
-                listInProgress: async ({ workspaceId }: { workspaceId: string }) => {
-                    calls.push(`timeEntries.listInProgress:${workspaceId}`);
+                listForUser: async ({ workspaceId, userId }: { workspaceId: string; userId: string }) => {
+                    calls.push(`timeEntries.listForUser:${workspaceId}:${userId}`);
                     return [];
                 },
             },
@@ -136,7 +136,7 @@ describe("injectable CLI program services", () => {
         expect(code).toBe(0);
         expect(calls).toEqual([
             "users.getCurrentUser",
-            "timeEntries.listInProgress:workspace-1",
+            "timeEntries.listForUser:workspace-1:user-1",
         ]);
         expect(JSON.parse(String(log.mock.calls.at(-1)?.[0]))).toMatchObject({
             workspaceId: "workspace-1",

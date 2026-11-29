@@ -3,7 +3,6 @@
  * any in-progress timer. The first command an operator runs to
  * confirm credentials and orientation.
  */
-import { iterAll } from "clockify-sdk-ts-115/iter";
 import { entityId } from "clockify-sdk-ts-115/operation-receipt";
 import type { Command } from "commander";
 
@@ -62,20 +61,24 @@ export const registerStatusCommand: Registrar = (program, services) => {
                 };
             } else {
                 const workspaceId = config.workspaceId;
-                // Walk EVERY page of the paginated, workspace-wide in-progress
-                // list with an early exit on the caller's own timer — "(no timer
-                // running)" must not be a page-1 artifact in a busy workspace.
+                const userId = entityId(user);
                 statusState = { kind: "idle", workspaceId };
-                for await (const entry of iterAll(
-                    async (req: { workspaceId: string; page?: number; "page-size"?: number }) =>
-                        normaliseEntries(await client.timeEntries.listInProgress(req)),
-                    { workspaceId },
-                    { pageSize: 200, maxPages: 1000 },
-                )) {
-                    if (isOwn(entry, user)) {
-                        statusState = { kind: "timer_running", workspaceId, entry };
-                        break;
-                    }
+                // Self-scoped lookup of the caller's own running entry. The
+                // workspace-wide in-progress list 403s (code 501) for project
+                // managers, team managers, and regular users when the workspace
+                // sets onlyAdminsSeeAllTimeEntries, and pages through everyone
+                // else's timers; this route is 200 for every role.
+                if (userId) {
+                    const entries = normaliseEntries(
+                        await client.timeEntries.listForUser({
+                            workspaceId,
+                            userId,
+                            "in-progress": true,
+                            "page-size": 1,
+                        }),
+                    );
+                    const entry = entries.find((candidate) => isOwn(candidate, user) && isRunning(candidate));
+                    if (entry !== undefined) statusState = { kind: "timer_running", workspaceId, entry };
                 }
             }
 
@@ -131,6 +134,10 @@ function isOwn(entry: unknown, user: unknown): boolean {
     const entryUserId = (entry as { userId?: string }).userId;
     const userId = entityId(user);
     return entryUserId !== undefined && userId !== undefined && entryUserId === userId;
+}
+
+function isRunning(entry: unknown): boolean {
+    return (entry as { timeInterval?: { end?: string | null } }).timeInterval?.end == null;
 }
 
 function extractStart(entry: unknown): string {

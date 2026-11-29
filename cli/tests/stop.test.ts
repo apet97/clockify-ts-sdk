@@ -1,3 +1,4 @@
+import { ClockifyApiError } from "clockify-sdk-ts-115";
 import { Command } from "commander";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -6,21 +7,29 @@ import { registerStopCommand } from "../src/commands/stop.js";
 import type { Services } from "../src/commands/types.js";
 
 /**
- * `clk115 stop` detects a running timer via listInProgress, then stops it through
+ * `clk115 stop` looks up the caller's running timer through the self-scoped
+ * timeEntries.listForUser (`in-progress=true`, `page-size=1`), then stops it through
  * the bound bare route timeEntries.updateForUser ({ end }). The dead /stop suffix
  * route (stopTimer) is gone; "no timer was running" comes from an empty
  * in-progress list, so a real running timer is never silently left ticking.
+ *
+ * The workspace-wide listInProgress double throws the live 403 code 501 a
+ * non-admin gets when onlyAdminsSeeAllTimeEntries=true, so every test also proves
+ * `stop` never depends on it.
  */
 function makeClient(stub: { inProgress?: unknown[] } = {}): {
     client: ClockifyClient;
-    calls: { listInProgress: number; updateForUser: Record<string, unknown>[] };
+    calls: { listForUser: unknown[]; updateForUser: Record<string, unknown>[] };
 } {
-    const calls = { listInProgress: 0, updateForUser: [] as Record<string, unknown>[] };
+    const calls = { listForUser: [] as unknown[], updateForUser: [] as Record<string, unknown>[] };
     const client = {
         users: { getCurrentUser: async () => ({ id: "user-1" }) },
         timeEntries: {
             listInProgress: async () => {
-                calls.listInProgress += 1;
+                throw new ClockifyApiError({ statusCode: 403, body: { message: "Access Denied", code: 501 } });
+            },
+            listForUser: async (req: unknown) => {
+                calls.listForUser.push(req);
                 return stub.inProgress ?? [];
             },
             updateForUser: async (req: Record<string, unknown>) => {
@@ -44,6 +53,8 @@ function makeProgram(client: ClockifyClient): Command {
     return program;
 }
 
+const SELF_IN_PROGRESS = { workspaceId: "ws-1", userId: "user-1", "in-progress": true, "page-size": 1 };
+
 const run = (client: ClockifyClient): Promise<Command> => makeProgram(client).parseAsync(["node", "clk115", "stop"]);
 const runJson = (client: ClockifyClient): Promise<Command> =>
     makeProgram(client).parseAsync(["node", "clk115", "--json", "stop"]);
@@ -62,7 +73,7 @@ describe("stop command", () => {
     it("reports 'no timer was running' without calling updateForUser when nothing is in progress", async () => {
         const { client, calls } = makeClient({ inProgress: [] });
         await run(client);
-        expect(calls.listInProgress).toBe(1);
+        expect(calls.listForUser).toEqual([SELF_IN_PROGRESS]);
         expect(calls.updateForUser).toHaveLength(0); // no write when no timer is running
     });
 
@@ -77,16 +88,20 @@ describe("stop command", () => {
         expect(payload.changed).toEqual({});
     });
 
-    it("stops the user's own running timer via updateForUser (never stopTimer)", async () => {
+    it("stops the user's own running timer via updateForUser (never stopTimer) while listInProgress 403s", async () => {
         const { client, calls } = makeClient({ inProgress: [{ id: "te-1", userId: "user-1" }] });
         await run(client);
+        expect(calls.listForUser).toEqual([SELF_IN_PROGRESS]);
         expect(calls.updateForUser).toHaveLength(1);
         expect(calls.updateForUser[0]).toMatchObject({ workspaceId: "ws-1", userId: "user-1" });
         expect(typeof calls.updateForUser[0]!.end).toBe("string");
     });
 
-    it("ignores an in-progress timer that belongs to another user", async () => {
-        const { client, calls } = makeClient({ inProgress: [{ id: "other", userId: "user-2" }] });
+    it.each([
+        ["belongs to another user", { id: "other", userId: "user-2" }],
+        ["has already ended", { id: "te-1", userId: "user-1", timeInterval: { end: "2026-06-01T09:00:00Z" } }],
+    ])("ignores a returned entry that %s", async (_label, entry) => {
+        const { client, calls } = makeClient({ inProgress: [entry] });
         await run(client);
         expect(calls.updateForUser).toHaveLength(0);
     });
@@ -99,29 +114,5 @@ describe("stop command", () => {
         expect(payload.action).toBe("timer.stop");
         expect(payload.ids.entryId).toBe("te-1");
         expect(payload.changed.updated[0].id).toBe("te-1");
-    });
-});
-
-describe("stop command pagination", () => {
-    it("stops a running timer that sits on page 2 of the in-progress list", async () => {
-        // Page 1 is full (200 rows) of other users' timers; the caller's timer
-        // is on page 2. Concluding "no timer was running" from page 1 alone
-        // silently left a real timer ticking.
-        const calls = { updateForUser: [] as Record<string, unknown>[] };
-        const filler = Array.from({ length: 200 }, (_, i) => ({ id: `other-${i}`, userId: "user-2" }));
-        const client = {
-            users: { getCurrentUser: async () => ({ id: "user-1" }) },
-            timeEntries: {
-                listInProgress: async (req?: { page?: number }) =>
-                    (req?.page ?? 1) >= 2 ? [{ id: "te-2", userId: "user-1" }] : filler,
-                updateForUser: async (req: Record<string, unknown>) => {
-                    calls.updateForUser.push(req);
-                    return { id: "te-2", ...req };
-                },
-            },
-        } as unknown as ClockifyClient;
-        await makeProgram(client).parseAsync(["node", "clk115", "stop"]);
-        expect(calls.updateForUser).toHaveLength(1);
-        expect(calls.updateForUser[0]).toMatchObject({ workspaceId: "ws-1", userId: "user-1" });
     });
 });

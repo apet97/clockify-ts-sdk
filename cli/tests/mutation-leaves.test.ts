@@ -75,9 +75,9 @@ const cases: readonly MutationCase[] = [
         calls: [
             { path: "users.getCurrentUser", result: { id: "user-1" } },
             {
-                path: "timeEntries.listInProgress",
+                path: "timeEntries.listForUser",
                 result: [{ id: "entry-1", userId: "user-1" }],
-                expected: { workspaceId: WORKSPACE_ID },
+                expected: { workspaceId: WORKSPACE_ID, userId: "user-1", "in-progress": true, "page-size": 1 },
             },
             {
                 path: "timeEntries.updateForUser",

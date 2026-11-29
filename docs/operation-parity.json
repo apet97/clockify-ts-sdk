@@ -25,7 +25,7 @@
     "sdkOperationIdDerived": 26,
     "tsMcpExact": 141,
     "goMcpExact": 84,
-    "cliExact": 62,
+    "cliExact": 61,
     "curated": 113
   },
   "operations": [
@@ -2606,13 +2606,13 @@
       ],
       "tsMcp": "clockify_entries_list",
       "goMcp": "clockify_entries_list",
-      "cli": "status",
+      "cli": null,
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
         "goMcpExact": true,
-        "cliExact": true,
+        "cliExact": false,
         "curated": false
       }
     },
@@ -3196,7 +3196,7 @@
       "tsMcp": "clockify_entries_list",
       "goMcp": null,
       "cli": "entries list",
-      "overrideReason": "Listing another user's time entries is exposed as an optional userId parameter on the same entries_list tool used for the caller's own entries, not a separate for-user tool.",
+      "overrideReason": "Listing another user's time entries is exposed as an optional userId parameter on the same entries_list tool used for the caller's own entries, not a separate for-user tool. The CLI leaf is pinned to entries list because status and stop (registered first) also call this route, self-scoped with in-progress=true, to find the caller's running timer.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,

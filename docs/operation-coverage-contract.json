@@ -71,10 +71,10 @@
       "changedOn": "2026-08-10"
     },
     "cliExact": {
-      "value": 62,
+      "value": 61,
       "direction": "exact",
-      "reason": "the CLI's 66-command surface (64 leafCommand() leaves + 2 Commander built-ins, --version/help) is deliberately curated, not auto-generated from all 175 operations, so an exact pin forces every CLI leaf addition/removal that changes operation coverage to be a reviewed contract edit -- matching operations/sdkGenerated/sdkExplicitlyNamed/sdkOperationIdDerived, not the append-only goMcpExact/tsMcpExact floors",
-      "changedOn": "2026-08-10"
+      "reason": "the CLI's 66-command surface (64 leafCommand() leaves + 2 Commander built-ins, --version/help) is deliberately curated, not auto-generated from all 175 operations, so an exact pin forces every CLI leaf addition/removal that changes operation coverage to be a reviewed contract edit -- matching operations/sdkGenerated/sdkExplicitlyNamed/sdkOperationIdDerived, not the append-only goMcpExact/tsMcpExact floors. 62 -> 61 on 2026-11-29: status and stop moved from the workspace-wide GET /time-entries/status/in-progress (403 code 501 for non-admins when onlyAdminsSeeAllTimeEntries is set) to the self-scoped GET /user/{userId}/time-entries?in-progress=true, leaving no CLI leaf on the workspace-wide route",
+      "changedOn": "2026-11-29"
     },
     "curated": {
       "value": 32,

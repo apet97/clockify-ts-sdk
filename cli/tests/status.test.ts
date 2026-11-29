@@ -1,3 +1,4 @@
+import { ClockifyApiError } from "clockify-sdk-ts-115";
 import { Command } from "commander";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -28,6 +29,12 @@ afterEach(() => {
     logSpy.mockRestore();
 });
 
+// The live 403 code 501 a non-admin gets from the workspace-wide in-progress
+// list when onlyAdminsSeeAllTimeEntries=true: `status` must never depend on it.
+const listInProgress = async (): Promise<never> => {
+    throw new ClockifyApiError({ statusCode: 403, body: { message: "Access Denied", code: 501 } });
+};
+
 function lastJson(): Record<string, unknown> {
     return JSON.parse(logSpy.mock.calls[logSpy.mock.calls.length - 1]?.[0] as string);
 }
@@ -43,7 +50,7 @@ describe("status command", () => {
                 ],
             },
             timeEntries: {
-                listInProgress: async () => {
+                listForUser: async () => {
                     throw new Error("must not be called without workspace");
                 },
             },
@@ -68,7 +75,8 @@ describe("status command", () => {
             users: { getCurrentUser: async () => ({ id: "u-1", email: "me@x.io", name: "Me" }) },
             workspaces: { list: async () => [] },
             timeEntries: {
-                listInProgress: async () => ({
+                listInProgress,
+                listForUser: async () => ({
                     timeEntries: [
                         { userId: "u-other", description: "theirs" },
                         {
@@ -95,13 +103,14 @@ describe("status command", () => {
         expect(running.elapsed).toBe("1h30m");
     });
 
-    it("reports no timer when none of the in-progress entries belong to the caller", async () => {
+    it.each([
+        ["belongs to another user", { id: "te-x", userId: "u-other", description: "theirs" }],
+        ["has already ended", { id: "te-x", userId: "u-1", timeInterval: { end: "2026-06-18T10:00:00Z" } }],
+    ])("reports no timer when the returned entry %s", async (_label, entry) => {
         const client = {
             users: { getCurrentUser: async () => ({ id: "u-1", email: "me@x.io", name: "Me" }) },
             workspaces: { list: async () => [] },
-            timeEntries: {
-                listInProgress: async () => [{ userId: "u-other", description: "theirs" }],
-            },
+            timeEntries: { listInProgress, listForUser: async () => [entry] },
         };
         await makeProgram(client as unknown as ClockifyClient, {
             apiKey: "k",
@@ -119,7 +128,8 @@ describe("status command", () => {
                 users: { getCurrentUser: async () => ({ id: "u-1" }) },
                 workspaces: { list: async () => [] },
                 timeEntries: {
-                    listInProgress: async () => ({
+                    listInProgress,
+                listForUser: async () => ({
                         data: [
                             {
                                 id: "te-2",
@@ -149,7 +159,8 @@ describe("status command", () => {
             users: { getCurrentUser: async () => ({ id: "u-1" }) },
             workspaces: { list: async () => [] },
             timeEntries: {
-                listInProgress: async () => ({
+                listInProgress,
+                listForUser: async () => ({
                     data: [
                         {
                             id: "te-3",
@@ -171,18 +182,17 @@ describe("status command", () => {
     });
 });
 
-describe("status command pagination", () => {
-    it("finds a running timer that sits on page 2 of the in-progress list", async () => {
-        // Page 1 is full (200 rows) of other users' timers; the caller's timer
-        // is on page 2 and must still be reported.
-        const filler = Array.from({ length: 200 }, (_, i) => ({ id: `other-${i}`, userId: "u-9" }));
+describe("status command for a non-admin (onlyAdminsSeeAllTimeEntries=true)", () => {
+    it("reads the caller's timer through the self-scoped lookup while the workspace-wide list 403s", async () => {
+        const requests: unknown[] = [];
         const client = {
             users: { getCurrentUser: async () => ({ id: "u-1", email: "me@x.io", name: "Me" }) },
             timeEntries: {
-                listInProgress: async (req?: { page?: number }) =>
-                    (req?.page ?? 1) >= 2
-                        ? [{ id: "te-9", userId: "u-1", description: "deep work", timeInterval: { start: "2026-06-01T08:00:00Z", duration: "PT1H" } }]
-                        : filler,
+                listInProgress,
+                listForUser: async (req: unknown) => {
+                    requests.push(req);
+                    return [{ id: "te-9", userId: "u-1", description: "deep work", timeInterval: { start: "2026-06-01T08:00:00Z", duration: "PT1H" } }];
+                },
             },
         };
         await makeProgram(client as unknown as ClockifyClient, {
@@ -191,5 +201,6 @@ describe("status command pagination", () => {
         }).parseAsync(["node", "clk115", "--json", "status"]);
         const running = lastJson().runningEntry as Record<string, unknown>;
         expect(running.id).toBe("te-9");
+        expect(requests).toEqual([{ workspaceId: "ws-1", userId: "u-1", "in-progress": true, "page-size": 1 }]);
     });
 });

@@ -1,7 +1,6 @@
 /**
  * `clk115 stop` — stop the running timer for the current user.
  */
-import { iterAll } from "clockify-sdk-ts-115/iter";
 import type { Command } from "commander";
 
 
@@ -29,25 +28,25 @@ export const registerStopCommand: Registrar = (program, services) => {
             const userId = await requireCurrentUserId(client);
 
             // The dedicated /stop route (timeEntries.stopTimer) is dead (404 code 3000);
-            // detect a running timer via listInProgress, then stop it through the bound
-            // bare route (timeEntries.updateForUser with { end }). Listing first — and
-            // walking EVERY page of the paginated, workspace-wide list — means we never
-            // report "no timer was running" while a real timer keeps ticking past page 1.
+            // look the caller's running entry up, then stop it through the bound bare
+            // route (timeEntries.updateForUser with { end }). Looking up first means we
+            // never report "no timer was running" while a real timer keeps ticking. The
+            // lookup is self-scoped: the workspace-wide in-progress list 403s (code 501)
+            // for non-admins when the workspace sets onlyAdminsSeeAllTimeEntries.
             let timerState: CliTimerStopState = { kind: "idle" };
-            for await (const item of iterAll(
-                (req: { workspaceId: string; page?: number; "page-size"?: number }) =>
-                    client.timeEntries.listInProgress(req) as PromiseLike<readonly unknown[]>,
-                { workspaceId },
-                { pageSize: 200, maxPages: 1000 },
-            )) {
-                const entry = item as { id?: string; userId?: string };
-                if (entry.userId === userId && entry.id) {
-                    timerState = {
-                        kind: "running",
-                        entry: { id: entry.id, userId: entry.userId },
-                    };
-                    break;
-                }
+            // Wire-shaped: a mocked or partial entry may omit timeInterval.
+            const entries: ReadonlyArray<{ id?: string; userId?: string; timeInterval?: { end?: string | null } }> =
+                await client.timeEntries.listForUser({
+                    workspaceId,
+                    userId,
+                    "in-progress": true,
+                    "page-size": 1,
+                });
+            const running = entries.find(
+                (entry) => entry.userId === userId && entry.id && entry.timeInterval?.end == null,
+            );
+            if (running?.id && running.userId) {
+                timerState = { kind: "running", entry: { id: running.id, userId: running.userId } };
             }
             if (timerState.kind === "idle") {
                 // Emit a receipt on the no-op arm too, so a script switching on
