@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { errorCodeForMessage } from "../error-codes.js";
 import {
     AddonTokenRestrictionError,
     BadRequestError,
@@ -25,7 +26,6 @@ import {
     RateLimitError,
     ServiceUnavailableError,
 } from "../errors.js";
-import { errorCodeForMessage } from "../error-codes.js";
 import { UnauthorizedError } from "../src/api/errors/index.js";
 import { ClockifyApiError, ClockifyApiTimeoutError } from "../src/errors/index.js";
 

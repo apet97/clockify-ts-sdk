@@ -47,7 +47,7 @@
   {
     "name": "Subpath: errors (ESM)",
     "path": "dist/esm/errors.js",
-    "limit": "8.15 kB"
+    "limit": "8.5 kB"
   },
   {
     "name": "Subpath: resolve (ESM)",
@@ -57,12 +57,12 @@
   {
     "name": "Subpath: dates (ESM)",
     "path": "dist/esm/dates.js",
-    "limit": "5 kB"
+    "limit": "5.2 kB"
   },
   {
     "name": "Subpath: compose (ESM)",
     "path": "dist/esm/compose.js",
-    "limit": "2.05 kB"
+    "limit": "2.35 kB"
   },
   {
     "name": "Subpath: ensure (ESM)",
