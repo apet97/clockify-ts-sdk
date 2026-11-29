@@ -813,6 +813,27 @@ describe("stable SDK error classification", () => {
         expect(getStableErrorCode(noStatusNoCause)).not.toBe("connection_error");
         expect(getStableErrorCode(noStatusNoCause)).not.toBe("aborted");
     });
+
+    it("classifies 401/403 'Wrong subscription plan' as feature_unavailable", () => {
+        const audit401 = new ClockifyApiError({
+            statusCode: 401,
+            message: "UnauthorizedError",
+            body: { message: "Wrong subscription plan" },
+        });
+        expect(getStableErrorCode(audit401)).toBe("feature_unavailable");
+        const audit403 = new ClockifyApiError({
+            statusCode: 403,
+            message: "ForbiddenError",
+            body: { message: "Wrong subscription plan" },
+        });
+        expect(getStableErrorCode(audit403)).toBe("feature_unavailable");
+        const plain401 = new ClockifyApiError({
+            statusCode: 401,
+            message: "UnauthorizedError",
+            body: { message: "Full authentication is required" },
+        });
+        expect(getStableErrorCode(plain401)).toBe("auth_or_permission");
+    });
 });
 
 describe("classifyWriteOutcome", () => {

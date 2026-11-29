@@ -147,7 +147,9 @@ function classifyByStatusOrMessage(message: string, statusCode?: number): ErrorC
     const code =
         messageCode === "not_found" && statusCode === 400
             ? "not_found"
-            : (errorCodeForStatus(statusCode) ?? messageCode);
+            : messageCode === "feature_unavailable" && (statusCode === 401 || statusCode === 403)
+              ? "feature_unavailable"
+              : (errorCodeForStatus(statusCode) ?? messageCode);
     return { code, recovery: recoveryForCode(code), retryable: retryableForCode(code) };
 }
 

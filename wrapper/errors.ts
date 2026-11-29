@@ -474,6 +474,16 @@ function stableCodeForClockifyError(err: ClockifyApiError): ClockifyErrorCode {
         return "addon_token_restricted";
     }
 
+    // Clockify returns HTTP 401 {"message":"Wrong subscription plan"} on
+    // Enterprise-only endpoints (live-probed on audit-log against a Trial/Pro
+    // workspace) instead of 402. Classify before the generic 401/403 status map.
+    if (
+        (err.statusCode === 401 || err.statusCode === 403) &&
+        mentionsSubscriptionPlanRestriction(err.message, err.body)
+    ) {
+        return "feature_unavailable";
+    }
+
     if (err.statusCode === 429 && parseRetryAfterMs(err.rawResponse?.headers) != null) {
         return "rate_limited_retry_after";
     }
@@ -526,6 +536,10 @@ function mentionsActiveDeleteBlock(message: string, body: unknown): boolean {
 
 function mentionsResourceNotFound(message: string, body: unknown): boolean {
     return /does(?:n'?t| not) (?:belong to|exist)/i.test(errorText(message, body));
+}
+
+function mentionsSubscriptionPlanRestriction(message: string, body: unknown): boolean {
+    return /wrong subscription plan/i.test(errorText(message, body));
 }
 
 function errorCodeForSdkStatus(status: number | undefined): ClockifyErrorCode | undefined {

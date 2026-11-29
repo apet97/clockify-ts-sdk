@@ -81,6 +81,10 @@ export function errorCodeForMessage(message: string): ClockifyErrorCode {
     // the auth/invalid matchers so the bare "workspace"/"invalid" tokens can't
     // claim it.
     if (/does(?:n'?t| not) (?:belong to|exist)/i.test(message)) return "not_found";
+    // Clockify returns HTTP 401 {"message":"Wrong subscription plan"} on
+    // Enterprise-only endpoints (e.g. audit-log) called against Free/Pro/Trial
+    // workspaces; classify as feature_unavailable before the auth matcher claims it.
+    if (/wrong subscription plan/i.test(message)) return "feature_unavailable";
     if (/(unauthorized|forbidden|permission|api[\\s_-]?key|addon[\\s_-]?token|CLOCKIFY_API_KEY|CLOCKIFY_ADDON_TOKEN|workspace id not set)/i.test(message)) return "auth_or_permission";
     // A status-less upstream/gateway failure (e.g. a custom fetch that throws
     // "upstream gateway error: invalid gateway") must classify as the

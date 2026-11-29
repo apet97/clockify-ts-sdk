@@ -197,3 +197,22 @@ describe("ndjson list output", () => {
         expect(logged).toEqual(['{"id":"1"}', '{"id":"2"}']);
     });
 });
+
+describe("printError subscription-plan classification", () => {
+    it("classifies HTTP 401 'Wrong subscription plan' as feature_unavailable", () => {
+        const errors: string[] = [];
+        const spy = vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
+            errors.push(args.map(String).join(" "));
+        });
+        try {
+            printError("UnauthorizedError\nStatus code: 401\nWrong subscription plan", json, 401);
+        } finally {
+            spy.mockRestore();
+        }
+        expect(JSON.parse(errors[0] ?? "{}")).toMatchObject({
+            ok: false,
+            code: "feature_unavailable",
+            retryable: false,
+        });
+    });
+});
