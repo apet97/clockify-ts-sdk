@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Formal verification runner for clockify-ts-sdk (TLA+ / TLC).
 //
-//   node formal/verify.mjs              current-code suite (default, < 30 s)
-//   node formal/verify.mjs --mutants    prove every property can fail, every fix revert is caught
-//   node formal/verify.mjs --deep       larger bounds (minutes)
+//   node formal/verify.mjs              current-code suite (default)
+//   node formal/verify.mjs --mutants    check broken variants and defence-in-depth controls
+//   node formal/verify.mjs --deep       larger SDK and SQL bounds
 //   node formal/verify.mjs --all        default + mutants + deep
 //   node formal/verify.mjs --only ID    one run by id (any suite)
+//   node formal/verify.mjs --coverage   list covered sources, functions and model actions
 //   node formal/verify.mjs --list       list run ids
 //   node formal/verify.mjs --trace      print the full TLC counterexample of every violation
 //
@@ -13,7 +14,7 @@
 //   1  unexpected result: a property that should hold is violated (new bug or
 //      model error), a known finding stopped reproducing, a mutant was not
 //      caught, a proposed fix did not pass, a parse error, a deadlock, or a crash
-//   4  drift: a code anchor the models are built on is gone from the source
+//   4  drift: sync pins, covered sources or code anchors have drifted
 //   2  only the documented open findings (FINDINGS) reproduced; none is open
 //      at the sync commit, so the expected result there is 0
 //   3  toolchain missing or wrong version (checked first; nothing runs)
@@ -26,6 +27,7 @@
 // not an error).  Install:
 //   mkdir -p ~/.cache/tla2tools/v1.7.4 && curl -fsSL -o ~/.cache/tla2tools/v1.7.4/tla2tools.jar \
 //     https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
+import { generatedRequestMatches, syncIssues } from "./sync.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -35,7 +37,7 @@ import { fileURLToPath } from "node:url";
 
 const FORMAL = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(FORMAL, "..");
-const SYNC_COMMIT = "87bac01e";
+const SYNC_COMMIT = "0592da0a4c523a2ff860ccae32fe19c787d75b0d";
 const JAR_VERSION = "v1.7.4";
 const JAR_SHA256 = "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88";
 const DEFAULT_JAR = path.join(homedir(), ".cache", "tla2tools", JAR_VERSION, "tla2tools.jar");
@@ -44,6 +46,10 @@ const SDK = "sdk/SdkRequestLifecycle.tla";
 const COMPOSE = "sdk/WorkPackageComposition.tla";
 const CONFIRM = "mcp/RemoteConfirmation.tla";
 const API_KEY = "mcp/ApiKeyConfirmation.tla";
+const VERIFY_KEY = "mcp/KeyVerification.tla";
+const VERIFY_CFG = "mcp/key-verification.cfg";
+const RECOVERY = "mcp/WriteRecovery.tla";
+const RECOVERY_CFG = "mcp/write-recovery.cfg";
 const API_KEY_CFG = "mcp/api-key-confirm.cfg";
 const DRAIN = "mcp/HttpDrain.tla";
 
@@ -58,6 +64,8 @@ const FINDINGS = {};
 
 // Default suite: the code at the sync commit.
 const DEFAULT_RUNS = [
+    { id: "key-verification", spec: VERIFY_KEY, cfg: VERIFY_CFG, expect: "pass" },
+    { id: "write-recovery", spec: RECOVERY, cfg: RECOVERY_CFG, expect: "pass" },
     { id: "api-key-confirm", spec: API_KEY, cfg: API_KEY_CFG, expect: "pass" },
     { id: "sdk-full", spec: SDK, cfg: "sdk/sdk-full.cfg", expect: "pass" },
     { id: "compose-current", spec: COMPOSE, cfg: "sdk/compose-current.cfg", expect: "pass" },
@@ -72,6 +80,21 @@ const DEFAULT_RUNS = [
 // break exactly the named property; each layer run must still hold.
 // `set` overrides CONSTANTS of `base`; `only` replaces its INVARIANTS.
 const MUTANT_RUNS = [
+    m("mut-verification-slots", VERIFY_KEY, VERIFY_CFG, { IgnoreSlots: "TRUE" }, "ProbeSlotBound", "start a fifth key probe"),
+    m("mut-duplicate-probe", VERIFY_KEY, VERIFY_CFG, { DuplicateProbe: "TRUE" }, "SingleFlight", "probe a fingerprint that already has a pending verification"),
+    m("mut-positive-cache", VERIFY_KEY, VERIFY_CFG, { IgnorePositiveCache: "TRUE" }, "PositiveCacheHit", "probe before positive verdict expiry"),
+    m("mut-negative-cache", VERIFY_KEY, VERIFY_CFG, { IgnoreNegativeCache: "TRUE" }, "NegativeCacheHit", "probe during the negative TTL"),
+    m("mut-verdict-capacity", VERIFY_KEY, VERIFY_CFG, { IgnoreCacheSize: "TRUE" }, "VerdictCacheBound", "omit oldest verdict eviction"),
+    m("mut-grace-at-start", VERIFY_KEY, VERIFY_CFG, { UseStartTime: "TRUE" }, "GraceAtCompletion", "measure grace before awaiting the probe"),
+    m("mut-key-heavy", API_KEY, API_KEY_CFG, { AdmitHeavy: "TRUE" }, "OnlyLighterMayDisplace", "allow an equally heavy holder to evict a peer"),
+    m("mut-key-byte-tie", API_KEY, API_KEY_CFG, { PreferFewerBytes: "TRUE" }, "HeaviestEviction", "prefer fewer bytes at equal entry count"),
+    m("mut-key-newest", API_KEY, API_KEY_CFG, { EvictNewest: "TRUE" }, "HeaviestEviction", "evict the newest preview of the chosen holder"),
+    m("mut-key-scope", API_KEY, API_KEY_CFG, { IgnoreScope: "TRUE" }, "ScopeRespected", "dispatch mismatched business scope"),
+    m("mut-key-keep-mismatch", API_KEY, API_KEY_CFG, { KeepMismatch: "TRUE" }, "WrongCallBurnsToken", "keep an owner token after a mismatched call"),
+    m("mut-write-unmarked", RECOVERY, RECOVERY_CFG, { DropMark: "TRUE" }, "DispatchedWriteRecovery", "forget an ambiguous dispatched write"),
+    m("mut-write-mark-lookup", RECOVERY, RECOVERY_CFG, { MarkLookup: "TRUE" }, "DispatchedWriteRecovery", "mark a failed lookup as a dispatched write"),
+    m("mut-write-shared", RECOVERY, RECOVERY_CFG, { ShareContext: "TRUE" }, "DispatchedWriteRecovery", "share the verification flag across invocations"),
+    m("mut-write-ignore-mark", RECOVERY, RECOVERY_CFG, { IgnoreMark: "TRUE" }, "DispatchedWriteRecovery", "return ordinary recovery after an ambiguous write"),
     m("mut-key-unverified", API_KEY, API_KEY_CFG, { SkipVerification: "TRUE" }, "VerifiedOwners", "admit without an authenticated key"),
     m("mut-key-unbounded", API_KEY, API_KEY_CFG, { UnboundedGrace: "TRUE" }, "StaleAdmissionBound", "admit indefinitely on an old success"),
     m("mut-key-negative", API_KEY, API_KEY_CFG, { AcceptNegative: "TRUE" }, "NegativeDenied", "treat a definitive 401 as positive"),
@@ -84,92 +107,92 @@ const MUTANT_RUNS = [
     m("mut-key-capacity", API_KEY, API_KEY_CFG, { IgnoreCapacity: "TRUE" }, "CapacityBound", "insert without checking capacity"),
     // ---- SDK ----
     m("mut-idem-post", SDK, "sdk/sdk-full.cfg", { MUT_IdemKeyRetriesPost: "TRUE" }, "NoUnsafeRedispatch",
-        "request.ts:319 methodRetryable also accepts POST carrying Idempotency-Key"),
+        "request.ts methodRetryable also accepts POST carrying Idempotency-Key"),
     m("mut-composed-budget", SDK, "sdk/sdk-full.cfg", { MUT_ComposedIgnoresBudget: "TRUE" }, "RetryBudget",
-        "composed-fetch.ts:529/542 compare attempt against the default maxRetries instead of the configured retryPolicy.maxRetries"),
+        "composed-fetch.ts compare attempt against the default maxRetries instead of the configured retryPolicy.maxRetries"),
     m("mut-composed-post", SDK, "sdk/sdk-full.cfg", { MUT_ComposedAllowsPost: "TRUE" }, "NoUnsafeRedispatch",
-        "composed-fetch.ts:438-448 mergeRetryPolicy stops rejecting POST"),
+        "composed-fetch.ts mergeRetryPolicy stops rejecting POST"),
     m("mut-platform-abort", SDK, "sdk/sdk-full.cfg", { MUT_PlatformIgnoresAbort: "TRUE" }, "NoDispatchAfterAbort",
         "assumption A1 broken: the platform fetch sends a request whose signal is already aborted (runSingleAttempt has no check of its own)"),
     m("mut-follow", SDK, "sdk/sdk-full.cfg", { MUT_FollowRedirects: "TRUE" }, "AuthStaysOnTrustedOrigin",
-        "request.ts:83 redirect 'follow' + authenticated-boundary-fetch.ts:171 check removed"),
+        "request.ts redirect 'follow' + authenticated-boundary-fetch.ts check removed"),
     m("mut-no-host-check", SDK, "sdk/sdk-full.cfg", { MUT_NoHostCheck: "TRUE" }, "AuthStaysOnTrustedOrigin",
-        "validatedBaseUrl (request.ts:582) and validateClockifyBaseUrl (authenticated-boundary-fetch.ts:169) removed"),
+        "validatedBaseUrl (request.ts) and validateClockifyBaseUrl (authenticated-boundary-fetch.ts) removed"),
     m("mut-no-clone", SDK, "sdk/sdk-full.cfg", { MUT_DispatchTemplateNoClone: "TRUE" }, "ReplayIsComplete",
-        "composed-fetch.ts:576 dispatches `template` instead of `template.clone()`"),
+        "composed-fetch.ts dispatches `template` instead of `template.clone()`"),
     m("mut-statusless-definite", SDK, "sdk/sdk-full.cfg", { MUT_StatuslessIsDefinite: "TRUE" }, "WriteOutcomeSound",
-        "errors.ts:450 `if (status == null) return \"definitely-failed\"`"),
+        "errors.ts `if (status == null) return \"definitely-failed\"`"),
     m("revert-F1", SDK, "sdk/sdk-full.cfg", { REVERT_F1: "TRUE" }, "BlockedRedirectIsTerminal",
-        "F1 fix reverted: executeRequest catch loses `if (isBlockedRedirectError(cause)) throw remember(cause)` (request.ts:360) and request() wraps it (121)"),
+        "F1 fix reverted: executeRequest catch loses `if (isBlockedRedirectError(cause)) throw remember(cause)` and request() wraps it"),
     m("revert-F1-residual", SDK, "sdk/sdk-full.cfg", { REVERT_F1_RESIDUAL: "TRUE" }, "BlockedRedirectIsTerminal",
-        "F1 residual fix reverted: no BLOCKED_REDIRECT latch (composed-fetch.ts:484/596, request.ts:438-439); timeoutInSeconds fires while an async onError hook runs after the 3xx"),
+        "F1 residual fix reverted: no BLOCKED_REDIRECT latch; timeoutInSeconds fires while an async onError hook runs after the 3xx"),
     m("revert-F2", SDK, "sdk/sdk-full.cfg", { REVERT_F2: "TRUE" }, "WriteOutcomeSound",
         "F2 fix reverted: no AMBIGUOUS_WRITE latch; classifyWriteOutcome reads the final status only"),
     m("mut-no-gen-ambiguous", SDK, "sdk/sdk-full.cfg", { MUT_NoGenAmbiguous: "TRUE" }, "WriteOutcomeSound",
-        "request.ts:365/371 `ambiguous ||= isWrite` removed from the generated loop"),
+        "request.ts `ambiguous ||= isWrite` removed from the generated loop"),
     m("mut-no-composed-ambiguous", SDK, "sdk/sdk-full.cfg", { MUT_NoComposedAmbiguous: "TRUE" }, "WriteOutcomeSound",
-        "composed-fetch.ts:640/665 `ambiguous ||= isWrite` removed from runWithRetries"),
+        "composed-fetch.ts `ambiguous ||= isWrite` removed from runWithRetries"),
     m("mut-promote-drops-latch", SDK, "sdk/sdk-full.cfg", { MUT_PromoteDropsLatch: "TRUE" }, "WriteOutcomeSound",
-        "errors.ts:306-308 promoteApiError stops copying the latch onto the new subclass instance"),
+        "errors.ts promoteApiError stops copying the latch onto the new subclass instance"),
     m("revert-sdk-1", SDK, "sdk/sdk-full.cfg", { REVERT_AddonDropsLatch: "TRUE" }, "WriteOutcomeSound",
         "mapAddonTokenRestriction replaces a final 401 without copying the ambiguous write marker"),
     m("revert-sdk-9", SDK, "sdk/sdk-full.cfg", { REVERT_ErrorBodyDropsStatus: "TRUE" }, "ErrorBodyKeepsStatus",
         "parseBody rejects before errorForResponse can retain the received status"),
     m("mut-body-signal-detached", SDK, "sdk/sdk-full.cfg", { MUT_BodySignalDetached: "TRUE" }, "AbortCancelsPassthroughBody",
-        "request.ts:424 timed attempt sent with `signal: controller.signal` only (fbfa7d55 reverted): after headers, a caller abort no longer cancels a client.fetch() body read"),
+        "request.ts timed attempt sent with `signal: controller.signal` only (fbfa7d55 reverted): after headers, a caller abort no longer cancels a client.fetch() body read"),
     // ---- composition ----
     m("mut-skip-rollback", COMPOSE, "sdk/compose-current.cfg", { MUT_SkipRollback: "TRUE" }, "CleanNoteIsTruthful",
-        "compose.ts:202 rollback(undos) never runs the undos"),
+        "compose.ts rollback(undos) never runs the undos"),
     m("mut-drop-no-undo", COMPOSE, "sdk/compose-current.cfg", { MUT_DropNoUndoWarning: "TRUE" }, "CleanNoteIsTruthful",
-        "compose.ts:203-208 no_undo warning removed"),
+        "compose.ts no_undo warning removed"),
     m("mut-undo-reused", COMPOSE, "sdk/compose-current.cfg", { MUT_UndoReused: "TRUE" }, "NeverUndoReused",
-        "compose.ts:220 registers an undo for a reused entity"),
+        "compose.ts registers an undo for a reused entity"),
     m("revert-F3", COMPOSE, "sdk/compose-ambiguous.cfg", { REVERT_F3: "TRUE" }, "CleanNoteIsTruthful",
-        "F3 fix reverted: no possibly_committed rollback warning (compose.ts:187-194, 209)"),
+        "F3 fix reverted: no possibly_committed rollback warning"),
     m("mut-ok-drops-possibly-committed", COMPOSE, "sdk/compose-ambiguous.cfg", { MUT_OkDropsPossiblyCommitted: "TRUE" }, "OkReceiptIsTruthful",
-        "compose.ts:199 `if (ambiguous) warnings.push(ambiguous)` removed (1edf8485 reverted): an ok run reports a possibly-committed best-effort step only as step_failed"),
+        "compose.ts `if (ambiguous) warnings.push(ambiguous)` removed (1edf8485 reverted): an ok run reports a possibly-committed best-effort step only as step_failed"),
     m("mut-classifier-throw-escapes", COMPOSE, "sdk/compose-ambiguous.cfg", { MUT_ClassifierThrowEscapes: "TRUE" }, "StepFailureSettles",
-        "compose.ts:119-125 classifyStepFailure try/catch removed (1edf8485 reverted): a throwing classifyFailure escapes runComposition before rollback"),
+        "compose.ts classifyStepFailure try/catch removed (1edf8485 reverted): a throwing classifyFailure escapes runComposition before rollback"),
     // ---- confirmation ----
     m("mut-split-consume", CONFIRM, "mcp/confirm-race.cfg", { MUT_SplitSelectDelete: "TRUE" }, "SingleUse",
-        "confirmations.ts:192 DELETE ... RETURNING split into SELECT then DELETE"),
+        "confirmations.ts DELETE ... RETURNING split into SELECT then DELETE"),
     m("mut-no-burn", CONFIRM, "mcp/confirm-race.cfg", { MUT_DeleteOnlyOnMatch: "TRUE" }, "WrongCallBurnsToken",
         "consume deletes only when the call matches (mismatch leaves the token usable)"),
     m("mut-no-owner-predicate", CONFIRM, "mcp/confirm-race.cfg", { MUT_NoOwnerPredicate: "TRUE" }, "CrossPrincipalIsolation",
-        "confirmations.ts:193-196 DELETE drops `AND principal_id = $2 AND oauth_client_id = $3`"),
+        "confirmations.ts DELETE drops `AND principal_id = $2 AND oauth_client_id = $3`"),
     m("mut-no-oauth-client-predicate", CONFIRM, "mcp/confirm-clients.cfg", { MUT_NoOwnerPredicate: "TRUE" }, "CrossPrincipalIsolation",
         "same, seen between two OAuth clients of one principal"),
     m("mut-no-principal-lock", CONFIRM, "mcp/confirm-race.cfg", { MUT_NoPrincipalLock: "TRUE" }, "QuotaBound",
-        "confirmations.ts:95-98 issue() without SELECT ... FOR UPDATE"),
+        "confirmations.ts issue() without SELECT ... FOR UPDATE"),
     m("mut-no-expiry-check", CONFIRM, "mcp/confirm-race.cfg", { MUT_NoExpiryCheck: "TRUE" }, "ExpiryRespected",
-        "confirmations.ts:236 `if (row.unexpired !== true) return missing_or_used` removed"),
+        "confirmations.ts `if (row.unexpired !== true) return missing_or_used` removed"),
     m("mut-no-revision-check", CONFIRM, "mcp/confirm-admin.cfg", { MUT_NoRevisionCheck: "TRUE" }, "DispatchMatchesIssue",
-        "confirmations.ts:241-242 revision check AND credentials.ts:212-215 rotation DELETE removed"),
+        "confirmations.ts revision check AND credentials.ts rotation DELETE removed"),
     m("mut-no-workspace-guards", CONFIRM, "mcp/confirm-admin.cfg", { MUT_NoRevisionCheck: "TRUE", MUT_NoWorkspaceCheck: "TRUE" }, "CrossWorkspaceIsolation",
-        "confirmations.ts:243 workspace check AND the revision guard (241-242 + credentials.ts:212-215 rotation DELETE) removed"),
+        "confirmations.ts workspace check AND the revision guard (revision comparison and deletion on rotation) removed"),
     layer("layer-workspace-check-alone", CONFIRM, "mcp/confirm-admin.cfg", { MUT_NoRevisionCheck: "TRUE" }, "CrossWorkspaceIsolation",
-        "revision guard removed: confirmations.ts:243 workspace check alone keeps P10b"),
+        "revision guard removed: confirmations.ts workspace check alone keeps P10b"),
     layer("layer-revision-guard-alone", CONFIRM, "mcp/confirm-admin.cfg", { MUT_NoWorkspaceCheck: "TRUE" }, "CrossWorkspaceIsolation",
         "workspace check removed: revision check + rotation DELETE alone keep P10b"),
     // ---- drain ----
     m("mut-no-entry-gate", DRAIN, "mcp/drain-current.cfg", { MUT_NoEntryGate: "TRUE" }, "LateArrivalsRejected",
-        "every lifecycle read removed: http.ts:310 `handlerState !== \"ready\"` and both isReady() reads in currentReadiness (158, 162)"),
+        "every lifecycle read removed: http.ts `handlerState !== \"ready\"` and both isReady() reads in currentReadiness"),
     layer("layer-no-entry-check", DRAIN, "mcp/drain-current.cfg", { MUT_NoEntryCheck: "TRUE" }, "LateArrivalsRejected",
-        "http.ts:310 entry check removed: the two currentReadiness reads alone keep P15"),
+        "http.ts entry check removed: the two currentReadiness reads alone keep P15"),
     layer("layer-no-pre-probe-check", DRAIN, "mcp/drain-current.cfg", { MUT_NoPreProbeCheck: "TRUE" }, "NoAdmissionAfterDrain",
-        "http.ts:158 pre-await read removed: the post-await re-read (162) alone keeps P17"),
+        "http.ts pre-await read removed: the post-await re-read alone keeps P17"),
     m("mut-pool-end-first", DRAIN, "mcp/drain-current.cfg", { MUT_PoolEndFirst: "TRUE" }, "PoolEndsLast",
-        "http-main.ts:184 pool.end() moved before closeServer"),
+        "http-main.ts pool.end() moved before closeServer"),
     m("revert-F4", DRAIN, "mcp/drain-current.cfg", { REVERT_F4: "TRUE" }, "NoAdmissionAfterDrain",
-        "F4 fix reverted: currentReadiness returns `await readiness()` without re-reading lifecycleState (http.ts:162)"),
+        "F4 fix reverted: currentReadiness returns `await readiness()` without re-reading lifecycleState"),
     m("revert-F5-cut", DRAIN, "mcp/drain-current.cfg", { REVERT_F5: "TRUE" }, "AdmittedRequestsDrain",
-        "F5 fix reverted: closeServer's 10s fallback closeAllConnections() instead of awaiting handlers.idle() (http-main.ts:725)"),
+        "F5 fix reverted: closeServer's 10s fallback closeAllConnections() instead of awaiting handlers.idle()"),
     m("revert-F5-pool", DRAIN, "mcp/drain-current.cfg", { REVERT_F5: "TRUE" }, "PoolOutlivesAdmitted",
         "same revert, pool side: pool.end() runs under a live admitted handler"),
     m("mut-no-handler-wait", DRAIN, "mcp/drain-current.cfg", { MUT_NoHandlerWait: "TRUE" }, "PoolOutlivesAdmitted",
-        "http-main.ts:725 `await Promise.race([handlers.idle(), deadline])` removed (or handlers.enter() at 323): a peer disconnect lets server.close resolve while the handler still runs"),
+        "http-main.ts `await Promise.race([handlers.idle(), deadline])` removed (or handlers.enter()): a peer disconnect lets server.close resolve while the handler still runs"),
     m("mut-local-deadline-first", DRAIN, "mcp/drain-current.cfg", { MUT_LocalDeadlineFirst: "TRUE" }, "AdmittedRequestsDrain",
-        "assumption A6 broken: closeServer's own SHUTDOWN_DEADLINE_MS timer (http-main.ts:721) fires before the process.exit(1) deadline"),
+        "assumption A6 broken: closeServer's own SHUTDOWN_DEADLINE_MS timer fires before the process.exit(1) deadline"),
 ];
 
 const DEEP_RUNS = [
@@ -196,18 +219,26 @@ function layer(id, spec, base, set, invariant, breaks) {
 const GENERATED = "wrapper/src/core/request.ts";
 const EMITTER = "scripts/sdk-codegen/emitter.mjs";
 const ANCHORS = [
+    a("mcp/src/http-auth.ts", "remember: bounded verdict caches", [
+        "cache.delete(fingerprint); if (cache.size >= max) cache.delete(cache.keys().next().value!); cache.set(fingerprint, until);",
+    ]),
     a("mcp/src/http-auth.ts", "probeKey and keyVerifier: key-only verification, caching and bounded fallback", [
+        'const MAX_VERIFICATIONS = 4;',
         'const NEGATIVE_TTL_MS = 30_000; const VERIFICATION_GRACE_MS = 60_000;',
         'const url = "https://api.clockify.me/api/v1/user";',
         'case 200: return { status: 200 }; case 401: return { status: 401 };',
         'if (freshUntil !== undefined && freshUntil > performance.now()) return { status: 200 };',
         'if ((rejectedUntil.get(fingerprint) ?? 0) > performance.now()) return { status: 401 };',
+        'const existing = pending.get(fingerprint); if (existing) return existing;',
         'const withinGrace = () => freshUntil !== undefined && performance.now() < freshUntil + VERIFICATION_GRACE_MS;',
+        'if (pending.size >= MAX_VERIFICATIONS) {',
         'return withinGrace() ? { status: 200 } : { status: 503, retryAfter: "1" };',
-        'remember(verifiedUntil, fingerprint, performance.now() + ttlSeconds * 1_000);',
+        'remember(verifiedUntil, fingerprint, performance.now() + ttlSeconds * 1_000, maxVerdicts);',
         'else if (verdict.status === 401) { verifiedUntil.delete(fingerprint);',
-        'remember(rejectedUntil, fingerprint, performance.now() + NEGATIVE_TTL_MS);',
+        'remember(rejectedUntil, fingerprint, performance.now() + NEGATIVE_TTL_MS, maxVerdicts);',
         'else if (withinGrace()) { return { status: 200 }',
+        '}).finally(() => pending.delete(fingerprint)); pending.set(fingerprint, verification);',
+        'options.verificationTtlSeconds ?? 60,',
         "setInterval(() => { tokens.pruneExpired(); }, 60_000); timer.unref();",
         'const binding = fingerprint + ":" + workspaceId;',
         'tokens.forBinding(binding,', '}, fingerprint);',
@@ -220,6 +251,8 @@ const ANCHORS = [
         "this.tokens.set(confirmToken, stored); this.totalBytes += previewBytes;",
         'if (!stored || stored.binding !== binding) return { kind: "missing_or_used" }; this.deleteStored(confirmToken, stored);',
         'if (this.now() >= stored.expiresAt) return { kind: "expired" };',
+        "stored.toolName !== scope.toolName || stored.workspaceId !== scope.workspaceId || stored.risk !== scope.risk || stored.businessArgsHash !== hashCanonical(scope.businessArgs)",
+        'return { kind: "verified", preview: stored.preview };',
         "if (entries >= this.bindingEntries || (holder?.bytes ?? 0) + previewBytes > this.bindingBytes)",
         "while (this.tokens.size >= this.maxEntries || this.totalBytes + previewBytes > this.maxTotalBytes)",
         "candidate.tokens.size > heaviest.tokens.size || (candidate.tokens.size === heaviest.tokens.size && candidate.bytes > heaviest.bytes)",
@@ -390,7 +423,15 @@ const ANCHORS = [
         'await connection.query("BEGIN");',
         'await connection.query("COMMIT");',
     ]),
-    a("mcp/src/result.ts", "commit path: consume then execute the stored preview (Execute)", [
+    a("mcp/src/result.ts", "dispatchedWrite, errorResult and invokeTool: invocation-local read-back recovery", [
+        "if (outcome && classifyWriteOutcome(cause) !== \"definitely-failed\") { outcome.needsVerification = true;",
+        "if (writeOutcome.getStore()?.needsVerification) { envelope.recovery = { retryable: false,",
+        'risk === "read" ? run() : writeOutcome.run({ needsVerification: false }, run)',
+    ]),
+    a("mcp/src/result.ts", "defineGuardedTool: same scope at issue and consume, execute the stored preview", [
+        "toolName: name, workspaceId, risk, businessArgs: transition.businessArgs,",
+        "const issued = await store.issue(scope, preview);",
+        "toolName: name, workspaceId: ctx.workspaceId, risk, businessArgs: transition.businessArgs,",
         "const storedPreview = (await confirmationStore(ctx).consume(",
         "return await handlers.execute(storedPreview, extra);",
     ]),
@@ -439,7 +480,8 @@ const ANCHORS = [
         "await Promise.race([handlers.idle(), deadline]); server.closeIdleConnections(); await Promise.race([closed, deadline]);",
         "} finally { clearTimeout(timer); } server.closeAllConnections(); }",
     ]),
-];function a(file, model, fragments) {
+];
+function a(file, model, fragments) {
     return { file, model, fragments };
 }
 // One anchor on the generated request.ts and the same one on its emitter.
@@ -447,21 +489,46 @@ function gen(model, fragments) {
     return [a(GENERATED, model, fragments), a(EMITTER, model, fragments)];
 }
 
-// Files whose change since SYNC_COMMIT means the models need another look.
-const COVERED_FILES = [...new Set([
-    ...ANCHORS.map((x) => x.file),
-    "scripts/sdk-codegen/emitter.mjs",
-    "wrapper/internal/redirect-not-allowed-error.ts",
-    "mcp/src/orchestration/confirmation.ts",
-    "mcp/src/http-node.ts",
-    "mcp/migrations/001_remote.sql",
-])].sort();
+// Coverage describes the code-to-model correspondence. Anchors above pin the
+// fragile steps within it; git checks whole source files, including between anchors.
+const COVERAGE = [
+    [GENERATED, "request, makePassthroughRequest, executeRequest, dispatchTemplate, isBlockedRedirectError, abortable, abortableDelay, validatedBaseUrl", SDK, "GStart, GCatch, GRetry, GAbandonOnSignal, GOnCResolved, GOnCRejected, GConsumeDone, GErrorBodyReadFailed, GSettle, GSleepDone, GSleepAbort, TimerFires, Abort, BodyReadDone, BodyReadCancelled, WrapCause"],
+    [EMITTER, "requestRuntimeSourceWithTimeoutAndRetry (source of generated request.ts)", SDK, "GenMayRetry, GAmbigNext, FinalLatched, BodySigAborted"],
+    ["wrapper/composed-fetch.ts", "composedFetch, runSingleAttempt, runWithRetries, executeRetryableAttempt, latchBlockedRedirect, classifyErrorAttempt, classifyResponseAttempt, assertNotRedirect, mergeRetryPolicy, buildRequestTemplate, abortable, sleep", SDK, "CDispatch, CRespond, CInflightAborted, CPost, CSleep, LatchBlocked, CAmbigNext, ComposedRetryable, CSigAborted"],
+    ["wrapper/internal/redirect-not-allowed-error.ts", "RedirectNotAllowedError", SDK, "LatchBlocked, WrapCause"],
+    ["wrapper/internal/authenticated-boundary-fetch.ts", "authenticatedBoundaryFetch, validateClockifyBaseUrl", SDK, "HostRejected, PassthroughRejectsFollow, CDispatch"],
+    ["wrapper/create-client.ts", "createClockifyClient", SDK, "GenMayRetry, ComposedRetryable"],
+    ["wrapper/errors.ts", "classifyWriteOutcome, promoteApiError, promoteUnlatched, mapAddonTokenRestriction, preserveAmbiguousAttempt, hadAmbiguousAttempt", SDK, "Classify"],
+    ["wrapper/compose.ts", "runComposition, rollback, classifyStepFailure, leftBehindNote", COMPOSE, "RunStep, AllStepsDone, UndoStep, FinishFailed"],
+    ["mcp/src/tools/workflows/resolve.ts", "createWorkPackage, createTracker", COMPOSE, "McpWorkPackageSteps, RunStep, UndoStep, SaysClean"],
+    ["mcp/src/http-auth.ts", "probeKey, remember, keyVerifier", VERIFY_KEY, "Start, Finish, Remember"],
+    ["mcp/src/http-auth.ts", "apiKeyStrategy", API_KEY, "Request, Sweep"],
+    ["mcp/src/orchestration/confirmation.ts", "forBinding, issueBound, makeRoom, deleteStored, transitionConsume, pruneExpired", API_KEY, "Request, MakeRoom, Consume, Sweep, Tick"],
+    ["mcp/src/result.ts", "dispatchedWrite, invokeTool, errorResult", RECOVERY, "Fail, ErrorResult"],
+    ["mcp/src/result.ts", "classifyGuardedCall, defineGuardedTool, confirmationStore", CONFIRM, "IssueCommit, ConsumeDelete, Execute"],
+    ["mcp/src/remote/confirmations.ts", "issue, consume, verifyConsumedRow, pruneExpiredConfirmations, insertConfirmation", CONFIRM, "IssuePrune, IssueLock, IssueCred, IssueQuota, IssueCommit, ConsumeDelete, Verified, Execute, Sweep"],
+    ["mcp/src/remote/credentials.ts", "load, disablePrincipal, setCredential, revokeCredential", CONFIRM, "Load, AdminLock, AdminCommit"],
+    ["mcp/src/remote/context.ts", "createPostgresContextResolver", CONFIRM, "Load"],
+    ["mcp/src/remote/sql.ts", "withTransaction", CONFIRM, "IssueLock, IssueCommit, AdminCommit"],
+    ["mcp/migrations/001_remote.sql", "principal, credential and confirmation schema", CONFIRM, "Row, OwnerMatch"],
+    ["mcp/src/http-main.ts", "shutdown, beginBoundedShutdown, createHandlerTracker, closeServer", DRAIN, "Sigterm, HandlerRunning, HandlersIdle, CloseResolved, CloseFallback, ServiceClose, PoolEnd, Deadline"],
+    ["mcp/src/http.ts", "createClockifyMcpHttpHandler (isReady, currentReadiness, setReady, close), dispatchHttpRequest, cachedReadiness", DRAIN, "Arrive, AuthDone, ProbeDone"],
+    ["mcp/src/http-mcp-post.ts", "createMcpPostPipeline (handle), serveAdmittedMcpPost", DRAIN, "AuthDone, ProbeDone, DbStep, Work"],
+    ["mcp/src/http-node.ts", "toClockifyMcpNodeHandler", DRAIN, "Arrive, ClientDisconnect, HandlerRunning"],
+];
+const COVERED_FILES = [...new Set([...COVERAGE.map(([file]) => file), ...ANCHORS.map(anchor => anchor.file)])];
 
 // ---------------------------------------------------------------------------
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
 if (flag("--help") || flag("-h")) {
-    console.log(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n").slice(1, 26).join("\n"));
+    console.log(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\nimport ", 1)[0].split("\n").slice(1).join("\n"));
+    process.exit(0);
+}
+if (flag("--coverage")) {
+    for (const [file, functions, spec, actions] of COVERAGE) {
+        console.log(`${file}: ${functions} -> formal/${spec}: ${actions}`);
+    }
     process.exit(0);
 }
 const onlyIndex = args.indexOf("--only");
@@ -534,16 +601,13 @@ function checkAnchors() {
             from = at + norm(fragment).length;
         }
     }
-    return drift;
-}
-
-function changedSinceSync() {
-    try {
-        const committed = execFileSync("git", ["-C", ROOT, "diff", "--name-only", SYNC_COMMIT, "--", ...COVERED_FILES], { encoding: "utf8" });
-        return committed.split("\n").filter(Boolean);
-    } catch {
-        return ["(git diff failed: is the sync commit present?)"];
+    const runtime = path.join(ROOT, GENERATED);
+    const emitter = path.join(ROOT, EMITTER);
+    if (existsSync(runtime) && existsSync(emitter) &&
+        !generatedRequestMatches(readFileSync(runtime, "utf8"), readFileSync(emitter, "utf8"))) {
+        drift.push({ file: GENERATED, model: "generated SDK runtime differs from its emitter", missing: "regenerate with make sdk-codegen" });
     }
+    return drift;
 }
 
 // ---- TLC ---------------------------------------------------------------------
@@ -638,14 +702,8 @@ function traceExcerpt(out) {
 // ---- main ------------------------------------------------------------------------
 const jar = checkToolchain();
 const drift = checkAnchors();
-const changed = changedSinceSync();
-const dirty = (() => {
-    try {
-        return execFileSync("git", ["-C", ROOT, "status", "--porcelain", "--", ...COVERED_FILES], { encoding: "utf8" })
-            .split("\n").filter(Boolean);
-    } catch { return []; }
-})();
-
+const skill = path.join(ROOT, ".claude/skills/verify-clockify-invariants/SKILL.md");
+const sync = syncIssues(ROOT, SYNC_COMMIT, existsSync(skill) ? readFileSync(skill, "utf8") : "", COVERED_FILES);
 console.log(`TLC: ${jar} (${JAR_VERSION})   sync commit: ${SYNC_COMMIT}   runs: ${runs.length}`);
 const t0 = Date.now();
 // Core budget scheduler: the big state spaces get more TLC workers.
@@ -682,6 +740,7 @@ for (const r of results) {
     const what = r.verdict === "FINDING" ? `${r.run.expect.finding} ${r.violated} violated (known finding)`
         : r.verdict === "CAUGHT" ? `${r.violated} violated, as required`
         : r.verdict === "PASS" ? "all invariants hold"
+        : r.pass ? "checked invariant held unexpectedly"
         : r.violated ? `${r.violated} VIOLATED` : r.deadlock ? "DEADLOCK" : "TLC did not complete (rerun once; if it repeats, read the excerpt: it may be a parse error)";
     console.log(`${r.verdict.padEnd(10)} ${r.run.id.padEnd(30)} ${what.padEnd(48)} ` +
         `generated=${r.generated ?? "?"} distinct=${r.distinct ?? "?"} depth=${r.depth ?? "?"} ${r.seconds.toFixed(1)}s`);
@@ -700,9 +759,8 @@ if (drift.length > 0) {
     console.log("\nDRIFT: these code facts the models are built on are gone. The PASS lines above checked the model of the OLD code and are not evidence about the new code. Re-derive the named model part, then rerun:");
     for (const d of drift) console.log(`  ${d.file}: ${d.model}\n      missing: ${d.missing}`);
 }
-if (changed.length > 0 || dirty.length > 0) {
-    console.log(`\nNOTE: covered files differ from the sync commit ${SYNC_COMMIT} -- review the models against them, then move the sync commit (this NOTE does not change the exit code):`);
-    for (const f of [...new Set([...changed, ...dirty.map((l) => l.slice(3))])]) console.log(`  ${f}`);
+if (sync.length > 0) {
+    console.log("\nDRIFT: " + sync.join("\n       "));
 }
 const findings = [...new Set(results.filter((r) => r.verdict === "FINDING").map((r) => r.run.expect.finding))];
 if (findings.length > 0) {
@@ -710,6 +768,6 @@ if (findings.length > 0) {
     for (const f of findings) console.log(`  ${f}: ${FINDINGS[f]}`);
 }
 const worst = Math.max(0, ...results.map((r) => order[r.verdict]));
-const exitCode = worst === 2 ? 1 : drift.length > 0 ? 4 : worst === 1 ? 2 : 0;
-console.log(`\nexit ${exitCode} (${{ 0: "all clear", 1: "UNEXPECTED result -- see above", 2: "only known findings", 4: "anchor drift -- a pinned code fragment is gone; results above describe the old code" }[exitCode]})`);
+const exitCode = worst === 2 ? 1 : drift.length > 0 || sync.length > 0 ? 4 : worst === 1 ? 2 : 0;
+console.log(`\nexit ${exitCode} (${{ 0: "all clear", 1: "UNEXPECTED result -- see above", 2: "only known findings", 4: "source or sync drift -- review the correspondence before advancing the pin" }[exitCode]})`);
 process.exit(exitCode);

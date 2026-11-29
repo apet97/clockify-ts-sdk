@@ -1,0 +1,30 @@
+# Findings and historical controls
+
+The five findings from `305c0fd7` are closed. Their pre-fix behaviours remain selectable in the mutant suite. The runner’s `--list` enumerates current runs.
+
+| Finding | Fix | Distinguishing failure |
+| --- | --- | --- |
+| F1 · P6 | `1c628266` | A blocked redirect used to enter the retry path or be wrapped. The residual case is a timeout while an async error hook runs after the 3xx. The attempt latch makes the redirect terminal in that race. |
+| F2 · P5 | `1c628266` | A later definite-looking failure hid an earlier ambiguous write. Either retry loop can set the latch. Promotion to a newly allocated error must copy it. |
+| F3 · P7 | `6a60b553` | A possibly applied create could receive a clean rollback note. A step records when it sends its write and ambiguity survives rollback as a warning. |
+| F4 · P17 | `d6c0d67a` | The readiness probe resolved after shutdown changed readiness. A post-await lifecycle read closes that admission window. |
+| F5 · P18/P19 | `561b9691` | The old 10 s fallback could cut a live request or end the pool under it. Waiting for handlers matters even when a peer disconnect lets the server finish closing its socket. |
+
+## Subsequent regressions kept as controls
+
+- `1edf8485` added a possibly-committed warning on best-effort success receipts and caught a throwing step classifier as possibly committed. The old branches violate P7b and P7c respectively.
+- `fbfa7d55` made timed attempt signals follow the caller after headers. Previously clearing the timer and removing the caller listener detached a pending passthrough body read. The untimed clone already followed the template. P3b on the current model follows directly from the signal definition; the changed source anchor, detached-signal mutant and A8’s fetch test carry the regression evidence.
+- SDK-1 and SDK-9 (`1985d69d`) extended P5 through add-on 401 remapping and added P5b for error-body reads that reject with the attempt signal still live. The signal-abandon path remains possible. The HTTP tests check exact status, headers, cause, retries and cancellation separately.
+- The per-key admission and quota work added the API-key confirmation family. It uses a memory-store binding distinct from the PostgreSQL principal/client predicate.
+
+## Prior-scope receipts
+
+These historical counts document like-for-like controls. Counts are generated/distinct/depth. A live run prints the figures for today’s models.
+
+| Reviewed change | Control and recorded result |
+| --- | --- |
+| `490bbc47` | Old invariants and pre-fix guards recovered `305c0fd7`: SDK 3,101,984/1,083,312/24; drain without connection churn 102,917/44,774/29; definite and ambiguous composition 379/250 and 1,087/726. |
+| `3d7c6bf2` | Old P7/P8, with the success warning dropped in the ambiguous config, recovered 379/250/7 and 1,087/726/7. |
+| `87bac01e` | Disabling passthrough body reads and omitting P3b recovered 2,752,364/953,848/24. The detached-signal mutant with timeouts disabled passed at 162,244/87,412/23. |
+| `87bac01e` suite | The SDK default was 2,813,484/988,192/24. SQL race 467,856/200,376/24, admin 102,876/41,384/19 and clients 742,400/350,256/24; drain 94,569/32,050/33. All seven default configs passed. The mutation run caught 36 faults (seven fix reverts) with four passing controls. Deep SDK 4,423,576/1,553,776/24 and deep SQL 9,978,800/3,726,528/26 passed. |
+| SDK-9 | Disabling the `GErrorBodyReadFailed` action and omitting P5b recovered the prior SDK default exactly. Enabling the new read-failure path reached 994,388 distinct states at depth 24. |

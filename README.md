@@ -131,7 +131,7 @@ published npm baselines); the last two need a dedicated sandbox workspace:
 | `make release-proof` | Breaking-change type-check, operation coverage, consumer cast budget, published-surface diff, live-evidence currentness (release-blocking; red until a fresh approved sandbox campaign) |
 | `make perfect-fast` | SDK/CLI/MCP runtime and package proof with npm registry audit and packed-consumer install. Uses no live Clockify credentials. |
 | `make perfect-full` | Runs `contract-gates` and `release-proof`, **and** adds slower proof: upstream spec drift, codegen determinism, packed-consumer smoke, coverage, and mutation-workflow wiring |
-| `make formal-verify` | TLA+ / TLC model checks for SDK request lifecycle, work-package composition, remote confirmations, and HTTP drain (`formal/`) |
+| `make formal-verify` | TLA+ / TLC model checks for SDK request lifecycle, work-package composition, remote key admission, confirmations, write recovery, and HTTP drain (`formal/`) |
 | `make perfect-live` | Separate explicit sandbox cleanup proof (needs a dedicated sandbox workspace `CLOCKIFY_API_KEY`) |
 | `make mcp-remote-live-proof` | Separate authenticated HTTP/OAuth/PostgreSQL acceptance against the same confirmed sandbox workspace |
 
