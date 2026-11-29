@@ -81,7 +81,7 @@
   "devDependencies": {
     "@modelcontextprotocol/client": "^2.0.0",
     "@modelcontextprotocol/conformance": "0.1.16",
-    "@modelcontextprotocol/ext-apps": "^1.7.5",
+    "@modelcontextprotocol/ext-apps": "^2.0.4",
     "@modelcontextprotocol/sdk": "^1.30.0",
     "@types/node": "^22",
     "@types/pg": "^8.23.1",
