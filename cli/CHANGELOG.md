@@ -4,6 +4,20 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 
 ## [Unreleased]
 
+### Semver / behavioral-change summary
+
+For release planning. Each item changes an observable result for an existing
+caller and is detailed below:
+
+- Input rejected locally before any request exits `2` (`invalid_request`),
+  not `1`.
+- `--select` / `--compact` imply `--output json`; combining them with an
+  explicit `--output table` is a usage error.
+- A 401/403 `"Wrong subscription plan"` error reports `feature_unavailable`
+  (previously `auth_or_permission`).
+- Table-mode output strips terminal control sequences from values, headers,
+  errors and warnings. JSON and NDJSON output is unchanged.
+
 ### Changed
 
 - `tasks update --status` names its `UsageError`/`Error` failure classes
@@ -44,6 +58,16 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 
 ### Fixed
 
+- **Untrusted text can no longer drive the terminal.** Table cells, table
+  headers, and table-mode `ERR`/`WARN` lines strip CSI, OSC, DCS/SOS/PM/APC and
+  other `ESC` sequences (whole, so an OSC 52 clipboard payload or OSC 8 link
+  target never prints) plus the remaining C0 (except tab and newline), DEL and
+  C1 controls. A Clockify entity name could otherwise write the clipboard or
+  clear the screen. The CLI's own colors are unaffected.
+- Plan-gated endpoints (HTTP 401/403 `"Wrong subscription plan"`) report
+  `feature_unavailable` instead of `auth_or_permission`. Only a standalone
+  `Wrong subscription plan` line matches, so a message that quotes the phrase
+  (`no project named "Wrong subscription plan" (not found)`) keeps `not_found`.
 - `clk115 … | head -1` exits cleanly instead of crashing on `EPIPE`.
 - A mistyped `--api-key=<secret>` (or any `--flag=value` unknown option) no
   longer echoes the value in the usage error; it prints `--api-key=<redacted>`.
