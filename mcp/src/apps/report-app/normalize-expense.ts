@@ -9,6 +9,7 @@ import {
     type ReportsAppBudget,
 } from "./model-budget.js";
 import {
+    appMoney,
     boundedText,
     addFinite,
     CHART_ROW_LIMIT,
@@ -59,14 +60,13 @@ export function normalizeExpenseReport(
         sourceTool: "clockify_reports_expense",
         kind: "expense",
         query: reportQuery({ ...input, ...appPaging }, budget),
-        totals: {
+        ...appMoney(data.totals, pageRows, {
             durationSeconds: null,
             billableSeconds: null,
             entriesCount: expenseTotals.count,
             amounts,
-        },
+        }, budget),
         limits: reportLimits(rows.length, available),
-        warnings: [],
         view: {
             kind: "expense",
             rows,

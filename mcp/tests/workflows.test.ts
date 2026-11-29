@@ -1755,6 +1755,18 @@ describe("P0 correctness — pagination + validation", () => {
         expect(ctx.state.timeEntryListRequests).toEqual([]);
     });
 
+    it.each(["clockify_review_day", "clockify_review_week", "clockify_status"])(
+        "%s labels raw entry rates in its receipt", async name => {
+            const entry = { id: "timer", userId: fakeUser.id, timeInterval: { start: "2026-06-01T08:00:00Z" },
+                hourlyRate: { amount: 9901, currency: "CAD" } };
+            const client = await connect(fakeContext({ entries: [entry] }));
+            const result = await client.callTool({ name, arguments: name === "clockify_status" ? {} : { include_entries: true } });
+            expect(parse(result).data).toMatchObject(name === "clockify_status" ? { runningEntry: entry } : { entries: [entry] });
+            expect(result.structuredContent).toMatchObject({ meta: { amountUnit: "minor" } });
+            expect(JSON.stringify(result.content)).toContain("minor units (cents) per hour");
+        },
+    );
+
     it("review_week constructs the generated listForUser request with exact query names", async () => {
         const ctx = fakeContext();
         const client = await connect(ctx);

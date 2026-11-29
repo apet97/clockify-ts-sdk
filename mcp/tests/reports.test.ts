@@ -66,6 +66,60 @@ function envelope(res: unknown): Record<string, unknown> {
 }
 
 describe("reports tools", () => {
+    const moneyReports = [
+        ["summary", { summaryFilter: { groups: ["PROJECT"] } }],
+        ["detailed", { detailedFilter: {} }],
+        ["weekly", { weeklyFilter: { group: "USER", subgroup: "TIME" } }],
+        ["expense", {}],
+    ] as const;
+
+    it.each(moneyReports)("%s receipt identifies minor units and preserves the wire body", async (kind, filter) => {
+        const total = { totalAmount: 30701, totalAmountByCurrency: [{ currency: "CAD", amount: 30701 }] };
+        const data = { totals: kind === "expense" ? total : [total], extraField: [0, -21] };
+        const client = await connect(reportsContext({}, { [kind]: data }));
+        const result = await client.callTool({ name: `clockify_reports_${kind}`, arguments: {
+            dateRangeStart: "2026-06-01", dateRangeEnd: "2026-06-07", ...filter,
+        } });
+        for (const receipt of [envelope(result), record(result.structuredContent)]) {
+            expect(JSON.stringify(receipt.data)).toBe(JSON.stringify(data));
+            expect(receipt.meta).toMatchObject({ amountUnit: "minor", currency: "CAD", totalAmountMajor: 307.01 });
+            // The unit is metadata on a successful read, not a warning.
+            expect(receipt.warnings).toBeUndefined();
+        }
+    });
+
+    it("advertises the unit on all four money report definitions", async () => {
+        const client = await connect(reportsContext({}));
+        const { tools } = await client.listTools();
+        for (const [kind] of moneyReports) {
+            expect(tools.find(tool => tool.name === `clockify_reports_${kind}`)?.description)
+                .toContain("Amounts are minor units (cents).");
+        }
+    });
+
+    it.each([
+        [{ totalAmountByCurrency: [{ currency: "CAD", amount: -123 }] }, { currency: "CAD" }],
+        [{ amounts: [{ type: "EARNED", value: -123 }] }, {}],
+    ])("converts a sole subtotal when the redundant totalAmount field is absent", async (total, currencyMeta) => {
+        const data = { totals: [total] };
+        const client = await connect(reportsContext({}, { detailed: data }));
+        const receipt = envelope(await client.callTool({ name: "clockify_reports_detailed", arguments: {
+            dateRangeStart: "2026-06-01", dateRangeEnd: "2026-06-07", detailedFilter: {},
+        } }));
+        expect(receipt.meta).toEqual({ amountUnit: "minor", ...currencyMeta, totalAmountMajor: -1.23 });
+    });
+
+    it("omits ambiguous currency and major total for mixed totals", async () => {
+        const data = { totals: [{ totalAmount: 300, totalAmountByCurrency: [
+            { currency: "CAD", amount: 100 }, { currency: "USD", amount: 200 },
+        ] }] };
+        const client = await connect(reportsContext({}, { summary: data }));
+        const receipt = envelope(await client.callTool({ name: "clockify_reports_summary", arguments: {
+            dateRangeStart: "2026-06-01", dateRangeEnd: "2026-06-07", summaryFilter: { groups: ["PROJECT"] },
+        } }));
+        expect(receipt.meta).toEqual({ amountUnit: "minor" });
+    });
+
     it("registers the five report tools as read-only", async () => {
         const client = await connect(reportsContext({}));
         const tools = (await client.listTools()).tools.filter((tool) =>
@@ -961,7 +1015,8 @@ describe("reports tools", () => {
         async ({ name, responseKey, response, arguments: arguments_ }) => {
             const client = await connect(reportsContext({}, { [responseKey]: response }));
             const result = await client.callTool({ name, arguments: arguments_ });
-            const expected = successResult(name, response, undefined, {
+            const money = responseKey !== "attendance";
+            const expected = successResult(name, response, money ? { amountUnit: "minor" } : undefined, {
                 entity: "report",
                 ...(name === "clockify_reports_summary"
                     ? {

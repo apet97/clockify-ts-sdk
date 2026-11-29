@@ -242,8 +242,8 @@ export class ReportsLedgerView {
         if (model.totals.entriesCount !== null) {
             items.push(["Entries", number(model.totals.entriesCount)]);
         }
-        for (const amount of model.totals.amounts.slice(0, 3)) {
-            items.push([amount.type, cents(amount.value)]);
+        for (const amount of model.totals.amounts.filter((amount, index) => amount.currency || index < 3)) {
+            items.push([amount.type, formatAmount(amount.value, amount.currency ?? model.currency)]);
         }
         if (model.kind === "attendance") {
             items.push(["Overtime", duration(model.view.aggregates.overtimeSeconds)]);
@@ -333,7 +333,7 @@ export class ReportsLedgerView {
                 this.#document,
                 amountMetric ? amountTitle : "Top group time",
                 chartRows,
-                amountMetric ? cents : duration,
+                amountMetric ? value => formatAmount(value, model.currency) : duration,
             ),
             table(
                 this.#document,
@@ -342,7 +342,7 @@ export class ReportsLedgerView {
                     { text: `${"  ".repeat(Math.min(row.depth, 3))}${row.label}` },
                     { text: row.clientName ?? "—" },
                     numericCell(nullableDuration(row.durationSeconds)),
-                    numericCell(row.amount === null ? "—" : cents(row.amount)),
+                    numericCell(row.amount === null ? "—" : formatAmount(row.amount, model.currency)),
                 ]),
             ),
         );
@@ -494,7 +494,7 @@ export class ReportsLedgerView {
                 this.#document,
                 "Current page amount by category",
                 model.view.chart.map((row) => ({ label: row.label, value: row.amount })),
-                cents,
+                value => formatAmount(value, model.currency),
             ),
             table(
                 this.#document,
@@ -514,7 +514,7 @@ export class ReportsLedgerView {
                                 : `${number(row.quantity)}${row.categoryUnit ? ` ${row.categoryUnit}` : ""}`,
                         numeric: true,
                     },
-                    numericCell(row.amount === null ? "—" : cents(row.amount)),
+                    numericCell(row.amount === null ? "—" : formatAmount(row.amount, model.currency)),
                     {
                         text: row.invoiced
                             ? "Invoiced"
@@ -756,7 +756,17 @@ function number(value: number): string {
     return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value);
 }
 
-function cents(value: number): string {
+const wholeUnits = new Intl.NumberFormat("en-US");
+
+function formatAmount(value: number, currency?: string): string {
+    if (currency) {
+        // Split the integer before formatting: dividing a large safe integer by
+        // 100 as a float can round away its last cent.
+        const minor = BigInt(Math.round(Math.abs(value)));
+        const major = wholeUnits.format(minor / 100n);
+        const fraction = String(minor % 100n).padStart(2, "0");
+        return `${value < 0 ? "−" : ""}${major}.${fraction}\u00a0${currency}`;
+    }
     return `${number(value)} ${Math.abs(value) === 1 ? "cent" : "cents"}`;
 }
 

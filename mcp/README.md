@@ -200,8 +200,9 @@ The dashboard resource is
 frame allowlists, requests no host permissions, and loads no external fonts or
 scripts. Its app-only model is capped at 64 KiB; the normal text and structured
 receipt remain meaningful in hosts without Apps support. Summary charts rank groups
-separately by time and amount. The ledger labels report amounts in cents, matching
-the raw values in the tool receipt.
+separately by time and amount. Report amounts are integer minor units in the tool
+receipt, which states `meta.amountUnit`, the currency and a major-unit total; the
+ledger shows major units with the currency code.
 
 The App may repeat only those five read-only report calls. It fixes detailed,
 attendance, and expense pages at 50 rows, and weekly regrouping preserves the

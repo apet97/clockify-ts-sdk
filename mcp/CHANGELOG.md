@@ -20,7 +20,8 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 - Entry corrections can clear the description.
 - Demo seeds return the exact window to use for cleanup.
 - Plain report calls skip App-only page fetches.
-- The Reports App honors exact page totals, ranks summary charts by the selected metric, and shows readable timestamps and date ranges.
+- Money report receipts state `meta.amountUnit: "minor"`, the currency when the totals name one, and a major-unit total when a single total exists. The raw `data` is unchanged. Day and week review and status label entry rates the same way.
+- The Reports App honors exact page totals, ranks summary charts by the selected metric, shows amounts in major units with the currency code (per-currency totals when currencies mix), and shows readable timestamps and date ranges.
 - Tool search ranks entity and action matches, distinguishes opposing operations, and indexes writable fields. It returns three results by default.
 - Status, search and the two executors advertise the Claude Code `anthropic/alwaysLoad` hint.
 - **BREAKING** — HTTP defaults to caller-owned API keys and replica-local confirmations. Existing OAuth deployments must set `CLOCKIFY_MCP_AUTH_MODE=oauth` before upgrading.
