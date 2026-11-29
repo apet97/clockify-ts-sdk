@@ -13,7 +13,7 @@ import {
     MAX_TOOLS_PER_SEARCH,
     MIN_REGISTERED_TOOLS,
     SEARCH_TOOL_NAME,
-    discoveryModeEnabled,
+    selectToolSurface,
 } from "../src/tools/discovery.js";
 
 let teardown: () => Promise<void> = async () => {};
@@ -46,116 +46,52 @@ async function listNames(client: Client): Promise<string[]> {
     return (await client.listTools()).tools.map((tool) => tool.name);
 }
 
-describe("discovery mode is off by default", () => {
-    it("advertises the whole surface and hides the search tool", async () => {
-        const client = await connect();
-        const names = await listNames(client);
-
-        expect(names).toContain("clockify_projects_list");
-        expect(names.length).toBeGreaterThan(150);
-        // Registered so every gate reads one surface, but disabled — so it is
-        // neither listed nor callable until discovery mode is on.
-        expect(names).not.toContain(SEARCH_TOOL_NAME);
-        await expect(
-            client.callTool({
-                name: SEARCH_TOOL_NAME,
-                arguments: { query: "projects" },
+describe("static tool selection", () => {
+    it.each([undefined, "", "1", "true", "yes", "on"])(
+        "keeps the lean default with alias %s",
+        (value) => {
+            expect(selectToolSurface(value === undefined ? {} : { [DISCOVERY_ENV_VAR]: value })).toEqual(
+                new Set(),
+            );
+        },
+    );
+    it.each(["0", "false", "FALSE"])("selects full with legacy alias %s", (value) => {
+        expect(selectToolSurface({ [DISCOVERY_ENV_VAR]: value })).toBe("all");
+    });
+    it("adds category and group selections and rejects unknown values", () => {
+        expect(
+            selectToolSurface({
+                CLOCKIFY_MCP_TOOLS: "lean,reports",
+                CLOCKIFY_MCP_TOOL_CATEGORIES: "tags",
             }),
-        ).rejects.toThrow(/disabled/i);
+        ).toEqual(new Set(["reports", "shared_reports", "tags"]));
+        for (const value of ["", "full,timer", "lean,", "other"]) {
+            expect(() => selectToolSurface({ CLOCKIFY_MCP_TOOLS: value })).toThrow(/CLOCKIFY_MCP_TOOLS/);
+        }
+        expect(() => selectToolSurface({ [DISCOVERY_ENV_VAR]: "typo" })).toThrow(
+            /CLOCKIFY_MCP_DISCOVERY/,
+        );
     });
-
-    it.each([undefined, "", "0", "false", "FALSE", "  "])("treats %o as off", (value) => {
-        const env = value === undefined ? {} : { [DISCOVERY_ENV_VAR]: value };
-        expect(discoveryModeEnabled(env)).toBe(false);
-    });
-
-    it.each(["1", "true", "yes", "on"])("treats %o as on", (value) => {
-        expect(discoveryModeEnabled({ [DISCOVERY_ENV_VAR]: value })).toBe(true);
-    });
-});
-
-describe("discovery mode on", () => {
-    it("advertises only the workflow tools plus the search tool", async () => {
-        process.env[DISCOVERY_ENV_VAR] = "1";
-        const names = await listNames(await connect());
-
-        expect(new Set(names)).toEqual(new Set([...ALWAYS_ADVERTISED_TOOLS, SEARCH_TOOL_NAME]));
-    });
-
-    it("a hidden tool is not callable, not merely unlisted", async () => {
-        // The whole point. If disabling only filtered `tools/list` while the
-        // handler still ran, discovery would be cosmetic over an open surface.
-        process.env[DISCOVERY_ENV_VAR] = "1";
+    it("keeps exactly the advertised workflow set across bounded, deterministic searches", async () => {
         const client = await connect();
-
-        await expect(
-            client.callTool({ name: "clockify_projects_list", arguments: {} }),
-        ).rejects.toThrow(/clockify_projects_list disabled/i);
-    });
-
-    it("a search loads its matches and makes them callable", async () => {
-        process.env[DISCOVERY_ENV_VAR] = "1";
-        const client = await connect();
-
-        const body = envelope(
-            await client.callTool({
-                name: SEARCH_TOOL_NAME,
-                arguments: { query: "list projects" },
+        const before = await listNames(client);
+        expect(new Set(before)).toEqual(new Set(ALWAYS_ADVERTISED_TOOLS));
+        const search = async (query: string) =>
+            envelope(await client.callTool({ name: SEARCH_TOOL_NAME, arguments: { query, limit: 3 } }));
+        const result = await search("list projects");
+        const { matches } = result.data as { matches: Array<{ tool: string; entryPoint: string }> };
+        expect(matches).toHaveLength(3);
+        expect(matches).toContainEqual(
+            expect.objectContaining({
+                tool: "clockify_projects_list",
+                entryPoint: "clockify_tools_read",
             }),
         );
-        const loaded = (body.data as { loaded: Array<{ tool: string }> }).loaded;
-
-        expect(loaded.map((entry) => entry.tool)).toContain("clockify_projects_list");
-        expect(await listNames(client)).toContain("clockify_projects_list");
-    });
-
-    it("never loads more than the requested limit", async () => {
-        process.env[DISCOVERY_ENV_VAR] = "1";
-        const client = await connect();
-        const before = (await listNames(client)).length;
-
-        const body = envelope(
-            await client.callTool({
-                name: SEARCH_TOOL_NAME,
-                // Deliberately broad: nearly every tool name contains "list" or
-                // "create", so an unbounded search would advertise the surface.
-                arguments: { query: "list create update delete", limit: 3 },
-            }),
-        );
-
-        expect((body.data as { loaded: unknown[] }).loaded).toHaveLength(3);
-        expect((await listNames(client)).length).toBe(before + 3);
-    });
-
-    it("repeating a search returns the same tools and does not grow the surface", async () => {
-        process.env[DISCOVERY_ENV_VAR] = "1";
-        const client = await connect();
-        const args = { name: SEARCH_TOOL_NAME, arguments: { query: "list projects" } };
-
-        const first = envelope(await client.callTool(args));
-        const afterFirst = await listNames(client);
-        const second = envelope(await client.callTool(args));
-
-        // Ranking runs over every domain tool, loaded or not, so a query is a
-        // stable answer rather than a page of results. Re-running it re-enables
-        // tools that are already enabled, which is a no-op.
-        expect(second.data).toEqual(first.data);
-        expect(await listNames(client)).toEqual(afterFirst);
-    });
-
-    it("reports no match rather than loading something unrelated", async () => {
-        process.env[DISCOVERY_ENV_VAR] = "1";
-        const client = await connect();
-
-        const body = envelope(
-            await client.callTool({
-                name: SEARCH_TOOL_NAME,
-                arguments: { query: "zzzznotarealthing" },
-            }),
-        );
-
-        expect((body.data as { loaded: unknown[] }).loaded).toHaveLength(0);
-        expect(body.next).toEqual([expect.objectContaining({ tool: "clockify_tools_guide" })]);
+        expect(await search("list projects")).toEqual(result);
+        expect((await search("zzzznotarealthing")).next).toEqual([
+            expect.objectContaining({ tool: "clockify_tools_guide" }),
+        ]);
+        expect(await listNames(client)).toEqual(before);
     });
 });
 
@@ -188,9 +124,8 @@ describe("ALWAYS_ADVERTISED_TOOLS tracks the generated manifest", () => {
     it("keeps the fail-closed floor strictly below the surface it guards", () => {
         // The floor catches a renamed or empty registry (reads as zero tools).
         // It is deliberately NOT the exact count, so adding a tool does not
-        // hand-move it; exactness is anchored in server.test.ts and
-        // tool-manifest.test.ts. It must stay below the pre-search-tool
-        // surface (totalTools - 1) or discovery mode false-reds, and close
+        // hand-move it. It must stay below the domain and workflow registrations
+        // present before the three discovery tools are added, and close
         // enough that a gutted registry cannot slip under it.
         const manifestPath = fileURLToPath(
             new URL("../../docs/mcp-tool-manifest.json", import.meta.url),
@@ -199,7 +134,7 @@ describe("ALWAYS_ADVERTISED_TOOLS tracks the generated manifest", () => {
             summary: { totalTools: number };
         };
 
-        expect(MIN_REGISTERED_TOOLS).toBeLessThan(manifest.summary.totalTools);
+        expect(MIN_REGISTERED_TOOLS).toBeLessThan(manifest.summary.totalTools - 3);
         expect(MIN_REGISTERED_TOOLS).toBeGreaterThanOrEqual(
             Math.floor((manifest.summary.totalTools - 1) * 0.9),
         );

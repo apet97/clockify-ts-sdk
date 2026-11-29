@@ -2,6 +2,19 @@
 
 This project intentionally uses package names with `115` suffixes for trademark distance from Clockify.
 
+## Unreleased MCP default surface
+
+Clients may list tools once and retain that list. Call a workflow directly.
+For domain tasks call `clockify_tools_search`, then use its `entryPoint`.
+Executors accept `{tool, arguments}`. Keep `dry_run` and `confirm_token`
+inside the target arguments. A token works through either route for the
+same target, workspace and business arguments within its confirmation store.
+
+For the previous direct catalog set `CLOCKIFY_MCP_TOOLS=full` on stdio or
+`CLOCKIFY_MCP_TOOL_CATEGORIES=all` on remote HTTP. The deprecated
+`CLOCKIFY_MCP_DISCOVERY=1` now selects static lean discovery. Use
+`lean,reports` for stdio hosts that render the Reports App.
+
 ## Package names
 
 | Old or generic expectation | Current package |

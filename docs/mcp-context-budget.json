@@ -1,0 +1,160 @@
+{
+  "surfaces": {
+    "lean": {
+      "tools": 25,
+      "proxyTokens": 4358,
+      "modelBytes": 17985,
+      "wireBytes": 29244,
+      "toolProxyTokens": 709,
+      "listMinMs": 8
+    },
+    "full": {
+      "tools": 165,
+      "proxyTokens": 37232,
+      "modelBytes": 152667,
+      "wireBytes": 227131,
+      "toolProxyTokens": 1873,
+      "listMinMs": 10
+    },
+    "lean,reports": {
+      "tools": 35,
+      "proxyTokens": 14032,
+      "modelBytes": 55995,
+      "wireBytes": 71972,
+      "toolProxyTokens": 1873,
+      "listMinMs": 8
+    }
+  },
+  "selection": {
+    "development": {
+      "tasks": 66,
+      "recall1": 0.75,
+      "recall3": 0.95,
+      "recall5": 1,
+      "mrr": 0.85
+    },
+    "heldOut": {
+      "tasks": 22,
+      "recall1": 0.68,
+      "recall3": 0.86,
+      "recall5": 0.9,
+      "mrr": 0.78
+    }
+  },
+  "workflows": {
+    "lean": {
+      "Log time by project name": {
+        "roundTrips": 1,
+        "discoveryProxyTokens": 0
+      },
+      "Start and stop a timer": {
+        "roundTrips": 2,
+        "discoveryProxyTokens": 0
+      },
+      "Review the week": {
+        "roundTrips": 1,
+        "discoveryProxyTokens": 0
+      },
+      "Create a client, project and task": {
+        "roundTrips": 1,
+        "discoveryProxyTokens": 0
+      },
+      "Invoice a client": {
+        "roundTrips": 2,
+        "discoveryProxyTokens": 0
+      },
+      "Record an expense": {
+        "roundTrips": 2,
+        "discoveryProxyTokens": 0
+      },
+      "Archive a project": {
+        "roundTrips": 2,
+        "discoveryProxyTokens": 1087
+      },
+      "Add a user to a group": {
+        "roundTrips": 2,
+        "discoveryProxyTokens": 885
+      },
+      "Run a summary report": {
+        "roundTrips": 2,
+        "discoveryProxyTokens": 5550
+      }
+    },
+    "full": {
+      "Log time by project name": {
+        "roundTrips": 1,
+        "discoveryProxyTokens": 0
+      },
+      "Start and stop a timer": {
+        "roundTrips": 2,
+        "discoveryProxyTokens": 0
+      },
+      "Review the week": {
+        "roundTrips": 1,
+        "discoveryProxyTokens": 0
+      },
+      "Create a client, project and task": {
+        "roundTrips": 1,
+        "discoveryProxyTokens": 0
+      },
+      "Invoice a client": {
+        "roundTrips": 2,
+        "discoveryProxyTokens": 0
+      },
+      "Record an expense": {
+        "roundTrips": 2,
+        "discoveryProxyTokens": 0
+      },
+      "Archive a project": {
+        "roundTrips": 1,
+        "discoveryProxyTokens": 0
+      },
+      "Add a user to a group": {
+        "roundTrips": 1,
+        "discoveryProxyTokens": 0
+      },
+      "Run a summary report": {
+        "roundTrips": 1,
+        "discoveryProxyTokens": 0
+      }
+    },
+    "lean,reports": {
+      "Log time by project name": {
+        "roundTrips": 1,
+        "discoveryProxyTokens": 0
+      },
+      "Start and stop a timer": {
+        "roundTrips": 2,
+        "discoveryProxyTokens": 0
+      },
+      "Review the week": {
+        "roundTrips": 1,
+        "discoveryProxyTokens": 0
+      },
+      "Create a client, project and task": {
+        "roundTrips": 1,
+        "discoveryProxyTokens": 0
+      },
+      "Invoice a client": {
+        "roundTrips": 2,
+        "discoveryProxyTokens": 0
+      },
+      "Record an expense": {
+        "roundTrips": 2,
+        "discoveryProxyTokens": 0
+      },
+      "Archive a project": {
+        "roundTrips": 2,
+        "discoveryProxyTokens": 1087
+      },
+      "Add a user to a group": {
+        "roundTrips": 2,
+        "discoveryProxyTokens": 885
+      },
+      "Run a summary report": {
+        "roundTrips": 1,
+        "discoveryProxyTokens": 0
+      }
+    }
+  }
+}

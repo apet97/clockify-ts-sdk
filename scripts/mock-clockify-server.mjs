@@ -54,6 +54,11 @@ export function createMockClockifyServer(options = {}) {
         lastInvoicePut: null,
     };
 
+    const tasks = [];
+    const members = new Map();
+    const expenses = [];
+    const idForFixture = () => randomUUID().replaceAll("-", "").slice(0, 24);
+
     function json(res, status, body, headers = {}) {
         const payload = JSON.stringify(body);
         res.writeHead(status, {
@@ -153,6 +158,87 @@ export function createMockClockifyServer(options = {}) {
                 const resource = rest[0];
                 const id = rest[1];
 
+                if (["clients", "projects"].includes(resource) && !id && req.method === "POST") {
+                    const record = { ...(await readBody(req)), id: idForFixture(), archived: false };
+                    state[resource].push(record);
+                    return json(res, 201, record);
+                }
+                if (
+                    resource === "projects" &&
+                    id &&
+                    rest.length === 2 &&
+                    ["GET", "PUT"].includes(req.method)
+                ) {
+                    const project = state.projects.find((item) => item.id === id);
+                    if (!project) return notFound(res);
+                    if (req.method === "PUT") {
+                        const { isPublic, ...changes } = await readBody(req);
+                        Object.assign(project, changes);
+                        if (isPublic !== undefined) project.public = isPublic;
+                    }
+                    // Detail responses include flags needed for read-modify-write.
+                    return json(res, 200, {billable: true, public: false, ...project});
+                }
+                if (resource === "projects" && rest[2] === "tasks" && rest.length === 3) {
+                    if (req.method === "GET")
+                        return json(
+                            res,
+                            200,
+                            tasks.filter((task) => task.projectId === id),
+                            { "Last-Page": "true" },
+                        );
+                    if (req.method === "POST") {
+                        const task = { ...(await readBody(req)), projectId: id, id: idForFixture() };
+                        tasks.push(task);
+                        return json(res, 201, task);
+                    }
+                }
+                if (resource === "time-entries" && !id && req.method === "POST") {
+                    const body = await readBody(req);
+                    const entry = {
+                        ...body,
+                        id: idForFixture(),
+                        userId,
+                        timeInterval: { start: body.start, end: body.end ?? null },
+                    };
+                    state.entries.push(entry);
+                    return json(res, 201, entry);
+                }
+                if (
+                    resource === "user" &&
+                    id === userId &&
+                    rest[2] === "time-entries" &&
+                    req.method === "PATCH"
+                ) {
+                    const entry = state.entries.find((item) => !item.timeInterval?.end);
+                    if (!entry) return notFound(res);
+                    entry.timeInterval.end = (await readBody(req)).end;
+                    return json(res, 200, entry);
+                }
+                if (resource === "expenses" && !id && req.method === "POST") {
+                    const form = await new Response(req, {
+                        headers: { "content-type": req.headers["content-type"] },
+                    }).formData();
+                    const expense = { ...Object.fromEntries(form), id: idForFixture() };
+                    expenses.push(expense);
+                    return json(res, 201, expense);
+                }
+                if (resource === "users" && !id && req.method === "GET") {
+                    return json(
+                        res,
+                        200,
+                        [{ id: userId, name: "Mock User", email: "mock@example.com" }],
+                        { "Last-Page": "true" },
+                    );
+                }
+                if (resource === "user-groups" && rest[2] === "users" && req.method === "POST") {
+                    const body = await readBody(req);
+                    members.set(id, [...new Set([...(members.get(id) ?? []), body.userId])]);
+                    return json(res, 200, { id, userIds: members.get(id) });
+                }
+                if (resource === "reports" && id === "summary" && req.method === "POST") {
+                    return json(res, 200, { totals: [], groupOne: [] });
+                }
                 if (req.method === "GET" && resource === "tags" && !id) {
                     json(res, 200, page(state.tags, url), { "Last-Page": "true" });
                     return;
@@ -241,7 +327,7 @@ export function createMockClockifyServer(options = {}) {
                     (resource === "time-entries" || resource === "user") &&
                     (rest.includes("in-progress") || rest.includes("time-entries") || url.searchParams.get("in-progress") === "true")
                 ) {
-                    json(res, 200, page(state.entries, url), { "Last-Page": "true" });
+                    json(res, 200, page(url.searchParams.get("in-progress") === "true" ? state.entries.filter(entry => !entry.timeInterval?.end) : state.entries, url), { "Last-Page": "true" });
                     return;
                 }
             }

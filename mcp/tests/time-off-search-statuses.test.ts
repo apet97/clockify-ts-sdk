@@ -9,7 +9,7 @@ async function listToolInputSchema(toolName: string): Promise<Record<string, unk
         client: {} as never,
         workspaceId: "000000000000000000000001",
     } as never;
-    const server = buildServer(ctx);
+    const server = buildServer(ctx, { statelessToolGroups: "all" });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await server.connect(serverTransport);
     const client = new Client({ name: "time-off-statuses-test", version: "0.0.0" });

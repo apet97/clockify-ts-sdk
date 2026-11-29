@@ -121,7 +121,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
                     rulesOfThumb: [
                         "Use workflow tools first.",
                         "Use IDs returned by previous calls when available.",
-                        "Use domain tools for exact CRUD after a workflow points there.",
+                        "For domain tasks, clockify_tools_search returns the schema and entryPoint. Executors take {tool,arguments}.",
                     ],
                 },
                 undefined,
@@ -442,7 +442,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Set up webhook",
             description:
-                "Create a webhook subscription after HTTPS URL validation. Supports dry_run plus confirm_token. Always scoped to the pinned workspace (triggerSourceType WORKSPACE_ID); use clockify_webhooks_create for a supported non-workspace trigger source such as USER_ID or PROJECT_ID.",
+                "Subscribe an HTTPS webhook to workspace events. For USER_ID or PROJECT_ID triggers use clockify_webhooks_create.",
             inputSchema: {
                 name: z.string().min(2).max(30),
                 url: z.url(),

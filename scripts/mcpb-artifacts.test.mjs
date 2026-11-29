@@ -21,6 +21,13 @@ import {
     zipInfoLineIsSymlink,
 } from "./mcpb-artifacts.mjs";
 
+test("ships the runtime modules used for schema listing and setup receipts", () => {
+    for (const name of ["listed-schema", "setup-error"]) {
+        assert.ok(MCPB_LOCAL_DIST_ENTRIES.includes(name + ".js"), name);
+        assert.ok(MCPB_LOCAL_DIST_ENTRIES.includes(name + ".d.ts"), name);
+    }
+});
+
 test("derives exact manifest-versioned MCPB and SPDX paths", () => {
     assert.deepEqual(artifactPaths("/repo", "0.6.0"), {
         bundle: "/repo/mcp/clockify115-mcp-0.6.0.mcpb",

@@ -93,7 +93,7 @@ afterEach(async () => {
 });
 
 async function connect(ctx: Context): Promise<Client> {
-    const server = buildServer(ctx);
+    const server = buildServer(ctx, { discoveryEnv: { CLOCKIFY_MCP_TOOLS: "full" } });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await server.connect(serverTransport);
     const client = new Client({ name: "test-harness", version: "0.0.0" });
@@ -112,6 +112,9 @@ describe("@apet97/clockify-mcp-115", () => {
         const names = list.tools.map((t) => t.name).sort();
         expect(names).toEqual(
             [
+                "clockify_tools_search",
+                "clockify_tools_read",
+                "clockify_tools_write",
                 // Agent discovery
                 "clockify_docs_search",
                 "clockify_operation_guide",
@@ -298,7 +301,7 @@ describe("@apet97/clockify-mcp-115", () => {
                 "clockify_workspace_settings",
             ].sort(),
         );
-        expect(names).toHaveLength(162);
+        expect(names).toHaveLength(165);
     });
 
     it("advertises the generated package version", async () => {

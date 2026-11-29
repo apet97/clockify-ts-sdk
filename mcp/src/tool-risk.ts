@@ -176,7 +176,9 @@ export const TOOL_RISK_BY_NAME = {
     clockify_timer_start: "routine_write",
     clockify_timer_stop: "routine_write",
     clockify_tools_guide: "read",
+    clockify_tools_read: "read",
     clockify_tools_search: "read",
+    clockify_tools_write: "destructive",
     clockify_users_grant_role: "privileged",
     clockify_users_invite: "privileged",
     clockify_users_list: "read",
@@ -202,6 +204,7 @@ export const TOOL_RISK_BY_NAME = {
  * refuses an escalation on an unguarded tool.
  */
 export const TOOL_HINT_ESCALATIONS = {
+    clockify_tools_write: { openWorldHint: true },
     // PUT full replace: every omitted optional field is cleared on the entry.
     clockify_entries_update: { destructiveHint: true },
     // Sends an invitation email to an address outside the workspace.
@@ -229,8 +232,9 @@ type ToolName = keyof typeof TOOL_RISK_BY_NAME;
 type ToolNameForRisk<Risk extends ToolRisk> = {
     [Name in ToolName]: (typeof TOOL_RISK_BY_NAME)[Name] extends Risk ? Name : never;
 }[ToolName];
-export type UnguardedToolName = ToolNameForRisk<UnguardedToolRisk>;
-export type GuardedToolName = ToolNameForRisk<GuardedToolRisk>;
+export type ExecutorName = "clockify_tools_read" | "clockify_tools_write";
+export type UnguardedToolName = Exclude<ToolNameForRisk<UnguardedToolRisk>, ExecutorName>;
+export type GuardedToolName = Exclude<ToolNameForRisk<GuardedToolRisk>, ExecutorName>;
 
 export function riskForTool<Name extends ToolName>(name: Name): (typeof TOOL_RISK_BY_NAME)[Name];
 export function riskForTool(name: string): ToolRisk;
@@ -241,7 +245,12 @@ export function riskForTool(name: string): ToolRisk {
     return TOOL_RISK_BY_NAME[name as ToolName];
 }
 
+export function isExecutorName(name: string): name is ExecutorName {
+    return name === "clockify_tools_read" || name === "clockify_tools_write";
+}
+
 export function riskForUnguardedTool(name: string): UnguardedToolRisk {
+    if (isExecutorName(name)) throw new Error(`${name} must use defineDelegatingTool`);
     const risk = riskForTool(name);
     if (!(UNGUARDED_TOOL_RISKS as readonly ToolRisk[]).includes(risk)) {
         throw new Error(`${name} must use defineGuardedTool`);
@@ -250,6 +259,7 @@ export function riskForUnguardedTool(name: string): UnguardedToolRisk {
 }
 
 export function riskForGuardedTool(name: string): GuardedToolRisk {
+    if (isExecutorName(name)) throw new Error(`${name} must use defineDelegatingTool`);
     const risk = riskForTool(name);
     if (!(GUARDED_TOOL_RISKS as readonly ToolRisk[]).includes(risk)) {
         throw new Error(`${name} must use defineTool`);

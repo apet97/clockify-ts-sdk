@@ -63,7 +63,7 @@ function capturingContext(calls: string[]): Context {
 }
 
 async function connect(ctx: Context): Promise<Client> {
-    const server = buildServer(ctx);
+    const server = buildServer(ctx, { statelessToolGroups: "all" });
     const [ct, st] = InMemoryTransport.createLinkedPair();
     await server.connect(st);
     const client = new Client({ name: "test-harness", version: "0.0.0" });

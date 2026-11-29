@@ -27,7 +27,7 @@ function fakeContext(): Context {
 
 describe("operation-parity tsMcp stamps resolve to real registered tools", () => {
     it("every non-null tsMcp stamp is in listTools()", async () => {
-        const server = buildServer(fakeContext());
+        const server = buildServer(fakeContext(), { statelessToolGroups: "all" });
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
         await server.connect(serverTransport);
         const client = new Client({ name: "parity-tsmcp", version: "0.0.0" });

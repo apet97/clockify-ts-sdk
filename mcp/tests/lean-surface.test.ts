@@ -1,0 +1,320 @@
+import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
+import { describe, expect, it, vi } from "vitest";
+
+import { createContext, loadContext, type Context } from "../src/client.js";
+import { successResult } from "../src/result.js";
+import { buildServer, registeredToolsFor } from "../src/server.js";
+import type { ToolOutcome } from "../src/tool-observability.js";
+import { CONFIRMATION_META_KEY, RISK_META_KEY } from "../src/tool-risk.js";
+import { toolTaxonomyFor } from "../src/tools/discovery.js";
+
+async function session(mode?: string, context: Context = loadContext({})) {
+    const authorize = vi.fn();
+    const outcomes: ToolOutcome[] = [];
+    context.authorizeTool = authorize;
+    const server = buildServer(context, {
+        discoveryEnv: mode ? { CLOCKIFY_MCP_TOOLS: mode } : {},
+        toolObserver: (event) => {
+            outcomes.push(event);
+        },
+    });
+    const client = new Client({ name: "lean-contract", version: "1" });
+    const [left, right] = InMemoryTransport.createLinkedPair();
+    await server.connect(right);
+    await client.connect(left);
+    return {
+        client,
+        server,
+        authorize,
+        outcomes,
+        close: async () => {
+            await client.close();
+            await server.close();
+        },
+    };
+}
+
+describe("static discovery and delegation", () => {
+    it("lists a static lean surface and keeps the read executor safe to auto-approve", async () => {
+        const lean = await session();
+        try {
+            const { tools } = await lean.client.listTools();
+            expect(tools.some((t) => t.name === "clockify_projects_list")).toBe(false);
+            expect(tools.find((t) => t.name === "clockify_tools_read")?.annotations?.readOnlyHint).toBe(
+                true,
+            );
+            expect(tools.find((t) => t.name === "clockify_tools_write")?.annotations).toMatchObject({
+                readOnlyHint: false,
+                destructiveHint: true,
+                openWorldHint: true,
+                idempotentHint: false,
+            });
+            const refused = await lean.client.callTool({
+                name: "clockify_tools_read",
+                arguments: { tool: "clockify_tags_delete", arguments: {} },
+            });
+            expect(refused.structuredContent).toMatchObject({
+                recovery: { tool: "clockify_tools_write" },
+            });
+            expect(lean.authorize).not.toHaveBeenCalled();
+        } finally {
+            await lean.close();
+        }
+    });
+    it("gives identical schemas, metadata and strict validation errors for every domain registration", async () => {
+        const full = await session("full");
+        const lean = await session();
+        try {
+            const listed = (await full.client.listTools()).tools;
+            for (const [name] of registeredToolsFor(full.server)) {
+                if (!toolTaxonomyFor(name)) continue;
+                const target = listed.find((t) => t.name === name)!;
+                const search = await lean.client.callTool({
+                    name: "clockify_tools_search",
+                    arguments: { query: name, limit: 1 },
+                });
+                const { data } = search.structuredContent as {
+                    data: { matches: Array<Record<string, unknown>> };
+                };
+                const entryPoint = target.annotations?.readOnlyHint
+                    ? "clockify_tools_read"
+                    : "clockify_tools_write";
+                expect(data.matches[0], name).toMatchObject({
+                    tool: name,
+                    entryPoint,
+                    inputSchema: target.inputSchema,
+                    risk: target._meta?.[RISK_META_KEY],
+                    confirmation: target._meta?.[CONFIRMATION_META_KEY],
+                });
+                const invalid = { unexpectedInput: true };
+                const direct = await full.client.callTool({ name, arguments: invalid });
+                expect(direct.isError, name).toBe(true);
+                expect(
+                    await lean.client.callTool({
+                        name: entryPoint,
+                        arguments: { tool: name, arguments: invalid },
+                    }),
+                    name,
+                ).toEqual(direct);
+            }
+        } finally {
+            await full.close();
+            await lean.close();
+        }
+    });
+    it("matches successful direct results across every resource group, including report UI metadata", async () => {
+        const workspaceId = crypto.randomUUID();
+        let upstream: unknown;
+        const dispatch = vi.fn(async () =>
+            Response.json(upstream, { headers: { "Last-Page": "true" } }),
+        );
+        const make = () =>
+            createContext({
+                workspaceId,
+                apiKey: crypto.randomUUID(),
+                environment: "http://127.0.0.1:1",
+                fetch: dispatch,
+            });
+        const full = await session("full", make());
+        const lean = await session("lean", make());
+        const start = "2026-06-01T09:00:00Z",
+            end = "2026-06-01T10:00:00Z";
+        const cases: Array<[string, Record<string, unknown>, unknown]> = [
+            ["projects_list", {}, []],
+            ["clients_list", {}, []],
+            ["tasks_list", { projectId: "project" }, []],
+            ["tags_list", {}, []],
+            ["entries_get", { timeEntryId: "entry" }, { id: "entry" }],
+            ["timer_start", { description: "design" }, { id: "entry" }],
+            ["invoices_get", { invoiceId: "invoice" }, { id: "invoice" }],
+            ["expenses_get", { expenseId: "expense" }, { id: "expense" }],
+            ["webhooks_list", {}, []],
+            ["custom_fields_list", {}, []],
+            ["time_off_policies_list", {}, []],
+            ["scheduling_assignments_list", { start, end }, []],
+            [
+                "reports_summary",
+                { dateRangeStart: start, dateRangeEnd: end, summaryFilter: { groups: ["CLIENT"] } },
+                { totals: [], groupOne: [] },
+            ],
+            ["shared_reports_list", {}, []],
+            ["users_list", {}, []],
+            ["groups_list", {}, []],
+            ["holidays_list", {}, []],
+            ["approvals_list", {}, []],
+            ["audit_log_search", { start, end, actions: ["CREATE_PROJECT"] }, []],
+            ["entity_changes_list", { changeType: "created", types: ["TAGS"] }, []],
+            ["workspace_settings", {}, { settings: {} }],
+        ];
+        try {
+            const groups = new Set(cases.map(([short]) => toolTaxonomyFor("clockify_" + short)?.group));
+            expect(groups).toEqual(
+                new Set(
+                    [...registeredToolsFor(full.server).keys()].flatMap(
+                        (name) => toolTaxonomyFor(name)?.group ?? [],
+                    ),
+                ),
+            );
+            for (const [short, args, body] of cases) {
+                const name = "clockify_" + short;
+                upstream = body;
+                const direct = await full.client.callTool({ name, arguments: args });
+                expect(
+                    direct.structuredContent,
+                    name + " " + JSON.stringify(direct.content),
+                ).toMatchObject({ ok: true, action: name });
+                const entry = short === "timer_start" ? "clockify_tools_write" : "clockify_tools_read";
+                expect(
+                    await lean.client.callTool({
+                        name: entry,
+                        arguments: { tool: name, arguments: args },
+                    }),
+                    name,
+                ).toEqual(direct);
+            }
+        } finally {
+            await full.close();
+            await lean.close();
+        }
+    });
+    it("bounds multi-match schemas and describes omitted matches by exact name", async () => {
+        const lean = await session();
+        try {
+            const search = async (query: string) => {
+                const result = await lean.client.callTool({
+                    name: "clockify_tools_search",
+                    arguments: { query, limit: 8 },
+                });
+                return (
+                    result.structuredContent as {
+                        data: {
+                            matches: Array<{ tool: string; inputSchema?: object; describe?: string }>;
+                        };
+                    }
+                ).data.matches;
+            };
+            const matches = await search("reports");
+            const bytes = matches.reduce(
+                (sum, match) =>
+                    sum + (match.inputSchema ? Buffer.byteLength(JSON.stringify(match.inputSchema)) : 0),
+                0,
+            );
+            expect(bytes).toBeLessThanOrEqual(12_000);
+            const omitted = matches.filter((match) => !match.inputSchema);
+            expect(omitted.length).toBeGreaterThan(0);
+            for (const match of omitted) {
+                expect(match.describe).toBe(match.tool);
+                const [exact] = await search(match.tool);
+                const handle = registeredToolsFor(lean.server).get(match.tool)!;
+                expect(exact?.inputSchema).toEqual(
+                    handle.inputSchema!["~standard"].jsonSchema.input({ target: "draft-2020-12" }),
+                );
+            }
+        } finally {
+            await lean.close();
+        }
+    });
+    it("treats omitted arguments as an empty object just like a direct MCP call", async () => {
+        const full = await session("full");
+        const lean = await session();
+        try {
+            for (const name of ["clockify_tags_list", "clockify_projects_get"]) {
+                const direct = await full.client.callTool({ name });
+                const delegated = await lean.client.callTool({
+                    name: "clockify_tools_read",
+                    arguments: { tool: name },
+                });
+                expect(delegated, name).toEqual(direct);
+            }
+        } finally {
+            await full.close();
+            await lean.close();
+        }
+    });
+    it("preserves every JSON argument key until the target validates it", async () => {
+        const lean = await session();
+        try {
+            const args: unknown = JSON.parse('{"__proto__":"data","nested":{"key":true}}');
+            const input = registeredToolsFor(lean.server).get("clockify_tools_read")!.inputSchema!;
+            const parsed = await input["~standard"].validate({
+                tool: "clockify_tags_list",
+                arguments: args,
+            });
+            expect(parsed).toMatchObject({ value: { arguments: args } });
+            if (parsed.issues) throw new Error("Executor rejected a JSON object");
+            expect(Object.keys((parsed.value as { arguments: object }).arguments)).toEqual([
+                "__proto__",
+                "nested",
+            ]);
+        } finally {
+            await lean.close();
+        }
+    });
+    it("authorizes and observes only the target of a valid delegated call", async () => {
+        const lean = await session();
+        try {
+            const res = await lean.client.callTool({
+                name: "clockify_tools_read",
+                arguments: { tool: "clockify_tags_list", arguments: {} },
+            });
+            expect(res.isError).toBe(true);
+            expect(lean.authorize.mock.calls).toEqual([
+                [{ toolName: "clockify_tags_list", risk: "read" }],
+            ]);
+            expect(lean.outcomes).toMatchObject([
+                { tool: "clockify_tags_list", risk: "read", viaExecutor: true },
+            ]);
+        } finally {
+            await lean.close();
+        }
+    });
+    it("delivers target progress through both entry points", async () => {
+        for (const delegated of [false, true]) {
+            const instance = await session(delegated ? "lean" : "full");
+            const name = "clockify_tags_list";
+            try {
+                const target = registeredToolsFor(instance.server).get(name)!;
+                target.update({
+                    callback: async (_args, extra) => {
+                        const progressToken = extra.mcpReq._meta?.progressToken;
+                        if (progressToken === undefined)
+                            throw new Error("Missing request progress token");
+                        await extra.mcpReq.notify({
+                            method: "notifications/progress",
+                            params: { progressToken, progress: 1, total: 2 },
+                        });
+                        return successResult(name, []);
+                    },
+                });
+                const progress = vi.fn();
+                const result = await instance.client.callTool(
+                    delegated
+                        ? { name: "clockify_tools_read", arguments: { tool: name, arguments: {} } }
+                        : { name, arguments: {} },
+                    { onprogress: progress },
+                );
+                expect(result.structuredContent).toMatchObject({ ok: true, action: name });
+                expect(progress).toHaveBeenCalledExactlyOnceWith(
+                    expect.objectContaining({ progress: 1, total: 2 }),
+                );
+            } finally {
+                await instance.close();
+            }
+        }
+    });
+    it("rejects an unknown stdio selection", () => {
+        expect(() =>
+            buildServer(loadContext({}), { discoveryEnv: { CLOCKIFY_MCP_TOOLS: "lean,misspelled" } }),
+        ).toThrow(/CLOCKIFY_MCP_TOOLS/);
+    });
+    it("keeps the listed envelope compact", async () => {
+        const full = await session("full");
+        try {
+            for (const tool of (await full.client.listTools()).tools) {
+                expect(JSON.stringify(tool.outputSchema).length, tool.name).toBeLessThan(200);
+            }
+        } finally {
+            await full.close();
+        }
+    });
+});

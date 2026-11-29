@@ -3,7 +3,7 @@
   "name": "clockify115-mcp",
   "display_name": "Clockify (community)",
   "version": "6.0.1",
-  "description": "Drive Clockify safely with 163 workflow/domain tools, dual-era stdio, dry-run confirmation, and the self-contained Reports App.",
+  "description": "Drive Clockify safely with workflow tools and on-demand domain discovery, dual-era stdio, dry-run confirmation, and the self-contained Reports App.",
   "author": {
     "name": "Aleksandar Petkovic"
   },
@@ -19,7 +19,8 @@
       ],
       "env": {
         "CLOCKIFY_API_KEY": "${user_config.api_key}",
-        "CLOCKIFY_WORKSPACE_ID": "${user_config.workspace_id}"
+        "CLOCKIFY_WORKSPACE_ID": "${user_config.workspace_id}",
+        "CLOCKIFY_MCP_TOOLS": "lean,reports"
       }
     }
   },

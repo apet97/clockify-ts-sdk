@@ -10,6 +10,7 @@ import { buildServer, registeredToolsFor } from "../src/server.ts";
 import {
     CONFIRMATION_META_KEY,
     GUARDED_TOOL_RISKS,
+    isExecutorName,
     RISK_META_KEY,
     TOOL_RISK_BY_NAME,
 } from "../src/tool-risk.ts";
@@ -79,7 +80,9 @@ function render() {
                     `registered tool ${name} publishes risk ${JSON.stringify(risk)}; expected ${governedRisk}`,
                 );
             }
-            const expectedConfirmation = GUARDED_TOOL_RISKS.includes(risk)
+            const expectedConfirmation = isExecutorName(name)
+                ? "target"
+                : GUARDED_TOOL_RISKS.includes(risk)
                 ? "preview_token"
                 : "none";
             if (confirmation !== expectedConfirmation) {
@@ -91,12 +94,7 @@ function render() {
                 name,
                 title: typeof reg.title === "string" ? reg.title : "",
                 group: workflow.has(name) ? "workflow" : "domain",
-                // Registered in every mode but disabled unless
-                // CLOCKIFY_MCP_DISCOVERY is set, so it is absent from a default
-                // `tools/list`. Read straight off the live registration rather
-                // than a name list, so it cannot drift: this generator builds
-                // the server with a default environment.
-                discoveryOnly: reg.enabled === false,
+                discoveryOnly: !reg.enabled,
                 risk,
                 confirmation,
                 ui: {

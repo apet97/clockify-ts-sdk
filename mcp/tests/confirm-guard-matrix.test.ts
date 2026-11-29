@@ -95,23 +95,22 @@ function ctxWith(wire: (client: Record<string, Record<string, unknown>>) => void
     return { workspaceId: id(900), client: client as never };
 }
 
-let teardown: () => Promise<void> = async () => {};
+const teardowns: Array<() => Promise<void>> = [];
 
 afterEach(async () => {
-    await teardown();
-    teardown = async () => {};
+    for (const close of teardowns.splice(0)) await close();
 });
 
-async function connect(ctx: Context): Promise<Client> {
-    const server = buildServer(ctx);
+async function connect(ctx: Context, surface = "full"): Promise<Client> {
+    const server = buildServer(ctx, { discoveryEnv: { CLOCKIFY_MCP_TOOLS: surface } });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await server.connect(serverTransport);
     const client = new Client({ name: "confirm-guard-matrix", version: "0.0.0" });
     await client.connect(clientTransport);
-    teardown = async () => {
+    teardowns.push(async () => {
         await client.close();
         await server.close();
-    };
+    });
     return client;
 }
 
@@ -395,6 +394,37 @@ function makeCtx(
 }
 
 describe.each([...guarded, ...workflows, ...businessAndPrivileged])("confirm guard: $tool", (c) => {
+    it("exchanges direct and delegated confirmation tokens only for their originating target", async () => {
+        const mutation = spy();
+        const ctx = makeCtx(c, mutation);
+        const full = await connect(ctx);
+        const lean = await connect(ctx, "lean");
+        const run = (tool: string, args: Record<string, unknown>, delegated: boolean) =>
+            delegated
+                ? lean.callTool({ name: "clockify_tools_write", arguments: { tool, arguments: args } })
+                : full.callTool({ name: tool, arguments: args });
+        const preview = async (delegated: boolean) => {
+            const result = dataOf(await run(c.tool, { ...c.args, dry_run: true }, delegated));
+            expect(result.ok).toBe(true);
+            return result.data as { confirm_token: string; preview: unknown; preview_hash: string };
+        };
+        const direct = await preview(false);
+        const delegated = await preview(true);
+        expect(delegated.preview).toEqual(direct.preview);
+        expect(delegated.preview_hash).toBe(direct.preview_hash);
+        const other =
+            c.tool === "clockify_tags_delete" ? "clockify_clients_delete" : "clockify_tags_delete";
+        const otherArgs = other === "clockify_tags_delete" ? { tagId: id(4) } : { clientId: id(3) };
+        const invalid = await run(other, { ...otherArgs, confirm_token: delegated.confirm_token }, true);
+        expect(invalid.isError).toBe(true);
+        expect(mutation.calls).toHaveLength(0);
+        const viaWrite = await run(c.tool, { ...c.args, confirm_token: direct.confirm_token }, true);
+        expect(dataOf(viaWrite).ok).toBe(true);
+        const sameTarget = await preview(true);
+        const viaDirect = await run(c.tool, { ...c.args, confirm_token: sameTarget.confirm_token }, false);
+        expect(viaDirect).toEqual(viaWrite);
+        expect(mutation.calls).toHaveLength(2);
+    });
     it("refuses bare args, previews on dry_run, executes once on a valid token, rejects a bogus token", async () => {
         const mutation = spy();
         const client = await connect(makeCtx(c, mutation));

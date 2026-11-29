@@ -349,7 +349,7 @@ describe("MCP request cancellation", () => {
         await expect(withRequestSignal({ signal: second.signal }, memo)).resolves.toBe("user-2");
     });
 
-    it("stops a confirmed archive-then-delete after cancellation and consumes its token", async () => {
+    it.each(["direct", "delegated"])("%s confirmed archive-then-delete stops after cancellation and consumes its token", async route => {
         const calls: string[] = [];
         let archiveStartedResolve: (() => void) | undefined;
         const archiveStarted = new Promise<void>((resolve) => {
@@ -386,7 +386,7 @@ describe("MCP request cancellation", () => {
             return jsonResponse({});
         });
         const ctx = loadContext(TEST_ENV, { fetch: dispatch });
-        const server = buildServer(ctx);
+        const server = buildServer(ctx, { statelessToolGroups: "all" });
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
         await server.connect(serverTransport);
         const client = new Client({ name: "cancellation-test", version: "0.0.0" });
@@ -402,11 +402,10 @@ describe("MCP request cancellation", () => {
             expect(token).toBeTruthy();
 
             const controller = new AbortController();
+            const businessArgs = {projectId:"p-1",confirm_token:token};
             const confirmed = client.callTool(
-                {
-                    name: "clockify_projects_delete",
-                    arguments: { projectId: "p-1", confirm_token: token },
-                },
+                route === "direct" ? {name:"clockify_projects_delete",arguments:businessArgs}
+                    : {name:"clockify_tools_write",arguments:{tool:"clockify_projects_delete",arguments:businessArgs}},
                 undefined,
                 { signal: controller.signal },
             );

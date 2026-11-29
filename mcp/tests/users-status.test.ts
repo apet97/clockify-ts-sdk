@@ -71,7 +71,7 @@ function context(
 }
 
 async function connect(ctx: Context): Promise<Client> {
-    const server = buildServer(ctx);
+    const server = buildServer(ctx, { statelessToolGroups: "all" });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await server.connect(serverTransport);
     const client = new Client({ name: "users-status-test", version: "0.0.0" });

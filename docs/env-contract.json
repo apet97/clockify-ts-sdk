@@ -225,17 +225,24 @@
       ]
     },
     {
+      "name": "CLOCKIFY_MCP_TOOLS",
+      "surfaces": ["mcp"],
+      "secret": false,
+      "requiredFor": ["optional static stdio selection: lean, full or lean plus categories"],
+      "evidence": ["mcp/src/tools/discovery.ts", "mcp/README.md"]
+    },
+    {
       "name": "CLOCKIFY_MCP_DISCOVERY",
       "surfaces": [
         "mcp"
       ],
       "secret": false,
       "requiredFor": [
-        "optional progressive tool disclosure for local stdio; authenticated remote HTTP does not read it"
+        "deprecated alias for stdio tool selection (1 lean, 0 full); authenticated remote HTTP does not read it"
       ],
       "evidence": [
         "mcp/src/tools/discovery.ts",
-        "mcp/src/server.ts",
+        "docs/migration-guide.md",
         "mcp/README.md"
       ]
     },
@@ -390,7 +397,7 @@
       "surfaces": ["mcp-remote"],
       "secret": false,
       "requiredFor": [
-        "optional deployment-default tool category filter for stateless remote HTTP; a context-window optimization, not an authorization boundary; unset advertises the full surface"
+        "optional deployment-default tool category filter for stateless remote HTTP; a context-window optimization, not an authorization boundary; unset advertises workflows and discovery"
       ],
       "evidence": ["mcp/src/http-main.ts", "docs/mcp-remote-operations.md"]
     },

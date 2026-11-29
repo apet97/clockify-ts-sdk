@@ -68,7 +68,7 @@ describe("Reports MCP App resource", () => {
             workspaceId: "workspace-for-listing",
             client: {} as Context["client"],
         };
-        const client = await connect(buildServer(context));
+        const client = await connect(buildServer(context, { statelessToolGroups: "all" }));
         const tools = (await client.listTools()).tools;
         const appVisible = tools.filter((tool) => {
             const ui = record(tool._meta?.ui);

@@ -146,8 +146,8 @@ describe("memoizeListedSchema", () => {
 
 describe("tool listings shared by buildServer", () => {
     it("hands every server the same frozen listing objects", async () => {
-        const first = byName(await listTools(buildServer(CONTEXT)));
-        const second = byName(await listTools(buildServer(CONTEXT)));
+        const first = byName(await listTools(buildServer(CONTEXT, { statelessToolGroups: "all" })));
+        const second = byName(await listTools(buildServer(CONTEXT, { statelessToolGroups: "all" })));
 
         expect(first.size).toBeGreaterThan(150);
         const outputSchema = first.get("clockify_status")?.outputSchema;
@@ -198,7 +198,7 @@ describe("tool listings shared by buildServer", () => {
                 } as unknown as Context,
                 { toolObserver: () => {} },
             ],
-            ["progressive discovery", CONTEXT, { discoveryEnv: { CLOCKIFY_MCP_DISCOVERY: "1" } }],
+            ["deprecated discovery selector", CONTEXT, { discoveryEnv: { CLOCKIFY_MCP_DISCOVERY: "1" } }],
             ["stateless billing", CONTEXT, { statelessToolGroups: new Set(["invoices"]) }],
             ["stateless workflow only", CONTEXT, { statelessToolGroups: new Set<string>() }],
         ];

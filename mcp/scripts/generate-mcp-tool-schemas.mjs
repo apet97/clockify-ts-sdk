@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 
-import { buildServer, registeredToolsFor } from "../src/server.ts";
+import { buildServer } from "../src/server.ts";
 
 import { fakeContext } from "./introspect-harness.mjs";
 
@@ -18,17 +18,12 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const outputPath = path.resolve(here, "..", "..", "docs", "mcp-tool-schemas.json");
 const args = new Set(process.argv.slice(2));
 
-const EXPECTED_TOOL_COUNT = 163;
+const EXPECTED_TOOL_COUNT = 165;
 
 async function listPublicTools() {
     const server = buildServer(fakeContext(), {
-        discoveryEnv: { CLOCKIFY_MCP_DISCOVERY: "0" },
+        discoveryEnv: { CLOCKIFY_MCP_TOOLS: "full" },
     });
-    // The search tool is intentionally disabled in default mode. Enable every
-    // known handle only to construct the one complete protocol surface this
-    // inventory records; schema serialization itself still comes exclusively
-    // from the public tools/list response below.
-    for (const handle of registeredToolsFor(server).values()) handle.enable();
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await server.connect(serverTransport);
     const client = new Client({ name: "mcp-tool-schemas", version: "0.0.0" });
@@ -42,8 +37,7 @@ async function listPublicTools() {
     }
 }
 
-async function render() {
-    const listed = await listPublicTools();
+function toolSchemas(listed) {
     if (listed.length !== EXPECTED_TOOL_COUNT) {
         throw new Error(
             `tool-schemas generator read ${listed.length} unique tools from tools/list (expected exactly ${EXPECTED_TOOL_COUNT}). ` +
@@ -51,7 +45,7 @@ async function render() {
         );
     }
 
-    const tools = listed
+    return listed
         .sort((left, right) => left.name.localeCompare(right.name))
         .map(({ name, inputSchema }) => ({
             name,
@@ -59,7 +53,9 @@ async function render() {
             required: [...(inputSchema.required ?? [])].sort(),
             inputSchema,
         }));
+}
 
+function render(tools) {
     return `${JSON.stringify(
         {
             schemaVersion: 1,
@@ -74,7 +70,14 @@ async function render() {
     )}\n`;
 }
 
-const content = await render();
+const tools = toolSchemas(await listPublicTools());
+if (args.has("--build-cache")) {
+    const cache = Object.fromEntries(tools.map(({ name, inputSchema }) => [name, inputSchema]));
+    fs.writeFileSync(new URL("../dist/generated/tool-inputs.json", import.meta.url), JSON.stringify(cache));
+    console.log(`Built input listings for ${tools.length} tools`);
+    process.exit(0);
+}
+const content = render(tools);
 
 if (args.has("--check")) {
     const current = fs.existsSync(outputPath) ? fs.readFileSync(outputPath, "utf8") : "";

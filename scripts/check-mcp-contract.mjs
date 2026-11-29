@@ -155,6 +155,13 @@ if (summary.domainTools !== expectedCounts.domainTools) {
     fail(`expected ${expectedCounts.domainTools} domain tools, got ${summary.domainTools}`);
 }
 
+for (const name of assertStringArray("expected.leanExecutors", contract.expected.leanExecutors, {allowEmpty:false})) {
+    const row = manifest.tools?.find(tool => tool.name === name);
+    if (!row || row.group !== "workflow" || row.discoveryOnly || row.confirmation !== "target") {
+        fail(`${name} must be advertised with target confirmation on the lean surface`);
+    }
+}
+
 const actualWorkflowTools = tools.workflowTools?.length ?? 0;
 if (actualWorkflowTools !== expectedCounts.workflowTools) {
     fail(`workflowTools array has ${actualWorkflowTools} entries`);
@@ -219,6 +226,7 @@ const checksExecuted =
     3 +
     2 +
     3 +
+    contract.expected.leanExecutors.length +
     (contract.expected.resources?.length ?? 0) * 3 +
     (contract.expected.prompts?.length ?? 0) * 3;
 reportGateSuccess({

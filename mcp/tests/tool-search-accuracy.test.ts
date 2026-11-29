@@ -64,8 +64,8 @@ describe("clockify_tools_search accuracy", () => {
             name: SEARCH_TOOL_NAME,
             arguments: { query, limit: 3 },
         });
-        const data = envelope(result).data as { loaded: Array<{ tool: string }> };
-        const names = data.loaded.map((match) => match.tool);
+        const data = envelope(result).data as { matches: Array<{ tool: string }> };
+        const names = data.matches.map((match) => match.tool);
         if (topOnly) expect(names[0], names.join(", ")).toBe(expected);
         else expect(names, names.join(", ")).toContain(expected);
     });

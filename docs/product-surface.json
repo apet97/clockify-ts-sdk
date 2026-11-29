@@ -98,8 +98,8 @@
         "migrations",
         "README.md"
       ],
-      "declaredToolCount": 163,
-      "declaredWorkflowToolCount": 23,
+      "declaredToolCount": 165,
+      "declaredWorkflowToolCount": 25,
       "declaredDomainToolCount": 140,
       "prepublishOnly": "npm run type-check && npm test && npm run build && node ../scripts/pack-consumer-smoke.mjs --package=mcp",
       "gates": [

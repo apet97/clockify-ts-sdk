@@ -225,7 +225,7 @@ describe("2026-07-28 cache hints over remote HTTP", () => {
             expect(billing.body.result, method).toEqual(unfiltered.body.result);
         }
         const billingTools = await modern(service, "tools/list", {}, { [TOOL_CATEGORY_HEADER]: "billing" });
-        const allTools = await modern(service, "tools/list");
+        const allTools = await modern(service, "tools/list", {}, { [TOOL_CATEGORY_HEADER]: "all" });
         // The premise of the private scope: per-caller tool lists really differ.
         const names = (reply: RpcReply) =>
             (reply.body.result?.tools as Array<{ name: string }>).map((tool) => tool.name);
@@ -289,7 +289,7 @@ describe("2026-07-28 resources/read default for unhinted resources", () => {
         // than any public hint.
         const handler = createMcpHandler(
             () => {
-                const server = buildServer(loadContext({}));
+                const server = buildServer(loadContext({}), { statelessToolGroups: "all" });
                 server.registerResource(
                     "tenant-probe",
                     "clockify://test/tenant-data",

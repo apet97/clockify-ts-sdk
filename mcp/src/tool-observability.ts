@@ -1,3 +1,5 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+
 import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
 
 import type { ClockifyErrorCode } from "./error-codes.js";
@@ -5,7 +7,10 @@ import type { ToolRisk } from "./tool-risk.js";
 
 const MAX_TOOL_DURATION_MS = 86_400_000;
 
+export const delegatedInvocation = new AsyncLocalStorage<true>();
+
 export interface ToolOutcome {
+    viaExecutor?: true;
     tool: string;
     risk: ToolRisk;
     outcome: "success" | "error";
@@ -62,6 +67,7 @@ export function observeToolInvocation(
             tool,
             risk,
             ...classification,
+            ...(delegatedInvocation.getStore() ? { viaExecutor: true } : {}),
             durationMs: boundedDuration(performance.now() - startedAt),
         });
         if (pending !== undefined) void pending.catch(() => {});

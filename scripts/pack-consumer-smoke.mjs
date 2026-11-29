@@ -357,7 +357,12 @@ try {
     const toolsList = await waitFor(2);
     assert.equal(Array.isArray(toolsList.result.tools), true);
     assert.equal(toolsList.result.tools.length > 0, true);
-    assert.equal(toolsList.result.tools.some((tool) => tool.name === "clockify_projects_list"), true);
+    assert.ok(toolsList.result.tools.some((tool) => tool.name === "clockify_tools_search"));
+    send({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "clockify_tools_search", arguments: { query: "list projects", limit: 1 } } });
+    const search = await waitFor(3);
+    const envelope = JSON.parse(search.result.content[0].text);
+    assert.equal(envelope.data.matches[0].tool, "clockify_projects_list");
+    assert.ok(toolsList.result.tools.some((tool) => tool.name === envelope.data.matches[0].entryPoint));
     console.log("mcp stdio smoke ok: " + toolsList.result.tools.length + " tools listed over stdio");
 } finally {
     server.kill();

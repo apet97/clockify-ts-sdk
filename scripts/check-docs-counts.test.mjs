@@ -199,7 +199,7 @@ test("docs-counts rejects a stale README tool count", async () => {
         const text = await readFile(file, "utf8");
         await writeFile(
             file,
-            stale(text, "163 tools, local stdio", "146 tools, local stdio"),
+            stale(text, "165 tools, local stdio", "146 tools, local stdio"),
         );
     });
     assert.equal(result.code, 1);
@@ -210,7 +210,7 @@ test("docs-counts rejects a stale mcp/README tool count", async () => {
     const result = await withFixture(async (fixtureRoot) => {
         const file = path.join(fixtureRoot, "mcp/README.md");
         const text = await readFile(file, "utf8");
-        await writeFile(file, stale(text, "| Tools | 163 |", "| Tools | 146 |"));
+        await writeFile(file, stale(text, "| Tools | 165 |", "| Tools | 146 |"));
     });
     assert.equal(result.code, 1);
     assert.match(result.stderr, /stale count string|derived current claim/);

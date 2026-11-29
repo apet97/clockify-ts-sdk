@@ -1,0 +1,715 @@
+[
+  {
+    "task": "Am I connected and is my timer running?",
+    "expected": [
+      "clockify_status"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Check whether my Clockify configuration is healthy",
+    "expected": [
+      "clockify_doctor"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Which workflows can I use here?",
+    "expected": [
+      "clockify_tools_guide"
+    ],
+    "split": "heldOut",
+    "nearMiss": false
+  },
+  {
+    "task": "Walk me through the planned changes before doing anything",
+    "expected": [
+      "clockify_plan_change"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Find SDK documentation about authentication",
+    "expected": [
+      "clockify_docs_search"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Which SDK operation should I use for project updates?",
+    "expected": [
+      "clockify_operation_guide"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Give me a TypeScript snippet to list projects",
+    "expected": [
+      "clockify_sdk_snippet"
+    ],
+    "split": "heldOut",
+    "nearMiss": false
+  },
+  {
+    "task": "Set up a client, project and tasks together",
+    "expected": [
+      "clockify_create_work_package"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Log two hours yesterday against Website",
+    "expected": [
+      "clockify_log_work",
+      "clockify_entries_log"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Start a timer for my design work",
+    "expected": [
+      "clockify_start_work",
+      "clockify_timer_start"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Stop my running timer",
+    "expected": [
+      "clockify_stop_work",
+      "clockify_timer_stop"
+    ],
+    "split": "heldOut",
+    "nearMiss": false
+  },
+  {
+    "task": "Switch from the current timer to planning",
+    "expected": [
+      "clockify_switch_work"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Review my day for gaps",
+    "expected": [
+      "clockify_review_day"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Review my timesheet this week",
+    "expected": [
+      "clockify_review_week"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Correct the description on a finished time entry",
+    "expected": [
+      "clockify_fix_entry",
+      "clockify_entries_update"
+    ],
+    "split": "heldOut",
+    "nearMiss": false
+  },
+  {
+    "task": "Draft an invoice for Acme",
+    "expected": [
+      "clockify_invoice_client_work",
+      "clockify_invoices_create"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Record an expense for my train ticket",
+    "expected": [
+      "clockify_record_expense",
+      "clockify_expenses_create"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Request a day of vacation",
+    "expected": [
+      "clockify_request_time_off",
+      "clockify_time_off_requests_submit"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Schedule someone to work on Website",
+    "expected": [
+      "clockify_schedule_work",
+      "clockify_scheduling_assignments_create"
+    ],
+    "split": "heldOut",
+    "nearMiss": false
+  },
+  {
+    "task": "Set up a webhook for new time entries",
+    "expected": [
+      "clockify_setup_webhook",
+      "clockify_webhooks_create"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Seed a demo project for a walkthrough",
+    "expected": [
+      "clockify_demo_seed"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Clean up the demo fixtures",
+    "expected": [
+      "clockify_demo_cleanup"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Which projects are available?",
+    "expected": [
+      "clockify_projects_list"
+    ],
+    "split": "heldOut",
+    "nearMiss": false
+  },
+  {
+    "task": "Create a project called New Site",
+    "expected": [
+      "clockify_projects_create"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Archive an old project",
+    "expected": [
+      "clockify_projects_update"
+    ],
+    "split": "development",
+    "nearMiss": true
+  },
+  {
+    "task": "Permanently delete the archived project",
+    "expected": [
+      "clockify_projects_delete"
+    ],
+    "split": "development",
+    "nearMiss": true
+  },
+  {
+    "task": "Who has access to this project?",
+    "expected": [
+      "clockify_projects_memberships_list"
+    ],
+    "split": "heldOut",
+    "nearMiss": false
+  },
+  {
+    "task": "List project templates",
+    "expected": [
+      "clockify_projects_templates_list"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "List our customers",
+    "expected": [
+      "clockify_clients_list"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Fetch the details of one client",
+    "expected": [
+      "clockify_clients_get"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Create a customer named Beacon",
+    "expected": [
+      "clockify_clients_create"
+    ],
+    "split": "heldOut",
+    "nearMiss": false
+  },
+  {
+    "task": "Rename this client",
+    "expected": [
+      "clockify_clients_update"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Delete an archived client",
+    "expected": [
+      "clockify_clients_delete"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Which tasks belong to this project?",
+    "expected": [
+      "clockify_tasks_list"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Add a task for accessibility testing",
+    "expected": [
+      "clockify_tasks_create"
+    ],
+    "split": "heldOut",
+    "nearMiss": false
+  },
+  {
+    "task": "Set an hourly rate for this task",
+    "expected": [
+      "clockify_tasks_set_rate"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Show all workspace tags",
+    "expected": [
+      "clockify_tags_list"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Create a label called Interviews",
+    "expected": [
+      "clockify_tags_create"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Rename the Review tag",
+    "expected": [
+      "clockify_tags_update"
+    ],
+    "split": "heldOut",
+    "nearMiss": false
+  },
+  {
+    "task": "Fetch several time entries by their IDs",
+    "expected": [
+      "clockify_entries_get_many"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Mark these entries as invoiced",
+    "expected": [
+      "clockify_entries_mark_invoiced"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Delete this time entry",
+    "expected": [
+      "clockify_entries_delete"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Record an invoice payment",
+    "expected": [
+      "clockify_invoices_payments_create"
+    ],
+    "split": "heldOut",
+    "nearMiss": true
+  },
+  {
+    "task": "Which payments were made on this invoice?",
+    "expected": [
+      "clockify_invoices_payments_list"
+    ],
+    "split": "development",
+    "nearMiss": true
+  },
+  {
+    "task": "Show the line items on this invoice",
+    "expected": [
+      "clockify_invoices_items_list"
+    ],
+    "split": "development",
+    "nearMiss": true
+  },
+  {
+    "task": "Add a line item to an invoice",
+    "expected": [
+      "clockify_invoices_items_add"
+    ],
+    "split": "development",
+    "nearMiss": true
+  },
+  {
+    "task": "Import billable time into this invoice",
+    "expected": [
+      "clockify_invoices_import_time"
+    ],
+    "split": "heldOut",
+    "nearMiss": false
+  },
+  {
+    "task": "Change the status of the invoice",
+    "expected": [
+      "clockify_invoices_update_status"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Archive a travel expense category",
+    "expected": [
+      "clockify_expenses_categories_archive"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Show the available expense categories",
+    "expected": [
+      "clockify_expenses_categories_list"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Look up one expense by its identifier",
+    "expected": [
+      "clockify_expenses_get"
+    ],
+    "split": "heldOut",
+    "nearMiss": true
+  },
+  {
+    "task": "Delete the duplicate expense",
+    "expected": [
+      "clockify_expenses_delete"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "List custom fields defined for the workspace",
+    "expected": [
+      "clockify_custom_fields_list"
+    ],
+    "split": "development",
+    "nearMiss": true
+  },
+  {
+    "task": "Show custom fields on this project",
+    "expected": [
+      "clockify_project_custom_fields_list"
+    ],
+    "split": "development",
+    "nearMiss": true
+  },
+  {
+    "task": "Create a custom field for purchase order numbers",
+    "expected": [
+      "clockify_custom_fields_create"
+    ],
+    "split": "heldOut",
+    "nearMiss": false
+  },
+  {
+    "task": "Which time off policies exist?",
+    "expected": [
+      "clockify_time_off_policies_list"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Who is on leave next week?",
+    "expected": [
+      "clockify_time_off_requests_list"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "How much vacation do I have left?",
+    "expected": [
+      "clockify_time_off_balance_for_user"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Approve a pending vacation request",
+    "expected": [
+      "clockify_time_off_requests_update_status"
+    ],
+    "split": "heldOut",
+    "nearMiss": false
+  },
+  {
+    "task": "Invite a colleague to our workspace",
+    "expected": [
+      "clockify_users_invite"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Deactivate an employee who left",
+    "expected": [
+      "clockify_users_set_status"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Grant a workspace role to a teammate",
+    "expected": [
+      "clockify_users_grant_role"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Show the member profile for this person",
+    "expected": [
+      "clockify_member_profile_get"
+    ],
+    "split": "heldOut",
+    "nearMiss": false
+  },
+  {
+    "task": "Add a user to a group",
+    "expected": [
+      "clockify_groups_add_member"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Remove Bob from the group",
+    "expected": [
+      "clockify_groups_remove_member"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Who belongs to the design group?",
+    "expected": [
+      "clockify_groups_list_members"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Create a user group for operations",
+    "expected": [
+      "clockify_groups_create"
+    ],
+    "split": "heldOut",
+    "nearMiss": false
+  },
+  {
+    "task": "Which holidays fall between these dates?",
+    "expected": [
+      "clockify_holidays_list_in_period"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Add a company holiday",
+    "expected": [
+      "clockify_holidays_create"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "List outstanding timesheet approvals",
+    "expected": [
+      "clockify_approvals_list"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Approve a timesheet",
+    "expected": [
+      "clockify_approvals_update_state"
+    ],
+    "split": "heldOut",
+    "nearMiss": false
+  },
+  {
+    "task": "Resubmit a rejected timesheet",
+    "expected": [
+      "clockify_approvals_resubmit"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "How much capacity does the team have?",
+    "expected": [
+      "clockify_scheduling_capacity"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Publish the draft schedule",
+    "expected": [
+      "clockify_scheduling_publish"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Copy assignments to next week",
+    "expected": [
+      "clockify_scheduling_copy"
+    ],
+    "split": "heldOut",
+    "nearMiss": false
+  },
+  {
+    "task": "Show a summary report grouped by client",
+    "expected": [
+      "clockify_reports_summary"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Run a detailed time report",
+    "expected": [
+      "clockify_reports_detailed"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Show a weekly report grouped by project",
+    "expected": [
+      "clockify_reports_weekly"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Export an expense breakdown",
+    "expected": [
+      "clockify_reports_expense"
+    ],
+    "split": "heldOut",
+    "nearMiss": false
+  },
+  {
+    "task": "Run an attendance report",
+    "expected": [
+      "clockify_reports_attendance"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Which shared reports already exist?",
+    "expected": [
+      "clockify_shared_reports_list"
+    ],
+    "split": "development",
+    "nearMiss": true
+  },
+  {
+    "task": "Create a public report link",
+    "expected": [
+      "clockify_shared_reports_create"
+    ],
+    "split": "development",
+    "nearMiss": true
+  },
+  {
+    "task": "Open the shared report link as JSON",
+    "expected": [
+      "clockify_shared_reports_view"
+    ],
+    "split": "heldOut",
+    "nearMiss": true
+  },
+  {
+    "task": "Which events can trigger a webhook?",
+    "expected": [
+      "clockify_webhooks_events"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Diagnose failures delivering this webhook",
+    "expected": [
+      "clockify_webhooks_delivery_diagnose"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Search the audit log for a change",
+    "expected": [
+      "clockify_audit_log_search"
+    ],
+    "split": "development",
+    "nearMiss": false
+  },
+  {
+    "task": "Which entities were deleted since yesterday?",
+    "expected": [
+      "clockify_entity_changes_list"
+    ],
+    "split": "heldOut",
+    "nearMiss": false
+  },
+  {
+    "task": "Show the settings of the current workspace",
+    "expected": [
+      "clockify_workspace_settings"
+    ],
+    "split": "development",
+    "nearMiss": false
+  }
+]

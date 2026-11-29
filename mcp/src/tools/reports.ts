@@ -115,7 +115,7 @@ const commonReportExtraSchema = z
             .string()
             .optional()
             .describe(
-                'IANA timezone. dateRangeStart/dateRangeEnd are read as wall clock in THIS zone, not as the UTC instant their "Z" suffix denotes, and results are rendered in it. Defaults to the account timezone. Pass "UTC" for literal UTC bounds.',
+                'IANA zone for wall-clock bounds and results (default: account zone). Use UTC for literal Z times.',
             ),
         userCustomFields: z.array(customFieldFilterSchema).optional(),
         userGroups: usersFilterSchema.optional(),
@@ -152,7 +152,7 @@ const expenseReportExtraSchema = z
             .string()
             .optional()
             .describe(
-                'IANA timezone. dateRangeStart/dateRangeEnd are read as wall clock in THIS zone, not as the UTC instant their "Z" suffix denotes, and results are rendered in it. Defaults to the account timezone. Pass "UTC" for literal UTC bounds.',
+                'IANA zone for wall-clock bounds and results (default: account zone). Use UTC for literal Z times.',
             ),
         userGroups: usersFilterSchema.optional(),
         userLocale: z.string().optional(),
@@ -169,12 +169,12 @@ const reportBase = {
     dateRangeStart: z
         .string()
         .describe(
-            "Clockify date/time: YYYY-MM-DDTHH:MM:SS with optional .fraction (1-9 digits) and optional uppercase Z",
+            "YYYY-MM-DDTHH:MM:SS[.1–9 digits][Z]",
         ),
     dateRangeEnd: z
         .string()
         .describe(
-            "Clockify date/time: YYYY-MM-DDTHH:MM:SS with optional .fraction (1-9 digits) and optional uppercase Z",
+            "YYYY-MM-DDTHH:MM:SS[.1–9 digits][Z]",
         ),
     dateRangeType: z.enum(DATE_RANGE_TYPES).optional(),
     exportType: z
@@ -184,7 +184,7 @@ const reportBase = {
 };
 const reportCore = {
     ...reportBase,
-    extra: commonReportExtraSchema.optional().describe("Validated optional report fields"),
+    extra: commonReportExtraSchema.optional(),
 };
 
 const summaryFilterSchema = z
@@ -773,7 +773,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
         {
             title: "Expense detailed report",
             description:
-                "Generate a detailed expenses report over a date range (served from the reports host). Pass approvalState, billable, clients, projects, categories, etc. via `extra`; exportType defaults to JSON.",
+                "Report expenses by date range. Use extra for filters. Defaults to JSON.",
             inputSchema: {
                 ...reportBase,
                 page: zNumberLike(z.number().int().min(1)).optional(),

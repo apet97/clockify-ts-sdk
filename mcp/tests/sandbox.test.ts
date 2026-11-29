@@ -67,7 +67,7 @@ describeLive("@apet97/clockify-mcp-115 live sandbox", () => {
         // from process.env, the exact path the stdio bin uses, so any
         // env-loading regression surfaces in this test.
         const ctx = loadContext();
-        const server = buildServer(ctx);
+        const server = buildServer(ctx, { statelessToolGroups: "all" });
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
         await server.connect(serverTransport);
         const client = new Client({ name: "sandbox-test", version: "0.0.0" });

@@ -342,7 +342,7 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
         {
             title: "Delete a shared report",
             description:
-                "Permanently delete one shared report by ID. Run dry_run first, then retry with the returned confirm_token.",
+                "Permanently delete a shared report and invalidate its link.",
             inputSchema: {
                 shared_report_id: z.string().min(1),
             },

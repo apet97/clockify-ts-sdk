@@ -15,12 +15,12 @@ import {
 } from "../src/tool-risk.js";
 
 const EXPECTED_DISTRIBUTION = {
-    read: 65,
+    read: 66,
     routine_write: 25,
     business_write: 42,
     external_side_effect: 5,
     privileged: 3,
-    destructive: 23,
+    destructive: 24,
 } satisfies Record<ToolRisk, number>;
 
 function fakeContext(): Context {
@@ -38,13 +38,13 @@ function liveRegistrations() {
 }
 
 describe("MCP tool risk registry", () => {
-    it("classifies exactly the live 163-tool surface once", () => {
+    it("classifies exactly the live 165-tool surface once", () => {
         const governedNames = Object.keys(TOOL_RISK_BY_NAME).sort((a, b) => a.localeCompare(b));
         const liveNames = [...liveRegistrations().keys()].sort((a, b) => a.localeCompare(b));
 
         expect(governedNames).toEqual(liveNames);
-        expect(governedNames).toHaveLength(163);
-        expect(new Set(governedNames).size).toBe(163);
+        expect(governedNames).toHaveLength(165);
+        expect(new Set(governedNames).size).toBe(165);
     });
 
     it("pins the six required risk totals and 73 guarded tools", () => {
@@ -65,7 +65,7 @@ describe("MCP tool risk registry", () => {
             Object.values(TOOL_RISK_BY_NAME).filter((risk) =>
                 GUARDED_TOOL_RISKS.includes(risk as (typeof GUARDED_TOOL_RISKS)[number]),
             ),
-        ).toHaveLength(73);
+        ).toHaveLength(74);
     });
 
     it("fails closed for an ungoverned tool name", () => {
@@ -75,6 +75,8 @@ describe("MCP tool risk registry", () => {
     });
 
     it("rejects a tool registered through the wrong helper family", () => {
+        expect(() => riskForUnguardedTool("clockify_tools_read")).toThrow(/defineDelegatingTool/);
+        expect(() => riskForGuardedTool("clockify_tools_write")).toThrow(/defineDelegatingTool/);
         expect(() => riskForUnguardedTool("clockify_invoices_delete")).toThrowError(
             "clockify_invoices_delete must use defineGuardedTool",
         );
@@ -91,7 +93,7 @@ describe("MCP tool risk registry", () => {
             expect(registration, name).toBeDefined();
             expect(registration?._meta?.["io.github.apet97.clockify115/risk"], name).toBe(risk);
             expect(registration?._meta?.["io.github.apet97.clockify115/confirmation"], name).toBe(
-                GUARDED_TOOL_RISKS.includes(risk as never) ? "preview_token" : "none",
+                ["clockify_tools_read","clockify_tools_write"].includes(name) ? "target" : GUARDED_TOOL_RISKS.includes(risk as never) ? "preview_token" : "none",
             );
             expect(registration?._meta?.["ui/resourceUri"], name).toBeUndefined();
             expect(registration?._meta?.ui, name).toMatchObject({

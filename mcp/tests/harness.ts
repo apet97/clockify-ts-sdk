@@ -30,7 +30,7 @@ import { buildServer } from "../src/server.js";
 export async function connectServer(
     ctx: Context,
 ): Promise<{ client: Client; close: () => Promise<void> }> {
-    const server = buildServer(ctx);
+    const server = buildServer(ctx, { discoveryEnv: { CLOCKIFY_MCP_TOOLS: "full" } });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await server.connect(serverTransport);
     const client = new Client({ name: "test-harness", version: "0.0.0" });

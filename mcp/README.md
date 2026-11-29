@@ -15,14 +15,10 @@ Reports App. Remote mode is self-hosted and needs an existing OAuth issuer,
 PostgreSQL, TLS proxy, and operator-managed secrets; installing this package
 does not provision or operate a hosted endpoint.
 
-This package ships 163 tools: 23 workflow tools plus 140
-domain tools across Clockify's major resources. The local stdio binary can set
-`CLOCKIFY_MCP_DISCOVERY=1` to advertise only the 23 workflow tools and load
-domain tools on demand through `clockify_tools_search`. Tool and agent-docs
-search normalize stopwords and suffixes, expand curated Clockify synonyms at
-lower weight than direct terms, and weight rarer words higher. It is published
-to npm under the unofficial `@apet97` scope; the `prepublishOnly` gates run on
-every publish.
+This package ships 165 tools: 25 workflow, orientation and discovery tools plus 140
+domain tools. The default list stays fixed. Use a listed workflow directly, or
+call `clockify_tools_search` with a task and invoke the returned entry point.
+The full catalog is available with `CLOCKIFY_MCP_TOOLS=full`.
 
 The server uses the stable MCP `2026-07-28` protocol through the v2 TypeScript
 server/node packages and `@modelcontextprotocol/ext-apps` v2. The stdio and HTTP
@@ -139,15 +135,20 @@ Both are mutually exclusive with `CLOCKIFY_BASE_URL`. Only the `global`
 profile is live-confirmed; setting any other `CLOCKIFY_REGION` is itself
 the acknowledgement that its route is unproven for data residency.
 
-`CLOCKIFY_MCP_DISCOVERY` is read only by the `clockify115-mcp` stdio
-entrypoint; embedded stdio callers opt in explicitly with
-`buildServer(ctx, { discoveryEnv: { CLOCKIFY_MCP_DISCOVERY: "1" } })`. Remote
-HTTP stays stateless and does not read `CLOCKIFY_MCP_DISCOVERY`; instead it
-supports stateless category filtering via `CLOCKIFY_MCP_TOOL_CATEGORIES`
-(deployment default) and the per-request `x-clockify-tool-categories` header
-(see [`docs/mcp-remote-operations.md`](../docs/mcp-remote-operations.md)).
-Embedded callers can pass `buildServer(ctx, { statelessToolGroups })` for the
-same stateless filtered surface.
+Set `CLOCKIFY_MCP_TOOLS` to `lean` (default), `full`, or a comma-separated
+selection such as `lean,reports,tags`. Categories and resource groups add
+direct tools. The one-click bundle uses `lean,reports` so App hosts can render
+the five report tools. Ordinary lean clients can execute the same reports.
+Search returns risk, confirmation policy, input schema and entry point. Pass
+`{tool, arguments}` to `clockify_tools_read` or `clockify_tools_write`.
+If a match contains `describe`, search that exact name for its complete schema.
+
+`CLOCKIFY_MCP_DISCOVERY` is deprecated. With the new selector unset, 1,
+true, yes and on select lean. 0 and false select full. The new selector wins.
+Remote HTTP uses `CLOCKIFY_MCP_TOOL_CATEGORIES` as its deployment default.
+The optional `x-clockify-tool-categories` header overrides it per request.
+Both add groups to lean, and `all` selects full. Search and execution work
+with the original headers throughout. See [context measurements](../docs/mcp-context-efficiency.md).
 
 ```json
 {
@@ -268,7 +269,9 @@ the local behavior.
 | `clockify_status` | Confirm user, workspace, and running timer. |
 | `clockify_doctor` | Live preflight: validate the API key, workspace pin, base-URL posture, and clock skew (read-only). |
 | `clockify_tools_guide` | Show workflow groups and when to use domain tools. |
-| `clockify_tools_search` | Find domain tools by task: loads them in stdio discovery mode; returns exact names and category hints under remote category filtering (read-only). |
+| `clockify_tools_search` | Search by task or exact name for schemas, risk, confirmation and execution routes. |
+| `clockify_tools_read` | Execute a read-only target by name. |
+| `clockify_tools_write` | Execute a write using its own authorization and confirmation protocol. |
 | `clockify_plan_change` | Explain which tools a change will use, in order, before mutating (read-only). |
 | `clockify_docs_search` | Search compact SDK/CLI/MCP guidance for agents (read-only). |
 | `clockify_operation_guide` | Map a task, operation, or tool to recommended paths (read-only). |
@@ -522,9 +525,7 @@ the source of truth.
 ## Result Envelope
 
 Every tool returns JSON in both `content[0].text` and
-`structuredContent`. Every advertised tool also carries the shared
-output schema for this envelope so MCP clients can validate the shape
-before calling tools.
+`structuredContent`. Every advertised tool carries a compact output schema requiring `ok` and `action`. The server validates successful structured results against the complete envelope.
 
 Binary file exports are intentionally absent until MCP has a bounded resource
 or file-safe transport. `clockify_shared_reports_view` accepts `JSON_V1` /
@@ -639,7 +640,7 @@ const server = buildServer(ctx);
 |---|---|---|
 | Language | TypeScript / Node 22.13+ | Go |
 | Transport | dual-era stdio; authenticated stateless HTTP | stdio |
-| Tools | 163 | 156 |
+| Tools | 165 | 156 |
 | Strength | Node install, SDK-vendor style workflows, full domain CRUD | Drift gates, reports, raw API fallback, broader live evidence |
 | Use when | You want a pure-JS Clockify MCP with workflow-complete daily use | You need the canonical, drift-gated reference server |
 
@@ -685,12 +686,9 @@ node dist/index.js <<<'{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}
   | jq '.result.tools | length'
 ```
 
-The default list contains 162 advertised tools. The owned registry contains
-all 163 definitions; `clockify_tools_search` is registered but disabled and
-hidden on the default full surface. It becomes visible when stdio discovery
-mode is enabled (loading matching domain tools on demand) or when stateless
-remote category filtering is active (returning read-only tool and category
-hints without mutating the tool list).
+The default list contains 25 advertised tools. Full mode lists all 165.
+Direct and delegated confirmation tokens are interchangeable for the same
+target, workspace and arguments within the same confirmation store.
 
 ## License
 

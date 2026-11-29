@@ -6,6 +6,7 @@ import type { Context } from "../src/client.js";
 import { ConfirmationTokenStore } from "../src/orchestration/confirmation.js";
 import {
     CONFIRMATION_META_KEY,
+    defineDelegatingTool,
     defineGuardedTool,
     defineTool,
     RISK_META_KEY,
@@ -54,6 +55,19 @@ function envelope(result: CallToolResult): Record<string, unknown> {
 }
 
 describe("central MCP tool registration", () => {
+    it("reserves the delegating registration shape for the two execution entry points", () => {
+        const { server, registrations } = captureServer();
+        const config = {title:"Fixture", description:"Registration test"};
+        const handlers = {preview: vi.fn(), execute: vi.fn()};
+        // @ts-expect-error ordinary targets cannot register with a delegating signature
+        expect(() => defineDelegatingTool(server, "clockify_tags_list", new Map())).toThrow(/executor/);
+        // @ts-expect-error a read executor cannot register as an ordinary read
+        expect(() => defineTool(server, "clockify_tools_read", config, vi.fn())).toThrow(/defineDelegatingTool/);
+        // @ts-expect-error a write executor cannot register as an ordinary guarded write
+        expect(() => defineGuardedTool(server, context(), "clockify_tools_write", config, handlers)).toThrow(/defineDelegatingTool/);
+        expect(registrations).toHaveLength(0);
+    });
+
     it("derives read metadata and annotations without accepting raw overrides", () => {
         const { server, registrations } = captureServer();
 
