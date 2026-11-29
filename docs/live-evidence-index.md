@@ -39,6 +39,9 @@ policy).
 | `user-groups.get.returns-void` | `compensated-in-tool-layer` |
 | `scheduling.list-per-project.start-end-required-camel-pagesize` | `compensated-in-tool-layer` |
 | `time-off.submit.period-shape-is-policy-type-dependent` | `compensated-in-tool-layer` |
+| `time-view-mode.query-param.enforced-live-2026-11-28` | `compensated-in-corrected-spec` |
+| `official-openapi.snapshot-refresh-2026-11-16` | `compensated-in-corrected-spec` |
+| `relay-live-audit.schema-fixes-2026-11-15` | `compensated-in-corrected-spec` |
 
 ## Live-probed operations (live-success)
 

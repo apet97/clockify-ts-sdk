@@ -81,6 +81,12 @@
           "in": "query",
           "required": false,
           "schemaType": "integer"
+        },
+        {
+          "name": "timeViewMode",
+          "in": "query",
+          "required": false,
+          "schemaType": null
         }
       ]
     },
@@ -277,6 +283,12 @@
           "in": "path",
           "required": true,
           "schemaType": "string"
+        },
+        {
+          "name": "timeViewMode",
+          "in": "query",
+          "required": false,
+          "schemaType": null
         }
       ]
     },
@@ -300,6 +312,12 @@
           "in": "path",
           "required": true,
           "schemaType": "string"
+        },
+        {
+          "name": "timeViewMode",
+          "in": "query",
+          "required": false,
+          "schemaType": null
         }
       ]
     },
@@ -329,6 +347,12 @@
           "in": "path",
           "required": true,
           "schemaType": "string"
+        },
+        {
+          "name": "timeViewMode",
+          "in": "query",
+          "required": false,
+          "schemaType": null
         }
       ]
     },
@@ -358,6 +382,12 @@
           "in": "path",
           "required": true,
           "schemaType": "string"
+        },
+        {
+          "name": "timeViewMode",
+          "in": "query",
+          "required": false,
+          "schemaType": null
         }
       ]
     },
@@ -393,6 +423,12 @@
           "in": "path",
           "required": true,
           "schemaType": "string"
+        },
+        {
+          "name": "timeViewMode",
+          "in": "query",
+          "required": false,
+          "schemaType": null
         }
       ]
     },
@@ -422,6 +458,12 @@
           "in": "path",
           "required": true,
           "schemaType": "string"
+        },
+        {
+          "name": "timeViewMode",
+          "in": "query",
+          "required": false,
+          "schemaType": null
         }
       ]
     },
@@ -3075,6 +3117,12 @@
           "in": "path",
           "required": true,
           "schemaType": "string"
+        },
+        {
+          "name": "timeViewMode",
+          "in": "query",
+          "required": false,
+          "schemaType": null
         }
       ]
     },
@@ -3102,6 +3150,12 @@
           "in": "path",
           "required": true,
           "schemaType": "string"
+        },
+        {
+          "name": "timeViewMode",
+          "in": "query",
+          "required": false,
+          "schemaType": null
         }
       ]
     },
@@ -3152,6 +3206,12 @@
           "in": "path",
           "required": true,
           "schemaType": "string"
+        },
+        {
+          "name": "timeViewMode",
+          "in": "query",
+          "required": false,
+          "schemaType": null
         }
       ]
     },
@@ -3179,6 +3239,12 @@
           "in": "path",
           "required": true,
           "schemaType": "string"
+        },
+        {
+          "name": "timeViewMode",
+          "in": "query",
+          "required": false,
+          "schemaType": null
         }
       ]
     },
@@ -4788,6 +4854,12 @@
           "in": "path",
           "required": true,
           "schemaType": "string"
+        },
+        {
+          "name": "timeViewMode",
+          "in": "query",
+          "required": false,
+          "schemaType": null
         }
       ]
     },
@@ -4823,6 +4895,12 @@
           "in": "path",
           "required": true,
           "schemaType": "string"
+        },
+        {
+          "name": "timeViewMode",
+          "in": "query",
+          "required": false,
+          "schemaType": null
         }
       ]
     },
@@ -4858,6 +4936,12 @@
           "in": "path",
           "required": true,
           "schemaType": "string"
+        },
+        {
+          "name": "timeViewMode",
+          "in": "query",
+          "required": false,
+          "schemaType": null
         }
       ]
     },
@@ -4893,6 +4977,12 @@
           "in": "path",
           "required": true,
           "schemaType": "string"
+        },
+        {
+          "name": "timeViewMode",
+          "in": "query",
+          "required": false,
+          "schemaType": null
         }
       ]
     },
@@ -5233,6 +5323,12 @@
           "in": "query",
           "required": false,
           "schemaType": "integer"
+        },
+        {
+          "name": "timeViewMode",
+          "in": "query",
+          "required": false,
+          "schemaType": null
         }
       ]
     },
@@ -5268,6 +5364,12 @@
           "in": "query",
           "required": false,
           "schemaType": "string"
+        },
+        {
+          "name": "timeViewMode",
+          "in": "query",
+          "required": false,
+          "schemaType": null
         }
       ]
     },
@@ -5303,6 +5405,12 @@
           "in": "query",
           "required": false,
           "schemaType": "boolean"
+        },
+        {
+          "name": "timeViewMode",
+          "in": "query",
+          "required": false,
+          "schemaType": null
         }
       ]
     },
@@ -5402,6 +5510,12 @@
           "in": "path",
           "required": true,
           "schemaType": "string"
+        },
+        {
+          "name": "timeViewMode",
+          "in": "query",
+          "required": false,
+          "schemaType": null
         }
       ]
     },

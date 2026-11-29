@@ -12,10 +12,12 @@
 
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
 - `policyId` (`string`, required) — Represents a policy identifier across the system.
+- `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — Time view mode used to compute and display time entries and dates: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
 - `note` (`string`, optional) — Provide the note you would like to use for creating the time off request.
 - `timeOffPeriod` (`ClockifyApi.TimeOffRequestPeriodV1Request`, required)
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
 - `policyId` (`string`, required) — Represents a policy identifier across the system.
+- `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — Time view mode used to compute and display time entries and dates: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
 - `body` (`SubmitTimeOffRequestBody`, required)
 - `note` (`string`, optional) — Provide the note you would like to use for creating the time off request.
 - `timeOffPeriod` (`ClockifyApi.TimeOffRequestPeriodV1Request`, required)
@@ -27,11 +29,13 @@
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
 - `policyId` (`string`, required) — Represents a policy identifier across the system.
 - `requestId` (`string`, required) — Represents a time off request identifier across the system.
+- `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — Time view mode used to compute and display time entries and dates: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
 - `note` (`string`, optional) — Provide the note you would like to use for changing the time off request.
 - `status` (`"APPROVED" \| "REJECTED"`, required) — Provide the status you would like to use for changing the time off request.
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
 - `policyId` (`string`, required) — Represents a policy identifier across the system.
 - `requestId` (`string`, required) — Represents a time off request identifier across the system.
+- `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — Time view mode used to compute and display time entries and dates: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
 - `body` (`ChangeTimeOffRequestStatusTimeOffRequestBody`, required)
 - `note` (`string`, optional) — Provide the note you would like to use for changing the time off request.
 - `status` (`"APPROVED" \| "REJECTED"`, required) — Provide the status you would like to use for changing the time off request.
@@ -43,6 +47,7 @@
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
 - `policyId` (`string`, required) — Represents a policy identifier across the system.
 - `requestId` (`string`, required) — Represents a time off request identifier across the system.
+- `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — Time view mode used to compute and display time entries and dates: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
 
 ### `submitForUser`
 
@@ -51,11 +56,13 @@
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
 - `policyId` (`string`, required) — Represents a policy identifier across the system.
 - `userId` (`string`, required) — Represents a user identifier across the system.
+- `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — Time view mode used to compute and display time entries and dates: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
 - `note` (`string`, optional) — Provide the note you would like to use for creating the time off request.
 - `timeOffPeriod` (`ClockifyApi.TimeOffRequestPeriodV1Request`, required)
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
 - `policyId` (`string`, required) — Represents a policy identifier across the system.
 - `userId` (`string`, required) — Represents a user identifier across the system.
+- `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — Time view mode used to compute and display time entries and dates: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
 - `body` (`SubmitForUserTimeOffRequestBody`, required)
 - `note` (`string`, optional) — Provide the note you would like to use for creating the time off request.
 - `timeOffPeriod` (`ClockifyApi.TimeOffRequestPeriodV1Request`, required)

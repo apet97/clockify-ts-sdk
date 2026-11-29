@@ -50,7 +50,7 @@
 - `datePeriod` (`ClockifyApi.DatePeriodRequest`, required)
 - `everyoneIncludingNew` (`boolean`, optional) — Indicates whether the holiday is shown to new users.
 - `name` (`string`, required) — Provide the name you would like to use for updating the holiday.
-- `occursAnnually` (`boolean`, required) — Indicates whether the holiday occurs annually.
+- `occursAnnually` (`boolean`, optional) — Indicates whether the holiday occurs annually.
 - `userGroups` (`ClockifyApi.ContainsUserGroupFilterRequest`, optional)
 - `users` (`ClockifyApi.ContainsUsersFilterRequestForHoliday`, optional)
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
@@ -61,7 +61,7 @@
 - `datePeriod` (`ClockifyApi.DatePeriodRequest`, required)
 - `everyoneIncludingNew` (`boolean`, optional) — Indicates whether the holiday is shown to new users.
 - `name` (`string`, required) — Provide the name you would like to use for updating the holiday.
-- `occursAnnually` (`boolean`, required) — Indicates whether the holiday occurs annually.
+- `occursAnnually` (`boolean`, optional) — Indicates whether the holiday occurs annually.
 - `userGroups` (`ClockifyApi.ContainsUserGroupFilterRequest`, optional)
 - `users` (`ClockifyApi.ContainsUsersFilterRequestForHoliday`, optional)
 

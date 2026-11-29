@@ -11,6 +11,7 @@
 **Request fields** (`AttendanceReportsRequest`):
 
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
+- `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — Time view mode used to compute and display time entries and dates: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
 - `amountShown` (`"EARNED" \| "COST" \| "PROFIT" \| "HIDE_AMOUNT" \| "EXPORT"`, optional) — If provided, returns reports with the provided amount shown.
 - `amounts` (`ClockifyApi.AmountType[]`, optional) — Amount columns to include.
 - `approvalState` (`"APPROVED" \| "UNAPPROVED" \| "ALL"`, optional) — If provided, returns reports with the provided approval state.
@@ -41,6 +42,7 @@
 - `withoutDescription` (`boolean`, optional) — If true, report includes only entries with empty description.
 - `zoomLevel` (`"WEEK" \| "MONTH" \| "YEAR"`, optional) — Report zoom level.
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
+- `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — Time view mode used to compute and display time entries and dates: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
 - `body` (`AttendanceReportsRequestBody`, required)
 - `amountShown` (`"EARNED" \| "COST" \| "PROFIT" \| "HIDE_AMOUNT" \| "EXPORT"`, optional) — If provided, returns reports with the provided amount shown.
 - `amounts` (`ClockifyApi.AmountType[]`, optional) — Amount columns to include.
@@ -77,6 +79,7 @@
 **Request fields** (`DetailedReportsRequest`):
 
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
+- `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — Time view mode used to compute and display time entries and dates: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
 - `amountShown` (`"EARNED" \| "COST" \| "PROFIT" \| "HIDE_AMOUNT" \| "EXPORT"`, optional) — If provided, returns reports with the provided amount shown.
 - `amounts` (`ClockifyApi.AmountType[]`, optional) — Amount columns to include.
 - `approvalState` (`"APPROVED" \| "UNAPPROVED" \| "ALL"`, optional) — If provided, returns reports with the provided approval state.
@@ -108,6 +111,7 @@
 - `withoutDescription` (`boolean`, optional) — If true, report includes only entries with empty description.
 - `zoomLevel` (`"WEEK" \| "MONTH" \| "YEAR"`, optional) — Report zoom level.
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
+- `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — Time view mode used to compute and display time entries and dates: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
 - `body` (`DetailedReportsRequestBody`, required)
 - `amountShown` (`"EARNED" \| "COST" \| "PROFIT" \| "HIDE_AMOUNT" \| "EXPORT"`, optional) — If provided, returns reports with the provided amount shown.
 - `amounts` (`ClockifyApi.AmountType[]`, optional) — Amount columns to include.
@@ -145,6 +149,7 @@
 **Request fields** (`SummaryReportsRequest`):
 
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
+- `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — Time view mode used to compute and display time entries and dates: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
 - `amountShown` (`"EARNED" \| "COST" \| "PROFIT" \| "HIDE_AMOUNT" \| "EXPORT"`, optional) — If provided, returns reports with the provided amount shown.
 - `amounts` (`ClockifyApi.AmountType[]`, optional) — Amount columns to include.
 - `approvalState` (`"APPROVED" \| "UNAPPROVED" \| "ALL"`, optional) — If provided, returns reports with the provided approval state.
@@ -176,6 +181,7 @@
 - `withoutDescription` (`boolean`, optional) — If true, report includes only entries with empty description.
 - `zoomLevel` (`"WEEK" \| "MONTH" \| "YEAR"`, optional) — Report zoom level.
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
+- `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — Time view mode used to compute and display time entries and dates: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
 - `body` (`SummaryReportsRequestBody`, required)
 - `amountShown` (`"EARNED" \| "COST" \| "PROFIT" \| "HIDE_AMOUNT" \| "EXPORT"`, optional) — If provided, returns reports with the provided amount shown.
 - `amounts` (`ClockifyApi.AmountType[]`, optional) — Amount columns to include.
@@ -213,6 +219,7 @@
 **Request fields** (`WeeklyReportsRequest`):
 
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
+- `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — Time view mode used to compute and display time entries and dates: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
 - `amountShown` (`"EARNED" \| "COST" \| "PROFIT" \| "HIDE_AMOUNT" \| "EXPORT"`, optional) — If provided, returns reports with the provided amount shown.
 - `amounts` (`ClockifyApi.AmountType[]`, optional) — Amount columns to include.
 - `approvalState` (`"APPROVED" \| "UNAPPROVED" \| "ALL"`, optional) — If provided, returns reports with the provided approval state.
@@ -244,6 +251,7 @@
 - `withoutDescription` (`boolean`, optional) — If true, report includes only entries with empty description.
 - `zoomLevel` (`"WEEK" \| "MONTH" \| "YEAR"`, optional) — Report zoom level.
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
+- `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — Time view mode used to compute and display time entries and dates: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
 - `body` (`WeeklyReportsRequestBody`, required)
 - `amountShown` (`"EARNED" \| "COST" \| "PROFIT" \| "HIDE_AMOUNT" \| "EXPORT"`, optional) — If provided, returns reports with the provided amount shown.
 - `amounts` (`ClockifyApi.AmountType[]`, optional) — Amount columns to include.

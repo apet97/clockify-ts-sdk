@@ -19,7 +19,7 @@ match), so operations are joined on HTTP method + path with positional parameter
 | Custom-only (not in official snapshot) | 0 |
 | Wire-shape conflicts (shared ops) | 12 |
 | Phantom-risk (custom op, dead live route) | 0 |
-| Dropped official parameters (shared ops) | 19 |
+| Dropped official parameters (shared ops) | 0 |
 
 Official source: `spec/official/clockify.official.openapi.yaml`.
 
@@ -48,27 +48,7 @@ A row here is a question, not a verdict: the official snapshot may simply docume
 parameter the live API ignores. Probe it, then either restore it upstream in GOCLMCP or
 record why it stays out.
 
-| Operation | Dropped |
-| --- | --- |
-| `DELETE /workspaces/{}/time-off/policies/{}/requests/{}` | `timeViewMode` |
-| `GET /shared-reports/{}` | `timeViewMode` |
-| `GET /workspaces/{}/user/{}/time-entries` | `timeViewMode` |
-| `PATCH /workspaces/{}/time-off/policies/{}/requests/{}` | `timeViewMode` |
-| `POST /workspaces/{}/approval-requests` | `timeViewMode` |
-| `POST /workspaces/{}/approval-requests/{}` | `timeViewMode` |
-| `POST /workspaces/{}/approval-requests/resubmit-entries-for-approval` | `timeViewMode` |
-| `POST /workspaces/{}/approval-requests/users/{}` | `timeViewMode` |
-| `POST /workspaces/{}/approval-requests/users/{}/{}` | `timeViewMode` |
-| `POST /workspaces/{}/approval-requests/users/{}/resubmit-entries-for-approval` | `timeViewMode` |
-| `POST /workspaces/{}/reports/attendance` | `timeViewMode` |
-| `POST /workspaces/{}/reports/detailed` | `timeViewMode` |
-| `POST /workspaces/{}/reports/summary` | `timeViewMode` |
-| `POST /workspaces/{}/reports/weekly` | `timeViewMode` |
-| `POST /workspaces/{}/time-off/policies/{}/requests` | `timeViewMode` |
-| `POST /workspaces/{}/time-off/policies/{}/users/{}/requests` | `timeViewMode` |
-| `POST /workspaces/{}/user/{}/time-entries` | `timeViewMode` |
-| `POST /workspaces/{}/user/{}/time-entries/{}/duplicate` | `timeViewMode` |
-| `PUT /workspaces/{}/user/{}/time-entries` | `timeViewMode` |
+_No shared operation drops a parameter the official snapshot declares._
 
 ## CONFLICT — shared operations with differing wire shape
 

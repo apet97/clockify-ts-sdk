@@ -42,21 +42,21 @@
 
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
 - `amount` (`number`, required) — Represents an amount as integer.
-- `currency` (`string`, required) — Represents a currency.
+- `currency` (`string`, optional) — Represents a currency.
 - `since` (`string`, optional) — Represents a date and time in yyyy-MM-ddThh:mm:ssZ format.
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
 - `body` (`UpdateBillableRateWorkspacesRequestBody`, required)
 - `amount` (`number`, required) — Represents an amount as integer.
-- `currency` (`string`, required) — Represents a currency.
+- `currency` (`string`, optional) — Represents a currency.
 - `since` (`string`, optional) — Represents a date and time in yyyy-MM-ddThh:mm:ssZ format.
 
 ### `addLimitedUsersWithInfo`
 
 **Request fields** (`AddLimitedUsersWithInfoWorkspacesRequest`):
 
-- `workspaceId` (`string`, required)
+- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
 - `users` (`ClockifyApi.LimitedUserRequest[]`, required)
-- `workspaceId` (`string`, required)
+- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
 - `body` (`AddLimitedUsersWithInfoWorkspacesRequestBody`, required)
 - `users` (`ClockifyApi.LimitedUserRequest[]`, required)
 

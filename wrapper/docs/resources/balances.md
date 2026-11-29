@@ -25,13 +25,13 @@
 - `policyId` (`string`, required) — Represents a policy identifier across the system.
 - `note` (`string`, required) — Represents a new balance note value.
 - `userIds` (`string[]`, required) — Represents the list of users' identifiers whose balance is to be updated.
-- `value` (`number`, required) — Represents a new balance value.
+- `value` (`number`, optional) — Represents a new balance value.
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
 - `policyId` (`string`, required) — Represents a policy identifier across the system.
 - `body` (`UpdateBalancesRequestBody`, required)
 - `note` (`string`, required) — Represents a new balance note value.
 - `userIds` (`string[]`, required) — Represents the list of users' identifiers whose balance is to be updated.
-- `value` (`number`, required) — Represents a new balance value.
+- `value` (`number`, optional) — Represents a new balance value.
 
 ### `getForUser`
 

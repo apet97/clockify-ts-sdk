@@ -81,7 +81,7 @@
 - `page` (`number`, optional) — Page number.
 - `size` (`number`, optional) — Page size.
 - `from` (`string`, optional) — Represents date and time in yyyy-MM-ddThh:mm:ssZ format. If provided, results will include logs which occurred after this value.
-- `sortByNewest` (`boolean`, optional) — If set to true, logs will be sorted with most recent first.
+- `sortByNewest` (`boolean \| null`, optional) — If set to true, logs will be sorted with most recent first.
 - `status` (`"ALL" \| "SUCCEEDED" \| "FAILED"`, optional) — Filters logs by status.
 - `to` (`string`, optional) — Represents date and time in yyyy-MM-ddThh:mm:ssZ format. If provided, results will include logs which occurred before this value.
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
@@ -90,7 +90,7 @@
 - `size` (`number`, optional) — Page size.
 - `body` (`SearchLogsWebhooksRequestBody`, required)
 - `from` (`string`, optional) — Represents date and time in yyyy-MM-ddThh:mm:ssZ format. If provided, results will include logs which occurred after this value.
-- `sortByNewest` (`boolean`, optional) — If set to true, logs will be sorted with most recent first.
+- `sortByNewest` (`boolean \| null`, optional) — If set to true, logs will be sorted with most recent first.
 - `status` (`"ALL" \| "SUCCEEDED" \| "FAILED"`, optional) — Filters logs by status.
 - `to` (`string`, optional) — Represents date and time in yyyy-MM-ddThh:mm:ssZ format. If provided, results will include logs which occurred before this value.
 
@@ -108,6 +108,6 @@
 
 **Request fields** (`UpdateTokenWebhooksRequest`):
 
-- `workspaceId` (`string`, required)
-- `webhookId` (`string`, required)
+- `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
+- `webhookId` (`string`, required) — Represents a webhook identifier across the system.
 

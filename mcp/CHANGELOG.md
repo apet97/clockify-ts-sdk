@@ -34,6 +34,9 @@ caller and is detailed below:
 
 ### Changed
 
+- Internal request types follow the SDK's widened time-entry and expense-update
+  bodies (`start` and `changeFields` are optional). Tool behavior is unchanged.
+
 - Tool and agent-docs search now use stopword filtering, suffix normalization, a
   curated Clockify synonym table, and rarity weighting; direct matches outrank
   synonym matches.

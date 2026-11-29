@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Provenance for the local overlay on spec/corrected/clockify.corrected.openapi.yaml while the change is not yet upstream in apet97/go-clockify. make spec-sync-drift accepts a corrected snapshot that differs from the sibling GOCLMCP canonical file only when the sibling still matches upstreamBase.sha256 and the corrected snapshot matches correctedLocal.sha256; any other combination fails closed. docs/openapi-source-lock.json intentionally still pins upstreamBase.",
+  "upstreamBase": {
+    "repository": "apet97/go-clockify",
+    "commit": "99a2fed6cf5dae7341d49f8241766b24395ae848",
+    "path": "docs/openapi/clockify-openapi.yaml",
+    "sha256": "412ac61084c976b4cdab0e196227ccaf2750640e135581eef777c6f70861cd9d",
+    "bytes": 788184
+  },
+  "officialSnapshot": {
+    "url": "https://docs.clockify.me/openapi.json",
+    "lastModified": "2026-11-16T13:18:01Z",
+    "etag": "W/\"1128740-1321046-2026-11-16T13:18:01.291Z\"",
+    "taskSuppliedTimestamp": "2026-11-16T13:23:51Z",
+    "fetchedOn": "2026-11-29",
+    "sourceJsonSha256": "9fec977a3523b22b7828b3c7eb616c759044ffa90e4b50da371fa6a05f664e5f",
+    "sourceJsonBytes": 1321046,
+    "path": "spec/official/clockify.official.openapi.yaml",
+    "sha256": "688eef242649b2f1d1312098561d674787350102d4eb13e6c0093e9981cf18f9",
+    "bytes": 1064579,
+    "serialization": "yaml (npm) stringify, lineWidth 120 -- reproduces the previous snapshot byte-for-byte"
+  },
+  "correctedLocal": {
+    "path": "spec/corrected/clockify.corrected.openapi.yaml",
+    "relayAuditDate": "2026-11-15",
+    "upstreamSyncPending": true,
+    "evidence": "spec/evidence/discrepancies.md#relay-live-audit.schema-fixes-2026-11-15",
+    "appliedFixCategories": [
+      "timeViewMode query parameter on the 19 operations that declare it upstream",
+      "CostRateDtoV1 added; Project/Membership cost and hourly rate refs aligned with the 2026-11-16 official",
+      "time-entry create start optional (omit to start a timer at server time), minLength 1",
+      "phantom required fields removed (holiday, workspace rate, balance, balance assignment, expense update, invoice update, invoice labels)",
+      "live-returned optional response fields (project, time entry, summary/shared/attendance/expense reports, template)",
+      "UpdateTimeOffPolicyRequest.toilSyncMethod enum",
+      "WebhookLogsRequest.sortByNewest nullable",
+      "descriptions for 63 previously empty parameters and documented non-breaking live requirements"
+    ],
+    "sha256": "2d7a6a522e849bffea8fba180f6942916c95bd7033d1ad8d38892986995ca6df",
+    "bytes": 803647
+  }
+}

@@ -25,10 +25,37 @@ caller and is detailed below:
 
 ### Added
 
+- Optional `timeViewMode` (`TIME_SENSITIVE_VIEW` | `AGGREGATED_TIME_VIEW`) on
+  the 19 operations that declare it upstream: the user time-entry list, create,
+  replace, and duplicate calls; the summary, detailed, weekly, and attendance
+  reports; shared-report view; approval-request submit/resubmit; and time-off
+  request create/delete/status. `AGGREGATED_TIME_VIEW` returns 400 code 501 unless
+  the workspace enables Original time view.
+- `CostRateDtoV1` (2026-11-16 official contract). `Project.costRate` and
+  `MembershipDtoV1.costRate` use it, and `Project.hourlyRate` uses
+  `HourlyRateDtoV1`. All rate types keep the same `{ amount?, currency? }` shape.
+- Live-returned optional response fields: hydrated `Project` (`client`,
+  `currency`, `customFields`, `expenses`, `favorite`, `tasks`) and `TimeEntry`
+  (`kiosk`, `project`, `tags`, `task`, `user`); report `customFields`,
+  `filters`, and `timeentries`; attendance `groupOne`/`totals`; expense report
+  `customFields`/`exportFields`/`reportName`; template
+  `entries`/`projectsAndTasks`/`weekStart`. Also adds
+  `UpdateTimeOffPolicyRequest.toilSyncMethod`.
+
 - Regenerated the SDK from the current official OpenAPI contract, including
   seven documented deprecated operations and their scoped resource accessors.
 
 ### Changed
+
+- Time-entry create requests no longer require `start`. Omit it to start a
+  running timer at server time; an empty string still returns 400. Live-proven
+  phantom requirements were dropped from holiday update (`occursAnnually`),
+  workspace hourly rate (`currency`), balance and balance-assignment updates
+  (`value`, `balanceChange`), expense update (`changeFields`), invoice labels
+  (`totalAmountDue`), and invoice update (`discountPercent`, `taxPercent`,
+  `tax2Percent`). These are type widenings. Code that indexes into a now-optional
+  field (`Body["changeFields"][number]`) or `Extract`s a request arm on
+  `{ start: string }` needs `NonNullable<…>` or `Exclude<…, { body: unknown }>`.
 
 - Made internal retry, page-walk, filtered expense scan, and archive-then-delete
   lifecycle state machines explicit with discriminated unions.

@@ -55,14 +55,14 @@
 - `clientId` (`string`, optional) — Represents client identifier across the system.
 - `companyId` (`string`, optional) — Represents company identifier across the system.
 - `currency` (`string`, required) — Represents the currency used by the invoice.
-- `discountPercent` (`number`, required) — Represents an invoice discount percent as double.
+- `discountPercent` (`number`, optional) — Represents an invoice discount percent as double. Optional on the wire (omission is accepted); an invoice PUT replaces the stored invoice, so send the current value to keep it.
 - `dueDate` (`string`, required) — Represents an invoice due date in yyyy-MM-ddThh:mm:ssZ format.
 - `issuedDate` (`string`, required) — Represents an invoice issued date in yyyy-MM-ddThh:mm:ssZ format.
 - `note` (`string`, optional) — Represents an invoice note.
 - `number` (`string`, required) — Represents an invoice number.
 - `subject` (`string`, optional) — Represents an invoice subject.
-- `tax2Percent` (`number`, required) — Represents an invoice tax 2 percent as double.
-- `taxPercent` (`number`, required) — Represents an invoice tax percent as double.
+- `tax2Percent` (`number`, optional) — Represents an invoice tax 2 percent as double. Optional on the wire (omission is accepted); an invoice PUT replaces the stored invoice, so send the current value to keep it.
+- `taxPercent` (`number`, optional) — Represents an invoice tax percent as double. Optional on the wire (omission is accepted); an invoice PUT replaces the stored invoice, so send the current value to keep it.
 - `taxType` (`ClockifyApi.TaxType`, optional)
 - `visibleZeroFields` (`ClockifyApi.VisibleZeroFieldsInvoice \| ClockifyApi.VisibleZeroFieldsInvoice[]`, optional) — Represents one or more zero value invoice fields that will be visible.
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
@@ -73,14 +73,14 @@
 - `clientId` (`string`, optional) — Represents client identifier across the system.
 - `companyId` (`string`, optional) — Represents company identifier across the system.
 - `currency` (`string`, required) — Represents the currency used by the invoice.
-- `discountPercent` (`number`, required) — Represents an invoice discount percent as double.
+- `discountPercent` (`number`, optional) — Represents an invoice discount percent as double. Optional on the wire (omission is accepted); an invoice PUT replaces the stored invoice, so send the current value to keep it.
 - `dueDate` (`string`, required) — Represents an invoice due date in yyyy-MM-ddThh:mm:ssZ format.
 - `issuedDate` (`string`, required) — Represents an invoice issued date in yyyy-MM-ddThh:mm:ssZ format.
 - `note` (`string`, optional) — Represents an invoice note.
 - `number` (`string`, required) — Represents an invoice number.
 - `subject` (`string`, optional) — Represents an invoice subject.
-- `tax2Percent` (`number`, required) — Represents an invoice tax 2 percent as double.
-- `taxPercent` (`number`, required) — Represents an invoice tax percent as double.
+- `tax2Percent` (`number`, optional) — Represents an invoice tax 2 percent as double. Optional on the wire (omission is accepted); an invoice PUT replaces the stored invoice, so send the current value to keep it.
+- `taxPercent` (`number`, optional) — Represents an invoice tax percent as double. Optional on the wire (omission is accepted); an invoice PUT replaces the stored invoice, so send the current value to keep it.
 - `taxType` (`ClockifyApi.TaxType`, optional)
 - `visibleZeroFields` (`ClockifyApi.VisibleZeroFieldsInvoice \| ClockifyApi.VisibleZeroFieldsInvoice[]`, optional) — Represents one or more zero value invoice fields that will be visible.
 

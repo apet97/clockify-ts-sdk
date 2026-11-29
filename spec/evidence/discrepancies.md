@@ -4774,7 +4774,7 @@ The live official OpenAPI refresh on 2026-09-11 added seven operations that the 
 - **Surfaces affected:** `spec/official/clockify.official.openapi.yaml` and generated drift surfaces (`docs/spec-diff-official.md`) now surface the 19 `DROPPED_OFFICIAL_PARAM` (`timeViewMode`) rows explicitly; SDK adaptive rate limiting (`wrapper/rate-limit.ts`) incorporates the official plan-tier schedule; `spec/corrected/**` remains read-only until `timeViewMode` is live-probed and ingested upstream in `GOCLMCP`.
 - **Status:** `documented`
 
-### `time-view-mode.query-param.enforced-live-2026-11-28` — OPEN 2026-11-28 (live)
+### `time-view-mode.query-param.enforced-live-2026-11-28` — COMPENSATED 2026-11-29 (local overlay; opened 2026-11-28, live)
 
 Follows up `official-openapi.snapshot-refresh-2026-11-11`, which deferred
 ingestion of `timeViewMode` until the parameter was live-probed.
@@ -4821,4 +4821,130 @@ ingestion of `timeViewMode` until the parameter was live-probed.
   - What `AGGREGATED_TIME_VIEW` returns on a workspace with Original time view
     enabled is unproven.
   - Whether the approval-request and time-off routes enforce identically is unprobed.
-- **Status:** `open`
+- **Resolution (2026-11-29):** the corrected snapshot now declares `timeViewMode` on all 19
+  operations through the shared `#/components/parameters/TimeViewMode` (a local overlay pinned by
+  `spec/corrected/local-spec-provenance.json`; see `relay-live-audit.schema-fixes-2026-11-15`). The
+  2026-11-15 live audit exercised the parameter on the approval-request and time-off routes too.
+  `docs/spec-diff-official.md` now reports 0 `DROPPED_OFFICIAL_PARAM` rows. The upstream GOCLMCP
+  restore is still pending.
+- **Status:** `compensated-in-corrected-spec`
+
+### `official-openapi.snapshot-refresh-2026-11-16` — DOCUMENTED 2026-11-29
+
+- **Official claim:** `spec/official/clockify.official.openapi.yaml` was refreshed from
+  `https://docs.clockify.me/openapi.json` (fetched 2026-11-29: HTTP 200,
+  `Last-Modified: Mon, 16 Nov 2026 13:18:01 GMT`, weak ETag dated `2026-11-16T13:18:01.291Z`,
+  1,321,046 bytes). It is converted with the same `yaml` serializer settings that reproduce the
+  previous snapshot byte-for-byte (`lineWidth: 120`). Against the previous snapshot the upstream
+  change is 11 structural edits:
+  1. new `CostRateDtoV1` schema (same shape as `RateDtoV1`: integer `amount`, string `currency`);
+  2. `costRate` repointed `RateDtoV1` → `CostRateDtoV1` on `MembershipDtoV1`, `ProjectDtoImplV1`,
+     `ProjectDtoV1`, `TaskDtoV1`, and `TimeEntryWithRatesDtoV1`;
+  3. `hourlyRate` repointed `RateDtoV1` → `HourlyRateDtoV1` (already present) on `ProjectDtoImplV1`,
+     `ProjectDtoV1`, `TaskDtoV1`, and `TimeEntryWithRatesDtoV1`;
+  4. `RateDtoV1.description` reworded ("Represents a cost rate object.").
+  No operation, parameter, or example changed; the operation count stays 175.
+- **Surfaces affected:** the corrected snapshot gains `CostRateDtoV1`; `MembershipDtoV1.costRate`
+  and `Project.costRate` reference it and `Project.hourlyRate` references `HourlyRateDtoV1`. The
+  corrected `Task` and `TimeEntry` models keep their own rate schemas (`TasksRateDtoV1`,
+  `OpenapiRateDto`), which already have the same shape. `RateDtoV1` stays, because
+  `MembershipDtoV1.hourlyRate` still references it upstream. Every rate schema is structurally
+  identical, so generated TypeScript types stay assignment-compatible.
+- **Status:** `compensated-in-corrected-spec`
+
+### `relay-live-audit.schema-fixes-2026-11-15` — COMPENSATED 2026-11-29 (local overlay)
+
+- **Official claim:** the official contract (above) as audited by an independent live harness on
+  2026-11-15. It sent 16,847 HTTP requests to an authorized sacrificial TRIAL workspace: all 175
+  operations × 5 roles (`OWNER`, `ADMIN`, `PM`, `TM`, `REGULAR`), before and after 51 web-app and
+  48 API workspace-settings mutations. It reported 34 schema fixes, 63 "default corrections",
+  13 phantom `required` fields, 5 nullable annotations, and 366 constraint notes. The raw audit
+  (21 MB, with account and entity identifiers) stays outside this repository. Only the
+  conclusions below are recorded, with identifiers redacted.
+- **Applied to `spec/corrected/clockify.corrected.openapi.yaml`** (local overlay; see
+  `spec/corrected/local-spec-provenance.json`):
+  - `timeViewMode` query parameter on all 19 operations that declare it upstream (shared
+    `#/components/parameters/TimeViewMode`, enum `TIME_SENSITIVE_VIEW` | `AGGREGATED_TIME_VIEW`).
+    This resolves `time-view-mode.query-param.enforced-live-2026-11-28`.
+  - `start` is no longer required on `CreateTimeEntryRequest` or `TimeEntryCreate`. Live, sending
+    `{}` to either time-entry create route returns 201 and starts a running timer at server time.
+    `start: ""` returns 400, so the property now has `minLength: 1`.
+  - Phantom `required` fields removed (live omission accepted):
+    `UpdateHolidayRequest.occursAnnually`, `UpdateWorkspaceBillableRateRequest.currency`,
+    `UpdateBalanceAssignmentV1Request.balanceChange`, `UpdateBalanceRequest.value`,
+    `ExpenseUpdateRequest.changeFields`, `LabelsCustomizationRequest.totalAmountDue`, and
+    `UpdateInvoiceRequest.discountPercent` / `taxPercent` / `tax2Percent`. An invoice PUT
+    replaces the stored invoice, so the three percentage fields say to resend the current value.
+  - Live-returned response fields added as optional properties: `Project` (`client`,
+    `currency`, `customFields`, `expenses`, `favorite`, `tasks`; hydrated reads), `TimeEntry` and
+    `TimeEntryWithRatesDtoV1` (`kiosk`, `project`, `tags`, `task`, `user`; `hydrated=true`),
+    `SummaryReportResponse` (`customFields`, `filters`, `timeentries`), `SharedReportData`
+    (`customFields`, `timeentries`), `AttendanceReportResponse` (`groupOne`, `totals`),
+    `ExpenseDetailedReportDtoV1` (`customFields`, `exportFields`, `reportName`), and
+    `TemplateDto` (`entries`, `projectsAndTasks`, `weekStart`). Hydrated sub-objects are loose
+    (`additionalProperties: true`) because their shapes were observed, not schema-validated.
+  - `UpdateTimeOffPolicyRequest.toilSyncMethod` enum `ADD_NEW_USERS` | `IGNORE_NEW_USERS` |
+    `REMOVE_USERS`. A live 400 lists exactly this set.
+  - `WebhookLogsRequest.sortByNewest` accepts `null`.
+  - 63 empty parameter descriptions were filled from the official text.
+- **Already present in the corrected snapshot (no change):** `name` required on client, tag, and
+  user-group creates; `status` required on time-off status changes; `invoiceStatus` required on
+  invoice status changes; `timeEntryIds` as plain strings on the invoiced-status bulk update;
+  `visibleZeroFields` as an array; `LimitedUserRequest.workingDays` as an array of weekdays;
+  `CreateTimeOffPolicyRequest.timeUnit` as `DAYS` | `HOURS`; audit-log 200 as a bare array; the
+  entity-change `type` enum, with no `${changetracker…}` placeholders; invoice-settings
+  `tax`/`tax2`/`defaultImport*ItemTypeId`/`totalAmount`; project `clientId`/`clientName`/
+  `estimateReset`; detailed-report `timeentries`. There is no `FeaturePlan` cycle, and the
+  Java-enum wrapper schemas are already string enums.
+- **Kept non-breaking on purpose (documented, not tightened):**
+  - The tag PUT body's `name` is required live, but the generated request type keeps it
+    optional. Its description now says to always send it.
+  - Entity-change `page`/`limit` are integers live, but stay typed as strings. Retyping them
+    would break callers that already pass strings. Their descriptions now give the integer
+    semantics.
+- **Rejected, with reason:**
+  - The audit says approval-request submission requires `type`, but the same audit recorded 201
+    for all five roles without it. The corrected spec's live-success stamp agrees, so the body is
+    unchanged.
+  - The audit converts `EntityCreationPermission` to a string enum. The corrected snapshot models
+    the live `{value, creators}` object, so converting it would be both wrong and breaking.
+  - Of the 63 "default corrections", almost all are echoes, not server defaults: real entity
+    identifiers, probe entity names, sample notes, and per-project colours. `billable` defaults
+    depend on workspace settings. The corrected snapshot already omits the official snapshot's
+    bogus `""`/`null` defaults on these fields, and the SDK generator ignores `default`, so none
+    are imported.
+  - Four of the five nullable annotations target `interval`/`occurrences`, which the corrected
+    recurring-assignment model replaces with the live `repeat`/`weeks`.
+- **Server quirks recorded for callers (redacted):**
+  - **Force timer.** With `timeTrackingMode=STOPWATCH_ONLY`, writes that set `end` or edit
+    `start` return 403 code 4030 for every role: create with `end`, duplicate, and update. The
+    message reads "Manual time tracking disabled on '<workspace>' workspace. Creating time entry
+    with 'end' value is not allowed". Starting a timer (no `end`) and stopping it still succeed.
+  - **Locked periods.** Writes into a locked period return 403 code 1003 "Can't edit locked time
+    entry." for PM, TM, and REGULAR. Expenses return code 1006 "Can't edit locked expense." or
+    "Can't set expense to locked date.". OWNER and ADMIN bypass the lock.
+  - **Delete prerequisites.** DELETE returns 400 until the entity is deactivated:
+    "Cannot delete an active project|task|client", "Policy must be archived in order to be
+    deleted", "Category must be archived to be deleted."
+  - **Settings-gated 400s (code 501).** "Action cannot be performed because Original time view is
+    disabled on workspace." (`timeViewMode=AGGREGATED_TIME_VIEW`). "You don't have permission to
+    create break time entry since break feature is not enabled." (`type=BREAK` with breaks
+    disabled; only the self create route enforces it). Required project, task, tags, or
+    description each produce a distinct "Time entry couldn't be created…" message.
+  - **Report windows.** Weekly reports need exactly seven days. Attendance needs whole weeks when
+    the overtime period is WEEKLY.
+  - **Role gates.**
+    - `adminOnlyPages` containing `PROJECT`, `TEAM`, or `REPORTS` returns 403 to non-admins on
+      the user list and user-group reads, and to REGULAR on the attendance report.
+    - Timesheet and expense approval decisions each need a role in their own `approvalRoles`
+      setting.
+    - `whoCanCreateProjectsAndClients=EVERYONE` makes a creator the project manager of their own
+      project. Client updates and deletes stay admin-only.
+    - Recurring-assignment writes stay OWNER/ADMIN (or the managing PM) even when the scheduling
+      setting allows anyone.
+- **Surfaces affected:** generated SDK request/response types (additive or widening only).
+- **Open questions:** the overlay still needs to go upstream to `apet97/go-clockify`
+  (`docs/openapi/clockify-openapi.yaml`), followed by a source-lock refresh.
+  `docs/openapi-source-lock.json` still names the pre-overlay upstream bytes on purpose;
+  `make spec-sync-drift` accepts the overlay only while the provenance hashes match.
+- **Status:** `compensated-in-corrected-spec`
