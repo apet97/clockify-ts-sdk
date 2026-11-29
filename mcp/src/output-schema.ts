@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Installed as every tool's output schema for CallToolResult.structuredContent.
+// Validates every successful structuredContent envelope. tools/list projects its common fields.
 
 const entityRefSchema = z
     .object({

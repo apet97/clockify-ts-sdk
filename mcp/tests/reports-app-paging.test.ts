@@ -279,6 +279,7 @@ async function connect(mockFetch: typeof fetch): Promise<Client> {
             environment: "http://127.0.0.1:3115/v1",
             fetch: mockFetch,
         }),
+        {statelessToolGroups:new Set(["reports"])},
     );
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await server.connect(serverTransport);

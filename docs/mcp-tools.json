@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
   "summary": {
-    "totalTools": 163,
-    "workflowTools": 23,
+    "totalTools": 165,
+    "workflowTools": 25,
     "domainTools": 140,
-    "discoveryOnlyTools": 1
+    "discoveryOnlyTools": 140
   },
   "workflowTools": [
     {
@@ -21,7 +21,15 @@
     },
     {
       "tool": "clockify_tools_search",
-      "purpose": "Find domain tools by task: loads them in stdio discovery mode; returns exact names and category hints under remote category filtering (read-only)."
+      "purpose": "Search by task or exact name for schemas, risk, confirmation and execution routes."
+    },
+    {
+      "tool": "clockify_tools_read",
+      "purpose": "Execute a read-only target by name."
+    },
+    {
+      "tool": "clockify_tools_write",
+      "purpose": "Execute a write using its own authorization and confirmation protocol."
     },
     {
       "tool": "clockify_plan_change",

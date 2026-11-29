@@ -847,12 +847,11 @@ describe("Clockify MCP HTTP boundary", () => {
             return payload.result.tools.map((tool) => tool.name);
         }
 
-        it("advertises the full surface with no search tool when neither header nor default is set", async () => {
+        it("advertises the lean surface with search when neither header nor default is set", async () => {
             const service = makeService();
             const names = await fetchToolNames(service);
 
-            expect(names.length).toBeGreaterThan(150);
-            expect(names).not.toContain(SEARCH_TOOL_NAME);
+            expect(new Set(names)).toEqual(new Set(ALWAYS_ADVERTISED_TOOLS));
             await service.close();
         });
 
@@ -901,7 +900,7 @@ describe("Clockify MCP HTTP boundary", () => {
                 [TOOL_CATEGORY_HEADER]: "all",
             });
             expect(allNames.length).toBeGreaterThan(150);
-            expect(allNames).not.toContain(SEARCH_TOOL_NAME);
+            expect(allNames).toContain(SEARCH_TOOL_NAME);
 
             const overrideNames = await fetchToolNames(service, {
                 [TOOL_CATEGORY_HEADER]: "reports",
@@ -967,9 +966,8 @@ describe("Clockify MCP HTTP boundary", () => {
             });
             const unfilteredNames = await fetchToolNames(service);
 
-            expect(filteredNames.length).toBe(47);
-            expect(unfilteredNames.length).toBeGreaterThan(150);
-            expect(unfilteredNames).not.toContain(SEARCH_TOOL_NAME);
+            expect(filteredNames.length).toBe(49);
+            expect(new Set(unfilteredNames)).toEqual(new Set(ALWAYS_ADVERTISED_TOOLS));
             await service.close();
         });
 
@@ -989,12 +987,12 @@ describe("Clockify MCP HTTP boundary", () => {
             };
             const envelope = JSON.parse(payload.result.content[0]?.text ?? "{}") as {
                 data: {
-                    mode: string;
-                    categoryHeader: { name: string; value: string } | null;
+                    matches: Array<{tool:string;entryPoint:string}>;
                 };
             };
-            expect(envelope.data.mode).toBe("stateless");
-            expect(envelope.data.categoryHeader?.value).toContain("projects");
+            expect(envelope.data.matches).toContainEqual(expect.objectContaining({
+                tool:"clockify_projects_list",entryPoint:"clockify_tools_read",
+            }));
 
             const serializedLogs = JSON.stringify(logs);
             expect(serializedLogs).not.toContain("billing");

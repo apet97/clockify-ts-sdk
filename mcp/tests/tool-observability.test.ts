@@ -20,6 +20,7 @@ describe("MCP tool outcome observability", () => {
     it("emits one bounded redacted outcome per successful and guarded-error invocation", async () => {
         const outcomes: CorrelatedToolOutcome[] = [];
         const server = buildServer(testContext(), {
+            statelessToolGroups:"all",
             toolObserver: (outcome) => {
                 outcomes.push({ requestId: "trace-safe", ...outcome });
             },
@@ -72,6 +73,7 @@ describe("MCP tool outcome observability", () => {
 
     it("does not let observer failure alter the tool result", async () => {
         const server = buildServer(testContext(), {
+            statelessToolGroups:"all",
             toolObserver: async () => {
                 throw new Error("observability sink unavailable");
             },

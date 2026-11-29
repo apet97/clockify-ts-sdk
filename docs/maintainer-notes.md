@@ -159,8 +159,9 @@ and a human approves the exact artifact hashes.
 ## MCP tools and write safety
 
 - `mcp/src/tools/workflows/` holds the workflow-first surface (`index.ts`
-  registers the tools). `defineTool(...)` and `defineGuardedTool(...)` in
-  `mcp/src/result.ts` are the only registration seams; no raw
+  registers the tools). `defineTool(...)`, `defineGuardedTool(...)` and
+  `defineDelegatingTool(...)` in `mcp/src/result.ts` own registration. The
+  delegating helper is reserved for the read and write executors. Tool modules must not make raw
   `server.registerTool` calls in `mcp/src/tools/**`. `defineTool` accepts only
   `read` and `routine_write`; `defineGuardedTool` accepts `business_write`,
   `external_side_effect`, `privileged`, and `destructive` from
@@ -175,9 +176,9 @@ and a human approves the exact artifact hashes.
   `changed` via `writeReceipt`; read-only tools stay receipt-free.
 - Adding or removing a tool moves the tool count through `docs/mcp-tools.json`,
   `docs/product-surface.json`, the README tables, and the `mcp-contract` /
-  `docs-counts` gates. Two scripts regex-scan registration shape
-  (`mcp/scripts/generate-tool-manifest.mjs` and
-  `scripts/check-mcp-write-safety.mjs`); `operation-parity-drift` runs in
+  `docs-counts` gates. The manifest generator reads registered tool handles.
+  `scripts/check-mcp-write-safety.mjs` checks their risk, confirmation and
+  annotations, and enforces the registration boundary. `operation-parity-drift` runs in
   `contract-gates` after `mcp-tool-manifest-drift` re-checks the manifest.
 - `clockify_setup_webhook` validates callback URLs through
   `mcp/src/orchestration/webhook-url.ts`. The guard is offline: it rejects

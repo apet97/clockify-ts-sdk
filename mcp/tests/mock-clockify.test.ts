@@ -27,7 +27,7 @@ afterEach(async () => {
 
 async function connect(): Promise<Client> {
     const ctx = loadContext();
-    const server = buildServer(ctx);
+    const server = buildServer(ctx, { statelessToolGroups: "all" });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await server.connect(serverTransport);
     const client = new Client({ name: "mock-test", version: "0.0.0" });

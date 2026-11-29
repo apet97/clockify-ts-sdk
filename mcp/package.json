@@ -55,7 +55,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "node ../scripts/generate-package-versions.mjs && npm run clean && tsc -p tsconfig.build.json && npm run build:app",
+    "build": "node ../scripts/generate-package-versions.mjs && npm run clean && tsc -p tsconfig.build.json && node --import tsx scripts/generate-mcp-tool-schemas.mjs --build-cache && npm run build:app",
     "build:app": "node scripts/build-reports-app.mjs",
     "clean": "rm -rf dist",
     "dev": "node ../scripts/generate-package-versions.mjs && tsx src/index.ts",

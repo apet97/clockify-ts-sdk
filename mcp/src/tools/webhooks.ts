@@ -472,7 +472,7 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
         {
             title: "Delete a webhook subscription",
             description:
-                "Permanently delete a webhook subscription. Run dry_run first, then retry with the returned confirm_token.",
+                "Permanently delete a webhook subscription by ID.",
             inputSchema: {
                 webhookId: z.string().min(1),
             },

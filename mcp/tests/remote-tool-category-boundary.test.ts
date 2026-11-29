@@ -123,7 +123,7 @@ describe("stateless tool categories vs authorization", () => {
     it.each([
         ["selected by category", "projects"],
         ["selected by resource group", "tags"],
-        ["on the full surface", undefined],
+        ["on the default lean surface via executor", undefined],
         ["with every category", "all"],
     ])(
         "still denies a destructive tool to a read-only caller when %s",
@@ -132,14 +132,14 @@ describe("stateless tool categories vs authorization", () => {
 
             const denied = await callTool(
                 service,
-                "clockify_tags_delete",
-                { tagId: "tag-1", dry_run: true },
+                categories === undefined ? "clockify_tools_write" : "clockify_tags_delete",
+                categories === undefined ? {tool:"clockify_tags_delete",arguments:{tagId:"tag-1",dry_run:true}} : { tagId: "tag-1", dry_run: true },
                 categories,
             );
 
             expect(denied.result?.isError, JSON.stringify(denied)).toBe(true);
             expect(denied.result?.structuredContent?.error?.code).toBe("auth_or_permission");
-            expect(authorizeTool).toHaveBeenCalledTimes(1);
+            expect(authorizeTool.mock.calls).toEqual([[{toolName:"clockify_tags_delete",risk:"destructive"}]]);
             expect(tagsDelete).not.toHaveBeenCalled();
         },
     );

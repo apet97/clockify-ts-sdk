@@ -16,6 +16,11 @@ reason about from `tools/list` alone.
    the guarded registration path. Callers cannot override the annotations
    derived from those classes.
 
+   The two execution entry points publish confirmation class `target`.
+   The read entry point accepts only read targets. The write entry point
+   advertises destructive and open-world effects. Each delegates authorization,
+   observation and any preview requirement to the actual target.
+
 2. Every guarded write requires preview confirmation.
 
    Billing, expense, time-off, scheduling, and webhook setup workflows

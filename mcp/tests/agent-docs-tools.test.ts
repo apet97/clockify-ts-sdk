@@ -14,7 +14,7 @@ afterEach(async () => {
 
 async function connect(): Promise<Client> {
     const ctx = { workspaceId: "ws-1", client: {} as never } as Context;
-    const server = buildServer(ctx);
+    const server = buildServer(ctx, { statelessToolGroups: "all" });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await server.connect(serverTransport);
     const client = new Client({ name: "test-harness", version: "0.0.0" });

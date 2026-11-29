@@ -6,11 +6,13 @@ import { serveStdio, type StdioServerHandle } from "@modelcontextprotocol/server
 import { loadContext, warnStartupDiagnostics } from "./client.js";
 import { resolvesToModule } from "./direct-invocation.js";
 import { buildServer } from "./server.js";
+import { selectToolSurface } from "./tools/discovery.js";
 
 export function main(): StdioServerHandle {
+    const surface = selectToolSurface(process.env);
     const ctx = loadContext();
     warnStartupDiagnostics(ctx);
-    return serveStdio(() => buildServer(ctx, { discoveryEnv: process.env }), {
+    return serveStdio(() => buildServer(ctx, { statelessToolGroups: surface }), {
         legacy: "serve",
         onerror: reportFatalError,
     });

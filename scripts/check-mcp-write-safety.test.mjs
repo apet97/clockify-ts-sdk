@@ -136,3 +136,17 @@ test("gate refuses lowering a risk-derived hint", () => {
     assert.notEqual(result.status, 0, "expected the gate to reject a lowered openWorldHint");
     assert.match(result.stderr, new RegExp(`${tool.name}: openWorldHint must be true`));
 });
+
+test("only a reviewed executor may delegate confirmation or expose open-world execution", () => {
+    for (const [name, mutate] of [
+        ["clockify_tools_write", tool => { tool.annotations.openWorldHint = false; }],
+        ["clockify_tools_read", tool => { tool.confirmation = "none"; }],
+        ["clockify_tags_delete", tool => { tool.confirmation = "target"; }],
+    ]) {
+        const manifest = JSON.parse(originalManifest);
+        mutate(manifest.tools.find(tool => tool.name === name));
+        const result = runGate(manifest);
+        assert.notEqual(result.status, 0);
+        assert.match(result.stderr, new RegExp(name));
+    }
+});

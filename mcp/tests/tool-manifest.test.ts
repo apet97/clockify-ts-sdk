@@ -61,19 +61,19 @@ describe("mcp tool manifest", () => {
         expect(manifest.schemaVersion).toBe(2);
         expect(summary.totalTools).toBe(tools.length);
         expect(summary.workflowTools + summary.domainTools).toBe(summary.totalTools);
-        expect(summary.totalTools).toBe(163);
-        expect(summary.workflowTools).toBe(23);
+        expect(summary.totalTools).toBe(165);
+        expect(summary.workflowTools).toBe(25);
         expect(summary.domainTools).toBe(140);
         // 23 destructive-risk tools + clockify_entries_update's raised hint.
-        expect(summary.destructiveTools).toBe(24);
+        expect(summary.destructiveTools).toBe(25);
         expect(summary.guardedTools).toBe(73);
         expect(summary.riskDistribution).toEqual({
-            read: 65,
+            read: 66,
             routine_write: 25,
             business_write: 42,
             external_side_effect: 5,
             privileged: 3,
-            destructive: 23,
+            destructive: 24,
         });
     });
 
@@ -82,7 +82,7 @@ describe("mcp tool manifest", () => {
             const expectedRisk = TOOL_RISK_BY_NAME[tool.name as keyof typeof TOOL_RISK_BY_NAME];
             expect(tool.risk, tool.name).toBe(expectedRisk);
             expect(tool.confirmation, tool.name).toBe(
-                ["read", "routine_write"].includes(expectedRisk) ? "none" : "preview_token",
+                ["clockify_tools_read","clockify_tools_write"].includes(tool.name) ? "target" : ["read", "routine_write"].includes(expectedRisk) ? "none" : "preview_token",
             );
             expect(tool.annotations.readOnlyHint, tool.name).toBe(expectedRisk === "read");
             const expectedHints = hintsForTool(tool.name, expectedRisk);
@@ -113,7 +113,7 @@ describe("mcp tool manifest", () => {
     });
 
     it("generator floor is satisfied by the live server", () => {
-        expect(liveNames()).toHaveLength(163);
+        expect(liveNames()).toHaveLength(165);
     });
 
     it("committed idempotentHint equals a fresh live introspection for every tool", () => {

@@ -23,7 +23,7 @@ than a live probe, the entry says so. Read
 |---|---|---|
 | **`clockify-sdk-ts-115`** ([docs](./wrapper/README.md)) | SDK — 33 resource modules, 175 generated operations (149 explicit + 26 operationId-derived), dual ESM/CJS | You call Clockify from Node/TypeScript and want typed errors, pagination, webhooks, and OTel hooks. |
 | **`@apet97/clockify-cli-115`** ([docs](./cli/README.md)) | CLI — the `clk115` / `clockify115` binaries | You want time tracking and admin from the terminal or scripts, with `table`/`json`/`ndjson` output. |
-| **`@apet97/clockify-mcp-115`** ([docs](./mcp/README.md)) | MCP server — 163 tools, local stdio or authenticated stateless HTTP, plus a Reports App | You want an AI agent or MCP host to drive Clockify safely, with dry-run + confirm-token writes. |
+| **`@apet97/clockify-mcp-115`** ([docs](./mcp/README.md)) | MCP server — 165 tools, local stdio or authenticated stateless HTTP, plus a Reports App | You want an AI agent or MCP host to drive Clockify safely, with dry-run + confirm-token writes. |
 
 All three are published to npm under the unofficial `@apet97` scope (the SDK is unscoped) —
 community-built, **not affiliated with CAKE.com or Clockify**. Install only what you need; no
@@ -167,7 +167,7 @@ clockify-ts-sdk/
 |---|---|---|
 | `clockify-sdk-ts-115` | 5.2.0 | 33 resource modules, 175 generated operations (149 explicit + 26 operationId-derived), dual ESM/CJS, typed multi-service routing, pagination, webhook verification, typed errors, scoped clients, OTel/health/rate-limit helpers, name/date resolution |
 | `@apet97/clockify-cli-115` | 5.0.4 | 66 commands incl. CRUD for `projects`/`clients`/`tags`/`tasks`/`expenses`, `reports`, `shared-reports`, `users`, a scriptable raw `api`, environment-only credential auth, `--region`/`--subdomain` routing, `table`/`json`/`ndjson` output, recovery hints, shell completion |
-| `@apet97/clockify-mcp-115` | 6.0.1 | 163 tools (23 workflow + 140 domain), dual-era stdio, stateless authenticated HTTP, Reports App, guide resources, `changed`/`next` envelopes, dry-run confirmation |
+| `@apet97/clockify-mcp-115` | 6.0.1 | 165 tools (25 workflow + 140 domain), dual-era stdio, stateless authenticated HTTP, Reports App, guide resources, `changed`/`next` envelopes, dry-run confirmation |
 
 **Upgrading to 5.0.0**: two type-level breaks, no runtime change.
 `StartTimerTimeEntriesRequest` now requires `body` (it previously

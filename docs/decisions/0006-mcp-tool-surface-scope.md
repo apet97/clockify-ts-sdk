@@ -23,8 +23,8 @@ exact-name parity (94) exceeds Go (84).
 This accepted record preserves the historical triage snapshots above and below;
 they are not current operation-count claims. The current canonical baseline is
 175 corrected OpenAPI operations: 149 explicitly named SDK methods and 26
-operationId-derived methods. The current TypeScript MCP surface is 163 tools
-(23 workflow + 140 domain), and the current service derivation is api=164,
+operationId-derived methods. The current TypeScript MCP surface is 165 tools
+(25 workflow + 140 domain), and the current service derivation is api=164,
 reports=10, audit=1. `docs/openapi-operations.json`,
 `docs/operation-parity.json`, `docs/service-routing-matrix.json`, and the
 operation-evidence inventories are the current authorities; the historical
@@ -181,5 +181,13 @@ names, and GOCLMCP tool catalog.
 `make operation-coverage` owns the fixture suite and canonical validator, failing
 closed on receipt, disposition, classification, path, anchor-review, and
 operation-evidence drift; `docs/operation-parity-overrides.json` carries curated MCP
-renames. `make mcp-contract` now pins the 163-tool count and split (23 workflow +
+renames. `make mcp-contract` pins the 165-tool count and split (25 workflow +
 140 domain).
+
+
+## Addendum — static discovery
+
+Stdio and HTTP expose workflows, orientation, search and two risk-separated
+executors by default. All domain tools keep their own validation, scope and
+confirmation contracts. Listing optional resource groups gives hosts direct
+tool definitions and App metadata. See [the measurements and selection policy](../mcp-context-efficiency.md).

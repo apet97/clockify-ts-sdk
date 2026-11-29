@@ -109,7 +109,7 @@ Integrations
 - "set up a webhook" -> clockify_setup_webhook (validated)
 
 When no workflow tool fits
-- Use clockify_operation_guide to map the task to a path, then call the matching domain tool.
+- Use clockify_tools_search with the task. Call the returned entryPoint. Executors take {tool,arguments}.
 - Reach for low-level domain tools (projects, tasks, clients, tags, entries, ...) only then.
 
 Rule of thumb: prefer a workflow tool over assembling domain primitives, and preview every billing or admin write with dry_run, reusing the returned confirm_token.

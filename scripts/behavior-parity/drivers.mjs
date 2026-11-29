@@ -135,7 +135,7 @@ async function withMcpClient({ baseUrl, workspaceId }, fn) {
         CLOCKIFY_WORKSPACE_ID: workspaceId,
         CLOCKIFY_BASE_URL: baseUrl,
     });
-    const server = buildServer(ctx);
+    const server = buildServer(ctx, { statelessToolGroups: "all" });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await server.connect(serverTransport);
     const client = new McpClient({ name: "behavior-parity", version: "0.0.0" });

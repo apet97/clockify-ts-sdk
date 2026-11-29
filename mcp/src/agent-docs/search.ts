@@ -55,6 +55,28 @@ const SYNONYMS: ReadonlyArray<readonly [string, string]> = [
     ["archive|unarchive", "update archive"],
 ];
 
+const TOOL_SYNONYMS: typeof SYNONYMS = [
+    ...SYNONYMS,
+    ["rename|amend|modify|edit", "update"],
+    ["erase|purge|permanently delete", "delete"],
+    ["lookup|look up|fetch|details", "get"],
+    ["browse|enumerate|available", "list"],
+    ["who belongs|belongs to|group members", "groups_list_members"],
+    ["project access|project member|has access", "projects_memberships_list"],
+    ["purchase order|metadata field", "custom_fields"],
+    ["template", "projects_templates_list"],
+    ["time off requests|pending leave", "time_off_requests_list"],
+    ["policy|policies", "time_off_policies"],
+    ["sharing link|public link", "shared_reports"],
+    ["line item", "invoices_items"],
+    ["record payment", "invoices_payments_create"],
+    ["workspace settings|settings of", "workspace_settings"],
+    ["connected|connection status", "clockify_status"],
+    ["set up|bundle", "create_work_package"],
+    ["vacation balance|vacation days|have left", "time_off_balance_for_user"],
+    ["request a day|request leave", "request_time_off"],
+];
+
 function stemTerm(term: string): string {
     let word = term;
     if (word.length > 4 && word.endsWith("ies")) word = word.slice(0, -3);
@@ -71,7 +93,7 @@ function stemTerm(term: string): string {
     return word.length >= 3 ? word : term;
 }
 
-function expandQuery(query: string): Map<string, number> {
+function expandQuery(query: string, toolSearch: boolean): Map<string, number> {
     const raw: string[] = [];
     const kept: string[] = [];
     const stems = new Set<string>();
@@ -88,12 +110,12 @@ function expandQuery(query: string): Map<string, number> {
     if (raw.length === 0) {
         return weights;
     }
-    const words = kept.length > 0 ? kept : raw;
+    const words = toolSearch || kept.length ? kept : raw;
     for (const word of words) {
         weights.set(stemTerm(word), DIRECT_WEIGHT);
     }
     const phrase = ` ${raw.join(" ")} `;
-    for (const [triggers, expansions] of SYNONYMS) {
+    for (const [triggers, expansions] of toolSearch ? TOOL_SYNONYMS : SYNONYMS) {
         let hit = false;
         for (const trigger of triggers.split("|")) {
             if (trigger.includes(" ") ? phrase.includes(` ${trigger} `) : stems.has(stemTerm(trigger))) {
@@ -104,7 +126,7 @@ function expandQuery(query: string): Map<string, number> {
         if (hit) {
             for (const expansion of expansions.split(" ")) {
                 if (!weights.has(expansion)) {
-                    weights.set(expansion, SYNONYM_WEIGHT);
+                    weights.set(expansion, toolSearch && expansion.includes("_") ? DIRECT_WEIGHT : SYNONYM_WEIGHT);
                 }
             }
         }
@@ -115,8 +137,9 @@ function expandQuery(query: string): Map<string, number> {
 export function rankDocuments(
     documents: readonly RankableDocument[],
     query: string,
+    toolSearch = false,
 ): Array<{ key: string; score: number }> {
-    const weights = expandQuery(query);
+    const weights = expandQuery(query, toolSearch);
     if (documents.length === 0 || weights.size === 0) {
         return [];
     }

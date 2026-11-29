@@ -4,6 +4,11 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 
 ## [Unreleased]
 
+- **BREAKING** Stdio and HTTP now advertise a fixed lean tool list. Set
+  `CLOCKIFY_MCP_TOOLS=full` on stdio or select the HTTP category `all` to
+  list every tool directly. Search returns schemas and execution routes.
+  The desktop bundle includes the Reports App category.
+
 ### Semver / behavioral-change summary
 
 For release planning. Each item changes an observable result for an existing

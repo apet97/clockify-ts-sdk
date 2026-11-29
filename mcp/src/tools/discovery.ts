@@ -1,34 +1,13 @@
-/**
- * Opt-in progressive tool disclosure and stateless remote category filtering.
- *
- * This server registers 163 tools. Every one of them costs context in the
- * client's tool list before the model does any work, and most sessions touch a
- * handful. Three surface modes share the same registered inventory:
- * - `full_surface` (default): all 162 user-facing tools enabled, search disabled.
- * - `progressive` (`CLOCKIFY_MCP_DISCOVERY` truthy on stdio): advertises the 22
- *   workflow and orientation tools plus `clockify_tools_search`, enabling domain
- *   tools in-session as searches match them.
- * - `stateless` (`statelessToolGroups` on remote HTTP): advertises the 22
- *   workflow tools, `clockify_tools_search` in read-only catalog mode, and only
- *   the selected domain resource groups, without mutating the tool list.
- *
- * Surface filtering is a context-window optimization, not an authorization
- * boundary; `authorizeTool`, OAuth scopes, and grant ceilings still govern
- * every call. Every tool stays *registered* in all three modes so the
- * write-safety, risk-metadata, and parity gates read one 163-tool inventory.
- */
+/** Static tool selection and task discovery. All calls retain target authorization. */
 import type { McpServer, RegisteredTool } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import {
-    MAX_SEARCH_QUERY_LENGTH,
-    rankDocuments,
-    type RankableDocument,
-} from "../agent-docs/search.js";
-import { defineTool, successResult } from "../result.js";
+import { MAX_SEARCH_QUERY_LENGTH, rankDocuments, type RankableDocument } from "../agent-docs/search.js";
+import { defineDelegatingTool, defineTool, successResult } from "../result.js";
 import { registeredToolsFor } from "../tool-registry.js";
+import { CONFIRMATION_META_KEY, riskForTool } from "../tool-risk.js";
 
-/** Enables discovery mode when set to a truthy value. */
+/** Deprecated stdio selector. */
 export const DISCOVERY_ENV_VAR = "CLOCKIFY_MCP_DISCOVERY";
 
 /** HTTP header that selects a stateless domain-tool subset per request. */
@@ -36,11 +15,9 @@ export const TOOL_CATEGORY_HEADER = "x-clockify-tool-categories";
 
 export type ToolCategorySelection = "all" | ReadonlySet<string>;
 
-/** The one tool discovery adds. Registered always, enabled only in discovery
- *  or stateless filtered mode, so every gate sees a single tool surface. */
 export const SEARCH_TOOL_NAME = "clockify_tools_search";
 
-/** Most domain tools one search may enable. A model that asks a broad
+/** Maximum matches returned by one search. A model that asks a broad
  *  question should get a shortlist, not the whole surface back. */
 export const MAX_TOOLS_PER_SEARCH = 8;
 
@@ -78,7 +55,9 @@ export const ALWAYS_ADVERTISED_TOOLS: readonly string[] = [
     "clockify_stop_work",
     "clockify_switch_work",
     "clockify_tools_guide",
+    "clockify_tools_read",
     SEARCH_TOOL_NAME,
+    "clockify_tools_write",
 ];
 
 /** Refuse to run against a surface this small. Discovery disables tools by
@@ -160,9 +139,24 @@ export function parseToolCategories(raw: string): ToolCategorySelection | undefi
     return selectAll ? "all" : selected;
 }
 
-export function discoveryModeEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
-    const raw = env[DISCOVERY_ENV_VAR]?.trim().toLowerCase();
-    return raw !== undefined && raw !== "" && raw !== "0" && raw !== "false";
+export function selectToolSurface(env: NodeJS.ProcessEnv): ToolCategorySelection {
+    const raw = env.CLOCKIFY_MCP_TOOLS;
+    const alias = env[DISCOVERY_ENV_VAR]?.trim().toLowerCase();
+    if (raw === undefined && alias && !["0", "false", "1", "true", "yes", "on"].includes(alias)) {
+        throw new Error("Invalid CLOCKIFY_MCP_DISCOVERY. Use CLOCKIFY_MCP_TOOLS=lean or full.");
+    }
+    const mode = raw ?? (alias === "0" || alias === "false" ? "full" : "lean");
+    const [base, ...groups] = mode.trim().toLowerCase().split(",");
+    const selected = groups.length === 0 ? new Set<string>() : parseToolCategories(groups.join(","));
+    if (selected === undefined || (base !== "lean" && !(base === "full" && groups.length === 0))) {
+        throw new Error("Invalid CLOCKIFY_MCP_TOOLS. Expected full, lean or lean,<group-or-category>.");
+    }
+    const categories = env.CLOCKIFY_MCP_TOOL_CATEGORIES;
+    const extra = categories === undefined ? new Set<string>() : parseToolCategories(categories);
+    if (extra === undefined) throw new Error("Invalid CLOCKIFY_MCP_TOOL_CATEGORIES.");
+    return base === "full" || selected === "all" || extra === "all"
+        ? "all"
+        : new Set([...selected, ...extra]);
 }
 
 function readRegistry(server: McpServer): ReadonlyMap<string, RegisteredTool> {
@@ -177,266 +171,123 @@ function readRegistry(server: McpServer): ReadonlyMap<string, RegisteredTool> {
     return registered;
 }
 
-/** Rank tools using normalized query terms, Clockify synonyms, and rarity
- *  weighting against the searchable text.
- *  The name is worth more than the prose: a model that already half-knows the
- *  tool it wants should find it first.
- *
- *  Ranks over every searchable tool, loaded or not, so the same query always
- *  gives the same answer. Ranking only the still-hidden ones would make each
- *  repeat return the *next* eight matches, which reads as a paging API that
- *  nobody asked for and makes a re-run look like a different surface. */
-function rankTools(
-    registry: ReadonlyMap<string, RegisteredTool>,
-    query: string,
-    searchable: ReadonlySet<string>,
-): Array<{ name: string; description: string; score: number }> {
+// Search-only vocabulary for workflows whose spoken purpose is broader than
+// their public names. Keep long-form guidance out of every tools/list.
+const WORKFLOW_VOCABULARY: Readonly<Record<string, string>> = {
+    clockify_status: "connected identity signed in current workspace running timer",
+    clockify_doctor: "diagnostic configuration health check troubleshooting credentials clock skew",
+    clockify_tools_guide: "which workflows available capabilities tools inventory overview",
+    clockify_plan_change: "plan proposed changes steps explain before modifying",
+    clockify_docs_search: "documentation SDK CLI MCP reference help usage",
+    clockify_sdk_snippet: "code example TypeScript JavaScript snippet sample",
+    clockify_operation_guide: "map SDK operation endpoint CLI command tool",
+    clockify_create_work_package: "set up client project task together bundle onboarding",
+    clockify_log_work: "log finished time hours spent duration",
+    clockify_review_day: "daily timesheet today review missing gaps",
+    clockify_review_week: "weekly timesheet review totals missing hours gaps",
+    clockify_fix_entry: "correct amend time entry description",
+    clockify_request_time_off: "request vacation leave day off PTO",
+    clockify_record_expense: "record cost reimbursement receipt",
+    clockify_schedule_work: "assign schedule work project staffed worker",
+};
+/** Exact titles and plain-language permutations of a tool name rank first.
+ * Other queries use the shared Clockify vocabulary and rarity weighting. */
+export function rankTools(targets: ReadonlyMap<string, RegisteredTool>, query: string): string[] {
+    if (targets.has(query)) return [query];
+    const normalized = query.trim().toLowerCase();
+    const words = (text: string) =>
+        text
+            .split(/[ _]+/)
+            .map((word) => word.replace(/s$/, ""))
+            .sort()
+            .join(" ");
+    const queryWords = words(normalized);
     const documents: RankableDocument[] = [];
-    const descriptions = new Map<string, string>();
-    for (const name of searchable) {
-        const handle = registry.get(name);
-        if (handle === undefined) continue;
-        const description = handle.description ?? handle.title ?? "";
-        descriptions.set(name, description);
+    const exact: string[] = [];
+    for (const [name, handle] of targets) {
+        const title = (handle.title ?? "").toLowerCase();
+        if (normalized === title || words(name.slice(9)) === queryWords) exact.push(name);
         documents.push({
             key: name,
-            name: name.toLowerCase(),
-            text: `${name} ${handle.title ?? ""} ${description}`.toLowerCase(),
+            name,
+            text: `${name} ${title} ${handle.description ?? ""} ${WORKFLOW_VOCABULARY[name] ?? ""}`.toLowerCase(),
         });
     }
-    const results: Array<{ name: string; description: string; score: number }> = [];
-    for (const item of rankDocuments(documents, query)) {
-        results.push({
-            name: item.key,
-            description: descriptions.get(item.key) ?? "",
-            score: item.score,
-        });
-    }
-    return results;
+    const ranked = rankDocuments(documents, query, true).map((item) => item.key);
+    return [...new Set([...exact.sort(), ...ranked])];
 }
 
-type DiscoveryToolVisibility = "hidden" | "loaded";
-
-type DiscoverySurfaceState =
-    | {
-          readonly mode: "full_surface";
-          readonly searchable: ReadonlySet<string>;
-      }
-    | {
-          readonly mode: "progressive";
-          readonly searchable: ReadonlySet<string>;
-          readonly visibility: Map<string, DiscoveryToolVisibility>;
-          remainingHidden: number;
-      }
-    | {
-          readonly mode: "stateless";
-          readonly searchable: ReadonlySet<string>;
-          readonly groups: ReadonlySet<string>;
-          readonly advertisedTools: ReadonlySet<string>;
-      };
-
-/**
- * Register the search tool and, in discovery or stateless category mode, hide
- * unselected domain tools.
- *
- * Call once, after every other tool is registered.
- *
- * `clockify_tools_search` is registered either way, so the risk registry, the
- * tool manifest, and the parity gates all read one surface rather than one per
- * environment. On the full surface it is registered **disabled**, which keeps
- * it out of `tools/list` and makes calling it an error — so the tools a client
- * can actually see are unchanged.
- */
-export function registerDiscoveryTools(
-    server: McpServer,
-    env: NodeJS.ProcessEnv = process.env,
-    statelessGroups?: ReadonlySet<string>,
-): void {
-    const progressive = statelessGroups === undefined && discoveryModeEnabled(env);
+/** Select visible handles once. Executors retain the original target handles. */
+export function registerDiscoveryTools(server: McpServer, selection: ToolCategorySelection): void {
     const registry = readRegistry(server);
+    // Snapshot before registering the meta-tools: delegation cannot recurse.
+    const targets = new Map(registry);
     const advertised = new Set(ALWAYS_ADVERTISED_TOOLS);
-    const searchable = new Set<string>();
-    const visibility = new Map<string, DiscoveryToolVisibility>();
-    const advertisedTools = new Set<string>();
-
-    for (const [name, handle] of registry) {
+    for (const name of targets.keys()) {
         if (advertised.has(name)) continue;
-        searchable.add(name);
-        if (statelessGroups !== undefined) {
-            const taxonomy = toolTaxonomyFor(name);
-            if (taxonomy === undefined) {
-                throw new Error(`stateless tool filtering found unclassified domain tool: ${name}`);
-            }
-            if (statelessGroups.has(taxonomy.group)) {
-                advertisedTools.add(name);
-            } else {
-                handle.disable();
-            }
-        } else if (progressive) {
-            visibility.set(name, "hidden");
-            handle.disable();
-        }
+        const taxonomy = toolTaxonomyFor(name);
+        if (!taxonomy) throw new Error(`Unclassified domain tool: ${name}`);
+        if (selection === "all" || selection.has(taxonomy.group)) advertised.add(name);
     }
 
-    const surfaceState: DiscoverySurfaceState =
-        statelessGroups !== undefined
-            ? {
-                  mode: "stateless",
-                  searchable,
-                  groups: statelessGroups,
-                  advertisedTools,
-              }
-            : progressive
-              ? {
-                    mode: "progressive",
-                    searchable,
-                    visibility,
-                    remainingHidden: visibility.size,
-                }
-              : { mode: "full_surface", searchable };
-
-    const description =
-        surfaceState.mode === "stateless"
-            ? `Search this server's ${surfaceState.searchable.size} domain tools by task and get exact tool names with their category. ` +
-              "This server is stateless: a search never changes your tool list. " +
-              "A match marked advertised is callable now by its exact name. " +
-              "For other matches, send the returned x-clockify-tool-categories header value on your next tools/list and tools/call requests. " +
-              "Workflow tools are always available — try those first."
-            : `Search this server's ${surfaceState.searchable.size} domain tools and load the best matches, ` +
-              "which then appear in your tool list. Search by what you want to do " +
-              '("archive a project", "weekly report", "invoice payment"), not by tool name. ' +
-              "Workflow tools are always available — try those first.";
-
+    defineDelegatingTool(server, "clockify_tools_read", targets);
+    defineDelegatingTool(server, "clockify_tools_write", targets);
     defineTool(
         server,
         SEARCH_TOOL_NAME,
         {
             title: "Find Clockify tools",
-            description,
+            description:
+                "Search by task, or describe one exact tool name. Call the returned entryPoint with its input schema.",
             inputSchema: {
-                query: z
-                    .string()
-                    .min(2)
-                    .max(MAX_SEARCH_QUERY_LENGTH)
-                    .describe('What you are trying to do, for example "log time against a task".'),
-                limit: z
-                    .number()
-                    .int()
-                    .min(1)
-                    .max(MAX_TOOLS_PER_SEARCH)
-                    .optional()
-                    .describe(`Most tools to load. Default and maximum ${MAX_TOOLS_PER_SEARCH}.`),
+                query: z.string().min(2).max(MAX_SEARCH_QUERY_LENGTH),
+                limit: z.number().int().min(1).max(MAX_TOOLS_PER_SEARCH).optional(),
             },
         },
-        (args) => {
-            const limit = args.limit ?? MAX_TOOLS_PER_SEARCH;
-            const matches = rankTools(registry, args.query, surfaceState.searchable).slice(
-                0,
-                limit,
-            );
-            if (surfaceState.mode === "stateless") {
-                const headerGroups = new Set<string>(surfaceState.groups);
-                let needsHeader = false;
-                const statelessMatches: Array<{
-                    tool: string;
-                    description: string;
-                    group: string;
-                    category: string;
-                    advertised: boolean;
-                }> = [];
-                for (const match of matches) {
-                    const taxonomy = toolTaxonomyFor(match.name);
-                    if (taxonomy === undefined) {
-                        throw new Error(
-                            `stateless tool search found unclassified domain tool: ${match.name}`,
-                        );
-                    }
-                    const isAdvertised = surfaceState.advertisedTools.has(match.name);
-                    if (!isAdvertised) {
-                        needsHeader = true;
-                    }
-                    headerGroups.add(taxonomy.group);
-                    statelessMatches.push({
-                        tool: match.name,
-                        description: match.description,
-                        group: taxonomy.group,
-                        category: taxonomy.category,
-                        advertised: isAdvertised,
-                    });
-                }
-                const value = [...headerGroups].sort((a, b) => a.localeCompare(b)).join(",");
-                const next: Array<{ tool: string; reason: string }> = [];
-                if (statelessMatches.length === 0) {
-                    next.push({
-                        tool: "clockify_tools_guide",
-                        reason: "No tool matched. Browse the surface, or search different words.",
-                    });
-                } else {
-                    for (const item of statelessMatches) {
-                        next.push({
-                            tool: item.tool,
-                            reason: item.advertised
-                                ? "Advertised on this request. Call it by this exact name."
-                                : `Not in this request's tool list. Resend tools/list and tools/call with ${TOOL_CATEGORY_HEADER}: ${value}.`,
-                        });
-                    }
-                }
-                return successResult(
-                    SEARCH_TOOL_NAME,
-                    {
-                        mode: "stateless",
-                        matches: statelessMatches,
-                        categoryHeader: needsHeader ? { name: TOOL_CATEGORY_HEADER, value } : null,
-                    },
-                    undefined,
-                    { next },
-                );
-            }
-
-            for (const match of matches) {
-                // enable() on an already-enabled tool is a no-op, so re-running
-                // a query neither double-loads nor grows the surface.
-                registry.get(match.name)?.enable();
-                if (
-                    surfaceState.mode === "progressive" &&
-                    surfaceState.visibility.get(match.name) === "hidden"
-                ) {
-                    surfaceState.visibility.set(match.name, "loaded");
-                    surfaceState.remainingHidden -= 1;
-                }
-            }
-            const remainingHidden =
-                surfaceState.mode === "progressive" ? surfaceState.remainingHidden : 0;
-
+        ({ query, limit }) => {
+            const names = rankTools(targets, query).slice(0, limit ?? 3);
+            let remainingBytes = 12_000;
+            const matches = names.map((tool) => {
+                const handle = targets.get(tool)!;
+                const risk = riskForTool(tool);
+                const inputSchema = handle.inputSchema!["~standard"].jsonSchema.input({
+                    target: "draft-2020-12",
+                });
+                const size = Buffer.byteLength(JSON.stringify(inputSchema));
+                const includeSchema = names.length === 1 || remainingBytes >= size;
+                if (includeSchema) remainingBytes -= size;
+                return {
+                    tool,
+                    description: handle.description,
+                    risk,
+                    confirmation: handle._meta?.[CONFIRMATION_META_KEY],
+                    entryPoint: advertised.has(tool)
+                        ? tool
+                        : risk === "read"
+                          ? "clockify_tools_read"
+                          : "clockify_tools_write",
+                    ...(includeSchema ? { inputSchema } : { describe: tool }),
+                };
+            });
             return successResult(
                 SEARCH_TOOL_NAME,
-                {
-                    loaded: matches.map((match) => ({
-                        tool: match.name,
-                        description: match.description,
-                    })),
-                    remainingHidden,
-                },
+                { matches },
                 undefined,
-                {
-                    next:
-                        matches.length === 0
-                            ? [
-                                  {
-                                      tool: "clockify_tools_guide",
-                                      reason: "No tool matched. Browse the surface, or search different words.",
-                                  },
-                              ]
-                            : matches.map((match) => ({
-                                  tool: match.name,
-                                  reason: "Loaded by this search and callable now.",
-                              })),
-                },
+                matches.length
+                    ? {}
+                    : {
+                          next: [
+                              {
+                                  tool: "clockify_tools_guide",
+                                  reason: "No matches. Browse workflows or try another query.",
+                              },
+                          ],
+                      },
             );
         },
     );
 
-    if (surfaceState.mode === "full_surface") {
-        readRegistry(server).get(SEARCH_TOOL_NAME)?.disable();
+    for (const [name, handle] of targets) {
+        if (!advertised.has(name)) handle.disable();
     }
 }

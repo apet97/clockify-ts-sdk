@@ -144,7 +144,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         {
             title: "Create an invoice draft",
             description:
-                "Draft a new invoice. Dates accept YYYY-MM-DD (promoted to midnight UTC) or full RFC3339.",
+                "Create a draft invoice for a client by ID. Dates accept YYYY-MM-DD (promoted to midnight UTC) or full RFC3339.",
             inputSchema: {
                 clientId: z.string().min(1),
                 number: z.string().min(1),

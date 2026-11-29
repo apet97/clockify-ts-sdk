@@ -68,7 +68,7 @@ contract-gates: \
 	generator-independence generator-comparison doc-correctness-anchor live-evidence-tests \
 	mock-contract replay-fixtures cassettes-run fixture-mock-parity \
 	package-contract sdk-public-api examples-contract examples-run snippet-method-parity snippet-compile \
-	env-contract dependency-boundary mcp-contract mcp-schema-parity mcp-write-safety-run \
+	env-contract dependency-boundary mcp-contract mcp-schema-parity mcp-write-safety-run mcp-context-budget \
 	cli-contract cli-write-safety lint-config tsconfig-parity \
 	secret-hygiene container-hardening tag-hygiene version-consistency changelog-drift ci-contract release-scripts live-harness-tests \
 	error-docs-drift error-registry troubleshooting-drift readme-tables-drift docs-quality
@@ -286,6 +286,15 @@ env-contract:
 dependency-boundary:
 	node --test scripts/check-dependency-boundary.test.mjs scripts/root-vitest-coverage.test.mjs
 	node scripts/check-dependency-boundary.mjs
+.PHONY: mcp-context-benchmark mcp-context-budget
+mcp-context-benchmark: sdk-wrapper-build
+	npm run build -w @apet97/clockify-mcp-115
+	node mcp/scripts/context-benchmark.mjs
+mcp-context-budget: sdk-wrapper-build
+	npm run build -w @apet97/clockify-mcp-115
+	node --test scripts/check-mcp-context-budget.test.mjs mcp/scripts/host-benchmark.test.mjs
+	node scripts/check-mcp-context-budget.mjs
+
 mcp-contract:
 	node scripts/check-mcp-contract.mjs
 mcp-write-safety: mcp-tool-manifest-drift

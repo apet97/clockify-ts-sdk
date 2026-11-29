@@ -1,0 +1,2379 @@
+{
+  "baseCommit": "1d86091ff50e1c1a32e6dfb5530439b6c9a6e106",
+  "before": {
+    "tokenizer": "o200k_base proxy",
+    "rows": [
+      {
+        "transport": "stdio",
+        "surface": "full",
+        "era": "2025-11-25",
+        "toolCount": 162,
+        "wireBytes": 595943,
+        "tools": {
+          "bytes": 595899,
+          "proxyTokens": 146256
+        },
+        "model": {
+          "bytes": 139518,
+          "proxyTokens": 34074
+        },
+        "top10": [
+          {
+            "name": "clockify_reports_attendance",
+            "bytes": 6930,
+            "proxyTokens": 1754
+          },
+          {
+            "name": "clockify_reports_detailed",
+            "bytes": 6226,
+            "proxyTokens": 1577
+          },
+          {
+            "name": "clockify_reports_weekly",
+            "bytes": 6152,
+            "proxyTokens": 1548
+          },
+          {
+            "name": "clockify_reports_summary",
+            "bytes": 5986,
+            "proxyTokens": 1527
+          },
+          {
+            "name": "clockify_reports_expense",
+            "bytes": 4088,
+            "proxyTokens": 1029
+          },
+          {
+            "name": "clockify_shared_reports_update",
+            "bytes": 2713,
+            "proxyTokens": 683
+          },
+          {
+            "name": "clockify_setup_webhook",
+            "bytes": 2850,
+            "proxyTokens": 675
+          },
+          {
+            "name": "clockify_shared_reports_create",
+            "bytes": 2664,
+            "proxyTokens": 670
+          },
+          {
+            "name": "clockify_webhooks_create",
+            "bytes": 1979,
+            "proxyTokens": 490
+          },
+          {
+            "name": "clockify_projects_memberships_update",
+            "bytes": 1924,
+            "proxyTokens": 446
+          }
+        ],
+        "instructionsProxyTokens": 171,
+        "prompts": {
+          "bytes": 408,
+          "proxyTokens": 90
+        },
+        "resources": {
+          "bytes": 1595,
+          "proxyTokens": 374
+        },
+        "samples": 9,
+        "initMs": {
+          "min": 286,
+          "median": 403
+        },
+        "listMs": {
+          "min": 36,
+          "median": 51
+        }
+      },
+      {
+        "transport": "stdio",
+        "surface": "progressive",
+        "era": "2025-11-25",
+        "toolCount": 23,
+        "wireBytes": 80782,
+        "tools": {
+          "bytes": 80738,
+          "proxyTokens": 19822
+        },
+        "model": {
+          "bytes": 16134,
+          "proxyTokens": 3920
+        },
+        "top10": [
+          {
+            "name": "clockify_setup_webhook",
+            "bytes": 2850,
+            "proxyTokens": 675
+          },
+          {
+            "name": "clockify_request_time_off",
+            "bytes": 1275,
+            "proxyTokens": 318
+          },
+          {
+            "name": "clockify_record_expense",
+            "bytes": 856,
+            "proxyTokens": 212
+          },
+          {
+            "name": "clockify_schedule_work",
+            "bytes": 809,
+            "proxyTokens": 203
+          },
+          {
+            "name": "clockify_fix_entry",
+            "bytes": 813,
+            "proxyTokens": 198
+          },
+          {
+            "name": "clockify_create_work_package",
+            "bytes": 764,
+            "proxyTokens": 187
+          },
+          {
+            "name": "clockify_review_day",
+            "bytes": 753,
+            "proxyTokens": 185
+          },
+          {
+            "name": "clockify_review_week",
+            "bytes": 753,
+            "proxyTokens": 185
+          },
+          {
+            "name": "clockify_log_work",
+            "bytes": 724,
+            "proxyTokens": 181
+          },
+          {
+            "name": "clockify_tools_search",
+            "bytes": 724,
+            "proxyTokens": 169
+          }
+        ],
+        "instructionsProxyTokens": 171,
+        "prompts": {
+          "bytes": 408,
+          "proxyTokens": 90
+        },
+        "resources": {
+          "bytes": 1595,
+          "proxyTokens": 374
+        },
+        "samples": 9,
+        "initMs": {
+          "min": 255,
+          "median": 301
+        },
+        "listMs": {
+          "min": 9,
+          "median": 11
+        }
+      },
+      {
+        "transport": "http",
+        "surface": "full",
+        "era": "2025-11-25",
+        "toolCount": 162,
+        "wireBytes": 595943,
+        "tools": {
+          "bytes": 595899,
+          "proxyTokens": 146256
+        },
+        "model": {
+          "bytes": 139518,
+          "proxyTokens": 34074
+        },
+        "top10": [
+          {
+            "name": "clockify_reports_attendance",
+            "bytes": 6930,
+            "proxyTokens": 1754
+          },
+          {
+            "name": "clockify_reports_detailed",
+            "bytes": 6226,
+            "proxyTokens": 1577
+          },
+          {
+            "name": "clockify_reports_weekly",
+            "bytes": 6152,
+            "proxyTokens": 1548
+          },
+          {
+            "name": "clockify_reports_summary",
+            "bytes": 5986,
+            "proxyTokens": 1527
+          },
+          {
+            "name": "clockify_reports_expense",
+            "bytes": 4088,
+            "proxyTokens": 1029
+          },
+          {
+            "name": "clockify_shared_reports_update",
+            "bytes": 2713,
+            "proxyTokens": 683
+          },
+          {
+            "name": "clockify_setup_webhook",
+            "bytes": 2850,
+            "proxyTokens": 675
+          },
+          {
+            "name": "clockify_shared_reports_create",
+            "bytes": 2664,
+            "proxyTokens": 670
+          },
+          {
+            "name": "clockify_webhooks_create",
+            "bytes": 1979,
+            "proxyTokens": 490
+          },
+          {
+            "name": "clockify_projects_memberships_update",
+            "bytes": 1924,
+            "proxyTokens": 446
+          }
+        ],
+        "instructionsProxyTokens": 171,
+        "prompts": {
+          "bytes": 408,
+          "proxyTokens": 90
+        },
+        "resources": {
+          "bytes": 1595,
+          "proxyTokens": 374
+        },
+        "samples": 9,
+        "initMs": {
+          "min": 15,
+          "median": 28
+        },
+        "listMs": {
+          "min": 16,
+          "median": 26
+        }
+      },
+      {
+        "transport": "http",
+        "surface": "workflow",
+        "era": "2025-11-25",
+        "toolCount": 23,
+        "wireBytes": 80911,
+        "tools": {
+          "bytes": 80867,
+          "proxyTokens": 19844
+        },
+        "model": {
+          "bytes": 16263,
+          "proxyTokens": 3942
+        },
+        "top10": [
+          {
+            "name": "clockify_setup_webhook",
+            "bytes": 2850,
+            "proxyTokens": 675
+          },
+          {
+            "name": "clockify_request_time_off",
+            "bytes": 1275,
+            "proxyTokens": 318
+          },
+          {
+            "name": "clockify_record_expense",
+            "bytes": 856,
+            "proxyTokens": 212
+          },
+          {
+            "name": "clockify_schedule_work",
+            "bytes": 809,
+            "proxyTokens": 203
+          },
+          {
+            "name": "clockify_fix_entry",
+            "bytes": 813,
+            "proxyTokens": 198
+          },
+          {
+            "name": "clockify_tools_search",
+            "bytes": 853,
+            "proxyTokens": 191
+          },
+          {
+            "name": "clockify_create_work_package",
+            "bytes": 764,
+            "proxyTokens": 187
+          },
+          {
+            "name": "clockify_review_day",
+            "bytes": 753,
+            "proxyTokens": 185
+          },
+          {
+            "name": "clockify_review_week",
+            "bytes": 753,
+            "proxyTokens": 185
+          },
+          {
+            "name": "clockify_log_work",
+            "bytes": 724,
+            "proxyTokens": 181
+          }
+        ],
+        "instructionsProxyTokens": 171,
+        "prompts": {
+          "bytes": 408,
+          "proxyTokens": 90
+        },
+        "resources": {
+          "bytes": 1595,
+          "proxyTokens": 374
+        },
+        "samples": 9,
+        "initMs": {
+          "min": 14,
+          "median": 30
+        },
+        "listMs": {
+          "min": 11,
+          "median": 14
+        }
+      },
+      {
+        "transport": "http",
+        "surface": "reports",
+        "era": "2025-11-25",
+        "toolCount": 33,
+        "wireBytes": 145471,
+        "tools": {
+          "bytes": 145427,
+          "proxyTokens": 35939
+        },
+        "model": {
+          "bytes": 52453,
+          "proxyTokens": 13059
+        },
+        "top10": [
+          {
+            "name": "clockify_reports_attendance",
+            "bytes": 6930,
+            "proxyTokens": 1754
+          },
+          {
+            "name": "clockify_reports_detailed",
+            "bytes": 6226,
+            "proxyTokens": 1577
+          },
+          {
+            "name": "clockify_reports_weekly",
+            "bytes": 6152,
+            "proxyTokens": 1548
+          },
+          {
+            "name": "clockify_reports_summary",
+            "bytes": 5986,
+            "proxyTokens": 1527
+          },
+          {
+            "name": "clockify_reports_expense",
+            "bytes": 4088,
+            "proxyTokens": 1029
+          },
+          {
+            "name": "clockify_shared_reports_update",
+            "bytes": 2713,
+            "proxyTokens": 683
+          },
+          {
+            "name": "clockify_setup_webhook",
+            "bytes": 2850,
+            "proxyTokens": 675
+          },
+          {
+            "name": "clockify_shared_reports_create",
+            "bytes": 2664,
+            "proxyTokens": 670
+          },
+          {
+            "name": "clockify_request_time_off",
+            "bytes": 1275,
+            "proxyTokens": 318
+          },
+          {
+            "name": "clockify_record_expense",
+            "bytes": 856,
+            "proxyTokens": 212
+          }
+        ],
+        "instructionsProxyTokens": 171,
+        "prompts": {
+          "bytes": 408,
+          "proxyTokens": 90
+        },
+        "resources": {
+          "bytes": 1595,
+          "proxyTokens": 374
+        },
+        "samples": 9,
+        "initMs": {
+          "min": 16,
+          "median": 29
+        },
+        "listMs": {
+          "min": 11,
+          "median": 14
+        }
+      },
+      {
+        "transport": "stdio",
+        "surface": "full",
+        "era": "2026-07-28",
+        "toolCount": 162,
+        "wireBytes": 596106,
+        "tools": {
+          "bytes": 595899,
+          "proxyTokens": 146256
+        },
+        "model": {
+          "bytes": 139518,
+          "proxyTokens": 34074
+        },
+        "top10": [
+          {
+            "name": "clockify_reports_attendance",
+            "bytes": 6930,
+            "proxyTokens": 1754
+          },
+          {
+            "name": "clockify_reports_detailed",
+            "bytes": 6226,
+            "proxyTokens": 1577
+          },
+          {
+            "name": "clockify_reports_weekly",
+            "bytes": 6152,
+            "proxyTokens": 1548
+          },
+          {
+            "name": "clockify_reports_summary",
+            "bytes": 5986,
+            "proxyTokens": 1527
+          },
+          {
+            "name": "clockify_reports_expense",
+            "bytes": 4088,
+            "proxyTokens": 1029
+          },
+          {
+            "name": "clockify_shared_reports_update",
+            "bytes": 2713,
+            "proxyTokens": 683
+          },
+          {
+            "name": "clockify_setup_webhook",
+            "bytes": 2850,
+            "proxyTokens": 675
+          },
+          {
+            "name": "clockify_shared_reports_create",
+            "bytes": 2664,
+            "proxyTokens": 670
+          },
+          {
+            "name": "clockify_webhooks_create",
+            "bytes": 1979,
+            "proxyTokens": 490
+          },
+          {
+            "name": "clockify_projects_memberships_update",
+            "bytes": 1924,
+            "proxyTokens": 446
+          }
+        ],
+        "instructionsProxyTokens": 171,
+        "prompts": {
+          "bytes": 570,
+          "proxyTokens": 139
+        },
+        "resources": {
+          "bytes": 1757,
+          "proxyTokens": 423
+        },
+        "samples": 9,
+        "initMs": {
+          "min": 256,
+          "median": 388
+        },
+        "listMs": {
+          "min": 29,
+          "median": 42
+        }
+      },
+      {
+        "transport": "stdio",
+        "surface": "progressive",
+        "era": "2026-07-28",
+        "toolCount": 23,
+        "wireBytes": 80945,
+        "tools": {
+          "bytes": 80738,
+          "proxyTokens": 19822
+        },
+        "model": {
+          "bytes": 16134,
+          "proxyTokens": 3920
+        },
+        "top10": [
+          {
+            "name": "clockify_setup_webhook",
+            "bytes": 2850,
+            "proxyTokens": 675
+          },
+          {
+            "name": "clockify_request_time_off",
+            "bytes": 1275,
+            "proxyTokens": 318
+          },
+          {
+            "name": "clockify_record_expense",
+            "bytes": 856,
+            "proxyTokens": 212
+          },
+          {
+            "name": "clockify_schedule_work",
+            "bytes": 809,
+            "proxyTokens": 203
+          },
+          {
+            "name": "clockify_fix_entry",
+            "bytes": 813,
+            "proxyTokens": 198
+          },
+          {
+            "name": "clockify_create_work_package",
+            "bytes": 764,
+            "proxyTokens": 187
+          },
+          {
+            "name": "clockify_review_day",
+            "bytes": 753,
+            "proxyTokens": 185
+          },
+          {
+            "name": "clockify_review_week",
+            "bytes": 753,
+            "proxyTokens": 185
+          },
+          {
+            "name": "clockify_log_work",
+            "bytes": 724,
+            "proxyTokens": 181
+          },
+          {
+            "name": "clockify_tools_search",
+            "bytes": 724,
+            "proxyTokens": 169
+          }
+        ],
+        "instructionsProxyTokens": 171,
+        "prompts": {
+          "bytes": 570,
+          "proxyTokens": 139
+        },
+        "resources": {
+          "bytes": 1757,
+          "proxyTokens": 423
+        },
+        "samples": 9,
+        "initMs": {
+          "min": 310,
+          "median": 358
+        },
+        "listMs": {
+          "min": 7,
+          "median": 11
+        }
+      },
+      {
+        "transport": "http",
+        "surface": "full",
+        "era": "2026-07-28",
+        "toolCount": 162,
+        "wireBytes": 596106,
+        "tools": {
+          "bytes": 595899,
+          "proxyTokens": 146256
+        },
+        "model": {
+          "bytes": 139518,
+          "proxyTokens": 34074
+        },
+        "top10": [
+          {
+            "name": "clockify_reports_attendance",
+            "bytes": 6930,
+            "proxyTokens": 1754
+          },
+          {
+            "name": "clockify_reports_detailed",
+            "bytes": 6226,
+            "proxyTokens": 1577
+          },
+          {
+            "name": "clockify_reports_weekly",
+            "bytes": 6152,
+            "proxyTokens": 1548
+          },
+          {
+            "name": "clockify_reports_summary",
+            "bytes": 5986,
+            "proxyTokens": 1527
+          },
+          {
+            "name": "clockify_reports_expense",
+            "bytes": 4088,
+            "proxyTokens": 1029
+          },
+          {
+            "name": "clockify_shared_reports_update",
+            "bytes": 2713,
+            "proxyTokens": 683
+          },
+          {
+            "name": "clockify_setup_webhook",
+            "bytes": 2850,
+            "proxyTokens": 675
+          },
+          {
+            "name": "clockify_shared_reports_create",
+            "bytes": 2664,
+            "proxyTokens": 670
+          },
+          {
+            "name": "clockify_webhooks_create",
+            "bytes": 1979,
+            "proxyTokens": 490
+          },
+          {
+            "name": "clockify_projects_memberships_update",
+            "bytes": 1924,
+            "proxyTokens": 446
+          }
+        ],
+        "instructionsProxyTokens": 171,
+        "prompts": {
+          "bytes": 570,
+          "proxyTokens": 139
+        },
+        "resources": {
+          "bytes": 1757,
+          "proxyTokens": 423
+        },
+        "samples": 9,
+        "initMs": {
+          "min": 6,
+          "median": 9
+        },
+        "listMs": {
+          "min": 14,
+          "median": 31
+        }
+      },
+      {
+        "transport": "http",
+        "surface": "workflow",
+        "era": "2026-07-28",
+        "toolCount": 23,
+        "wireBytes": 81074,
+        "tools": {
+          "bytes": 80867,
+          "proxyTokens": 19844
+        },
+        "model": {
+          "bytes": 16263,
+          "proxyTokens": 3942
+        },
+        "top10": [
+          {
+            "name": "clockify_setup_webhook",
+            "bytes": 2850,
+            "proxyTokens": 675
+          },
+          {
+            "name": "clockify_request_time_off",
+            "bytes": 1275,
+            "proxyTokens": 318
+          },
+          {
+            "name": "clockify_record_expense",
+            "bytes": 856,
+            "proxyTokens": 212
+          },
+          {
+            "name": "clockify_schedule_work",
+            "bytes": 809,
+            "proxyTokens": 203
+          },
+          {
+            "name": "clockify_fix_entry",
+            "bytes": 813,
+            "proxyTokens": 198
+          },
+          {
+            "name": "clockify_tools_search",
+            "bytes": 853,
+            "proxyTokens": 191
+          },
+          {
+            "name": "clockify_create_work_package",
+            "bytes": 764,
+            "proxyTokens": 187
+          },
+          {
+            "name": "clockify_review_day",
+            "bytes": 753,
+            "proxyTokens": 185
+          },
+          {
+            "name": "clockify_review_week",
+            "bytes": 753,
+            "proxyTokens": 185
+          },
+          {
+            "name": "clockify_log_work",
+            "bytes": 724,
+            "proxyTokens": 181
+          }
+        ],
+        "instructionsProxyTokens": 171,
+        "prompts": {
+          "bytes": 570,
+          "proxyTokens": 139
+        },
+        "resources": {
+          "bytes": 1757,
+          "proxyTokens": 423
+        },
+        "samples": 9,
+        "initMs": {
+          "min": 5,
+          "median": 14
+        },
+        "listMs": {
+          "min": 7,
+          "median": 8
+        }
+      },
+      {
+        "transport": "http",
+        "surface": "reports",
+        "era": "2026-07-28",
+        "toolCount": 33,
+        "wireBytes": 145634,
+        "tools": {
+          "bytes": 145427,
+          "proxyTokens": 35939
+        },
+        "model": {
+          "bytes": 52453,
+          "proxyTokens": 13059
+        },
+        "top10": [
+          {
+            "name": "clockify_reports_attendance",
+            "bytes": 6930,
+            "proxyTokens": 1754
+          },
+          {
+            "name": "clockify_reports_detailed",
+            "bytes": 6226,
+            "proxyTokens": 1577
+          },
+          {
+            "name": "clockify_reports_weekly",
+            "bytes": 6152,
+            "proxyTokens": 1548
+          },
+          {
+            "name": "clockify_reports_summary",
+            "bytes": 5986,
+            "proxyTokens": 1527
+          },
+          {
+            "name": "clockify_reports_expense",
+            "bytes": 4088,
+            "proxyTokens": 1029
+          },
+          {
+            "name": "clockify_shared_reports_update",
+            "bytes": 2713,
+            "proxyTokens": 683
+          },
+          {
+            "name": "clockify_setup_webhook",
+            "bytes": 2850,
+            "proxyTokens": 675
+          },
+          {
+            "name": "clockify_shared_reports_create",
+            "bytes": 2664,
+            "proxyTokens": 670
+          },
+          {
+            "name": "clockify_request_time_off",
+            "bytes": 1275,
+            "proxyTokens": 318
+          },
+          {
+            "name": "clockify_record_expense",
+            "bytes": 856,
+            "proxyTokens": 212
+          }
+        ],
+        "instructionsProxyTokens": 171,
+        "prompts": {
+          "bytes": 570,
+          "proxyTokens": 139
+        },
+        "resources": {
+          "bytes": 1757,
+          "proxyTokens": 423
+        },
+        "samples": 9,
+        "initMs": {
+          "min": 5,
+          "median": 7
+        },
+        "listMs": {
+          "min": 7,
+          "median": 9
+        }
+      }
+    ],
+    "selection": {
+      "development": {
+        "tasks": 66,
+        "recall1": 0.5151515151515151,
+        "recall3": 0.696969696969697,
+        "recall5": 0.7727272727272727,
+        "mrr": 0.6175865800865801
+      },
+      "heldOut": {
+        "tasks": 22,
+        "recall1": 0.6363636363636364,
+        "recall3": 0.6818181818181818,
+        "recall5": 0.8181818181818182,
+        "mrr": 0.6908008658008659
+      }
+    },
+    "workflows": {
+      "full": [
+        {
+          "job": "Log time by project name",
+          "roundTrips": 1,
+          "requestBytes": 201,
+          "responseBytes": 1970,
+          "requestProxyTokens": 70,
+          "responseProxyTokens": 653,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 34797
+        },
+        {
+          "job": "Start and stop a timer",
+          "roundTrips": 2,
+          "requestBytes": 284,
+          "responseBytes": 3112,
+          "requestProxyTokens": 96,
+          "responseProxyTokens": 990,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 35160
+        },
+        {
+          "job": "Review the week",
+          "roundTrips": 1,
+          "requestBytes": 127,
+          "responseBytes": 1628,
+          "requestProxyTokens": 40,
+          "responseProxyTokens": 525,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 34639
+        },
+        {
+          "job": "Create a client, project and task",
+          "roundTrips": 1,
+          "requestBytes": 198,
+          "responseBytes": 2620,
+          "requestProxyTokens": 50,
+          "responseProxyTokens": 865,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 34989
+        },
+        {
+          "job": "Invoice a client",
+          "roundTrips": 2,
+          "requestBytes": 399,
+          "responseBytes": 3592,
+          "requestProxyTokens": 134,
+          "responseProxyTokens": 1148,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 35356
+        },
+        {
+          "job": "Record an expense",
+          "roundTrips": 2,
+          "requestBytes": 437,
+          "responseBytes": 3186,
+          "requestProxyTokens": 173,
+          "responseProxyTokens": 1144,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 35391
+        },
+        {
+          "job": "Archive a project",
+          "roundTrips": 1,
+          "requestBytes": 161,
+          "responseBytes": 893,
+          "requestProxyTokens": 47,
+          "responseProxyTokens": 249,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 34370
+        },
+        {
+          "job": "Add a user to a group",
+          "roundTrips": 1,
+          "requestBytes": 181,
+          "responseBytes": 853,
+          "requestProxyTokens": 60,
+          "responseProxyTokens": 265,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 34399
+        },
+        {
+          "job": "Run a summary report",
+          "roundTrips": 1,
+          "requestBytes": 222,
+          "responseBytes": 1031,
+          "requestProxyTokens": 74,
+          "responseProxyTokens": 283,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 34431
+        }
+      ],
+      "progressive": [
+        {
+          "job": "Log time by project name",
+          "roundTrips": 1,
+          "requestBytes": 201,
+          "responseBytes": 1970,
+          "requestProxyTokens": 70,
+          "responseProxyTokens": 661,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 4651
+        },
+        {
+          "job": "Start and stop a timer",
+          "roundTrips": 2,
+          "requestBytes": 284,
+          "responseBytes": 3112,
+          "requestProxyTokens": 96,
+          "responseProxyTokens": 978,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 4994
+        },
+        {
+          "job": "Review the week",
+          "roundTrips": 1,
+          "requestBytes": 127,
+          "responseBytes": 1628,
+          "requestProxyTokens": 40,
+          "responseProxyTokens": 511,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 4471
+        },
+        {
+          "job": "Create a client, project and task",
+          "roundTrips": 1,
+          "requestBytes": 198,
+          "responseBytes": 2620,
+          "requestProxyTokens": 50,
+          "responseProxyTokens": 913,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 4883
+        },
+        {
+          "job": "Invoice a client",
+          "roundTrips": 2,
+          "requestBytes": 399,
+          "responseBytes": 3592,
+          "requestProxyTokens": 133,
+          "responseProxyTokens": 1168,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 5221
+        },
+        {
+          "job": "Record an expense",
+          "roundTrips": 2,
+          "requestBytes": 437,
+          "responseBytes": 3186,
+          "requestProxyTokens": 164,
+          "responseProxyTokens": 1128,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 5212
+        },
+        {
+          "job": "Archive a project",
+          "roundTrips": 3,
+          "requestBytes": 361,
+          "responseBytes": 116428,
+          "requestProxyTokens": 108,
+          "responseProxyTokens": 28269,
+          "discoveryProxyTokens": 28081,
+          "totalContextProxyTokens": 32297
+        },
+        {
+          "job": "Add a user to a group",
+          "roundTrips": 3,
+          "requestBytes": 385,
+          "responseBytes": 140005,
+          "requestProxyTokens": 124,
+          "responseProxyTokens": 34217,
+          "discoveryProxyTokens": 34016,
+          "totalContextProxyTokens": 38261
+        },
+        {
+          "job": "Run a summary report",
+          "roundTrips": 3,
+          "requestBytes": 429,
+          "responseBytes": 187341,
+          "requestProxyTokens": 136,
+          "responseProxyTokens": 45919,
+          "discoveryProxyTokens": 45698,
+          "totalContextProxyTokens": 49975
+        }
+      ]
+    }
+  },
+  "after": {
+    "tokenizer": "o200k_base proxy",
+    "rows": [
+      {
+        "transport": "stdio",
+        "surface": "lean",
+        "era": "2025-11-25",
+        "toolCount": 25,
+        "wireBytes": 26422,
+        "tools": {
+          "bytes": 26378,
+          "proxyTokens": 6498
+        },
+        "model": {
+          "bytes": 16350,
+          "proxyTokens": 3961
+        },
+        "top10": [
+          {
+            "name": "clockify_setup_webhook",
+            "bytes": 2691,
+            "proxyTokens": 644
+          },
+          {
+            "name": "clockify_request_time_off",
+            "bytes": 1275,
+            "proxyTokens": 317
+          },
+          {
+            "name": "clockify_record_expense",
+            "bytes": 856,
+            "proxyTokens": 211
+          },
+          {
+            "name": "clockify_schedule_work",
+            "bytes": 809,
+            "proxyTokens": 202
+          },
+          {
+            "name": "clockify_fix_entry",
+            "bytes": 813,
+            "proxyTokens": 198
+          },
+          {
+            "name": "clockify_create_work_package",
+            "bytes": 764,
+            "proxyTokens": 187
+          },
+          {
+            "name": "clockify_review_day",
+            "bytes": 753,
+            "proxyTokens": 185
+          },
+          {
+            "name": "clockify_review_week",
+            "bytes": 753,
+            "proxyTokens": 185
+          },
+          {
+            "name": "clockify_log_work",
+            "bytes": 724,
+            "proxyTokens": 181
+          },
+          {
+            "name": "clockify_plan_change",
+            "bytes": 677,
+            "proxyTokens": 161
+          }
+        ],
+        "instructionsProxyTokens": 67,
+        "prompts": {
+          "bytes": 408,
+          "proxyTokens": 90
+        },
+        "resources": {
+          "bytes": 1595,
+          "proxyTokens": 374
+        },
+        "samples": 9,
+        "initMs": {
+          "min": 198,
+          "median": 222
+        },
+        "listMs": {
+          "min": 6,
+          "median": 7
+        }
+      },
+      {
+        "transport": "stdio",
+        "surface": "full",
+        "era": "2025-11-25",
+        "toolCount": 165,
+        "wireBytes": 206319,
+        "tools": {
+          "bytes": 206275,
+          "proxyTokens": 50755
+        },
+        "model": {
+          "bytes": 138788,
+          "proxyTokens": 33847
+        },
+        "top10": [
+          {
+            "name": "clockify_reports_attendance",
+            "bytes": 6666,
+            "proxyTokens": 1702
+          },
+          {
+            "name": "clockify_reports_detailed",
+            "bytes": 5913,
+            "proxyTokens": 1518
+          },
+          {
+            "name": "clockify_reports_weekly",
+            "bytes": 5839,
+            "proxyTokens": 1489
+          },
+          {
+            "name": "clockify_reports_summary",
+            "bytes": 5673,
+            "proxyTokens": 1468
+          },
+          {
+            "name": "clockify_reports_expense",
+            "bytes": 3702,
+            "proxyTokens": 951
+          },
+          {
+            "name": "clockify_shared_reports_update",
+            "bytes": 2713,
+            "proxyTokens": 682
+          },
+          {
+            "name": "clockify_shared_reports_create",
+            "bytes": 2664,
+            "proxyTokens": 669
+          },
+          {
+            "name": "clockify_setup_webhook",
+            "bytes": 2691,
+            "proxyTokens": 644
+          },
+          {
+            "name": "clockify_webhooks_create",
+            "bytes": 1979,
+            "proxyTokens": 489
+          },
+          {
+            "name": "clockify_projects_memberships_update",
+            "bytes": 1924,
+            "proxyTokens": 445
+          }
+        ],
+        "instructionsProxyTokens": 67,
+        "prompts": {
+          "bytes": 408,
+          "proxyTokens": 90
+        },
+        "resources": {
+          "bytes": 1595,
+          "proxyTokens": 374
+        },
+        "samples": 9,
+        "initMs": {
+          "min": 197,
+          "median": 220
+        },
+        "listMs": {
+          "min": 8,
+          "median": 10
+        }
+      },
+      {
+        "transport": "stdio",
+        "surface": "lean,reports",
+        "era": "2025-11-25",
+        "toolCount": 35,
+        "wireBytes": 65266,
+        "tools": {
+          "bytes": 65222,
+          "proxyTokens": 16371
+        },
+        "model": {
+          "bytes": 50904,
+          "proxyTokens": 12756
+        },
+        "top10": [
+          {
+            "name": "clockify_reports_attendance",
+            "bytes": 6666,
+            "proxyTokens": 1702
+          },
+          {
+            "name": "clockify_reports_detailed",
+            "bytes": 5913,
+            "proxyTokens": 1518
+          },
+          {
+            "name": "clockify_reports_weekly",
+            "bytes": 5839,
+            "proxyTokens": 1489
+          },
+          {
+            "name": "clockify_reports_summary",
+            "bytes": 5673,
+            "proxyTokens": 1468
+          },
+          {
+            "name": "clockify_reports_expense",
+            "bytes": 3702,
+            "proxyTokens": 951
+          },
+          {
+            "name": "clockify_shared_reports_update",
+            "bytes": 2713,
+            "proxyTokens": 682
+          },
+          {
+            "name": "clockify_shared_reports_create",
+            "bytes": 2664,
+            "proxyTokens": 669
+          },
+          {
+            "name": "clockify_setup_webhook",
+            "bytes": 2691,
+            "proxyTokens": 644
+          },
+          {
+            "name": "clockify_request_time_off",
+            "bytes": 1275,
+            "proxyTokens": 317
+          },
+          {
+            "name": "clockify_record_expense",
+            "bytes": 856,
+            "proxyTokens": 211
+          }
+        ],
+        "instructionsProxyTokens": 67,
+        "prompts": {
+          "bytes": 408,
+          "proxyTokens": 90
+        },
+        "resources": {
+          "bytes": 1595,
+          "proxyTokens": 374
+        },
+        "samples": 9,
+        "initMs": {
+          "min": 201,
+          "median": 210
+        },
+        "listMs": {
+          "min": 7,
+          "median": 7
+        }
+      },
+      {
+        "transport": "http",
+        "surface": "lean",
+        "era": "2025-11-25",
+        "toolCount": 25,
+        "wireBytes": 26422,
+        "tools": {
+          "bytes": 26378,
+          "proxyTokens": 6498
+        },
+        "model": {
+          "bytes": 16350,
+          "proxyTokens": 3961
+        },
+        "top10": [
+          {
+            "name": "clockify_setup_webhook",
+            "bytes": 2691,
+            "proxyTokens": 644
+          },
+          {
+            "name": "clockify_request_time_off",
+            "bytes": 1275,
+            "proxyTokens": 317
+          },
+          {
+            "name": "clockify_record_expense",
+            "bytes": 856,
+            "proxyTokens": 211
+          },
+          {
+            "name": "clockify_schedule_work",
+            "bytes": 809,
+            "proxyTokens": 202
+          },
+          {
+            "name": "clockify_fix_entry",
+            "bytes": 813,
+            "proxyTokens": 198
+          },
+          {
+            "name": "clockify_create_work_package",
+            "bytes": 764,
+            "proxyTokens": 187
+          },
+          {
+            "name": "clockify_review_day",
+            "bytes": 753,
+            "proxyTokens": 185
+          },
+          {
+            "name": "clockify_review_week",
+            "bytes": 753,
+            "proxyTokens": 185
+          },
+          {
+            "name": "clockify_log_work",
+            "bytes": 724,
+            "proxyTokens": 181
+          },
+          {
+            "name": "clockify_plan_change",
+            "bytes": 677,
+            "proxyTokens": 161
+          }
+        ],
+        "instructionsProxyTokens": 67,
+        "prompts": {
+          "bytes": 408,
+          "proxyTokens": 90
+        },
+        "resources": {
+          "bytes": 1595,
+          "proxyTokens": 374
+        },
+        "samples": 9,
+        "initMs": {
+          "min": 10,
+          "median": 15
+        },
+        "listMs": {
+          "min": 6,
+          "median": 6
+        }
+      },
+      {
+        "transport": "http",
+        "surface": "full",
+        "era": "2025-11-25",
+        "toolCount": 165,
+        "wireBytes": 206319,
+        "tools": {
+          "bytes": 206275,
+          "proxyTokens": 50755
+        },
+        "model": {
+          "bytes": 138788,
+          "proxyTokens": 33847
+        },
+        "top10": [
+          {
+            "name": "clockify_reports_attendance",
+            "bytes": 6666,
+            "proxyTokens": 1702
+          },
+          {
+            "name": "clockify_reports_detailed",
+            "bytes": 5913,
+            "proxyTokens": 1518
+          },
+          {
+            "name": "clockify_reports_weekly",
+            "bytes": 5839,
+            "proxyTokens": 1489
+          },
+          {
+            "name": "clockify_reports_summary",
+            "bytes": 5673,
+            "proxyTokens": 1468
+          },
+          {
+            "name": "clockify_reports_expense",
+            "bytes": 3702,
+            "proxyTokens": 951
+          },
+          {
+            "name": "clockify_shared_reports_update",
+            "bytes": 2713,
+            "proxyTokens": 682
+          },
+          {
+            "name": "clockify_shared_reports_create",
+            "bytes": 2664,
+            "proxyTokens": 669
+          },
+          {
+            "name": "clockify_setup_webhook",
+            "bytes": 2691,
+            "proxyTokens": 644
+          },
+          {
+            "name": "clockify_webhooks_create",
+            "bytes": 1979,
+            "proxyTokens": 489
+          },
+          {
+            "name": "clockify_projects_memberships_update",
+            "bytes": 1924,
+            "proxyTokens": 445
+          }
+        ],
+        "instructionsProxyTokens": 67,
+        "prompts": {
+          "bytes": 408,
+          "proxyTokens": 90
+        },
+        "resources": {
+          "bytes": 1595,
+          "proxyTokens": 374
+        },
+        "samples": 9,
+        "initMs": {
+          "min": 10,
+          "median": 15
+        },
+        "listMs": {
+          "min": 8,
+          "median": 8
+        }
+      },
+      {
+        "transport": "http",
+        "surface": "lean,reports",
+        "era": "2025-11-25",
+        "toolCount": 35,
+        "wireBytes": 65266,
+        "tools": {
+          "bytes": 65222,
+          "proxyTokens": 16371
+        },
+        "model": {
+          "bytes": 50904,
+          "proxyTokens": 12756
+        },
+        "top10": [
+          {
+            "name": "clockify_reports_attendance",
+            "bytes": 6666,
+            "proxyTokens": 1702
+          },
+          {
+            "name": "clockify_reports_detailed",
+            "bytes": 5913,
+            "proxyTokens": 1518
+          },
+          {
+            "name": "clockify_reports_weekly",
+            "bytes": 5839,
+            "proxyTokens": 1489
+          },
+          {
+            "name": "clockify_reports_summary",
+            "bytes": 5673,
+            "proxyTokens": 1468
+          },
+          {
+            "name": "clockify_reports_expense",
+            "bytes": 3702,
+            "proxyTokens": 951
+          },
+          {
+            "name": "clockify_shared_reports_update",
+            "bytes": 2713,
+            "proxyTokens": 682
+          },
+          {
+            "name": "clockify_shared_reports_create",
+            "bytes": 2664,
+            "proxyTokens": 669
+          },
+          {
+            "name": "clockify_setup_webhook",
+            "bytes": 2691,
+            "proxyTokens": 644
+          },
+          {
+            "name": "clockify_request_time_off",
+            "bytes": 1275,
+            "proxyTokens": 317
+          },
+          {
+            "name": "clockify_record_expense",
+            "bytes": 856,
+            "proxyTokens": 211
+          }
+        ],
+        "instructionsProxyTokens": 67,
+        "prompts": {
+          "bytes": 408,
+          "proxyTokens": 90
+        },
+        "resources": {
+          "bytes": 1595,
+          "proxyTokens": 374
+        },
+        "samples": 9,
+        "initMs": {
+          "min": 10,
+          "median": 15
+        },
+        "listMs": {
+          "min": 6,
+          "median": 6
+        }
+      },
+      {
+        "transport": "stdio",
+        "surface": "lean",
+        "era": "2026-07-28",
+        "toolCount": 25,
+        "wireBytes": 26585,
+        "tools": {
+          "bytes": 26378,
+          "proxyTokens": 6498
+        },
+        "model": {
+          "bytes": 16350,
+          "proxyTokens": 3961
+        },
+        "top10": [
+          {
+            "name": "clockify_setup_webhook",
+            "bytes": 2691,
+            "proxyTokens": 644
+          },
+          {
+            "name": "clockify_request_time_off",
+            "bytes": 1275,
+            "proxyTokens": 317
+          },
+          {
+            "name": "clockify_record_expense",
+            "bytes": 856,
+            "proxyTokens": 211
+          },
+          {
+            "name": "clockify_schedule_work",
+            "bytes": 809,
+            "proxyTokens": 202
+          },
+          {
+            "name": "clockify_fix_entry",
+            "bytes": 813,
+            "proxyTokens": 198
+          },
+          {
+            "name": "clockify_create_work_package",
+            "bytes": 764,
+            "proxyTokens": 187
+          },
+          {
+            "name": "clockify_review_day",
+            "bytes": 753,
+            "proxyTokens": 185
+          },
+          {
+            "name": "clockify_review_week",
+            "bytes": 753,
+            "proxyTokens": 185
+          },
+          {
+            "name": "clockify_log_work",
+            "bytes": 724,
+            "proxyTokens": 181
+          },
+          {
+            "name": "clockify_plan_change",
+            "bytes": 677,
+            "proxyTokens": 161
+          }
+        ],
+        "instructionsProxyTokens": 67,
+        "prompts": {
+          "bytes": 570,
+          "proxyTokens": 139
+        },
+        "resources": {
+          "bytes": 1757,
+          "proxyTokens": 423
+        },
+        "samples": 9,
+        "initMs": {
+          "min": 203,
+          "median": 207
+        },
+        "listMs": {
+          "min": 3,
+          "median": 6
+        }
+      },
+      {
+        "transport": "stdio",
+        "surface": "full",
+        "era": "2026-07-28",
+        "toolCount": 165,
+        "wireBytes": 206482,
+        "tools": {
+          "bytes": 206275,
+          "proxyTokens": 50755
+        },
+        "model": {
+          "bytes": 138788,
+          "proxyTokens": 33847
+        },
+        "top10": [
+          {
+            "name": "clockify_reports_attendance",
+            "bytes": 6666,
+            "proxyTokens": 1702
+          },
+          {
+            "name": "clockify_reports_detailed",
+            "bytes": 5913,
+            "proxyTokens": 1518
+          },
+          {
+            "name": "clockify_reports_weekly",
+            "bytes": 5839,
+            "proxyTokens": 1489
+          },
+          {
+            "name": "clockify_reports_summary",
+            "bytes": 5673,
+            "proxyTokens": 1468
+          },
+          {
+            "name": "clockify_reports_expense",
+            "bytes": 3702,
+            "proxyTokens": 951
+          },
+          {
+            "name": "clockify_shared_reports_update",
+            "bytes": 2713,
+            "proxyTokens": 682
+          },
+          {
+            "name": "clockify_shared_reports_create",
+            "bytes": 2664,
+            "proxyTokens": 669
+          },
+          {
+            "name": "clockify_setup_webhook",
+            "bytes": 2691,
+            "proxyTokens": 644
+          },
+          {
+            "name": "clockify_webhooks_create",
+            "bytes": 1979,
+            "proxyTokens": 489
+          },
+          {
+            "name": "clockify_projects_memberships_update",
+            "bytes": 1924,
+            "proxyTokens": 445
+          }
+        ],
+        "instructionsProxyTokens": 67,
+        "prompts": {
+          "bytes": 570,
+          "proxyTokens": 139
+        },
+        "resources": {
+          "bytes": 1757,
+          "proxyTokens": 423
+        },
+        "samples": 9,
+        "initMs": {
+          "min": 198,
+          "median": 202
+        },
+        "listMs": {
+          "min": 8,
+          "median": 8
+        }
+      },
+      {
+        "transport": "stdio",
+        "surface": "lean,reports",
+        "era": "2026-07-28",
+        "toolCount": 35,
+        "wireBytes": 65429,
+        "tools": {
+          "bytes": 65222,
+          "proxyTokens": 16371
+        },
+        "model": {
+          "bytes": 50904,
+          "proxyTokens": 12756
+        },
+        "top10": [
+          {
+            "name": "clockify_reports_attendance",
+            "bytes": 6666,
+            "proxyTokens": 1702
+          },
+          {
+            "name": "clockify_reports_detailed",
+            "bytes": 5913,
+            "proxyTokens": 1518
+          },
+          {
+            "name": "clockify_reports_weekly",
+            "bytes": 5839,
+            "proxyTokens": 1489
+          },
+          {
+            "name": "clockify_reports_summary",
+            "bytes": 5673,
+            "proxyTokens": 1468
+          },
+          {
+            "name": "clockify_reports_expense",
+            "bytes": 3702,
+            "proxyTokens": 951
+          },
+          {
+            "name": "clockify_shared_reports_update",
+            "bytes": 2713,
+            "proxyTokens": 682
+          },
+          {
+            "name": "clockify_shared_reports_create",
+            "bytes": 2664,
+            "proxyTokens": 669
+          },
+          {
+            "name": "clockify_setup_webhook",
+            "bytes": 2691,
+            "proxyTokens": 644
+          },
+          {
+            "name": "clockify_request_time_off",
+            "bytes": 1275,
+            "proxyTokens": 317
+          },
+          {
+            "name": "clockify_record_expense",
+            "bytes": 856,
+            "proxyTokens": 211
+          }
+        ],
+        "instructionsProxyTokens": 67,
+        "prompts": {
+          "bytes": 570,
+          "proxyTokens": 139
+        },
+        "resources": {
+          "bytes": 1757,
+          "proxyTokens": 423
+        },
+        "samples": 9,
+        "initMs": {
+          "min": 201,
+          "median": 206
+        },
+        "listMs": {
+          "min": 3,
+          "median": 6
+        }
+      },
+      {
+        "transport": "http",
+        "surface": "lean",
+        "era": "2026-07-28",
+        "toolCount": 25,
+        "wireBytes": 26585,
+        "tools": {
+          "bytes": 26378,
+          "proxyTokens": 6498
+        },
+        "model": {
+          "bytes": 16350,
+          "proxyTokens": 3961
+        },
+        "top10": [
+          {
+            "name": "clockify_setup_webhook",
+            "bytes": 2691,
+            "proxyTokens": 644
+          },
+          {
+            "name": "clockify_request_time_off",
+            "bytes": 1275,
+            "proxyTokens": 317
+          },
+          {
+            "name": "clockify_record_expense",
+            "bytes": 856,
+            "proxyTokens": 211
+          },
+          {
+            "name": "clockify_schedule_work",
+            "bytes": 809,
+            "proxyTokens": 202
+          },
+          {
+            "name": "clockify_fix_entry",
+            "bytes": 813,
+            "proxyTokens": 198
+          },
+          {
+            "name": "clockify_create_work_package",
+            "bytes": 764,
+            "proxyTokens": 187
+          },
+          {
+            "name": "clockify_review_day",
+            "bytes": 753,
+            "proxyTokens": 185
+          },
+          {
+            "name": "clockify_review_week",
+            "bytes": 753,
+            "proxyTokens": 185
+          },
+          {
+            "name": "clockify_log_work",
+            "bytes": 724,
+            "proxyTokens": 181
+          },
+          {
+            "name": "clockify_plan_change",
+            "bytes": 677,
+            "proxyTokens": 161
+          }
+        ],
+        "instructionsProxyTokens": 67,
+        "prompts": {
+          "bytes": 570,
+          "proxyTokens": 139
+        },
+        "resources": {
+          "bytes": 1757,
+          "proxyTokens": 423
+        },
+        "samples": 9,
+        "initMs": {
+          "min": 4,
+          "median": 5
+        },
+        "listMs": {
+          "min": 5,
+          "median": 6
+        }
+      },
+      {
+        "transport": "http",
+        "surface": "full",
+        "era": "2026-07-28",
+        "toolCount": 165,
+        "wireBytes": 206482,
+        "tools": {
+          "bytes": 206275,
+          "proxyTokens": 50755
+        },
+        "model": {
+          "bytes": 138788,
+          "proxyTokens": 33847
+        },
+        "top10": [
+          {
+            "name": "clockify_reports_attendance",
+            "bytes": 6666,
+            "proxyTokens": 1702
+          },
+          {
+            "name": "clockify_reports_detailed",
+            "bytes": 5913,
+            "proxyTokens": 1518
+          },
+          {
+            "name": "clockify_reports_weekly",
+            "bytes": 5839,
+            "proxyTokens": 1489
+          },
+          {
+            "name": "clockify_reports_summary",
+            "bytes": 5673,
+            "proxyTokens": 1468
+          },
+          {
+            "name": "clockify_reports_expense",
+            "bytes": 3702,
+            "proxyTokens": 951
+          },
+          {
+            "name": "clockify_shared_reports_update",
+            "bytes": 2713,
+            "proxyTokens": 682
+          },
+          {
+            "name": "clockify_shared_reports_create",
+            "bytes": 2664,
+            "proxyTokens": 669
+          },
+          {
+            "name": "clockify_setup_webhook",
+            "bytes": 2691,
+            "proxyTokens": 644
+          },
+          {
+            "name": "clockify_webhooks_create",
+            "bytes": 1979,
+            "proxyTokens": 489
+          },
+          {
+            "name": "clockify_projects_memberships_update",
+            "bytes": 1924,
+            "proxyTokens": 445
+          }
+        ],
+        "instructionsProxyTokens": 67,
+        "prompts": {
+          "bytes": 570,
+          "proxyTokens": 139
+        },
+        "resources": {
+          "bytes": 1757,
+          "proxyTokens": 423
+        },
+        "samples": 9,
+        "initMs": {
+          "min": 4,
+          "median": 5
+        },
+        "listMs": {
+          "min": 6,
+          "median": 7
+        }
+      },
+      {
+        "transport": "http",
+        "surface": "lean,reports",
+        "era": "2026-07-28",
+        "toolCount": 35,
+        "wireBytes": 65429,
+        "tools": {
+          "bytes": 65222,
+          "proxyTokens": 16371
+        },
+        "model": {
+          "bytes": 50904,
+          "proxyTokens": 12756
+        },
+        "top10": [
+          {
+            "name": "clockify_reports_attendance",
+            "bytes": 6666,
+            "proxyTokens": 1702
+          },
+          {
+            "name": "clockify_reports_detailed",
+            "bytes": 5913,
+            "proxyTokens": 1518
+          },
+          {
+            "name": "clockify_reports_weekly",
+            "bytes": 5839,
+            "proxyTokens": 1489
+          },
+          {
+            "name": "clockify_reports_summary",
+            "bytes": 5673,
+            "proxyTokens": 1468
+          },
+          {
+            "name": "clockify_reports_expense",
+            "bytes": 3702,
+            "proxyTokens": 951
+          },
+          {
+            "name": "clockify_shared_reports_update",
+            "bytes": 2713,
+            "proxyTokens": 682
+          },
+          {
+            "name": "clockify_shared_reports_create",
+            "bytes": 2664,
+            "proxyTokens": 669
+          },
+          {
+            "name": "clockify_setup_webhook",
+            "bytes": 2691,
+            "proxyTokens": 644
+          },
+          {
+            "name": "clockify_request_time_off",
+            "bytes": 1275,
+            "proxyTokens": 317
+          },
+          {
+            "name": "clockify_record_expense",
+            "bytes": 856,
+            "proxyTokens": 211
+          }
+        ],
+        "instructionsProxyTokens": 67,
+        "prompts": {
+          "bytes": 570,
+          "proxyTokens": 139
+        },
+        "resources": {
+          "bytes": 1757,
+          "proxyTokens": 423
+        },
+        "samples": 9,
+        "initMs": {
+          "min": 4,
+          "median": 4
+        },
+        "listMs": {
+          "min": 5,
+          "median": 5
+        }
+      }
+    ],
+    "selection": {
+      "development": {
+        "tasks": 66,
+        "recall1": 0.7575757575757576,
+        "recall3": 0.9545454545454546,
+        "recall5": 1,
+        "mrr": 0.8532828282828283
+      },
+      "heldOut": {
+        "tasks": 22,
+        "recall1": 0.6818181818181818,
+        "recall3": 0.8636363636363636,
+        "recall5": 0.9090909090909091,
+        "mrr": 0.7830086580086579
+      }
+    },
+    "workflows": {
+      "lean": [
+        {
+          "job": "Log time by project name",
+          "roundTrips": 1,
+          "requestBytes": 201,
+          "responseBytes": 1970,
+          "requestProxyTokens": 70,
+          "responseProxyTokens": 637,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 4668
+        },
+        {
+          "job": "Start and stop a timer",
+          "roundTrips": 2,
+          "requestBytes": 284,
+          "responseBytes": 3112,
+          "requestProxyTokens": 96,
+          "responseProxyTokens": 966,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 5023
+        },
+        {
+          "job": "Review the week",
+          "roundTrips": 1,
+          "requestBytes": 127,
+          "responseBytes": 1628,
+          "requestProxyTokens": 40,
+          "responseProxyTokens": 505,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 4506
+        },
+        {
+          "job": "Create a client, project and task",
+          "roundTrips": 1,
+          "requestBytes": 198,
+          "responseBytes": 2620,
+          "requestProxyTokens": 50,
+          "responseProxyTokens": 901,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 4912
+        },
+        {
+          "job": "Invoice a client",
+          "roundTrips": 2,
+          "requestBytes": 399,
+          "responseBytes": 3592,
+          "requestProxyTokens": 132,
+          "responseProxyTokens": 1180,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 5273
+        },
+        {
+          "job": "Record an expense",
+          "roundTrips": 2,
+          "requestBytes": 437,
+          "responseBytes": 3186,
+          "requestProxyTokens": 169,
+          "responseProxyTokens": 1134,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 5264
+        },
+        {
+          "job": "Archive a project",
+          "roundTrips": 2,
+          "requestBytes": 346,
+          "responseBytes": 4866,
+          "requestProxyTokens": 96,
+          "responseProxyTokens": 1185,
+          "discoveryProxyTokens": 985,
+          "totalContextProxyTokens": 5242
+        },
+        {
+          "job": "Add a user to a group",
+          "roundTrips": 2,
+          "requestBytes": 370,
+          "responseBytes": 4084,
+          "requestProxyTokens": 112,
+          "responseProxyTokens": 1014,
+          "discoveryProxyTokens": 801,
+          "totalContextProxyTokens": 5087
+        },
+        {
+          "job": "Run a summary report",
+          "roundTrips": 2,
+          "requestBytes": 413,
+          "responseBytes": 21324,
+          "requestProxyTokens": 125,
+          "responseProxyTokens": 5274,
+          "discoveryProxyTokens": 5042,
+          "totalContextProxyTokens": 9360
+        }
+      ],
+      "full": [
+        {
+          "job": "Log time by project name",
+          "roundTrips": 1,
+          "requestBytes": 201,
+          "responseBytes": 1970,
+          "requestProxyTokens": 70,
+          "responseProxyTokens": 661,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 34578
+        },
+        {
+          "job": "Start and stop a timer",
+          "roundTrips": 2,
+          "requestBytes": 284,
+          "responseBytes": 3112,
+          "requestProxyTokens": 96,
+          "responseProxyTokens": 1002,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 34945
+        },
+        {
+          "job": "Review the week",
+          "roundTrips": 1,
+          "requestBytes": 127,
+          "responseBytes": 1628,
+          "requestProxyTokens": 40,
+          "responseProxyTokens": 531,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 34418
+        },
+        {
+          "job": "Create a client, project and task",
+          "roundTrips": 1,
+          "requestBytes": 198,
+          "responseBytes": 2620,
+          "requestProxyTokens": 50,
+          "responseProxyTokens": 923,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 34820
+        },
+        {
+          "job": "Invoice a client",
+          "roundTrips": 2,
+          "requestBytes": 399,
+          "responseBytes": 3592,
+          "requestProxyTokens": 133,
+          "responseProxyTokens": 1160,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 35140
+        },
+        {
+          "job": "Record an expense",
+          "roundTrips": 2,
+          "requestBytes": 437,
+          "responseBytes": 3186,
+          "requestProxyTokens": 167,
+          "responseProxyTokens": 1104,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 35118
+        },
+        {
+          "job": "Archive a project",
+          "roundTrips": 1,
+          "requestBytes": 161,
+          "responseBytes": 893,
+          "requestProxyTokens": 47,
+          "responseProxyTokens": 249,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 34143
+        },
+        {
+          "job": "Add a user to a group",
+          "roundTrips": 1,
+          "requestBytes": 181,
+          "responseBytes": 853,
+          "requestProxyTokens": 60,
+          "responseProxyTokens": 265,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 34172
+        },
+        {
+          "job": "Run a summary report",
+          "roundTrips": 1,
+          "requestBytes": 222,
+          "responseBytes": 1031,
+          "requestProxyTokens": 74,
+          "responseProxyTokens": 283,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 34204
+        }
+      ],
+      "lean,reports": [
+        {
+          "job": "Log time by project name",
+          "roundTrips": 1,
+          "requestBytes": 201,
+          "responseBytes": 1970,
+          "requestProxyTokens": 70,
+          "responseProxyTokens": 653,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 13479
+        },
+        {
+          "job": "Start and stop a timer",
+          "roundTrips": 2,
+          "requestBytes": 284,
+          "responseBytes": 3112,
+          "requestProxyTokens": 96,
+          "responseProxyTokens": 1002,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 13854
+        },
+        {
+          "job": "Review the week",
+          "roundTrips": 1,
+          "requestBytes": 127,
+          "responseBytes": 1628,
+          "requestProxyTokens": 40,
+          "responseProxyTokens": 531,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 13327
+        },
+        {
+          "job": "Create a client, project and task",
+          "roundTrips": 1,
+          "requestBytes": 198,
+          "responseBytes": 2620,
+          "requestProxyTokens": 50,
+          "responseProxyTokens": 895,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 13701
+        },
+        {
+          "job": "Invoice a client",
+          "roundTrips": 2,
+          "requestBytes": 399,
+          "responseBytes": 3592,
+          "requestProxyTokens": 134,
+          "responseProxyTokens": 1156,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 14046
+        },
+        {
+          "job": "Record an expense",
+          "roundTrips": 2,
+          "requestBytes": 437,
+          "responseBytes": 3186,
+          "requestProxyTokens": 166,
+          "responseProxyTokens": 1128,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 14050
+        },
+        {
+          "job": "Archive a project",
+          "roundTrips": 2,
+          "requestBytes": 346,
+          "responseBytes": 4866,
+          "requestProxyTokens": 96,
+          "responseProxyTokens": 1185,
+          "discoveryProxyTokens": 985,
+          "totalContextProxyTokens": 14037
+        },
+        {
+          "job": "Add a user to a group",
+          "roundTrips": 2,
+          "requestBytes": 370,
+          "responseBytes": 4084,
+          "requestProxyTokens": 113,
+          "responseProxyTokens": 1018,
+          "discoveryProxyTokens": 801,
+          "totalContextProxyTokens": 13887
+        },
+        {
+          "job": "Run a summary report",
+          "roundTrips": 1,
+          "requestBytes": 222,
+          "responseBytes": 1031,
+          "requestProxyTokens": 74,
+          "responseProxyTokens": 283,
+          "discoveryProxyTokens": 0,
+          "totalContextProxyTokens": 13113
+        }
+      ]
+    }
+  }
+}

@@ -125,7 +125,7 @@ variable. Remote credentials are provisioned only through the admin CLI.
 | `CLOCKIFY_MCP_MIGRATION_MODE` | `apply` or `verify`; defaults to `apply`. Use `verify` for a least-privilege runtime after a separate migrator applies the schema. |
 | `CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS` | Per-attempt Clockify request deadline from 1 through 600 seconds; defaults to 180. Retry-safe reads can make more than one bounded attempt. |
 | `CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS` | Process-local authenticated MCP admission limit from 1 through 10000; defaults to 64. An excess request receives `503` and `Retry-After: 1`. |
-| `CLOCKIFY_MCP_TOOL_CATEGORIES` | Optional deployment-default tool-category selection for stateless `POST /mcp`; unset or blank advertises the full surface, and an invalid value fails startup closed. |
+| `CLOCKIFY_MCP_TOOL_CATEGORIES` | Optional deployment-default tool-category selection for stateless `POST /mcp`; unset or blank advertises the lean surface, and an invalid value fails startup closed. |
 | `CLOCKIFY_MCP_DATABASE_URL_FILE` | Optional mode-`0600` PostgreSQL URL file. It is mutually exclusive with `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSFILE`, and `PGSSLMODE`. |
 | `CLOCKIFY_MCP_DATABASE_CA_FILE` | Optional mode-`0600` PEM private-CA file, limited to 256 KiB. It is valid only with `sslmode=verify-full` or `PGSSLMODE=verify-full`. |
 | `DATABASE_URL` | Rejected because it commonly exposes a database password through the process environment. Use `CLOCKIFY_MCP_DATABASE_URL_FILE`. |
@@ -417,7 +417,7 @@ session controls.
 ### Tool surface selection
 
 Operators can set a deployment default with `CLOCKIFY_MCP_TOOL_CATEGORIES`
-(unset or blank advertises the full 162-tool surface; an invalid value fails
+(unset or blank advertises the lean surface; an invalid value fails
 startup). Callers can override the surface per `POST /mcp` request with the
 `x-clockify-tool-categories` header; when present, the header replaces the
 deployment default for that request. Reverse proxies in front of `/mcp` must
@@ -444,12 +444,9 @@ The header is inspected only after bearer authentication succeeds. Any invalid
 header value returns HTTP `400` `{"error":"invalid_tool_categories"}` (logged
 under the existing `invalid_request` failure code) before context resolution.
 Neither the header value nor the `CLOCKIFY_MCP_TOOL_CATEGORIES` value is logged,
-and the raw header is never forwarded into the SDK handler. While a filter is
-active, `clockify_tools_search` is advertised in a read-only stateless catalog
-mode that returns exact tool names, categories, and a ready-to-send header value
-without mutating the tool list. Surface filtering is a context-window
-optimization, **not** an authorization boundary: OAuth scopes and the stored
-principal grant ceiling still decide every tool call.
+and the raw header is never forwarded into the SDK handler. Search returns schemas and entry points for hidden
+targets. Call the read or write executor with the target name and arguments.
+OAuth scopes and the stored grant ceiling are checked for the target itself.
 
 Stderr contains one-line JSON request logs with request ID, method, route,
 status, duration, coarse authentication outcome, and one allowlisted failure

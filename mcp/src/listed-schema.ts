@@ -7,6 +7,8 @@
  * listing is shared: validation still runs against the Zod schema owned by the
  * server that handles the call.
  */
+import { existsSync, readFileSync } from "node:fs";
+
 import type { McpServer, StandardSchemaWithJSON } from "@modelcontextprotocol/server";
 
 type JsonSchema = Record<string, unknown>;
@@ -17,6 +19,18 @@ type ConversionOptions = Parameters<
 
 /** Listed schemas for one tool surface, keyed by schema name, direction, and target. */
 export type ListedSchemaCache = Map<string, JsonSchema>;
+
+/** The package build serializes the source server's listings. In development,
+ * derive them on demand so schema edits are immediately visible. */
+export function initialListedSchemaCache(): ListedSchemaCache {
+    const file = new URL("./generated/tool-inputs.json", import.meta.url);
+    if (!existsSync(file)) return new Map();
+    const inputs: Record<string, JsonSchema> = JSON.parse(readFileSync(file, "utf8"));
+    return new Map(Object.entries(inputs).map(([name, schema]) => [
+        JSON.stringify([name, "input", "draft-2020-12"]),
+        deepFreeze(schema),
+    ]));
+}
 
 const serverCaches = new WeakMap<McpServer, ListedSchemaCache>();
 

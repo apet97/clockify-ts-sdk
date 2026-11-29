@@ -55,7 +55,7 @@ export function registerClockifyPrompts(server: McpServer): void {
                             "client's env block for @apet97/clockify-mcp-115.\n" +
                             "2. Call clockify_status to confirm credentials, the pinned workspace, the " +
                             "current user, and any running timer.\n" +
-                            "3. Read the clockify://guide/which-tool resource to map intent to the first tool.\n" +
+                            "3. Read clockify://guide/which-tool. For domain tasks use clockify_tools_search and call its entryPoint.\n" +
                             "4. Use clockify_create_work_package to create or reuse a project, task, or tag.\n" +
                             "5. Log the first entry with clockify_log_work (finished work) or start a live " +
                             "timer with clockify_start_work.\n" +

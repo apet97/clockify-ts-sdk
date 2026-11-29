@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "purpose": "Parameter-level JSON Schema for every registered MCP tool, captured from one public tools/list protocol result after enabling all registered handles for inventory. Complements docs/mcp-tool-manifest.json (tool metadata) with the actual model-visible accepted shape, for scripts/check-mcp-schema-parity.mjs.",
   "generator": "mcp/scripts/generate-mcp-tool-schemas.mjs",
-  "toolCount": 163,
+  "toolCount": 165,
   "tools": [
     {
       "name": "clockify_approvals_list",
@@ -3619,11 +3619,11 @@
         "properties": {
           "dateRangeStart": {
             "type": "string",
-            "description": "Clockify date/time: YYYY-MM-DDTHH:MM:SS with optional .fraction (1-9 digits) and optional uppercase Z"
+            "description": "YYYY-MM-DDTHH:MM:SS[.1–9 digits][Z]"
           },
           "dateRangeEnd": {
             "type": "string",
-            "description": "Clockify date/time: YYYY-MM-DDTHH:MM:SS with optional .fraction (1-9 digits) and optional uppercase Z"
+            "description": "YYYY-MM-DDTHH:MM:SS[.1–9 digits][Z]"
           },
           "dateRangeType": {
             "type": "string",
@@ -3923,7 +3923,7 @@
                 "type": "string"
               },
               "timeZone": {
-                "description": "IANA timezone. dateRangeStart/dateRangeEnd are read as wall clock in THIS zone, not as the UTC instant their \"Z\" suffix denotes, and results are rendered in it. Defaults to the account timezone. Pass \"UTC\" for literal UTC bounds.",
+                "description": "IANA zone for wall-clock bounds and results (default: account zone). Use UTC for literal Z times.",
                 "type": "string"
               },
               "userGroups": {
@@ -4224,11 +4224,11 @@
         "properties": {
           "dateRangeStart": {
             "type": "string",
-            "description": "Clockify date/time: YYYY-MM-DDTHH:MM:SS with optional .fraction (1-9 digits) and optional uppercase Z"
+            "description": "YYYY-MM-DDTHH:MM:SS[.1–9 digits][Z]"
           },
           "dateRangeEnd": {
             "type": "string",
-            "description": "Clockify date/time: YYYY-MM-DDTHH:MM:SS with optional .fraction (1-9 digits) and optional uppercase Z"
+            "description": "YYYY-MM-DDTHH:MM:SS[.1–9 digits][Z]"
           },
           "dateRangeType": {
             "type": "string",
@@ -4254,7 +4254,6 @@
             ]
           },
           "extra": {
-            "description": "Validated optional report fields",
             "type": "object",
             "properties": {
               "amountShown": {
@@ -4528,7 +4527,7 @@
                 "type": "string"
               },
               "timeZone": {
-                "description": "IANA timezone. dateRangeStart/dateRangeEnd are read as wall clock in THIS zone, not as the UTC instant their \"Z\" suffix denotes, and results are rendered in it. Defaults to the account timezone. Pass \"UTC\" for literal UTC bounds.",
+                "description": "IANA zone for wall-clock bounds and results (default: account zone). Use UTC for literal Z times.",
                 "type": "string"
               },
               "userCustomFields": {
@@ -4769,11 +4768,11 @@
         "properties": {
           "dateRangeStart": {
             "type": "string",
-            "description": "Clockify date/time: YYYY-MM-DDTHH:MM:SS with optional .fraction (1-9 digits) and optional uppercase Z"
+            "description": "YYYY-MM-DDTHH:MM:SS[.1–9 digits][Z]"
           },
           "dateRangeEnd": {
             "type": "string",
-            "description": "Clockify date/time: YYYY-MM-DDTHH:MM:SS with optional .fraction (1-9 digits) and optional uppercase Z"
+            "description": "YYYY-MM-DDTHH:MM:SS[.1–9 digits][Z]"
           },
           "dateRangeType": {
             "type": "string",
@@ -4993,7 +4992,7 @@
                 "additionalProperties": false
               },
               "timeZone": {
-                "description": "IANA timezone. dateRangeStart/dateRangeEnd are read as wall clock in THIS zone, not as the UTC instant their \"Z\" suffix denotes, and results are rendered in it. Defaults to the account timezone. Pass \"UTC\" for literal UTC bounds.",
+                "description": "IANA zone for wall-clock bounds and results (default: account zone). Use UTC for literal Z times.",
                 "type": "string"
               },
               "userGroups": {
@@ -5107,11 +5106,11 @@
         "properties": {
           "dateRangeStart": {
             "type": "string",
-            "description": "Clockify date/time: YYYY-MM-DDTHH:MM:SS with optional .fraction (1-9 digits) and optional uppercase Z"
+            "description": "YYYY-MM-DDTHH:MM:SS[.1–9 digits][Z]"
           },
           "dateRangeEnd": {
             "type": "string",
-            "description": "Clockify date/time: YYYY-MM-DDTHH:MM:SS with optional .fraction (1-9 digits) and optional uppercase Z"
+            "description": "YYYY-MM-DDTHH:MM:SS[.1–9 digits][Z]"
           },
           "dateRangeType": {
             "type": "string",
@@ -5137,7 +5136,6 @@
             ]
           },
           "extra": {
-            "description": "Validated optional report fields",
             "type": "object",
             "properties": {
               "amountShown": {
@@ -5411,7 +5409,7 @@
                 "type": "string"
               },
               "timeZone": {
-                "description": "IANA timezone. dateRangeStart/dateRangeEnd are read as wall clock in THIS zone, not as the UTC instant their \"Z\" suffix denotes, and results are rendered in it. Defaults to the account timezone. Pass \"UTC\" for literal UTC bounds.",
+                "description": "IANA zone for wall-clock bounds and results (default: account zone). Use UTC for literal Z times.",
                 "type": "string"
               },
               "userCustomFields": {
@@ -5639,11 +5637,11 @@
         "properties": {
           "dateRangeStart": {
             "type": "string",
-            "description": "Clockify date/time: YYYY-MM-DDTHH:MM:SS with optional .fraction (1-9 digits) and optional uppercase Z"
+            "description": "YYYY-MM-DDTHH:MM:SS[.1–9 digits][Z]"
           },
           "dateRangeEnd": {
             "type": "string",
-            "description": "Clockify date/time: YYYY-MM-DDTHH:MM:SS with optional .fraction (1-9 digits) and optional uppercase Z"
+            "description": "YYYY-MM-DDTHH:MM:SS[.1–9 digits][Z]"
           },
           "dateRangeType": {
             "type": "string",
@@ -5669,7 +5667,6 @@
             ]
           },
           "extra": {
-            "description": "Validated optional report fields",
             "type": "object",
             "properties": {
               "amountShown": {
@@ -5943,7 +5940,7 @@
                 "type": "string"
               },
               "timeZone": {
-                "description": "IANA timezone. dateRangeStart/dateRangeEnd are read as wall clock in THIS zone, not as the UTC instant their \"Z\" suffix denotes, and results are rendered in it. Defaults to the account timezone. Pass \"UTC\" for literal UTC bounds.",
+                "description": "IANA zone for wall-clock bounds and results (default: account zone). Use UTC for literal Z times.",
                 "type": "string"
               },
               "userCustomFields": {
@@ -8905,6 +8902,30 @@
       }
     },
     {
+      "name": "clockify_tools_read",
+      "paramCount": 2,
+      "required": [
+        "tool"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string"
+          },
+          "arguments": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "tool"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "clockify_tools_search",
       "paramCount": 2,
       "required": [
@@ -8916,11 +8937,9 @@
           "query": {
             "type": "string",
             "minLength": 2,
-            "maxLength": 500,
-            "description": "What you are trying to do, for example \"log time against a task\"."
+            "maxLength": 500
           },
           "limit": {
-            "description": "Most tools to load. Default and maximum 8.",
             "type": "integer",
             "minimum": 1,
             "maximum": 8
@@ -8928,6 +8947,30 @@
         },
         "required": [
           "query"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "clockify_tools_write",
+      "paramCount": 2,
+      "required": [
+        "tool"
+      ],
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "tool": {
+            "type": "string"
+          },
+          "arguments": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "tool"
         ],
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false

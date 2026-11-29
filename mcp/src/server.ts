@@ -7,7 +7,7 @@ import { McpServer, type McpServerOptions } from "@modelcontextprotocol/server";
 
 import type { Context } from "./client.js";
 import { PACKAGE_VERSION } from "./generated/version.js";
-import { shareListedSchemas, type ListedSchemaCache } from "./listed-schema.js";
+import { initialListedSchemaCache, shareListedSchemas } from "./listed-schema.js";
 import { registerClockifyPrompts } from "./prompts.js";
 import { registerClockifyResources } from "./resources.js";
 import { configureToolAuthorization } from "./tool-authorization.js";
@@ -17,7 +17,7 @@ import { registerApprovalsTools } from "./tools/approvals.js";
 import { registerAuditTools } from "./tools/audit.js";
 import { registerClientsTools } from "./tools/clients.js";
 import { registerCustomFieldsTools } from "./tools/customFields.js";
-import { registerDiscoveryTools } from "./tools/discovery.js";
+import { registerDiscoveryTools, selectToolSurface, type ToolCategorySelection } from "./tools/discovery.js";
 import { registerDoctorTool } from "./tools/doctor.js";
 import { registerEntityChangesTools } from "./tools/entityChanges.js";
 import { registerEntriesTools } from "./tools/entries.js";
@@ -42,15 +42,10 @@ export { registeredToolsFor } from "./tool-registry.js";
 
 // SERVER_INSTRUCTIONS is the MCP serverInstructions string. Receipts return structuredContent envelopes per the MCP output schema contract.
 const SERVER_INSTRUCTIONS =
-    "This Clockify MCP operates on one workspace pinned for the current caller. " +
-    "The local stdio server resolves it from CLOCKIFY_WORKSPACE_ID; remote deployments resolve it from the authenticated principal. " +
-    "Use clockify_status first to confirm credentials, workspace, and running timer state. " +
-    "On first run, get the clockify-getting-started prompt and read the clockify://guide/which-tool resource. " +
-    "Prefer workflow tools before low-level domain tools. " +
-    "Use IDs returned by previous structured receipts rather than re-resolving names. " +
-    "For every tool whose confirmation metadata is preview_token—business writes, external side effects, privileged writes, and destructive writes—run dry_run first and reuse the returned confirm_token. " +
-    "Inspect ids, changed, warnings, next, stable error codes, and recovery hints. " +
-    "If a feature is unavailable on the workspace plan, report the recovery hint and continue.";
+    "Call clockify_status for the pinned workspace and timer. Prefer workflows. " +
+    "Otherwise use clockify_tools_search with the task and call its entryPoint. Executors take {tool,arguments}. " +
+    "For preview_token writes, inspect dry_run:true then repeat the same target and arguments with confirm_token. " +
+    "Reuse receipt IDs, next actions and recovery hints.";
 
 /**
  * SEP-2549 cache hints (`ttlMs` / `cacheScope`) for the cacheable results of
@@ -79,16 +74,16 @@ const CACHE_HINTS = {
 
 // buildServer registers the same tool schemas on every call, so their JSON
 // Schema listings are converted once per process, not once per server.
-const TOOL_LISTINGS: ListedSchemaCache = new Map();
+const TOOL_LISTINGS = initialListedSchemaCache();
 
 export interface BuildServerOptions {
     discoveryEnv?: NodeJS.ProcessEnv;
     /** Request-owned, sanitized tool outcome observer. Omit for local stdio. */
     toolObserver?: ToolObserver;
-    /** Stateless remote surface selection: resource groups to advertise. Omit for the full surface. */
-    statelessToolGroups?: ReadonlySet<string>;
+    /** Stateless remote surface selection: resource groups to advertise in addition to workflows, or "all". */
+    statelessToolGroups?: ToolCategorySelection;
     /**
-     * Advertise `listChanged` on tools/resources/prompts (default `true`).
+     * Advertise `listChanged` on tools/resources/prompts (default `false`).
      * The SDK fills `true` whenever the bit is unset, and on 2026-07-28
      * `server/discover` clients use it to pick `subscriptions/listen`
      * filters. A per-request stateless server can never emit a change, so
@@ -105,7 +100,7 @@ export function buildServer(ctx: Context, options: BuildServerOptions = {}): Mcp
         },
         {
             instructions: SERVER_INSTRUCTIONS,
-            capabilities: listCapabilities(options.advertiseListChanged ?? true),
+            capabilities: listCapabilities(options.advertiseListChanged ?? false),
             cacheHints: CACHE_HINTS,
         },
     );
@@ -140,10 +135,7 @@ export function buildServer(ctx: Context, options: BuildServerOptions = {}): Mcp
     registerApprovalsTools(server, ctx);
     registerAuditTools(server, ctx);
 
-    // Last, because it hides tools by name and so must see all of them. The
-    // search tool it adds is disabled unless CLOCKIFY_MCP_DISCOVERY or
-    // statelessToolGroups is active.
-    registerDiscoveryTools(server, options.discoveryEnv ?? {}, options.statelessToolGroups);
+    registerDiscoveryTools(server, options.statelessToolGroups ?? selectToolSurface(options.discoveryEnv ?? {}));
 
     return server;
 }

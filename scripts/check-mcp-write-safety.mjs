@@ -83,6 +83,7 @@ function validateContract() {
         confirmationMetaKey: "io.github.apet97.clockify115/confirmation",
         guardedConfirmation: "preview_token",
         unguardedConfirmation: "none",
+        executorConfirmation: "target",
     })) {
         if (contract.metadata?.[key] !== value) {
             fail(`metadata.${key}`, `must be ${JSON.stringify(value)}`);
@@ -126,14 +127,22 @@ function validateManifest() {
             distribution[tool.risk] += 1;
         }
         const guarded = guardedRisks.has(tool?.risk);
-        const expectedConfirmation = guarded ? "preview_token" : "none";
+        const delegated = name === "clockify_tools_read" || name === "clockify_tools_write";
+        if (delegated) {
+            const read = name === "clockify_tools_read";
+            if (tool.risk !== (read ? "read" : "destructive") ||
+                tool.annotations?.openWorldHint !== !read || tool.annotations?.idempotentHint !== read) {
+                fail(name, "invalid delegating executor risk or hints");
+            }
+        }
+        const expectedConfirmation = delegated ? "target" : guarded ? "preview_token" : "none";
         if (tool?.confirmation !== expectedConfirmation) {
             fail(
                 name,
                 `risk ${JSON.stringify(tool?.risk)} requires confirmation ${expectedConfirmation}, found ${JSON.stringify(tool?.confirmation)}`,
             );
         }
-        if (guarded) guardedCount += 1;
+        if (guarded && !delegated) guardedCount += 1;
 
         const annotations = tool?.annotations ?? {};
         if (annotations.readOnlyHint !== (tool?.risk === "read")) {
@@ -199,7 +208,7 @@ async function validateRegistrationBoundary() {
             if (/\bserver\.registerTool\s*\(/.test(text)) {
                 fail(
                     path.relative(root, file),
-                    "tool modules must use defineTool/defineGuardedTool",
+                    "tool modules must use defineTool, defineGuardedTool or defineDelegatingTool",
                 );
             }
         }
@@ -208,6 +217,7 @@ async function validateRegistrationBoundary() {
     for (const marker of [
         "export function defineTool",
         "export function defineGuardedTool",
+        "export function defineDelegatingTool",
         "server.registerTool(",
     ]) {
         if (!registrationModule.includes(marker)) {

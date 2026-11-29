@@ -71,6 +71,7 @@ if (!isObject(manifest.server)) {
         if (!isObject(config.env)) {
             fail("server.mcp_config.env must be an object");
         } else {
+            if (config.env.CLOCKIFY_MCP_TOOLS !== "lean,reports") fail("bundle must list Reports App tools");
             if (config.env.CLOCKIFY_API_KEY !== "${user_config.api_key}") {
                 fail("server.mcp_config.env.CLOCKIFY_API_KEY must come from user_config.api_key");
             }

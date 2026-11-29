@@ -59,7 +59,7 @@ afterEach(async () => {
 // makes no API calls — so the module-level ctx above is enough to reach the
 // REGISTERED handler (the only place `entity` is forwarded).
 async function connect(context: Context): Promise<Client> {
-    const server = buildServer(context);
+    const server = buildServer(context, { statelessToolGroups: "all" });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await server.connect(serverTransport);
     const client = new Client({ name: "plan-change-test", version: "0.0.0" });

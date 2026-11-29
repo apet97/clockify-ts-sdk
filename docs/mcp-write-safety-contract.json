@@ -5,7 +5,8 @@
     "riskMetaKey": "io.github.apet97.clockify115/risk",
     "confirmationMetaKey": "io.github.apet97.clockify115/confirmation",
     "guardedConfirmation": "preview_token",
-    "unguardedConfirmation": "none"
+    "unguardedConfirmation": "none",
+    "executorConfirmation": "target"
   },
   "sources": {
     "toolsDirectory": "mcp/src/tools",

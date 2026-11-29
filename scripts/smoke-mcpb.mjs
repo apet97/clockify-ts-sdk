@@ -114,11 +114,12 @@ async function listAll(fetchPage, key) {
     return values;
 }
 
-async function probeExtractedServer(extractRoot) {
+async function probeExtractedServer(extractRoot, surfaceMode) {
     const entry = path.join(extractRoot, "dist", "index.js");
     if (!existsSync(entry)) fail("extracted MCPB is missing dist/index.js");
 
     const env = createMinimalServerEnvironment(process.env);
+    env.CLOCKIFY_MCP_TOOLS = surfaceMode;
     const transport = new StdioClientTransport({
         command: process.execPath,
         args: [entry],
@@ -214,7 +215,7 @@ try {
     };
     const receipt = JSON.parse(readFileSync(artifacts.receipt, "utf8"));
     validateBuildReceipt(receipt, version, actualArtifacts);
-    const surface = await probeExtractedServer(extractRoot);
+    const surface = await probeExtractedServer(extractRoot, manifest.server.mcp_config.env.CLOCKIFY_MCP_TOOLS);
     const toolManifest = JSON.parse(
         readFileSync(path.join(root, "docs", "mcp-tool-manifest.json"), "utf8"),
     );
@@ -242,7 +243,7 @@ try {
             `manifest marks ${discoveryOnly.size} discovery-only tools but docs/mcp-tools.json says ${toolSummary.discoveryOnlyTools}`,
         );
     }
-    const expectedTools = registeredTools.filter((name) => !discoveryOnly.has(name));
+    const expectedTools = registeredTools.filter((name) => !discoveryOnly.has(name) || /^clockify_(shared_)?reports_/.test(name));
     validateProtocolSurface({
         actualTools: surface.toolNames,
         expectedTools,

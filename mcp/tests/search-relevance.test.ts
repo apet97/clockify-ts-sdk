@@ -28,8 +28,7 @@ async function connect(): Promise<Client> {
 
 interface SearchEnvelope {
     data: {
-        loaded: Array<{ tool: string; description: string }>;
-        remainingHidden: number;
+        matches: Array<{ tool: string; description: string }>;
     };
     next?: Array<{ tool: string; reason: string }>;
 }
@@ -43,7 +42,7 @@ async function searchTools(client: Client, query: string): Promise<SearchEnvelop
     return envelope(
         await client.callTool({
             name: SEARCH_TOOL_NAME,
-            arguments: { query },
+            arguments: { query, limit: 8 },
         }),
     );
 }
@@ -88,7 +87,7 @@ describe("natural-language search relevance corpus", () => {
     ])("returns expected tools in top 8 for %j", async (query, expectedTools) => {
         const client = await connect();
         const result = await searchTools(client, query);
-        const names = result.data.loaded.map((item) => item.tool);
+        const names = result.data.matches.map((item) => item.tool);
 
         for (const expected of expectedTools) {
             expect(names).toContain(expected);
@@ -108,7 +107,7 @@ describe("exact queries stay sharp", () => {
         const client = await connect();
         const result = await searchTools(client, query);
 
-        expect(result.data.loaded[0]?.tool).toBe(expectedFirst);
+        expect(result.data.matches[0]?.tool).toBe(expectedFirst);
     });
 });
 
@@ -117,21 +116,21 @@ describe("search edge cases and invariants", () => {
         const client = await connect();
         const result = await searchTools(client, "list projects");
 
-        expect(result.data.loaded.map((item) => item.tool)).toContain("clockify_projects_list");
+        expect(result.data.matches.map((item) => item.tool)).toContain("clockify_projects_list");
     });
 
     it("finds project update for archive a project", async () => {
         const client = await connect();
         const result = await searchTools(client, "archive a project");
 
-        expect(result.data.loaded.map((item) => item.tool)).toContain("clockify_projects_update");
+        expect(result.data.matches.map((item) => item.tool)).toContain("clockify_projects_update");
     });
 
     it("finds balances list for sick leave balance", async () => {
         const client = await connect();
         const result = await searchTools(client, "sick leave balance");
 
-        expect(result.data.loaded.map((item) => item.tool)).toContain(
+        expect(result.data.matches.map((item) => item.tool)).toContain(
             "clockify_time_off_balances_list",
         );
     });
@@ -140,7 +139,7 @@ describe("search edge cases and invariants", () => {
         const client = await connect();
         const result = await searchTools(client, "show my");
 
-        expect(result.data.loaded).toEqual([]);
+        expect(result.data.matches).toEqual([]);
         expect(result.next?.[0]?.tool).toBe("clockify_tools_guide");
     });
 
@@ -155,7 +154,7 @@ describe("search edge cases and invariants", () => {
     it("ranks direct matches above synonym matches for customer invoices", async () => {
         const client = await connect();
         const result = await searchTools(client, "customer invoices");
-        const names = result.data.loaded.map((item) => item.tool);
+        const names = result.data.matches.map((item) => item.tool);
         const invoiceIndex = names.indexOf("clockify_invoices_list");
 
         expect(invoiceIndex).toBeGreaterThanOrEqual(0);

@@ -53,7 +53,7 @@ type ContextResolutionState =
 
 interface RequestAuthInfo extends AuthInfo {
     [REQUEST_AUTH_STATE]: ContextResolutionState;
-    [REQUEST_TOOL_GROUPS]: ReadonlySet<string> | undefined;
+    [REQUEST_TOOL_GROUPS]: ToolCategorySelection | undefined;
 }
 
 export type McpPostAuthOutcome =
@@ -277,7 +277,6 @@ async function serveAdmittedMcpPost(
             "invalid_request",
         );
     }
-    const toolGroups = selection === undefined || selection === "all" ? undefined : selection;
 
     const bodyOutcome = await readJsonBody(request, bodyLimit);
     if ("failure" in bodyOutcome) {
@@ -293,7 +292,7 @@ async function serveAdmittedMcpPost(
     const requestAuthInfo: RequestAuthInfo = {
         ...withIngressRequestId(authResult, authenticatedState.requestId),
         [REQUEST_AUTH_STATE]: { kind: "pending" },
-        [REQUEST_TOOL_GROUPS]: toolGroups,
+        [REQUEST_TOOL_GROUPS]: selection,
     };
     const response = await mcp.fetch(forwarded, {
         authInfo: requestAuthInfo,

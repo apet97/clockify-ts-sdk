@@ -18,7 +18,7 @@
  * Errors set `isError: true` on the CallToolResult so the MCP
  * transport flags the failure at the protocol level too.
  */
-import type { CallToolResult, McpServer, ServerContext } from "@modelcontextprotocol/server";
+import type { CallToolResult, McpServer, RegisteredTool, ServerContext } from "@modelcontextprotocol/server";
 import { classifyClockifyError, clockifyErrorDetail } from "clockify-sdk-ts-115/errors";
 import { z } from "zod";
 
@@ -37,16 +37,20 @@ import { throwIfRequestAborted, withRequestSignal } from "./request-cancellation
 import { MissingCredentialsError } from "./setup-error.js";
 import { authorizeToolRequest, ToolAuthorizationError } from "./tool-authorization.js";
 import {
+    delegatedInvocation,
     observeToolInvocation,
     recordToolErrorOutcome,
 } from "./tool-observability.js";
 import { recordRegisteredTool } from "./tool-registry.js";
 import {
     CONFIRMATION_META_KEY,
+    type ExecutorName,
     type GuardedToolName,
     hintsForTool,
+    isExecutorName,
     RISK_META_KEY,
     riskForGuardedTool,
+    riskForTool,
     riskForUnguardedTool,
     type ToolRisk,
     type UnguardedToolName,
@@ -57,7 +61,21 @@ export { CONFIRMATION_META_KEY, RISK_META_KEY } from "./tool-risk.js";
 type JsonRecord = Record<string, unknown>;
 
 // One envelope schema serves every tool, so its listing is converted once.
-const LISTED_RESULT_SCHEMA = memoizeListedSchema(MCP_RESULT_OUTPUT_SCHEMA, new Map(), "result");
+const envelopeListing = {
+    type: "object",
+    properties: { ok: { type: "boolean" }, action: { type: "string" } },
+    required: ["ok", "action"],
+};
+const LISTED_RESULT_SCHEMA = memoizeListedSchema(
+    {
+        "~standard": {
+            ...MCP_RESULT_OUTPUT_SCHEMA["~standard"],
+            jsonSchema: { input: () => envelopeListing, output: () => envelopeListing },
+        },
+    },
+    new Map(),
+    "result",
+);
 type ZodRawShape = z.ZodRawShape;
 type ShapeOutput<InputArgs extends ZodRawShape> = z.output<z.ZodObject<InputArgs>>;
 
@@ -350,6 +368,70 @@ export function defineTool<InputArgs extends ZodRawShape = ZodRawShape>(
     recordRegisteredTool(server, name, registered);
 }
 
+/** Dispatch only to pre-existing registrations. The SDK applies its normal
+ * output validation and era projection to the target's unmodified result. */
+export function defineDelegatingTool(
+    server: McpServer,
+    name: ExecutorName,
+    targets: ReadonlyMap<string, RegisteredTool>,
+): void {
+    if (!isExecutorName(name)) throw new Error("Invalid delegating executor name");
+    const read = name === "clockify_tools_read";
+    const config = registrationConfig(
+        server,
+        name,
+        {
+            title: read ? "Execute a Clockify read" : "Execute a Clockify write",
+            description: read
+                ? "Call a read-only target returned by search."
+                : "Call a write target returned by search. Pass guard controls inside arguments.",
+            // z.record reconstructs the map and can discard JSON keys. Only the
+            // target schema gets to strip, coerce or reject a business argument.
+            inputSchema: {
+                tool: z.string(),
+                arguments: z
+                    .unknown()
+                    .refine(isJsonRecord)
+                    .meta({ type: "object", additionalProperties: true })
+                    .optional(),
+            },
+        },
+        riskForTool(name),
+        "target",
+    );
+    const registered = server.registerTool(name, config, async (args, extra) => {
+        const target = targets.get(args.tool);
+        if (!target?.inputSchema)
+            return errorResult(name, new Error("Unknown tool"), {
+                tool: "clockify_tools_search",
+                hint: "Search for a target tool.",
+            });
+        const targetRead = riskForTool(args.tool) === "read";
+        if (read !== targetRead) {
+            const entryPoint = targetRead ? "clockify_tools_read" : "clockify_tools_write";
+            return errorResult(name, new Error("Target risk requires another entry point"), {
+                tool: entryPoint,
+                hint: `Use ${entryPoint} for this target.`,
+            });
+        }
+        const parsed = await target.inputSchema["~standard"].validate(args.arguments ?? {});
+        if (parsed.issues) {
+            // Match the SDK's Standard Schema issue formatting. Throwing here
+            // sends this through the same SDK tool-error encoder as direct calls.
+            const issues = parsed.issues.map((issue) => {
+                if (!issue.path?.length) return issue.message;
+                const path = issue.path.map((part) => String(typeof part === "object" ? part.key : part)).join(".");
+                return `${path}: ${issue.message}`;
+            });
+            throw new Error(
+                `Input validation error: Invalid arguments for tool ${args.tool}: ${issues.join(", ")}`,
+            );
+        }
+        return delegatedInvocation.run(true, () => target.executor(parsed.value, extra));
+    });
+    recordRegisteredTool(server, name, registered);
+}
+
 // Named directly rather than derived via `ReturnType<ReturnType<typeof
 // z.boolean>["optional"]>`: under zod 4 `ReturnType<typeof z.boolean>` resolves
 // to the internal `$ZodType`, which carries no `.optional`, so the derived form
@@ -545,7 +627,7 @@ function registrationConfig<InputArgs extends ZodRawShape>(
     name: string,
     config: ToolConfig<InputArgs>,
     risk: ToolRisk,
-    confirmation: "none" | "preview_token",
+    confirmation: "none" | "preview_token" | "target",
 ) {
     const { idempotent, inputSchema, _meta, ...publicConfig } = config;
     const ui = canonicalUiMetadata(_meta);
