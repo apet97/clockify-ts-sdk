@@ -35,7 +35,7 @@ import { fileURLToPath } from "node:url";
 
 const FORMAL = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(FORMAL, "..");
-const SYNC_COMMIT = "490bbc47";
+const SYNC_COMMIT = "3d7c6bf2";
 const JAR_VERSION = "v1.7.4";
 const JAR_SHA256 = "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88";
 const DEFAULT_JAR = path.join(homedir(), ".cache", "tla2tools", JAR_VERSION, "tla2tools.jar");
@@ -100,13 +100,17 @@ const MUTANT_RUNS = [
         "errors.ts:306-308 promoteApiError stops copying the latch onto the new subclass instance"),
     // ---- composition ----
     m("mut-skip-rollback", COMPOSE, "sdk/compose-current.cfg", { MUT_SkipRollback: "TRUE" }, "CleanNoteIsTruthful",
-        "compose.ts:179 rollback(undos) never runs the undos"),
+        "compose.ts:198 rollback(undos) never runs the undos"),
     m("mut-drop-no-undo", COMPOSE, "sdk/compose-current.cfg", { MUT_DropNoUndoWarning: "TRUE" }, "CleanNoteIsTruthful",
-        "compose.ts:180-185 no_undo warning removed"),
+        "compose.ts:199-204 no_undo warning removed"),
     m("mut-undo-reused", COMPOSE, "sdk/compose-current.cfg", { MUT_UndoReused: "TRUE" }, "NeverUndoReused",
-        "compose.ts:196 registers an undo for a reused entity"),
+        "compose.ts:216 registers an undo for a reused entity"),
     m("revert-F3", COMPOSE, "sdk/compose-ambiguous.cfg", { REVERT_F3: "TRUE" }, "CleanNoteIsTruthful",
-        "F3 fix reverted: no possibly_committed rollback warning (compose.ts:169-174, 186)"),
+        "F3 fix reverted: no possibly_committed rollback warning (compose.ts:183-190, 205)"),
+    m("mut-ok-drops-possibly-committed", COMPOSE, "sdk/compose-ambiguous.cfg", { MUT_OkDropsPossiblyCommitted: "TRUE" }, "OkReceiptIsTruthful",
+        "compose.ts:195 `if (ambiguous) warnings.push(ambiguous)` removed (1edf8485 reverted): an ok run reports a possibly-committed best-effort step only as step_failed"),
+    m("mut-classifier-throw-escapes", COMPOSE, "sdk/compose-ambiguous.cfg", { MUT_ClassifierThrowEscapes: "TRUE" }, "StepFailureSettles",
+        "compose.ts:119-125 classifyStepFailure try/catch removed (1edf8485 reverted): a throwing classifyFailure escapes runComposition before rollback"),
     // ---- confirmation ----
     m("mut-split-consume", CONFIRM, "mcp/confirm-race.cfg", { MUT_SplitSelectDelete: "TRUE" }, "SingleUse",
         "confirmations.ts:192 DELETE ... RETURNING split into SELECT then DELETE"),
@@ -136,17 +140,17 @@ const MUTANT_RUNS = [
     layer("layer-no-pre-probe-check", DRAIN, "mcp/drain-current.cfg", { MUT_NoPreProbeCheck: "TRUE" }, "NoAdmissionAfterDrain",
         "http.ts:158 pre-await read removed: the post-await re-read (162) alone keeps P17"),
     m("mut-pool-end-first", DRAIN, "mcp/drain-current.cfg", { MUT_PoolEndFirst: "TRUE" }, "PoolEndsLast",
-        "http-main.ts:180 pool.end() moved before closeServer"),
+        "http-main.ts:184 pool.end() moved before closeServer"),
     m("revert-F4", DRAIN, "mcp/drain-current.cfg", { REVERT_F4: "TRUE" }, "NoAdmissionAfterDrain",
         "F4 fix reverted: currentReadiness returns `await readiness()` without re-reading lifecycleState (http.ts:162)"),
     m("revert-F5-cut", DRAIN, "mcp/drain-current.cfg", { REVERT_F5: "TRUE" }, "AdmittedRequestsDrain",
-        "F5 fix reverted: closeServer's 10s fallback closeAllConnections() instead of awaiting handlers.idle() (http-main.ts:717)"),
+        "F5 fix reverted: closeServer's 10s fallback closeAllConnections() instead of awaiting handlers.idle() (http-main.ts:725)"),
     m("revert-F5-pool", DRAIN, "mcp/drain-current.cfg", { REVERT_F5: "TRUE" }, "PoolOutlivesAdmitted",
         "same revert, pool side: pool.end() runs under a live admitted handler"),
     m("mut-no-handler-wait", DRAIN, "mcp/drain-current.cfg", { MUT_NoHandlerWait: "TRUE" }, "PoolOutlivesAdmitted",
-        "http-main.ts:717 `await Promise.race([handlers.idle(), deadline])` removed (or handlers.enter() at 317): a peer disconnect lets server.close resolve while the handler still runs"),
+        "http-main.ts:725 `await Promise.race([handlers.idle(), deadline])` removed (or handlers.enter() at 323): a peer disconnect lets server.close resolve while the handler still runs"),
     m("mut-local-deadline-first", DRAIN, "mcp/drain-current.cfg", { MUT_LocalDeadlineFirst: "TRUE" }, "AdmittedRequestsDrain",
-        "assumption A6 broken: closeServer's own SHUTDOWN_DEADLINE_MS timer (http-main.ts:713) fires before the process.exit(1) deadline"),
+        "assumption A6 broken: closeServer's own SHUTDOWN_DEADLINE_MS timer (http-main.ts:721) fires before the process.exit(1) deadline"),
 ];
 
 const DEEP_RUNS = [
@@ -277,11 +281,13 @@ const ANCHORS = [
         'const promoted = promoteApiError(err); if (!(promoted instanceof ClockifyApiError)) return "unknown"; const status = promoted.statusCode; ' +
             'if (status == null) return "possibly-committed"; if (status >= 500) return "possibly-committed"; if (status >= 400) return "definitely-failed";',
     ]),
-    a("wrapper/compose.ts", "runComposition / rollback / leftBehindNote; possibly-committed failures reported (F3)", [
+    a("wrapper/compose.ts", "runComposition / rollback / leftBehindNote; possibly-committed failures reported (F3), on the ok path too, and a throwing classifier is possibly-committed (RunStep; 1edf8485)", [
         'if (rollbackWarnings.length === 0) return "Nothing partial was left behind.";',
+        'try { return (step.classifyFailure ?? classifyWriteOutcome)(err); } catch { return "possibly-committed"; }',
         "for (let i = undos.length - 1; i >= 0; i -= 1) {",
-        'if ((step.classifyFailure ?? classifyWriteOutcome)(err) !== "definitely-failed") { possiblyCommitted.push({',
-        "if (!step.required) {",
+        'classifyStepFailure(step, err) === "definitely-failed" ? undefined : { code: "possibly_committed",',
+        "if (ambiguous) possiblyCommitted.push(ambiguous); if (!step.required) {",
+        "if (ambiguous) warnings.push(ambiguous); continue; }",
         "const { rolledBack, rollbackWarnings } = await rollback(undos); if (unrollbackable.length > 0) {",
         "rollbackWarnings.push(...possiblyCommitted);",
         "if (result.undo) undos.push({ refs: result.created, undo: result.undo }); else unrollbackable.push(...result.created);",
@@ -293,6 +299,8 @@ const ANCHORS = [
         "label: `tag:${name}`, classifyFailure: tagWrite.classify, required: false,", "tagWrite.sending();",
         "const outcome = await runComposition(steps);",
         "leftBehindNote(outcome.status.rollbackWarnings)",
+        "if (outcome.warnings.length > 0) {",
+        "changed, warnings: outcome.warnings, next,",
         'classify: (err) => (sent ? classifyWriteOutcome(err) : "definitely-failed"),',
     ]),
     a("mcp/src/remote/confirmations.ts", "consume: one autocommit DELETE ... RETURNING keyed by owner (ConsumeDelete)", [

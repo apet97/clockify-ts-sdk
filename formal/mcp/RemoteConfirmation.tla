@@ -8,7 +8,7 @@
 \*              -> PostgresConfirmationStore.consume + verifyConsumedRow (185-274)
 \*              -> handlers.execute(storedPreview): the Clockify dispatch
 \*   sweep    : pruneExpiredConfirmations (284-306), run by issue() and by the
-\*              60s interval of every replica (mcp/src/http-main.ts:738-762)
+\*              60s interval of every replica (mcp/src/http-main.ts:746-770)
 \*   admin    : PostgresCredentialStore.setCredential / revokeCredential /
 \*              disablePrincipal (mcp/src/remote/credentials.ts:133-262)
 \*   binding  : createPostgresContextResolver (mcp/src/remote/context.ts:36-51)
