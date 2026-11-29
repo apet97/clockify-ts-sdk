@@ -131,7 +131,7 @@ published npm baselines); the last two need a dedicated sandbox workspace:
 | Gate | What it proves |
 |---|---|
 | `make contract-gates` | CI-enforced offline suite: API truth, packages, MCP/CLI contracts, security, release workflows, docs; run before push |
-| `make release-proof` | Breaking-change type-check, operation coverage, consumer cast budget, published-surface diff |
+| `make release-proof` | Breaking-change type-check, operation coverage, consumer cast budget, published-surface diff, live-evidence currentness (release-blocking; red until a fresh approved sandbox campaign) |
 | `make perfect-fast` | Deterministic local SDK/CLI/MCP runtime/package proof (no network, no live Clockify) |
 | `make perfect-full` | Runs `contract-gates` and `release-proof`, **and** adds slower proof: upstream spec drift, codegen determinism, packed-consumer smoke, coverage, and mutation-workflow wiring |
 | `make perfect-live` | Separate explicit sandbox cleanup proof (needs a dedicated sandbox workspace `CLOCKIFY_API_KEY`) |

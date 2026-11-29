@@ -97,7 +97,10 @@ catalogue is [`quality-gates.md`](./quality-gates.md).
 
 ## A spec re-snapshot invalidates live evidence
 
-`live-evidence-currentness` is in `contract-gates`, so it runs in CI. It binds
+`live-evidence-currentness` is in `release-proof`, so every release workflow
+runs it and stale evidence blocks a release; it is kept out of `contract-gates`
+so its by-design red never hides the other offline gates in PR CI (its offline
+unit suites run there as `live-evidence-tests`). It binds
 the imported manifest, the sanitized receipt, and the operator approval to the
 content hashes of every governed input listed in
 `docs/live-evidence-currentness-contract.json`. Those inputs include
