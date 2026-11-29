@@ -87,6 +87,14 @@ export interface BuildServerOptions {
     toolObserver?: ToolObserver;
     /** Stateless remote surface selection: resource groups to advertise. Omit for the full surface. */
     statelessToolGroups?: ReadonlySet<string>;
+    /**
+     * Advertise `listChanged` on tools/resources/prompts (default `true`).
+     * The SDK fills `true` whenever the bit is unset, and on 2026-07-28
+     * `server/discover` clients use it to pick `subscriptions/listen`
+     * filters. A per-request stateless server can never emit a change, so
+     * the remote surface passes `false`.
+     */
+    advertiseListChanged?: boolean;
 }
 
 export function buildServer(ctx: Context, options: BuildServerOptions = {}): McpServer {
@@ -97,7 +105,7 @@ export function buildServer(ctx: Context, options: BuildServerOptions = {}): Mcp
         },
         {
             instructions: SERVER_INSTRUCTIONS,
-            capabilities: { tools: {}, resources: {}, prompts: {} },
+            capabilities: listCapabilities(options.advertiseListChanged ?? true),
             cacheHints: CACHE_HINTS,
         },
     );
@@ -138,4 +146,13 @@ export function buildServer(ctx: Context, options: BuildServerOptions = {}): Mcp
     registerDiscoveryTools(server, options.discoveryEnv ?? {}, options.statelessToolGroups);
 
     return server;
+}
+
+function listCapabilities(listChanged: boolean): NonNullable<McpServerOptions["capabilities"]> {
+    if (listChanged) return { tools: {}, resources: {}, prompts: {} };
+    return {
+        tools: { listChanged: false },
+        resources: { listChanged: false },
+        prompts: { listChanged: false },
+    };
 }

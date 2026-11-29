@@ -394,8 +394,8 @@ describe("Clockify MCP HTTP boundary", () => {
     it("refuses subscriptions/listen in-band instead of holding an open stream (and its admission slot)", async () => {
         // A listen stream never ends on its own; the Node adapter keeps its
         // admission slot until the body finishes, so a handful of read-scope
-        // clients could 503 every tenant. The service advertises no
-        // listChanged capability, so there is nothing to subscribe to.
+        // clients could 503 every tenant. The service advertises
+        // listChanged: false, so there is nothing to subscribe to.
         const service = makeService();
         service.setReady(true);
         const response = await service.fetch(

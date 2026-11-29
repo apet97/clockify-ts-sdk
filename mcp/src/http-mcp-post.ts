@@ -136,6 +136,9 @@ export function createMcpPostPipeline(
                 const requestId = ingressRequestIdFromAuth(authInfo);
                 const groups = authInfo[REQUEST_TOOL_GROUPS];
                 return buildServer(context, {
+                    // One server per request: no change can ever be emitted,
+                    // and subscriptions/listen is refused below.
+                    advertiseListChanged: false,
                     toolObserver: (outcome) => {
                         options.observeTool(requestId, outcome);
                     },
@@ -158,7 +161,8 @@ export function createMcpPostPipeline(
             // `subscriptions/listen` is an endless SSE stream. The Node adapter
             // holds an admission slot until a response body finishes, so open
             // listen streams would starve every tenant of MCP capacity; this
-            // stateless service advertises no listChanged capability anyway.
+            // stateless service advertises listChanged: false (buildServer
+            // above), so a conforming client has nothing to subscribe to.
             // 0 refuses every listen in-band (JSON-RPC -32603, HTTP 200).
             maxSubscriptions: 0,
             onerror: () => {

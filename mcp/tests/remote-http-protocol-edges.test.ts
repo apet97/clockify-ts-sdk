@@ -3,7 +3,9 @@
  * forwards Mcp-Method, Mcp-Name, and MCP-Protocol-Version verbatim to the
  * SDK handler (MCP_HANDLER_HEADERS in http-mcp-post.ts), which owns the
  * header/body agreement checks. These pin that every disagreement is
- * rejected before dispatch -- no tool, prompt, or resource handler runs.
+ * rejected before dispatch -- no tool, prompt, or resource handler runs --
+ * and that the stateless surface does not advertise list-change
+ * notifications it can never deliver.
  */
 import type { AuthInfo, OAuthTokenVerifier } from "@modelcontextprotocol/server";
 import { describe, expect, it, vi } from "vitest";
@@ -151,6 +153,55 @@ describe("2026-07-28 routing-header agreement on remote HTTP", () => {
         );
         expect(response.status).toBe(400);
         await expect(response.json()).resolves.toMatchObject({ error: { code: -32600 } });
+        await service.close();
+    });
+});
+
+describe("stateless remote capability advertisement", () => {
+    it("advertises listChanged: false on server/discover, matching the refused listen stream", async () => {
+        const service = makeService();
+        const response = await service.fetch(
+            post(
+                { jsonrpc: "2.0", id: 1, method: "server/discover", params: { _meta: MODERN_META } },
+                { "mcp-method": "server/discover" },
+            ),
+        );
+        const body = (await response.json()) as { result: { capabilities: unknown } };
+        expect(body.result.capabilities).toEqual({
+            tools: { listChanged: false },
+            resources: { listChanged: false },
+            prompts: { listChanged: false },
+        });
+        await service.close();
+    });
+
+    it("advertises listChanged: false on legacy stateless initialize", async () => {
+        const service = makeService();
+        const response = await service.fetch(
+            post(
+                {
+                    jsonrpc: "2.0",
+                    id: 1,
+                    method: "initialize",
+                    params: {
+                        protocolVersion: "2025-11-25",
+                        capabilities: {},
+                        clientInfo: { name: "legacy-fixture", version: "1" },
+                    },
+                },
+                { "mcp-protocol-version": undefined },
+            ),
+        );
+        const text = await response.text();
+        const payload = response.headers.get("content-type")?.startsWith("text/event-stream")
+            ? (text.split("\n").find((line) => line.startsWith("data: ")) ?? "").slice(6)
+            : text;
+        const body = JSON.parse(payload) as { result: { capabilities: Record<string, unknown> } };
+        expect(body.result.capabilities).toMatchObject({
+            tools: { listChanged: false },
+            resources: { listChanged: false },
+            prompts: { listChanged: false },
+        });
         await service.close();
     });
 });

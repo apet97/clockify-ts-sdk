@@ -143,6 +143,14 @@ describe("real spawned-stdio MCP server, missing credentials", () => {
         expect(client.getProtocolEra()).toBe("modern");
         expect(client.getNegotiatedProtocolVersion()).toBe("2026-07-28");
         expect(client.getDiscoverResult()?.supportedVersions).toContain("2026-07-28");
+        // Local stdio is one long-lived session whose discovery mode can
+        // enable tools at runtime, so it keeps advertising list changes
+        // (the per-request remote surface advertises listChanged: false).
+        expect(client.getDiscoverResult()?.capabilities).toMatchObject({
+            tools: { listChanged: true },
+            resources: { listChanged: true },
+            prompts: { listChanged: true },
+        });
         expect((await client.listTools()).tools).toHaveLength(162);
     });
 });
