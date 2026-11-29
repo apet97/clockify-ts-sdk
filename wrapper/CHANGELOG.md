@@ -125,6 +125,19 @@ caller and is detailed below:
 
 ### Fixed
 
+- Mapping an add-on restriction after a retried write preserves an earlier ambiguous outcome.
+- Supplied base URLs reject query strings and fragments before dispatch, including empty delimiters.
+- Typed calls resolve a rotating add-on credential once per logical request.
+- JSON media types and structured `+json` suffixes decode case-insensitively.
+- Scoped calls require every field other than the bound workspace ID. Replace an empty
+  `ws.projects.create()` with `ws.projects.create({ name })`. This patch corrects the
+  declaration for calls that were already invalid.
+- `invoiceUpdateBodyFromExisting` accepts the typed invoice GET response directly, alongside record inputs.
+- Expense date filters preserve nanosecond precision at inclusive bounds.
+- HTTP error guards, promotion, and classification recognize errors across ESM and CommonJS.
+- An interrupted final HTTP error body preserves status, headers, and the read failure as its cause.
+- Multipart uploads generate a matching boundary even with a client-wide JSON content type.
+
 - Month-name dates such as `February 29` resolve against the literal UTC year
   of the supplied clock, including years 0000 through 0099.
 - `client.fetch()` with `timeoutInSeconds`: aborting the caller's signal after

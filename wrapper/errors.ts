@@ -33,6 +33,7 @@ import {
     type ClockifyErrorCode,
 } from "./error-codes.js";
 import type { RawResponse } from "./src/core/index.js";
+import { brandErrorClass } from "./src/errors/brand.js";
 import { ClockifyApiError, ClockifyApiTimeoutError } from "./src/errors/index.js";
 
 export {
@@ -275,6 +276,13 @@ export class AddonTokenRestrictionError extends ClockifyApiError {
     }
 }
 
+for (const [name, type] of Object.entries({
+    RateLimitError, ConflictError, InternalServerError, ServiceUnavailableError,
+    ClockifyConnectionError, ClockifyAbortError, AddonTokenRestrictionError,
+})) {
+    brandErrorClass(type, name);
+}
+
 const STATUS_TO_CTOR = new Map<number, new (o: SubclassOpts) => ClockifyApiError>([
     [409, ConflictError],
     [429, RateLimitError],
@@ -300,7 +308,10 @@ const STATUS_TO_CTOR = new Map<number, new (o: SubclassOpts) => ClockifyApiError
  * Existing subclass instances pass through unchanged (idempotent).
  */
 export function promoteApiError(err: unknown): unknown {
-    const promoted = promoteUnlatched(err);
+    return preserveAmbiguousAttempt(err, promoteUnlatched(err));
+}
+
+function preserveAmbiguousAttempt(err: unknown, promoted: unknown): unknown {
     // A new instance must keep the "earlier attempt was ambiguous" latch, or
     // classifyWriteOutcome(promoteApiError(err)) would forget it.
     if (promoted !== err && hadAmbiguousAttempt(err)) {
@@ -783,8 +794,7 @@ export function getErrorCode(err: unknown): string | undefined {
  * {@link classifyClockifyError}, which are body-free.
  */
 export function clockifyErrorDetail(err: unknown): string {
-    if (!(err instanceof Error)) return String(err);
-    if (!(err instanceof ClockifyApiError)) return err.message;
+    if (!(err instanceof ClockifyApiError)) return err instanceof Error ? err.message : String(err);
     return errorText(err.message, err.body);
 }
 
@@ -868,12 +878,12 @@ export function mapAddonTokenRestriction(
     if (!(err instanceof ClockifyApiError)) return err;
     if (err.statusCode !== 401) return err;
     if (!bodyMentionsAddonRestriction(err.body)) return err;
-    return new AddonTokenRestrictionError({
+    return preserveAmbiguousAttempt(err, new AddonTokenRestrictionError({
         method: opts.method ?? "?",
         path: opts.path ?? "?",
         statusCode: err.statusCode,
         body: err.body,
         rawResponse: err.rawResponse,
         cause: err.cause,
-    });
+    }));
 }

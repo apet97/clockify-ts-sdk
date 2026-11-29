@@ -285,7 +285,8 @@ test("emitted request runtime shares replay-safe typed and passthrough execution
         assert.match(requestRuntime, /template\.clone\(\)/);
         assert.match(requestRuntime, /response\.body\?\.cancel\(\)/);
         assert.match(requestRuntime, /validateMaxRetries\(/);
-        assert.match(requestRuntime, /response\.ok \? operation\.responseType : "json"/);
+        assert.match(requestRuntime, /if \(!response\.ok\) \{\s*let body: unknown;\s*try \{\s*body = await parseBody\(response, "json"\);/);
+        assert.match(requestRuntime, /throw errorForResponse\(response\.status, body, rawResponse\);\s*\}\s*const data = await parseBody\(response, operation\.responseType\);/);
         assert.match(
             requestRuntime,
             /responseType === "binary" \|\| responseType === "mixed"/,

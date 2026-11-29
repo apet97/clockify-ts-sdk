@@ -18,6 +18,8 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import type * as SdkRoot from "../index.js";
+
 const WRAPPER_ROOT = resolve(import.meta.dirname, "..");
 const ESM_INDEX = resolve(WRAPPER_ROOT, "dist/esm/index.js");
 const CJS_INDEX = resolve(WRAPPER_ROOT, "dist/cjs/index.js");
@@ -93,4 +95,57 @@ describeBuilt("dual ESM + CJS public surface", () => {
         expect(onlyEsm).toEqual([]);
         expect(onlyCjs).toEqual([]);
     });
+});
+
+it("classifies errors across the installed module formats", async () => {
+    type Sdk = typeof SdkRoot;
+    const esm: Sdk = await import(ESM_INDEX);
+    const cjs: Sdk = createRequire(import.meta.url)(CJS_INDEX);
+    for (const [producer, consumer] of [
+        [esm, cjs],
+        [cjs, esm],
+    ] as const) {
+        const client = producer.createClockifyClient({
+            apiKey: crypto.randomUUID(),
+            maxRetries: 0,
+            fetch: async () => Response.json({}, { status: 429 }),
+        });
+        const failure: unknown = await client.workspaces.list().catch((err: unknown) => err);
+        expect(failure).toBeInstanceOf(producer.ClockifyApiError);
+        expect(consumer.isClockifyApiError(failure)).toBe(true);
+        expect(consumer.isRateLimitError(failure)).toBe(true);
+        expect(consumer.getStableErrorCode(failure)).toBe("rate_limited");
+        expect(consumer.classifyWriteOutcome(failure)).toBe("definitely-failed");
+        const promoted = producer.promoteApiError(failure);
+        expect(consumer.promoteApiError(promoted)).toBe(promoted);
+        expect(consumer.isConnectionError(new producer.ClockifyConnectionError({}))).toBe(true);
+        expect(consumer.isAbortError(new producer.ClockifyAbortError({}))).toBe(true);
+        expect(
+            consumer.getStableErrorCode(
+                new producer.AddonTokenRestrictionError({ method: "GET", path: "/" }),
+            ),
+        ).toBe("addon_token_restricted");
+        expect(consumer.classifyWriteOutcome(new producer.ClockifyApiTimeoutError("timeout"))).toBe(
+            "possibly-committed",
+        );
+        for (const name of [
+            "ConflictError",
+            "InternalServerError",
+            "ServiceUnavailableError",
+        ] as const) {
+            const original = new producer[name]({});
+            expect(original).toBeInstanceOf(consumer[name]);
+            expect(consumer.promoteApiError(original)).toBe(original);
+        }
+        class LocalRateLimit extends consumer.RateLimitError {}
+        expect(promoted).not.toBeInstanceOf(LocalRateLimit);
+        expect(new LocalRateLimit({})).toBeInstanceOf(producer.RateLimitError);
+        expect(new producer.NotFoundError()).toBeInstanceOf(consumer.NotFoundError);
+        expect(new producer.NotFoundError()).not.toBeInstanceOf(consumer.ForbiddenError);
+        expect(consumer.isClockifyApiError(null)).toBe(false);
+        expect(consumer.isClockifyApiError("ClockifyApiError")).toBe(false);
+        expect(consumer.isRateLimitError(Object.assign(new Error(), { statusCode: 429 }))).toBe(
+            false,
+        );
+    }
 });

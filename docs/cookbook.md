@@ -208,10 +208,10 @@ carries every editable field forward from the GET response and converts the
 percent scale, so a small patch cannot silently zero out tax or discount:
 
 ```ts sdk-include=invoice-client.ts
-import { invoiceUpdateBodyFromExisting } from "clockify-sdk-ts-115";
+import { invoiceUpdateBodyFromExisting, type ClockifyApi } from "clockify-sdk-ts-115";
 
-// Pretend this came from `client.invoices.get({ workspaceId, invoiceId })`.
-const existingInvoice = {
+// Use the GET response directly. This fixture has the same declared type.
+const existingInvoice: ClockifyApi.InvoiceDtoFull = {
     id: "invoice_123",
     number: "INV-2026-001",
     note: "Thanks for your business",

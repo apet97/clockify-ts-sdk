@@ -271,7 +271,7 @@ function boundedInteger(name: string, value: number, min: number, max: number): 
     return value;
 }
 
-function parseBoundary(value: string | undefined, edge: "start" | "end"): number | undefined {
+function parseBoundary(value: string | undefined, edge: "start" | "end"): bigint | undefined {
     if (value === undefined) return undefined;
     const timestamp = parseContractDate(value, edge);
     if (timestamp === undefined) {
@@ -284,8 +284,8 @@ function parseBoundary(value: string | undefined, edge: "start" | "end"): number
 
 function withinBounds(
     date: string | undefined,
-    start: number | undefined,
-    end: number | undefined,
+    start: bigint | undefined,
+    end: bigint | undefined,
 ): boolean {
     if (start === undefined && end === undefined) return true;
     if (date === undefined) return false;
@@ -294,7 +294,7 @@ function withinBounds(
     return (start === undefined || timestamp >= start) && (end === undefined || timestamp <= end);
 }
 
-function parseContractDate(value: string, edge: "start" | "end"): number | undefined {
+function parseContractDate(value: string, edge: "start" | "end"): bigint | undefined {
     const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
     if (dateOnly) {
         const [, yearText, monthText, dayText] = dateOnly;
@@ -302,15 +302,8 @@ function parseContractDate(value: string, edge: "start" | "end"): number | undef
         const month = Number(monthText);
         const day = Number(dayText);
         if (!validCalendarDate(year, month, day)) return undefined;
-        return utcTimestamp(
-            year,
-            month,
-            day,
-            edge === "start" ? 0 : 23,
-            edge === "start" ? 0 : 59,
-            edge === "start" ? 0 : 59,
-            edge === "start" ? 0 : 999,
-        );
+        const midnight = BigInt(utcTimestamp(year, month, day, 0, 0, 0)) * 1_000_000n;
+        return edge === "start" ? midnight : midnight + 86_400_000_000_000n - 1n;
     }
 
     const timestamp =
@@ -350,9 +343,9 @@ function parseContractDate(value: string, edge: "start" | "end"): number | undef
     ) {
         return undefined;
     }
-    const millisecond = Number(fractionText.slice(0, 3).padEnd(3, "0"));
+    const nanoseconds = BigInt(fractionText.padEnd(9, "0"));
     const offset = (offsetHour * 60 + offsetMinute) * 60_000 * (sign === "-" ? -1 : 1);
-    return utcTimestamp(year, month, day, hour, minute, second, millisecond) - offset;
+    return BigInt(utcTimestamp(year, month, day, hour, minute, second) - offset) * 1_000_000n + nanoseconds;
 }
 
 function validCalendarDate(year: number, month: number, day: number): boolean {
@@ -369,11 +362,10 @@ function utcTimestamp(
     hour: number,
     minute: number,
     second: number,
-    millisecond: number,
 ): number {
     const date = new Date(0);
     date.setUTCFullYear(year, month - 1, day);
-    date.setUTCHours(hour, minute, second, millisecond);
+    date.setUTCHours(hour, minute, second, 0);
     return date.getTime();
 }
 

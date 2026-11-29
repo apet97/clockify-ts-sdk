@@ -13,7 +13,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { classifyWriteOutcome, createClockifyClient, promoteApiError } from "../index.js";
+import { classifyWriteOutcome, createClockifyClient, mapAddonTokenRestriction, promoteApiError } from "../index.js";
 
 const WORKSPACE = "000000000000000000000001";
 const TAG = "000000000000000000000002";
@@ -242,4 +242,17 @@ describe("F2: classifyWriteOutcome remembers an ambiguous earlier attempt", () =
         expect(fetchImpl).toHaveBeenCalledTimes(2);
         expect(classifyWriteOutcome(error)).toBe("definitely-failed");
     });
+});
+
+it.each([false, true])("preserves the DELETE outcome through add-on mapping (retry %s)", async (retry) => {
+    vi.useFakeTimers();
+    const denied = json(401, { message: "API is not accessible for add-ons" });
+    const fetchImpl = retry ? scripted(json(503), denied) : scripted(denied);
+    const client = createClockifyClient({ addonToken: crypto.randomUUID(), fetch: fetchImpl });
+    const settled = rejection(client.tags.delete({ workspaceId: WORKSPACE, tagId: TAG }, { retryMutationMethods: true }));
+    await vi.runAllTimersAsync();
+    const mapped = mapAddonTokenRestriction(await settled, { authScheme: "addonToken" });
+    expect(mapped).toMatchObject({ name: "AddonTokenRestrictionError", statusCode: 401 });
+    expect(fetchImpl).toHaveBeenCalledTimes(retry ? 2 : 1);
+    expect(classifyWriteOutcome(mapped)).toBe(retry ? "possibly-committed" : "definitely-failed");
 });

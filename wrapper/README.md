@@ -397,6 +397,9 @@ const tags = wrapResource(client.tags, "...");
 const list = await tags.list({});
 ```
 
+Scoping supplies only `workspaceId`. A call such as `ws.projects.create({ name })`
+still requires its project fields.
+
 An explicit `workspaceId` passed in the request is still overridden by
 the scoped value — the same rule `Workspace` uses.
 
@@ -405,7 +408,7 @@ the scoped value — the same rule `Workspace` uses.
 Clockify's expense-list route ignores `start` and `end`. Use the exported
 `listExpensesFiltered` helper instead of forwarding those inert query keys. It
 walks the typed `{expenses:{expenses:[...]}}` envelope across bounded pages,
-applies inclusive date-only or RFC3339 bounds with an explicit `Z`/offset
+applies inclusive date-only or RFC3339 bounds (up to nine fractional digits) with an explicit `Z`/offset
 client-side, and returns a warning plus lossless continuation metadata:
 
 ```typescript
@@ -564,8 +567,16 @@ generic, generated string (`"BadRequestError\nStatus code: 400"`) that does
 not vary with the failure reason and is not documented per-code — it is a
 debugging aid, not a machine-readable signal.
 
-`instanceof` checks work (each constructor calls
-`Object.setPrototypeOf`):
+HTTP error classes and SDK timeouts share per-class `Symbol.for` markers
+across compatible ESM and CommonJS builds in the same JavaScript agent.
+An object with a matching status or name alone fails the HTTP error guards.
+Code with access to the symbol registry can deliberately forge a marker.
+
+If reading an HTTP error body fails, `rawResponse` retains the status and
+headers (including `Retry-After`) and `cause` carries the read failure.
+Caller cancellation and the request timeout still take precedence.
+
+Use `instanceof` to handle a specific class:
 
 ```typescript
 import {

@@ -72,7 +72,7 @@ const INVOICE_PATCH_FIELDS: ReadonlySet<string> = new Set([
  * optional patch. See the module doc for the two quirks this guards against.
  */
 export function invoiceUpdateBodyFromExisting(
-    existing: Record<string, unknown>,
+    existing: ClockifyApi.InvoiceDtoFull | Record<string, unknown>,
     patch: Partial<InvoiceUpdateBody> = {},
 ): InvoiceUpdateBody {
     const taxType = INVOICE_TAX_TYPES.has(existing.taxType as ClockifyApi.TaxType)

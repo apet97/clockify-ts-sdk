@@ -52,6 +52,8 @@ CONSTANTS
     REVERT_F1_RESIDUAL,  \* no BLOCKED_REDIRECT latch (composed-fetch.ts:484/596, request.ts:438-439)
     REVERT_F2,           \* no AMBIGUOUS_WRITE latch anywhere; classifyWriteOutcome reads the status only
     \* ---- mutants (FALSE = current code) ----
+    REVERT_AddonDropsLatch,        \* mapped add-on 401 loses the earlier write attempt
+    REVERT_ErrorBodyDropsStatus,   \* interrupted error body throws its bare transport error
     MUT_IdemKeyRetriesPost,          \* G treats POST + Idempotency-Key as retryable
     MUT_ComposedAllowsPost,          \* mergeRetryPolicy stops rejecting POST in retryableMethods
     MUT_PlatformIgnoresAbort,        \* breaks assumption A1 (platform fetch rejects a pre-aborted signal)
@@ -151,7 +153,8 @@ CAmbigNext(g) == IF REVERT_F2 \/ MUT_NoComposedAmbiguous THEN cAmbig[g] ELSE cAm
 FinalLatched == ~REVERT_F2 /\ (gAmbig \/ cAmbig[gAttempt])
 
 \* classifyWriteOutcome errors.ts:438-454 applied to what the call surfaces.
-\* `promoted` = the caller classifies promoteApiError(err) instead of err.  A 4xx
+\* A caller may classify directly, after promotion, or after add-on mapping.
+\* The last case represents a matching 401 in the abstract 4xx class. A 4xx
 \* without a generated subclass (errorForResponse default, request.ts:232, e.g.
 \* 409) is a base ClockifyApiError that promoteApiError replaces with a NEW
 \* wrapper subclass instance (STATUS_TO_CTOR, errors.ts:278), which must copy the
@@ -159,9 +162,10 @@ FinalLatched == ~REVERT_F2 /\ (gAmbig \/ cAmbig[gAttempt])
 \* A passthrough call (makePassthroughRequest, consume = identity) returns every
 \* HTTP status as a Response; classifyWriteOutcome(Response) is "unknown" or,
 \* latched, "possibly-committed" -- never "definitely-failed".
-Classify(promoted) ==
+Classify(mapping) ==
     IF path = "passthrough" /\ final \in {"ok", "api4xx", "api5xx"} THEN "none"
-    ELSE CASE final = "api4xx"      -> IF FinalLatched /\ ~(promoted /\ MUT_PromoteDropsLatch)
+    ELSE CASE final = "api4xx"      -> IF FinalLatched /\ ~(mapping = "promote" /\ MUT_PromoteDropsLatch)
+                                         /\ ~(mapping = "addon" /\ REVERT_AddonDropsLatch)
                                          THEN "possibly-committed" ELSE "definitely-failed"
            [] final = "api5xx"      -> "possibly-committed"
            [] final = "apiNoStatus" -> IF MUT_StatuslessIsDefinite THEN "definitely-failed"
@@ -329,14 +333,25 @@ GOnCResolved ==
 \* covered by GAbandonOnSignal being enabled at "consume".  A non-2xx becomes
 \* errorForResponse(...) and goes through remember(error, response) (354);
 \* Classify reads that latch via FinalLatched.
+HttpErrorOutcome == IF gResp = "4xx" THEN "api4xx" ELSE "api5xx"
+
 GConsumeDone ==
     /\ gpc = "consume"
     /\ ~CSigAborted(gAttempt)
     /\ GSettle(CASE gResp = "2xx" -> "ok"
-                 [] gResp = "4xx" -> "api4xx"
-                 [] gResp = "5xx" -> "api5xx"
+                 [] gResp \in {"4xx", "5xx"} -> HttpErrorOutcome
                  [] OTHER         -> "apiNoStatus")
     /\ UNCHANGED <<env, gAttempt, gResp, winner, cvars, userAborted, dispatches, applied, ghost>>
+
+\* A final typed HTTP error already has its status and headers when its
+\* detail stream fails. The timed/caller signal race still takes precedence
+\* through GAbandonOnSignal. Retry decisions preceded this read.
+GErrorBodyReadFailed ==
+    /\ gpc = "consume" /\ path = "request" /\ gResp \in {"4xx", "5xx"}
+    /\ ~CSigAborted(gAttempt)
+    /\ final' = IF REVERT_ErrorBodyDropsStatus THEN "typeError" ELSE HttpErrorOutcome
+    /\ gpc' = "done" /\ bodyRead' = "failedHttpRead"
+    /\ UNCHANGED <<env, gAttempt, gResp, winner, gAmbig, cvars, userAborted, dispatches, applied, ghost>>
 
 \* abortableDelay (request.ts:546-561): rejects on caller abort, else next attempt.
 GSleepAbort ==
@@ -536,7 +551,7 @@ Quiescent ==
     /\ UNCHANGED vars
 
 Next ==
-    \/ GStart \/ GAbandonOnSignal \/ GOnCRejected \/ GOnCResolved \/ GConsumeDone
+    \/ GStart \/ GAbandonOnSignal \/ GOnCRejected \/ GOnCResolved \/ GConsumeDone \/ GErrorBodyReadFailed
     \/ GSleepAbort \/ GSleepDone
     \/ \E g \in GAttempts : CDispatch(g) \/ CRespond(g) \/ CInflightAborted(g) \/ CPost(g) \/ CSleep(g)
     \/ Abort \/ TimerFires
@@ -553,7 +568,7 @@ TypeOK ==
     /\ \A g \in GAttempts : cpc[g] \in {"idle", "hook", "inflight", "post", "sleep", "resolved", "rejected"}
     /\ final \in {"pending", "ok", "api4xx", "api5xx", "apiNoStatus", "timeout", "abort", "typeError", "blocked"}
     /\ gAmbig \in BOOLEAN
-    /\ bodyRead \in {"none", "pending", "done", "cancelled"}
+    /\ bodyRead \in {"none", "pending", "done", "cancelled", "failedHttpRead"}
     /\ \A g \in GAttempts : cAmbig[g] \in BOOLEAN /\ cBlocked[g] \in BOOLEAN
 
 \* P1. A write that is not explicitly opted in is put on the wire at most once.
@@ -586,11 +601,16 @@ ReplayIsComplete == ~replayFailedAfterDispatch
 
 \* P5. classifyWriteOutcome never says "definitely-failed" about a write that
 \* the server applied during this call -- neither on the thrown error nor on
-\* promoteApiError(thrown error).
+\* promoteApiError or mapAddonTokenRestriction applied to that error.
 WriteOutcomeSound ==
     (Settled /\ method \in Writes
-       /\ (Classify(FALSE) = "definitely-failed" \/ Classify(TRUE) = "definitely-failed"))
+       /\ (\E mapping \in {"raw", "promote", "addon"} : Classify(mapping) = "definitely-failed"))
       => applied = 0
+
+\* P5b. Body transport failure after final HTTP headers preserves the HTTP class.
+ErrorBodyKeepsStatus ==
+    bodyRead = "failedHttpRead" =>
+        (gResp = "4xx" /\ final = "api4xx") \/ (gResp = "5xx" /\ final = "api5xx")
 
 \* P6. A blocked redirect is a deliberate security stop: nothing is re-sent
 \* after it (composed-fetch.ts:504-514, request.ts:359-360, redirect-not-allowed-error.ts:10-14).

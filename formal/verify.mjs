@@ -98,6 +98,10 @@ const MUTANT_RUNS = [
         "composed-fetch.ts:640/665 `ambiguous ||= isWrite` removed from runWithRetries"),
     m("mut-promote-drops-latch", SDK, "sdk/sdk-full.cfg", { MUT_PromoteDropsLatch: "TRUE" }, "WriteOutcomeSound",
         "errors.ts:306-308 promoteApiError stops copying the latch onto the new subclass instance"),
+    m("revert-sdk-1", SDK, "sdk/sdk-full.cfg", { REVERT_AddonDropsLatch: "TRUE" }, "WriteOutcomeSound",
+        "mapAddonTokenRestriction replaces a final 401 without copying the ambiguous write marker"),
+    m("revert-sdk-9", SDK, "sdk/sdk-full.cfg", { REVERT_ErrorBodyDropsStatus: "TRUE" }, "ErrorBodyKeepsStatus",
+        "parseBody rejects before errorForResponse can retain the received status"),
     m("mut-body-signal-detached", SDK, "sdk/sdk-full.cfg", { MUT_BodySignalDetached: "TRUE" }, "AbortCancelsPassthroughBody",
         "request.ts:424 timed attempt sent with `signal: controller.signal` only (fbfa7d55 reverted): after headers, a caller abort no longer cancels a client.fetch() body read"),
     // ---- composition ----
@@ -193,6 +197,10 @@ const ANCHORS = [
         'if (outcome.kind === "complete") return outcome.value; if (outcome.kind === "error") throw new FinalResponseError(outcome.error); ' +
             "ambiguous ||= isWrite; assertNotAborted(template.signal); await abortableDelay(retryDelayMs(outcome.response, attempt), template.signal);",
     ]),
+    ...gen("Interrupted final error body retains the received status and read failure (GErrorBodyReadFailed)", [
+        'if (!response.ok) { let body: unknown; try { body = await parseBody(response, "json"); } catch (cause) {',
+        'const error = errorForResponse(response.status, undefined, rawResponse); Object.defineProperty(error, "cause", { value: cause, writable: true, configurable: true }); throw error;',
+    ]),
     ...gen("G catch: blocked redirect terminal first, then retry branch with ambiguity (GCatch; F1, F2)", [
         "if (isBlockedRedirectError(cause)) throw remember(cause); " +
             "if (cause instanceof ClockifyApiTimeoutError && template.signal.aborted) throw cause; " +
@@ -277,13 +285,16 @@ const ANCHORS = [
         "const effectiveMaxRetries = retryPolicy !== undefined ? 0 : maxRetries;",
     ]),
     a("wrapper/errors.ts", "promoteApiError keeps the latch; classifyWriteOutcome reads it first (Classify)", [
-        "const promoted = promoteUnlatched(err);",
+        "return preserveAmbiguousAttempt(err, promoteUnlatched(err));",
         "if (promoted !== err && hadAmbiguousAttempt(err)) { Object.defineProperty(promoted, AMBIGUOUS_WRITE, { value: true, configurable: true }); }",
         'const AMBIGUOUS_WRITE = Symbol.for("clockify-sdk-ts-115.ambiguousWrite");',
         'if (hadAmbiguousAttempt(err)) return "possibly-committed"; if (err instanceof ClockifyApiTimeoutError) return "possibly-committed";',
         'if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) { return "possibly-committed"; }',
         'const promoted = promoteApiError(err); if (!(promoted instanceof ClockifyApiError)) return "unknown"; const status = promoted.statusCode; ' +
             'if (status == null) return "possibly-committed"; if (status >= 500) return "possibly-committed"; if (status >= 400) return "definitely-failed";',
+    ]),
+    a("wrapper/errors.ts", "A mapped add-on restriction keeps the write latch (Classify)", [
+        'if (!bodyMentionsAddonRestriction(err.body)) return err; return preserveAmbiguousAttempt(err, new AddonTokenRestrictionError({',
     ]),
     a("wrapper/compose.ts", "runComposition / rollback / leftBehindNote; possibly-committed failures reported (F3), on the ok path too, and a throwing classifier is possibly-committed (RunStep; 1edf8485)", [
         'if (rollbackWarnings.length === 0) return "Nothing partial was left behind.";',

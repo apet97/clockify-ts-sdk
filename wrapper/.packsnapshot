@@ -1483,6 +1483,8 @@ dist/cjs/src/errors/ClockifyApiError.d.ts
 dist/cjs/src/errors/ClockifyApiError.js
 dist/cjs/src/errors/ClockifyApiTimeoutError.d.ts
 dist/cjs/src/errors/ClockifyApiTimeoutError.js
+dist/cjs/src/errors/brand.d.ts
+dist/cjs/src/errors/brand.js
 dist/cjs/src/errors/handleNonStatusCodeError.d.ts
 dist/cjs/src/errors/handleNonStatusCodeError.js
 dist/cjs/src/errors/index.d.ts
@@ -2981,6 +2983,8 @@ dist/esm/src/errors/ClockifyApiError.d.ts
 dist/esm/src/errors/ClockifyApiError.js
 dist/esm/src/errors/ClockifyApiTimeoutError.d.ts
 dist/esm/src/errors/ClockifyApiTimeoutError.js
+dist/esm/src/errors/brand.d.ts
+dist/esm/src/errors/brand.js
 dist/esm/src/errors/handleNonStatusCodeError.d.ts
 dist/esm/src/errors/handleNonStatusCodeError.js
 dist/esm/src/errors/index.d.ts

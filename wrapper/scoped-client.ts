@@ -66,11 +66,14 @@ import type { ClockifyApi, ClockifyApiClient } from "./src/index.js";
 type ScopedRequest<T> = T extends object
     ? Omit<T, "workspaceId"> & { workspaceId?: never }
     : T;
+type CanOmitRequest<T> = undefined extends T ? true : Record<never, never> extends T ? true : false;
 type ScopedMethod<T> = T extends (
     request: infer Request,
     ...rest: infer Rest
 ) => infer Result
-    ? (request?: ScopedRequest<Request>, ...rest: Rest) => Result
+    ? CanOmitRequest<ScopedRequest<Request>> extends true
+        ? (request?: ScopedRequest<Request>, ...rest: Rest) => Result
+        : (request: ScopedRequest<Request>, ...rest: Rest) => Result
     : T;
 export type ScopedResource<T> = {
     [Key in keyof T]: ScopedMethod<T[Key]>;

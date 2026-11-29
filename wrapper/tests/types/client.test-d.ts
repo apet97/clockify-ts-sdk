@@ -1,6 +1,8 @@
 import { expectTypeOf, test } from "vitest";
 
 import { createClockifyClient, type ClockifyClient } from "../../create-client.js";
+import { invoiceUpdateBodyFromExisting } from "../../invoice-body.js";
+import { wrapResource } from "../../scoped-client.js";
 
 test("createClockifyClient with explicit apiKey returns ClockifyClient", () => {
     const c = createClockifyClient({ apiKey: "x" });
@@ -70,4 +72,29 @@ test("createClockifyClient exposes only the precise alternate HTTPS host opt-in"
         // @ts-expect-error: removed in 1.0; use allowNonClockifyHttpsHost
         allowInsecureBaseUrl: true,
     });
+});
+
+declare const workspaceId: string;
+declare const invoiceId: string;
+test("scoping fills only workspaceId", () => {
+    const ws = createClockifyClient().workspace(workspaceId);
+    void ws.projects.list();
+    void ws.projects.create({ name: "Quarterly reporting" });
+    // @ts-expect-error The scoped request still needs a name or a body.
+    void ws.projects.create();
+    const optional = wrapResource(
+        { run: (_request?: { workspaceId: string; name: string }) => true },
+        workspaceId,
+    );
+    optional.run();
+    optional.run({ name: "Quarterly reporting" });
+    // @ts-expect-error If supplied, the request still needs a name.
+    optional.run({});
+});
+
+test("invoice GET results can be patched and PUT", async () => {
+    const client = createClockifyClient();
+    const invoice = await client.invoices.get({ workspaceId, invoiceId });
+    const body = invoiceUpdateBodyFromExisting(invoice, { note: "Reviewed" });
+    await client.invoices.update({ workspaceId, invoiceId, body });
 });

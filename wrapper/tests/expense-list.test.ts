@@ -432,3 +432,15 @@ describe("listExpensesFiltered", () => {
         expect(calls).toBe(0);
     });
 });
+
+it("compares all nine fractional digits across offsets and date-only bounds", async () => {
+    const dates = ["1969-12-31", "1969-12-31T00:00:00.000001Z",
+        "1969-12-31T23:59:59.999999999Z", "1970-01-01"];
+    const fetchPage = () => page(dates.map((date) => ({ id: date, date })), true);
+    const request = { workspaceId: crypto.randomUUID() };
+    const start = "1969-12-31T01:00:00.000001000+01:00";
+    const day = await listExpensesFiltered(fetchPage, request, { start, end: "1969-12-31" });
+    expect(day.items.map(item => item.date)).toEqual(dates.slice(1, 3));
+    const before = await listExpensesFiltered(fetchPage, request, { end: "1969-12-31T00:00:00.000000999Z" });
+    expect(before.items.map(item => item.date)).toEqual(dates.slice(0, 1));
+});

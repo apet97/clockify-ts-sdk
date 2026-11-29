@@ -238,11 +238,10 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
     for (const source of [optionHeaders, requestHeaders]) {
         for (const [key, value] of Object.entries(source)) setHeader(headers, key, value);
     }
-    const addonToken = requestOptions?.addonToken ?? (await abortable(requestOptions?.abortSignal, () => Supplier.get(clientOptions.addonToken)));
-    assertNotAborted(requestOptions?.abortSignal);
     const auth = await abortable(requestOptions?.abortSignal, () => clientOptions.authProvider.getAuthRequest({ endpointMetadata: { method: operation.method, path: operation.path } }));
     assertNotAborted(requestOptions?.abortSignal);
-    applyAuthenticationHeaders(headers, auth.headers, addonToken);
+    await abortable(requestOptions?.abortSignal, () => applyAuthenticationHeaders(headers, auth.headers,
+        () => requestOptions?.addonToken ?? Supplier.get(clientOptions.addonToken)));
 
     const init: RequestInit = { method: operation.method, headers, redirect: "manual", signal: requestOptions?.abortSignal ?? null };
     if (operation.body !== undefined) {
@@ -251,6 +250,7 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
             for (const [key, value] of Object.entries(operation.body as Record<string, unknown>)) {
                 appendFormValue(form, key, value);
             }
+            headers.delete("Content-Type");
             init.body = form;
         } else {
             headers.set("Content-Type", operation.contentType ?? "application/json");
@@ -270,8 +270,18 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
                 // Error responses use their own media type. A binary success
                 // declaration must not hide a JSON error envelope inside a
                 // BinaryResponse wrapper.
-                const data = await parseBody(response, response.ok ? operation.responseType : "json");
-                if (!response.ok) throw errorForResponse(response.status, data, rawResponse);
+                if (!response.ok) {
+                    let body: unknown;
+                    try {
+                        body = await parseBody(response, "json");
+                    } catch (cause) {
+                        const error = errorForResponse(response.status, undefined, rawResponse);
+                        Object.defineProperty(error, "cause", { value: cause, writable: true, configurable: true });
+                        throw error;
+                    }
+                    throw errorForResponse(response.status, body, rawResponse);
+                }
+                const data = await parseBody(response, operation.responseType);
                 return { data: data as T, rawResponse };
             },
         );
@@ -300,8 +310,8 @@ async function parseBody(response: Response, responseType: OperationSpec["respon
     }
     const text = await response.text();
     if (text === "") return undefined;
-    const contentType = response.headers.get("content-type") ?? "";
-    if (contentType.includes("json")) {
+    const mediaType = response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
+    if (mediaType === "application/json" || mediaType?.endsWith("+json")) {
         try { return JSON.parse(text); } catch { return text; }
     }
     return text;
@@ -353,11 +363,11 @@ function setHeader(headers: Headers, name: string, value: string): void {
     }
 }
 
-function applyAuthenticationHeaders(
+async function applyAuthenticationHeaders(
     headers: Headers,
     authHeaders: Record<string, unknown>,
-    addonToken: unknown,
-): void {
+    getFallbackToken: () => unknown,
+): Promise<void> {
     const configuredSchemes = new Set(
         Object.entries(authHeaders)
             .filter(([, value]) => value != null)
@@ -367,10 +377,13 @@ function applyAuthenticationHeaders(
     if (configuredSchemes.size === 1) {
         headers.delete("X-Api-Key");
         headers.delete("X-Addon-Token");
-    } else if (configuredSchemes.size === 0 && addonToken != null && addonToken !== "") {
-        headers.delete("X-Api-Key");
-        headers.delete("X-Addon-Token");
-        setHeader(headers, "X-Addon-Token", String(addonToken));
+    } else if (configuredSchemes.size === 0) {
+        const addonToken = await getFallbackToken();
+        if (addonToken != null && addonToken !== "") {
+            headers.delete("X-Api-Key");
+            headers.delete("X-Addon-Token");
+            setHeader(headers, "X-Addon-Token", String(addonToken));
+        }
     }
     for (const [key, value] of Object.entries(authHeaders)) {
         if (value != null) setHeader(headers, key, String(value));
@@ -753,6 +766,7 @@ function validatedBaseUrl(value: unknown, allowNonClockifyHttpsHost: boolean): U
     if (parsed.username || parsed.password) {
         throw new TypeError("ClockifyApiClient: base URL must not contain embedded credentials");
     }
+    if (/[?#]/.test(parsed.href)) throw new TypeError("ClockifyApiClient: base URL must not contain a query string or fragment");
     const loopback = LOOPBACK_HOSTS.has(parsed.hostname.toLowerCase());
     if (!loopback && parsed.protocol !== "https:") throw new TypeError("ClockifyApiClient: base URL must use HTTPS for non-loopback hosts");
     const host = parsed.hostname.toLowerCase();
@@ -854,7 +868,7 @@ export async function makePassthroughRequest(input: Request | string | URL, init
         ? await abortable(effectiveSignal, () => clientOptions.getAuthHeaders())
         : {};
     assertNotAborted(effectiveSignal);
-    applyAuthenticationHeaders(headers, authHeaders ?? {}, addonToken);
+    await applyAuthenticationHeaders(headers, authHeaders ?? {}, () => addonToken);
 
     const propertyInit: RequestInit = {
         ...(input instanceof Request ? preservedRequestInit(input) : {}),
@@ -907,12 +921,27 @@ async function writeAuth(outDir) {
 }
 
 async function writeErrors(outDir) {
-    await write(outDir, "errors/ClockifyApiError.ts", `${GENERATED_BANNER}import type * as core from "../core/index.js";\n\n/**\n * A non-2xx response from the Clockify API.\n *\n * \`message\` is deliberately body-free. Clockify echoes submitted values back\n * in its error text, so a message carrying the response body turns the routine\n * \`log(err.message)\` into a way to leak whatever the caller sent. The full body\n * stays on \`body\`, and \`clockifyErrorDetail\` (clockify-sdk-ts-115/errors) is the\n * opt-in combined string for a surface whose reader is the submitter. Do not put\n * the body back here.\n */\nexport class ClockifyApiError extends Error {\n    public readonly statusCode?: number | undefined;\n    public readonly body?: unknown;\n    public readonly rawResponse?: core.RawResponse | undefined;\n    public override readonly cause?: unknown;\n    constructor({ message, statusCode, body, rawResponse, cause }: { message?: string | undefined; statusCode?: number | undefined; body?: unknown; rawResponse?: core.RawResponse | undefined; cause?: unknown }) {\n        super(buildMessage({ message, statusCode }));\n        Object.setPrototypeOf(this, new.target.prototype);\n        this.name = this.constructor.name;\n        this.statusCode = statusCode;\n        this.body = body;\n        this.rawResponse = rawResponse;\n        if (cause != null) this.cause = cause;\n    }\n}\nfunction buildMessage({ message, statusCode }: { message?: string | undefined; statusCode?: number | undefined }): string {\n    const lines: string[] = [];\n    if (message != null) lines.push(message);\n    if (statusCode != null) lines.push("Status code: " + statusCode);\n    return lines.join("\\n");\n}\n`);
-    await write(outDir, "errors/ClockifyApiTimeoutError.ts", `${GENERATED_BANNER}export class ClockifyApiTimeoutError extends Error {\n    public override readonly cause?: unknown;\n    constructor(message: string, opts?: { cause?: unknown }) {\n        super(message);\n        Object.setPrototypeOf(this, new.target.prototype);\n        this.name = this.constructor.name;\n        if (opts?.cause != null) this.cause = opts.cause;\n    }\n}\n`);
+    await write(outDir, "errors/brand.ts", `${GENERATED_BANNER}
+// Symbol.for shares the marker between ESM and CJS copies in the same agent.
+export function brandErrorClass(type: abstract new (...args: never[]) => Error, name: string): void {
+    const brand = Symbol.for("clockify-sdk-ts-115.errors." + name);
+    Object.defineProperty(type.prototype, brand, { value: true });
+    Object.defineProperty(type, Symbol.hasInstance, {
+        value(this: typeof type, value: unknown): boolean {
+            // A consumer's subclass inherits this hook but has its own identity.
+            return Function.prototype[Symbol.hasInstance].call(this, value) ||
+                (this === type && typeof value === "object" && value !== null &&
+                    (value as Record<symbol, unknown>)[brand] === true);
+        },
+    });
+}
+`);
+    await write(outDir, "errors/ClockifyApiError.ts", `${GENERATED_BANNER}import { brandErrorClass } from "./brand.js";\nimport type * as core from "../core/index.js";\n\n/**\n * A non-2xx response from the Clockify API.\n *\n * \`message\` is deliberately body-free. Clockify echoes submitted values back\n * in its error text, so a message carrying the response body turns the routine\n * \`log(err.message)\` into a way to leak whatever the caller sent. The full body\n * stays on \`body\`, and \`clockifyErrorDetail\` (clockify-sdk-ts-115/errors) is the\n * opt-in combined string for a surface whose reader is the submitter. Do not put\n * the body back here.\n */\nexport class ClockifyApiError extends Error {\n    public readonly statusCode?: number | undefined;\n    public readonly body?: unknown;\n    public readonly rawResponse?: core.RawResponse | undefined;\n    public override readonly cause?: unknown;\n    constructor({ message, statusCode, body, rawResponse, cause }: { message?: string | undefined; statusCode?: number | undefined; body?: unknown; rawResponse?: core.RawResponse | undefined; cause?: unknown }) {\n        super(buildMessage({ message, statusCode }));\n        Object.setPrototypeOf(this, new.target.prototype);\n        this.name = this.constructor.name;\n        this.statusCode = statusCode;\n        this.body = body;\n        this.rawResponse = rawResponse;\n        if (cause != null) this.cause = cause;\n    }\n}\nfunction buildMessage({ message, statusCode }: { message?: string | undefined; statusCode?: number | undefined }): string {\n    const lines: string[] = [];\n    if (message != null) lines.push(message);\n    if (statusCode != null) lines.push("Status code: " + statusCode);\n    return lines.join("\\n");\n}\nbrandErrorClass(ClockifyApiError, "ClockifyApiError");\n`);
+    await write(outDir, "errors/ClockifyApiTimeoutError.ts", `${GENERATED_BANNER}import { brandErrorClass } from "./brand.js";\nexport class ClockifyApiTimeoutError extends Error {\n    public override readonly cause?: unknown;\n    constructor(message: string, opts?: { cause?: unknown }) {\n        super(message);\n        Object.setPrototypeOf(this, new.target.prototype);\n        this.name = this.constructor.name;\n        if (opts?.cause != null) this.cause = opts.cause;\n    }\n}\nbrandErrorClass(ClockifyApiTimeoutError, "ClockifyApiTimeoutError");\n`);
     await write(outDir, "errors/index.ts", `${GENERATED_BANNER}export { ClockifyApiError } from "./ClockifyApiError.js";\nexport { ClockifyApiTimeoutError } from "./ClockifyApiTimeoutError.js";\n`);
     await write(outDir, "errors/handleNonStatusCodeError.ts", `${GENERATED_BANNER}import * as errors from "./index.js";\nexport function handleNonStatusCodeError(error: unknown): never { throw new errors.ClockifyApiError({ message: error instanceof Error ? error.message : "Unknown error", cause: error }); }\n`);
     for (const [name, statusCode] of ERROR_CLASSES) {
-        await write(outDir, `api/errors/${name}.ts`, `${GENERATED_BANNER}import type * as core from "../../core/index.js";\nimport * as errors from "../../errors/index.js";\n\nexport class ${name} extends errors.ClockifyApiError {\n    constructor(body?: unknown, rawResponse?: core.RawResponse) {\n        super({ message: "${name}", statusCode: ${statusCode}, body, rawResponse });\n        Object.setPrototypeOf(this, new.target.prototype);\n        this.name = this.constructor.name;\n    }\n}\n`);
+        await write(outDir, `api/errors/${name}.ts`, `${GENERATED_BANNER}import { brandErrorClass } from "../../errors/brand.js";\nimport type * as core from "../../core/index.js";\nimport * as errors from "../../errors/index.js";\n\nexport class ${name} extends errors.ClockifyApiError {\n    constructor(body?: unknown, rawResponse?: core.RawResponse) {\n        super({ message: "${name}", statusCode: ${statusCode}, body, rawResponse });\n        Object.setPrototypeOf(this, new.target.prototype);\n        this.name = this.constructor.name;\n    }\n}\nbrandErrorClass(${name}, "${name}");\n`);
     }
     await write(outDir, "api/errors/index.ts", `${GENERATED_BANNER}${ERROR_CLASSES.map(([name]) => `export * from "./${name}.js";`).join("\n")}\n`);
 }
