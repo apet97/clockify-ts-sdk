@@ -80,7 +80,10 @@ With `--output ndjson`, the CLI writes each array item as one JSON value on its
 own line, without a wrapping array; a non-array result is one line.
 
 In `json` and `ndjson` modes, errors go to stderr as `{"ok": false, "error":
-"...", "code": "...", "recovery": "...", "retryable": true|false}`.
+"...", "code": "...", "recovery": "...", "retryable": true|false}`. An API
+failure also carries `"status"` (the HTTP status) and, when Clockify returned
+one, `"serverCode"` (its numeric body code, e.g. `403` with `4030`); usage and
+local errors omit both.
 Successful write commands in JSON and NDJSON include receipt fields:
 `ok`, `action`, `entity`, `ids`, `changed`, `warnings`, and `next`.
 Legacy top-level fields such as `id` remain for simple shell scripts.

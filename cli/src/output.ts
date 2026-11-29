@@ -65,6 +65,8 @@ export interface ErrorClassification {
     code: string;
     recovery: string;
     retryable: boolean;
+    /** Clockify's body-level code (the SDK classifier's `serverCode`). */
+    serverCode?: string;
 }
 
 /** Signals that a command already wrote its complete error payload. */
@@ -153,7 +155,20 @@ export function printError(
 ): void {
     const { code, recovery, retryable } = classified ?? classifyByStatusOrMessage(message, statusCode);
     if (opts.mode !== "table") {
-        console.error(JSON.stringify({ ok: false, error: message, code, recovery, retryable }));
+        // `status` (HTTP) and `serverCode` (Clockify's numeric body code) only
+        // when the failure carries them, so usage and local errors stay unchanged.
+        const serverCode = classified?.serverCode;
+        console.error(
+            JSON.stringify({
+                ok: false,
+                error: message,
+                code,
+                ...(typeof statusCode === "number" ? { status: statusCode } : {}),
+                ...(serverCode !== undefined && /^\d+$/.test(serverCode) ? { serverCode: Number(serverCode) } : {}),
+                recovery,
+                retryable,
+            }),
+        );
         return;
     }
     const color = opts.errorColor ?? opts.color;

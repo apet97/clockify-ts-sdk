@@ -157,6 +157,7 @@ describe("clockify_custom_fields_list", () => {
         expect(json.error as { code: string; message: string }).toEqual({
             code: "auth_or_permission",
             message: "Unauthorized",
+            status: 401,
         });
     });
 });
@@ -672,6 +673,7 @@ describe("clockify_project_custom_fields_update", () => {
         expect(envelope(res).error as { code: string; message: string }).toEqual({
             code: "not_found",
             message: "Not Found",
+            status: 404,
         });
     });
 });

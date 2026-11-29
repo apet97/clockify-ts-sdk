@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import type { CallToolResult } from "@modelcontextprotocol/server";
+import { ClockifyApiError } from "clockify-sdk-ts-115";
 import { ClockifyConnectionError, ConflictError } from "clockify-sdk-ts-115/errors";
 import { describe, expect, it } from "vitest";
 
@@ -222,6 +223,36 @@ describe("errorResult", () => {
         expect(JSON.parse((out429.content[0] as { text: string }).text).error.code).toBe(
             "rate_limited",
         );
+    });
+
+    it("preserves the HTTP status and Clockify's numeric body code on error", () => {
+        const out = errorResult(
+            "clockify_entries_log",
+            new ClockifyApiError({
+                statusCode: 403,
+                body: { message: "Manual time tracking disabled", code: 4030 },
+            }),
+        );
+        const parsed = JSON.parse((out.content[0] as { text: string }).text);
+        expect(parsed.error).toMatchObject({ code: "manual_time_tracking_disabled", status: 403, serverCode: 4030 });
+        expect(out.structuredContent).toEqual(parsed);
+        expect(MCP_RESULT_OUTPUT_SCHEMA.safeParse(parsed).success).toBe(true);
+    });
+
+    it("omits status and serverCode when the failure has neither", () => {
+        const parsed = JSON.parse(
+            (errorResult("x", new Error("webhook URL must use HTTPS")).content[0] as { text: string }).text,
+        );
+        expect(parsed.error).toEqual({ code: "invalid_request", message: "webhook URL must use HTTPS" });
+        // A status without a body code keeps only the status; a non-numeric body code is not a Clockify code.
+        const statusOnly = JSON.parse(
+            (
+                errorResult("x", new ClockifyApiError({ statusCode: 500, body: { code: "mock_error" } }))
+                    .content[0] as { text: string }
+            ).text,
+        );
+        expect(statusOnly.error.status).toBe(500);
+        expect(statusOnly.error).not.toHaveProperty("serverCode");
     });
 
     it("falls back to 'error' for unknown shapes", () => {

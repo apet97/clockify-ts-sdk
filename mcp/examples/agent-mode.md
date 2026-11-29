@@ -12,7 +12,7 @@ human README has the full prose; this is the short version an agent should follo
 ## Receipts are uniform — pattern-match on them
 
 Every success: `{ ok:true, action, data, ids?, changed?, warnings?, clarification?, next? }`.
-Every error: `{ ok:false, action, error:{ code, message }, recovery?:{ hint, tool, args, retryable } }`.
+Every error: `{ ok:false, action, error:{ code, message, status?, serverCode? }, recovery?:{ hint, tool, args, retryable } }` — `status` is the HTTP status and `serverCode` Clockify's numeric body code, each present only when the failure carries one.
 
 - `ids` — reuse these on the next call instead of re-resolving names.
 - `changed` — `created`/`updated`/`deleted`/`reused` entity refs.

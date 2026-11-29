@@ -10,7 +10,10 @@
  *   { ok: true, action: "<tool name>", data: ..., meta?: {...}, changed?: {...}, next?: [...] }
  *
  * Envelope shape (error):
- *   { ok: false, action: "<tool name>", error: { code, message }, recovery?: { hint, tool, args } }
+ *   { ok: false, action: "<tool name>", error: { code, message, status?, serverCode? }, recovery?: { hint, tool, args } }
+ *
+ * `status` is the HTTP status and `serverCode` Clockify's numeric body code,
+ * each present only when the failure carries one.
  *
  * Errors set `isError: true` on the CallToolResult so the MCP
  * transport flags the failure at the protocol level too.
@@ -93,7 +96,7 @@ export interface Clarification {
 export interface ErrorEnvelope {
     ok: false;
     action: string;
-    error: { code: string; message: string };
+    error: { code: string; message: string; status?: number; serverCode?: number };
     recovery?: RecoveryHint;
 }
 
@@ -245,7 +248,7 @@ export function errorResult(
     } else {
         code = errorCodeForError(err);
     }
-    const envelope: ErrorEnvelope = { ok: false, action, error: { code, message } };
+    const envelope: ErrorEnvelope = { ok: false, action, error: { code, message, ...httpErrorFields(err) } };
     if (recovery) {
         const resolved = typeof recovery === "function" ? recovery(err, code) : recovery;
         const supplied = typeof resolved === "string" ? { hint: resolved } : resolved;
@@ -261,6 +264,18 @@ export function errorResult(
     };
     recordToolErrorOutcome(result, code, envelope.recovery.retryable ?? false);
     return result;
+}
+
+/** The HTTP status and Clockify's numeric body code, each only when present. */
+function httpErrorFields(err: unknown): { status?: number; serverCode?: number } {
+    const classified = classifyClockifyError(err);
+    const raw = (err as { statusCode?: unknown } | null)?.statusCode;
+    const status = classified?.statusCode ?? (typeof raw === "number" ? raw : undefined);
+    const serverCode = classified?.serverCode;
+    return {
+        ...(status !== undefined ? { status } : {}),
+        ...(serverCode !== undefined && /^\d+$/.test(serverCode) ? { serverCode: Number(serverCode) } : {}),
+    };
 }
 
 function cleanIds(

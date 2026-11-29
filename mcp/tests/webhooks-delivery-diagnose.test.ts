@@ -202,7 +202,7 @@ describe(TOOL_NAME, () => {
         });
 
         expect(result.isError).toBe(true);
-        expect(envelope(result).error).toEqual({ code: "not_found", message: "Not Found" });
+        expect(envelope(result).error).toEqual({ code: "not_found", message: "Not Found", status: 404 });
         expect(seen.writes).toBe(0);
     });
 
