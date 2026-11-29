@@ -2,7 +2,7 @@
 
 ## Deploy with caller API keys
 
-The HTTP binary defaults to `CLOCKIFY_MCP_AUTH_MODE=api-key`. Each POST carries the caller’s Clockify API key and a 24-hex workspace ID. The service creates an SDK client for that request. Clockify decides which operations the key may perform. Discovery, tool listing and legacy initialization validate header syntax locally. A successful connection does not establish that the key has access to Clockify.
+The HTTP binary defaults to `CLOCKIFY_MCP_AUTH_MODE=api-key`. Each POST carries the caller’s Clockify API key and a 24-hex workspace ID. The service creates an SDK client for that request. Clockify decides which operations the key may perform. Discovery, tool listing, previews and legacy initialization require a verified key and workspace. The service checks access with one member-readable `GET /api/v1/workspaces/{workspaceId}` (`getWorkspaceInfo`, SDK `workspaces.get`). Its HTTP 200 confirms access to the selected workspace even if the member has no projects. The verifier discards the response body. API-key HTTP returns JSON for both legacy and modern RPC calls.
 
 Start one replica from the repository root. Set the hostname that the HTTPS reverse proxy will preserve, including the port when applicable.
 
@@ -12,7 +12,9 @@ CLOCKIFY_MCP_HOST_ALLOWLIST=mcp.example.com docker compose -f deploy/mcp-remote/
 
 The [primary Compose file](../deploy/mcp-remote/compose.yaml) publishes only on host loopback. For production, set `CLOCKIFY_MCP_IMAGE` to the approved image digest and `CLOCKIFY_MCP_PULL_POLICY=always`. Terminate TLS at a trusted proxy. Protect the proxy-to-service hop with loopback or a private encrypted link. Never log `Authorization`, `X-Api-Key`, request bodies, or response bodies at the proxy, ingress, tracing agent, or host. Disable caching of MCP traffic. Preserve the exact Host, apply a 1 MiB request limit and rate-limit requests before forwarding.
 
-Anyone with a valid Clockify key can use the endpoint. Restrict network exposure to the intended callers. Even an invented, syntactically valid key can request tool listings or pure previews. The global admission and storage bounds apply across all keys. A workspace pin limits the workspace selected for tools. Account-level operations still have the permissions of the caller’s Clockify key.
+Anyone with a valid Clockify key can use the endpoint. Restrict network exposure to the intended callers. Each replica caches up to 256 successful key/workspace verdicts, indexed by a process-random HMAC of the key and the selected workspace. The oldest verdict is evicted at capacity. Concurrent first requests for a pair share a single read. Four workspace reads can run at once within the global admission limit, each with a five-second deadline. Excess reads receive HTTP 503 and `Retry-After`. Health and readiness probes never contact Clockify.
+
+After revocation, cached access to discovery and local previews can last until the verification TTL expires. Every operation that reads or changes Clockify data still presents the caller’s key to Clockify. Verification failures are never cached. An invalid key receives 401 and a Bearer challenge, workspace denial or absence receives 403, upstream throttling receives 429 with a retry delay bounded to 1–60 seconds, and an upstream outage or timeout receives 503 with a retry delay. A workspace pin limits the workspace selected for tools. Account-level operations still have the permissions of the caller’s Clockify key.
 
 ### Request and service configuration
 
@@ -28,9 +30,10 @@ Send `Authorization: Bearer <key>` or `X-Api-Key: <key>`. Supply `X-Clockify-Wor
 | `CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS` | 64 admitted MCP requests per process, range 1–10,000. |
 | `CLOCKIFY_MCP_MAX_CONCURRENT_PER_CALLER` | 8 per API key across all workspaces, range 1–10,000. |
 | `CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS` | 180 per upstream attempt, range 1–600. |
-| `CLOCKIFY_MCP_TOOL_CATEGORIES` | Optional default selection. See [tool surface selection](#tool-surface-selection). |
+| `CLOCKIFY_MCP_VERIFICATION_TTL_SECONDS` | 60 seconds for successful workspace verification, range 1–300. |
+| `CLOCKIFY_MCP_TOOLS` | Deployment selection, default `lean`. See [tool surface selection](#tool-surface-selection). |
 
-Keep `CLOCKIFY_API_KEY` and `CLOCKIFY_WORKSPACE_ID` absent from the service environment, including empty values. API-key mode requires no public URL, database, issuer or key ring. OAuth, migration, key-ring and PostgreSQL settings trigger a startup error to protect existing installations. Request contexts use the SDK’s global Clockify route.
+Keep `CLOCKIFY_API_KEY` and `CLOCKIFY_WORKSPACE_ID` absent from the service environment, including empty values. API-key mode requires no public URL, database, issuer or key ring. Service-owned OAuth, public URL, migration, key-ring and database settings trigger a startup error that names the conflicting settings. Remove them for API-key mode or select OAuth. Generic ambient libpq settings and `DATABASE_URL` are ignored in API-key mode. Blank optional settings use their defaults. Request contexts use the SDK’s global Clockify route.
 
 ### Connect a host
 
@@ -64,7 +67,7 @@ For a host that accepts just an HTTPS URL and a bearer token, put the workspace 
 
 ### Offline acceptance
 
-Run `make mcp-remote-proof MCP_REMOTE_PROOF_ARGS=--api-key-only` for the loopback API-key proof. The default `make mcp-remote-proof` additionally runs the PostgreSQL/OAuth proof. Both container targets exercise the API-key image. The service proof also exercises the advanced deployment.
+Run `make mcp-remote-proof MCP_REMOTE_PROOF_ARGS=--api-key-only` for the loopback API-key proof. The default `make mcp-remote-proof` additionally runs the PostgreSQL/OAuth proof. With the MCP package built, run `node scripts/smoke-mcp-container.mjs --compose-config-only` to render the default Compose environment and check startup, readiness and shutdown on loopback. Both container targets exercise the API-key image. The service proof also exercises the advanced deployment.
 
 ### Health, sizing and upgrades
 
@@ -79,7 +82,7 @@ For an upgrade, record the running digest, drain traffic, send SIGTERM and allow
 | Symptom | Operator action |
 |---|---|
 | HTTP 401 with the `clockify-mcp` realm | Check the configured credential header. The OAuth metadata endpoints return 404 in this mode. |
-| HTTP 400 or 403 before dispatch | Check conflicting headers and query values, workspace format and deployment pin, Host and Origin. |
+| HTTP 400 or 403 before dispatch | Check conflicting headers and query values, workspace membership and deployment pin, Host and Origin. |
 | Tool error `auth_or_permission` | Verify the caller’s key and workspace permissions in Clockify. |
 | HTTP 429 or overload 503 | Honor `Retry-After` and reduce concurrency. Inspect readiness for other 503s. |
 | Missing, used or expired confirmation | Run `dry_run` again, review the new preview and confirm against the same replica. |
@@ -209,7 +212,7 @@ variable. Remote credentials are provisioned only through the admin CLI.
 | `CLOCKIFY_MCP_MIGRATION_MODE` | `apply` or `verify`; defaults to `apply`. Use `verify` for a least-privilege runtime after a separate migrator applies the schema. |
 | `CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS` | Per-attempt Clockify request deadline from 1 through 600 seconds; defaults to 180. Retry-safe reads can make more than one bounded attempt. |
 | `CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS` | Process-local authenticated MCP admission limit from 1 through 10000; defaults to 64. An excess request receives `503` and `Retry-After: 1`. |
-| `CLOCKIFY_MCP_TOOL_CATEGORIES` | Optional deployment-default tool-category selection for stateless `POST /mcp`; unset or blank advertises the lean surface, and an invalid value fails startup closed. |
+| `CLOCKIFY_MCP_TOOLS` | Same selector as stdio. Defaults to `lean`. The deprecated `CLOCKIFY_MCP_TOOL_CATEGORIES` alias adds groups. |
 | `CLOCKIFY_MCP_DATABASE_URL_FILE` | Optional mode-`0600` PostgreSQL URL file. It is mutually exclusive with `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSFILE`, and `PGSSLMODE`. |
 | `CLOCKIFY_MCP_DATABASE_CA_FILE` | Optional mode-`0600` PEM private-CA file, limited to 256 KiB. It is valid only with `sslmode=verify-full` or `PGSSLMODE=verify-full`. |
 | `DATABASE_URL` | Rejected because it commonly exposes a database password through the process environment. Use `CLOCKIFY_MCP_DATABASE_URL_FILE`. |
@@ -493,12 +496,9 @@ curl --fail --header 'Host: mcp.example.internal' \
   http://127.0.0.1:3000/healthz
 ```
 
-If this check succeeds but Compose reports an unhealthy service, inspect the
-Host used by the advanced Compose readiness probe. Node 22.23.5 and 26.13.0
-sent the loopback Host when the probe used `fetch` with a Host override.
-For a public-host-only allowlist, copy the `node:http` readiness command from
-the [primary Compose file](../deploy/mcp-remote/compose.yaml) into a Compose
-override. It connects to loopback and sends the configured Host.
+Both Compose readiness probes use `node:http` to connect to loopback and send
+the first configured allowlisted Host. A public-host-only allowlist works
+without adding a loopback hostname.
 
 All other paths return 404; unsupported methods return 405. MCP, health, and
 ready responses are `Cache-Control: no-store`; metadata is bounded public cache
@@ -507,15 +507,17 @@ session controls.
 
 #### Tool surface selection
 
-Operators can set a deployment default with `CLOCKIFY_MCP_TOOL_CATEGORIES`
-(unset or blank advertises the lean surface; an invalid value fails
-startup). Callers can override the surface per `POST /mcp` request with the
-`x-clockify-tool-categories` header; when present, the header replaces the
-deployment default for that request. Reverse proxies in front of `/mcp` must
-forward `x-clockify-tool-categories` if clients rely on per-request filtering.
+Set `CLOCKIFY_MCP_TOOLS` to `lean` (default), `full`, or a selection such as
+`lean,reports,tags`. HTTP and stdio share this selector. The deprecated
+`CLOCKIFY_MCP_TOOL_CATEGORIES` alias adds deployment groups. Host or proxy
+operators can configure the `x-clockify-tool-categories` header to advertise
+additional groups on a request. The header preserves every deployment-selected
+tool. The list has private MCP cache scope and the HTTP response uses
+`Cache-Control: no-store`. Search and both executors work with the host's
+original headers. An invalid deployment selection fails startup.
 
-Selection strings are comma-separated, trimmed, and lowercased, bounded to at
-most 256 characters and 1 through 24 tokens matching `/^[a-z_]{1,32}$/`.
+Header and category-alias values are comma-separated, trimmed and lowercased,
+with at most 256 characters and 1 through 24 tokens matching `/^[a-z_]{1,32}$/`.
 Allowed tokens are the 7 coarse categories, the 21 domain resource groups,
 `workflow` (workflow tools only; workflow tools are always advertised), and
 `all` (full surface, no filter). When a name is both a category and a resource
@@ -531,7 +533,7 @@ group (`projects`, `scheduling`, `reports`), the category meaning wins:
 | `reports` | `reports` (`reports_`, 5), `shared_reports` (`shared_reports_`, 5) |
 | `admin` | `webhooks` (`webhooks_`, 7), `audit_log` (`audit_log_`, 1), `entity_changes` (`entity_changes_`, 1), `workspace` (`workspace_`, 1) |
 
-The header is inspected only after bearer authentication succeeds. Any invalid
+The header is inspected after authentication succeeds. Any invalid
 header value returns HTTP `400` `{"error":"invalid_tool_categories"}` (logged
 under the existing `invalid_request` failure code) before context resolution.
 Neither the header value nor the `CLOCKIFY_MCP_TOOL_CATEGORIES` value is logged,

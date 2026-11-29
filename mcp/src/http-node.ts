@@ -57,6 +57,26 @@ export function toClockifyMcpNodeHandler(
         }
         if (isMcpRequest) activeMcpRequests += 1;
         try {
+            if (metadata && handler.fetchMcpPostBeforeBody) {
+                const fetchPost = handler.fetchMcpPostBeforeBody.bind(handler);
+                const outcome = { rejected: false };
+                // The SDK adapter owns disconnect signals and response backpressure.
+                // Give it the original headers and defer the real body to admission.
+                const serve = toNodeHandler({
+                    async fetch(headersOnly) {
+                        const deferred = new Request(headersOnly, {
+                            body: lazyMcpBody(request), duplex: "half",
+                        } as RequestInit);
+                        const result = await fetchPost(deferred, bodyLimit);
+                        outcome.rejected = result.status >= 400;
+                        if (outcome.rejected) forceConnectionClose(response);
+                        return result;
+                    },
+                }, onerror === undefined ? {} : { onerror });
+                await serve(nodeRequestWithBody(request, new Uint8Array(), undefined), response);
+                if (outcome.rejected && isDestroyableNodeRequest(request)) safelyDestroyNodeRequest(request);
+                return;
+            }
             const collected = isMcpRequest
                 ? await collectNodeRequestBody(request, bodyLimit)
                 : { body: new Uint8Array(), exceeded: false };
@@ -119,6 +139,24 @@ export function toClockifyMcpNodeHandler(
             if (isMcpRequest) activeMcpRequests -= 1;
         }
     };
+}
+
+// A high-water mark of zero keeps even the first read behind authentication.
+// The portable pipeline owns admission, cancellation, strict UTF-8 and size limits.
+function lazyMcpBody(incoming: NodeIncomingMessageLike): ReadableStream<Uint8Array> {
+    let iterator: AsyncIterator<unknown> | undefined;
+    return new ReadableStream<Uint8Array>({
+        async pull(controller) {
+            iterator ??= incoming[Symbol.asyncIterator]();
+            const chunk = await iterator.next();
+            if (chunk.done) controller.close();
+            else controller.enqueue(nodeChunk(chunk.value));
+        },
+        cancel() {
+            if (isPausableNodeRequest(incoming)) incoming.pause();
+            // The adapter closes the socket after sending the rejection.
+        },
+    }, { highWaterMark: 0 });
 }
 
 interface CollectedNodeBody {

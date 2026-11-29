@@ -79,7 +79,7 @@ interface HttpOptions {
     bodyLimitBytes?: number;
     /** Process-local admission bound for authenticated and opaque-token work. */
     maxConcurrentMcpRequests?: number;
-    /** Deployment default tool-category selection. A per-request header replaces it. */
+    /** Deployment default tool-category selection. A per-request header may add groups. */
     defaultToolCategories?: ToolCategorySelection;
     /** Short single-flight cache for the anonymous readiness endpoint. */
     readinessCacheMs?: number;
@@ -89,6 +89,8 @@ export type CreateClockifyMcpHttpHandlerOptions = HttpOptions & (OAuthOptions | 
 
 export interface ClockifyMcpHttpHandler {
     fetch(request: Request): Promise<Response>;
+    /** Node can defer reading the body until API-key verification completes. */
+    fetchMcpPostBeforeBody?(request: Request, ingressBodyLimit: number): Promise<Response>;
     /** Validate Node metadata and optionally complete a pre-body rejection. */
     preflightIngress(
         request: Request,
@@ -151,33 +153,37 @@ export function createClockifyMcpHttpHandler(
         return probed && isReady();
     }
 
-    return {
-        async fetch(request): Promise<Response> {
-            const scope = startHttpRequest(request, oauth !== undefined);
-            let outcome: HttpRequestOutcome;
-            try {
-                const invalidHost = validateHost(request, allowedHosts);
-                const invalidOrigin = validateOrigin(request, allowedOrigins);
-                if (invalidHost) {
-                    outcome = failedOutcome(invalidHost, "invalid_host");
-                } else if (invalidOrigin) {
-                    outcome = failedOutcome(invalidOrigin, "invalid_origin");
-                } else {
-                    outcome = await dispatchHttpRequest(request, scope, {
-                        state: () => lifecycleState,
-                        currentReadiness,
-                        metadataOptions,
-                        mcpPost,
-                    });
-                }
-            } catch {
-                outcome = failedOutcome(
-                    jsonResponse(500, { error: "internal_server_error" }),
-                    "internal_error",
-                );
+    async function handleFetch(request: Request, ingressBodyLimit?: number): Promise<Response> {
+        const scope = startHttpRequest(request, oauth !== undefined);
+        let outcome: HttpRequestOutcome;
+        try {
+            const invalidHost = validateHost(request, allowedHosts);
+            const invalidOrigin = validateOrigin(request, allowedOrigins);
+            if (invalidHost) {
+                outcome = failedOutcome(invalidHost, "invalid_host");
+            } else if (invalidOrigin) {
+                outcome = failedOutcome(invalidOrigin, "invalid_origin");
+            } else {
+                outcome = await dispatchHttpRequest(request, scope, {
+                    state: () => lifecycleState,
+                    currentReadiness,
+                    metadataOptions,
+                    mcpPost,
+                    ingressBodyLimit,
+                });
             }
-            return finishHttpRequest(logger, scope, outcome);
-        },
+        } catch {
+            outcome = failedOutcome(
+                jsonResponse(500, { error: "internal_server_error" }),
+                "internal_error",
+            );
+        }
+        return finishHttpRequest(logger, scope, outcome);
+    }
+
+    return {
+        fetch: request => handleFetch(request),
+        ...(options.mode === "api-key" ? { fetchMcpPostBeforeBody: handleFetch } : {}),
         preflightIngress(request, ingressFailure): Response | undefined {
             const scope = startHttpRequest(request, oauth !== undefined);
             const invalidHost = validateHost(request, allowedHosts);
@@ -244,6 +250,7 @@ interface HttpDispatchContext {
     currentReadiness(): Promise<boolean>;
     metadataOptions: AuthMetadataOptions | undefined;
     mcpPost: ReturnType<typeof createMcpPostPipeline>;
+    ingressBodyLimit: number | undefined;
 }
 
 function startHttpRequest(request: Request, oauth: boolean): HttpRequestScope {
@@ -308,6 +315,7 @@ async function dispatchHttpRequest(
         request,
         scope.requestId,
         () => context.currentReadiness(),
+        context.ingressBodyLimit,
     );
 }
 

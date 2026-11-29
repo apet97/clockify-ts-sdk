@@ -58,6 +58,7 @@ services:
       CLOCKIFY_MCP_MIGRATION_MODE: ${CLOCKIFY_MCP_MIGRATION_MODE:-apply}
       CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS: ${CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS:-180}
       CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS: ${CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS:-64}
+      CLOCKIFY_MCP_TOOLS: ${CLOCKIFY_MCP_TOOLS:-lean}
       CLOCKIFY_MCP_TOOL_CATEGORIES: ${CLOCKIFY_MCP_TOOL_CATEGORIES:-}
       PGHOST: postgres
       PGPORT: 5432
@@ -97,7 +98,11 @@ services:
         - CMD
         - node
         - -e
-        - fetch('http://127.0.0.1:3000/readyz',{headers:{host:process.env.CLOCKIFY_MCP_HOST_ALLOWLIST.split(',')[0]}}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))
+        - >-
+          require('node:http').get({
+            hostname:'127.0.0.1',port:process.env.CLOCKIFY_MCP_PORT,path:'/readyz',
+            headers:{host:process.env.CLOCKIFY_MCP_HOST_ALLOWLIST.split(',')[0].trim()}
+          },r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))
       interval: 10s
       timeout: 3s
       retries: 6

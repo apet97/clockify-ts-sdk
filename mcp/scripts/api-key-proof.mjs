@@ -7,7 +7,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 import { createMockClockifyServer } from "../../scripts/mock-clockify-server.mjs";
-import { confirmationToken, requestHttp, toolEnvelope } from "./container-service-proof-http.mjs";
+import { confirmationToken, discoveredExecutor, requestHttp, toolEnvelope } from "./container-service-proof-http.mjs";
 
 async function listen(server) {
     server.listen(0, "127.0.0.1");
@@ -40,6 +40,7 @@ export async function proveApiKeyService() {
             mock: createMockClockifyServer({ workspaceId: workspace }),
         };
     });
+    let verifications = 0;
     let count = 0;
     let hold = false;
     let release;
@@ -51,7 +52,18 @@ export async function proveApiKeyService() {
     const upstream = createServer(async (req, res) => {
         count++;
         const caller = callers.find(({ key }) => key === req.headers["x-api-key"]);
-        if (!caller || !req.url.includes("/workspaces/" + caller.workspace + "/")) {
+        if (!caller) {
+            res.writeHead(401).end();
+            return;
+        }
+        // Both proof callers are members of both workspaces. This lets the
+        // confirmation proof exercise isolation after successful verification.
+        if (req.method === "GET" && callers.some(c => req.url === "/api/v1/workspaces/" + c.workspace)) {
+            verifications++;
+            res.writeHead(200).end();
+            return;
+        }
+        if (!req.url.includes("/workspaces/" + caller.workspace + "/")) {
             res.writeHead(403).end();
             return;
         }
@@ -154,9 +166,15 @@ export async function proveApiKeyService() {
         checkSecrets(JSON.stringify(response));
         return { id, response };
     }
-    async function call(caller, name, args, workspace) {
+    async function direct(caller, name, args, workspace) {
         const { response, id } = await rpc("tools/call", caller, name, args, workspace);
         return toolEnvelope(response, id);
+    }
+    async function call(caller, tool, args, workspace) {
+        const search = await direct(caller, "clockify_tools_search", { query: tool, limit: 1 }, workspace);
+        const executor = discoveredExecutor(search, tool,
+            tool === "clockify_tags_delete" ? "clockify_tools_write" : "clockify_tools_read");
+        return direct(caller, executor, { tool, arguments: args }, workspace);
     }
     try {
         await waitFor(
@@ -169,20 +187,28 @@ export async function proveApiKeyService() {
             checkSecrets(JSON.stringify(res));
         }
         assert.equal((await rpc("tools/list")).response.status, 401);
+        assert.equal(count, 0, "health and anonymous admission reached Clockify");
         for (const method of ["initialize", "server/discover", "tools/list"]) {
             const { response } = await rpc(method, callers[0]);
             assert.equal(response.status, 200);
+            assert.match(response.headers["content-type"], /^application\/json/u);
             assert.ok(
                 response.body.includes(
                     method === "initialize"
                         ? "protocolVersion"
                         : method === "tools/list"
-                          ? "clockify_tags_list"
+                          ? "clockify_tools_search"
                           : "supportedVersions",
                 ),
             );
         }
-        assert.equal(count, 0, "discovery reached Clockify");
+        assert.equal(verifications, 1, "discovery did not share one workspace verification");
+        assert.equal(count, verifications, "discovery performed a domain operation");
+        const catalog = JSON.parse((await rpc("tools/list", callers[0])).response.body).result;
+        assert.equal(catalog.cacheScope, "private");
+        assert.ok(!catalog.tools.some(t => t.name === "clockify_tags_list"));
+        assert.ok((await direct(callers[0], "clockify_plan_change", { goal: "review time" })).ok);
+
         const list = async (caller) => await call(caller, "clockify_tags_list", {});
         for (const status of [401, 403]) {
             denied = status;
