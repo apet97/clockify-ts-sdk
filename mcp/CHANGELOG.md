@@ -24,8 +24,29 @@ caller and is detailed below:
   `invalid_request`). A settings-gated 400 (code 501: Original time view or
   Breaks disabled) reports `feature_unavailable` (previously
   `invalid_request`).
+- The stateless remote HTTP surface no longer advertises `listChanged: true`
+  for tools, resources, or prompts.
+- `clockify_status`, `clockify_timer_stop`, `clockify_stop_work`, and
+  `clockify_switch_work` find the caller's timer through the self-scoped
+  in-progress lookup, so they work for non-admins when the workspace sets
+  `onlyAdminsSeeAllTimeEntries` (previously a 403).
+- Error envelopes gain optional `error.status` and `error.serverCode`.
+- Rates-disabled 403s, off-plan export types, and plan-quota 400s (codes `4000`,
+  `4033`, `40999`) report `feature_unavailable`.
 
 ### Added
+
+- MCP `2026-07-28` (SEP-2549) cache hints, scoped by what each response can
+  leak: `server/discover`, `prompts/list`, `resources/list`, and
+  `resources/templates/list` are 300 s public; `tools/list` is 300 s private
+  because remote listings vary with `x-clockify-tool-categories`;
+  `resources/read` defaults to uncached/private, with 300 s public hints on the
+  six static guide resources and the bundled Reports App HTML. 2025-era
+  responses carry no cache fields.
+- Error envelopes carry `error.status` (the HTTP status) and
+  `error.serverCode` (Clockify's numeric body code, e.g. `403` / `4030`) when the
+  failure has them. The output schema's `error` object was already open, so
+  advertised tool schemas are unchanged.
 
 - Stateless tool-category filtering for remote HTTP: `CLOCKIFY_MCP_TOOL_CATEGORIES`
   (deployment default) and the bounded, allowlisted `x-clockify-tool-categories`
@@ -46,6 +67,11 @@ caller and is detailed below:
   `clockify_reports_expense` has no such upstream parameter and does not take it.
 
 ### Changed
+
+- `@modelcontextprotocol/ext-apps` is now `^2.0.4`, the MCP SDK 2.x-native
+  release. The `ui/*` wire protocol is unchanged; the self-contained Reports App
+  widget grows from 406,995 to 631,431 bytes because `app-with-deps` now
+  bundles the MCP client and zod.
 
 - Internal request types follow the SDK's widened time-entry and expense-update
   bodies (`start` and `changeFields` are optional). Tool behavior is unchanged.
@@ -70,6 +96,18 @@ caller and is detailed below:
   verification, progressive tool discovery, user memoization, and `switch_work`.
 
 ### Fixed
+
+- The stateless remote HTTP surface stopped advertising `listChanged: true`
+  in `server/discover` and `initialize`; it builds one server per request and
+  refuses every listen, so no change notification can ever arrive. Local stdio
+  still advertises it.
+- `clockify_status`, `clockify_timer_stop`, `clockify_stop_work`, and
+  `clockify_switch_work` no longer fail with 403 code 501 "Access Denied" for
+  project managers, team managers, and regular users when the workspace sets
+  `onlyAdminsSeeAllTimeEntries=true`: the running timer is looked up through the
+  self-scoped `timeEntries.listForUser` (`in-progress=true`, `page-size=1`)
+  instead of the workspace-wide `listInProgress`. `clockify_entries_list` is
+  unchanged.
 
 - **No admission after the drain began (formal finding F4).** A request that
   read "ready" and then awaited the readiness probe was admitted even when
