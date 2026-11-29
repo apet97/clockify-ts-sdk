@@ -23,8 +23,8 @@ const MAX_SYNTHETIC_INVOCATIONS = 270;
 // over 13,328 measured): the Wave 1/2 CLI and MCP merges had already moved main
 // to 13,275, past the old canary; the F3/F5 fixes add 20 and making
 // cli/src/commands/tasks.ts statically resolvable adds 33. Recalibrated
-// 2026-11-29 (W8) from 13,408 to 13,660 (~0.6% headroom over 13,578 measured):
-// --time-view-mode on six CLI commands and timeViewMode on five MCP tools.
+// 2026-11-29 (W8) from 13,408 to 13,660 (~0.57% headroom over 13,583 measured):
+// --time-view-mode on six CLI commands and timeViewMode on six MCP tools.
 const MAX_ANALYSIS_WORK = 13660;
 const THIS_SUBSTITUTION = Symbol("this receiver substitution");
 const REST_ARGUMENTS_SUBSTITUTION = Symbol("rest arguments substitution");

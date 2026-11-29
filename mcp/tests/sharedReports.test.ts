@@ -172,6 +172,30 @@ describe("clockify_shared_reports_view", () => {
         expect((json.meta as { sharedReportId: string }).sharedReportId).toBe(REPORT_ID);
     });
 
+    it("forwards an optional timeViewMode and rejects values outside the enum", async () => {
+        const captured: Record<string, unknown> = {};
+        const client = await connect(sharedReportsContext(captured));
+        const ok = await client.callTool({
+            name: "clockify_shared_reports_view",
+            arguments: { shared_report_id: REPORT_ID, timeViewMode: "AGGREGATED_TIME_VIEW" },
+        });
+        expect(ok.isError).toBeFalsy();
+        expect(captured.view).toEqual({
+            sharedReportId: REPORT_ID,
+            exportType: "JSON_V1",
+            timeViewMode: "AGGREGATED_TIME_VIEW",
+        });
+
+        const rejected: Record<string, unknown> = {};
+        const rejectedClient = await connect(sharedReportsContext(rejected));
+        const bad = await rejectedClient.callTool({
+            name: "clockify_shared_reports_view",
+            arguments: { shared_report_id: REPORT_ID, timeViewMode: "ORIGINAL" },
+        });
+        expect(bad.isError).toBe(true);
+        expect(rejected.view).toBeUndefined();
+    });
+
     it("advertises only JSON export types and forwards a supplied JSON type", async () => {
         const captured: Record<string, unknown> = {};
         const client = await connect(sharedReportsContext(captured));

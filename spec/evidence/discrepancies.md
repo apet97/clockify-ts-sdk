@@ -4944,9 +4944,11 @@ ingestion of `timeViewMode` until the parameter was live-probed.
       setting allows anyone.
 - **Surfaces affected:** generated SDK request/response types (additive or widening only).
   CLI `--time-view-mode` on `entries list`, `reports summary|detailed|weekly|attendance`, and
-  `shared-reports view`; MCP `timeViewMode` on `clockify_entries_list` and the four time report
-  tools; SDK error classification gains `manual_time_tracking_disabled` and `entry_locked`, and
-  `active_resource_delete_blocked` now also covers time-off policies and expense categories.
+  `shared-reports view`; MCP `timeViewMode` on `clockify_entries_list`, the four time report
+  tools, and `clockify_shared_reports_view`; SDK error classification gains
+  `manual_time_tracking_disabled` and `entry_locked`, `active_resource_delete_blocked` now also
+  covers time-off policies and expense categories, and the settings-gated 400s (Original time
+  view, Breaks) report `feature_unavailable`.
 - **Open questions:** the overlay still needs to go upstream to `apet97/go-clockify`
   (`docs/openapi/clockify-openapi.yaml`), followed by a source-lock refresh.
   `docs/openapi-source-lock.json` still names the pre-overlay upstream bytes on purpose;

@@ -186,6 +186,34 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
         expect(getStableErrorCode(new ClockifyApiError({ statusCode: 403, body: { message: "Access Denied", code: 501 } }))).toBe(
             "auth_or_permission",
         );
+        // The apostrophe is part of the live phrase; "Cant edit" is not a lock message.
+        expect(getStableErrorCode(new ClockifyApiError({ statusCode: 403, body: { message: "Cant edit locked time entry." } }))).toBe(
+            "auth_or_permission",
+        );
+    });
+
+    it("feature_unavailable: settings-gated 400s (code 501) for Original time view and Breaks", () => {
+        for (const message of [
+            "Action cannot be performed because Original time view is disabled on workspace.",
+            "You don't have permission to create break time entry since break feature is not enabled.",
+        ]) {
+            const classified = classifyClockifyError(
+                new ClockifyApiError({ statusCode: 400, body: { message, code: 501 } }),
+            );
+            expect(classified?.code, message).toBe("feature_unavailable");
+            expect(classified?.retryable, message).toBe(false);
+            expect(classified?.recovery, message).toMatch(/Original time view or Breaks/);
+        }
+        // Status-gated: the same phrase on a 403 keeps the permission code, and an
+        // unrelated 400 code-501 body stays invalid_request.
+        expect(
+            getStableErrorCode(
+                new ClockifyApiError({ statusCode: 403, body: { message: "break feature is not enabled", code: 501 } }),
+            ),
+        ).toBe("auth_or_permission");
+        expect(getStableErrorCode(new ClockifyApiError({ statusCode: 400, body: { message: "Invalid date", code: 501 } }))).toBe(
+            "invalid_request",
+        );
     });
 
     it("unrelated 400 still stays invalid_request", () => {

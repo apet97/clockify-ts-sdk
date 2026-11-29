@@ -27,6 +27,9 @@ caller and is detailed below:
   as `entry_locked` (both previously `auth_or_permission`). A 400 time-off-policy
   or expense-category delete refused for not being archived reports
   `active_resource_delete_blocked` (previously `invalid_request`).
+- A settings-gated 400 (code 501: "Original time view is disabled" for
+  `timeViewMode=AGGREGATED_TIME_VIEW`, "break feature is not enabled" for a
+  `BREAK` entry) reports `feature_unavailable` (previously `invalid_request`).
 
 ### Added
 
@@ -54,6 +57,8 @@ caller and is detailed below:
 - `active_resource_delete_blocked` also covers the time-off policy ("Policy must
   be archived in order to be deleted") and expense category ("Category must be
   archived to be deleted.") prerequisites, with an archive-first recovery.
+- `feature_unavailable` also covers the settings-gated 400s above; its recovery
+  names the option to omit or the setting (Original time view, Breaks) to enable.
 
 - Regenerated the SDK from the current official OpenAPI contract, including
   seven documented deprecated operations and their scoped resource accessors.

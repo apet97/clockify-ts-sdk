@@ -26,11 +26,11 @@ Surfaces: sdk, cli, mcp
 
 ## `feature_unavailable`
 
-Meaning: The endpoint exists but the workspace plan or feature configuration does not expose it: HTTP 402, or HTTP 401/403 whose body is exactly "Wrong subscription plan" (Clockify's plan gate on Enterprise-only endpoints).
+Meaning: The endpoint exists but the workspace plan or feature configuration does not expose it: HTTP 402, or HTTP 401/403 whose body is exactly "Wrong subscription plan" (Clockify's plan gate on Enterprise-only endpoints), or HTTP 400 when a workspace setting the request needs is switched off ("Action cannot be performed because Original time view is disabled on workspace." for timeViewMode=AGGREGATED_TIME_VIEW; "...since break feature is not enabled." for a BREAK entry).
 
 Retryable: no
 
-Recovery: Use a supported workspace plan, skip the gated workflow, or fall back to a lower-level read operation.
+Recovery: Use a supported workspace plan, skip the gated workflow, or fall back to a lower-level read operation. For a disabled workspace setting, omit the option (timeViewMode, type BREAK) or have an admin enable Original time view or Breaks.
 
 Surfaces: sdk, cli, mcp
 

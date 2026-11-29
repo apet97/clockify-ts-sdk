@@ -21,6 +21,8 @@ caller and is detailed below:
   locked-period 403 reports `entry_locked` (both previously
   `auth_or_permission`); an unarchived time-off policy or expense category
   delete reports `active_resource_delete_blocked` (previously
+  `invalid_request`). A settings-gated 400 (code 501: Original time view or
+  Breaks disabled) reports `feature_unavailable` (previously
   `invalid_request`).
 
 ### Added
@@ -38,8 +40,9 @@ caller and is detailed below:
   reason in `conformance-baseline.yml`, and the test pins each to that reason.
 - Optional `timeViewMode` (`TIME_SENSITIVE_VIEW` | `AGGREGATED_TIME_VIEW`) input
   on `clockify_entries_list`, `clockify_reports_summary`,
-  `clockify_reports_detailed`, `clockify_reports_weekly`, and
-  `clockify_reports_attendance`. Omitted means the server default;
+  `clockify_reports_detailed`, `clockify_reports_weekly`,
+  `clockify_reports_attendance`, and `clockify_shared_reports_view`. Omitted
+  means the server default;
   `clockify_reports_expense` has no such upstream parameter and does not take it.
 
 ### Changed

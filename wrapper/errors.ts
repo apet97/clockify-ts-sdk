@@ -504,6 +504,14 @@ function stableCodeForClockifyError(err: ClockifyApiError): ClockifyErrorCode {
         if (mentionsLockedEntry(err.message, err.body)) return "entry_locked";
     }
 
+    // Settings-gated 400s (code 501, live audit 2026-11-15): the request is
+    // well-formed but needs a workspace feature that is switched off --
+    // Original time view for `timeViewMode=AGGREGATED_TIME_VIEW`, Breaks for a
+    // `type: BREAK` entry.
+    if (err.statusCode === 400 && mentionsDisabledWorkspaceFeature(err.message, err.body)) {
+        return "feature_unavailable";
+    }
+
     // A wrong/missing id 400s with a code:501 "X doesn't belong to Workspace" /
     // "... doesn't exist" body — semantically a not_found, classified before the
     // generic 400 -> invalid_request status mapping so agents get the right hint.
@@ -556,7 +564,11 @@ function mentionsActiveDeleteBlock(message: string, body: unknown): boolean {
 }
 
 function mentionsLockedEntry(message: string, body: unknown): boolean {
-    return /can'?t (?:edit locked (?:time entry|expense)|set expense to locked date)/i.test(errorText(message, body));
+    return /can't (?:edit locked (?:time entry|expense)|set expense to locked date)/i.test(errorText(message, body));
+}
+
+function mentionsDisabledWorkspaceFeature(message: string, body: unknown): boolean {
+    return /original time view is disabled|break feature is not enabled/i.test(errorText(message, body));
 }
 
 function mentionsResourceNotFound(message: string, body: unknown): boolean {

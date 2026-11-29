@@ -10,6 +10,7 @@
 import { InvalidArgumentError, type Command, type Option } from "commander";
 
 import { KNOWN_REGIONS } from "./client.js";
+import { TIME_VIEW_MODES } from "./commands/helpers.js";
 
 export const COMPLETION_SHELLS = ["zsh", "bash", "fish"] as const;
 type CompletionShell = (typeof COMPLETION_SHELLS)[number];
@@ -24,6 +25,7 @@ const BINARIES = ["clk115", "clockify115"] as const;
 const FLAG_VALUES: Readonly<Record<string, readonly string[]>> = {
     "--output": ["table", "json", "ndjson"],
     "--region": KNOWN_REGIONS,
+    "--time-view-mode": TIME_VIEW_MODES,
 };
 
 interface CompletionFlag {

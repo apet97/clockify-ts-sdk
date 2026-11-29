@@ -116,6 +116,9 @@ describe("shell completions", () => {
         expect(flag("", "--workspace").takesValue).toBe(true);
         expect(flag("", "--output").values).toEqual(["table", "json", "ndjson"]);
         expect(flag("", "--region").values).toContain("eu");
+        for (const path of ["entries list", "reports summary", "shared-reports view", "invoices create"]) {
+            expect(flag(path, "--time-view-mode").values, path).toEqual(["TIME_SENSITIVE_VIEW", "AGGREGATED_TIME_VIEW"]);
+        }
         expect(flag("start", "-p").names).toEqual(["--project", "-p"]);
         expect(nodeAt("completion").argumentValues).toEqual(["zsh", "bash", "fish"]);
     });
@@ -182,6 +185,10 @@ describe("shell completions", () => {
         ]);
         expect(names(complete(["clk115", "entries", "list", "--"]))).toContain("--limit");
         expect(complete(["clk115", "--output", ""]).sort()).toEqual(["json", "ndjson", "table"]);
+        expect(complete(["clk115", "reports", "weekly", "--time-view-mode", ""]).sort()).toEqual([
+            "AGGREGATED_TIME_VIEW",
+            "TIME_SENSITIVE_VIEW",
+        ]);
         expect(complete(["clk115", "--workspace", ""])).toEqual(["FILES"]);
     });
 

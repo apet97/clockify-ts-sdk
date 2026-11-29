@@ -8198,8 +8198,8 @@ test("locks production consumer-cast analysis below the correction headroom ceil
     // the analysis is unexhausted and both request-cast budgets remain zero.
     //
     // Recalibrated 2026-11-29 (W8): --time-view-mode on six CLI commands and
-    // the optional timeViewMode input on five MCP tools moved measured work
-    // from 13,328 to 13,578. Re-pinned to 13,660 (82 units, ~0.60%); synthetic
+    // the optional timeViewMode input on six MCP tools moved measured work
+    // from 13,328 to 13,583. Re-pinned to 13,660 (77 units, ~0.57%); synthetic
     // invocations are 235/270, the analysis is unexhausted and both
     // request-cast budgets remain zero.
     //
