@@ -10,14 +10,14 @@ of the code paths where a race or ordering bug costs users the most: duplicated
 or lost writes, leaked credentials, double-spent confirmation tokens, and
 requests cut off during a deploy. One command runs them all in about 15 seconds.
 
-Sync commit: **`3d7c6bf2`**. At that commit the models were confirmed to describe the
+Sync commit: **`87bac01e`**. At that commit the models were confirmed to describe the
 code in the coverage table below. Move it forward only after you have checked that
 every covered function still matches its model actions (see "Moving the sync commit").
 
 ## 1. Does my change touch verified code?
 
 ```sh
-git diff --name-only 3d7c6bf2 -- wrapper/src/core/request.ts scripts/sdk-codegen/emitter.mjs \
+git diff --name-only 87bac01e -- wrapper/src/core/request.ts scripts/sdk-codegen/emitter.mjs \
   wrapper/composed-fetch.ts wrapper/internal/authenticated-boundary-fetch.ts \
   wrapper/internal/redirect-not-allowed-error.ts wrapper/create-client.ts wrapper/errors.ts \
   wrapper/compose.ts mcp/src/tools/workflows/resolve.ts mcp/src/remote/confirmations.ts \
@@ -32,14 +32,14 @@ coverage table even if it passes. The runner prints the same list as `NOTE:`.
 Its source is `scripts/sdk-codegen/emitter.mjs`, and every request.ts anchor is also
 checked against the emitter.
 
-### Coverage record (confirmed at `3d7c6bf2`)
+### Coverage record (confirmed at `87bac01e`)
 
 | Code (file: functions) | Model: actions | Properties |
 | --- | --- | --- |
-| `wrapper/src/core/request.ts`: `request`, `makePassthroughRequest`, `executeRequest` (with its `ambiguous`/`remember` latch), `dispatchTemplate` (with its `BLOCKED_REDIRECT` read), `isBlockedRedirectError`, `abortable`, `abortableDelay`, `validatedBaseUrl` (emitted by `scripts/sdk-codegen/emitter.mjs`) | `formal/sdk/SdkRequestLifecycle.tla`: `GStart`, `GAbandonOnSignal`, `GCatch`, `GRetry`, `GOnCRejected`, `GOnCResolved`, `GConsumeDone`, `GSleep*`, `TimerFires`, `GenMayRetry`, `GAmbigNext`, `FinalLatched`, `WrapCause` | P1–P6 |
-| `wrapper/composed-fetch.ts`: `composedFetch`, `runSingleAttempt`, `runWithRetries` (with its `ambiguous`/`remember` latch), `executeRetryableAttempt`, `latchBlockedRedirect`, `classifyErrorAttempt`, `classifyResponseAttempt`, `assertNotRedirect`, `mergeRetryPolicy`, `abortable`, `sleep` | same model: `CDispatch`, `CRespond`, `CInflightAborted`, `CPost`, `CSleep`, `LatchBlocked`, `CAmbigNext`, `ComposedRetryable` | P1–P6 |
+| `wrapper/src/core/request.ts`: `request`, `makePassthroughRequest` (identity consume, then the caller's body read), `executeRequest` (with its `ambiguous`/`remember` latch), `dispatchTemplate` (with its `BLOCKED_REDIRECT` read, the timed attempt's `AbortSignal.any([template.signal, controller.signal])`, and the `finally` that clears the timer and removes `onAbort`), `isBlockedRedirectError`, `abortable`, `abortableDelay`, `validatedBaseUrl` (emitted by `scripts/sdk-codegen/emitter.mjs`) | `formal/sdk/SdkRequestLifecycle.tla`: `GStart`, `GAbandonOnSignal`, `GCatch`, `GRetry`, `GOnCRejected`, `GOnCResolved`, `GConsumeDone`, `GSettle`, `GSleep*`, `TimerFires`, `Abort`, `CSigAborted`, `BodySigAborted`, `BodyReadDone`, `BodyReadCancelled`, `GenMayRetry`, `GAmbigNext`, `FinalLatched`, `WrapCause` | P1–P6, P3b |
+| `wrapper/composed-fetch.ts`: `composedFetch`, `runSingleAttempt`, `runWithRetries` (with its `ambiguous`/`remember` latch), `executeRetryableAttempt`, `latchBlockedRedirect`, `classifyErrorAttempt`, `classifyResponseAttempt`, `assertNotRedirect`, `mergeRetryPolicy`, `buildRequestTemplate` (keeps `signal: input.signal`), `abortable`, `sleep` | same model: `CDispatch`, `CRespond`, `CInflightAborted`, `CPost`, `CSleep`, `LatchBlocked`, `CAmbigNext`, `ComposedRetryable`, `CSigAborted` | P1–P6, P3b |
 | `wrapper/internal/authenticated-boundary-fetch.ts`: `authenticatedBoundaryFetch`, `validateClockifyBaseUrl`; `wrapper/create-client.ts`: `createClockifyClient` wiring (lines 418-476) | same model: `HostRejected`, `PassthroughRejectsFollow`, `CDispatch` | P2 |
-| `wrapper/errors.ts`: `classifyWriteOutcome`, `promoteApiError` (latch copy), `hadAmbiguousAttempt` | same model: `Classify` | P5 |
+| `wrapper/errors.ts`: `classifyWriteOutcome`, `promoteApiError` (latch copy), `promoteUnlatched`, `hadAmbiguousAttempt` | same model: `Classify` | P5 |
 | `wrapper/compose.ts`: `runComposition` (with `classifyStepFailure`, `possiblyCommitted`, and the best-effort `possibly_committed` entry in `warnings`), `rollback`, `leftBehindNote`; `mcp/src/tools/workflows/resolve.ts`: `create_work_package` steps, `createTracker`, the success receipt's `warnings: outcome.warnings` | `formal/sdk/WorkPackageComposition.tla`: `RunStep`, `AllStepsDone`, `UndoStep`, `FinishFailed`, `McpWorkPackageSteps` | P7, P7b, P7c, P8 |
 | `mcp/src/remote/confirmations.ts`: `issue`, `consume`, `verifyConsumedRow`, `pruneExpiredConfirmations`; `mcp/src/remote/sql.ts`: `withTransaction`; `mcp/src/result.ts`: `defineGuardedTool` preview/commit; `mcp/src/remote/context.ts`: binding; `mcp/src/remote/credentials.ts`: `load`, `setCredential`, `revokeCredential`, `disablePrincipal` | `formal/mcp/RemoteConfirmation.tla`: `Load`, `IssuePrune`, `IssueLock`, `IssueCred`, `IssueQuota`, `IssueCommit`, `ConsumeDelete`, `Execute`, `Sweep`, `AdminLock`, `AdminCommit` | P9–P14 |
 | `mcp/src/http-main.ts`: `shutdown`, `beginBoundedShutdown`, `createHandlerTracker`, the request listener's `handlers.enter()`, `closeServer`; `mcp/src/http.ts`: `createClockifyMcpHttpHandler` (`isReady`, `currentReadiness`, `setReady`, `close`), `dispatchHttpRequest`, `cachedReadiness`; `mcp/src/http-mcp-post.ts`: `handle`, `serveAdmittedMcpPost` | `formal/mcp/HttpDrain.tla`: `Arrive`, `AuthDone`, `ProbeDone`, `DbStep`, `Work`, `ClientDisconnect`, `Sigterm`, `HandlersIdle`, `CloseResolved`, `ServiceClose`, `PoolEnd`, `Deadline` (`CloseFallback` only under `REVERT_F5` or `MUT_LocalDeadlineFirst`) | P15–P19 |
@@ -80,13 +80,13 @@ exit 4, the PASS lines checked the model of the **old** code and say nothing abo
 says `TLC did not complete` without a violation is usually the machine, not the model: rerun it with
 `--only ID` and check free disk space before you investigate.
 
-Baseline at `3d7c6bf2` (TLC 2.19, 2026-11-29):
+Baseline at `87bac01e` (TLC 2.19, 2026-11-29):
 
 | Suite | Exit | Runs (generated / distinct / depth) |
 | --- | --- | --- |
-| default | 0 | `sdk-full` 2752364 / 953848 / 24 · `compose-current` 379 / 250 / 7 · `compose-ambiguous` 1087 / 726 / 7 · `confirm-race` 467856 / 200376 / 24 · `confirm-admin` 102876 / 41384 / 19 · `confirm-clients` 742400 / 350256 / 24 · `drain-current` 94569 / 32050 / 33 |
-| `--mutants` | 0 | 35 runs CAUGHT (including 7 `revert-*` runs, one per fix part), 4 `layer-*` runs PASS |
-| `--deep` | 0 | `sdk-deep` 4329224 / 1500640 / 24 · `confirm-deep` 9978800 / 3726528 / 26 |
+| default | 0 | `sdk-full` 2813484 / 988192 / 24 · `compose-current` 379 / 250 / 7 · `compose-ambiguous` 1087 / 726 / 7 · `confirm-race` 467856 / 200376 / 24 · `confirm-admin` 102876 / 41384 / 19 · `confirm-clients` 742400 / 350256 / 24 · `drain-current` 94569 / 32050 / 33 |
+| `--mutants` | 0 | 36 runs CAUGHT (including 7 `revert-*` runs, one per fix part), 4 `layer-*` runs PASS |
+| `--deep` | 0 | `sdk-deep` 4423576 / 1553776 / 24 · `confirm-deep` 9978800 / 3726528 / 26 |
 
 Any other outcome means your change moved something. Counts on a violated run vary with the worker
 count, so compare only the invariant and the shortest trace there.
@@ -105,6 +105,7 @@ back to the code it cites in the `.tla` file.
 | P1b | `RetryBudget` | No call sends more than (1 + generated `maxRetries`) × (1 + `retryPolicy.maxRetries`) requests, even with both loops nested. | Retry storms that amplify rate limiting. |
 | P2 | `AuthStaysOnTrustedOrigin` | `X-Api-Key` / `X-Addon-Token` only reach the validated origin: an allowlisted Clockify or loopback host, or a host the caller explicitly trusted. They never reach a redirect target. | Credential theft through a redirect or a hostile host. |
 | P3 | `NoDispatchAfterAbort` | Once the caller's AbortSignal or the per-attempt timeout fires, no layer sends another request for that attempt. That includes a composed retry loop the generated loop already abandoned. | A cancelled write still lands. |
+| P3b | `AbortCancelsPassthroughBody` | Once the caller aborts, a `client.fetch()` Response whose body is still being read is tied to an aborted signal, so the read is cancelled (A8). This holds with `timeoutInSeconds` set too, after `dispatchTemplate`'s `finally` has cleared the timer and removed the caller listener. | A stalled `response.text()` hangs forever after the caller cancels it, holding the connection. |
 | P4 | `ReplayIsComplete` | Every request on the wire is a fresh clone of an unconsumed template. A body that cannot be replayed fails before anything is sent. | A retry that sends an empty or partial body, or fails after a partial attempt. |
 | P5 | `WriteOutcomeSound` | `classifyWriteOutcome` never says `"definitely-failed"` about a write the server applied during this call, whether it gets the thrown error or `promoteApiError(err)`. This holds with write retries opted in too. | Callers "retry freely" on a write that already happened. |
 | P6 | `BlockedRedirectIsTerminal` | Nothing is re-sent after a blocked redirect, including when `timeoutInSeconds` fires while an `onError` hook runs after the 3xx. | A deliberate security stop gets retried as if it were transient. |
@@ -131,25 +132,37 @@ that breaks it.
 
 ## 4. Findings
 
-None is open at `3d7c6bf2`. The five findings recorded at `305c0fd7` are fixed. Each fix is folded
+None is open at `87bac01e`. The five findings recorded at `305c0fd7` are fixed. Each fix is folded
 into its model, and the code before the fix survives as a `REVERT_*` constant. Its `revert-*` run in
 `--mutants` must keep failing the property. If one passes, a fix stopped mattering in the model, so
 investigate it.
 
 | Finding | Property | Fixed in | Current code (model) | Regression runs |
 | --- | --- | --- | --- | --- |
-| F1: a blocked redirect was retried | P6 | `1c628266` | `executeRequest` rethrows `RedirectNotAllowedError` before the retry branch (`request.ts:360`). `request()` surfaces it unwrapped (121). composed-fetch latches it on the attempt Request before awaiting `onError` (`composed-fetch.ts:484/596`), and `dispatchTemplate` rethrows the latched error when the timeout won (`request.ts:435-436`). This closes the old `fix-F1-residual` gap. | `revert-F1`, `revert-F1-residual` |
+| F1: a blocked redirect was retried | P6 | `1c628266` | `executeRequest` rethrows `RedirectNotAllowedError` before the retry branch (`request.ts:360`). `request()` surfaces it unwrapped (121). composed-fetch latches it on the attempt Request before awaiting `onError` (`composed-fetch.ts:484/596`), and `dispatchTemplate` rethrows the latched error when the timeout won (`request.ts:438-439`). This closes the old `fix-F1-residual` gap. | `revert-F1`, `revert-F1-residual` |
 | F2: `classifyWriteOutcome` was unsound after a write retry | P5 | `1c628266` | Both loops set `ambiguous` when they re-send a write and latch `AMBIGUOUS_WRITE` on the final Response or error. `classifyWriteOutcome` reads it first, and `promoteApiError` copies it. | `revert-F2`, `mut-no-gen-ambiguous`, `mut-no-composed-ambiguous`, `mut-promote-drops-latch` |
-| F3: a false clean note after a possibly-committed create | P7 | `6a60b553` | A step throw is judged with `classifyFailure ?? classifyWriteOutcome`. Anything but `"definitely-failed"` becomes a `possibly_committed` rollback warning (`compose.ts:183-190, 205`). `create_work_package` marks each create as sent before calling it (`createTracker`). | `revert-F3` |
+| F3: a false clean note after a possibly-committed create | P7 | `6a60b553` | A step throw is judged with `classifyFailure ?? classifyWriteOutcome`. Anything but `"definitely-failed"` becomes a `possibly_committed` rollback warning (`compose.ts:187-194, 209`). `create_work_package` marks each create as sent before calling it (`createTracker`). | `revert-F3` |
 | F4: admission after the drain began | P17 | `d6c0d67a` | `currentReadiness` re-reads `isReady()` after `await readiness()` (`http.ts:162`). | `revert-F4` |
 | F5: the drain cut admitted requests and ended the pool under them | P18, P19 | `561b9691` | `closeServer` waits for `handlers.idle()` and then for `server.close`. Each wait races its own 25 s timer, and `closeAllConnections()` runs only after them (`http-main.ts:712-732`). The handler wait matters when a peer disconnects mid-request: `server.close` no longer waits for that socket, but the handler still runs. | `revert-F5-cut`, `revert-F5-pool`, `mut-no-handler-wait` |
 
 `1edf8485` (not a recorded finding) hardened `runComposition` on two more paths. Both are in the model, and a
 mutant breaks each one. A best-effort step whose failure is not `"definitely-failed"` now also pushes its
-`possibly_committed` warning into `warnings` (`compose.ts:195`), so an `ok` run carries it (P7b,
+`possibly_committed` warning into `warnings` (`compose.ts:199`), so an `ok` run carries it (P7b,
 `mut-ok-drops-possibly-committed`). A throwing `classifyFailure` is judged `"possibly-committed"` instead of
 escaping before rollback (`classifyStepFailure`, `compose.ts:119-125`; P7c, `mut-classifier-throw-escapes`).
 Each mutant is the code before `1edf8485`.
+
+`fbfa7d55` (not a recorded finding) changed the timed attempt in `dispatchTemplate` from
+`signal: controller.signal` to `signal: AbortSignal.any([template.signal, controller.signal])` (`request.ts:424`).
+While the attempt runs nothing changes: `onAbort` aborts the controller in the same synchronous section.
+After `dispatchTemplate` returns a `client.fetch()` Response, its `finally` has cleared the timer and
+removed `onAbort` (`request.ts:442-445`), so before the fix a caller abort could no longer cancel the body
+read. The model now carries that read (`bodyRead`, `BodyReadDone`, `BodyReadCancelled`; P3b), and
+`mut-body-signal-detached` is the code before `fbfa7d55`. It is caught only with `timeoutInSeconds`
+set; without it the attempt is a clone of the template and follows the caller signal.
+On the current code P3b holds by construction (`BodySigAborted` includes `userAborted`), so its PASS adds
+no interleaving evidence. What guards a regression is the `AbortSignal.any` anchor in `formal/verify.mjs`
+(reverting the line is exit 4 `DRIFT`), the mutant, and `wrapper/tests/passthrough-body-abort.test.ts` behind A8.
 
 When a new finding is confirmed, add a finding run (`expect: { finding, invariant }`) and a `FINDINGS`
 entry. The suite then exits 2 until it is fixed. When a fix lands, re-derive the touched model actions
@@ -159,7 +172,7 @@ Never change a property to make a finding go away.
 
 ## 5. Bounds and assumptions
 
-- **SDK model:** one logical call. Generated `maxRetries` ∈ {0,1} and `retryPolicy.maxRetries` ∈ {0,1}, with both loops nested (up to 4 dispatches). Methods GET/DELETE/POST: PUT takes exactly DELETE's branches and PATCH exactly POST's, and `--deep` runs all five. Covers `request()` and the passthrough path, three host classes, redirect modes manual/error/follow, a disturbed body, timeout on or off, and abort at every await. The two latches are per G attempt (`cBlocked`) and per loop instance (`gAmbig`, `cAmbig`).
+- **SDK model:** one logical call. Generated `maxRetries` ∈ {0,1} and `retryPolicy.maxRetries` ∈ {0,1}, with both loops nested (up to 4 dispatches). Methods GET/DELETE/POST: PUT takes exactly DELETE's branches and PATCH exactly POST's, and `--deep` runs all five. Covers `request()` and the passthrough path, three host classes, redirect modes manual/error/follow, a disturbed body, timeout on or off, and abort at every await, including the one body read the caller makes after `client.fetch()` returns (`PassthroughBodyRead = TRUE` in every run; `FALSE` reproduces the `3d7c6bf2` state space, the control run in section 7). The two latches are per G attempt (`cBlocked`) and per loop instance (`gAmbig`, `cAmbig`).
 - **Composition model:** the four-step `create_work_package` shape, every step outcome, and every undo succeeding or failing. Generic steps without an undo are included. A `classifyFailure` that throws is judged `"possibly-committed"` by `classifyStepFailure` (`compose.ts:119-125`), so it is one more way to reach the model's `failAmbiguous` outcome, not a separate one. Only `mut-classifier-throw-escapes` lets it escape.
 - **Confirmation model:** `confirm-race` has 3 concurrent requests in any role (leaked tokens included), 2 principals, 1 OAuth client, 2 scopes, quota 1, a TTL of 1 tick and the clock running 0..2. `confirm-clients` has 1 principal with 2 OAuth clients. `confirm-admin` has 2 requests plus one rotate, revoke or disable, and a rotation may move the credential to either of 2 workspaces. `--deep` runs 3 requests plus admin. Principals and scopes use symmetry reduction.
 - **Drain model:** 3 requests, one SIGTERM, the handler-drain wait, the connection-close wait, and the 25 s deadline. With `ConnectionChurn` (on in `drain-current`), a peer may disconnect mid-request, and a request may arrive at any time while `closeServer` waits. The `REVERT_*` control runs with it off, to match the `305c0fd7` baseline.
@@ -171,6 +184,7 @@ Never change a property to make a finding go away.
   - A5: JS code between two awaits is atomic, and the SIGTERM microtask runs before any I/O callback.
   - A6: every shutdown that can find an admitted handler goes through `beginBoundedShutdown`. That function arms the `process.exit(1)` `SHUTDOWN_DEADLINE_MS` timer synchronously, before the drain microtask arms `closeServer`'s own 25 s timer. Node fires equal-duration timers in arming order, and the exit is synchronous, so `closeServer`'s local deadline branch never force-closes admitted work. The startup-failure `shutdown()` (`http-main.ts:416`) has no exit timer, but it cannot have admitted handlers, because `setReady(true)` is the last await-free step of startup. A Clockify call may outlast the 25 s deadline. `mut-local-deadline-first` shows the dependence.
   - A7: in JSON response mode, the Node adapter (`toNodeHandler` from `@modelcontextprotocol/node`) awaits the whole Fetch handler, tool call included, before it writes and settles. So a handler counted by `handlers.enter()` is running until its request is finished.
+  - A8: when a Request's signal aborts, the platform fetch errors the Response body stream, so a pending read rejects and none completes afterwards. A Request built from another one follows its signal: composed-fetch passes the attempt Request on (`runSingleAttempt` dispatches `input`; `buildRequestTemplate` copies `signal: input.signal`, `composed-fetch.ts:697-712`), and the boundary forwards `input` unchanged. `wrapper/tests/passthrough-body-abort.test.ts` checks the end-to-end behaviour against a real fetch.
 
 ## 6. What is NOT covered
 
@@ -182,8 +196,10 @@ Never change a property to make a finding go away.
 - PostgreSQL connection failures. A mid-transaction backend error poisons the connection (`mcp/src/remote/postgres.ts`), and a failed statement is not modelled. A4 treats each statement as atomic and successful.
 - Clockify server behaviour beyond A2. Liveness: only safety is checked. The drain's two waits are not proven to finish before the deadline.
 - Startup before `setReady(true)`. `HttpDrain.tla` starts from a ready service, so the startup stages and the `interruptedStage` that `shutdown()` carries into `draining` and `stopped` (`http-main.ts:161-162, 195, 211`) are not modelled. Neither is the `failure` label a SIGTERM during startup reports (`http-main.ts:400-413`). The post-await `shutdownWasRequested()` guards (`http-main.ts:378, 389`) are not modelled either.
-- The stable error codes from `classifyClockifyError` / `getStableErrorCode`, including the 401/403 `"Wrong subscription plan"` → `feature_unavailable` match (`errors.ts:480-485, 552-556`). None of them feeds `promoteApiError` or `classifyWriteOutcome`, so P5 does not depend on them.
-- The content of the receipts beyond warning presence: messages, `step_failed` text, and the order of `rollbackWarnings`.
+- The stable error codes from `classifyClockifyError` / `getStableErrorCode`, including the 401/403 `"Wrong subscription plan"` → `feature_unavailable` match (`errors.ts:472-477, 577-581`) and the classifications added before `87bac01e` (`stableCodeForClockifyError`, `errors.ts:487-508`, and the helpers at 555-567: `manual_time_tracking_disabled`, `entry_locked`, rates/export/plan-quota `feature_unavailable` for body codes 4000/4033/40999, archive-first policy/category deletes as `active_resource_delete_blocked`). None of them feeds `promoteApiError` or `classifyWriteOutcome`, so P5 does not depend on them.
+- The content of the receipts beyond warning presence: messages, `step_failed` text, and the order of `rollbackWarnings`. The MCP error envelope's optional `status` / `serverCode` (`httpErrorFields`, `mcp/src/result.ts`) are not modelled; they are read-only projections of the error and change no guarded-tool step.
+- MCP capability advertisement: the remote server's `listChanged: false` (`http-mcp-post.ts:139-141`) and the SEP-2549 cache hints in `server.ts` change no admission or drain step.
+- Passthrough body reads beyond one await: the model has one read that either completes or is cancelled. Chunk-by-chunk streaming and a caller's own `response.body.cancel()` are not modelled; under A8 a pending read is one event that completes or is cancelled.
 - A pass covers the models within these bounds, not the whole system.
 
 **Known residual (not a P5 violation): passthrough after a generated-loop write retry.**
@@ -203,7 +219,7 @@ When a run is `UNEXPECTED`:
 
 1. Get the trace with `node formal/verify.mjs --only <id> --trace`, and read it with `/statechart` if available.
 2. Map each action name to the code lines its comment cites, then tell the story in the code's own words ("executeRequest catch saw…").
-3. Check the model, not just the code. Is each step truly one synchronous section, or one SQL statement, in the code? Does the trace rely on a choice the code cannot make, or that breaks an assumption A1–A7? The SDK model once let a single attempt be both applied and answered 4xx, which breaks A2: that is model drift, and the fix belongs in the model.
+3. Check the model, not just the code. Is each step truly one synchronous section, or one SQL statement, in the code? Does the trace rely on a choice the code cannot make, or that breaks an assumption A1–A8? The SDK model once let a single attempt be both applied and answered 4xx, which breaks A2: that is model drift, and the fix belongs in the model.
 4. Reproduce outside the model before calling it a product bug. Write a scratch script, outside the repo, against the real code:
    - SDK: `createClockifyClient({ apiKey: "k", fetch: fakeFetch })` with a fake fetch that returns the trace's statuses.
    - `runComposition` with step closures.
@@ -233,6 +249,10 @@ When the runner exits 4 (`DRIFT`) or prints `NOTE`, the code changed under the m
    The `3d7c6bf2` sync (ok-path `possibly_committed`, `1edf8485`) was checked the same way: `compose-ambiguous` with
    `MUT_OkDropsPossiblyCommitted = TRUE` and only P7/P8 gives 1087 / 726 / 7, and `compose-current` with only P7/P8 gives
    379 / 250 / 7. Both equal the `490bbc47` baseline.
+   The `87bac01e` sync (passthrough body read, `fbfa7d55`) was checked the same way: `sdk-full` with
+   `PassthroughBodyRead = FALSE` and the old invariant set (no `AbortCancelsPassthroughBody`) gives 2752364 / 953848 / 24,
+   equal to the `3d7c6bf2` baseline. `mut-body-signal-detached` with `TimeoutChoices = {FALSE}` passes (162244 / 87412 / 23),
+   as the code says: without `timeoutInSeconds` the attempt already follows the caller signal.
 3. Rerun the default and `--mutants` suites, then follow the `UNEXPECTED` steps above for any new violation.
 4. Pin a repeated line inside a contiguous multi-line fragment (the runner normalizes whitespace),
    never as a bare repeated fragment. A bare one lets the search match the other copy.
@@ -253,7 +273,7 @@ table still matches its model actions:
 
 1. `node formal/verify.mjs` gives the expected exit code with no `DRIFT`.
 2. `node formal/verify.mjs --mutants` exits 0.
-3. Replace `3d7c6bf2` with the new commit in this file and in `SYNC_COMMIT` in `formal/verify.mjs`, in the same commit.
+3. Replace `87bac01e` with the new commit in this file and in `SYNC_COMMIT` in `formal/verify.mjs`, in the same commit.
 4. Record any finding that was opened or closed in section 4.
 
 For bringing a stale verification back in line, use `/maintain-formal-verification-skill`.

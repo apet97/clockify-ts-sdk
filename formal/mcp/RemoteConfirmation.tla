@@ -2,9 +2,9 @@
 \* Durable confirm_token lifecycle shared by every replica of the remote MCP
 \* service through one PostgreSQL database.
 \*
-\*   preview  : defineGuardedTool "preview" (mcp/src/result.ts:436-473)
+\*   preview  : defineGuardedTool "preview" (mcp/src/result.ts:451-488)
 \*              -> PostgresConfirmationStore.issue (mcp/src/remote/confirmations.ts:74-183)
-\*   commit   : defineGuardedTool "commit"  (result.ts:474-486)
+\*   commit   : defineGuardedTool "commit"  (result.ts:489-501)
 \*              -> PostgresConfirmationStore.consume + verifyConsumedRow (185-274)
 \*              -> handlers.execute(storedPreview): the Clockify dispatch
 \*   sweep    : pruneExpiredConfirmations (284-306), run by issue() and by the

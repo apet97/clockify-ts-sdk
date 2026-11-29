@@ -10,14 +10,14 @@
 \*                         closed-or-deadline; closeAllConnections)
 \*   handler lifecycle     mcp/src/http.ts:151-225 (setReady / close / currentReadiness)
 \*   dispatchHttpRequest   http.ts:267-321 (handlerState read once, at entry)
-\*   mcpPost.handle        mcp/src/http-mcp-post.ts:173-231 -> serveAdmittedMcpPost 233-316
+\*   mcpPost.handle        mcp/src/http-mcp-post.ts:177-235 -> serveAdmittedMcpPost 237-320
 \*   cachedReadiness       http.ts:562-593 (single-flight DB probe, 1s cache, 5s bound)
 \*   socket close -> AbortController.abort()  @modelcontextprotocol/node toNodeHandler
 \*   pool.end()            pg-pool: new connect/query fails "Cannot use a pool after
 \*                         calling end on the pool"; checked-out clients finish first.
 \*
 \* "Admitted" = passed currentReadiness() in serveAdmittedMcpPost
-\* (http-mcp-post.ts:258); after that point nothing re-checks the lifecycle.
+\* (http-mcp-post.ts:262); after that point nothing re-checks the lifecycle.
 \* A request's work after admission is abstracted to: body read, context
 \* resolution (DB), the tool's Clockify call (unbounded duration: the remote
 \* Clockify timeout defaults to 180s, mcp/src/remote/context.ts:14), one more DB
@@ -75,7 +75,7 @@ R(r, l) == rpc' = [rpc EXCEPT ![r] = l]
 \* A request arrives on a new connection and runs synchronously from the Node
 \* handler (handlers.enter(), http-main.ts:323) through dispatchHttpRequest
 \* (handlerState read, http.ts:272/310) and mcpPost.handle up to
-\* `await authenticate(request)` (http-mcp-post.ts:242).
+\* `await authenticate(request)` (http-mcp-post.ts:246).
 \* A new request needs the listener, or (assumption A3) a keep-alive connection
 \* that is still open while closeServer waits -- over-approximated as "some
 \* connection is still open" (with ConnectionChurn: at any time while closing,
