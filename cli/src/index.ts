@@ -12,6 +12,7 @@ import { pathToFileURL } from "node:url";
 import { Argument, Command } from "commander";
 
 import { buildClient } from "./client.js";
+import { isClosedPipeError } from "./closed-pipe.js";
 import { registerApiCommand } from "./commands/api.js";
 import { registerApprovalsCommand } from "./commands/approvals.js";
 import { registerAuditLogCommand } from "./commands/auditlog.js";
@@ -176,7 +177,7 @@ if (isDirectInvocation(process.argv[1])) {
     // (commander's help, config warnings) so a closed reader is never a crash.
     for (const stream of [process.stdout, process.stderr]) {
         stream.on("error", (err: NodeJS.ErrnoException) => {
-            if (err.code !== "EPIPE") throw err;
+            if (!isClosedPipeError(err)) throw err;
         });
     }
     main(process.argv).then(
