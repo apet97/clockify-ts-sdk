@@ -12,7 +12,7 @@ import { UsageError } from "../failure.js";
 import { printObject, printRecords, type OutputRecord } from "../output.js";
 import { printReceipt } from "../receipt.js";
 
-import { resolveBaseContext, resolveContext } from "./helpers.js";
+import { parseTimeViewMode, resolveBaseContext, resolveContext, TIME_VIEW_MODE_HELP } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -100,6 +100,7 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
             "--export-type <type>",
             "Text-safe export type: JSON_V1, JSON, or CSV (default JSON_V1).",
         )
+        .option("--time-view-mode <mode>", TIME_VIEW_MODE_HELP)
         .description(
             "View a shared report's rendered data by ID (reports host; not workspace-scoped).",
         )
@@ -124,6 +125,7 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
                     `Unknown --export-type "${String(opts.exportType)}". Provide one of: ${SHARED_REPORT_VIEW_EXPORT_TYPES.join(", ")}.`,
                 );
             }
+            const timeViewMode = opts.timeViewMode === undefined ? undefined : parseTimeViewMode(opts.timeViewMode);
             const { client, output } = await resolveBaseContext(this, services);
             const exportType = candidate as NonNullable<
                 ClockifyApi.ViewSharedReportsRequest["exportType"]
@@ -131,6 +133,7 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
             const response = await client.sharedReports.view({
                 sharedReportId: id,
                 exportType,
+                ...(timeViewMode !== undefined ? { timeViewMode } : {}),
             });
             printObject(await readReportBody(response), output);
         });

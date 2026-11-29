@@ -181,6 +181,37 @@ describe("users, tags, and shared report read branches", () => {
         expect(calls[0]).toEqual({ sharedReportId: "sr-1", exportType: "JSON_V1" });
     });
 
+    it("shared-reports view forwards --time-view-mode and rejects an unknown mode locally", async () => {
+        const calls: Record<string, unknown>[] = [];
+        const encoder = new TextEncoder();
+        const client = {
+            sharedReports: {
+                view: async (req: Record<string, unknown>) => {
+                    calls.push(req);
+                    return { arrayBuffer: async () => encoder.encode('{"ok":true}').buffer };
+                },
+            },
+        };
+        const build = () => {
+            const program = new Command();
+            program.exitOverride();
+            program.option("--json", "Emit JSON.", false);
+            registerSharedReportsCommand(program, {
+                loadConfig: () => ({ apiKey: "k" }),
+                buildClient: () => client as unknown as ClockifyClient,
+            });
+            return program;
+        };
+        await build().parseAsync([
+            "node", "clk115", "--json", "shared-reports", "view", "sr-1", "--time-view-mode", "AGGREGATED_TIME_VIEW",
+        ]);
+        expect(calls[0]).toEqual({ sharedReportId: "sr-1", exportType: "JSON_V1", timeViewMode: "AGGREGATED_TIME_VIEW" });
+        await expect(
+            build().parseAsync(["node", "clk115", "--json", "shared-reports", "view", "sr-1", "--time-view-mode", "x"]),
+        ).rejects.toThrow(/Unknown --time-view-mode "x"/);
+        expect(calls).toHaveLength(1);
+    });
+
     it("shared-reports list flattens the envelope to rows", async () => {
         const client = {
             sharedReports: {

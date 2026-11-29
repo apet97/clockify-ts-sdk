@@ -11,10 +11,12 @@ import { printReceipt } from "../receipt.js";
 import {
     clampPageSize,
     parseIntArg,
+    parseTimeViewMode,
     promoteDateBoundary,
     requireCurrentUserId,
     resolveContext,
     splitList,
+    TIME_VIEW_MODE_HELP,
 } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
@@ -35,6 +37,7 @@ export const registerEntriesCommand: Registrar = (program, services) => {
         .option("--from <date>", "Inclusive start bound (YYYY-MM-DD or RFC3339).")
         .option("--to <date>", "Inclusive end bound (YYYY-MM-DD or RFC3339).")
         .option("--description <text>", "Filter by description substring.")
+        .option("--time-view-mode <mode>", TIME_VIEW_MODE_HELP)
         .action(async function (this: Command, opts) {
             // Clockify's time-entry range filter needs a full RFC3339 instant, but
             // CLI users naturally type `--from 2026-06-01`. Promote a bare date to
@@ -43,6 +46,7 @@ export const registerEntriesCommand: Registrar = (program, services) => {
             // error, raised before credentials or the current-user lookup.
             const start = opts.from ? promoteDateBoundary(opts.from, "from", "start") : undefined;
             const end = opts.to ? promoteDateBoundary(opts.to, "to", "end") : undefined;
+            const timeViewMode = opts.timeViewMode === undefined ? undefined : parseTimeViewMode(opts.timeViewMode);
             const { client, workspaceId, output } = await resolveContext(this, services);
             const userId = await requireCurrentUserId(client);
             const req: ClockifyApi.ListForUserTimeEntriesRequest = {
@@ -54,6 +58,7 @@ export const registerEntriesCommand: Registrar = (program, services) => {
             if (start !== undefined) req.start = start;
             if (end !== undefined) req.end = end;
             if (opts.description) req.description = opts.description;
+            if (timeViewMode !== undefined) req.timeViewMode = timeViewMode;
             const items = await client.timeEntries.listForUser(req);
             const rows = items.map((raw) => {
                 const e = raw as {

@@ -571,3 +571,48 @@ describe("reports command", () => {
         expect(captured.attendance[0]!.attendanceFilter).toEqual({});
     });
 });
+
+describe("reports --time-view-mode", () => {
+    const cases = [
+        ["summary", "summary"],
+        ["detailed", "detailed"],
+        ["weekly", "weekly"],
+        ["attendance", "attendance"],
+    ] as const;
+
+    for (const [command, key] of cases) {
+        it(`${command} forwards a case-insensitive --time-view-mode as the timeViewMode query value`, async () => {
+            const { client, captured } = makeClient();
+            await makeProgram(client).parseAsync([
+                "node",
+                "clk115",
+                "reports",
+                command,
+                "--time-view-mode",
+                "aggregated_time_view",
+            ]);
+            expect(captured[key][0]!.timeViewMode).toBe("AGGREGATED_TIME_VIEW");
+        });
+
+        it(`${command} omits timeViewMode when the flag is absent`, async () => {
+            const { client, captured } = makeClient();
+            await makeProgram(client).parseAsync(["node", "clk115", "reports", command]);
+            expect(captured[key][0]).not.toHaveProperty("timeViewMode");
+        });
+
+        it(`${command} rejects a value outside the wire enum before the SDK call`, async () => {
+            const { client, captured } = makeClient();
+            await expect(
+                makeProgram(client).parseAsync([
+                    "node",
+                    "clk115",
+                    "reports",
+                    command,
+                    "--time-view-mode",
+                    "ORIGINAL",
+                ]),
+            ).rejects.toThrow(/Unknown --time-view-mode "ORIGINAL"\. Provide one of: TIME_SENSITIVE_VIEW, AGGREGATED_TIME_VIEW\./);
+            expect(captured[key]).toHaveLength(0);
+        });
+    }
+});

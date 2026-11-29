@@ -22,7 +22,7 @@ import type { Command } from "commander";
 import { UsageError } from "../failure.js";
 import { printObject } from "../output.js";
 
-import { clampPageSize, parseIntArg, resolveContext } from "./helpers.js";
+import { clampPageSize, parseIntArg, parseTimeViewMode, resolveContext, TIME_VIEW_MODE_HELP } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import { resolveClientId, resolveProjectId } from "./resolve-refs.js";
 import type { Registrar } from "./types.js";
@@ -197,6 +197,11 @@ function parseWeeklySubgroup(raw: unknown): WeeklySubgroup {
 
 const PERIOD_HELP = `Named period: ${REPORT_PERIODS.join(", ")} (default this_month).`;
 
+/** `--time-view-mode`, validated before credentials or any request. */
+function optionalTimeViewMode(opts: { timeViewMode?: unknown }): ClockifyApi.TimeViewMode | undefined {
+    return opts.timeViewMode === undefined ? undefined : parseTimeViewMode(opts.timeViewMode);
+}
+
 export const registerReportsCommand: Registrar = (program, services) => {
     const reports = program.command("reports").description("Run Clockify reports (read-only).");
 
@@ -219,9 +224,11 @@ export const registerReportsCommand: Registrar = (program, services) => {
         .option("--billable", "Only billable time.", false)
         .option("--project <name|id...>", "Scope to one or more project names or ids.")
         .option("--client <name|id...>", "Scope to one or more client names or ids.")
+        .option("--time-view-mode <mode>", TIME_VIEW_MODE_HELP)
         .action(async function (this: Command, opts) {
             const { dateRangeStart, dateRangeEnd } = resolveRange(opts);
             const groups = parseSummaryGroups(opts.groups);
+            const timeViewMode = optionalTimeViewMode(opts);
             const { client, workspaceId, output } = await resolveContext(this, services);
             // Bind the generated union directly through its flattened arm so
             // later billable/projects/clients assignments stay strictly typed.
@@ -231,6 +238,7 @@ export const registerReportsCommand: Registrar = (program, services) => {
                 dateRangeEnd,
                 summaryFilter: summaryFilter(groups),
             };
+            if (timeViewMode !== undefined) req.timeViewMode = timeViewMode;
             if (opts.billable) req.billable = true;
             if (Array.isArray(opts.project) && opts.project.length > 0) {
                 const ids = await Promise.all(
@@ -259,7 +267,9 @@ export const registerReportsCommand: Registrar = (program, services) => {
         .option("--to <date>", "Range end; overrides --period.")
         .option("--page <n>", "Page number.", parseIntArg, 1)
         .option("--page-size <n>", "Entries per page (max 1000).", parseIntArg, 50)
+        .option("--time-view-mode <mode>", TIME_VIEW_MODE_HELP)
         .action(async function (this: Command, opts) {
+            const timeViewMode = optionalTimeViewMode(opts);
             const { client, workspaceId, output } = await resolveContext(this, services);
             const { dateRangeStart, dateRangeEnd } = resolveRange(opts);
             const req: ClockifyApi.DetailedReportsRequest = {
@@ -270,6 +280,7 @@ export const registerReportsCommand: Registrar = (program, services) => {
                     page: opts.page,
                     pageSize: clampPageSize(opts.pageSize, 1000),
                 }),
+                ...(timeViewMode !== undefined ? { timeViewMode } : {}),
             };
             const data = await client.reports.detailed(req);
             printObject(data, output);
@@ -283,8 +294,10 @@ export const registerReportsCommand: Registrar = (program, services) => {
         .option("--to <date>", "Range end; overrides --period.")
         .option("--group <group>", "Top grouping: USER or PROJECT.", "USER")
         .option("--subgroup <subgroup>", "Subgrouping (TIME).", "TIME")
+        .option("--time-view-mode <mode>", TIME_VIEW_MODE_HELP)
         .action(async function (this: Command, opts) {
             const { dateRangeStart, dateRangeEnd } = resolveWeeklyRange(opts);
+            const timeViewMode = optionalTimeViewMode(opts);
             const filter = weeklyFilter(parseWeeklyGroup(opts.group), parseWeeklySubgroup(opts.subgroup));
             const { client, workspaceId, output } = await resolveContext(this, services);
             const req: ClockifyApi.WeeklyReportsRequest = {
@@ -292,6 +305,7 @@ export const registerReportsCommand: Registrar = (program, services) => {
                 dateRangeStart,
                 dateRangeEnd,
                 weeklyFilter: filter,
+                ...(timeViewMode !== undefined ? { timeViewMode } : {}),
             };
             const data = await client.reports.weekly(req);
             printObject(data, output);
@@ -306,7 +320,9 @@ export const registerReportsCommand: Registrar = (program, services) => {
         .option("--period <p>", PERIOD_HELP)
         .option("--from <date>", "Range start; overrides --period.")
         .option("--to <date>", "Range end; overrides --period.")
+        .option("--time-view-mode <mode>", TIME_VIEW_MODE_HELP)
         .action(async function (this: Command, opts) {
+            const timeViewMode = optionalTimeViewMode(opts);
             const { client, workspaceId, output } = await resolveContext(this, services);
             const { dateRangeStart, dateRangeEnd } = resolveRange(opts);
             // attendanceFilter is REQUIRED on the wire: without it the report
@@ -318,6 +334,7 @@ export const registerReportsCommand: Registrar = (program, services) => {
                 dateRangeStart,
                 dateRangeEnd,
                 attendanceFilter: {},
+                ...(timeViewMode !== undefined ? { timeViewMode } : {}),
             };
             const data = await client.reports.attendance(req);
             printObject(data, output);
