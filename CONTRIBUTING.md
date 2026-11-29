@@ -552,7 +552,7 @@ sequencing is human.
    ```
 5. **Open a `chore(release): vX.Y.Z` PR**. Title + body match the
    CHANGELOG entry. Wait for all CI checks to pass — Workspace CI (the
-   `packages` matrix on Node 22.13 + 24, and the `contracts` job), CodeQL,
+   `packages` matrix on Node 22.13, 24, and 26, and the `contracts` job), CodeQL,
    and Docs.
 6. **Merge** (squash). Pull `main`.
 7. **Tag + push** the version. Tags are package-prefixed

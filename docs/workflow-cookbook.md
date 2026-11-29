@@ -18,7 +18,7 @@ Safety notes:
 
 - Keep this workflow no-network until an operator deliberately runs mock or
   sandbox proof.
-- Support bundles preserve `readinessContext` and `safeCommandHints`; they must
+- Support bundles carry `safeCommandHints`, `environmentShape`, and `diagnostics`; they must
   not capture env values, tokens, workspace IDs, raw logs, probes, cookies, shell
   history, or `.env` files.
 - Use the generated support bundle before asking a non-coder to paste logs,

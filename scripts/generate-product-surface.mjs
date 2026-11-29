@@ -115,7 +115,7 @@ const workflows = [
         },
         proofMode: "no-network diagnostics and support-bundle contracts before mock or live sandbox proof",
         recovery: [
-            "Use readinessContext, safeCommandHints, and diagnostic receipt output before asking for logs or retrying live calls.",
+            "Use the support bundle's safeCommandHints, environmentShape, and diagnostic receipt output before asking for logs or retrying live calls.",
         ],
         intentionalGaps: ["This workflow is diagnostics/support-only; it must not mutate Clockify, publish packages, or use customer workspaces."],
     },

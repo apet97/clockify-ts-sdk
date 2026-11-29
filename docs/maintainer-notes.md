@@ -175,8 +175,10 @@ and a human approves the exact artifact hashes.
   `changed` via `writeReceipt`; read-only tools stay receipt-free.
 - Adding or removing a tool moves the tool count through `docs/mcp-tools.json`,
   `docs/product-surface.json`, the README tables, and the `mcp-contract` /
-  `mcp-agent-ux` / `docs-counts` gates. Two scripts regex-scan registration
-  shape; `operation-parity-drift` is `perfect-full`-only.
+  `docs-counts` gates. Two scripts regex-scan registration shape
+  (`mcp/scripts/generate-tool-manifest.mjs` and
+  `scripts/check-mcp-write-safety.mjs`); `operation-parity-drift` runs in
+  `contract-gates` after `mcp-tool-manifest-drift` re-checks the manifest.
 - `clockify_setup_webhook` validates callback URLs through
   `mcp/src/orchestration/webhook-url.ts`. The guard is offline: it rejects
   non-HTTPS, embedded credentials, private/loopback/link-local/CGNAT/metadata
