@@ -18,7 +18,7 @@ import {
     scheduleWork,
     setupWebhook,
 } from "./business.js";
-import { demoCleanup, demoSeed, executeDemoCleanup } from "./demo.js";
+import { demoCleanup, demoDayBounds, demoSeed, executeDemoCleanup } from "./demo.js";
 import { planChange } from "./plan.js";
 import { createWorkPackage, defaultRecovery } from "./resolve.js";
 import { reviewInputSchema, reviewPeriod } from "./review.js";
@@ -473,11 +473,12 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
             },
             idempotent: true,
         },
-        async (args) =>
-            runWorkflow(
+        async (args) => {
+            const date = args.date ?? new Date().toISOString().slice(0, 10);
+            return runWorkflow(
                 "clockify_demo_seed",
                 args,
-                () => demoSeed(ctx, args),
+                () => demoSeed(ctx, { ...args, date }),
                 (_error, code) =>
                     code === "conflict"
                         ? {
@@ -486,11 +487,13 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
                               args: {
                                   prefix:
                                       args.prefix ?? `DEMO-${args.run_id ?? "phase1"}`,
+                                  ...demoDayBounds(date),
                                   dry_run: true,
                               },
                           }
                         : defaultRecovery("clockify_demo_seed", args),
-            ),
+            );
+        },
     );
 
     defineGuardedTool(

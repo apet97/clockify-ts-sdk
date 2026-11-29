@@ -84,20 +84,20 @@ describe("static discovery and delegation", () => {
             await server.close();
         }
     });
-    it("lists shared report filters once per Reports App tool", async () => {
-        const { client, close } = await session("full");
+    it.each(["lean", "full", "lean,group:reports"])("lists inline input schemas on %s", async (mode) => {
+        const { client, close } = await session(mode);
         try {
-            const { tools } = await client.listTools();
-            for (const tool of tools.filter((entry) => entry.name.startsWith("clockify_reports_"))) {
-                // Projects, clients and currency accept the same filter.
-                expect(JSON.stringify(tool.inputSchema).match(/"ACTIVE","ARCHIVED","ALL"/g)?.length,
-                    tool.name).toBeLessThanOrEqual(2);
+            for (const tool of (await client.listTools()).tools) {
+                expect(JSON.stringify(tool.inputSchema), tool.name).not.toMatch(/"(?:\$ref|\$defs|definitions)":/);
             }
-        } finally {
-            await close();
-        }
+            for (const suffix of ["attendance", "detailed", "expense", "summary", "weekly"]) {
+                const query = "clockify_reports_" + suffix;
+                const result = await client.callTool({ name: "clockify_tools_search", arguments: { query } });
+                expect(result.structuredContent).toHaveProperty("data.matches.0.inputSchema.properties");
+                expect(JSON.stringify(result.structuredContent)).not.toMatch(/"(?:\$ref|\$defs|definitions)":/);
+            }
+        } finally { await close(); }
     });
-
     it("lists a static lean surface and keeps the read executor safe to auto-approve", async () => {
         const lean = await session();
         try {
@@ -152,6 +152,10 @@ describe("static discovery and delegation", () => {
                 const invalid = { unexpectedInput: true };
                 const direct = await full.client.callTool({ name, arguments: invalid });
                 expect(direct.isError, name).toBe(true);
+                expect(direct.structuredContent, name).toMatchObject({ ok: false, action: name,
+                    error: {code: "invalid_request", message: expect.stringContaining("unexpectedInput")},
+                    recovery: {tool: "clockify_tools_search"},
+                });
                 expect(
                     await lean.client.callTool({
                         name: entryPoint,
@@ -349,6 +353,11 @@ describe("static discovery and delegation", () => {
                         return successResult(name, []);
                     },
                 });
+                const invalid = { unexpected: true };
+                const rejected = await instance.client.callTool(delegated
+                    ? { name: "clockify_tools_read", arguments: { tool: name, arguments: invalid } }
+                    : { name, arguments: invalid });
+                expect(rejected.structuredContent).toMatchObject({ ok: false, error: { code: "invalid_request" } });
                 const progress = vi.fn();
                 const result = await instance.client.callTool(
                     delegated

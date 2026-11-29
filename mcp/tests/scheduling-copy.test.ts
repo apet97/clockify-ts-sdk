@@ -175,7 +175,7 @@ describe("clockify_scheduling_copy", () => {
         expect(envelope(executed)).toMatchObject({
             ok: true,
             entity: "scheduling_assignment",
-            changed: { created: [{ type: "scheduling_assignment", id: "copy-1" }] },
+            changed: { created: [{ type: "scheduling_assignment", id: "copy-1" }, { type: "scheduling_assignment", id: "copy-2" }] },
             data: [{ id: "copy-1" }, { id: "copy-2" }],
             meta: {
                 workspaceId: "ws-1",

@@ -32,12 +32,12 @@ export function reviewInputSchema({ week }: { week: boolean }) {
 }
 
 export async function reviewPeriod(ctx: Context, action: string, args: AnyRecord) {
+    const range = dateRange(action, args);
     // Use the per-server single-flight memo (fetched at most once) when present;
     // fall back to a direct call for hand-built contexts.
     const userId = ctx.currentUserId
         ? await ctx.currentUserId()
         : idOf(await ctx.client.users.getCurrentUser());
-    const range = dateRange(action, args);
     // Walk ALL pages so the review covers the whole period. A single
     // page:1/200 fetch silently truncated a busy week and still reported
     // count: entries.length as if complete. iterAll honors Last-Page.

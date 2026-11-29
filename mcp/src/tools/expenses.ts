@@ -10,7 +10,7 @@ import { z } from "zod";
 
 import { zNumberLike } from "../arg-shapes.js";
 import type { Context } from "../client.js";
-import { defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
+import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
 
 import { collectPagedList, pageWithMeta } from "./paging.js";
 import { resolveExpenseCategoryId, validateDatePrefix } from "./workflows/resolve.js";
@@ -220,7 +220,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                 request: { workspaceId: ctx.workspaceId, expenseId: args.expenseId },
             }),
             execute: async (preview) => {
-                await ctx.client.expenses.delete(preview.request);
+                await dispatchedWrite(ctx.client.expenses.delete(preview.request));
                 return successResult(
                     "clockify_expenses_delete",
                     { deleted: true, expenseId: preview.id },
@@ -277,7 +277,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                 return { action: "create", entity: "expense", request };
             },
             execute: async (preview) => {
-                const created = await ctx.client.expenses.create(preview.request);
+                const created = await dispatchedWrite(ctx.client.expenses.create(preview.request));
                 return successResult(
                     "clockify_expenses_create",
                     created,
@@ -352,7 +352,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                const updated = await ctx.client.expenses.update(preview.request);
+                const updated = await dispatchedWrite(ctx.client.expenses.update(preview.request));
                 return successResult(
                     "clockify_expenses_update",
                     updated,
@@ -422,7 +422,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                const created = await ctx.client.expenseCategories.create(preview.request);
+                const created = await dispatchedWrite(ctx.client.expenseCategories.create(preview.request));
                 return successResult(
                     "clockify_expenses_categories_create",
                     created,
@@ -505,7 +505,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                const updated = await ctx.client.expenseCategories.update(preview.request);
+                const updated = await dispatchedWrite(ctx.client.expenseCategories.update(preview.request));
                 return successResult(
                     "clockify_expenses_categories_update",
                     updated,
@@ -539,8 +539,8 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                 deleteRequest: { workspaceId: ctx.workspaceId, categoryId: args.categoryId },
             }),
             execute: async (preview) => {
-                await ctx.client.expenseCategories.archive(preview.archiveRequest);
-                await ctx.client.expenseCategories.delete(preview.deleteRequest);
+                await dispatchedWrite(ctx.client.expenseCategories.archive(preview.archiveRequest));
+                await dispatchedWrite(ctx.client.expenseCategories.delete(preview.deleteRequest));
                 return successResult(
                     "clockify_expenses_categories_delete",
                     { deleted: true, categoryId: preview.id },
@@ -576,7 +576,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                 },
             }),
             execute: async (preview) => {
-                const archived = await ctx.client.expenseCategories.archive(preview.request);
+                const archived = await dispatchedWrite(ctx.client.expenseCategories.archive(preview.request));
                 return successResult(
                     "clockify_expenses_categories_archive",
                     archived,

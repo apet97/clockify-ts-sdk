@@ -1,4 +1,4 @@
-import type { CallToolResult, McpServer, RegisteredTool } from "@modelcontextprotocol/server";
+import type { CallToolResult, McpServer, RegisteredTool, StandardSchemaWithJSON } from "@modelcontextprotocol/server";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
@@ -23,7 +23,7 @@ type Handler = (
 interface CapturedRegistration {
     name: string;
     config: {
-        inputSchema?: Record<string, unknown>;
+        inputSchema?: StandardSchemaWithJSON;
         annotations?: Record<string, unknown>;
         _meta?: Record<string, unknown>;
         outputSchema?: unknown;
@@ -365,7 +365,7 @@ describe("defineGuardedTool", () => {
                 [CONFIRMATION_META_KEY]: "preview_token",
             },
         });
-        const inputSchema = z.toJSONSchema(registration.config.inputSchema as unknown as z.ZodType);
+        const inputSchema = registration.config.inputSchema!["~standard"].jsonSchema.input({ target: "draft-2020-12" });
         expect(Object.keys(inputSchema.properties ?? {}).sort()).toEqual([
             "confirm_token",
             "dry_run",

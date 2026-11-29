@@ -1,12 +1,12 @@
+import { clockifyErrorDetail } from "clockify-sdk-ts-115/errors";
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../../arg-shapes.js";
-import { successResult, type SuccessEnvelope } from "../../result.js";
+import { dispatchedWrite, PartialWorkflowError, successResult, type SuccessEnvelope } from "../../result.js";
 import { stopRunningTimer } from "../timer-stop.js";
 
 import {
-    AmbiguousNameError,
     arrayOfStrings,
     entryIds,
     findEntryForFix,
@@ -49,7 +49,7 @@ export function timeEntryInputSchema({ finished }: { finished: boolean }) {
 
 export async function logWork(ctx: Context, args: AnyRecord) {
     const body = await prepareEntryBody(ctx, args, true);
-    const entry = await ctx.client.timeEntries.create(body);
+    const entry = await dispatchedWrite(ctx.client.timeEntries.create(body));
     const ids = entryIds(ctx, entry, { ...body });
     const reviewArgs = reviewArgsFromEntry(entry, { ...body });
     return successResult(
@@ -77,13 +77,16 @@ export async function logWork(ctx: Context, args: AnyRecord) {
 }
 
 export async function startWork(ctx: Context, args: AnyRecord) {
-    const startWasDefaulted = !str(args.start);
-    const body = await prepareEntryBody(
-        ctx,
-        { ...args, start: str(args.start) || new Date().toISOString() },
-        false,
-    );
-    const entry = await ctx.client.timeEntries.create(body);
+    const body = await prepareTimer(ctx, args);
+    return startPreparedTimer(ctx, body, !str(args.start));
+}
+
+function prepareTimer(ctx: Context, args: AnyRecord) {
+    return prepareEntryBody(ctx, { ...args, start: str(args.start) || new Date().toISOString() }, false);
+}
+
+async function startPreparedTimer(ctx: Context, body: CreateTimeEntryRequest, startWasDefaulted: boolean) {
+    const entry = await dispatchedWrite(ctx.client.timeEntries.create(body));
     const ids = entryIds(ctx, entry, { ...body });
     return successResult(
         "clockify_start_work",
@@ -146,9 +149,10 @@ type SwitchStopPhaseState =
     | { readonly kind: "timer_stopped"; readonly envelope: SuccessEnvelope };
 
 export async function switchWork(ctx: Context, args: AnyRecord) {
+    const body = await prepareTimer(ctx, args);
     let stopPhase: SwitchStopPhaseState;
     try {
-        const envelope = (await stopWork(ctx, {})).structuredContent;
+        const envelope = (await stopWork(ctx, str(args.start) ? {} : { end: body.start })).structuredContent;
         const data = envelope.data;
         stopPhase =
             typeof data === "object" &&
@@ -157,40 +161,32 @@ export async function switchWork(ctx: Context, args: AnyRecord) {
             data.stopped === false
                 ? { kind: "no_timer_running", envelope }
                 : { kind: "timer_stopped", envelope };
-    } catch {
+    } catch (err) {
+        if (err instanceof PartialWorkflowError) throw err;
         stopPhase = {
             kind: "stop_failed",
             warning: {
                 code: "stop_failed",
-                message: "Could not stop the existing timer; attempting to start the new one.",
+                message: "The stop was not confirmed. Check the previous timer in the time-entry list.",
             },
         };
     }
     let started: SuccessEnvelope;
     try {
-        started = (await startWork(ctx, args)).structuredContent;
+        started = (await startPreparedTimer(ctx, body, !str(args.start))).structuredContent;
     } catch (err) {
-        // An ambiguous/unknown project/task/tag name must still surface the grounded
-        // clarification receipt (runWorkflow turns this throw into one), so let it through.
-        if (err instanceof AmbiguousNameError) throw err;
-        // The stop already ran above. Re-throw with that fact in the message so the
-        // failure never silently hides that the previous timer is already stopped.
         const stopNote =
             stopPhase.kind === "stop_failed"
                 ? "could not stop the previous timer"
                 : stopPhase.kind === "no_timer_running"
                   ? "no timer was running"
-                  : "the previous timer was stopped";
-        // Prepend the stop note onto the ORIGINAL error and rethrow it: replacing it
-        // with a bare Error erases the ClockifyApiError class, so errorCodeForError
-        // falls through to the message matcher and a retryable upstream 500 is
-        // reported as the catch-all `error` with retryable:false.
-        if (err instanceof Error) {
-            err.message = `switch_work: ${stopNote}, but starting the new timer failed: ${err.message}`;
-            throw err;
-        }
-        throw new Error(
-            `switch_work: ${stopNote}, but starting the new timer failed: ${String(err)}`,
+                  : `the previous timer was stopped (entry ${stopPhase.envelope.ids?.entryId})`;
+        throw new PartialWorkflowError(
+            `switch_work: ${stopNote}, but starting the new timer failed: ${clockifyErrorDetail(err)}`,
+            err,
+            stopPhase.kind === "timer_stopped" ? { updated: stopPhase.envelope.changed?.updated?.map(
+                (entry) => ({ ...entry, state: "stopped" }),
+            ) ?? [] } : undefined,
         );
     }
     const stopped = stopPhase.kind === "stop_failed" ? null : stopPhase.envelope;
@@ -240,11 +236,11 @@ export async function fixEntry(ctx: Context, args: AnyRecord) {
     const tagIds = [...arrayOfStrings(args.tag_ids)];
     if (str(args.tag)) tagIds.push(await resolveTagId(ctx, str(args.tag)));
     const start = str(args.start) || str(entry.timeInterval.start);
-    const nextDescription = str(args.new_description) || str(args.description);
+    const nextDescription = args.new_description ?? args.description;
     // timeEntries.update is a PUT-replace: every omitted field is wiped on the
     // live wire. Preserve each existing field from the already-fetched entry,
     // overriding only when args supply a value (mirrors how `start` is handled).
-    const description = nextDescription || str(entry.description);
+    const description = str(nextDescription ?? entry.description);
     const nextEnd = str(args.end) || str(entry.timeInterval.end);
     const nextProjectId = projectId || str(entry.projectId);
     const nextTaskId = taskId || str(entry.taskId);
@@ -267,7 +263,7 @@ export async function fixEntry(ctx: Context, args: AnyRecord) {
         timeEntryId: entryId,
         body,
     };
-    const updated = await ctx.client.timeEntries.update(request);
+    const updated = await dispatchedWrite(ctx.client.timeEntries.update(request));
     const fallback = { workspaceId: ctx.workspaceId, timeEntryId: entryId, ...body };
     const ids = entryIds(ctx, updated, fallback);
     const reviewArgs = reviewArgsFromEntry(updated, fallback);
@@ -278,7 +274,7 @@ export async function fixEntry(ctx: Context, args: AnyRecord) {
         {
             entity: "entry",
             ids,
-            changed: { updated: [ref("entry", updated, nextDescription)] },
+            changed: { updated: [ref("entry", updated, description)] },
             next: [
                 {
                     tool: "clockify_review_day",
@@ -309,6 +305,7 @@ async function prepareEntryBody(
         throw new Error(
             "start is required for clockify_log_work; use duration_seconds with end or clockify_start_work for a running timer",
         );
+    if (Number.isNaN(Date.parse(start))) throw new Error("invalid start: not a valid ISO 8601 timestamp");
     if (requireEnd && !end)
         throw new Error(
             "end is required for clockify_log_work; use clockify_start_work for a running timer",

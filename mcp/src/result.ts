@@ -18,8 +18,11 @@
  * Errors set `isError: true` on the CallToolResult so the MCP
  * transport flags the failure at the protocol level too.
  */
-import type { CallToolResult, McpServer, RegisteredTool, ServerContext } from "@modelcontextprotocol/server";
-import { classifyClockifyError, clockifyErrorDetail } from "clockify-sdk-ts-115/errors";
+import { AsyncLocalStorage } from "node:async_hooks";
+
+import type { CallToolResult, McpServer, RegisteredTool, ServerContext, StandardSchemaWithJSON } from "@modelcontextprotocol/server";
+import { classifyWriteOutcome, classifyClockifyError, clockifyErrorDetail } from "clockify-sdk-ts-115/errors";
+import { entityId } from "clockify-sdk-ts-115/operation-receipt";
 import { z } from "zod";
 
 import type { Context } from "./client.js";
@@ -112,6 +115,7 @@ export interface Clarification {
 }
 
 export interface ErrorEnvelope {
+    changed?: ChangeSet;
     ok: false;
     action: string;
     error: { code: string; message: string; status?: number; serverCode?: number };
@@ -119,6 +123,7 @@ export interface ErrorEnvelope {
 }
 
 export interface EntityRef {
+    state?: string;
     type: string;
     id: string;
     name?: string;
@@ -210,6 +215,45 @@ export function writeReceipt(
     return { entity, changed: { [kind]: [entityRef] }, ...extra };
 }
 
+// Attribute failures to the SDK call that dispatched the mutation. Reads, lookups and
+// previews can throw the same SDK error classes before a tool performs any write.
+const writeOutcome = new AsyncLocalStorage<{ needsVerification: boolean }>();
+
+export async function dispatchedWrite<T>(request: PromiseLike<T>): Promise<T> {
+    try {
+        return await request;
+    } catch (cause) {
+        const outcome = writeOutcome.getStore();
+        if (outcome && classifyWriteOutcome(cause) !== "definitely-failed") {
+            outcome.needsVerification = true;
+        }
+        throw cause;
+    }
+}
+
+/** A recurring create or copy can return several occurrences, including duplicate IDs. */
+export function createdRefs(type: string, rows: unknown): EntityRef[] {
+    const ids = new Set((Array.isArray(rows) ? rows : [rows]).map(entityId));
+    return [...ids].flatMap((id) => id?.trim() ? [{ type, id }] : []);
+}
+
+/** Keep completed changes together with the original failure and its SDK classification. */
+export class PartialWorkflowError extends Error {
+    constructor(message: string, cause: unknown, readonly changed: ChangeSet | undefined) {
+        super(message, { cause });
+    }
+}
+
+/** A delete following an acknowledged archive/DONE update must preserve that step. */
+export function deleteAfterUpdateError(action: string, err: unknown, update: EntityRef) {
+    const partial = new PartialWorkflowError(
+        `${update.type} ${update.id} was marked ${update.state}. Delete was not confirmed: ${clockifyErrorDetail(err)}`,
+        err,
+        { updated: [update] },
+    );
+    return errorResult(action, partial, { hint: `Read back ${update.type} ${update.id} to verify its current state before another deletion.`, retryable: false });
+}
+
 /**
  * Derive the stable cross-surface error code from any thrown value, using the
  * SAME precedence errorResult applies: the SDK's cause-aware classifier first
@@ -221,10 +265,11 @@ export function writeReceipt(
  */
 export function errorCodeForError(err: unknown): ClockifyErrorCode {
     const message = clockifyErrorDetail(err);
-    const status = (err as { statusCode?: number }).statusCode;
+    const status = (err as { statusCode?: number } | null)?.statusCode;
     if (typeof err === "object" && err !== null && "name" in err && err.name === "AbortError") {
         return "aborted";
     }
+    if (err instanceof InvalidToolArguments) return "invalid_request";
     if (err instanceof ToolAuthorizationError) return "auth_or_permission";
     // The SDK classifier's catch-all "error" is a non-answer here: it means the
     // classifier recognized a ClockifyApiError but had no specific code for it.
@@ -254,7 +299,9 @@ export function errorResult(
     // The agent reading this envelope is the caller that submitted the values
     // Clockify echoes back, so it gets the full upstream explanation. The
     // body stays off `err.message`, which is what a consumer would log.
-    const message = clockifyErrorDetail(err);
+    const partial = err instanceof PartialWorkflowError ? err : undefined;
+    if (partial) err = partial.cause;
+    const message = partial?.message ?? clockifyErrorDetail(err);
     // MissingCredentialsError is the lazy "server started without creds" signal:
     // map it to the friendly setup_required code so every tool explains the fix
     // instead of crashing at startup. The recovery still flows through the shared
@@ -274,6 +321,14 @@ export function errorResult(
         envelope.recovery = { retryable: retryableForCode(code), ...supplied };
     } else {
         envelope.recovery = { hint: recoveryForCode(code), retryable: retryableForCode(code) };
+    }
+    const changed = cleanChangeSet(partial?.changed);
+    if (changed) envelope.changed = changed;
+    if (writeOutcome.getStore()?.needsVerification) {
+        envelope.recovery = {
+            retryable: false,
+            hint: "The write may already have been applied. Read back the affected record or list matching records to verify its state before repeating the write.",
+        };
     }
     const result: CallToolResult = {
         content: [{ type: "text", text: JSON.stringify(envelope) }],
@@ -359,8 +414,8 @@ export function defineTool<InputArgs extends ZodRawShape = ZodRawShape>(
     recovery?: string | RecoveryHint | RecoveryResolver,
 ): void {
     const risk = riskForUnguardedTool(name);
-    const registered = server.registerTool(
-        name,
+    const registered = registerValidatedTool(
+        server, name,
         registrationConfig(server, name, config, risk, "none"),
         async (args, extra) =>
             invokeTool(server, extra, name, risk, recovery, () => handler(args, extra)),
@@ -399,7 +454,7 @@ export function defineDelegatingTool(
         riskForTool(name),
         "target",
     );
-    const registered = server.registerTool(name, config, async (args, extra) => {
+    const registered = registerValidatedTool(server, name, config, async (args, extra) => {
         const target = targets.get(args.tool);
         if (!target?.inputSchema)
             return errorResult(name, new Error("Unknown tool"), {
@@ -414,20 +469,7 @@ export function defineDelegatingTool(
                 hint: `Use ${entryPoint} for this target.`,
             });
         }
-        const parsed = await target.inputSchema["~standard"].validate(args.arguments ?? {});
-        if (parsed.issues) {
-            // Match the SDK's Standard Schema issue formatting. Throwing here
-            // sends this through the same SDK tool-error encoder as direct calls.
-            const issues = parsed.issues.map((issue) => {
-                if (!issue.path?.length) return issue.message;
-                const path = issue.path.map((part) => String(typeof part === "object" ? part.key : part)).join(".");
-                return `${path}: ${issue.message}`;
-            });
-            throw new Error(
-                `Input validation error: Invalid arguments for tool ${args.tool}: ${issues.join(", ")}`,
-            );
-        }
-        return delegatedInvocation.run(true, () => target.executor(parsed.value, extra));
+        return delegatedInvocation.run(true, () => target.executor(args.arguments ?? {}, extra));
     });
     recordRegisteredTool(server, name, registered);
 }
@@ -508,8 +550,8 @@ export function defineGuardedTool<InputArgs extends ZodRawShape = ZodRawShape, P
         confirm_token: z.string().min(1).optional(),
     } as InputArgs & GuardControlShape;
 
-    const registered = server.registerTool(
-        name,
+    const registered = registerValidatedTool(
+        server, name,
         registrationConfig(
             server,
             name,
@@ -608,7 +650,7 @@ async function invokeTool(
 ): Promise<CallToolResult> {
     const startedAt = performance.now();
     let result: CallToolResult | undefined;
-    return await withRequestSignal(extra, async () => {
+    const run = async () => {
         try {
             throwIfRequestAborted();
             await authorizeToolRequest(server, name);
@@ -619,8 +661,66 @@ async function invokeTool(
             observeToolInvocation(server, name, risk, startedAt, result);
         }
         return result;
+    };
+    return withRequestSignal(extra, () => risk === "read" ? run() : writeOutcome.run({ needsVerification: false }, run));
+}
+
+/** Keep the strict listing, but run validation inside our result boundary so both
+ * protocol revisions and both entry points receive the same field diagnostics. */
+function registerValidatedTool<Args>(
+    server: McpServer,
+    name: string,
+    config: Omit<ReturnType<typeof registrationConfig>, "inputSchema"> & { inputSchema: StandardSchemaWithJSON<unknown, Args> },
+    handler: (args: Args, extra: ServerContext) => ReturnType<RegisteredTool["executor"]>,
+): RegisteredTool {
+    let schema = config.inputSchema;
+    let callback = handler;
+    // The SDK owns listing, result projection and transport limits. Business validation
+    // runs below, where a rejection can carry both structuredContent and text.
+    const wireSchema = (): StandardSchemaWithJSON => ({
+        "~standard": {
+            version: 1,
+            vendor: schema["~standard"].vendor,
+            jsonSchema: schema["~standard"].jsonSchema,
+            validate: (value) => ({ value }),
+        },
+    });
+    const registered = server.registerTool(name, { ...config, inputSchema: wireSchema() }, async (raw, extra) => {
+        const parsed = await schema["~standard"].validate(raw);
+        if (parsed.issues) {
+            const details = parsed.issues.map((issue) => {
+                const path = issue.path?.map((part) => String(typeof part === "object" ? part.key : part)).join(".");
+                return path ? `${path}: ${issue.message}` : issue.message;
+            });
+            return errorResult(name, new InvalidToolArguments(`Input validation error: Invalid arguments for tool ${name}: ${details.join(", ")}`), {
+                hint: `Check the input schema for ${name} with clockify_tools_search.`,
+                tool: "clockify_tools_search",
+                args: { query: name },
+            });
+        }
+        return callback(parsed.value, extra);
+    });
+    // RegisteredTool.update is public. Forward metadata and listing invalidation to
+    // the SDK, keeping replacement callbacks behind the same strict parser.
+    const update: RegisteredTool["update"] = ({ callback: replacement, paramsSchema, ...rest }) => {
+        if (replacement) callback = async (args, extra) => replacement(args, extra);
+        if (paramsSchema) {
+            // The SDK erases the input type on mutable registrations.
+            schema = paramsSchema as StandardSchemaWithJSON<unknown, Args>;
+        }
+        if (typeof rest.name === "string") name = rest.name;
+        registered.update({ ...rest, ...(paramsSchema ? { paramsSchema: wireSchema() } : {}) });
+    };
+    return new Proxy(registered, {
+        get(target, property, receiver) {
+            if (property === "inputSchema") return schema;
+            if (property === "update") return update;
+            return Reflect.get(target, property, receiver);
+        },
     });
 }
+
+class InvalidToolArguments extends Error {}
 
 const alwaysLoad = new Set(["clockify_status", "clockify_tools_search", "clockify_tools_read", "clockify_tools_write"]);
 
@@ -708,4 +808,4 @@ export function isCallToolResult(value: unknown): value is CallToolResult {
     );
 }
 
-export { entityId } from "clockify-sdk-ts-115/operation-receipt";
+export { entityId };

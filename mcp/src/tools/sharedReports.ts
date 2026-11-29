@@ -10,7 +10,7 @@ import { z } from "zod";
 
 import { zNumberLike, zTimeViewMode } from "../arg-shapes.js";
 import type { Context } from "../client.js";
-import { defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
+import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
 
 const SHARED_REPORT_TYPES = [
     "SUMMARY",
@@ -266,7 +266,7 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
                 };
             },
             execute: async (preview) => {
-                const created = await ctx.client.sharedReports.create(preview.request);
+                const created = await dispatchedWrite(ctx.client.sharedReports.create(preview.request));
                 const id = (entityId(created) ?? "");
                 return successResult(
                     "clockify_shared_reports_create",
@@ -318,7 +318,7 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
                 };
             },
             execute: async (preview) => {
-                const updated = await ctx.client.sharedReports.update(preview.request);
+                const updated = await dispatchedWrite(ctx.client.sharedReports.update(preview.request));
                 return successResult(
                     "clockify_shared_reports_update",
                     updated,
@@ -358,7 +358,7 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
                 } satisfies ClockifyApi.DeleteSharedReportsRequest,
             }),
             execute: async (preview) => {
-                await ctx.client.sharedReports.delete(preview.request);
+                await dispatchedWrite(ctx.client.sharedReports.delete(preview.request));
                 return successResult(
                     "clockify_shared_reports_delete",
                     { deleted: true, sharedReportId: preview.id },

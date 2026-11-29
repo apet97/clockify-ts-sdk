@@ -13,7 +13,7 @@ import { z } from "zod";
 
 import { zNumberLike } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
-import { defineGuardedTool, defineTool, successResult, writeReceipt } from "../../result.js";
+import { dispatchedWrite, defineGuardedTool, defineTool, successResult, writeReceipt } from "../../result.js";
 
 const INVOICE_ITEM_TAXES = ["TAX1", "TAX2", "TAX1TAX2", "NONE"] as const satisfies readonly ClockifyApi.ApplyTaxes[];
 
@@ -84,7 +84,7 @@ export function registerInvoiceItemTools(server: McpServer, ctx: Context): void 
                     },
                 }) satisfies ClockifyApi.AddInvoiceItemRequest,
             execute: async (request) => {
-                const updated = await ctx.client.invoiceItems.create(request);
+                const updated = await dispatchedWrite(ctx.client.invoiceItems.create(request));
                 return successResult(
                     "clockify_invoices_items_add",
                     updated,
@@ -144,7 +144,7 @@ export function registerInvoiceItemTools(server: McpServer, ctx: Context): void 
                 } satisfies ClockifyApi.DeleteInvoiceItemsRequest,
             }),
             execute: async (preview) => {
-                await ctx.client.invoiceItems.delete(preview.request);
+                await dispatchedWrite(ctx.client.invoiceItems.delete(preview.request));
                 return successResult(
                     "clockify_invoices_items_delete",
                     { deleted: true, order: preview.id },

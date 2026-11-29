@@ -202,7 +202,7 @@ const ACTIONS: ReadonlyArray<[RegExp, string]> = [
     [/\b(retrieve|fetch|look up|lookup)\b/, "get"],
     [/\b(list|show all|which .+ (exist|belong))\b/, "list"],
     [/\b(add|create)\b/, "create"],
-    [/\b(archive|unarchive)\b/, "archive"],
+    [/\b(archive|unarchive|restore)\b/, "archive"],
     [/\b(update|rename|edit|modify|change)\b/, "update"],
 ];
 
@@ -218,7 +218,7 @@ function updateCapabilities(name: string, handle: RegisteredTool): string {
     const words = fields.filter((field) => !/Ids?$/.test(field))
         .map((field) => field.replace(/([a-z])([A-Z])/g, "$1 $2"));
     // An update accepting "archived" can both archive and restore the entity.
-    if (fields.includes("archived")) words.push("archive unarchive");
+    if (fields.includes("archived")) words.push("archive unarchive restore");
     return words.join(" ");
 }
 
@@ -292,7 +292,7 @@ export function registerDiscoveryTools(server: McpServer, selection: ToolCategor
         },
         ({ query, limit }) => {
             const names = rankTools(targets, query).slice(0, limit ?? 3);
-            let remainingBytes = 12_000;
+            let remainingBytes = 10_000;
             const matches = names.map((tool) => {
                 const handle = targets.get(tool)!;
                 const risk = riskForTool(tool);

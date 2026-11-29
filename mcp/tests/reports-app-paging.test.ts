@@ -129,6 +129,24 @@ afterEach(async () => {
 describe("Reports App canonical paging integration", () => {
     for (const tool of PAGED_TOOLS) {
         describe(tool.name, () => {
+            it.each([false, true])("returns the original report with one upstream call (delegated: %s)", async (delegated) => {
+                const original = tool.response("caller", 1, 1);
+                const mock = reportFetch([original]);
+                const client = await connect(mock.fetch, delegated);
+                const target = { name: tool.name, arguments: tool.arguments(1, 1) };
+                const result = await client.callTool(delegated
+                    ? { name: "clockify_tools_read", arguments: { tool: target.name, arguments: target.arguments } }
+                    : target);
+                expect(result.structuredContent).toMatchObject({ data: original });
+                expect(mock.requests).toHaveLength(1);
+            });
+            it("uses a known exact total on a full final page", async () => {
+                const mock = reportFetch([tool.response("last", 50, 100)]);
+                const client = await connect(mock.fetch);
+                const result = await client.callTool({name: tool.name, arguments: tool.arguments(2, 50)});
+                const model = reportsAppModel(result._meta?.[REPORTS_APP_MODEL_META_KEY]);
+                expect(pagedView(model).paging.mayHaveNext).toBe(tool.kind === "attendance");
+            });
             it.each(PAGING_CASES)(
                 "keeps the $label caller page in the receipt and builds App meta from a canonical refetch",
                 async (pagingCase) => {
@@ -271,7 +289,7 @@ function reportFetch(responses: readonly unknown[]): {
     return { fetch: mockFetch, requests };
 }
 
-async function connect(mockFetch: typeof fetch): Promise<Client> {
+async function connect(mockFetch: typeof fetch, renderApp = true): Promise<Client> {
     const server = buildServer(
         createContext({
             apiKey: "test-api-key",
@@ -283,7 +301,7 @@ async function connect(mockFetch: typeof fetch): Promise<Client> {
     );
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await server.connect(serverTransport);
-    const client = new Client({ name: "reports-app-paging-test", version: "0.0.0" });
+    const client = new Client({ name: "reports-app-paging-test", version: "0.0.0" }, { capabilities: renderApp ? { extensions: { "io.modelcontextprotocol/ui": { mimeTypes: ["text/html;profile=mcp-app"] } } } : {} });
     await client.connect(clientTransport);
     teardown = async () => {
         await client.close();

@@ -77,6 +77,7 @@ const CACHE_HINTS = {
 const TOOL_LISTINGS = initialListedSchemaCache();
 
 export interface BuildServerOptions {
+    requestSelectedToolList?: boolean;
     discoveryEnv?: NodeJS.ProcessEnv;
     /** Request-owned, sanitized tool outcome observer. Omit for local stdio. */
     toolObserver?: ToolObserver;
@@ -101,7 +102,9 @@ export function buildServer(ctx: Context, options: BuildServerOptions = {}): Mcp
         {
             instructions: SERVER_INSTRUCTIONS,
             capabilities: listCapabilities(options.advertiseListChanged ?? false),
-            cacheHints: CACHE_HINTS,
+            cacheHints: options.requestSelectedToolList
+                ? { ...CACHE_HINTS, "tools/list": { ttlMs: 0, cacheScope: "private" } }
+                : CACHE_HINTS,
         },
     );
     shareListedSchemas(server, TOOL_LISTINGS);

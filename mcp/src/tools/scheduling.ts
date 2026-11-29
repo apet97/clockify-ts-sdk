@@ -5,6 +5,7 @@
  * through errorResult.
  */
 import type { McpServer } from "@modelcontextprotocol/server";
+import { classifyWriteOutcome, clockifyErrorDetail } from "clockify-sdk-ts-115/errors";
 import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import { resolveEntityRef, resolveUserRef } from "clockify-sdk-ts-115/resolve";
 import { z } from "zod";
@@ -12,9 +13,11 @@ import { z } from "zod";
 import { zNumberLike } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import {
+    dispatchedWrite,
     defineGuardedTool,
     defineTool,
-    entityId,
+    createdRefs,
+    type SuccessOptions,
     errorResult,
     successResult,
     writeReceipt,
@@ -77,6 +80,32 @@ function schedulingUserGroupFilter(
         ...(value.ids !== undefined ? { ids: value.ids } : {}),
         ...(value.status !== undefined ? { status: value.status } : {}),
     };
+}
+
+async function readPublication(
+    ctx: Context,
+    request: { workspaceId: string; start: string; end: string },
+    ids: readonly string[],
+): Promise<boolean | "unknown"> {
+    if (ids.length === 0) return "unknown";
+    try {
+        const rows = await collectPagedList(
+            (page) => ctx.client.scheduling.list({
+                workspaceId: request.workspaceId,
+                start: request.start,
+                end: request.end,
+                page,
+                "page-size": 200,
+            }),
+            { maxPages: 5 },
+        );
+        const observed = new Map(rows.map((row) => [row.id, "published" in row ? row.published : undefined]));
+        if (ids.every((id) => observed.get(id) === true)) return true;
+        if (ids.every((id) => observed.get(id) === false)) return false;
+    } catch {
+        // The create has been acknowledged even if verification is unavailable.
+    }
+    return "unknown";
 }
 
 export function registerSchedulingTools(server: McpServer, ctx: Context): void {
@@ -289,52 +318,44 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                const created = await ctx.client.scheduling.createRecurring(preview.createRequest);
-                // createRecurring returns an ARRAY (one entry per occurrence); use the first for the receipt id.
-                const first = Array.isArray(created) ? created[0] : created;
-                // The assignment EXISTS from here on. defineGuardedTool consumed the
-                // confirm token before execute ran, so letting a publish failure become
-                // a bare error would hide the created id and push the agent into a second
-                // dry_run -> create (a duplicate assignment). Report the draft + a warning.
-                let published = false;
-                let publishError = "";
-                if (preview.publishRequest) {
+                const created = await dispatchedWrite(ctx.client.scheduling.createRecurring(preview.createRequest));
+                const refs = createdRefs("scheduling_assignment", created);
+                const receipt: SuccessOptions = { entity: "scheduling_assignment", changed: { created: refs } };
+                let published: boolean | "unknown" = false;
+                const publish = preview.publishRequest;
+                if (publish) {
                     try {
-                        await ctx.client.scheduling.publish(preview.publishRequest);
+                        await dispatchedWrite(ctx.client.scheduling.publish(publish));
                         published = true;
                     } catch (err) {
-                        publishError = err instanceof Error ? err.message : String(err);
+                        const rejected = classifyWriteOutcome(err) === "definitely-failed";
+                        published = rejected ? false : await readPublication(ctx, publish, refs.map((ref) => ref.id));
+                        const detail = clockifyErrorDetail(err);
+                        if (published === false) {
+                            receipt.warnings = [{
+                                code: "publish_failed",
+                                message: `Assignment created. It remains an unpublished draft. Publish response: ${detail}`,
+                            }];
+                            receipt.next = [{
+                                tool: "clockify_scheduling_publish",
+                                args: { start: publish.start, end: publish.end, extra: { userFilter: publish.userFilter } },
+                                reason: "Review the range preview before publishing.",
+                            }];
+                        } else if (published === "unknown") {
+                            receipt.warnings = [{
+                                code: "publish_unconfirmed",
+                                message: `Assignment created. Publication could not be verified: ${detail}`,
+                            }];
+                            receipt.next = [{
+                                tool: "clockify_scheduling_assignments_list",
+                                args: { start: publish.start, end: publish.end },
+                                reason: "Verify the created IDs. If the listing omits publication state, check the schedule in Clockify before another publish.",
+                            }];
+                        }
                     }
                 }
-                return successResult(
-                    "clockify_scheduling_assignments_create",
-                    created,
-                    {
-                        workspaceId: preview.createRequest.workspaceId,
-                        published,
-                    },
-                    writeReceipt(
-                        "created",
-                        "scheduling_assignment",
-                        { id: entityId(first) },
-                        publishError
-                            ? {
-                                  warnings: [
-                                      {
-                                          code: "publish_failed",
-                                          message: `The assignment was created but publishing it failed: ${publishError}. It remains an unpublished draft.`,
-                                      },
-                                  ],
-                                  next: [
-                                      {
-                                          tool: "clockify_scheduling_publish",
-                                          reason: "Publish the created draft assignment.",
-                                      },
-                                  ],
-                              }
-                            : {},
-                    ),
-                );
+                return successResult("clockify_scheduling_assignments_create", created,
+                    { workspaceId: preview.createRequest.workspaceId, published }, receipt);
             },
         },
     );
@@ -426,7 +447,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                const updated = await ctx.client.scheduling.updateRecurring(preview.request);
+                const updated = await dispatchedWrite(ctx.client.scheduling.updateRecurring(preview.request));
                 return successResult(
                     "clockify_scheduling_assignments_update",
                     updated,
@@ -475,7 +496,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                 } satisfies ClockifyApi.DeleteRecurringSchedulingRequest,
             }),
             execute: async (preview) => {
-                await ctx.client.scheduling.deleteRecurring(preview.request);
+                await dispatchedWrite(ctx.client.scheduling.deleteRecurring(preview.request));
                 return successResult(
                     "clockify_scheduling_assignments_delete",
                     { deleted: true, assignmentId: preview.id },
@@ -540,7 +561,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                const created = await ctx.client.scheduling.copy(preview.request);
+                const created = await dispatchedWrite(ctx.client.scheduling.copy(preview.request));
                 return successResult(
                     "clockify_scheduling_copy",
                     created,
@@ -560,9 +581,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                                   },
                               ],
                           }
-                        : writeReceipt("created", "scheduling_assignment", {
-                              id: entityId(created[0]),
-                          }),
+                        : { entity: "scheduling_assignment", changed: { created: createdRefs("scheduling_assignment", created) } },
                 );
             },
         },
@@ -605,7 +624,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                 return { action: "publish", entity: "scheduling_assignment", request };
             },
             execute: async (preview) => {
-                await ctx.client.scheduling.publish(preview.request);
+                await dispatchedWrite(ctx.client.scheduling.publish(preview.request));
                 return successResult(
                     "clockify_scheduling_publish",
                     {

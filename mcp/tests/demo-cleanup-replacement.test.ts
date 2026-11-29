@@ -30,7 +30,10 @@ function envelope(result: unknown): Record<string, unknown> {
     return JSON.parse(text) as Record<string, unknown>;
 }
 
-it("demo cleanup GETs full task/client state instead of replacing from sparse list rows", async () => {
+it.each([true, false])("delete rejected=%s: demo cleanup GETs full task/client state instead of replacing from sparse list rows", async (rejectDelete) => {
+    const remove = async () => {
+        if (rejectDelete) throw Object.assign(new Error("in use"), { statusCode: 409 });
+    };
     const captured: Record<string, unknown> = {};
     const ctx: Context = {
         workspaceId: "ws-1",
@@ -38,7 +41,7 @@ it("demo cleanup GETs full task/client state instead of replacing from sparse li
             users: { getCurrentUser: async () => ({ id: "user-1" }) },
             timeEntries: {
                 listForUser: async () => [],
-                delete: async () => undefined,
+                delete: remove,
             },
             projects: {
                 list: async () => [{ id: "p-1", name: "DEMO-safe-project", billable: false, public: false }],
@@ -46,7 +49,7 @@ it("demo cleanup GETs full task/client state instead of replacing from sparse li
                     captured.projectUpdate = request;
                     return {};
                 },
-                delete: async () => undefined,
+                delete: remove,
             },
             tasks: {
                 list: async () => [{ id: "t-1", name: "DEMO-safe-task" }],
@@ -67,7 +70,7 @@ it("demo cleanup GETs full task/client state instead of replacing from sparse li
                     captured.taskUpdate = request;
                     return {};
                 },
-                delete: async () => undefined,
+                delete: remove,
             },
             tags: { list: async () => [] },
             clients: {
@@ -88,7 +91,7 @@ it("demo cleanup GETs full task/client state instead of replacing from sparse li
                     captured.clientUpdate = request;
                     return {};
                 },
-                delete: async () => undefined,
+                delete: remove,
             },
         } as never,
     };
@@ -106,6 +109,16 @@ it("demo cleanup GETs full task/client state instead of replacing from sparse li
     });
 
     expect(result.isError).toBeFalsy();
+    if (rejectDelete) {
+        const receipt = envelope(result);
+        expect(receipt.changed).toMatchObject({ updated: [
+            { type: "task", id: "t-1", state: "DONE" },
+            { type: "project", id: "p-1", state: "archived" },
+            { type: "client", id: "c-1", state: "archived" },
+        ] });
+        expect(receipt.warnings).toHaveLength(3);
+        expect(JSON.stringify(receipt.warnings)).toMatch(/verify|read back/i);
+    }
     expect(captured.projectUpdate).toEqual({
         workspaceId: "ws-1",
         projectId: "p-1",

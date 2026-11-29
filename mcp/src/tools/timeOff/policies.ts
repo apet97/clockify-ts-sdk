@@ -14,7 +14,7 @@ import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
-import { defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../../result.js";
+import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../../result.js";
 import { clarifyResult } from "../resolve-clarify.js";
 import { listGroupRefs, userRefHelpers } from "../user-refs.js";
 
@@ -373,7 +373,7 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
                 };
             },
             execute: async (preview) => {
-                const created = await ctx.client.timeOffPolicies.create(preview.request);
+                const created = await dispatchedWrite(ctx.client.timeOffPolicies.create(preview.request));
                 return successResult(
                     "clockify_time_off_policies_create",
                     created,
@@ -471,7 +471,7 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
                 };
             },
             execute: async (preview) => {
-                const updated = await ctx.client.timeOffPolicies.update(preview.request);
+                const updated = await dispatchedWrite(ctx.client.timeOffPolicies.update(preview.request));
                 return successResult(
                     "clockify_time_off_policies_update",
                     updated,
@@ -510,7 +510,7 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
                 } satisfies ClockifyApi.UpdateStatusTimeOffPoliciesRequest,
             }),
             execute: async (preview) => {
-                const updated = await ctx.client.timeOffPolicies.updateStatus(preview.request);
+                const updated = await dispatchedWrite(ctx.client.timeOffPolicies.updateStatus(preview.request));
                 return successResult(
                     "clockify_time_off_policies_archive",
                     updated,

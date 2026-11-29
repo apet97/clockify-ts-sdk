@@ -11,7 +11,7 @@ import { z } from "zod";
 
 import { zNumberLike } from "../arg-shapes.js";
 import type { Context } from "../client.js";
-import { defineGuardedTool, defineTool, successResult, writeReceipt } from "../result.js";
+import { dispatchedWrite, defineGuardedTool, defineTool, successResult, writeReceipt } from "../result.js";
 
 import { clarifyResult } from "./resolve-clarify.js";
 import { userRefHelpers } from "./user-refs.js";
@@ -134,7 +134,7 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                const assignments = await ctx.client.users.giveRole(preview.request);
+                const assignments = await dispatchedWrite(ctx.client.users.giveRole(preview.request));
                 return successResult(
                     "clockify_users_grant_role",
                     assignments,
@@ -188,7 +188,7 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                await ctx.client.users.removeRole(preview.request);
+                await dispatchedWrite(ctx.client.users.removeRole(preview.request));
                 return successResult(
                     "clockify_users_revoke_role",
                     {
@@ -269,7 +269,7 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                const workspace = await ctx.client.workspaces.updateUserStatus(preview.request);
+                const workspace = await dispatchedWrite(ctx.client.workspaces.updateUserStatus(preview.request));
                 return successResult(
                     "clockify_users_set_status",
                     workspace,
@@ -328,12 +328,12 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
             execute: async (preview) => {
                 const updated =
                     preview.rateKind === "COST"
-                        ? await ctx.client.workspaces.updateUserCostRate(
+                        ? await dispatchedWrite(ctx.client.workspaces.updateUserCostRate(
                               preview.request satisfies ClockifyApi.UpdateUserCostRateWorkspacesRequest,
-                          )
-                        : await ctx.client.workspaces.updateUserHourlyRate(
+                          ))
+                        : await dispatchedWrite(ctx.client.workspaces.updateUserHourlyRate(
                               preview.request satisfies ClockifyApi.UpdateUserHourlyRateWorkspacesRequest,
-                          );
+                          ));
                 return successResult(
                     "clockify_users_set_member_rate",
                     updated,
@@ -377,7 +377,7 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
                 },
             }),
             execute: async (preview) => {
-                const workspace = await ctx.client.workspaces.addUser(preview.request);
+                const workspace = await dispatchedWrite(ctx.client.workspaces.addUser(preview.request));
                 return successResult(
                     "clockify_users_invite",
                     workspace,
@@ -421,11 +421,11 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
             if (Object.keys(body).length === 0) {
                 throw new Error("at least one member profile field is required");
             }
-            const updated = await ctx.client.memberProfiles.update({
+            const updated = await dispatchedWrite(ctx.client.memberProfiles.update({
                 workspaceId: ctx.workspaceId,
                 userId: args.userId,
                 body,
-            });
+            }));
             return successResult(
                 "clockify_member_profile_update",
                 updated,

@@ -319,7 +319,7 @@ export class ReportsLedgerView {
         container.append(
             barChart(
                 this.#document,
-                metric === "amount" ? "Top group amounts" : "Top group time",
+                metric === "amount" ? "Amounts for groups ranked by time (amount when time is missing)" : "Top group time",
                 chartRows,
                 metric === "amount" ? number : duration,
             ),

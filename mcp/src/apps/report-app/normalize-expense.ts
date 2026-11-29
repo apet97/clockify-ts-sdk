@@ -72,7 +72,7 @@ export function normalizeExpenseReport(
             rows,
             expenseTotals,
             chart: expenseChart(pageRows, budget),
-            paging: reportPaging(appPaging.page, appPaging.pageSize, rows.length),
+            paging: reportPaging(appPaging.page, appPaging.pageSize, rows.length, expenseTotals.count),
         },
     };
     return fitReportsAppModel(model, budget);

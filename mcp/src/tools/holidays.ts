@@ -14,6 +14,7 @@ import { zStringList } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { canonicalJson } from "../orchestration/confirmation.js";
 import {
+    dispatchedWrite,
     defineGuardedTool,
     defineTool,
     entityId,
@@ -191,7 +192,7 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                 return { action: "create", entity: "holiday", name: args.name, request };
             },
             execute: async (preview) => {
-                const created = await ctx.client.holidays.create(preview.request);
+                const created = await dispatchedWrite(ctx.client.holidays.create(preview.request));
                 return successResult(
                     "clockify_holidays_create",
                     created,
@@ -391,7 +392,7 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                 return { action: "update", entity: "holiday", id: args.holidayId, request };
             },
             execute: async (preview) => {
-                const updated = await ctx.client.holidays.update(preview.request);
+                const updated = await dispatchedWrite(ctx.client.holidays.update(preview.request));
                 return successResult(
                     "clockify_holidays_update",
                     updated,
@@ -423,7 +424,7 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                 request: { workspaceId: ctx.workspaceId, holidayId: args.holidayId },
             }),
             execute: async (preview) => {
-                await ctx.client.holidays.delete(preview.request);
+                await dispatchedWrite(ctx.client.holidays.delete(preview.request));
                 return successResult(
                     "clockify_holidays_delete",
                     { deleted: true, holidayId: preview.id },

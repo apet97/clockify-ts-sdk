@@ -148,6 +148,18 @@ describe("clockify_stop_work", () => {
 });
 
 describe("clockify_switch_work", () => {
+    it("rejects an invalid start before stopping the running timer", async () => {
+        const { ctx, calls } = makeCtx({ inProgress: runningForUser });
+        await expect(switchWork(ctx, { start: "invalid" })).rejects.toThrow(/invalid start/);
+        expect(calls.updateForUser).toEqual([]);
+    });
+
+    it("prepares the new entry before touching the running timer", async () => {
+        const { ctx, calls } = makeCtx({ inProgress: runningForUser });
+        await expect(switchWork(ctx, { billable: "invalid" })).rejects.toThrow("billable");
+        expect(calls.updateForUser).toEqual([]);
+    });
+
     it("stops the current timer then starts the new one, returning both", async () => {
         const { ctx, calls } = makeCtx({ inProgress: runningForUser });
         const env = envelopeOf(await switchWork(ctx, { description: "new task", start: "2026-06-01T09:00:00.000Z" }));
@@ -168,6 +180,14 @@ describe("clockify_switch_work", () => {
         expect(changed.updated).toHaveLength(1);
         expect(changed.created).toHaveLength(1);
         expect((env.next as Array<{ tool: string }>).map((n) => n.tool)).toEqual(["clockify_stop_work"]);
+    });
+
+    it("reports the observed entry and verifies an ambiguous stop before starting again", async () => {
+        const { ctx, calls } = makeCtx({ inProgress: runningForUser, updateForUser: async () => {
+            throw new ClockifyApiError({statusCode: 502});
+        } });
+        await expect(switchWork(ctx, {description: "next"})).rejects.toThrow(/te-1.*stop.*unconfirmed.*verify/i);
+        expect(calls.create).toEqual([]);
     });
 
     it("still starts the new timer (with a stop_failed warning) when stopping the old one errors", async () => {
@@ -191,7 +211,7 @@ describe("clockify_switch_work", () => {
             },
         });
         await expect(switchWork(ctx, { description: "next" })).rejects.toThrow(
-            /previous timer was stopped.*starting the new timer failed: start boom/,
+            /previous timer was stopped.*te-1.*starting the new timer failed: start boom/,
         );
     });
 

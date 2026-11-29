@@ -1431,5 +1431,113 @@
     "split": "development",
     "nearMiss": false,
     "cohort": "extension"
+  },
+  {
+    "task": "start my timer",
+    "expected": [
+      "clockify_timer_start"
+    ],
+    "split": "development",
+    "nearMiss": true,
+    "cohort": "opposing"
+  },
+  {
+    "task": "stop my timer",
+    "expected": [
+      "clockify_timer_stop"
+    ],
+    "split": "development",
+    "nearMiss": true,
+    "cohort": "opposing"
+  },
+  {
+    "task": "clock in",
+    "expected": [
+      "clockify_timer_start"
+    ],
+    "split": "development",
+    "nearMiss": true,
+    "cohort": "opposing"
+  },
+  {
+    "task": "clock out",
+    "expected": [
+      "clockify_timer_stop"
+    ],
+    "split": "development",
+    "nearMiss": true,
+    "cohort": "opposing"
+  },
+  {
+    "task": "archive my project",
+    "expected": [
+      "clockify_projects_update"
+    ],
+    "split": "development",
+    "nearMiss": true,
+    "cohort": "opposing"
+  },
+  {
+    "task": "restore my project",
+    "expected": [
+      "clockify_projects_update"
+    ],
+    "split": "development",
+    "nearMiss": true,
+    "cohort": "opposing"
+  },
+  {
+    "task": "approve a timesheet",
+    "expected": [
+      "clockify_approvals_update_state"
+    ],
+    "split": "development",
+    "nearMiss": true,
+    "cohort": "opposing"
+  },
+  {
+    "task": "reject a timesheet",
+    "expected": [
+      "clockify_approvals_update_state"
+    ],
+    "split": "development",
+    "nearMiss": true,
+    "cohort": "opposing"
+  },
+  {
+    "task": "add a member to a group",
+    "expected": [
+      "clockify_groups_add_member"
+    ],
+    "split": "development",
+    "nearMiss": true,
+    "cohort": "opposing"
+  },
+  {
+    "task": "remove a member from a group",
+    "expected": [
+      "clockify_groups_remove_member"
+    ],
+    "split": "development",
+    "nearMiss": true,
+    "cohort": "opposing"
+  },
+  {
+    "task": "create a tag",
+    "expected": [
+      "clockify_tags_create"
+    ],
+    "split": "development",
+    "nearMiss": true,
+    "cohort": "opposing"
+  },
+  {
+    "task": "delete a tag",
+    "expected": [
+      "clockify_tags_delete"
+    ],
+    "split": "development",
+    "nearMiss": true,
+    "cohort": "opposing"
   }
 ]

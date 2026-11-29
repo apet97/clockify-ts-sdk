@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import type { McpServer } from "@modelcontextprotocol/server";
+import type { McpServer, StandardSchemaWithJSON } from "@modelcontextprotocol/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
@@ -162,9 +162,9 @@ describe("tool listings shared by buildServer", () => {
     });
 
     it("leaves a server that did not opt in converting its own schema", () => {
-        const captured: Array<{ inputSchema: unknown }> = [];
+        const captured: Array<{ inputSchema: StandardSchemaWithJSON }> = [];
         const server = {
-            registerTool: (_name: string, config: { inputSchema: unknown }) => {
+            registerTool: (_name: string, config: { inputSchema: StandardSchemaWithJSON }) => {
                 captured.push(config);
                 return {};
             },
@@ -179,7 +179,11 @@ describe("tool listings shared by buildServer", () => {
             { title: "t", description: "d", inputSchema: { only_here: z.string() } },
             () => ({ content: [] }),
         );
-        expect(captured[0]?.inputSchema).toBeInstanceOf(z.ZodObject);
+        const strict = registeredToolsFor(server).get("clockify_status")?.inputSchema;
+        expect(strict).toBeInstanceOf(z.ZodObject);
+        expect(captured[0]?.inputSchema["~standard"].jsonSchema.input(TARGET)).toEqual(
+            z.toJSONSchema(z.strictObject({ only_here: z.string() }), { target: "draft-2020-12", io: "input" }),
+        );
     });
 
     // A name is only a sound cache key if buildServer registers the same

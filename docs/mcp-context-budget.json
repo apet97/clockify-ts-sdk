@@ -9,24 +9,24 @@
     },
     "full": {
       "tools": 165,
-      "proxyTokens": 32394,
-      "modelBytes": 131360,
-      "wireBytes": 199166,
-      "toolProxyTokens": 1297
+      "proxyTokens": 33677,
+      "modelBytes": 137527,
+      "wireBytes": 205333,
+      "toolProxyTokens": 1637
     },
     "lean,reports": {
       "tools": 35,
-      "proxyTokens": 11194,
-      "modelBytes": 43476,
-      "wireBytes": 58113,
-      "toolProxyTokens": 1297
+      "proxyTokens": 12477,
+      "modelBytes": 49643,
+      "wireBytes": 64280,
+      "toolProxyTokens": 1637
     },
     "lean,group:reports": {
       "tools": 30,
-      "proxyTokens": 9523,
-      "modelBytes": 36720,
-      "wireBytes": 49309,
-      "toolProxyTokens": 1297
+      "proxyTokens": 10806,
+      "modelBytes": 42887,
+      "wireBytes": 55476,
+      "toolProxyTokens": 1637
     }
   },
   "selection": {
@@ -47,7 +47,7 @@
       "recallDefault": 0.8636363636363636
     },
     "developmentExpanded": {
-      "tasks": 126,
+      "tasks": 138,
       "recall1": 0.8571428571428571,
       "recall3": 0.9920634920634921,
       "recall5": 1,

@@ -7,7 +7,7 @@ import { z } from "zod";
 
 import { zNumberLike } from "../arg-shapes.js";
 import type { Context } from "../client.js";
-import { defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
+import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
 
 // Each value-set is pinned to the generated SDK enum via `satisfies` so it
 // cannot drift from the live Clockify contract: the three differ deliberately.
@@ -88,7 +88,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                     body: { period: args.period, periodStart: args.periodStart },
                 }) satisfies ClockifyApi.SubmitApprovalsRequest,
             execute: async (request) => {
-                const submitted = await ctx.client.approvals.submit(request);
+                const submitted = await dispatchedWrite(ctx.client.approvals.submit(request));
                 return successResult(
                     "clockify_approvals_submit",
                     submitted,
@@ -126,7 +126,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                     },
                 }) satisfies ClockifyApi.UpdateStatusApprovalsRequest,
             execute: async (request) => {
-                const updated = await ctx.client.approvals.updateStatus(request);
+                const updated = await dispatchedWrite(ctx.client.approvals.updateStatus(request));
                 return successResult(
                     "clockify_approvals_update_state",
                     updated,
@@ -164,7 +164,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                     periodStart: args.periodStart,
                 }) satisfies ClockifyApi.ResubmitApprovalsRequest,
             execute: async (request) => {
-                const resubmitted = await ctx.client.approvals.resubmit(request);
+                const resubmitted = await dispatchedWrite(ctx.client.approvals.resubmit(request));
                 return successResult(
                     "clockify_approvals_resubmit",
                     resubmitted,
@@ -208,7 +208,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                     },
                 }) satisfies ClockifyApi.SubmitWithTypeApprovalsRequest,
             execute: async (request) => {
-                const submitted = await ctx.client.approvals.submitWithType(request);
+                const submitted = await dispatchedWrite(ctx.client.approvals.submitWithType(request));
                 return successResult(
                     "clockify_approvals_submit_with_type",
                     submitted,
@@ -249,7 +249,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                     },
                 }) satisfies ClockifyApi.SubmitForUserWithTypeApprovalsRequest,
             execute: async (request) => {
-                const submitted = await ctx.client.approvals.submitForUserWithType(request);
+                const submitted = await dispatchedWrite(ctx.client.approvals.submitForUserWithType(request));
                 return successResult(
                     "clockify_approvals_submit_for_user_with_type",
                     submitted,

@@ -52,11 +52,13 @@ const SYNONYMS: ReadonlyArray<readonly [string, string]> = [
     ["history|audit", "audit_log entity_changes"],
     ["yesterday|today|minute|log hours|log time|work on", "entries_log entries"],
     ["remaining|left|accrued|allowance", "balance"],
-    ["archive|unarchive", "update archive"],
+    ["archive|unarchive|restore", "update archive"],
 ];
 
 const TOOL_SYNONYMS: typeof SYNONYMS = [
     ...SYNONYMS,
+    ["clock in|punch in", "timer_start"],
+    ["clock out|punch out", "timer_stop"],
     ["rename|amend|modify|edit", "update"],
     ["erase|purge|permanently delete", "delete"],
     ["lookup|look up|fetch|details", "get"],

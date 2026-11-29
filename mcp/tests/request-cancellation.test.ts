@@ -48,6 +48,7 @@ function capturedTool(
     const server = {
         registerTool: (_name: string, _config: unknown, callback: RegisteredHandler) => {
             captured = callback;
+            return { executor: callback };
         },
     } as unknown as McpServer;
     defineTool(server, name, { title: "test", description: "test" }, handler);
@@ -132,6 +133,7 @@ describe("MCP request cancellation", () => {
         const server = {
             registerTool: (_name: string, _config: unknown, callback: RegisteredHandler) => {
                 captured = callback;
+                return { executor: callback };
             },
         } as unknown as McpServer;
         const execute = vi.fn(async () => successResult("clockify_tags_delete", { deleted: true }));

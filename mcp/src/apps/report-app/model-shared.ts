@@ -104,12 +104,15 @@ export function reportPaging(
     page: number | undefined,
     pageSize: number,
     returned: number,
+    total: number | null = null,
 ): ReportsAppPaging {
     return {
         page: positiveInteger(page, 1),
         pageSize,
         returned,
-        mayHaveNext: returned >= pageSize,
+        mayHaveNext: total !== null && Number.isSafeInteger(total) && total >= 0
+            ? positiveInteger(page, 1) * pageSize < total
+            : returned >= pageSize,
     };
 }
 

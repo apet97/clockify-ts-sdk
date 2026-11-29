@@ -5,6 +5,8 @@ import { z } from "zod";
 import { zNumberLike } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import {
+    dispatchedWrite,
+    deleteAfterUpdateError,
     defineGuardedTool,
     defineTool,
     entityId,
@@ -115,7 +117,7 @@ export function registerClientsTools(server: McpServer, ctx: Context): void {
                     ...(args.note !== undefined ? { note: args.note } : {}),
                 },
             };
-            const client = await ctx.client.clients.create(req);
+            const client = await dispatchedWrite(ctx.client.clients.create(req));
             const clientId = entityId(client);
             return successResult(
                 "clockify_clients_create",
@@ -206,7 +208,7 @@ export function registerClientsTools(server: McpServer, ctx: Context): void {
                 workspaceId: ctx.workspaceId,
                 clientId: args.clientId,
             };
-            const updated = await ctx.client.clients.update(req);
+            const updated = await dispatchedWrite(ctx.client.clients.update(req));
             return successResult(
                 "clockify_clients_update",
                 updated,
@@ -254,9 +256,16 @@ export function registerClientsTools(server: McpServer, ctx: Context): void {
             },
             execute: async (preview) => {
                 if (preview.archiveRequest) {
-                    await ctx.client.clients.update(preview.archiveRequest);
+                    await dispatchedWrite(ctx.client.clients.update(preview.archiveRequest));
                 }
-                await ctx.client.clients.delete(preview.deleteRequest);
+                try {
+                    await dispatchedWrite(ctx.client.clients.delete(preview.deleteRequest));
+                } catch (err) {
+                    if (!preview.archiveRequest) throw err;
+                    return deleteAfterUpdateError("clockify_clients_delete", err, {
+                        type: "client", id: preview.id, state: "archived",
+                    });
+                }
                 return successResult(
                     "clockify_clients_delete",
                     { deleted: true, clientId: preview.id },

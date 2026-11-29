@@ -10,6 +10,7 @@ import { z } from "zod";
 import { zNumberLike } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import {
+    dispatchedWrite,
     defineGuardedTool,
     defineTool,
     entityId,
@@ -100,10 +101,10 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
             inputSchema: { name: z.string().min(1) },
         },
         async (args) => {
-            const created = await ctx.client.userGroups.create({
+            const created = await dispatchedWrite(ctx.client.userGroups.create({
                 workspaceId: ctx.workspaceId,
                 body: { name: args.name },
-            });
+            }));
             return successResult(
                 "clockify_groups_create",
                 created,
@@ -128,11 +129,11 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
-            const updated = await ctx.client.userGroups.update({
+            const updated = await dispatchedWrite(ctx.client.userGroups.update({
                 workspaceId: ctx.workspaceId,
                 groupId: args.groupId,
                 body: { name: args.name },
-            });
+            }));
             return successResult(
                 "clockify_groups_update",
                 updated,
@@ -163,7 +164,7 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
                 request: { workspaceId: ctx.workspaceId, groupId: args.groupId },
             }),
             execute: async (preview) => {
-                await ctx.client.userGroups.delete(preview.request);
+                await dispatchedWrite(ctx.client.userGroups.delete(preview.request));
                 return successResult(
                     "clockify_groups_delete",
                     { deleted: true, groupId: preview.id },
@@ -227,11 +228,11 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
             );
             if (!u.ok)
                 return clarifyResult("clockify_groups_add_member", "userId", "user", u.clarify);
-            const result = await ctx.client.userGroups.addMembers({
+            const result = await dispatchedWrite(ctx.client.userGroups.addMembers({
                 workspaceId: ctx.workspaceId,
                 groupId: args.groupId,
                 userId: u.userId,
-            });
+            }));
             return successResult(
                 "clockify_groups_add_member",
                 result,
@@ -290,7 +291,7 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                await ctx.client.userGroups.removeMember(preview.request);
+                await dispatchedWrite(ctx.client.userGroups.removeMember(preview.request));
                 return successResult(
                     "clockify_groups_remove_member",
                     {

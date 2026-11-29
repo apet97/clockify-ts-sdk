@@ -24,12 +24,15 @@ server/node packages and `@modelcontextprotocol/ext-apps` v2. The stdio and HTTP
 transports retain legacy clients through the SDK's dual-era handlers. On
 `2026-07-28`, cacheable responses carry security-scoped SEP-2549 cache hints
 (`public` / 300 s for `server/discover`, static prompts, static resource listings,
-static guides, and the Reports App bundle; `private` / 300 s for per-caller
-`tools/list`; `private` / 0 ms default for live `resources/read`), and the
+static guides, and the Reports App bundle). Per-caller `tools/list` uses a
+private 300 s hint for a deployment-static selection and a private 0 ms hint
+when the HTTP request supplies `x-clockify-tool-categories`. Live
+`resources/read` defaults to private / 0 ms. The
 stateless remote HTTP surface advertises `listChanged: false` while refusing
 `subscriptions/listen` in-band. Five read-only report tools can render the
 single `ui://clockify115/reports-dashboard` MCP App; all other tools are
-model-only.
+model-only. Paged reports fetch the canonical App page only for a direct call
+from a UI-capable host. Plain and delegated calls return the requested report page.
 
 Product posture: this is the pure-Node, SDK-vendor-style MCP sibling to
 the Go reference server. Keep it workflow-first, easy to install, and
@@ -426,12 +429,19 @@ creates only prefix-namespaced objects, and `clockify_demo_cleanup` requires a
 stored-preview confirmation token and publishes `destructiveHint:true` so a
 client surfaces it as destructive before execution.
 
+The seed receipt includes cleanup arguments for the seeded day. Standalone
+cleanup scans entries during the 30 UTC calendar days ending at tomorrow’s
+midnight. Supplying one bound anchors that 30-day interval. Supply both bounds
+to select an explicit range. If a deletion fails, the receipt records any
+completed archive or task status update and identifies the object to verify.
+
 ## Dates and time zones
 
 Clockify reads a date window as a **wall clock in the account's time zone**, not
 as the UTC instant the `Z` suffix denotes. Three consequences:
 
 - **Whole days are correct.** `clockify_review_day` and `clockify_review_week`
+  require both `start` and `end` for a custom range. By default they
   ask for a UTC-midnight window, which arrives as the account's own local day.
 - **Which day is the default is not.** An omitted `date` / `week_start` resolves
   to the **UTC** calendar day. Near local midnight outside UTC that is the wrong
@@ -514,6 +524,19 @@ the source of truth.
 
 Every tool returns JSON in both `content[0].text` and
 `structuredContent`. Every advertised tool carries a compact output schema requiring `ok` and `action`. The server validates successful structured results against the complete envelope.
+
+Invalid arguments return `isError: true`, `ok: false`, and `error.code` set to
+`invalid_request` on direct and executor calls. The message identifies the
+fields and recovery points to the target’s schema in `clockify_tools_search`.
+All listed and search-returned input schemas are fully inlined.
+
+After a possibly committed write, recovery sets `retryable: false` and asks
+the caller to read the affected state before repeating the operation.
+Multi-step receipts retain acknowledged changes, including a stopped timer
+or an archived object. Scheduling create and copy receipts list every distinct
+created assignment ID. When create succeeds but the publish response is lost,
+the tool reads back the assignments. If publication cannot be verified,
+`meta.published` is `"unknown"` and the next step is verification.
 
 Binary file exports are intentionally absent until MCP has a bounded resource
 or file-safe transport. `clockify_shared_reports_view` accepts `JSON_V1` /

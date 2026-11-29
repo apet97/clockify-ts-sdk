@@ -5,6 +5,7 @@ import { z } from "zod";
 import { zNumberLike, zStringList, zTimeViewMode } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import {
+    dispatchedWrite,
     defineGuardedTool,
     defineTool,
     entityId,
@@ -126,7 +127,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
             if (args.tagIds && args.tagIds.length > 0) body.tagIds = args.tagIds;
             if (args.billable !== undefined) body.billable = args.billable;
             const req: ClockifyApi.CreateTimeEntryRequest = { workspaceId: ctx.workspaceId, body };
-            const entry = await ctx.client.timeEntries.create(req);
+            const entry = await dispatchedWrite(ctx.client.timeEntries.create(req));
             // Return the wire entity as-is. The request body's flat fields
             // (start/end/description/...) used to be spread on top of it,
             // which both duplicated data.timeInterval as phantom top-level
@@ -166,7 +167,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
                 request: { workspaceId: ctx.workspaceId, timeEntryId: args.timeEntryId },
             }),
             execute: async (preview) => {
-                await ctx.client.timeEntries.delete(preview.request);
+                await dispatchedWrite(ctx.client.timeEntries.delete(preview.request));
                 return successResult(
                     "clockify_entries_delete",
                     { deleted: true, timeEntryId: preview.id },
@@ -281,7 +282,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                const updated = await ctx.client.timeEntries.update(preview.request);
+                const updated = await dispatchedWrite(ctx.client.timeEntries.update(preview.request));
                 return successResult(
                     "clockify_entries_update",
                     updated,
@@ -316,7 +317,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
                 invoiced: args.invoiced ?? true,
             }),
             execute: async (request) => {
-                await ctx.client.timeEntries.markInvoiced(request);
+                await dispatchedWrite(ctx.client.timeEntries.markInvoiced(request));
                 // One EntityRef per id — comma-joining every id into a single ref id
                 // emitted a malformed `changed.updated[].id` that no consumer could
                 // chain on.

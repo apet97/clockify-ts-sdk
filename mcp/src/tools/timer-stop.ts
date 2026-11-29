@@ -13,7 +13,11 @@
  * timer was running, so callers reported "no timer was running" while a real
  * timer kept ticking. Looking up first removes that silent-success trap.
  */
+
+import { classifyWriteOutcome, clockifyErrorDetail } from "clockify-sdk-ts-115/errors";
+
 import type { Context } from "../client.js";
+import { dispatchedWrite, PartialWorkflowError } from "../result.js";
 
 export type StopOutcome =
     | {
@@ -51,11 +55,21 @@ export async function findRunningEntry(ctx: Context, userId: string): Promise<Ru
 }
 
 export async function stopRunningTimer(ctx: Context, userId: string, end: string): Promise<StopOutcome> {
-    if (!(await findRunningEntry(ctx, userId))) return { running: false };
-    const entry = await ctx.client.timeEntries.updateForUser({
-        workspaceId: ctx.workspaceId,
-        userId,
-        end,
-    });
-    return { running: true, entry };
+    const running = await findRunningEntry(ctx, userId);
+    if (!running) return { running: false };
+    try {
+        const entry = await dispatchedWrite(ctx.client.timeEntries.updateForUser({
+            workspaceId: ctx.workspaceId,
+            userId,
+            end,
+        }));
+        return { running: true, entry: { ...entry, id: entry?.id || running.id } };
+    } catch (err) {
+        if (classifyWriteOutcome(err) === "definitely-failed") throw err;
+        throw new PartialWorkflowError(
+            `Entry ${running.id}: stop unconfirmed. Verify the running timer before another write. ${clockifyErrorDetail(err)}`,
+            err,
+            undefined,
+        );
+    }
 }

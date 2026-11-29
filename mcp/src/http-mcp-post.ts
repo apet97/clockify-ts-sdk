@@ -54,7 +54,7 @@ type ContextResolutionState =
 interface RequestAuthInfo extends AuthInfo {
     [REQUEST_RESOLVER]: AuthenticatedContextResolver;
     [REQUEST_AUTH_STATE]: ContextResolutionState;
-    [REQUEST_TOOL_GROUPS]: ToolCategorySelection | undefined;
+    [REQUEST_TOOL_GROUPS]: { selection: ToolCategorySelection | undefined; fromHeader: boolean };
 }
 
 export type McpPostAuthOutcome =
@@ -126,11 +126,12 @@ export function createMcpPostPipeline(
             const context = await authInfo[REQUEST_RESOLVER](authInfo);
             authInfo[REQUEST_AUTH_STATE] = { kind: "resolved" };
             const requestId = ingressRequestIdFromAuth(authInfo);
-            const groups = authInfo[REQUEST_TOOL_GROUPS];
+            const { selection: groups, fromHeader } = authInfo[REQUEST_TOOL_GROUPS];
             return buildServer(context, {
                 // One server per request: no change can ever be emitted,
                 // and subscriptions/listen is refused below.
                 advertiseListChanged: false,
+                requestSelectedToolList: fromHeader,
                 toolObserver: (outcome) => {
                     options.observeTool(requestId, outcome);
                 },
@@ -301,7 +302,7 @@ async function serveAdmittedMcpPost(
         ...withIngressRequestId(authResult.info, authenticatedState.requestId),
         [REQUEST_RESOLVER]: authResult.resolveContext,
         [REQUEST_AUTH_STATE]: { kind: "pending" },
-        [REQUEST_TOOL_GROUPS]: selection,
+        [REQUEST_TOOL_GROUPS]: { selection, fromHeader: headerValue !== null },
     };
     const response = await dispatch(forwarded, requestAuthInfo, bodyOutcome.parsedBody, authResult.protectResponse !== undefined);
     const resolution: ContextResolutionState = requestAuthInfo[REQUEST_AUTH_STATE];

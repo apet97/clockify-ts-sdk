@@ -484,7 +484,27 @@ describe("workflow tools", () => {
         );
     });
 
-    it("create_work_package preserves a failing step's error class, so a 5xx stays retryable", async () => {
+    it("requires read-back when an earlier optional write was ambiguous", async () => {
+        const ctx = fakeContext();
+        Object.assign(ctx.client.clients, {
+            create: async () => { throw new ClockifyApiError({ statusCode: 502 }); },
+        });
+        Object.assign(ctx.client.projects, {
+            create: async () => { throw new ClockifyApiError({ statusCode: 429 }); },
+        });
+        const client = await connect(ctx);
+        const result = await client.callTool({
+            name: "clockify_create_work_package",
+            arguments: { client: "Example", project: "Example" },
+        });
+        expect(parse(result)).toMatchObject({
+            ok: false,
+            error: { code: "rate_limited" },
+            recovery: { retryable: false, hint: expect.stringMatching(/read back/i) },
+        });
+    });
+
+    it("create_work_package preserves a failed create's upstream code and requires read-back", async () => {
         const ctx = fakeContext();
         (ctx.client as unknown as { projects: { create: () => Promise<never> } }).projects.create =
             async () => {
@@ -498,7 +518,7 @@ describe("workflow tools", () => {
         const env = parse(res);
         expect(env).toMatchObject({
             error: { code: "clockify_upstream_error" },
-            recovery: { retryable: true },
+            recovery: { retryable: false, hint: expect.stringMatching(/read back/i) },
         });
     });
 
@@ -1139,7 +1159,7 @@ describe("workflow tools", () => {
         const client = await connect(ctx);
         const res = await client.callTool({
             name: "clockify_demo_seed",
-            arguments: { run_id: "x" },
+            arguments: { run_id: "x", date: "2026-01-02" },
         });
         expect(res.isError).toBeFalsy();
         const env = parse(res);
@@ -1162,7 +1182,7 @@ describe("workflow tools", () => {
         // A mismatched prefix would leave residue cleanup's guard refuses to touch.
         expect((env.next as Array<Record<string, unknown>>)[0]).toMatchObject({
             tool: "clockify_demo_cleanup",
-            args: { prefix: "DEMO-x" },
+            args: { prefix: "DEMO-x", start: "2026-01-02T00:00:00.000Z", end: "2026-01-03T00:00:00.000Z" },
         });
     });
 
@@ -1228,7 +1248,7 @@ describe("workflow tools", () => {
         const client = await connect(ctx);
         const result = await client.callTool({
             name: "clockify_demo_seed",
-            arguments: { run_id: "offset" },
+            arguments: { run_id: "offset", date: "2026-01-02" },
         });
 
         expect(result.isError).toBeFalsy();
@@ -1257,7 +1277,7 @@ describe("workflow tools", () => {
         const client = await connect(ctx);
         const result = await client.callTool({
             name: "clockify_demo_seed",
-            arguments: { run_id: "conflict" },
+            arguments: { run_id: "conflict", date: "2026-01-02" },
         });
 
         expect(result.isError).toBe(true);
@@ -1292,7 +1312,7 @@ describe("workflow tools", () => {
         const client = await connect(ctx);
         const result = await client.callTool({
             name: "clockify_demo_seed",
-            arguments: { run_id: "duplicate" },
+            arguments: { run_id: "duplicate", date: "2026-01-02" },
         });
 
         expect(result.isError).toBe(true);
@@ -1331,7 +1351,7 @@ describe("workflow tools", () => {
         const client = await connect(ctx);
         const result = await client.callTool({
             name: "clockify_demo_seed",
-            arguments: { run_id: "binding" },
+            arguments: { run_id: "binding", date: "2026-01-02" },
         });
 
         expect(result.isError).toBe(true);
@@ -1369,7 +1389,7 @@ describe("workflow tools", () => {
         const client = await connect(ctx);
         const result = await client.callTool({
             name: "clockify_demo_seed",
-            arguments: { run_id: "partial" },
+            arguments: { run_id: "partial", date: "2026-01-02" },
         });
 
         expect(result.isError).toBe(true);
@@ -1411,7 +1431,7 @@ describe("workflow tools", () => {
         const client = await connect(ctx);
         const result = await client.callTool({
             name: "clockify_demo_seed",
-            arguments: { run_id: "paged" },
+            arguments: { run_id: "paged", date: "2026-01-02" },
         });
 
         expect(result.isError).toBeFalsy();
@@ -1485,6 +1505,19 @@ describe("workflow tools", () => {
         expect(ctx.state.timeEntryListRequests).toHaveLength(0);
         expect(ctx.state.clients).toHaveLength(0);
         expect(ctx.state.entries).toHaveLength(0);
+    });
+
+    it("previews 30 UTC days ending after today when cleanup has no bounds", async () => {
+        const ctx = fakeContext();
+        const client = await connect(ctx);
+        const today = new Date().toISOString().slice(0, 10);
+        const tomorrow = Date.parse(today) + 86_400_000;
+        const res = await client.callTool({name: "clockify_demo_cleanup", arguments: {prefix: "DEMO-window", dry_run: true}});
+        expect(res.isError).toBeFalsy();
+        expect(ctx.state.timeEntryListRequests[0]).toMatchObject({
+            start: new Date(tomorrow - 30 * 86_400_000).toISOString(),
+            end: new Date(tomorrow).toISOString(),
+        });
     });
 
     it("demo_cleanup discovery walks past page 1 of the time-entry sweep", async () => {
@@ -1712,6 +1745,16 @@ describe("P0 correctness — pagination + validation", () => {
         })) satisfies ClockifyApi.TimeEntry[];
     }
 
+    it.each(["clockify_review_day", "clockify_review_week"])("%s rejects either missing bound", async (name) => {
+        const ctx = fakeContext();
+        const client = await connect(ctx);
+        for (const [given, missing] of [["start", "end"], ["end", "start"]] as const) {
+            const result = await client.callTool({ name, arguments: { [given]: "2001-01-01" } });
+            expect(parse(result)).toMatchObject({ ok: false, error: { code: "invalid_request", message: expect.stringContaining(missing) } });
+        }
+        expect(ctx.state.timeEntryListRequests).toEqual([]);
+    });
+
     it("review_week constructs the generated listForUser request with exact query names", async () => {
         const ctx = fakeContext();
         const client = await connect(ctx);
@@ -1898,6 +1941,14 @@ describe("P0 correctness — pagination + validation", () => {
         const entry = ctx.state.entries[0]!;
         expect(entry.taskId).toBe("ta9");
         expect(entry.tagIds).toEqual(["tg9"]);
+    });
+
+    it("clears an explicitly empty entry description", async () => {
+        const ctx = fakeContext({ entries: [{ id: "entry", description: "old", timeInterval: { start: "2000-01-01T10:00:00Z" } }] });
+        const client = await connect(ctx);
+        const result = await client.callTool({ name: "clockify_fix_entry", arguments: {entry_id: "entry", description: ""} });
+        expect(result.isError).toBeFalsy();
+        expect(ctx.state.entries[0]?.description).toBe("");
     });
 
     it("fix_entry preserves end/projectId/taskId/tagIds/billable on a description-only fix (replace-PUT semantics)", async () => {
@@ -2272,7 +2323,7 @@ describe("P0 correctness — pagination + validation", () => {
         expect((env.error as { code: string }).code).toBe("invalid_request");
     });
 
-    it("switch_work keeps the SDK error class so a retryable upstream 500 stays retryable", async () => {
+    it("switch_work preserves the upstream 500 code but requires read-back after dispatch", async () => {
         const ctx = fakeContext({ projects: [{ id: "p9", name: "Launch" }] });
         const upstream = Object.assign(new Error("Clockify upstream failure"), {
             statusCode: 500,
@@ -2289,7 +2340,7 @@ describe("P0 correctness — pagination + validation", () => {
         const env = parse(res);
         expect((env.error as { message: string }).message).toMatch(/switch_work:/);
         expect((env.error as { code: string }).code).toBe("clockify_upstream_error");
-        expect((env.recovery as { retryable?: boolean }).retryable).toBe(true);
+        expect((env.recovery as { retryable?: boolean }).retryable).toBe(false);
     });
 
     it("switch_work still reports the stop note when the start rejects with a non-Error", async () => {
@@ -2343,6 +2394,17 @@ describe("P0 correctness — pagination + validation", () => {
         expect((env.error as { message: string }).message).toMatch(/provide entry_id/);
     });
 
+    it("records completed demo package steps when logging the demo entry fails", async () => {
+        const ctx = fakeContext();
+        Object.assign(ctx.client.timeEntries, { create: async () => { throw new ClockifyApiError({ statusCode: 502 }); } });
+        const client = await connect(ctx);
+        const res = await client.callTool({ name: "clockify_demo_seed", arguments: {run_id: "partial-entry"} });
+        expect(parse(res)).toMatchObject({ ok: false, error: {code: "clockify_upstream_error"},
+            changed: {created: expect.arrayContaining(["client", "project", "task", "tag"].map(type => expect.objectContaining({type})))},
+            recovery: {retryable: false},
+        });
+    });
+
     it("schedule_work reports a missing user/project reference as invalid_request", async () => {
         const client = await connect(fakeContext());
         const res = await client.callTool({
@@ -2362,6 +2424,15 @@ describe("P0 correctness — pagination + validation", () => {
 });
 
 describe("create_work_package — transactional rollback (P1-2 compose)", () => {
+    it("records the archived project when rollback cannot delete it", async () => {
+        const ctx = fakeContext();
+        Object.assign(ctx.client.tasks, { create: async () => { throw new ClockifyApiError({statusCode: 400}); } });
+        Object.assign(ctx.client.projects, { delete: async () => { throw new ClockifyApiError({statusCode: 409}); } });
+        const client = await connect(ctx);
+        const receipt = parse(await client.callTool({ name: "clockify_create_work_package", arguments: {project: "Launch", task: "Build"} }));
+        expect(receipt).toMatchObject({ok: false, changed: {created: [{id: "p1"}], updated: [{type: "project", id: "p1", state: "archived"}]}});
+    });
+
     it("rolls back the created client + project when the required task step fails", async () => {
         const ctx = fakeContext();
         // Force task creation to fail after client + project were created.
@@ -2412,6 +2483,10 @@ describe("create_work_package — transactional rollback (P1-2 compose)", () => 
                 { type: "client.delete", body: expect.objectContaining({}) },
             ]),
         );
+        expect(env.changed).toMatchObject({
+            deleted: [{type: "project", id: "p1"}, {type: "client", id: "c1"}],
+            updated: [{type: "project", state: "archived"}, {type: "client", state: "archived"}],
+        });
         // no orphans left behind
         expect(ctx.state.projects).toHaveLength(0);
         expect(ctx.state.clients).toHaveLength(0);

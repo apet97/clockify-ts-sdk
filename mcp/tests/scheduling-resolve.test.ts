@@ -1,5 +1,6 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { ClockifyApiError } from "clockify-sdk-ts-115";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";
@@ -253,6 +254,59 @@ describe("scheduling assignments resolve NAME -> id", () => {
         expect(create.projectId).toBe(PROJ);
     });
 
+    it.each([true, false, undefined, "read failed"] as const)(
+        "reads back ambiguous publication (observed %s)",
+        async (observed) => {
+            const ctx = schedulingContext({});
+            let reads = 0;
+            Object.assign(ctx.client.scheduling, {
+                publish: async () => { throw new ClockifyApiError({ statusCode: 502 }); },
+                list: async () => {
+                    reads++;
+                    if (observed === "read failed") throw new ClockifyApiError({ statusCode: 403 });
+                    return [{ id: "asg-1", published: observed }];
+                },
+            });
+            const client = await connect(ctx);
+            const res = await callGuarded(client, {
+                name: "clockify_scheduling_assignments_create",
+                arguments: {
+                    userId: "Alice", projectId: "Apollo", start: "2000-01-01",
+                    end: "2000-01-02", hoursPerDay: 8, published: true,
+                },
+            });
+            expect(reads).toBe(1);
+            const published = typeof observed === "boolean" ? observed : "unknown";
+            expect(envelope(res)).toMatchObject({
+                changed: { created: [{ id: "asg-1" }] },
+                meta: { published },
+            });
+            if (published === "unknown") {
+                expect(envelope(res).next).toMatchObject([{ tool: "clockify_scheduling_assignments_list" }]);
+            }
+        },
+    );
+
+    it.each(["clockify_schedule_work", "clockify_scheduling_assignments_create"])(
+        "%s receipts every distinct created occurrence",
+        async (name) => {
+            const ctx = schedulingContext({});
+            Object.assign(ctx.client.scheduling, {
+                createRecurring: async () => [{ id: "one" }, { id: "two" }, { id: "one" }],
+            });
+            const client = await connect(ctx);
+            const args = name === "clockify_schedule_work"
+                ? { user_id: ALICE, project_id: PROJ, hours_per_day: 8 }
+                : { userId: ALICE, projectId: PROJ, hoursPerDay: 8 };
+            const result = await callGuarded(client, {
+                name, arguments: { ...args, start: "2000-01-01", end: "2000-01-02" },
+            });
+            expect(envelope(result)).toMatchObject({
+                ok: true, changed: { created: [{ id: "one" }, { id: "two" }] },
+            });
+        },
+    );
+
     it("assignments_create reports the created draft when publishing fails", async () => {
         // defineGuardedTool burns the confirm token before execute runs, so a bare
         // error would hide the created id and force a duplicate create.
@@ -261,7 +315,7 @@ describe("scheduling assignments resolve NAME -> id", () => {
         (
             ctx.client as unknown as { scheduling: { publish: () => Promise<void> } }
         ).scheduling.publish = async () => {
-            throw new Error("publish exploded");
+            throw new ClockifyApiError({ statusCode: 403, body: { message: "publish exploded" } });
         };
         const client = await connect(ctx);
         const res = await callGuarded(client, {

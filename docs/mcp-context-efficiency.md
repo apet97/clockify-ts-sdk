@@ -14,12 +14,12 @@ appropriate executor for an unlisted next action.
 | Previous default | 162 | 595,943 | 139,518 | 34,074 |
 | Previous progressive | 23 | 80,782 | 16,134 | 3,920 |
 | Lean default | 25 | 26,534 | 16,350 | 3,972 |
-| Full | 165 | 199,003 | 131,360 | 32,394 |
-| Lean with reports category | 35 | 57,950 | 43,476 | 11,194 |
-| Desktop Reports App preset | 30 | 49,146 | 36,720 | 9,523 |
+| Full | 165 | 205,170 | 137,527 | 33,677 |
+| Lean with reports category | 35 | 64,117 | 49,643 | 12,477 |
+| Desktop Reports App preset | 30 | 55,313 | 42,887 | 10,806 |
 
 Lean saves 88.3% of model-facing definition tokens against the old default.
-Full reduces wire bytes by 66.6%. Omitting the output schema would save a
+Full reduces wire bytes by 65.6%. Omitting the output schema would save a
 further 126 bytes per legacy tool. Keeping a compact object schema lets clients
 validate the two required envelope fields. Successful structured results
 still undergo full server-side validation. The HTTP and modern-era measurements,
@@ -38,18 +38,21 @@ false. An explicit new selector wins.
 
 The desktop bundle selects `lean,group:reports`. This adds the five UI-bearing
 report tools. Bare `reports` and explicit `category:reports` also include the
-five shared-report tools. Repeated input filters use local JSON Schema
-references within each report definition. Hosts can resolve each schema on its own.
+five shared-report tools. Every listing and tool-search result inlines its input schema so hosts can consume
+tool parameters without resolving local references. The five report definitions retain
+their shortened filter descriptions.
 
-| Report tool | Before tokens | After tokens |
+| Report tool | Local-reference tokens | Inline tokens |
 |---|---:|---:|
-| `clockify_reports_attendance` | 1,702 | 1,297 |
-| `clockify_reports_detailed` | 1,518 | 1,229 |
-| `clockify_reports_summary` | 1,468 | 1,191 |
-| `clockify_reports_weekly` | 1,489 | 1,142 |
-| `clockify_reports_expense` | 951 | 692 |
+| `clockify_reports_attendance` | 1,297 | 1,637 |
+| `clockify_reports_detailed` | 1,229 | 1,472 |
+| `clockify_reports_summary` | 1,191 | 1,420 |
+| `clockify_reports_weekly` | 1,142 | 1,385 |
+| `clockify_reports_expense` | 692 | 920 |
 
-The desktop preset fell from 12,756 to 9,523 definition tokens (25.3%).
+Inlining raises the desktop preset from 9,523 to 10,806 definition tokens. The
+report-tool and report-bearing preset ceilings reflect this interoperability cost.
+The lean default still costs 3,972 tokens.
 
 Claude Code can defer MCP definitions. Status, search, read and write carry
 `_meta["anthropic/alwaysLoad"] = true` so the host can present the entry points
@@ -94,7 +97,8 @@ ceiling rounds the observed maximum plus 35% headroom to the next 10 ms. A crash
 The original 66 development and 22 held-out labels are intact. The extension
 adds 60 development and 20 held-out tasks written from the inventory. Labels
 and splits preceded scoring. Ranking changes used development tasks and the
-existing regression suite. “Before” uses the merged lean ranker on the same
+existing regression suite. Twelve additional development queries cover opposing actions
+in pairs. The held-out labels are unchanged. “Before” uses the merged lean ranker on the same
 labels. MRR includes ranks below five. Recall cells count successful tasks.
 
 | Sample | Ranker | Recall@1 | Recall@3 | Recall@5 | MRR |
@@ -104,7 +108,8 @@ labels. MRR includes ranks below five. Recall cells count successful tasks.
 | Held-out (22) | Before | 15/22 | 19/22 | 20/22 | 0.783 |
 | Held-out (22) | After | 15/22 | 19/22 | 20/22 | 0.788 |
 | Development (126) | Before | 94/126 | 117/126 | 124/126 | 0.838 |
-| Development (126) | After | 108/126 | 125/126 | 126/126 | 0.921 |
+| Development (126) | Previous release candidate | 108/126 | 125/126 | 126/126 | 0.921 |
+| Development (138) | Current | 120/138 | 137/138 | 138/138 | 0.928 |
 | Held-out (42) | Before | 27/42 | 37/42 | 40/42 | 0.771 |
 | Held-out (42) | After | 27/42 | 37/42 | 40/42 | 0.777 |
 
@@ -114,14 +119,14 @@ The receipt also records costs before the changes and on the original splits.
 
 | Split | Limit | Mean bytes | p95 bytes | Mean proxy tokens | p95 proxy tokens |
 |---|---:|---:|---:|---:|---:|
-| Development | 3 | 6,713 | 19,772 | 1,591 | 4,896 |
-| Development | 5 | 10,140 | 24,266 | 2,391 | 6,011 |
-| Held-out | 3 | 6,793 | 13,848 | 1,608 | 3,318 |
-| Held-out | 5 | 10,502 | 23,376 | 2,488 | 6,000 |
+| Development | 3 | 6,510 | 18,836 | 1,532 | 4,626 |
+| Development | 5 | 9,707 | 21,478 | 2,272 | 5,202 |
+| Held-out | 3 | 6,651 | 13,848 | 1,561 | 3,318 |
+| Held-out | 5 | 10,281 | 21,344 | 2,411 | 5,114 |
 
 The default remains three. Five adds one successful development task and
-raises mean response cost from 1,591 to 2,391 tokens. On the expanded
-held-out split it adds three successful tasks at a mean cost of 880 more
+raises mean response cost from 1,532 to 2,272 tokens. On the expanded
+held-out split it adds three successful tasks at a mean cost of 850 more
 tokens per search. The gate calls search with `limit` omitted and checks the
 actual default recall on each split and cohort. An explicit `limit: 5` is
 available when a caller needs more candidates.
@@ -129,7 +134,7 @@ available when a caller needs more candidates.
 Nine scripted local-mock workflows run on each surface. The previous progressive
 client re-lists after search to obtain the new definitions. For a summary
 report that took three calls and 45,698 discovery-overhead proxy tokens. Lean
-uses two calls and 5,528 discovery-overhead proxy tokens. The receipt includes
+uses two calls and 4,690 discovery-overhead proxy tokens. The receipt includes
 per-job round trips, both directions of JSON-RPC traffic, search and executor
 overhead, and model-facing definitions plus call traffic. Round trips count
 tool calls after the initial list. Reads and writes must reach the expected

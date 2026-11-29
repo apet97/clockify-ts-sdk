@@ -9,7 +9,7 @@ import { z } from "zod";
 
 import { zNumberLike } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
-import { defineGuardedTool, defineTool, successResult, writeReceipt } from "../../result.js";
+import { dispatchedWrite, defineGuardedTool, defineTool, successResult, writeReceipt } from "../../result.js";
 import { collectPagedList } from "../paging.js";
 
 /** One page big enough that a normal invoice's payments fit in a single read. */
@@ -127,7 +127,7 @@ export function registerInvoicePaymentTools(server: McpServer, ctx: Context): vo
             // the confirm_token keeps its integrity payload.
             execute: async (request) => {
                 const before = await listPaymentIds(ctx, request.invoiceId);
-                const invoice = await ctx.client.invoicePayments.create(request);
+                const invoice = await dispatchedWrite(ctx.client.invoicePayments.create(request));
                 let after: Set<string> | undefined;
                 let unrecoveredMessage =
                     "The payment was recorded, but its id could not be recovered: the payments list gained no single new id (a concurrent writer, or a read that missed it). List the payments to identify it before any reconcile or delete.";
@@ -201,7 +201,7 @@ export function registerInvoicePaymentTools(server: McpServer, ctx: Context): vo
                 } satisfies ClockifyApi.DeleteInvoicePaymentsRequest,
             }),
             execute: async (preview) => {
-                await ctx.client.invoicePayments.delete(preview.request);
+                await dispatchedWrite(ctx.client.invoicePayments.delete(preview.request));
                 return successResult(
                     "clockify_invoices_payments_delete",
                     { deleted: true, paymentId: preview.id },

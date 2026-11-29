@@ -93,6 +93,17 @@ async function confirmAndExecute(
 }
 
 describe("destructive deletes archive/DONE before deleting", () => {
+    it.each([
+        ["projects", "project", {projectId: "p1"}, "p1", "archived"],
+        ["clients", "client", {clientId: "c1"}, "c1", "archived"],
+        ["tasks", "task", {projectId: "p1", taskId: "t1"}, "t1", "DONE"],
+    ] as const)("receipts the completed %s update on a rejected delete", async (resource, type, args, id, state) => {
+        const ctx = capturingContext([]);
+        Object.assign(ctx.client[resource], { delete: async () => { throw Object.assign(new Error("in use"), {statusCode: 409}); } });
+        const receipt = await confirmAndExecute(await connect(ctx), "clockify_" + resource + "_delete", args);
+        expect(receipt).toMatchObject({ok: false, changed: {updated: [{type, id, state}]}, recovery: {hint: expect.stringMatching(/verify|read back/i)}});
+    });
+
     it("clockify_projects_delete archives (archived:true) BEFORE deleting", async () => {
         const calls: string[] = [];
         const client = await connect(capturingContext(calls));
