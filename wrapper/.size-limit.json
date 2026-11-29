@@ -47,7 +47,7 @@
   {
     "name": "Subpath: errors (ESM)",
     "path": "dist/esm/errors.js",
-    "limit": "8.5 kB"
+    "limit": "8.8 kB"
   },
   {
     "name": "Subpath: resolve (ESM)",

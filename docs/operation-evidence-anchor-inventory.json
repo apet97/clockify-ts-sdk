@@ -982,7 +982,31 @@
         "changeTimeOffRequestStatus",
         "deleteTimeOffRequest"
       ],
-      "reason": "Official OpenAPI declares optional timeViewMode on these 19 operations and the corrected snapshot drops it; live 2026-11-28 probes show the server validates the enum and rejects AGGREGATED_TIME_VIEW (code 501) when Original time view is disabled."
+      "reason": "Official OpenAPI declares optional timeViewMode on these 19 operations; live 2026-11-28 probes show the server validates the enum and rejects AGGREGATED_TIME_VIEW (code 501) when Original time view is disabled. The corrected snapshot now carries the parameter (compensated 2026-11-29)."
+    },
+    {
+      "evidenceId": "official-openapi.snapshot-refresh-2026-11-16",
+      "applicability": "not-operation-specific",
+      "operationIds": [],
+      "reason": "Refresh of spec/official to the 2026-11-16 upstream document; the corrected-spec operation contracts it motivated are anchored by relay-live-audit.schema-fixes-2026-11-15 and time-view-mode.query-param.enforced-live-2026-11-28."
+    },
+    {
+      "evidenceId": "relay-live-audit.schema-fixes-2026-11-15",
+      "applicability": "operation-specific",
+      "operationIds": [
+        "postWorkspacesWorkspaceIdTimeEntries",
+        "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
+        "updateHoliday",
+        "updateWorkspaceBillableRate",
+        "updateBalanceAssignment",
+        "updateBalance",
+        "updateExpense",
+        "updateInvoiceSettings",
+        "updateInvoice",
+        "updateTimeOffPolicy",
+        "getWebhookLogs"
+      ],
+      "reason": "Live 2026-11-15 role/settings audit: request bodies of these operations drop phantom required fields (time-entry start, holiday occursAnnually, rate currency, balance value/balanceChange, expense changeFields, invoice label totalAmountDue, invoice discount/tax percents) or gain a live-accepted enum/nullable (toilSyncMethod, sortByNewest). Additive response-DTO fields are cross-cutting and recorded in the ledger entry."
     }
   ]
 }
