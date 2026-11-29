@@ -22,6 +22,11 @@ caller and is detailed below:
   exactly `"Wrong subscription plan"` as `feature_unavailable` (previously
   `auth_or_permission`).
 - `runComposition` `ok` outcomes can now carry `possibly_committed` warnings.
+- `getStableErrorCode` / `classifyClockifyError` report a Force-timer 403
+  (body code `4030`) as `manual_time_tracking_disabled` and a locked-period 403
+  as `entry_locked` (both previously `auth_or_permission`). A 400 time-off-policy
+  or expense-category delete refused for not being archived reports
+  `active_resource_delete_blocked` (previously `invalid_request`).
 
 ### Added
 
@@ -41,6 +46,14 @@ caller and is detailed below:
   `customFields`/`exportFields`/`reportName`; template
   `entries`/`projectsAndTasks`/`weekStart`. Also adds
   `UpdateTimeOffPolicyRequest.toilSyncMethod`.
+- Stable error codes `manual_time_tracking_disabled` (403 code 4030: the
+  workspace forces the timer, so manual entries with `end` and start-time edits
+  are refused; recovery suggests a running timer) and `entry_locked` (403
+  "Can't edit locked time entry." / locked expense; recovery suggests writing
+  outside the locked period or asking an owner/admin). Neither is retryable.
+- `active_resource_delete_blocked` also covers the time-off policy ("Policy must
+  be archived in order to be deleted") and expense category ("Category must be
+  archived to be deleted.") prerequisites, with an archive-first recovery.
 
 - Regenerated the SDK from the current official OpenAPI contract, including
   seven documented deprecated operations and their scoped resource accessors.

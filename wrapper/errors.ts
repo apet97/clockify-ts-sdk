@@ -492,6 +492,18 @@ function stableCodeForClockifyError(err: ClockifyApiError): ClockifyErrorCode {
         return "active_resource_delete_blocked";
     }
 
+    // Workspace-setting 403s that are not a role problem (live audit 2026-11-15,
+    // every role): Force timer rejects any manual write -- `end` on create, a
+    // `start` edit, a duplicate -- with body code 4030; a locked period rejects
+    // non-admin writes with "Can't edit locked time entry." (1003) or the
+    // expense equivalents (1006).
+    if (err.statusCode === 403) {
+        if (getErrorCode(err) === "4030" || /manual time tracking disabled/i.test(errorText(err.message, err.body))) {
+            return "manual_time_tracking_disabled";
+        }
+        if (mentionsLockedEntry(err.message, err.body)) return "entry_locked";
+    }
+
     // A wrong/missing id 400s with a code:501 "X doesn't belong to Workspace" /
     // "... doesn't exist" body — semantically a not_found, classified before the
     // generic 400 -> invalid_request status mapping so agents get the right hint.
@@ -538,7 +550,13 @@ function bodyText(body: unknown): string | undefined {
 }
 
 function mentionsActiveDeleteBlock(message: string, body: unknown): boolean {
-    return /cannot delete an active (project|task|client)/i.test(errorText(message, body));
+    return /cannot delete an active (project|task|client)|(?:policy|category) must be archived (?:in order )?to be deleted/i.test(
+        errorText(message, body),
+    );
+}
+
+function mentionsLockedEntry(message: string, body: unknown): boolean {
+    return /can'?t (?:edit locked (?:time entry|expense)|set expense to locked date)/i.test(errorText(message, body));
 }
 
 function mentionsResourceNotFound(message: string, body: unknown): boolean {

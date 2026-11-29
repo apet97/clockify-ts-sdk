@@ -126,11 +126,31 @@ Surfaces: sdk, cli, mcp
 
 ## `active_resource_delete_blocked`
 
-Meaning: Clockify rejected a bare DELETE of an active project, task, or client before the object could be removed.
+Meaning: Clockify rejected a bare DELETE of an entity that is still active: a project, task, or client ("Cannot delete an active …"), a time-off policy ("Policy must be archived in order to be deleted"), or an expense category ("Category must be archived to be deleted.").
 
 Retryable: no
 
-Recovery: Archive the project/client first, or mark a task done first, then issue the delete.
+Recovery: Archive the project, client, time-off policy, or expense category first, or mark a task done first, then issue the delete.
+
+Surfaces: sdk, cli, mcp
+
+## `manual_time_tracking_disabled`
+
+Meaning: The workspace enforces Force timer (timeTrackingMode STOPWATCH_ONLY): Clockify answers HTTP 403 with body code 4030 ("Manual time tracking disabled on … workspace") to any write that sets `end`, edits `start`, or duplicates an entry, for every role.
+
+Retryable: no
+
+Recovery: Start a running timer (omit `end`) and stop it when the work ends instead of logging a finished or duplicated entry; do not retry the same manual write. A workspace admin can turn off Force timer to allow manual entries.
+
+Surfaces: sdk, cli, mcp
+
+## `entry_locked`
+
+Meaning: The time entry or expense falls inside a locked period (lock time entries / automatic lock): Clockify answers HTTP 403 "Can't edit locked time entry." (code 1003) or "Can't edit locked expense." / "Can't set expense to locked date." (code 1006) to non-admin writes.
+
+Retryable: no
+
+Recovery: Write to a date outside the locked period, or ask a workspace owner or admin (who bypass the lock) to make the change or move the lock date; retrying the same write does not help.
 
 Surfaces: sdk, cli, mcp
 

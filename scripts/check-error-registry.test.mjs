@@ -31,12 +31,12 @@ function withMutatedContract(mutate, fn) {
     }
 }
 
-test("the real repo passes with all 14 reachable codes carrying a per-code test reference", () => {
+test("the real repo passes with all 16 reachable codes carrying a per-code test reference", () => {
     const result = runChecker();
     assert.equal(result.status, 0, result.stdout + result.stderr);
-    assert.match(result.stdout, /14 with per-code test references/);
+    assert.match(result.stdout, /16 with per-code test references/);
     // This also pins the groundedBySource whitespace-tolerance fix: two of
-    // the 14 codes (invalid_request, auth_or_permission) are asserted via a
+    // the 16 codes (invalid_request, auth_or_permission) are asserted via a
     // Prettier-wrapped multi-line `.toBe(\n    "code",\n)` call in
     // wrapper/tests/error-code-wiring.test.ts. A plain-substring needle
     // (the pre-fix implementation) misses that shape and would red here.
