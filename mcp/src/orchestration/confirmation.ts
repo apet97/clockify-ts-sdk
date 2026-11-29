@@ -17,6 +17,7 @@ export interface ConfirmationStore {
 
 interface StoredConfirmation {
     binding: string | undefined;
+    owner: string | undefined;
     toolName: string;
     workspaceId: string;
     risk: ToolRisk;
@@ -55,6 +56,7 @@ export class ConfirmationTokenStore implements ConfirmationStore {
     private readonly tokens = new Map<string, StoredConfirmation>();
     private readonly bindingEntries: number;
     private readonly bindingBytes: number;
+    private readonly holders = new Map<string, { tokens: Set<string>; bytes: number }>();
     private totalBytes = 0;
 
     constructor(
@@ -83,9 +85,9 @@ export class ConfirmationTokenStore implements ConfirmationStore {
     }
 
     /** A request owns only this view. A foreign lookup never removes a token. */
-    forBinding(binding: string, validatePreview?: (json: string) => void): ConfirmationStore {
+    forBinding(binding: string, validatePreview?: (json: string) => void, owner = binding): ConfirmationStore {
         return {
-            issue: (scope, preview) => this.issueBound(scope, preview, binding, validatePreview),
+            issue: (scope, preview) => this.issueBound(scope, preview, binding, validatePreview, owner),
             consume: (token, scope) => this.consume(token, scope, binding),
         };
     }
@@ -99,6 +101,7 @@ export class ConfirmationTokenStore implements ConfirmationStore {
         preview: unknown,
         binding?: string,
         validatePreview?: (json: string) => void,
+        owner?: string,
     ): Promise<IssuedConfirmation> {
         this.pruneExpired();
         const previewJson = requireCanonicalJson(preview);
@@ -107,12 +110,12 @@ export class ConfirmationTokenStore implements ConfirmationStore {
         if (previewBytes > this.maxTotalBytes) {
             throw new Error("confirmation preview exceeds the storage limit");
         }
-        this.assertCapacity(previewBytes, binding);
         const confirmToken = randomBytes(32).toString("base64url");
         const expiresAtMs = this.now() + this.ttlMs;
         const storedPreview = canonicalClone(previewJson);
         const stored: StoredConfirmation = {
             binding,
+            owner,
             toolName: scope.toolName,
             workspaceId: scope.workspaceId,
             risk: scope.risk,
@@ -122,6 +125,13 @@ export class ConfirmationTokenStore implements ConfirmationStore {
             previewBytes,
             expiresAt: expiresAtMs,
         };
+        this.makeRoom(previewBytes, owner);
+        if (owner !== undefined) {
+            const holder = this.holders.get(owner) ?? { tokens: new Set<string>(), bytes: 0 };
+            holder.tokens.add(confirmToken);
+            holder.bytes += previewBytes;
+            this.holders.set(owner, holder);
+        }
         this.tokens.set(confirmToken, stored);
         this.totalBytes += previewBytes;
         return {
@@ -183,29 +193,43 @@ export class ConfirmationTokenStore implements ConfirmationStore {
         }
     }
 
-    private assertCapacity(previewBytes: number, binding: string | undefined): void {
-        let entries = 0;
-        let bytes = 0;
-        if (binding !== undefined) {
-            for (const stored of this.tokens.values()) {
-                if (stored.binding !== binding) continue;
-                entries += 1;
-                bytes += stored.previewBytes;
-            }
+    private makeRoom(previewBytes: number, owner: string | undefined): void {
+        const holder = owner === undefined ? undefined : this.holders.get(owner);
+        const entries = holder?.tokens.size ?? 0;
+        const atCapacity = () => new Error(
+            "confirmation preview storage is at capacity; consume or wait for an existing token to expire",
+        );
+        if (entries >= this.bindingEntries || (holder?.bytes ?? 0) + previewBytes > this.bindingBytes) {
+            throw atCapacity();
         }
-        if (
-            this.tokens.size >= this.maxEntries ||
-            this.totalBytes + previewBytes > this.maxTotalBytes ||
-            entries >= this.bindingEntries || bytes + previewBytes > this.bindingBytes
-        ) {
-            throw new Error(
-                "confirmation preview storage is at capacity; consume or wait for an existing token to expire",
-            );
+        // Decide eligibility once, before eviction. A large preview may require
+        // several victims. Re-select the heaviest holder after every deletion.
+        let evicted = false;
+        while (this.tokens.size >= this.maxEntries || this.totalBytes + previewBytes > this.maxTotalBytes) {
+            let heaviest: typeof holder;
+            for (const candidate of this.holders.values()) {
+                if (!heaviest || candidate.tokens.size > heaviest.tokens.size ||
+                    (candidate.tokens.size === heaviest.tokens.size && candidate.bytes > heaviest.bytes)) {
+                    heaviest = candidate;
+                }
+            }
+            if (owner === undefined || !heaviest || (!evicted && entries >= heaviest.tokens.size)) {
+                throw atCapacity();
+            }
+            const oldest = heaviest.tokens.values().next().value!;
+            this.deleteStored(oldest, this.tokens.get(oldest)!);
+            evicted = true;
         }
     }
 
     private deleteStored(token: string, stored: StoredConfirmation): void {
         if (!this.tokens.delete(token)) return;
+        if (stored.owner !== undefined) {
+            const holder = this.holders.get(stored.owner)!;
+            holder.tokens.delete(token);
+            holder.bytes -= stored.previewBytes;
+            if (holder.tokens.size === 0) this.holders.delete(stored.owner);
+        }
         this.totalBytes = Math.max(0, this.totalBytes - stored.previewBytes);
     }
 }

@@ -1,59 +1,104 @@
 ------------------------ MODULE ApiKeyConfirmation ------------------------
 EXTENDS Naturals, FiniteSets
+CONSTANTS KeepToken, IgnoreBinding, IgnoreExpiry, IgnoreCapacity, SkipVerification,
+          UnboundedGrace, AcceptNegative, EvictLight, WorkspaceQuota, RefuseAtCapacity
 
-\* Each issue/consume is one synchronous JS map transition. Random token IDs
-\* are fresh, HMACs do not collide, time advances one tick per five-minute TTL.
-\* A binding is the ordered pair (key fingerprint, workspace). The same key
-\* may use multiple workspaces and two callers may share one workspace.
-CONSTANTS KeepToken, IgnoreBinding, IgnoreExpiry, IgnoreCapacity, SkipVerification
-Tokens == 1..5
-Bindings == {<<"a","x">>, <<"a","y">>, <<"b","x">>, <<"b","y">>}
-Owner == << <<"a","x">>, <<"a","y">>, <<"b","x">>, <<"a","x">>, <<"b","y">> >>
-\* Model the upstream verdict for this request. Both keys can access x;
-\* only a can access y. Verified at issue time is independent of later TTL expiry.
-Verified == Bindings \ {<<"b","y">>}
-VARIABLES live, issued, expires, size, now, uses, foreign, stale
-vars == <<live, issued, expires, size, now, uses, foreign, stale>>
-Init == /\ live = {} /\ issued = {} /\ now = 0
-        /\ expires = [t \in Tokens |-> 0] /\ size = [t \in Tokens |-> 0]
-        /\ uses = [t \in Tokens |-> 0] /\ foreign = FALSE /\ stale = FALSE
+\* Token numbers encode insertion order. A request can choose any later fresh
+\* number, or just read. Two workspaces per key share a quota. Token sizes and
+\* quotas are scaled down. Each token lives one tick; positive TTL and grace
+\* each last one tick. A zero last-success denotes no usable positive verdict.
+Binding == << <<"a","x">>, <<"a","y">>, <<"b","x">>, <<"a","x">>, <<"c","x">> >>
+\* Three size-two tokens exceed the global byte cap before the entry cap;
+\* two size-two previews of a across x and y likewise exceed its byte quota.
+Size == <<1, 2, 2, 2, 2>>
+Tokens == DOMAIN Binding
+Keys == {"a","b","c"}
+Bindings == Keys \X {"x","y"}
+Owner(t) == Binding[t][1]
+Owned(rows,k) == {t \in rows : Owner(t) = k}
+Bytes(rows) == Cardinality(UNION {{<<t,i>> : i \in 1..Size[t]} : t \in rows})
+GlobalFits(rows) == Cardinality(rows) <= 3 /\ Bytes(rows) <= 5
+QuotaFits(rows) == Cardinality(rows) <= 2 /\ Bytes(rows) <= 3
+Heaviest(rows,k) == \A other \in Keys : Cardinality(Owned(rows,k)) >= Cardinality(Owned(rows,other))
 
-Fresh == {t \in live : now < expires[t]}
-Bytes(rows, sizes) == Cardinality(UNION {{<<t,i>> : i \in 1..sizes[t]} : t \in rows})
-Fits(rows, sizes) ==
-    /\ Cardinality(rows) <= 2 /\ Bytes(rows, sizes) <= 3
-    /\ \A b \in Bindings : LET owned == {t \in rows : Owner[t] = b} IN
-           Cardinality(owned) <= 1 /\ Bytes(owned, sizes) <= 2
+\* makeRoom decides eligibility once, then re-selects a heaviest holder for
+\* each deletion. Equal counts prefer more bytes. Tokens of each holder
+\* are ordered by insertion. All deletions and insertion are atomic.
+RECURSIVE MakeRoom(_, _)
+MakeRoom(rows,t) ==
+    IF GlobalFits(rows \cup {t}) \/ IgnoreCapacity THEN [kept |-> rows, fair |-> TRUE]
+    ELSE LET holders == {k \in Keys : Owned(rows,k) # {}}
+             lighter == {k \in holders : ~Heaviest(rows,k)}
+             k == IF EvictLight /\ lighter # {} THEN CHOOSE h \in lighter : TRUE
+                  ELSE CHOOSE h \in holders : Heaviest(rows,h) /\
+                      \A peer \in holders : Heaviest(rows,peer) => Bytes(Owned(rows,h)) >= Bytes(Owned(rows,peer))
+             oldest == CHOOSE v \in Owned(rows,k) : \A w \in Owned(rows,k) : v <= w
+             rest == MakeRoom(rows \ {oldest}, t)
+         IN [kept |-> rest.kept, fair |-> Heaviest(rows,k) /\ rest.fair]
 
-Issue(t, n) ==
-    /\ t \notin issued
-    /\ SkipVerification \/ Owner[t] \in Verified
-    /\ LET rows == Fresh \cup {t} IN
-       LET sizes == [size EXCEPT ![t] = n] IN
-       /\ IgnoreCapacity \/ Fits(rows, sizes)
-       /\ live' = rows /\ size' = sizes
-    /\ issued' = issued \cup {t} /\ expires' = [expires EXCEPT ![t] = now + 1]
-    /\ UNCHANGED <<now, uses, foreign, stale>>
+VARIABLES live, expired, lastToken, used, now, lastSuccess, violations
+vars == <<live, expired, lastToken, used, now, lastSuccess, violations>>
+Init == /\ live = {} /\ expired = {} /\ lastToken = 0 /\ used = {}
+        /\ now = 1 /\ lastSuccess = [k \in Keys |-> 0] /\ violations = {}
+Flag(condition, name) == IF condition THEN {name} ELSE {}
 
-Consume(t, b, matches) ==
-    /\ t \in live /\ (IgnoreBinding \/ Owner[t] = b)
+\* keyVerifier: "no" covers both a probe 401 and its short-lived cached
+\* result. "busy" covers exhausted slots and inconclusive probe replies.
+\* Time is sampled at the admission decision, after any pending probe.
+Request(t, probe, preview) ==
+    LET k == Owner(t)
+        last == lastSuccess[k]
+        fresh == last # 0 /\ now < last + 1
+        verdict == IF fresh THEN "cached" ELSE probe
+        good == verdict \in {"yes","cached"}
+        grace == verdict = "busy" /\ last # 0 /\ (UnboundedGrace \/ now < last + 2)
+        admit == good \/ grace \/ SkipVerification \/ (AcceptNegative /\ verdict = "no")
+        rows == live \ expired
+        owned == IF WorkspaceQuota THEN {v \in rows : Binding[v] = Binding[t]} ELSE Owned(rows,k)
+        full == ~QuotaFits(owned \cup {t})
+        pressure == ~GlobalFits(rows \cup {t})
+        refuse == ~IgnoreCapacity /\ (full \/ (pressure /\ (RefuseAtCapacity \/ Heaviest(rows,k))))
+        issue == preview /\ admit /\ ~refuse
+        room == IF issue THEN MakeRoom(rows,t) ELSE [kept |-> rows, fair |-> TRUE]
+    IN /\ preview => t > lastToken
+       /\ lastSuccess' = CASE verdict = "yes" -> [lastSuccess EXCEPT ![k] = now]
+                          [] verdict = "no" -> [lastSuccess EXCEPT ![k] = 0]
+                          [] OTHER -> lastSuccess
+       /\ lastToken' = IF issue THEN t ELSE lastToken
+       /\ live' = IF issue THEN room.kept \cup {t} ELSE IF preview /\ admit THEN rows ELSE live
+       /\ expired' = IF preview /\ admit THEN {} ELSE expired
+       /\ violations' = violations
+           \cup Flag(admit /\ ~good /\ last = 0, "unverified")
+           \cup Flag(admit /\ verdict = "busy" /\ last # 0 /\ now >= last + 2, "grace")
+           \cup Flag(admit /\ verdict = "no", "negative")
+           \cup Flag(preview /\ admit /\ refuse /\ QuotaFits(Owned(rows,k) \cup {t}) /\ ~Heaviest(rows,k), "refusal")
+           \cup Flag(~room.fair, "eviction")
+       /\ UNCHANGED <<now, used>>
+
+Consume(t,b,matches) ==
+    /\ t \in live /\ (IgnoreBinding \/ Binding[t] = b)
     /\ live' = IF KeepToken THEN live ELSE live \ {t}
-    /\ foreign' = (foreign \/ b # Owner[t])
-    /\ LET dispatch == matches /\ (IgnoreExpiry \/ now < expires[t]) IN
-       /\ uses' = IF dispatch THEN [uses EXCEPT ![t] = @ + 1] ELSE uses
-       /\ stale' = (stale \/ (dispatch /\ now >= expires[t]))
-    /\ UNCHANGED <<issued, expires, size, now>>
+    /\ expired' = expired \ (live \ live')
+    /\ LET dispatch == matches /\ (IgnoreExpiry \/ t \notin expired)
+       IN /\ used' = IF dispatch THEN used \cup {t} ELSE used
+          /\ violations' = violations \cup Flag(dispatch /\ t \in used, "replay")
+                \cup Flag(b # Binding[t], "foreign") \cup Flag(dispatch /\ t \in expired, "expiry")
+    /\ UNCHANGED <<now, lastToken, lastSuccess>>
 
-Sweep == /\ live' = Fresh /\ UNCHANGED <<issued, expires, size, now, uses, foreign, stale>>
-Tick == /\ now < 2 /\ now' = now + 1 /\ UNCHANGED <<live, issued, expires, size, uses, foreign, stale>>
-Next == (\E t \in Tokens, n \in 1..3 : Issue(t,n))
-        \/ (\E t \in Tokens, b \in Bindings, matches \in BOOLEAN : Consume(t,b,matches))
-        \/ Sweep \/ Tick
+Sweep == /\ live' = live \ expired /\ expired' = {} /\ UNCHANGED <<now,lastToken,lastSuccess,used,violations>>
+Tick == /\ now < 3 /\ now' = now + 1 /\ expired' = live /\ UNCHANGED <<live,lastToken,lastSuccess,used,violations>>
+Next == (\E t \in Tokens, p \in {"yes","no","busy"}, preview \in BOOLEAN : Request(t,p,preview))
+        \/ (\E t \in Tokens, b \in Bindings, m \in BOOLEAN : Consume(t,b,m)) \/ Sweep \/ Tick
 Spec == Init /\ [][Next]_vars
 
-SingleUse == \A t \in Tokens : uses[t] <= 1
-BindingIsolation == ~foreign
-ExpiryRespected == ~stale
-VerifiedOwners == \A t \in live : Owner[t] \in Verified
-CapacityBound == Fits(live, size)
+VerifiedOwners == "unverified" \notin violations
+StaleAdmissionBound == "grace" \notin violations
+NegativeDenied == "negative" \notin violations
+FairRefusal == "refusal" \notin violations
+HeaviestEviction == "eviction" \notin violations
+SingleUse == "replay" \notin violations
+BindingIsolation == "foreign" \notin violations
+ExpiryRespected == "expiry" \notin violations
+CapacityBound == GlobalFits(live)
+KeyQuota == \A k \in Keys : QuotaFits(Owned(live,k))
 =============================================================================

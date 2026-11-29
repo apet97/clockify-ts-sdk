@@ -164,7 +164,7 @@ true, yes and on select lean. 0 and false select full. The new selector wins.
 HTTP uses the same `CLOCKIFY_MCP_TOOLS` selector. The deprecated
 `CLOCKIFY_MCP_TOOL_CATEGORIES` alias adds groups. Host operators can add
 more groups per request with `x-clockify-tool-categories`. API-key HTTP
-verifies workspace access before discovery or previews and reuses a successful
+authenticates the key with `GET /user` before discovery or previews and reuses a successful
 check for 60 seconds by default. Search and execution work
 with the original headers throughout. See [context measurements](../docs/mcp-context-efficiency.md).
 
@@ -221,6 +221,10 @@ in `Authorization: Bearer <key>` or `X-Api-Key`. Pin each request with
 `X-Clockify-Workspace-Id` or `?workspace_id=<workspace>`. Each request gets a fresh
 SDK client and MCP context. Clockify enforces the caller’s permissions. Keep
 `CLOCKIFY_API_KEY` and `CLOCKIFY_WORKSPACE_ID` absent from the service environment.
+
+API-key HTTP uses the global Clockify API hosts. Regional and subdomain accounts
+should use the stdio server, which supports `CLOCKIFY_REGION`, `CLOCKIFY_SUBDOMAIN`
+and `CLOCKIFY_BASE_URL`. Leave all three absent from the API-key service environment.
 
 Use the [single-service Compose deployment](../deploy/mcp-remote/compose.yaml)
 behind HTTPS. Monitor `GET /healthz` and `GET /readyz` with an allowed Host.

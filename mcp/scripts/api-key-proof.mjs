@@ -56,15 +56,14 @@ export async function proveApiKeyService() {
             res.writeHead(401).end();
             return;
         }
-        // Both proof callers are members of both workspaces. This lets the
-        // confirmation proof exercise isolation after successful verification.
-        if (req.method === "GET" && callers.some(c => req.url === "/api/v1/workspaces/" + c.workspace)) {
+        if (req.method === "GET" && req.url === "/api/v1/user") {
             verifications++;
-            res.writeHead(200).end();
+            res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({ id: caller.workspace }));
             return;
         }
         if (!req.url.includes("/workspaces/" + caller.workspace + "/")) {
-            res.writeHead(403).end();
+            const status = req.url.includes("/tags") ? 404 : 403;
+            res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify({ message: "Denied " + caller.key }));
             return;
         }
         if (denied) {
@@ -202,12 +201,18 @@ export async function proveApiKeyService() {
                 ),
             );
         }
-        assert.equal(verifications, 1, "discovery did not share one workspace verification");
+        assert.equal(verifications, 1, "discovery did not share one key verification");
         assert.equal(count, verifications, "discovery performed a domain operation");
         const catalog = JSON.parse((await rpc("tools/list", callers[0])).response.body).result;
         assert.equal(catalog.cacheScope, "private");
         assert.ok(!catalog.tools.some(t => t.name === "clockify_tags_list"));
         assert.ok((await direct(callers[0], "clockify_plan_change", { goal: "review time" })).ok);
+
+        const otherWorkspace = callers[1].workspace;
+        const status = await direct(callers[0], "clockify_status", {}, otherWorkspace);
+        assert.equal(status.error.code, "auth_or_permission");
+        const tags = await call(callers[0], "clockify_tags_list", {}, otherWorkspace);
+        assert.equal(tags.error.code, "not_found");
 
         const list = async (caller) => await call(caller, "clockify_tags_list", {});
         for (const status of [401, 403]) {

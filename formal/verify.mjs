@@ -72,7 +72,12 @@ const DEFAULT_RUNS = [
 // break exactly the named property; each layer run must still hold.
 // `set` overrides CONSTANTS of `base`; `only` replaces its INVARIANTS.
 const MUTANT_RUNS = [
-    m("mut-key-unverified", API_KEY, API_KEY_CFG, { SkipVerification: "TRUE" }, "VerifiedOwners", "issue a preview before confirming workspace access"),
+    m("mut-key-unverified", API_KEY, API_KEY_CFG, { SkipVerification: "TRUE" }, "VerifiedOwners", "admit without an authenticated key"),
+    m("mut-key-unbounded", API_KEY, API_KEY_CFG, { UnboundedGrace: "TRUE" }, "StaleAdmissionBound", "admit indefinitely on an old success"),
+    m("mut-key-negative", API_KEY, API_KEY_CFG, { AcceptNegative: "TRUE" }, "NegativeDenied", "treat a definitive 401 as positive"),
+    m("mut-key-evict-light", API_KEY, API_KEY_CFG, { EvictLight: "TRUE" }, "HeaviestEviction", "evict from a lighter holder"),
+    m("mut-key-workspace-quota", API_KEY, API_KEY_CFG, { WorkspaceQuota: "TRUE" }, "KeyQuota", "count previews per workspace binding"),
+    m("mut-key-refuse-light", API_KEY, API_KEY_CFG, { RefuseAtCapacity: "TRUE" }, "FairRefusal", "refuse every caller at global capacity"),
     m("mut-key-replay", API_KEY, API_KEY_CFG, { KeepToken: "TRUE" }, "SingleUse", "keep the token after consume"),
     m("mut-key-foreign", API_KEY, API_KEY_CFG, { IgnoreBinding: "TRUE" }, "BindingIsolation", "delete a foreign binding's token"),
     m("mut-key-expiry", API_KEY, API_KEY_CFG, { IgnoreExpiry: "TRUE" }, "ExpiryRespected", "dispatch an expired preview"),
@@ -191,27 +196,35 @@ function layer(id, spec, base, set, invariant, breaks) {
 const GENERATED = "wrapper/src/core/request.ts";
 const EMITTER = "scripts/sdk-codegen/emitter.mjs";
 const ANCHORS = [
-    a("mcp/src/http-auth.ts", "credential-workspace verification, binding and independent sweep", [
-        'const url = "https://api.clockify.me/api/v1/workspaces/" + workspaceId;',
-        'case 200: return { status: 200 };',
-        'if (verdict.status === 200) { verifiedUntil.delete(binding);',
+    a("mcp/src/http-auth.ts", "probeKey and keyVerifier: key-only verification, caching and bounded fallback", [
+        'const NEGATIVE_TTL_MS = 30_000; const VERIFICATION_GRACE_MS = 60_000;',
+        'const url = "https://api.clockify.me/api/v1/user";',
+        'case 200: return { status: 200 }; case 401: return { status: 401 };',
+        'if (freshUntil !== undefined && freshUntil > performance.now()) return { status: 200 };',
+        'if ((rejectedUntil.get(fingerprint) ?? 0) > performance.now()) return { status: 401 };',
+        'const withinGrace = () => freshUntil !== undefined && performance.now() < freshUntil + VERIFICATION_GRACE_MS;',
+        'return withinGrace() ? { status: 200 } : { status: 503, retryAfter: "1" };',
+        'remember(verifiedUntil, fingerprint, performance.now() + ttlSeconds * 1_000);',
+        'else if (verdict.status === 401) { verifiedUntil.delete(fingerprint);',
+        'remember(rejectedUntil, fingerprint, performance.now() + NEGATIVE_TTL_MS);',
+        'else if (withinGrace()) { return { status: 200 }',
         "setInterval(() => { tokens.pruneExpired(); }, 60_000); timer.unref();",
-        'createHmac("sha256", hmacSecret).update(key).digest("hex").slice(0, 32)',
         'const binding = fingerprint + ":" + workspaceId;',
-        'const verdict = await verifyBinding(binding, key, workspaceId); switch (verdict.status)',
+        'tokens.forBinding(binding,', '}, fingerprint);',
+        'const verdict = await verifyKey(fingerprint, key); switch (verdict.status)',
         'case 401: return Response.json',
-        'case 403: return Response.json',
-        'case 429: case 503: return Response.json',
-        'tokens.forBinding(binding,',
     ]),
-    a("mcp/src/orchestration/confirmation.ts", "atomic issue, bound delete-before-validate, expiry, per-binding and global quotas", [
+    a("mcp/src/orchestration/confirmation.ts", "issueBound, transitionConsume and makeRoom: scoped consumption and fair per-key capacity", [
         "this.pruneExpired(); const previewJson = requireCanonicalJson(preview);",
-        "this.assertCapacity(previewBytes, binding);",
+        "this.makeRoom(previewBytes, owner);",
         "this.tokens.set(confirmToken, stored); this.totalBytes += previewBytes;",
         'if (!stored || stored.binding !== binding) return { kind: "missing_or_used" }; this.deleteStored(confirmToken, stored);',
         'if (this.now() >= stored.expiresAt) return { kind: "expired" };',
-        "this.tokens.size >= this.maxEntries || this.totalBytes + previewBytes > this.maxTotalBytes ||",
-        "entries >= this.bindingEntries || bytes + previewBytes > this.bindingBytes",
+        "if (entries >= this.bindingEntries || (holder?.bytes ?? 0) + previewBytes > this.bindingBytes)",
+        "while (this.tokens.size >= this.maxEntries || this.totalBytes + previewBytes > this.maxTotalBytes)",
+        "candidate.tokens.size > heaviest.tokens.size || (candidate.tokens.size === heaviest.tokens.size && candidate.bytes > heaviest.bytes)",
+        "(!evicted && entries >= heaviest.tokens.size)",
+        "const oldest = heaviest.tokens.values().next().value!; this.deleteStored(oldest, this.tokens.get(oldest)!);",
     ]),
     ...gen("G: read-only + opt-in retry sets, isWrite (GenMayRetry, Writes)", [
         'const RETRYABLE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]); const RETRYABLE_MUTATION_METHODS = new Set(["PUT", "DELETE"]);',
