@@ -79,7 +79,7 @@ contract-gates: \
 release-proof: breaking-typecheck operation-coverage-run consumer-cast-budget-run published-surface-diff \
 	live-evidence-currentness
 formal-verify:
-	@if [ -f formal/verify.mjs ]; then node formal/verify.mjs; \
+	@if [ -f formal/verify.mjs ]; then node --test formal/sync.test.mjs && node formal/verify.mjs; \
 	else echo 'formal-verify: SKIPPED -- formal/verify.mjs is not present in this checkout.'; fi
 
 ## Live / credentialed proof (sandbox only)
