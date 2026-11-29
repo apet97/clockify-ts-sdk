@@ -1,6 +1,7 @@
 LICENSE
 README.md
 dist/client.js
+dist/closed-pipe.js
 dist/commands/api.js
 dist/commands/approvals.js
 dist/commands/auditlog.js
