@@ -26,7 +26,7 @@
 	official-openapi-report official-openapi-drift official-openapi-fetch openapi-source-lock sync-locked-openapi \
 	generator-independence generator-comparison doc-correctness-anchor doc-correctness-anchor-strict \
 	package-contract sdk-public-api examples-contract examples-run snippet-method-parity snippet-compile \
-	env-contract dependency-boundary tag-hygiene version-consistency secret-hygiene gitleaks-config \
+	env-contract dependency-boundary tag-hygiene version-consistency secret-hygiene container-hardening gitleaks-config \
 	breaking-typecheck consumer-cast-budget consumer-cast-budget-run published-surface-diff \
 	mcp-contract mcp-write-safety mcp-write-safety-run cli-contract cli-write-safety lint-config tsconfig-parity \
 	mock-contract replay-fixtures cassettes cassettes-run fixture-mock-parity \
@@ -70,7 +70,7 @@ contract-gates: \
 	package-contract sdk-public-api examples-contract examples-run snippet-method-parity snippet-compile \
 	env-contract dependency-boundary mcp-contract mcp-schema-parity mcp-write-safety-run \
 	cli-contract cli-write-safety lint-config tsconfig-parity \
-	secret-hygiene tag-hygiene version-consistency changelog-drift ci-contract release-scripts live-harness-tests \
+	secret-hygiene container-hardening tag-hygiene version-consistency changelog-drift ci-contract release-scripts live-harness-tests \
 	error-docs-drift error-registry troubleshooting-drift readme-tables-drift docs-quality
 
 # live-evidence-currentness is release-blocking (every release workflow runs release-proof)
@@ -352,6 +352,11 @@ published-surface-diff:
 
 secret-hygiene:
 	node scripts/check-secret-hygiene.mjs
+
+# Offline: remote MCP compose/Dockerfile keep read_only, no-new-privileges, digest pins, USER node, SIGTERM.
+container-hardening:
+	node --test scripts/check-container-hardening.test.mjs
+	node scripts/check-container-hardening.mjs
 
 # Needs the gitleaks binary; proves .gitleaks.toml narrows rather than mutes.
 gitleaks-config:
