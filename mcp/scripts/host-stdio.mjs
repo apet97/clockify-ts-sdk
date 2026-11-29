@@ -11,9 +11,11 @@ const base = "http://127.0.0.1:" + port + "/api/v1";
 const response = await fetch(base + "/workspaces", { redirect: "error" });
 if (!response.ok) throw new Error("Mock initialization failed");
 const [workspace] = await response.json();
-const child = spawn(process.execPath, [entry], {
+const connection = String(process.pid);
+const child = spawn(process.execPath, ["--import", new URL("./host-loopback.mjs", import.meta.url).href, entry], {
     env: {
         PATH: process.env.PATH,
+        BENCH_CONNECTION: connection,
         CLOCKIFY_API_KEY: crypto.randomUUID(),
         CLOCKIFY_WORKSPACE_ID: workspace.id,
         CLOCKIFY_BASE_URL: base,
@@ -24,13 +26,20 @@ const child = spawn(process.execPath, [entry], {
 const pending = new Map();
 const nameOf = (value) =>
     typeof value === "string" && /^clockify_[a-z_]{1,80}$/.test(value) ? value : undefined;
+let index = 0;
+const write = (event) => appendFileSync(trace, JSON.stringify(event) + "\n");
 const input = createInterface({ input: process.stdin });
 input.on("line", (line) => {
     const { id, method, params } = JSON.parse(line);
+    if (method === "tools/list") pending.set(id, { list: true });
     if (method === "tools/call") {
         const name = nameOf(params.name);
         const delegated = name === "clockify_tools_read" || name === "clockify_tools_write";
-        pending.set(id, { name, target: delegated ? nameOf(params.arguments?.tool) : name });
+        const args = delegated ? params.arguments?.arguments : params.arguments;
+        const call = { index: connection + "/" + ++index, name, target: delegated ? nameOf(params.arguments?.tool) : name,
+            dryRun: args?.dry_run === true };
+        pending.set(id, call);
+        write(call);
     }
     child.stdin.write(line + "\n");
 });
@@ -38,18 +47,21 @@ input.on("close", () => child.stdin.end());
 createInterface({ input: child.stdout }).on("line", (line) => {
     const { id, result } = JSON.parse(line);
     const call = pending.get(id);
-    if (call) {
-        const data = result?.structuredContent;
-        appendFileSync(
-            trace,
-            JSON.stringify({
-                ...call,
-                ok: data?.ok === true && !data.clarification,
-                preview: data?.entity === "confirmation",
-            }) + "\n",
-        );
-        pending.delete(id);
+    if (call?.list) write({ listed: (result?.tools ?? []).map((t) => nameOf(t.name)).filter(Boolean) });
+    else if (call) {
+        let data = result?.structuredContent;
+        if (!data && result?.content?.[0]?.type === "text") {
+            try { data = JSON.parse(result.content[0].text); } catch { /* Protocol-level error */ }
+        }
+        // Only a target handler emits an action envelope. Input validation and
+        // executor dispatch failures never masquerade as validated target calls.
+        write({ index: call.index, valid: !!data && data.action === call.target,
+            ok: data?.ok === true && !data.clarification && !result.isError,
+            preview: data?.entity === "confirmation" || !!data?.data?.confirm_token,
+            ...(call.name === "clockify_tools_search" ? { found: (data?.data?.matches ?? data?.data?.loaded ?? [])
+                .map((match) => nameOf(match.tool)).filter(Boolean) } : {}) });
     }
+    pending.delete(id);
     process.stdout.write(line + "\n");
 });
 process.on("SIGTERM", () => child.kill());
