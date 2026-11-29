@@ -216,3 +216,35 @@ describe("printError subscription-plan classification", () => {
         });
     });
 });
+
+describe("printError subscription-plan matching is exact (L1)", () => {
+    const codeFor = (message: string, statusCode?: number): unknown => {
+        const errors: string[] = [];
+        const spy = vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
+            errors.push(args.map(String).join(" "));
+        });
+        try {
+            printError(message, json, statusCode);
+        } finally {
+            spy.mockRestore();
+        }
+        return (JSON.parse(errors[0] ?? "{}") as { code?: unknown }).code;
+    };
+
+    it('(a) 401 {"message":"Wrong subscription plan"} -> feature_unavailable', () => {
+        expect(codeFor("UnauthorizedError\nStatus code: 401\nWrong subscription plan", 401)).toBe("feature_unavailable");
+        expect(codeFor("Wrong subscription plan", 403)).toBe("feature_unavailable");
+    });
+
+    it("(b) a not-found message that quotes the phrase stays not_found", () => {
+        expect(codeFor('no project named "Wrong subscription plan" (not found)')).toBe("not_found");
+    });
+
+    it("(c) a validation message that quotes the phrase stays invalid_request", () => {
+        expect(codeFor('invalid date "wrong subscription plan"')).toBe("invalid_request");
+    });
+
+    it("a 401 that merely quotes the phrase stays auth_or_permission", () => {
+        expect(codeFor('UnauthorizedError: no access to "Wrong subscription plan"', 401)).toBe("auth_or_permission");
+    });
+});

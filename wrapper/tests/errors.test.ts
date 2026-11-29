@@ -25,6 +25,7 @@ import {
     RateLimitError,
     ServiceUnavailableError,
 } from "../errors.js";
+import { errorCodeForMessage } from "../error-codes.js";
 import { UnauthorizedError } from "../src/api/errors/index.js";
 import { ClockifyApiError, ClockifyApiTimeoutError } from "../src/errors/index.js";
 
@@ -833,6 +834,48 @@ describe("stable SDK error classification", () => {
             body: { message: "Full authentication is required" },
         });
         expect(getStableErrorCode(plain401)).toBe("auth_or_permission");
+    });
+});
+
+// L1: "Wrong subscription plan" is Clockify's whole 401/403 body on a plan-gated
+// endpoint. Matching the phrase ANYWHERE misclassified an unrelated error that
+// merely quotes it (an entity literally named "Wrong subscription plan").
+describe("subscription-plan restriction matching is exact (L1)", () => {
+    const err = (statusCode: number | undefined, body: unknown, message = "UnauthorizedError") =>
+        new ClockifyApiError({ ...(statusCode !== undefined ? { statusCode } : {}), message, body });
+
+    it("classifies the exact 401/403 body (message, nested error.message, or raw string) as feature_unavailable", () => {
+        expect(getStableErrorCode(err(401, { message: "Wrong subscription plan" }))).toBe("feature_unavailable");
+        expect(getStableErrorCode(err(403, { error: { message: "wrong subscription plan" } }))).toBe("feature_unavailable");
+        expect(getStableErrorCode(err(401, " Wrong subscription plan\n"))).toBe("feature_unavailable");
+    });
+
+    it("classifies a body-less 401 whose message carries the phrase as a standalone line", () => {
+        expect(getStableErrorCode(err(401, undefined, "UnauthorizedError\nStatus code: 401\nWrong subscription plan"))).toBe(
+            "feature_unavailable",
+        );
+    });
+
+    it("does not let a 401/403 body that merely QUOTES the phrase claim feature_unavailable", () => {
+        expect(getStableErrorCode(err(401, { message: 'Project "Wrong subscription plan" is not accessible' }))).toBe(
+            "auth_or_permission",
+        );
+        expect(getStableErrorCode(err(403, "Wrong subscription plan for this user"))).toBe("auth_or_permission");
+        expect(getStableErrorCode(err(401, undefined, 'UnauthorizedError: no access to "Wrong subscription plan"'))).toBe(
+            "auth_or_permission",
+        );
+    });
+
+    it("never classifies the phrase as feature_unavailable without a 401/403 status", () => {
+        expect(getStableErrorCode(err(undefined, undefined, 'no project named "Wrong subscription plan" (not found)'))).toBe("not_found");
+        expect(getStableErrorCode(err(undefined, undefined, 'invalid date "wrong subscription plan"'))).toBe("invalid_request");
+    });
+
+    it("message matcher: only a standalone 'Wrong subscription plan' line is feature_unavailable", () => {
+        expect(errorCodeForMessage("UnauthorizedError\nStatus code: 401\nWrong subscription plan")).toBe("feature_unavailable");
+        expect(errorCodeForMessage("Wrong subscription plan")).toBe("feature_unavailable");
+        expect(errorCodeForMessage('no project named "Wrong subscription plan" (not found)')).toBe("not_found");
+        expect(errorCodeForMessage('invalid date "wrong subscription plan"')).toBe("invalid_request");
     });
 });
 

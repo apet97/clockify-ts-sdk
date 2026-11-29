@@ -26,7 +26,7 @@ Surfaces: sdk, cli, mcp
 
 ## `feature_unavailable`
 
-Meaning: The endpoint exists but the workspace plan or feature configuration does not expose it.
+Meaning: The endpoint exists but the workspace plan or feature configuration does not expose it: HTTP 402, or HTTP 401/403 whose body is exactly "Wrong subscription plan" (Clockify's plan gate on Enterprise-only endpoints).
 
 Retryable: no
 

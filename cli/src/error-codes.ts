@@ -53,7 +53,7 @@ export const CLOCKIFY_ERROR_CODES = [
             "cli",
             "mcp"
         ],
-        "meaning": "The endpoint exists but the workspace plan or feature configuration does not expose it.",
+        "meaning": "The endpoint exists but the workspace plan or feature configuration does not expose it: HTTP 402, or HTTP 401/403 whose body is exactly \"Wrong subscription plan\" (Clockify's plan gate on Enterprise-only endpoints).",
         "recovery": "Use a supported workspace plan, skip the gated workflow, or fall back to a lower-level read operation.",
         "reachable": true
     },
@@ -264,7 +264,9 @@ export function errorCodeForMessage(message: string): ClockifyErrorCode {
     // Clockify returns HTTP 401 {"message":"Wrong subscription plan"} on
     // Enterprise-only endpoints (e.g. audit-log) called against Free/Pro/Trial
     // workspaces; classify as feature_unavailable before the auth matcher claims it.
-    if (/wrong subscription plan/i.test(message)) return "feature_unavailable";
+    // Only a STANDALONE line matches: a message that merely quotes the phrase
+    // (e.g. no project named "Wrong subscription plan") keeps its own code.
+    if (/(?:^|\n)\s*wrong subscription plan\s*(?:$|\n)/i.test(message)) return "feature_unavailable";
     if (/(unauthorized|forbidden|permission|api[\s_-]?key|addon[\s_-]?token|CLOCKIFY_API_KEY|CLOCKIFY_ADDON_TOKEN|workspace id not set)/i.test(message)) return "auth_or_permission";
     // A status-less upstream/gateway failure (e.g. a custom fetch that throws
     // "upstream gateway error: invalid gateway") must classify as the
