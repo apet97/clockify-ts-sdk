@@ -26,6 +26,7 @@
  */
 import { warnOnce } from "./deprecation.js";
 import { ensureClient as ensureClientHelper, ensureProject as ensureProjectHelper, ensureTag as ensureTagHelper, type EnsureResult, type NamedRecord } from "./ensure.js";
+import { nameKey } from "./internal/name-key.js";
 import { iterAll, type IterOptions } from "./iter.js";
 import type { ApprovalsClient } from "./src/api/resources/approvals/client/Client.js";
 import type { AuditLogReportClient } from "./src/api/resources/auditLogReport/client/Client.js";
@@ -242,14 +243,14 @@ export class Workspace {
     // -----------------------------------------------------------------------
 
     /** Single-flight key for the `ensure*` helpers: client identity + workspace
-     *  + noun + the case-folded name (matching `matchByName`'s semantics), so
+     *  + noun + the name's `nameKey` (matching `matchByName`'s semantics), so
      *  concurrent calls that would resolve to the same entity share one flight. */
     private flightKey(noun: string, name: string): string {
         return [
             clientFlightToken(this.client),
             this.workspaceId,
             noun,
-            name.trim().toLowerCase(),
+            nameKey(name),
         ].join(FLIGHT_KEY_SEPARATOR);
     }
 

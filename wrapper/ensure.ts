@@ -14,6 +14,7 @@
  * as `resolve.ts`, whose `matchByName` (case-insensitive, exact, archived-aware)
  * is reused here.
  */
+import { nameKey } from "./internal/name-key.js";
 import { matchByName } from "./resolve.js";
 
 /** The minimal shape a find-or-create entity must expose. */
@@ -55,7 +56,8 @@ const FLIGHT_KEY_SEPARATOR = "\u0000";
 
 /**
  * Namespace a caller's `scopeKey` by the discriminants that decide the
- * find-or-create result: `noun`, the case-folded name, and `includeArchived`.
+ * find-or-create result: `noun`, the name's `nameKey` (the same NFC +
+ * whitespace-folded, case-folded key `matchByName` compares), and `includeArchived`.
  * `scopeKey` alone lets two concurrent calls that pass the SAME key but
  * different names coalesce onto one flight — the second caller silently gets
  * the first caller's entity instead of its own. `Workspace`'s scoped
@@ -66,7 +68,7 @@ const FLIGHT_KEY_SEPARATOR = "\u0000";
 function flightKeyFor(scopeKey: string, noun: string, name: string, includeArchived: boolean | undefined): string {
     // Stryker disable next-line EqualityOperator: `!== true` yields the same two
     // partitions with swapped labels, and the label is never read back.
-    return [scopeKey, noun, name.trim().toLowerCase(), includeArchived === true].join(
+    return [scopeKey, noun, nameKey(name), includeArchived === true].join(
         FLIGHT_KEY_SEPARATOR,
     );
 }

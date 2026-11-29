@@ -11,6 +11,8 @@
  * caller supplies, so the layer is client-agnostic and testable with fixtures.
  */
 
+import { nameKey } from "./internal/name-key.js";
+
 /** A "did you mean?" option: the real id plus a human label (archived-tagged). */
 export interface ClarifyOption {
     id: string;
@@ -42,14 +44,6 @@ export type NameMatch<T> =
     | { kind: "none" }
     | { kind: "one"; entity: T }
     | { kind: "many"; matches: T[] };
-
-/** Comparison key for names: NFC-normalized, every Unicode whitespace
- *  codepoint read as a plain space (Clockify stores U+00A0 as U+0020), trimmed,
- *  case-folded. Without the first two steps a re-run with the same NBSP/NFD
- *  input misses the stored record and an ensure* creates a duplicate. */
-function nameKey(value: string): string {
-    return value.normalize("NFC").replace(/\s/gu, " ").trim().toLowerCase();
-}
 
 /**
  * Case-insensitive EXACT name match (Clockify's own `name` filter is contains+ci).
