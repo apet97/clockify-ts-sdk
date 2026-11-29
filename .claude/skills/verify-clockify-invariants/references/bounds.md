@@ -1,0 +1,21 @@
+# Finite bounds and assumptions
+
+The checked-in `.cfg` files under `formal/sdk` and `formal/mcp` set the actual bounds. The choices distinguish these cases.
+
+- **SDK.** One logical call, zero or one retry per loop, up to four dispatches. GET, DELETE and POST represent the read, opt-in mutation and never-retry branches. Deep mode adds PUT and PATCH. Typed and passthrough paths cover three host classes, manual/error/follow redirects, disturbance, timeout, caller abort and one post-headers body read. The blocked-redirect latch belongs to an attempt; ambiguity belongs to a loop instance.
+- **Composition.** One representative client, project, task and tag. Optional and required steps may reuse, create or fail. Undos can be absent, succeed or fail. A throwing classifier maps to the ambiguous-failure branch.
+- **PostgreSQL.** The race configuration uses three requests, two principals, one OAuth client, two scopes, quota one, TTL one and clock 0–2. The clients configuration varies OAuth clients under one principal. The admin configuration races two requests with one rotate, revoke or disable, allowing rotation into either workspace. Deep mode adds a third request to the admin race. Principals and scopes are symmetric. Each request can hold a leaked token.
+- **API keys.** The verifier tracks two named fingerprints plus anonymous probes that occupy the other slots, up to the production cap of four. Its separate verdict maps each fit one entry, forcing replacement; arbitrary larger FIFO orders are outside this bound. One tick represents 30 seconds at the default positive TTL of 60 seconds, negative TTL of 30 seconds and grace of 60 seconds. The configurable positive TTL spans 1–300 seconds. The preview model separately scales TTL and grace to one tick each, with one-tick previews, three keys, two workspaces and ordered, differently sized tokens. The configured store uses 1,024 entries/16 MiB globally and 64 entries/1 MiB per fingerprint. Equal count and byte ties may choose either holder. No cryptographic key material enters the models.
+- **Write recovery.** Two overlapping non-read invocations can each observe any number of lookup or dispatched-write failures and emit an error envelope. SDK classification is an input. Successful calls and the individual fields of ordinary recovery do not affect the flag.
+- **Drain.** Three requests, one SIGTERM, one handler wait, one connection-close wait and one process deadline. Peer disconnect and late keep-alive arrivals are enabled in the default and derived mutant configs.
+
+| Assumption | Where it matters |
+| --- | --- |
+| A1 | Platform fetch rejects an already-aborted signal before sending. The composed single-attempt path relies on this. |
+| A2 | A 4xx attempt did not apply; an unapplied write never returns 2xx. Lost responses and 5xx permit either outcome. |
+| A3 | A keep-alive peer may submit work while shutdown waits. Allowing arrival throughout closing over-approximates idle sockets. |
+| A4 | Bare PostgreSQL BEGIN uses READ COMMITTED. Each successful statement is atomic. A DELETE waiting on a concurrent deletion sees the row gone. Insert/commit with no intervening observer is one model action. |
+| A5 | A synchronous JS section is atomic with respect to these transitions. The queued drain microtask runs before the next I/O callback. |
+| A6 | Shutdown with admitted handlers synchronously arms the 25 s process-exit timer before the drain microtask arms its equal-duration local timer. Node runs the first timer first and exits synchronously. Both local waits race the same deadline. Startup failure lacks this exit timer but precedes admission. A Clockify call can outlast the process deadline. |
+| A7 | Handler tracking counts the Node adapter promise through completion. For the SQL-backed drain, the admitted work which may use the pool is assumed to finish within that lifetime. The API-key legacy transport races a disconnect against dispatch and has no PostgreSQL pool. A returned 499 does not establish that arbitrary upstream work settled. |
+| A8 | A Request built from another follows its signal. The composed template and fetch boundary preserve it. Platform fetch errors a pending body read on abort. The real-fetch check is in `wrapper/tests/passthrough-body-abort.test.ts`. |

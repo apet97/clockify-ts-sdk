@@ -28,7 +28,7 @@ Then:
 | Document | Purpose |
 |---|---|
 | [`quality-gates.md`](./quality-gates.md) | What `contract-gates`, `release-proof`, `perfect-fast`, `perfect-full`, and the live targets run. |
-| [`../formal/README.md`](../formal/README.md) | TLA+ models and pinned TLC runner (`make formal-verify`) for SDK request lifecycle, composition, remote confirmations, and HTTP drain. |
+| [`../formal/README.md`](../formal/README.md) | TLA+ models and pinned TLC runner (`make formal-verify`) for SDK request lifecycle, composition, remote key admission, confirmations, write recovery, and HTTP drain. |
 | [`maintainer-notes.md`](./maintainer-notes.md) | Running gates cleanly, generated-path boundaries, live-evidence re-attestation, release ordering. |
 | [`maintenance-playbook.md`](./maintenance-playbook.md) | Routine upkeep: dependency and generator bumps, Clockify API drift, release rehearsal, rollback. |
 | [`live-tests.md`](./live-tests.md) | Sandbox-only live proof: env vars, workspace confirmation, cleanup. |
