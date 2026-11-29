@@ -17,6 +17,10 @@ const REPORTS_APP_RESOURCE_META = {
     },
 } as const;
 
+// The App HTML is the bundle shipped with this package version: identical for
+// every caller and immutable for the life of the process.
+const REPORTS_APP_CACHE_HINT = { ttlMs: 300_000, cacheScope: "public" } as const;
+
 export function registerReportsAppResource(
     server: McpServer,
     loadHtml: () => Promise<string> = loadReportsAppHtml,
@@ -29,6 +33,7 @@ export function registerReportsAppResource(
             description: "Adaptive ledger view for Clockify summary, detailed, weekly, attendance, and expense reports.",
             mimeType: REPORTS_APP_MIME_TYPE,
             _meta: REPORTS_APP_RESOURCE_META,
+            cacheHint: REPORTS_APP_CACHE_HINT,
         },
         async () => ({
             contents: [

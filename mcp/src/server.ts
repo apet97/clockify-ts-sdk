@@ -3,7 +3,7 @@
  * tests can wire a server against an injected Context, and so the
  * stdio entrypoint stays a thin shell.
  */
-import { McpServer } from "@modelcontextprotocol/server";
+import { McpServer, type McpServerOptions } from "@modelcontextprotocol/server";
 
 import type { Context } from "./client.js";
 import { PACKAGE_VERSION } from "./generated/version.js";
@@ -52,6 +52,31 @@ const SERVER_INSTRUCTIONS =
     "Inspect ids, changed, warnings, next, stable error codes, and recovery hints. " +
     "If a feature is unavailable on the workspace plan, report the recovery hint and continue.";
 
+/**
+ * SEP-2549 cache hints (`ttlMs` / `cacheScope`) for the cacheable results of
+ * the 2026-07-28 revision. The SDK emits them only on 2026-era responses;
+ * 2025-era responses never carry cache fields.
+ *
+ * - `tools/list` is `private`: each remote request's list is filtered by its
+ *   `x-clockify-tool-categories` selection, so a shared cache could serve one
+ *   caller's tool surface to another. (OAuth scopes gate tools/call, not the
+ *   listing; private also keeps any future per-principal listing safe.)
+ * - discover, prompts, and the resource catalog are identical for every
+ *   caller of a deployment (no tenant-specific prompt, resource, or
+ *   template is registered), so shared caches may hold them.
+ * - `resources/read` defaults to uncached `private`; static resources opt in
+ *   per registration (`cacheHint`), so any future tenant-data resource stays
+ *   uncached unless it explicitly declares otherwise.
+ */
+const CACHE_HINTS = {
+    "server/discover": { ttlMs: 300_000, cacheScope: "public" },
+    "tools/list": { ttlMs: 300_000, cacheScope: "private" },
+    "prompts/list": { ttlMs: 300_000, cacheScope: "public" },
+    "resources/list": { ttlMs: 300_000, cacheScope: "public" },
+    "resources/templates/list": { ttlMs: 300_000, cacheScope: "public" },
+    "resources/read": { ttlMs: 0, cacheScope: "private" },
+} as const satisfies NonNullable<McpServerOptions["cacheHints"]>;
+
 // buildServer registers the same tool schemas on every call, so their JSON
 // Schema listings are converted once per process, not once per server.
 const TOOL_LISTINGS: ListedSchemaCache = new Map();
@@ -62,6 +87,14 @@ export interface BuildServerOptions {
     toolObserver?: ToolObserver;
     /** Stateless remote surface selection: resource groups to advertise. Omit for the full surface. */
     statelessToolGroups?: ReadonlySet<string>;
+    /**
+     * Advertise `listChanged` on tools/resources/prompts (default `true`).
+     * The SDK fills `true` whenever the bit is unset, and on 2026-07-28
+     * `server/discover` clients use it to pick `subscriptions/listen`
+     * filters. A per-request stateless server can never emit a change, so
+     * the remote surface passes `false`.
+     */
+    advertiseListChanged?: boolean;
 }
 
 export function buildServer(ctx: Context, options: BuildServerOptions = {}): McpServer {
@@ -72,7 +105,8 @@ export function buildServer(ctx: Context, options: BuildServerOptions = {}): Mcp
         },
         {
             instructions: SERVER_INSTRUCTIONS,
-            capabilities: { tools: {}, resources: {}, prompts: {} },
+            capabilities: listCapabilities(options.advertiseListChanged ?? true),
+            cacheHints: CACHE_HINTS,
         },
     );
     shareListedSchemas(server, TOOL_LISTINGS);
@@ -112,4 +146,13 @@ export function buildServer(ctx: Context, options: BuildServerOptions = {}): Mcp
     registerDiscoveryTools(server, options.discoveryEnv ?? {}, options.statelessToolGroups);
 
     return server;
+}
+
+function listCapabilities(listChanged: boolean): NonNullable<McpServerOptions["capabilities"]> {
+    if (listChanged) return { tools: {}, resources: {}, prompts: {} };
+    return {
+        tools: { listChanged: false },
+        resources: { listChanged: false },
+        prompts: { listChanged: false },
+    };
 }
