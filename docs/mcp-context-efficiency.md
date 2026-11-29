@@ -31,7 +31,8 @@ including the ten heaviest tools and timing distributions, are in the
 Set `CLOCKIFY_MCP_TOOLS=full` for direct access to the entire catalog. Use
 `lean,<category-or-group>,...` for additions. The optional category setting on
 stdio adds to that selection. Remote deployments use `CLOCKIFY_MCP_TOOL_CATEGORIES`
-and callers can override that selection with `x-clockify-tool-categories`.
+and callers can add groups to that selection per request with
+`x-clockify-tool-categories` (the header never removes a deployment-selected group).
 Search and invocation require no header changes, re-list or subscription.
 The deprecated stdio discovery switch selects lean when true and full when
 false. An explicit new selector wins.

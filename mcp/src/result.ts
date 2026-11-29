@@ -457,14 +457,14 @@ export function defineDelegatingTool(
     const registered = registerValidatedTool(server, name, config, async (args, extra) => {
         const target = targets.get(args.tool);
         if (!target?.inputSchema)
-            return errorResult(name, new Error("Unknown tool"), {
+            return errorResult(name, new InvalidToolArguments(`Unknown tool ${args.tool}`), {
                 tool: "clockify_tools_search",
                 hint: "Search for a target tool.",
             });
         const targetRead = riskForTool(args.tool) === "read";
         if (read !== targetRead) {
             const entryPoint = targetRead ? "clockify_tools_read" : "clockify_tools_write";
-            return errorResult(name, new Error("Target risk requires another entry point"), {
+            return errorResult(name, new InvalidToolArguments(`${args.tool} must be called through ${entryPoint}`), {
                 tool: entryPoint,
                 hint: `Use ${entryPoint} for this target.`,
             });

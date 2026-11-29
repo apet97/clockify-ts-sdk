@@ -117,7 +117,17 @@ describe("static discovery and delegation", () => {
                 arguments: { tool: "clockify_tags_delete", arguments: {} },
             });
             expect(refused.structuredContent).toMatchObject({
+                error: { code: "invalid_request" },
                 recovery: { tool: "clockify_tools_write" },
+            });
+            const unknown = await lean.client.callTool({
+                name: "clockify_tools_read",
+                arguments: { tool: "clockify_no_such_tool", arguments: {} },
+            });
+            expect(unknown.isError).toBe(true);
+            expect(unknown.structuredContent).toMatchObject({
+                error: { code: "invalid_request" },
+                recovery: { tool: "clockify_tools_search" },
             });
             expect(lean.authorize).not.toHaveBeenCalled();
         } finally {
