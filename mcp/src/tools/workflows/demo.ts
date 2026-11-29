@@ -1,6 +1,8 @@
+import { clockifyErrorDetail, classifyWriteOutcome } from "clockify-sdk-ts-115/errors";
 import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 
-import { errorResult, successResult } from "../../result.js";
+
+import { dispatchedWrite, errorResult, PartialWorkflowError, successResult } from "../../result.js";
 import { collectPagedList } from "../paging.js";
 
 import {
@@ -156,7 +158,8 @@ export async function demoSeed(ctx: Context, args: AnyRecord) {
         !taskId ||
         !tagId
     ) {
-        throw new Error("clockify_create_work_package returned an incomplete success receipt");
+        const detail = pkg.warnings?.map((warning) => warning.message).join(". ") || "Missing package IDs";
+        throw new PartialWorkflowError(`Demo package is incomplete: ${detail}`, new Error(detail), pkg.changed);
     }
     const packageIds: DemoPackageIds = { workspaceId, clientId, projectId, taskId, tagId };
     if (existing && !entryMatchesPackage(existing.entry, packageIds, ctx.workspaceId)) {
@@ -181,6 +184,8 @@ export async function demoSeed(ctx: Context, args: AnyRecord) {
                   project_id: packageIds.projectId,
                   task_id: packageIds.taskId,
                   tag_ids: [packageIds.tagId],
+              }).catch((err: unknown) => {
+                  throw new PartialWorkflowError(`Demo package prepared, entry creation was not confirmed: ${clockifyErrorDetail(err)}`, err, pkg.changed);
               })
           ).structuredContent;
     if (logged.action !== "clockify_log_work") {
@@ -197,7 +202,7 @@ export async function demoSeed(ctx: Context, args: AnyRecord) {
             next: [
                 {
                     tool: "clockify_demo_cleanup",
-                    args: { prefix },
+                    args: { prefix, ...demoDayBounds(date) },
                     reason: "Clean up deterministic demo objects.",
                 },
             ],
@@ -206,7 +211,7 @@ export async function demoSeed(ctx: Context, args: AnyRecord) {
 }
 
 function demoDate(value: unknown): string {
-    const date = str(value) || "2026-01-02";
+    const date = str(value) || new Date().toISOString().slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
         throw new TypeError("date must use YYYY-MM-DD");
     }
@@ -217,6 +222,11 @@ function demoDate(value: unknown): string {
     return date;
 }
 
+export function demoDayBounds(value: unknown) {
+    const start = `${demoDate(value)}T00:00:00.000Z`;
+    return { start, end: new Date(Date.parse(start) + DAY_MS).toISOString() };
+}
+
 async function findExistingDemoEntry(
     ctx: Context,
     expected: { description: string; start: string; end: string },
@@ -224,15 +234,13 @@ async function findExistingDemoEntry(
     const userId = ctx.currentUserId
         ? await ctx.currentUserId()
         : idOf(await ctx.client.users.getCurrentUser());
-    const dayStart = `${expected.start.slice(0, 10)}T00:00:00.000Z`;
-    const dayEnd = new Date(Date.parse(dayStart) + DAY_MS).toISOString();
+    const bounds = demoDayBounds(expected.start.slice(0, 10));
     const entries = await collectPagedList(
         (page) =>
             ctx.client.timeEntries.listForUser({
                 workspaceId: ctx.workspaceId,
                 userId,
-                start: dayStart,
-                end: dayEnd,
+                ...bounds,
                 description: expected.description,
                 page,
                 "page-size": 200,
@@ -416,16 +424,20 @@ export async function demoCleanup(ctx: Context, args: AnyRecord) {
 
     // Phase 1: read-only discovery of everything the cleanup would touch. No
     // mutation happens before the dry_run -> confirm_token handshake below.
-    // Every sweep walks ALL pages: the default entry window is a full calendar
-    // year, and a page-1-only read would under-report the preview a human
+    // Every sweep walks ALL pages: the default entry window spans 30 UTC days, and a page-1-only read would under-report the preview a human
     // approves before issuing the confirm_token.
+    const today = new Date().toISOString().slice(0, 10);
+    const end = str(args.end) || (str(args.start)
+        ? new Date(Date.parse(str(args.start)) + 30 * DAY_MS).toISOString()
+        : demoDayBounds(today).end);
+    const start = str(args.start) || new Date(Date.parse(end) - 30 * DAY_MS).toISOString();
     const matchedEntries: AnyRecord[] = (
         await collectPagedList((page) =>
             ctx.client.timeEntries.listForUser({
                 workspaceId: ctx.workspaceId,
                 userId,
-                start: str(args.start) || "2026-01-01T00:00:00.000Z",
-                end: str(args.end) || "2026-12-31T23:59:59.999Z",
+                start,
+                end,
                 description: prefix,
                 page,
                 "page-size": 200,
@@ -570,39 +582,43 @@ export async function executeDemoCleanup(
     ctx: Context,
     preview: Exclude<Awaited<ReturnType<typeof demoCleanup>>, ReturnType<typeof errorResult>>,
 ) {
+    const updated: EntityRef[] = [];
     const deleted: EntityRef[] = [];
     const warnings: Warning[] = [];
 
     for (const plan of preview.execution.entries) {
-        await cleanupEntity("entry", plan.value, deleted, warnings, () =>
-            ctx.client.timeEntries.delete(plan.request),
+        await cleanupEntity("entry", plan.value, deleted, updated, warnings, () =>
+            dispatchedWrite(ctx.client.timeEntries.delete(plan.request)),
         );
     }
 
     for (const plan of preview.execution.tasks) {
-        await cleanupEntity("task", plan.value, deleted, warnings, async () => {
-            await ctx.client.tasks.update(plan.updateRequest);
-            await ctx.client.tasks.delete(plan.deleteRequest);
+        await cleanupEntity("task", plan.value, deleted, updated, warnings, async () => {
+            await dispatchedWrite(ctx.client.tasks.update(plan.updateRequest));
+            updated.push({ ...ref("task", plan.value), state: "DONE" });
+            await dispatchedWrite(ctx.client.tasks.delete(plan.deleteRequest));
         });
     }
 
     for (const plan of preview.execution.tags) {
-        await cleanupEntity("tag", plan.value, deleted, warnings, () =>
-            ctx.client.tags.delete(plan.request),
+        await cleanupEntity("tag", plan.value, deleted, updated, warnings, () =>
+            dispatchedWrite(ctx.client.tags.delete(plan.request)),
         );
     }
 
     for (const plan of preview.execution.projects) {
-        await cleanupEntity("project", plan.value, deleted, warnings, async () => {
-            await ctx.client.projects.update(plan.updateRequest);
-            await ctx.client.projects.delete(plan.deleteRequest);
+        await cleanupEntity("project", plan.value, deleted, updated, warnings, async () => {
+            await dispatchedWrite(ctx.client.projects.update(plan.updateRequest));
+            updated.push({ ...ref("project", plan.value), state: "archived" });
+            await dispatchedWrite(ctx.client.projects.delete(plan.deleteRequest));
         });
     }
 
     for (const plan of preview.execution.clients) {
-        await cleanupEntity("client", plan.value, deleted, warnings, async () => {
-            await ctx.client.clients.update(plan.updateRequest);
-            await ctx.client.clients.delete(plan.deleteRequest);
+        await cleanupEntity("client", plan.value, deleted, updated, warnings, async () => {
+            await dispatchedWrite(ctx.client.clients.update(plan.updateRequest));
+            updated.push({ ...ref("client", plan.value), state: "archived" });
+            await dispatchedWrite(ctx.client.clients.delete(plan.deleteRequest));
         });
     }
     return successResult(
@@ -612,7 +628,7 @@ export async function executeDemoCleanup(
         {
             entity: "demo",
             ids: { workspaceId: ctx.workspaceId },
-            changed: { deleted },
+            changed: { updated, deleted },
             warnings,
         },
     );
@@ -622,6 +638,7 @@ async function cleanupEntity(
     type: string,
     value: AnyRecord,
     deleted: EntityRef[],
+    updated: EntityRef[],
     warnings: Warning[],
     fn: () => Promise<unknown>,
 ): Promise<void> {
@@ -630,9 +647,12 @@ async function cleanupEntity(
         await fn();
         deleted.push(entity);
     } catch (err) {
+        const lastState = updated.find((item) => item.type === type && item.id === entity.id)?.state;
+        const known = lastState ? `Last confirmed state: ${lastState}. ` : "";
+        const uncertain = classifyWriteOutcome(err) === "definitely-failed" ? "" : "Write outcome unconfirmed. ";
         warnings.push({
             code: "cleanup_failed",
-            message: `${type} ${entity.id || "(unknown)"}: ${err instanceof Error ? err.message : String(err)}`,
+            message: `${type} ${entity.id || "(unknown)"}: ${clockifyErrorDetail(err)}. ${known}${uncertain}Read back this ${type} to verify its state before retrying.`,
         });
     }
 }

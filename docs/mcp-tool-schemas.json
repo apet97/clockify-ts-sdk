@@ -3688,10 +3688,60 @@
                 "type": "boolean"
               },
               "clients": {
-                "$ref": "#/$defs/__schema0"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "ARCHIVED",
+                      "ALL"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "currency": {
-                "$ref": "#/$defs/__schema0"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "ARCHIVED",
+                      "ALL"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "customFields": {
                 "type": "array",
@@ -3766,7 +3816,32 @@
                 ]
               },
               "projects": {
-                "$ref": "#/$defs/__schema0"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "ARCHIVED",
+                      "ALL"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "rounding": {
                 "type": "boolean"
@@ -3782,13 +3857,26 @@
                 "type": "object",
                 "properties": {
                   "contains": {
-                    "$ref": "#/$defs/__schema1"
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
                   },
                   "ids": {
-                    "$ref": "#/$defs/__schema2"
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
                   },
                   "status": {
-                    "$ref": "#/$defs/__schema3"
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "ARCHIVED",
+                      "ALL"
+                    ]
                   },
                   "containedInTimeentry": {
                     "type": "string",
@@ -3802,23 +3890,102 @@
                 "additionalProperties": false
               },
               "tasks": {
-                "$ref": "#/$defs/__schema0"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "ARCHIVED",
+                      "ALL"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "timeFormat": {
                 "type": "string"
               },
               "timeZone": {
                 "description": "IANA zone for wall-clock bounds and results (default: account zone). Use UTC for literal Z times.",
-                "$ref": "#/$defs/__schema4"
+                "type": "string"
               },
               "userGroups": {
-                "$ref": "#/$defs/__schema5"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ALL",
+                      "ACTIVE_WITH_PENDING",
+                      "ACTIVE",
+                      "PENDING",
+                      "INACTIVE"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "userLocale": {
                 "type": "string"
               },
               "users": {
-                "$ref": "#/$defs/__schema5"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ALL",
+                      "ACTIVE_WITH_PENDING",
+                      "ACTIVE",
+                      "PENDING",
+                      "INACTIVE"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "weekStart": {
                 "type": "string",
@@ -3852,19 +4019,73 @@
               "breakFilters": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/__schema6"
+                  "type": "object",
+                  "properties": {
+                    "filtrationType": {
+                      "type": "string",
+                      "enum": [
+                        "EXACTLY",
+                        "LARGER_THAN",
+                        "SMALLER_THAN"
+                      ]
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "filtrationType",
+                    "value"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "capacityFilters": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/__schema6"
+                  "type": "object",
+                  "properties": {
+                    "filtrationType": {
+                      "type": "string",
+                      "enum": [
+                        "EXACTLY",
+                        "LARGER_THAN",
+                        "SMALLER_THAN"
+                      ]
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "filtrationType",
+                    "value"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "endFilters": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/__schema6"
+                  "type": "object",
+                  "properties": {
+                    "filtrationType": {
+                      "type": "string",
+                      "enum": [
+                        "EXACTLY",
+                        "LARGER_THAN",
+                        "SMALLER_THAN"
+                      ]
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "filtrationType",
+                    "value"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "hasTimeOff": {
@@ -3873,7 +4094,25 @@
               "overtimeFilters": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/__schema6"
+                  "type": "object",
+                  "properties": {
+                    "filtrationType": {
+                      "type": "string",
+                      "enum": [
+                        "EXACTLY",
+                        "LARGER_THAN",
+                        "SMALLER_THAN"
+                      ]
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "filtrationType",
+                    "value"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "page": {
@@ -3903,13 +4142,49 @@
               "startFilters": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/__schema6"
+                  "type": "object",
+                  "properties": {
+                    "filtrationType": {
+                      "type": "string",
+                      "enum": [
+                        "EXACTLY",
+                        "LARGER_THAN",
+                        "SMALLER_THAN"
+                      ]
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "filtrationType",
+                    "value"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "workFilters": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/__schema6"
+                  "type": "object",
+                  "properties": {
+                    "filtrationType": {
+                      "type": "string",
+                      "enum": [
+                        "EXACTLY",
+                        "LARGER_THAN",
+                        "SMALLER_THAN"
+                      ]
+                    },
+                    "value": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "filtrationType",
+                    "value"
+                  ],
+                  "additionalProperties": false
                 }
               }
             },
@@ -3930,100 +4205,7 @@
           "attendanceFilter"
         ],
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "additionalProperties": false,
-        "$defs": {
-          "__schema0": {
-            "type": "object",
-            "properties": {
-              "contains": {
-                "$ref": "#/$defs/__schema1"
-              },
-              "ids": {
-                "$ref": "#/$defs/__schema2"
-              },
-              "status": {
-                "$ref": "#/$defs/__schema3"
-              }
-            },
-            "additionalProperties": false
-          },
-          "__schema1": {
-            "type": "string",
-            "enum": [
-              "CONTAINS",
-              "DOES_NOT_CONTAIN",
-              "CONTAINS_ONLY"
-            ]
-          },
-          "__schema2": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "__schema3": {
-            "type": "string",
-            "enum": [
-              "ACTIVE",
-              "ARCHIVED",
-              "ALL"
-            ]
-          },
-          "__schema4": {
-            "type": "string"
-          },
-          "__schema5": {
-            "type": "object",
-            "properties": {
-              "contains": {
-                "type": "string",
-                "enum": [
-                  "CONTAINS",
-                  "DOES_NOT_CONTAIN",
-                  "CONTAINS_ONLY"
-                ]
-              },
-              "ids": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "status": {
-                "type": "string",
-                "enum": [
-                  "ALL",
-                  "ACTIVE_WITH_PENDING",
-                  "ACTIVE",
-                  "PENDING",
-                  "INACTIVE"
-                ]
-              }
-            },
-            "additionalProperties": false
-          },
-          "__schema6": {
-            "type": "object",
-            "properties": {
-              "filtrationType": {
-                "type": "string",
-                "enum": [
-                  "EXACTLY",
-                  "LARGER_THAN",
-                  "SMALLER_THAN"
-                ]
-              },
-              "value": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "filtrationType",
-              "value"
-            ],
-            "additionalProperties": false
-          }
-        }
+        "additionalProperties": false
       }
     },
     {
@@ -4108,15 +4290,117 @@
                 "type": "boolean"
               },
               "clients": {
-                "$ref": "#/$defs/__schema0"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "ARCHIVED",
+                      "ALL"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "currency": {
-                "$ref": "#/$defs/__schema0"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "ARCHIVED",
+                      "ALL"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "customFields": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/__schema4"
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "isEmpty": {
+                      "type": "boolean"
+                    },
+                    "numberCondition": {
+                      "type": "string",
+                      "enum": [
+                        "EQUAL",
+                        "GREATER_THAN",
+                        "LESS_THAN"
+                      ]
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "TXT",
+                        "NUMBER",
+                        "DROPDOWN_SINGLE",
+                        "DROPDOWN_MULTIPLE",
+                        "CHECKBOX",
+                        "LINK"
+                      ]
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "array",
+                          "items": {}
+                        },
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {}
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
                 }
               },
               "dateFormat": {
@@ -4134,7 +4418,32 @@
                 ]
               },
               "projects": {
-                "$ref": "#/$defs/__schema0"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "ARCHIVED",
+                      "ALL"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "rounding": {
                 "type": "boolean"
@@ -4150,13 +4459,26 @@
                 "type": "object",
                 "properties": {
                   "contains": {
-                    "$ref": "#/$defs/__schema1"
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
                   },
                   "ids": {
-                    "$ref": "#/$defs/__schema2"
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
                   },
                   "status": {
-                    "$ref": "#/$defs/__schema3"
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "ARCHIVED",
+                      "ALL"
+                    ]
                   },
                   "containedInTimeentry": {
                     "type": "string",
@@ -4170,29 +4492,160 @@
                 "additionalProperties": false
               },
               "tasks": {
-                "$ref": "#/$defs/__schema0"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "ARCHIVED",
+                      "ALL"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "timeFormat": {
                 "type": "string"
               },
               "timeZone": {
                 "description": "IANA zone for wall-clock bounds and results (default: account zone). Use UTC for literal Z times.",
-                "$ref": "#/$defs/__schema5"
+                "type": "string"
               },
               "userCustomFields": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/__schema4"
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "isEmpty": {
+                      "type": "boolean"
+                    },
+                    "numberCondition": {
+                      "type": "string",
+                      "enum": [
+                        "EQUAL",
+                        "GREATER_THAN",
+                        "LESS_THAN"
+                      ]
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "TXT",
+                        "NUMBER",
+                        "DROPDOWN_SINGLE",
+                        "DROPDOWN_MULTIPLE",
+                        "CHECKBOX",
+                        "LINK"
+                      ]
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "array",
+                          "items": {}
+                        },
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {}
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
                 }
               },
               "userGroups": {
-                "$ref": "#/$defs/__schema6"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ALL",
+                      "ACTIVE_WITH_PENDING",
+                      "ACTIVE",
+                      "PENDING",
+                      "INACTIVE"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "userLocale": {
                 "type": "string"
               },
               "users": {
-                "$ref": "#/$defs/__schema6"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ALL",
+                      "ACTIVE_WITH_PENDING",
+                      "ACTIVE",
+                      "PENDING",
+                      "INACTIVE"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "weekStart": {
                 "type": "string",
@@ -4295,134 +4748,7 @@
           "detailedFilter"
         ],
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "additionalProperties": false,
-        "$defs": {
-          "__schema0": {
-            "type": "object",
-            "properties": {
-              "contains": {
-                "$ref": "#/$defs/__schema1"
-              },
-              "ids": {
-                "$ref": "#/$defs/__schema2"
-              },
-              "status": {
-                "$ref": "#/$defs/__schema3"
-              }
-            },
-            "additionalProperties": false
-          },
-          "__schema1": {
-            "type": "string",
-            "enum": [
-              "CONTAINS",
-              "DOES_NOT_CONTAIN",
-              "CONTAINS_ONLY"
-            ]
-          },
-          "__schema2": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "__schema3": {
-            "type": "string",
-            "enum": [
-              "ACTIVE",
-              "ARCHIVED",
-              "ALL"
-            ]
-          },
-          "__schema4": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "isEmpty": {
-                "type": "boolean"
-              },
-              "numberCondition": {
-                "type": "string",
-                "enum": [
-                  "EQUAL",
-                  "GREATER_THAN",
-                  "LESS_THAN"
-                ]
-              },
-              "type": {
-                "type": "string",
-                "enum": [
-                  "TXT",
-                  "NUMBER",
-                  "DROPDOWN_SINGLE",
-                  "DROPDOWN_MULTIPLE",
-                  "CHECKBOX",
-                  "LINK"
-                ]
-              },
-              "value": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "boolean"
-                  },
-                  {
-                    "type": "array",
-                    "items": {}
-                  },
-                  {
-                    "type": "object",
-                    "propertyNames": {
-                      "type": "string"
-                    },
-                    "additionalProperties": {}
-                  }
-                ]
-              }
-            },
-            "additionalProperties": false
-          },
-          "__schema5": {
-            "type": "string"
-          },
-          "__schema6": {
-            "type": "object",
-            "properties": {
-              "contains": {
-                "type": "string",
-                "enum": [
-                  "CONTAINS",
-                  "DOES_NOT_CONTAIN",
-                  "CONTAINS_ONLY"
-                ]
-              },
-              "ids": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "status": {
-                "type": "string",
-                "enum": [
-                  "ALL",
-                  "ACTIVE_WITH_PENDING",
-                  "ACTIVE",
-                  "PENDING",
-                  "INACTIVE"
-                ]
-              }
-            },
-            "additionalProperties": false
-          }
-        }
+        "additionalProperties": false
       }
     },
     {
@@ -4490,13 +4816,88 @@
                 "type": "boolean"
               },
               "categories": {
-                "$ref": "#/$defs/__schema0"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "ARCHIVED",
+                      "ALL"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "clients": {
-                "$ref": "#/$defs/__schema0"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "ARCHIVED",
+                      "ALL"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "currency": {
-                "$ref": "#/$defs/__schema0"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "ARCHIVED",
+                      "ALL"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "invoicingState": {
                 "type": "string",
@@ -4510,7 +4911,32 @@
                 "type": "string"
               },
               "projects": {
-                "$ref": "#/$defs/__schema0"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "ARCHIVED",
+                      "ALL"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "sortColumn": {
                 "type": "string",
@@ -4531,20 +4957,99 @@
                 ]
               },
               "tasks": {
-                "$ref": "#/$defs/__schema0"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "ARCHIVED",
+                      "ALL"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "timeZone": {
                 "description": "IANA zone for wall-clock bounds and results (default: account zone). Use UTC for literal Z times.",
-                "$ref": "#/$defs/__schema1"
+                "type": "string"
               },
               "userGroups": {
-                "$ref": "#/$defs/__schema2"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ALL",
+                      "ACTIVE_WITH_PENDING",
+                      "ACTIVE",
+                      "PENDING",
+                      "INACTIVE"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "userLocale": {
                 "type": "string"
               },
               "users": {
-                "$ref": "#/$defs/__schema2"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ALL",
+                      "ACTIVE_WITH_PENDING",
+                      "ACTIVE",
+                      "PENDING",
+                      "INACTIVE"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "weekStart": {
                 "type": "string",
@@ -4578,70 +5083,7 @@
           "dateRangeEnd"
         ],
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "additionalProperties": false,
-        "$defs": {
-          "__schema0": {
-            "type": "object",
-            "properties": {
-              "contains": {
-                "type": "string",
-                "enum": [
-                  "CONTAINS",
-                  "DOES_NOT_CONTAIN",
-                  "CONTAINS_ONLY"
-                ]
-              },
-              "ids": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "status": {
-                "type": "string",
-                "enum": [
-                  "ACTIVE",
-                  "ARCHIVED",
-                  "ALL"
-                ]
-              }
-            },
-            "additionalProperties": false
-          },
-          "__schema1": {
-            "type": "string"
-          },
-          "__schema2": {
-            "type": "object",
-            "properties": {
-              "contains": {
-                "type": "string",
-                "enum": [
-                  "CONTAINS",
-                  "DOES_NOT_CONTAIN",
-                  "CONTAINS_ONLY"
-                ]
-              },
-              "ids": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "status": {
-                "type": "string",
-                "enum": [
-                  "ALL",
-                  "ACTIVE_WITH_PENDING",
-                  "ACTIVE",
-                  "PENDING",
-                  "INACTIVE"
-                ]
-              }
-            },
-            "additionalProperties": false
-          }
-        }
+        "additionalProperties": false
       }
     },
     {
@@ -4726,15 +5168,117 @@
                 "type": "boolean"
               },
               "clients": {
-                "$ref": "#/$defs/__schema0"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "ARCHIVED",
+                      "ALL"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "currency": {
-                "$ref": "#/$defs/__schema0"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "ARCHIVED",
+                      "ALL"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "customFields": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/__schema4"
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "isEmpty": {
+                      "type": "boolean"
+                    },
+                    "numberCondition": {
+                      "type": "string",
+                      "enum": [
+                        "EQUAL",
+                        "GREATER_THAN",
+                        "LESS_THAN"
+                      ]
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "TXT",
+                        "NUMBER",
+                        "DROPDOWN_SINGLE",
+                        "DROPDOWN_MULTIPLE",
+                        "CHECKBOX",
+                        "LINK"
+                      ]
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "array",
+                          "items": {}
+                        },
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {}
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
                 }
               },
               "dateFormat": {
@@ -4752,7 +5296,32 @@
                 ]
               },
               "projects": {
-                "$ref": "#/$defs/__schema0"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "ARCHIVED",
+                      "ALL"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "rounding": {
                 "type": "boolean"
@@ -4768,13 +5337,26 @@
                 "type": "object",
                 "properties": {
                   "contains": {
-                    "$ref": "#/$defs/__schema1"
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
                   },
                   "ids": {
-                    "$ref": "#/$defs/__schema2"
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
                   },
                   "status": {
-                    "$ref": "#/$defs/__schema3"
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "ARCHIVED",
+                      "ALL"
+                    ]
                   },
                   "containedInTimeentry": {
                     "type": "string",
@@ -4788,29 +5370,160 @@
                 "additionalProperties": false
               },
               "tasks": {
-                "$ref": "#/$defs/__schema0"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "ARCHIVED",
+                      "ALL"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "timeFormat": {
                 "type": "string"
               },
               "timeZone": {
                 "description": "IANA zone for wall-clock bounds and results (default: account zone). Use UTC for literal Z times.",
-                "$ref": "#/$defs/__schema5"
+                "type": "string"
               },
               "userCustomFields": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/__schema4"
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "isEmpty": {
+                      "type": "boolean"
+                    },
+                    "numberCondition": {
+                      "type": "string",
+                      "enum": [
+                        "EQUAL",
+                        "GREATER_THAN",
+                        "LESS_THAN"
+                      ]
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "TXT",
+                        "NUMBER",
+                        "DROPDOWN_SINGLE",
+                        "DROPDOWN_MULTIPLE",
+                        "CHECKBOX",
+                        "LINK"
+                      ]
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "array",
+                          "items": {}
+                        },
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {}
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
                 }
               },
               "userGroups": {
-                "$ref": "#/$defs/__schema6"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ALL",
+                      "ACTIVE_WITH_PENDING",
+                      "ACTIVE",
+                      "PENDING",
+                      "INACTIVE"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "userLocale": {
                 "type": "string"
               },
               "users": {
-                "$ref": "#/$defs/__schema6"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ALL",
+                      "ACTIVE_WITH_PENDING",
+                      "ACTIVE",
+                      "PENDING",
+                      "INACTIVE"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "weekStart": {
                 "type": "string",
@@ -4846,7 +5559,18 @@
                 "maxItems": 3,
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/__schema7"
+                  "type": "string",
+                  "enum": [
+                    "CLIENT",
+                    "PROJECT",
+                    "USER",
+                    "WEEK",
+                    "DATE",
+                    "MONTH",
+                    "TIMEENTRY",
+                    "TASK",
+                    "TAG"
+                  ]
                 }
               },
               "sortColumn": {
@@ -4888,148 +5612,7 @@
           "summaryFilter"
         ],
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "additionalProperties": false,
-        "$defs": {
-          "__schema0": {
-            "type": "object",
-            "properties": {
-              "contains": {
-                "$ref": "#/$defs/__schema1"
-              },
-              "ids": {
-                "$ref": "#/$defs/__schema2"
-              },
-              "status": {
-                "$ref": "#/$defs/__schema3"
-              }
-            },
-            "additionalProperties": false
-          },
-          "__schema1": {
-            "type": "string",
-            "enum": [
-              "CONTAINS",
-              "DOES_NOT_CONTAIN",
-              "CONTAINS_ONLY"
-            ]
-          },
-          "__schema2": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "__schema3": {
-            "type": "string",
-            "enum": [
-              "ACTIVE",
-              "ARCHIVED",
-              "ALL"
-            ]
-          },
-          "__schema4": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "isEmpty": {
-                "type": "boolean"
-              },
-              "numberCondition": {
-                "type": "string",
-                "enum": [
-                  "EQUAL",
-                  "GREATER_THAN",
-                  "LESS_THAN"
-                ]
-              },
-              "type": {
-                "type": "string",
-                "enum": [
-                  "TXT",
-                  "NUMBER",
-                  "DROPDOWN_SINGLE",
-                  "DROPDOWN_MULTIPLE",
-                  "CHECKBOX",
-                  "LINK"
-                ]
-              },
-              "value": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "boolean"
-                  },
-                  {
-                    "type": "array",
-                    "items": {}
-                  },
-                  {
-                    "type": "object",
-                    "propertyNames": {
-                      "type": "string"
-                    },
-                    "additionalProperties": {}
-                  }
-                ]
-              }
-            },
-            "additionalProperties": false
-          },
-          "__schema5": {
-            "type": "string"
-          },
-          "__schema6": {
-            "type": "object",
-            "properties": {
-              "contains": {
-                "type": "string",
-                "enum": [
-                  "CONTAINS",
-                  "DOES_NOT_CONTAIN",
-                  "CONTAINS_ONLY"
-                ]
-              },
-              "ids": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "status": {
-                "type": "string",
-                "enum": [
-                  "ALL",
-                  "ACTIVE_WITH_PENDING",
-                  "ACTIVE",
-                  "PENDING",
-                  "INACTIVE"
-                ]
-              }
-            },
-            "additionalProperties": false
-          },
-          "__schema7": {
-            "type": "string",
-            "enum": [
-              "CLIENT",
-              "PROJECT",
-              "USER",
-              "WEEK",
-              "DATE",
-              "MONTH",
-              "TIMEENTRY",
-              "TASK",
-              "TAG"
-            ]
-          }
-        }
+        "additionalProperties": false
       }
     },
     {
@@ -5114,15 +5697,117 @@
                 "type": "boolean"
               },
               "clients": {
-                "$ref": "#/$defs/__schema0"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "ARCHIVED",
+                      "ALL"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "currency": {
-                "$ref": "#/$defs/__schema0"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "ARCHIVED",
+                      "ALL"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "customFields": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/__schema4"
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "isEmpty": {
+                      "type": "boolean"
+                    },
+                    "numberCondition": {
+                      "type": "string",
+                      "enum": [
+                        "EQUAL",
+                        "GREATER_THAN",
+                        "LESS_THAN"
+                      ]
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "TXT",
+                        "NUMBER",
+                        "DROPDOWN_SINGLE",
+                        "DROPDOWN_MULTIPLE",
+                        "CHECKBOX",
+                        "LINK"
+                      ]
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "array",
+                          "items": {}
+                        },
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {}
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
                 }
               },
               "dateFormat": {
@@ -5140,7 +5825,32 @@
                 ]
               },
               "projects": {
-                "$ref": "#/$defs/__schema0"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "ARCHIVED",
+                      "ALL"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "rounding": {
                 "type": "boolean"
@@ -5156,13 +5866,26 @@
                 "type": "object",
                 "properties": {
                   "contains": {
-                    "$ref": "#/$defs/__schema1"
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
                   },
                   "ids": {
-                    "$ref": "#/$defs/__schema2"
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
                   },
                   "status": {
-                    "$ref": "#/$defs/__schema3"
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "ARCHIVED",
+                      "ALL"
+                    ]
                   },
                   "containedInTimeentry": {
                     "type": "string",
@@ -5176,29 +5899,160 @@
                 "additionalProperties": false
               },
               "tasks": {
-                "$ref": "#/$defs/__schema0"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ACTIVE",
+                      "ARCHIVED",
+                      "ALL"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "timeFormat": {
                 "type": "string"
               },
               "timeZone": {
                 "description": "IANA zone for wall-clock bounds and results (default: account zone). Use UTC for literal Z times.",
-                "$ref": "#/$defs/__schema5"
+                "type": "string"
               },
               "userCustomFields": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/__schema4"
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "isEmpty": {
+                      "type": "boolean"
+                    },
+                    "numberCondition": {
+                      "type": "string",
+                      "enum": [
+                        "EQUAL",
+                        "GREATER_THAN",
+                        "LESS_THAN"
+                      ]
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "TXT",
+                        "NUMBER",
+                        "DROPDOWN_SINGLE",
+                        "DROPDOWN_MULTIPLE",
+                        "CHECKBOX",
+                        "LINK"
+                      ]
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        },
+                        {
+                          "type": "array",
+                          "items": {}
+                        },
+                        {
+                          "type": "object",
+                          "propertyNames": {
+                            "type": "string"
+                          },
+                          "additionalProperties": {}
+                        }
+                      ]
+                    }
+                  },
+                  "additionalProperties": false
                 }
               },
               "userGroups": {
-                "$ref": "#/$defs/__schema6"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ALL",
+                      "ACTIVE_WITH_PENDING",
+                      "ACTIVE",
+                      "PENDING",
+                      "INACTIVE"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "userLocale": {
                 "type": "string"
               },
               "users": {
-                "$ref": "#/$defs/__schema6"
+                "type": "object",
+                "properties": {
+                  "contains": {
+                    "type": "string",
+                    "enum": [
+                      "CONTAINS",
+                      "DOES_NOT_CONTAIN",
+                      "CONTAINS_ONLY"
+                    ]
+                  },
+                  "ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ALL",
+                      "ACTIVE_WITH_PENDING",
+                      "ACTIVE",
+                      "PENDING",
+                      "INACTIVE"
+                    ]
+                  }
+                },
+                "additionalProperties": false
               },
               "weekStart": {
                 "type": "string",
@@ -5262,134 +6116,7 @@
           "weeklyFilter"
         ],
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "additionalProperties": false,
-        "$defs": {
-          "__schema0": {
-            "type": "object",
-            "properties": {
-              "contains": {
-                "$ref": "#/$defs/__schema1"
-              },
-              "ids": {
-                "$ref": "#/$defs/__schema2"
-              },
-              "status": {
-                "$ref": "#/$defs/__schema3"
-              }
-            },
-            "additionalProperties": false
-          },
-          "__schema1": {
-            "type": "string",
-            "enum": [
-              "CONTAINS",
-              "DOES_NOT_CONTAIN",
-              "CONTAINS_ONLY"
-            ]
-          },
-          "__schema2": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "__schema3": {
-            "type": "string",
-            "enum": [
-              "ACTIVE",
-              "ARCHIVED",
-              "ALL"
-            ]
-          },
-          "__schema4": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "isEmpty": {
-                "type": "boolean"
-              },
-              "numberCondition": {
-                "type": "string",
-                "enum": [
-                  "EQUAL",
-                  "GREATER_THAN",
-                  "LESS_THAN"
-                ]
-              },
-              "type": {
-                "type": "string",
-                "enum": [
-                  "TXT",
-                  "NUMBER",
-                  "DROPDOWN_SINGLE",
-                  "DROPDOWN_MULTIPLE",
-                  "CHECKBOX",
-                  "LINK"
-                ]
-              },
-              "value": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "number"
-                  },
-                  {
-                    "type": "boolean"
-                  },
-                  {
-                    "type": "array",
-                    "items": {}
-                  },
-                  {
-                    "type": "object",
-                    "propertyNames": {
-                      "type": "string"
-                    },
-                    "additionalProperties": {}
-                  }
-                ]
-              }
-            },
-            "additionalProperties": false
-          },
-          "__schema5": {
-            "type": "string"
-          },
-          "__schema6": {
-            "type": "object",
-            "properties": {
-              "contains": {
-                "type": "string",
-                "enum": [
-                  "CONTAINS",
-                  "DOES_NOT_CONTAIN",
-                  "CONTAINS_ONLY"
-                ]
-              },
-              "ids": {
-                "type": "array",
-                "items": {
-                  "type": "string"
-                }
-              },
-              "status": {
-                "type": "string",
-                "enum": [
-                  "ALL",
-                  "ACTIVE_WITH_PENDING",
-                  "ACTIVE",
-                  "PENDING",
-                  "INACTIVE"
-                ]
-              }
-            },
-            "additionalProperties": false
-          }
-        }
+        "additionalProperties": false
       }
     },
     {

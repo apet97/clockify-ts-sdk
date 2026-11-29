@@ -21,10 +21,22 @@ interface Intent {
 // agent can explain (and a human can approve) which tools a change will use, in
 // order, BEFORE anything mutates.
 const INTENTS: Intent[] = [
-    // First: a delete goal names its entity ("delete the draft invoice"), so
-    // any entity intent above it would plan the opposite create workflow.
     {
-        match: /delete|remove|clean.?up|tear.?down|purge/i,
+        // A leading read verb or a noun followed by its attribute ("start date",
+        // "invoice history") identifies a lookup even when the noun is also a verb.
+        match: /^(?:(?:review|report|summary|audit|totals|gaps|status|show|list|view|read|check|find|inspect|display|what|which|who|when|how)\b|(?:invoice|bill|schedule|log|start|stop|switch)\s+(?:of|for|history|status|summary|report|list|details|date|total|balance|amount)\b)/i,
+        label: "review time",
+        steps: [
+            { tool: "clockify_review_week", mutates: false, requiresConfirmation: false, why: "Read-only totals, running timers, and missing details." },
+        ],
+    },
+    ...(["start", "switch", "stop"] as const).map((operation) => ({
+        match: new RegExp(`^${operation}\\b`, "i"),
+        label: `${operation} a timer`,
+        steps: [{ tool: `clockify_${operation}_work`, mutates: true, requiresConfirmation: false, why: `Run the requested timer operation (${operation}).` }],
+    })),
+    {
+        match: /^(?:cancel and )?(?:delete|remove|clean ?up|tear ?down|purge)\b/i,
         label: "delete / clean up data",
         steps: [
             { tool: "clockify_review_day", mutates: false, requiresConfirmation: false, why: "See exactly what exists before deleting." },
@@ -32,7 +44,7 @@ const INTENTS: Intent[] = [
         ],
     },
     {
-        match: /invoice|bill|billing/i,
+        match: /^(?:(?:invoice|bill)\s+\S|(?:create|draft|prepare)\b.*\binvoice\b)/i,
         label: "invoice a client",
         steps: [
             { tool: "clockify_status", mutates: false, requiresConfirmation: false, why: "Confirm credentials and the pinned workspace." },
@@ -41,7 +53,7 @@ const INTENTS: Intent[] = [
         ],
     },
     {
-        match: /time.?off|leave|vacation|pto|holiday/i,
+        match: /^request\b.*\b(?:time ?off|leave|vacation|pto|holiday)\b/i,
         label: "request time off",
         steps: [
             { tool: "clockify_status", mutates: false, requiresConfirmation: false, why: "Confirm the current user and workspace." },
@@ -49,28 +61,28 @@ const INTENTS: Intent[] = [
         ],
     },
     {
-        match: /schedul|assign/i,
+        match: /^(?:schedule|assign)\b/i,
         label: "schedule work",
         steps: [
             { tool: "clockify_schedule_work", mutates: true, requiresConfirmation: true, why: "Create the assignment (dry_run first, then confirm_token)." },
         ],
     },
     {
-        match: /expense/i,
+        match: /^(?:record|log|add|create)\b.*\bexpense\b/i,
         label: "record an expense",
         steps: [
             { tool: "clockify_record_expense", mutates: true, requiresConfirmation: true, why: "Record the expense (dry_run first, then confirm_token)." },
         ],
     },
     {
-        match: /webhook/i,
+        match: /^(?:create|set ?up|add)\b.*\bwebhook\b/i,
         label: "set up a webhook",
         steps: [
             { tool: "clockify_setup_webhook", mutates: true, requiresConfirmation: true, why: "Validate the HTTPS URL, then create it (dry_run first, then confirm_token)." },
         ],
     },
     {
-        match: /log|track|record time|time entry|timesheet/i,
+        match: /^(?:log|track|record time)\b/i,
         label: "log finished work",
         steps: [
             { tool: "clockify_create_work_package", mutates: true, requiresConfirmation: false, why: "Create or reuse the project/task/tag the entry needs (repeat-safe with the default upsert)." },
@@ -78,22 +90,7 @@ const INTENTS: Intent[] = [
         ],
     },
     {
-        match: /start|stop|switch|timer/i,
-        label: "run a timer",
-        steps: [
-            { tool: "clockify_status", mutates: false, requiresConfirmation: false, why: "Check whether a timer is already running." },
-            { tool: "clockify_start_work", mutates: true, requiresConfirmation: false, why: "Start (or use clockify_stop_work / clockify_switch_work) a timer." },
-        ],
-    },
-    {
-        match: /review|report|summary|audit|totals|gaps/i,
-        label: "review time",
-        steps: [
-            { tool: "clockify_review_week", mutates: false, requiresConfirmation: false, why: "Read-only totals, running timers, and missing details." },
-        ],
-    },
-    {
-        match: /project|task|tag|client|create|set ?up/i,
+        match: /^(?:create|set ?up|add)\b.*\b(?:project|task|tag|client|work package)\b/i,
         label: "create reusable work objects",
         steps: [
             { tool: "clockify_create_work_package", mutates: true, requiresConfirmation: false, why: "Create or reuse client/project/task/tags (repeat-safe with the default upsert)." },
@@ -115,7 +112,10 @@ export async function planChange(
     args: { goal: string; entity?: string },
 ): Promise<ReturnType<typeof successResult>> {
     const goal = (args.goal ?? "").trim();
-    const intent = INTENTS.find((i) => i.match.test(goal)) ?? FALLBACK;
+    // Require an affirmative operation before consulting entity-specific write plans.
+    // A bare entity, question, or negated instruction stays read-only.
+    const operation = goal.replace(/^(?:please\s+|(?:i (?:want|need) to|can you|could you)\s+)+/i, "");
+    const intent = INTENTS.find((candidate) => candidate.match.test(operation)) ?? FALLBACK;
     const plan: PlanStep[] = intent.steps.map((s, index) => ({ step: index + 1, ...s }));
     const mutating = plan.filter((s) => s.mutates);
     const confirmable = plan.filter((s) => s.requiresConfirmation);

@@ -5,7 +5,7 @@ import { iterAll } from "clockify-sdk-ts-115/iter";
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import { looksLikeClockifyId, matchByName } from "clockify-sdk-ts-115/resolve";
 
-import { successResult } from "../../result.js";
+import { dispatchedWrite, PartialWorkflowError, successResult } from "../../result.js";
 import { collectPagedList } from "../paging.js";
 
 import type { AnyRecord, Bucket, ChangeSet, EntityRef, NextAction, RecoveryHint } from "./types.js";
@@ -58,10 +58,10 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                     return { kind: "done", reused: [ref("client", found)] };
                 }
                 clientWrite.sending();
-                const created = await ctx.client.clients.create({
+                const created = await dispatchedWrite(ctx.client.clients.create({
                     workspaceId: ctx.workspaceId,
                     body: { name: clientName },
-                });
+                }));
                 clientId = idOf(created);
                 data.client = created;
                 const r = ref("client", created, clientName);
@@ -93,11 +93,12 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                             clientId: cid,
                             body,
                         };
-                        await ctx.client.clients.update(request);
-                        await ctx.client.clients.delete({
+                        await dispatchedWrite(ctx.client.clients.update(request));
+                        pushChanged(changed, "updated", { ...r, state: "archived" });
+                        await dispatchedWrite(ctx.client.clients.delete({
                             workspaceId: ctx.workspaceId,
                             clientId: cid,
-                        });
+                        }));
                     },
                 };
             },
@@ -138,7 +139,7 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                 ...(isPublic !== undefined ? { isPublic } : {}),
             };
             projectWrite.sending();
-            const created = await ctx.client.projects.create(request);
+            const created = await dispatchedWrite(ctx.client.projects.create(request));
             projectId = idOf(created);
             data.project = created;
             const r = ref("project", created, projectName);
@@ -149,18 +150,19 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                 created: [r],
                 undo: async () => {
                     // active project delete 400s — archive then delete
-                    await ctx.client.projects.update({
+                    await dispatchedWrite(ctx.client.projects.update({
                         workspaceId: ctx.workspaceId,
                         projectId: pid,
                         name: projectName,
                         ...(billable !== undefined ? { billable } : {}),
                         ...(isPublic !== undefined ? { isPublic } : {}),
                         archived: true,
-                    });
-                    await ctx.client.projects.delete({
+                    }));
+                    pushChanged(changed, "updated", { ...r, state: "archived" });
+                    await dispatchedWrite(ctx.client.projects.delete({
                         workspaceId: ctx.workspaceId,
                         projectId: pid,
-                    });
+                    }));
                 },
             };
         },
@@ -193,11 +195,11 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                     return { kind: "done", reused: [ref("task", found)] };
                 }
                 taskWrite.sending();
-                const created = await ctx.client.tasks.create({
+                const created = await dispatchedWrite(ctx.client.tasks.create({
                     workspaceId: ctx.workspaceId,
                     projectId,
                     name: taskName,
-                });
+                }));
                 taskId = idOf(created);
                 data.task = created;
                 const r = ref("task", created, taskName);
@@ -272,12 +274,13 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                             taskId: tid,
                             body,
                         };
-                        await ctx.client.tasks.update(request);
-                        await ctx.client.tasks.delete({
+                        await dispatchedWrite(ctx.client.tasks.update(request));
+                        pushChanged(changed, "updated", { ...r, state: "DONE" });
+                        await dispatchedWrite(ctx.client.tasks.delete({
                             workspaceId: ctx.workspaceId,
                             projectId: pid,
                             taskId: tid,
-                        });
+                        }));
                     },
                 };
             },
@@ -312,10 +315,10 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                     return { kind: "done", reused: [ref("tag", found)] };
                 }
                 tagWrite.sending();
-                const created = await ctx.client.tags.create({
+                const created = await dispatchedWrite(ctx.client.tags.create({
                     workspaceId: ctx.workspaceId,
                     name,
-                });
+                }));
                 tagIds.push(idOf(created));
                 tags.push(created);
                 const r = ref("tag", created, name);
@@ -325,7 +328,7 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                     kind: "done",
                     created: [r],
                     undo: async () => {
-                        await ctx.client.tags.delete({ workspaceId: ctx.workspaceId, tagId });
+                        await dispatchedWrite(ctx.client.tags.delete({ workspaceId: ctx.workspaceId, tagId }));
                     },
                 };
             },
@@ -336,20 +339,11 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
     if (outcome.status.kind === "failed") {
         const head = `create_work_package failed at ${outcome.status.label}: `;
         const tail = `. ${leftBehindNote(outcome.status.rollbackWarnings)}`;
-        // Prepend onto the ORIGINAL step error and rethrow it: a bare Error erases
-        // the ClockifyApiError class/status, so errorCodeForError falls through to
-        // the message matcher and a retryable upstream 500 is reported as the
-        // catch-all `error` with retryable:false (same reasoning as switchWork).
-        const cause = outcome.status.error;
-        // AmbiguousNameError deliberately keeps the bare-Error path: rethrowing it
-        // would make runWorkflow emit a clarification receipt, which discards the
-        // message and therefore the leftBehindNote - a rollback that FAILED would
-        // silently stop being reported.
-        if (cause instanceof Error && !(cause instanceof AmbiguousNameError)) {
-            cause.message = `${head}${cause.message}${tail}`;
-            throw cause;
-        }
-        throw new Error(`${head}${outcome.status.message}${tail}`);
+        throw new PartialWorkflowError(
+            `${head}${outcome.status.message}${tail}`,
+            outcome.status.error,
+            { ...changed, deleted: outcome.status.rolledBack },
+        );
     }
 
     if (clientId) ids.clientId = clientId;
@@ -573,7 +567,10 @@ export function summarizeEntries(entries: ClockifyApi.TimeEntry[], args: AnyReco
 }
 
 export function dateRange(action: string, args: AnyRecord): { start: string; end: string } {
-    if (str(args.start) && str(args.end)) {
+    if (args.start !== undefined || args.end !== undefined) {
+        if (!str(args.start) || !str(args.end)) {
+            throw new Error(`invalid range: ${!str(args.start) ? "start" : "end"} is required with the other boundary`);
+        }
         // Validate the explicit range the same way the single-date path
         // does, instead of letting a date-only or malformed value reach
         // the wire as an opaque 400. normalizeDate widens "YYYY-MM-DD" to

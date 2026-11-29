@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../arg-shapes.js";
 import type { Context } from "../client.js";
-import { defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
+import { dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
 
 import { pageWithMeta } from "./paging.js";
 
@@ -129,7 +129,7 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
                     ...(args.assigneeIds ? { assigneeIds: args.assigneeIds } : {}),
                 },
             };
-            const task = await ctx.client.tasks.create(req);
+            const task = await dispatchedWrite(ctx.client.tasks.create(req));
             const taskId = entityId(task);
             return successResult(
                 "clockify_tasks_create",
@@ -240,7 +240,7 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
                 projectId: args.projectId,
                 taskId: args.taskId,
             };
-            const updated = await ctx.client.tasks.update(req);
+            const updated = await dispatchedWrite(ctx.client.tasks.update(req));
             return successResult(
                 "clockify_tasks_update",
                 updated,
@@ -294,9 +294,16 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
             },
             execute: async (preview) => {
                 if (preview.archiveRequest) {
-                    await ctx.client.tasks.update(preview.archiveRequest);
+                    await dispatchedWrite(ctx.client.tasks.update(preview.archiveRequest));
                 }
-                await ctx.client.tasks.delete(preview.deleteRequest);
+                try {
+                    await dispatchedWrite(ctx.client.tasks.delete(preview.deleteRequest));
+                } catch (err) {
+                    if (!preview.archiveRequest) throw err;
+                    return deleteAfterUpdateError("clockify_tasks_delete", err, {
+                        type: "task", id: preview.id, state: "DONE",
+                    });
+                }
                 return successResult(
                     "clockify_tasks_delete",
                     {
@@ -363,12 +370,12 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
             execute: async (preview) => {
                 const updated =
                     preview.rateKind === "COST"
-                        ? await ctx.client.tasks.updateCostRate(
+                        ? await dispatchedWrite(ctx.client.tasks.updateCostRate(
                               preview.request satisfies ClockifyApi.UpdateCostRateTasksRequest,
-                          )
-                        : await ctx.client.tasks.updateBillableRate(
+                          ))
+                        : await dispatchedWrite(ctx.client.tasks.updateBillableRate(
                               preview.request satisfies ClockifyApi.UpdateBillableRateTasksRequest,
-                          );
+                          ));
                 return successResult(
                     "clockify_tasks_set_rate",
                     updated,

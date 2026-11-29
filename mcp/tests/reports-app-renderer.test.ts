@@ -70,6 +70,15 @@ describe("Reports ledger DOM renderer", () => {
         expect(document.querySelectorAll("table")).toHaveLength(1);
     });
 
+    it("identifies the time-ranked cohort in the amount view", () => {
+        const groupOne = Array.from({length: 13}, (_, i) => ({name: `Job ${i}`, duration: i, amount: 20-i}));
+        view.render(normalizeSummaryReport({ groupOne }, { ...RANGE, groups: ["PROJECT"] }));
+        const metric = document.querySelector<HTMLSelectElement>("#metric")!;
+        metric.value = "amount";
+        metric.dispatchEvent(new Event("change"));
+        expect(document.querySelector("figure figcaption")?.textContent).toMatch(/amount.*time/i);
+    });
+
     it("does not draw an unknown (null) Other total as zero time", () => {
         // >2048 groups: the Other row's duration is deliberately null (unknown).
         const groupOne = Array.from({ length: 3_000 }, (_, index) => ({

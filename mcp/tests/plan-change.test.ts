@@ -100,6 +100,25 @@ describe("planChange — representative goals route to the expected ordered tool
         expect(tools(env.data.plan)).toEqual(["clockify_create_work_package", "clockify_log_work"]);
     });
 
+    it.each([
+        ["review my timesheet", []],
+        ["log time on the invoice project", ["clockify_create_work_package", "clockify_log_work"]],
+        ["invoice status", []],
+        ["invoice history for Acme", []],
+        ["start date of the project", []],
+        ["schedule for today", []],
+        ["log of yesterday’s work", []],
+        ["list deleted projects", []],
+        ["my weekly timesheet", []],
+        ["is the invoice overdue?", []],
+        ["do not stop the timer", []],
+        ["stop my timer", ["clockify_stop_work"]],
+        ["switch to tracking another project", ["clockify_switch_work"]],
+    ] as const)("plans the requested operation for %s", async (goal, writes) => {
+        const env = envelopeOf(await planChange(ctx, { goal }));
+        expect(tools(env.data.plan.filter((step) => step.mutates))).toEqual(writes);
+    });
+
     it("a review goal routes to a single read-only review_week step", async () => {
         const env = envelopeOf(await planChange(ctx, { goal: "show me a summary of this week" }));
         expect(env.data.intent).toBe("review time");

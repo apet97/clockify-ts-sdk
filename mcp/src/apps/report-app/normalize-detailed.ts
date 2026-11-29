@@ -54,7 +54,7 @@ export function normalizeDetailedReport(
         view: {
             kind: "detailed",
             rows,
-            paging: reportPaging(appPaging.page, appPaging.pageSize, rows.length),
+            paging: reportPaging(appPaging.page, appPaging.pageSize, rows.length, totals.entriesCount),
         },
     };
     return fitReportsAppModel(model, budget);

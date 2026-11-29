@@ -1,8 +1,11 @@
+import { randomUUID } from "node:crypto";
+
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, describe, expect, it } from "vitest";
 
-import type { Context } from "../src/client.js";
+
+import { createContext, type Context } from "../src/client.js";
 import { buildServer } from "../src/server.js";
 
 let teardown: () => Promise<void> = async () => {};
@@ -192,6 +195,21 @@ describe("clockify_tags_list", () => {
 });
 
 describe("clockify_tags_create", () => {
+    it("requires read-back after a dispatched create loses its acknowledgement", async () => {
+        const methods: string[] = [];
+        const client = await connect(createContext({
+            apiKey: randomUUID(), workspaceId: randomUUID(),
+            fetch: async (input, init) => {
+                methods.push(new Request(input, init).method);
+                return Response.json({ message: "Gateway failure" }, {status: 502});
+            },
+        }));
+        const result = await client.callTool({name: "clockify_tags_create", arguments: {name: "Research"}});
+        expect(methods).toEqual(["POST"]);
+        expect(envelope(result)).toMatchObject({ok: false, error: {code: "clockify_upstream_error"},
+            recovery: {retryable: false, hint: expect.stringMatching(/read.back|verify/i)}});
+    });
+
     it("pins the workspace, wraps the name in a body envelope, and emits a created receipt", async () => {
         const captured: Record<string, unknown> = {};
         const client = await connect(tagsContext(captured));

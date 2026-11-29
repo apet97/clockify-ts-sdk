@@ -413,6 +413,7 @@ describe("defineTool", () => {
         const fakeServer = {
             registerTool: (_name: string, _config: unknown, cb: Handler) => {
                 captured = cb;
+                return { executor: cb };
             },
         } as unknown as McpServer;
         defineTool(

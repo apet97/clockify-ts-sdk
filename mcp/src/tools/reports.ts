@@ -4,12 +4,12 @@
  * optional filter fields. The tools expose the always-required core and accept
  * only operation-specific, schema-validated optional fields.
  */
-import type { McpServer } from "@modelcontextprotocol/server";
+import type { McpServer, ServerContext } from "@modelcontextprotocol/server";
 import { isExactWeeklyRange, parseWeeklyDateTime } from "clockify-sdk-ts-115/dates";
 import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import { z } from "zod";
 
-import { REPORTS_APP_RESOURCE_URI } from "../apps/report-app/constants.js";
+import { REPORTS_APP_MIME_TYPE, REPORTS_APP_RESOURCE_URI } from "../apps/report-app/constants.js";
 import { normalizeAttendanceReport } from "../apps/report-app/normalize-attendance.js";
 import { normalizeDetailedReport } from "../apps/report-app/normalize-detailed.js";
 import { normalizeExpenseReport } from "../apps/report-app/normalize-expense.js";
@@ -21,6 +21,7 @@ import { zNumberLike, zTimeViewMode } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { throwIfRequestAborted } from "../request-cancellation.js";
 import { defineTool, successResult } from "../result.js";
+import { delegatedInvocation } from "../tool-observability.js";
 
 const DATE_RANGE_TYPES = [
     "ABSOLUTE",
@@ -501,6 +502,19 @@ function attendanceFilter(
     };
 }
 
+function canRenderReportsApp(server: McpServer, extra: ServerContext): boolean {
+    if (delegatedInvocation.getStore()) return false;
+    const envelope: Record<string, unknown> | undefined = extra.mcpReq.envelope;
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- 2025 clients negotiate capabilities once in initialize.
+    const caps = envelope?.["io.modelcontextprotocol/clientCapabilities"] ?? server.server.getClientCapabilities();
+    if (!caps || typeof caps !== "object" || !("extensions" in caps)) return false;
+    const extensions = caps.extensions;
+    if (!extensions || typeof extensions !== "object" || !("io.modelcontextprotocol/ui" in extensions)) return false;
+    const ui = extensions["io.modelcontextprotocol/ui"];
+    return !!ui && typeof ui === "object" && "mimeTypes" in ui &&
+        Array.isArray(ui.mimeTypes) && ui.mimeTypes.includes(REPORTS_APP_MIME_TYPE);
+}
+
 type ReportsAppPaging = ReturnType<typeof canonicalReportsAppPaging>;
 
 async function reportsAppPage<T>(
@@ -592,7 +606,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
             idempotent: true,
             _meta: REPORTS_APP_TOOL_META,
         },
-        async (args) => {
+        async (args, extra) => {
             const request: ClockifyApi.DetailedReportsRequest = {
                 ...commonReportFields(args.extra),
                 ...(args.dateRangeType !== undefined ? { dateRangeType: args.dateRangeType } : {}),
@@ -607,6 +621,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
             const result = successResult("clockify_reports_detailed", data, undefined, {
                 entity: "report",
             });
+            if (!canRenderReportsApp(server, extra)) return result;
             const appPage = await reportsAppPage(
                 data,
                 args.detailedFilter.page,
@@ -705,7 +720,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
             idempotent: true,
             _meta: REPORTS_APP_TOOL_META,
         },
-        async (args) => {
+        async (args, extra) => {
             const request: ClockifyApi.AttendanceReportsRequest = {
                 ...attendanceReportFields(args.extra),
                 ...(args.dateRangeType !== undefined ? { dateRangeType: args.dateRangeType } : {}),
@@ -720,6 +735,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
             const result = successResult("clockify_reports_attendance", data, undefined, {
                 entity: "report",
             });
+            if (!canRenderReportsApp(server, extra)) return result;
             const appPage = await reportsAppPage(
                 data,
                 args.attendanceFilter.page,
@@ -768,7 +784,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
             idempotent: true,
             _meta: REPORTS_APP_TOOL_META,
         },
-        async (args) => {
+        async (args, extra) => {
             const request: ClockifyApi.GenerateDetailedReportV1ExpenseReportRequest = {
                 ...expenseReportFields(args.extra),
                 ...(args.dateRangeType !== undefined ? { dateRangeType: args.dateRangeType } : {}),
@@ -783,6 +799,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
             const result = successResult("clockify_reports_expense", data, undefined, {
                 entity: "report",
             });
+            if (!canRenderReportsApp(server, extra)) return result;
             const appPage = await reportsAppPage(
                 data,
                 args.page,

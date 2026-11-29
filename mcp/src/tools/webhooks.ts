@@ -10,7 +10,7 @@ import { z } from "zod";
 import { zNumberLike, zStringList } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { assertSafeWebhookUrl } from "../orchestration/webhook-url.js";
-import { defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
+import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
 
 /**
  * A webhook's `authToken` is the static shared-secret token Clockify echoes in
@@ -366,7 +366,7 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                const created = await ctx.client.webhooks.create(preview.request);
+                const created = await dispatchedWrite(ctx.client.webhooks.create(preview.request));
                 return successResult(
                     "clockify_webhooks_create",
                     redactWebhook(created),
@@ -451,7 +451,7 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                const updated = await ctx.client.webhooks.update(preview.request);
+                const updated = await dispatchedWrite(ctx.client.webhooks.update(preview.request));
                 return successResult(
                     "clockify_webhooks_update",
                     redactWebhook(updated),
@@ -488,7 +488,7 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
                 } satisfies ClockifyApi.DeleteWebhooksRequest,
             }),
             execute: async (preview) => {
-                await ctx.client.webhooks.delete(preview.request);
+                await dispatchedWrite(ctx.client.webhooks.delete(preview.request));
                 return successResult(
                     "clockify_webhooks_delete",
                     { deleted: true, webhookId: preview.id },

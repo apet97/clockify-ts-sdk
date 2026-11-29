@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { zNumberLike } from "../arg-shapes.js";
 import type { Context } from "../client.js";
-import { defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
+import { dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
 
 import { pageWithMeta } from "./paging.js";
 import { clarifyResult } from "./resolve-clarify.js";
@@ -117,7 +117,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                     ...(args.note !== undefined ? { note: args.note } : {}),
                 },
             };
-            const project = await ctx.client.projects.create(req);
+            const project = await dispatchedWrite(ctx.client.projects.create(req));
             const projectId = entityId(project);
             return successResult(
                 "clockify_projects_create",
@@ -310,7 +310,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 return { action: "update_memberships", entity: "project", request };
             },
             execute: async (preview) => {
-                const project = await ctx.client.projects.updateMemberships(preview.request);
+                const project = await dispatchedWrite(ctx.client.projects.updateMemberships(preview.request));
                 return successResult(
                     "clockify_projects_memberships_update",
                     project,
@@ -383,7 +383,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 projectId: args.projectId,
                 body,
             };
-            const updated = await ctx.client.projects.update(req);
+            const updated = await dispatchedWrite(ctx.client.projects.update(req));
             return successResult(
                 "clockify_projects_update",
                 updated,
@@ -437,8 +437,14 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                await ctx.client.projects.update(preview.archiveRequest);
-                await ctx.client.projects.delete(preview.deleteRequest);
+                await dispatchedWrite(ctx.client.projects.update(preview.archiveRequest));
+                try {
+                    await dispatchedWrite(ctx.client.projects.delete(preview.deleteRequest));
+                } catch (err) {
+                    return deleteAfterUpdateError("clockify_projects_delete", err, {
+                        type: "project", id: preview.id, state: "archived",
+                    });
+                }
                 return successResult(
                     "clockify_projects_delete",
                     { deleted: true, projectId: preview.id },
@@ -497,12 +503,12 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
             execute: async (preview) => {
                 const updated =
                     preview.rateKind === "COST"
-                        ? await ctx.client.projects.updateUserCostRate(
+                        ? await dispatchedWrite(ctx.client.projects.updateUserCostRate(
                               preview.request satisfies ClockifyApi.UpdateUserCostRateProjectsRequest,
-                          )
-                        : await ctx.client.projects.updateUserHourlyRate(
+                          ))
+                        : await dispatchedWrite(ctx.client.projects.updateUserHourlyRate(
                               preview.request satisfies ClockifyApi.UpdateUserHourlyRateProjectsRequest,
-                          );
+                          ));
                 return successResult(
                     "clockify_projects_set_member_rate",
                     updated,
@@ -581,7 +587,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                const updated = await ctx.client.projects.updateTemplate(preview.request);
+                const updated = await dispatchedWrite(ctx.client.projects.updateTemplate(preview.request));
                 return successResult(
                     "clockify_projects_templates_mark",
                     updated,
@@ -647,7 +653,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                const updated = await ctx.client.projects.updateEstimate(preview.request);
+                const updated = await dispatchedWrite(ctx.client.projects.updateEstimate(preview.request));
                 return successResult(
                     "clockify_projects_estimates_update",
                     updated,

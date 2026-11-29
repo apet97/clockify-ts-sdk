@@ -2,7 +2,7 @@ import type { CallToolResult } from "@modelcontextprotocol/server";
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 
 import { assertSafeWebhookUrl } from "../../orchestration/webhook-url.js";
-import { successResult } from "../../result.js";
+import { dispatchedWrite, createdRefs, successResult } from "../../result.js";
 import { redactWebhook } from "../webhooks.js";
 
 import {
@@ -145,7 +145,7 @@ export async function executeInvoiceClientWork(
     ctx: Context,
     preview: Awaited<ReturnType<typeof invoiceClientWork>>,
 ) {
-    const invoice = await ctx.client.invoices.create(preview);
+    const invoice = await dispatchedWrite(ctx.client.invoices.create(preview));
     const ids = {
         workspaceId: preview.workspaceId,
         clientId: preview.clientId,
@@ -209,7 +209,7 @@ export async function executeRecordExpense(
     ctx: Context,
     preview: Awaited<ReturnType<typeof recordExpense>>,
 ) {
-    const expense = await ctx.client.expenses.create(preview);
+    const expense = await dispatchedWrite(ctx.client.expenses.create(preview));
     return successResult(
         "clockify_record_expense",
         expense,
@@ -289,7 +289,7 @@ export async function requestTimeOff(
 }
 
 export async function executeRequestTimeOff(ctx: Context, preview: TimeOffRequestPreview) {
-    const request = await ctx.client.timeOff.submit(preview);
+    const request = await dispatchedWrite(ctx.client.timeOff.submit(preview));
     return successResult(
         "clockify_request_time_off",
         request,
@@ -348,9 +348,8 @@ export async function executeScheduleWork(
     ctx: Context,
     preview: Awaited<ReturnType<typeof scheduleWork>>,
 ) {
-    const created = await ctx.client.scheduling.createRecurring(preview);
-    // createRecurring returns an ARRAY (one entry per occurrence); use the first for the receipt.
-    const assignment = Array.isArray(created) ? created[0] : created;
+    const created = await dispatchedWrite(ctx.client.scheduling.createRecurring(preview));
+    const refs = createdRefs("assignment", created);
     return successResult(
         "clockify_schedule_work",
         created,
@@ -359,12 +358,12 @@ export async function executeScheduleWork(
             entity: "assignment",
             ids: {
                 workspaceId: ctx.workspaceId,
-                assignmentId: idOf(assignment),
+                assignmentId: refs[0]?.id,
                 userId: preview.userId,
                 projectId: preview.projectId,
                 taskId: preview.taskId ?? "",
             },
-            changed: { created: [ref("assignment", assignment)] },
+            changed: { created: refs },
             next: [
                 {
                     tool: "clockify_scheduling_assignments_list",
@@ -400,7 +399,7 @@ export async function executeSetupWebhook(
     ctx: Context,
     preview: Awaited<ReturnType<typeof setupWebhook>>,
 ) {
-    const webhook = await ctx.client.webhooks.create(preview);
+    const webhook = await dispatchedWrite(ctx.client.webhooks.create(preview));
     return successResult(
         "clockify_setup_webhook",
         // Redact the authToken shared-secret before it enters the result envelope —

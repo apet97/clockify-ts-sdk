@@ -13,7 +13,7 @@ import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
-import { defineGuardedTool, defineTool, successResult } from "../../result.js";
+import { dispatchedWrite, defineGuardedTool, defineTool, successResult } from "../../result.js";
 import { clarifyResult } from "../resolve-clarify.js";
 import { userRefHelpers } from "../user-refs.js";
 import { resolvePolicyId } from "../workflows/resolve.js";
@@ -146,7 +146,7 @@ export function registerTimeOffBalancesTools(server: McpServer, ctx: Context): v
                 };
             },
             execute: async (preview) => {
-                await ctx.client.balances.update(preview.request);
+                await dispatchedWrite(ctx.client.balances.update(preview.request));
                 const { policyId, userIds, value } = preview;
                 return successResult(
                     "clockify_time_off_balances_update",

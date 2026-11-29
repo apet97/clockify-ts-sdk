@@ -10,6 +10,7 @@ import type { Context } from "../src/client.js";
 import { buildServer } from "../src/server.js";
 import { SEARCH_TOOL_NAME } from "../src/tools/discovery.js";
 
+import selection from "./fixtures/tool-selection-tasks.json" with { type: "json" };
 import { envelope } from "./harness.js";
 
 const CASES: ReadonlyArray<readonly [query: string, expected: string, topOnly?: true]> = [
@@ -58,6 +59,12 @@ describe("clockify_tools_search accuracy", () => {
         };
     });
     afterAll(async () => close());
+
+    it.each(selection.filter((row) => row.cohort === "opposing"))("ranks the requested direction first: $task", async ({task, expected}) => {
+        const result = await client.callTool({name: SEARCH_TOOL_NAME, arguments: {query: task}});
+        expect(result.structuredContent).toMatchObject({data: {matches: expect.any(Array)}});
+        expect(result.structuredContent).toHaveProperty("data.matches.0.tool", expected[0]);
+    });
 
     it.each(CASES)("%s -> %s", async (query, expected, topOnly) => {
         const result = await client.callTool({

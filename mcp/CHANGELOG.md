@@ -8,7 +8,12 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
   `CLOCKIFY_MCP_TOOLS=full` on stdio or select the HTTP category `all` to
   list every tool directly. Search returns schemas and execution routes.
   The desktop bundle selects the five Reports App tools with `lean,group:reports`.
-  Bare category selectors keep their existing meaning. Report schemas share repeated filter definitions.
+  Bare category selectors keep their existing meaning. All listing and search schemas inline their filters for host compatibility.
+- Validation failures on direct and delegated calls include field diagnostics and schema recovery in the structured error envelope.
+- Ambiguous writes preserve the upstream error code and require read-back before retry. Schedule publication reads back ambiguous outcomes, and series creates and copies report every distinct ID.
+- Switching work resolves the next entry before stopping the timer. Partial switches, cleanup, guarded deletion and work-package rollback report confirmed changes.
+- Planning and discovery distinguish opposing operations. Day/week review rejects half-specified ranges, entry corrections can clear the description, and demo seeds supply their exact cleanup window.
+- Plain report calls skip App-only page fetches. The Reports App honors exact page totals and identifies the ranking used for chart amounts.
 - Discovery ranks entity and action matches and indexes writable fields. Search defaults to three results.
 - Status, search and the two executors advertise the Claude Code `anthropic/alwaysLoad` hint.
 - **BREAKING** — HTTP defaults to caller-owned API keys and replica-local confirmations. Existing OAuth deployments must set `CLOCKIFY_MCP_AUTH_MODE=oauth` before upgrading.
@@ -47,8 +52,8 @@ caller and is detailed below:
 
 - MCP `2026-07-28` (SEP-2549) cache hints, scoped by what each response can
   leak: `server/discover`, `prompts/list`, `resources/list`, and
-  `resources/templates/list` are 300 s public; `tools/list` is 300 s private
-  because remote listings vary with `x-clockify-tool-categories`;
+  `resources/templates/list` are 300 s public; `tools/list` is private with a
+  300 s TTL for static selection and a zero TTL for `x-clockify-tool-categories` overrides;
   `resources/read` defaults to uncached/private, with 300 s public hints on the
   six static guide resources and the bundled Reports App HTML. 2025-era
   responses carry no cache fields.

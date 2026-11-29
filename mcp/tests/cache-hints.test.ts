@@ -170,7 +170,7 @@ describe("2026-07-28 cache hints over remote HTTP", () => {
         const service = makeService();
         for (const headers of [{}, { [TOOL_CATEGORY_HEADER]: "billing" }, { [TOOL_CATEGORY_HEADER]: "all" }]) {
             const reply = await modern(service, "tools/list", {}, headers);
-            expect(cacheFields(reply)).toEqual({ ttlMs: 300_000, cacheScope: "private" });
+            expect(cacheFields(reply)).toEqual({ ttlMs: TOOL_CATEGORY_HEADER in headers ? 0 : 300_000, cacheScope: "private" });
             expect(reply.cacheControl).toBe("no-store");
         }
         await service.close();

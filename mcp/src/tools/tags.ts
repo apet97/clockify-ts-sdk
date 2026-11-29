@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { zNumberLike } from "../arg-shapes.js";
 import type { Context } from "../client.js";
-import { defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
+import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
 
 import { pageWithMeta } from "./paging.js";
 
@@ -58,7 +58,7 @@ export function registerTagsTools(server: McpServer, ctx: Context): void {
                 workspaceId: ctx.workspaceId,
                 body: { name: args.name },
             };
-            const tag = await ctx.client.tags.create(req);
+            const tag = await dispatchedWrite(ctx.client.tags.create(req));
             return successResult(
                 "clockify_tags_create",
                 tag,
@@ -130,7 +130,7 @@ export function registerTagsTools(server: McpServer, ctx: Context): void {
                 tagId: args.tagId,
                 body,
             };
-            const updated = await ctx.client.tags.update(req);
+            const updated = await dispatchedWrite(ctx.client.tags.update(req));
             return successResult(
                 "clockify_tags_update",
                 updated,
@@ -161,7 +161,7 @@ export function registerTagsTools(server: McpServer, ctx: Context): void {
                 request: { workspaceId: ctx.workspaceId, tagId: args.tagId },
             }),
             execute: async (preview) => {
-                await ctx.client.tags.delete(preview.request);
+                await dispatchedWrite(ctx.client.tags.delete(preview.request));
                 return successResult(
                     "clockify_tags_delete",
                     { deleted: true, tagId: preview.id },
