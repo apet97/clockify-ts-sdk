@@ -30,7 +30,7 @@ Then:
 | [`maintainer-notes.md`](./maintainer-notes.md) | Running gates cleanly, generated-path boundaries, live-evidence re-attestation, release ordering. |
 | [`maintenance-playbook.md`](./maintenance-playbook.md) | Routine upkeep: dependency and generator bumps, Clockify API drift, release rehearsal, rollback. |
 | [`live-tests.md`](./live-tests.md) | Sandbox-only live proof: env vars, workspace confirmation, cleanup. |
-| [`mcp-remote-operations.md`](./mcp-remote-operations.md) | Remote MCP: OAuth, PostgreSQL, deployment, migrations, backup/restore, key rotation. |
+| [`mcp-remote-operations.md`](./mcp-remote-operations.md) | Remote MCP deployment with caller API keys, plus advanced OAuth and PostgreSQL operations. |
 | [`support-runbook.md`](./support-runbook.md) | Triage path and the redacted support bundle (`node scripts/create-support-bundle.mjs`). |
 | [`release-readiness-checklist.md`](./release-readiness-checklist.md) | Evidence to collect before a tag. |
 | [`risk-register.md`](./risk-register.md) | Known limitations and open risks. |

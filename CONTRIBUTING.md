@@ -122,7 +122,7 @@ way. Change both together.
 The CLI exposes this as `--region`/`--subdomain`; CLI and local MCP stdio also
 read `CLOCKIFY_REGION`/`CLOCKIFY_SUBDOMAIN`, and the CLI accepts rc-file
 `region`/`subdomain`. Precedence is flag > env > rc, mutually exclusive with
-`--base-url`/`CLOCKIFY_BASE_URL`. Remote MCP loads each principal's encrypted
+`--base-url`/`CLOCKIFY_BASE_URL`. API-key remote MCP pins the workspace per request and uses global SDK routing. OAuth remote MCP loads each principal's encrypted
 credential, workspace, and routing profile from PostgreSQL, fails startup if
 local Clockify credential variables are present, and never falls back to a
 process-wide key.

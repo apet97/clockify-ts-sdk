@@ -274,6 +274,27 @@
       ]
     },
     {
+      "name": "CLOCKIFY_MCP_MAX_CONCURRENT_PER_CALLER",
+      "surfaces": ["mcp-remote"],
+      "secret": false,
+      "requiredFor": ["API-key concurrency limit per credential across workspaces, 1 through 10000, default 8"],
+      "evidence": ["mcp/src/http-main.ts", "docs/mcp-remote-operations.md"]
+    },
+    {
+      "name": "CLOCKIFY_MCP_WORKSPACE_ID",
+      "surfaces": ["mcp-remote"],
+      "secret": false,
+      "requiredFor": ["optional API-key deployment workspace restriction"],
+      "evidence": ["mcp/src/http-main.ts", "docs/mcp-remote-operations.md"]
+    },
+    {
+      "name": "CLOCKIFY_MCP_AUTH_MODE",
+      "surfaces": ["mcp-remote"],
+      "secret": false,
+      "requiredFor": ["remote authentication strategy, api-key by default or explicitly oauth"],
+      "evidence": ["mcp/src/http-main.ts", "docs/mcp-remote-operations.md"]
+    },
+    {
       "name": "CLOCKIFY_MCP_PUBLIC_URL",
       "surfaces": ["mcp-remote"],
       "secret": false,

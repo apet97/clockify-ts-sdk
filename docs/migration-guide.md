@@ -15,6 +15,13 @@ For the previous direct catalog set `CLOCKIFY_MCP_TOOLS=full` on stdio or
 `CLOCKIFY_MCP_DISCOVERY=1` now selects static lean discovery. Use
 `lean,reports` for stdio hosts that render the Reports App.
 
+## [Unreleased]
+
+**BREAKING** — Before upgrading an OAuth HTTP service set `CLOCKIFY_MCP_AUTH_MODE=oauth`.
+Use `deploy/mcp-remote/oauth/compose.yaml` and keep your existing Compose project,
+database volume and secret files. The default Compose deployment now runs a single
+API-key service. See the [remote operations guide](./mcp-remote-operations.md).
+
 ## Package names
 
 | Old or generic expectation | Current package |

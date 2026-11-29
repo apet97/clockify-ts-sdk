@@ -114,7 +114,7 @@ live-evidence-currentness: live-evidence-tests
 sandbox-key-health:
 	node scripts/check-sandbox-key-health.mjs
 mcp-remote-proof: sdk-wrapper-build
-	node mcp/scripts/remote-proof.mjs
+	node mcp/scripts/remote-proof.mjs $(MCP_REMOTE_PROOF_ARGS)
 mcp-remote-live-proof: mcp-remote-proof live-harness-tests
 	node mcp/scripts/remote-live-proof.mjs
 mcp-container-smoke:

@@ -16,6 +16,7 @@ export interface ConfirmationStore {
 }
 
 interface StoredConfirmation {
+    binding: string | undefined;
     toolName: string;
     workspaceId: string;
     risk: ToolRisk;
@@ -52,6 +53,8 @@ export class ConfirmationTokenStore implements ConfirmationStore {
     private readonly maxTotalBytes: number;
     private readonly now: () => number;
     private readonly tokens = new Map<string, StoredConfirmation>();
+    private readonly bindingEntries: number;
+    private readonly bindingBytes: number;
     private totalBytes = 0;
 
     constructor(
@@ -60,6 +63,8 @@ export class ConfirmationTokenStore implements ConfirmationStore {
             maxEntries?: number;
             maxTotalBytes?: number;
             now?: () => number;
+            bindingEntries?: number;
+            bindingBytes?: number;
         } = {},
     ) {
         const suppliedTtl = options.ttlMs;
@@ -72,21 +77,42 @@ export class ConfirmationTokenStore implements ConfirmationStore {
             options.maxTotalBytes,
             DEFAULT_MAX_TOTAL_BYTES,
         );
+        this.bindingEntries = positiveIntegerOr(options.bindingEntries, this.maxEntries);
+        this.bindingBytes = positiveIntegerOr(options.bindingBytes, this.maxTotalBytes);
         this.now = options.now ?? (() => Date.now());
     }
 
-    async issue(scope: ConfirmationScope, preview: unknown): Promise<IssuedConfirmation> {
+    /** A request owns only this view. A foreign lookup never removes a token. */
+    forBinding(binding: string, validatePreview?: (json: string) => void): ConfirmationStore {
+        return {
+            issue: (scope, preview) => this.issueBound(scope, preview, binding, validatePreview),
+            consume: (token, scope) => this.consume(token, scope, binding),
+        };
+    }
+
+    issue(scope: ConfirmationScope, preview: unknown): Promise<IssuedConfirmation> {
+        return this.issueBound(scope, preview);
+    }
+
+    private async issueBound(
+        scope: ConfirmationScope,
+        preview: unknown,
+        binding?: string,
+        validatePreview?: (json: string) => void,
+    ): Promise<IssuedConfirmation> {
         this.pruneExpired();
         const previewJson = requireCanonicalJson(preview);
+        validatePreview?.(previewJson);
         const previewBytes = Buffer.byteLength(previewJson);
         if (previewBytes > this.maxTotalBytes) {
             throw new Error("confirmation preview exceeds the storage limit");
         }
-        this.assertCapacity(previewBytes);
+        this.assertCapacity(previewBytes, binding);
         const confirmToken = randomBytes(32).toString("base64url");
         const expiresAtMs = this.now() + this.ttlMs;
         const storedPreview = canonicalClone(previewJson);
         const stored: StoredConfirmation = {
+            binding,
             toolName: scope.toolName,
             workspaceId: scope.workspaceId,
             risk: scope.risk,
@@ -110,11 +136,12 @@ export class ConfirmationTokenStore implements ConfirmationStore {
      * captured during dry-run. The token is deleted before validation and can
      * never be restored by a mismatched call or a later execution failure.
      */
-    async consume(confirmToken: string, scope: ConfirmationScope): Promise<unknown> {
-        const outcome = this.transitionConsume(confirmToken, scope);
+    async consume(confirmToken: string, scope: ConfirmationScope, binding?: string): Promise<unknown> {
+        const outcome = this.transitionConsume(confirmToken, scope, binding);
         switch (outcome.kind) {
             case "missing_or_used":
-                throw new Error("confirmation token was not issued, expired, or was already used");
+                throw new Error("confirmation token was not issued, expired, or was already used" +
+                    (binding === undefined ? "" : ". Re-run dry_run for a new token."));
             case "expired":
                 throw new Error("confirmation token expired");
             case "scope_mismatch":
@@ -129,9 +156,10 @@ export class ConfirmationTokenStore implements ConfirmationStore {
     private transitionConsume(
         confirmToken: string,
         scope: ConfirmationScope,
+        binding: string | undefined,
     ): ConfirmationConsumeOutcome {
         const stored = this.tokens.get(confirmToken);
-        if (!stored) return { kind: "missing_or_used" };
+        if (!stored || stored.binding !== binding) return { kind: "missing_or_used" };
         this.deleteStored(confirmToken, stored);
         if (this.now() >= stored.expiresAt) return { kind: "expired" };
         if (
@@ -148,17 +176,27 @@ export class ConfirmationTokenStore implements ConfirmationStore {
         return { kind: "verified", preview: stored.preview };
     }
 
-    private pruneExpired(): void {
+    pruneExpired(): void {
         const now = this.now();
         for (const [token, stored] of this.tokens) {
             if (now >= stored.expiresAt) this.deleteStored(token, stored);
         }
     }
 
-    private assertCapacity(previewBytes: number): void {
+    private assertCapacity(previewBytes: number, binding: string | undefined): void {
+        let entries = 0;
+        let bytes = 0;
+        if (binding !== undefined) {
+            for (const stored of this.tokens.values()) {
+                if (stored.binding !== binding) continue;
+                entries += 1;
+                bytes += stored.previewBytes;
+            }
+        }
         if (
             this.tokens.size >= this.maxEntries ||
-            this.totalBytes + previewBytes > this.maxTotalBytes
+            this.totalBytes + previewBytes > this.maxTotalBytes ||
+            entries >= this.bindingEntries || bytes + previewBytes > this.bindingBytes
         ) {
             throw new Error(
                 "confirmation preview storage is at capacity; consume or wait for an existing token to expire",

@@ -8,6 +8,7 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
   `CLOCKIFY_MCP_TOOLS=full` on stdio or select the HTTP category `all` to
   list every tool directly. Search returns schemas and execution routes.
   The desktop bundle includes the Reports App category.
+- **BREAKING** — HTTP defaults to caller-owned API keys and replica-local confirmations. Existing OAuth deployments must set `CLOCKIFY_MCP_AUTH_MODE=oauth` before upgrading.
 
 ### Semver / behavioral-change summary
 

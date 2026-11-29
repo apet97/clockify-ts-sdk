@@ -1,11 +1,95 @@
 # Clockify MCP remote operations
 
-This guide operates the stateless, multi-user `clockify115-mcp-http` service.
-Local `clockify115-mcp` stdio remains the simpler one-user deployment. The
-remote service does not include an authorization server, a TLS terminator, or
-an administration API.
+## Deploy with caller API keys
 
-## Architecture and trust boundaries
+The HTTP binary defaults to `CLOCKIFY_MCP_AUTH_MODE=api-key`. Each POST carries the caller’s Clockify API key and a 24-hex workspace ID. The service creates an SDK client for that request. Clockify decides which operations the key may perform. Discovery, tool listing and legacy initialization validate header syntax locally. A successful connection does not establish that the key has access to Clockify.
+
+Start one replica from the repository root. Set the hostname that the HTTPS reverse proxy will preserve, including the port when applicable.
+
+```sh
+CLOCKIFY_MCP_HOST_ALLOWLIST=mcp.example.com docker compose -f deploy/mcp-remote/compose.yaml up -d
+```
+
+The [primary Compose file](../deploy/mcp-remote/compose.yaml) publishes only on host loopback. For production, set `CLOCKIFY_MCP_IMAGE` to the approved image digest and `CLOCKIFY_MCP_PULL_POLICY=always`. Terminate TLS at a trusted proxy. Protect the proxy-to-service hop with loopback or a private encrypted link. Never log `Authorization`, `X-Api-Key`, request bodies, or response bodies at the proxy, ingress, tracing agent, or host. Disable caching of MCP traffic. Preserve the exact Host, apply a 1 MiB request limit and rate-limit requests before forwarding.
+
+Anyone with a valid Clockify key can use the endpoint. Restrict network exposure to the intended callers. Even an invented, syntactically valid key can request tool listings or pure previews. The global admission and storage bounds apply across all keys. A workspace pin limits the workspace selected for tools. Account-level operations still have the permissions of the caller’s Clockify key.
+
+### Request and service configuration
+
+Send `Authorization: Bearer <key>` or `X-Api-Key: <key>`. Supply `X-Clockify-Workspace-Id: <workspace>` or append `?workspace_id=<workspace>` to the endpoint. The key belongs only in a credential header. If both forms of either field are supplied, they must agree. The service never selects the account’s default workspace.
+
+| Setting | Default and effect |
+|---|---|
+| `CLOCKIFY_MCP_AUTH_MODE` | `api-key`. Use `oauth` for the advanced deployment below. |
+| `CLOCKIFY_MCP_WORKSPACE_ID` | Optional deployment restriction. Callers still supply a workspace on every POST. |
+| `CLOCKIFY_MCP_BIND_HOST`, `CLOCKIFY_MCP_PORT` | `127.0.0.1`, `3000`. Compose binds inside the container and publishes on loopback. |
+| `CLOCKIFY_MCP_HOST_ALLOWLIST` | Exact comma-separated Host values. Required for a non-loopback bind. Direct loopback startup defaults to the bind address and port. |
+| `CLOCKIFY_MCP_ORIGIN_ALLOWLIST` | Comma-separated serialized origins. By default only requests without an Origin header pass. |
+| `CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS` | 64 admitted MCP requests per process, range 1–10,000. |
+| `CLOCKIFY_MCP_MAX_CONCURRENT_PER_CALLER` | 8 per API key across all workspaces, range 1–10,000. |
+| `CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS` | 180 per upstream attempt, range 1–600. |
+| `CLOCKIFY_MCP_TOOL_CATEGORIES` | Optional default selection. See [tool surface selection](#tool-surface-selection). |
+
+Keep `CLOCKIFY_API_KEY` and `CLOCKIFY_WORKSPACE_ID` absent from the service environment, including empty values. API-key mode requires no public URL, database, issuer or key ring. OAuth, migration, key-ring and PostgreSQL settings trigger a startup error to protect existing installations. Request contexts use the SDK’s global Clockify route.
+
+### Connect a host
+
+These examples use client-side secret references. Replace `WORKSPACE` in a URL with the intended workspace ID. Use a trusted host, since it presents the caller’s credential to the service.
+
+- **Claude Code** supports a preconfigured Authorization header. A 401 or 403 on that connection is reported as a failure. Single quotes preserve environment references for Claude Code to expand. [Claude Code MCP documentation](https://code.claude.com/docs/en/mcp)
+
+  ```sh
+  claude mcp add --transport http clockify 'https://mcp.example.com/mcp?workspace_id=WORKSPACE' --header 'Authorization: Bearer ${CLOCKIFY_API_KEY}'
+  ```
+
+- **Codex** can source headers from client environment variables. [Codex MCP configuration](https://developers.openai.com/codex/mcp/)
+
+  ```toml
+  [mcp_servers.clockify]
+  url = "https://mcp.example.com/mcp"
+  env_http_headers = { "X-Api-Key" = "CLOCKIFY_API_KEY", "X-Clockify-Workspace-Id" = "CLOCKIFY_WORKSPACE_ID" }
+  ```
+
+- **Cursor** accepts this entry under `mcpServers` in `mcp.json`. [Cursor MCP configuration](https://cursor.com/docs/mcp)
+
+  ```json
+  {"clockify":{"url":"https://mcp.example.com/mcp?workspace_id=WORKSPACE","headers":{"Authorization":"Bearer ${env:CLOCKIFY_API_KEY}"}}}
+  ```
+
+- **VS Code** accepts an HTTP server entry under `servers` with `"type": "http"`, `"url": "https://mcp.example.com/mcp?workspace_id=WORKSPACE"` and `"headers": {"Authorization": "Bearer ${input:clockify-key}"}`. Define `clockify-key` as a password-style `promptString` in the editor configuration’s `inputs` array. [VS Code MCP configuration](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
+
+- **Gemini CLI** accepts `httpUrl` and `headers` under `mcpServers.clockify`. Set `httpUrl` to `https://mcp.example.com/mcp?workspace_id=WORKSPACE` and configure the `Authorization` header with the caller’s bearer credential in the private host configuration. [Gemini CLI MCP servers](https://geminicli.com/docs/tools/mcp-server/)
+
+For a host that accepts just an HTTPS URL and a bearer token, put the workspace in the URL and supply the key using the host’s credential field. For example, the Claude API MCP connector calls these fields `url` and `authorization_token`. Its documentation describes OAuth tokens. Compatibility with a preconfigured Clockify key depends on the connector sending it as a bearer credential. [Claude API MCP connector](https://platform.claude.com/docs/en/agents-and-tools/mcp-connector)
+
+### Offline acceptance
+
+Run `make mcp-remote-proof MCP_REMOTE_PROOF_ARGS=--api-key-only` for the loopback API-key proof. The default `make mcp-remote-proof` additionally runs the PostgreSQL/OAuth proof. Both container targets exercise the API-key image. The service proof also exercises the advanced deployment.
+
+### Health, sizing and upgrades
+
+`GET /healthz` checks liveness. `GET /readyz` succeeds after the listener is ready and fails when drain starts. Use an allowlisted Host for both probes. Keep readiness private. The initial Compose limits are 512 MiB, one CPU and 128 PIDs. Validate these limits with representative report sizes and request concurrency. The Node heap also holds request bodies, results and parsed objects beyond the serialized-preview byte limit.
+
+Each process keeps pending confirmation previews in memory for five minutes. A key/workspace pair can retain 64 entries or 1 MiB of serialized previews, subject to a process cap of 1,024 entries and 16 MiB. A process-random HMAC identifies a caller without retaining the credential as a map key. The owner’s first confirmation attempt consumes the token even if the arguments differ. Another key or workspace cannot consume it.
+
+Use one replica, or configure proxy affinity on a secret-safe hash of the credential header. Normalize the two supported header forms before choosing the replica. A restart, key rotation or routing to a different replica requires a fresh `dry_run`. For confirmations shared across replicas, use the advanced deployment below.
+
+For an upgrade, record the running digest, drain traffic, send SIGTERM and allow the 25-second shutdown deadline before replacing the image. Compose allows 30 seconds for termination. Recheck readiness and a read tool through the proxy. Roll back to the recorded API-key-capable digest the same way. Returning to an OAuth-only release requires its original configuration and database.
+
+| Symptom | Operator action |
+|---|---|
+| HTTP 401 with the `clockify-mcp` realm | Check the configured credential header. The OAuth metadata endpoints return 404 in this mode. |
+| HTTP 400 or 403 before dispatch | Check conflicting headers and query values, workspace format and deployment pin, Host and Origin. |
+| Tool error `auth_or_permission` | Verify the caller’s key and workspace permissions in Clockify. |
+| HTTP 429 or overload 503 | Honor `Retry-After` and reduce concurrency. Inspect readiness for other 503s. |
+| Missing, used or expired confirmation | Run `dry_run` again, review the new preview and confirm against the same replica. |
+| Startup requests `CLOCKIFY_MCP_AUTH_MODE=oauth` | Existing OAuth operators should set it explicitly and retain the original database, secrets and Compose project. |
+
+## Advanced: OAuth + PostgreSQL
+
+Select `CLOCKIFY_MCP_AUTH_MODE=oauth` when running the binary directly. The advanced Compose file sets it explicitly. Run its Compose commands from `deploy/mcp-remote/oauth/`. For an existing installation preserve its Compose project name, PostgreSQL volume, public URL and secret mounts when changing the file path.
+
+### Architecture and trust boundaries
 
 Each `POST /mcp` is independent. The service verifies the caller's bearer
 token, resolves one provisioned principal to one encrypted Clockify credential,
@@ -33,7 +117,7 @@ only inside a private container or network boundary. The supplied Compose
 example publishes the service on host loopback and intentionally omits a proxy
 and authorization server.
 
-The portable example is [`deploy/mcp-remote/compose.yaml`](../deploy/mcp-remote/compose.yaml).
+The portable example is [`deploy/mcp-remote/oauth/compose.yaml`](../deploy/mcp-remote/oauth/compose.yaml).
 It pins PostgreSQL by manifest digest, can build the non-root MCP image, drops
 Linux capabilities, uses a read-only root filesystem, and keeps PostgreSQL
 private. A production deployment must set `CLOCKIFY_MCP_IMAGE` to an immutable
@@ -73,7 +157,7 @@ command through the profile, for example:
 docker compose --profile admin run --rm admin encryption status
 ```
 
-Before using it on Linux, create `deploy/mcp-remote/secrets/`, make the MCP
+Before using it on Linux, create `deploy/mcp-remote/oauth/secrets/`, make the MCP
 secret files owner UID/GID `1000:1000`, make `postgres-password` owner
 `999:999`, and set every file to mode `0600`. Bind-mounted file ownership varies
 under desktop virtualization; verify ownership from inside each container
@@ -100,7 +184,7 @@ install -m 0600 /projected/oauth-client-secret \
   /run/clockify-mcp-private/oauth-client-secret
 ```
 
-## Required configuration
+### Required configuration
 
 Both remote binaries fail closed when either local-mode variable,
 `CLOCKIFY_API_KEY` or `CLOCKIFY_WORKSPACE_ID`, is present, including as an empty
@@ -151,7 +235,7 @@ The process stops admission, closes the listener, drains requests for at most
 shutdown deadline. The supplied Compose service gives it 30 seconds before a
 forced stop. Keep the platform termination grace period above 25 seconds.
 
-## OAuth issuer setup
+### OAuth issuer setup
 
 Configure the existing authorization server before starting the MCP service:
 
@@ -172,7 +256,7 @@ Configure the existing authorization server before starting the MCP service:
 The service publishes protected-resource metadata and an OAuth compatibility
 response. It does not register clients or provide an authorization server.
 
-### Key-ring format
+#### Key-ring format
 
 The key ring is external to the image and database. Every value is canonical
 base64 for exactly 32 random bytes. The active key is used for new writes; all
@@ -203,7 +287,7 @@ Do not put access tokens, Clockify API keys, database passwords, or encryption
 keys in argv, images, Compose environment values, logs, screenshots, or support
 bundles.
 
-## Database lifecycle
+### Database lifecycle
 
 Run the checksum-verified migrations with the database-owner or migrator role
 before provisioning users:
@@ -285,7 +369,7 @@ PostgreSQL and the external key ring as one recovery set. A database backup
 without its matching key ring cannot recover API keys. Keep the OAuth client
 secret in the deployment secret store, not in the database backup.
 
-### Backup and restore
+#### Backup and restore
 
 1. Record the running image digest and active key ID.
 2. Create a PostgreSQL custom-format backup with `pg_dump --format=custom`.
@@ -305,7 +389,7 @@ prove a platform backup schedule, retention policy, recovery point objective
 (RPO), or recovery time objective (RTO). The owning platform must define and
 test those values in its environment.
 
-### Rollback
+#### Rollback
 
 Roll back by immutable image digest, not a mutable tag. First stop new traffic
 and back up the database. A previous image is safe only when it understands all
@@ -314,7 +398,7 @@ checksum-bound; never delete history rows or reverse schema manually. If
 compatibility is uncertain, keep the new image stopped, restore the pre-change
 database backup into a separate database, and validate there before switching.
 
-## Provisioning and revocation
+### Provisioning and revocation
 
 The admin CLI is the only administration surface. `db migrate` requires only
 the PostgreSQL configuration needed by the separate migration owner. Principal,
@@ -357,7 +441,7 @@ Disabling or deleting a principal and revoking or replacing a credential clear
 its outstanding confirmations. Bearer-token revocation remains the
 authorization server's responsibility.
 
-## Encryption rotation
+### Encryption rotation
 
 Rotation is a two-stage all-replica rollout followed by bounded re-encryption:
 
@@ -390,7 +474,7 @@ transactions and `FOR UPDATE SKIP LOCKED`, so it releases row locks between
 batches. Never retire a key merely because one replica reports the new key
 active.
 
-## Health, logs, and incident response
+### Health, logs, and incident response
 
 Endpoints are deliberately small:
 
@@ -409,12 +493,19 @@ curl --fail --header 'Host: mcp.example.internal' \
   http://127.0.0.1:3000/healthz
 ```
 
+If this check succeeds but Compose reports an unhealthy service, inspect the
+Host used by the advanced Compose readiness probe. Node 22.23.5 and 26.13.0
+sent the loopback Host when the probe used `fetch` with a Host override.
+For a public-host-only allowlist, copy the `node:http` readiness command from
+the [primary Compose file](../deploy/mcp-remote/compose.yaml) into a Compose
+override. It connects to loopback and sends the configured Host.
+
 All other paths return 404; unsupported methods return 405. MCP, health, and
 ready responses are `Cache-Control: no-store`; metadata is bounded public cache
 data. Modern responses do not issue `Mcp-Session-Id`, and GET/DELETE are not MCP
 session controls.
 
-### Tool surface selection
+#### Tool surface selection
 
 Operators can set a deployment default with `CLOCKIFY_MCP_TOOL_CATEGORIES`
 (unset or blank advertises the lean surface; an invalid value fails
@@ -480,7 +571,7 @@ and Clockify rate-limit receipts. During an incident:
 5. Rotate the database encryption key if its material may have been exposed.
 6. Validate zero plaintext secrets in database extracts and support artifacts.
 
-## Local proof and deployment acceptance
+### Local proof and deployment acceptance
 
 Use Node 22.13 or newer. The remote integration proof owns and removes a
 digest-pinned ephemeral PostgreSQL container and local OAuth fixture:

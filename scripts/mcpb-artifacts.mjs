@@ -32,6 +32,7 @@ const REMOTE_DIST_MODULES = [
     "admin",
     "bounded-stream",
     "http",
+    "http-auth",
     "http-context",
     "http-limits",
     "http-main",

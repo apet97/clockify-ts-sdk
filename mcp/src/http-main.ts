@@ -2,27 +2,14 @@
 import { createServer, type Server } from "node:http";
 import { parseArgs } from "node:util";
 
-import type { OAuthMetadata } from "@modelcontextprotocol/server";
-
 import { resolvesToModule } from "./direct-invocation.js";
 import { requireExactHttpsUrl } from "./http-url.js";
 import {
     createClockifyMcpHttpHandler,
     toClockifyMcpNodeHandler,
 } from "./http.js";
-import { HybridClockifyTokenVerifier } from "./remote/auth.js";
-import { pruneExpiredConfirmations } from "./remote/confirmations.js";
-import { createPostgresContextResolver } from "./remote/context.js";
-import { loadKeyringFile } from "./remote/crypto.js";
-import { PostgresEncryptionService } from "./remote/encryption.js";
-import {
-    migrateDatabase,
-    verifyDatabaseMigrations,
-} from "./remote/migrations.js";
-import {
-    PostgresPool,
-    type PostgresPoolPressure,
-} from "./remote/postgres.js";
+import type { pruneExpiredConfirmations as PruneConfirmations } from "./remote/confirmations.js";
+import type { PostgresPool, PostgresPoolPressure } from "./remote/postgres.js";
 import { REMOTE_SCOPES } from "./remote/types.js";
 import {
     parseToolCategories,
@@ -38,6 +25,7 @@ Options:
 
 Configuration is file/environment based. The service binds to
 CLOCKIFY_MCP_BIND_HOST (default 127.0.0.1) and CLOCKIFY_MCP_PORT (default 3000).
+CLOCKIFY_MCP_AUTH_MODE defaults to api-key. Set it to oauth for PostgreSQL deployments.
 Optional CLOCKIFY_MCP_TOOL_CATEGORIES sets a default stateless domain-tool filter.
 `;
 
@@ -57,6 +45,7 @@ interface LifecycleLog {
         | "fatal";
     reason?: "signal" | "configuration" | "runtime";
     failure?: LifecycleFailure;
+    operatorAction?: string;
 }
 
 type ShutdownReason = "signal" | "configuration" | "runtime";
@@ -115,7 +104,7 @@ type ServiceProcessState =
     | {
           readonly kind: "ready";
           readonly exitCode: number;
-          readonly confirmationCleanup: ReturnType<typeof setInterval>;
+          readonly confirmationCleanup: ReturnType<typeof setInterval> | undefined;
       }
     | {
           readonly kind: "draining";
@@ -237,65 +226,23 @@ export async function main(
         writeLifecycle({ event: "service_lifecycle", phase: "starting" });
 
         const config = requireServiceConfig(env);
-        runtime.state = { kind: "starting", stage: "postgresql", exitCode: runtime.state.exitCode };
-        const databasePool = await PostgresPool.fromEnvironment(env, {
-            onIdleClientError: () => {
-                writeOperational({
-                    event: "service_dependency",
-                    dependency: "postgresql",
-                    outcome: "idle_client_error",
-                });
-            },
-            onPoolPressure: (pressure) => {
-                writeOperational({
-                    event: "service_dependency",
-                    dependency: "postgresql",
-                    outcome: "pool_pressure",
-                    ...pressure,
-                });
-            },
-        });
-        pool = databasePool;
-        runtime.state = { kind: "starting", stage: "secrets", exitCode: runtime.state.exitCode };
-        const keyring = await loadKeyringFile(config.keyringFile);
-        const encryption = new PostgresEncryptionService(databasePool, keyring);
-        runtime.state = { kind: "starting", stage: "oauth", exitCode: runtime.state.exitCode };
-        const verifier = await HybridClockifyTokenVerifier.create({
-            issuer: config.issuer,
-            resource: config.publicUrl,
-            jwt: {
-                jwksUrl: config.jwksUrl,
-                algorithms: config.jwtAlgorithms,
-            },
-            opaque: {
-                introspectionUrl: config.introspectionUrl,
-                clientId: config.oauthClientId,
-                clientSecretFile: config.oauthClientSecretFile,
-            },
-        });
-        const resolveContext = createPostgresContextResolver({
-            pool: databasePool,
-            keyring,
-            issuer: config.issuer,
-            clockifyTimeoutSeconds: config.clockifyTimeoutSeconds,
-        });
-        service = createClockifyMcpHttpHandler({
-            verifier,
-            resolveContext,
-            publicUrl: config.publicUrl,
-            hostAllowlist: config.hostAllowlist,
-            originAllowlist: config.originAllowlist,
-            oauthMetadata: config.oauthMetadata,
-            trustedIssuer: config.issuer,
-            readiness: async () => {
-                await encryption.assertKeyCoverage();
-                return true;
-            },
-            maxConcurrentMcpRequests: config.maxConcurrentMcpRequests,
-            ...(config.defaultToolCategories === undefined
-                ? {}
-                : { defaultToolCategories: config.defaultToolCategories }),
-        });
+        let oauth: Awaited<ReturnType<typeof prepareOAuth>> | undefined;
+        if (config.mode === "oauth") {
+            oauth = await prepareOAuth(config);
+            service = oauth.handler;
+        } else {
+            service = createClockifyMcpHttpHandler({
+                mode: "api-key",
+                hostAllowlist: config.hostAllowlist,
+                originAllowlist: config.originAllowlist,
+                maxConcurrentMcpRequests: config.maxConcurrentMcpRequests,
+                timeoutInSeconds: config.clockifyTimeoutSeconds,
+                ...config.apiKeyOptions,
+                ...(config.defaultToolCategories === undefined
+                    ? {}
+                    : { defaultToolCategories: config.defaultToolCategories }),
+            });
+        }
         runtime.state = { kind: "starting", stage: "listener", exitCode: runtime.state.exitCode };
         const nodeHandler = toClockifyMcpNodeHandler(
             service,
@@ -355,43 +302,13 @@ export async function main(
         process.once("SIGTERM", onSignal);
         process.once("SIGINT", onSignal);
 
-        if (config.migrationMode === "apply") {
-            runtime.state = {
-                kind: "starting",
-                stage: "migration_apply",
-                exitCode: runtime.state.exitCode,
-            };
-            writeLifecycle({ event: "service_lifecycle", phase: "migrating" });
-            await migrateDatabase(databasePool);
-        } else {
-            runtime.state = {
-                kind: "starting",
-                stage: "migration_verify",
-                exitCode: runtime.state.exitCode,
-            };
-            writeLifecycle({
-                event: "service_lifecycle",
-                phase: "verifying_migrations",
-            });
-            await verifyDatabaseMigrations(databasePool);
-        }
-        if (shutdownWasRequested()) return runtime.state.exitCode;
-        writeLifecycle({
-            event: "service_lifecycle",
-            phase: "validating_encryption",
-        });
-        runtime.state = {
-            kind: "starting",
-            stage: "encryption",
-            exitCode: runtime.state.exitCode,
-        };
-        await encryption.assertReadable();
+        if (oauth) await oauth.validate();
         if (shutdownWasRequested()) return runtime.state.exitCode;
         service.setReady(true);
         runtime.state = {
             kind: "ready",
             exitCode: runtime.state.exitCode,
-            confirmationCleanup: startConfirmationCleanup(databasePool),
+            confirmationCleanup: oauth?.startCleanup(),
         };
         writeLifecycle({ event: "service_lifecycle", phase: "ready" });
         return 0;
@@ -411,6 +328,7 @@ export async function main(
             phase: "fatal",
             reason,
             failure: failureForStartupStage(failedStage),
+            ...(error instanceof ModeConfigurationError ? { operatorAction: error.message } : {}),
         });
         try {
             await shutdown(reason);
@@ -419,6 +337,112 @@ export async function main(
             raiseExitCode(1);
         }
         return runtime.state.exitCode;
+    }
+
+    async function prepareOAuth(config: ReturnType<typeof requireOAuthConfig> & CommonConfig) {
+        const { PostgresPool } = await import("./remote/postgres.js");
+        const { loadKeyringFile } = await import("./remote/crypto.js");
+        const { PostgresEncryptionService } = await import("./remote/encryption.js");
+        const { HybridClockifyTokenVerifier } = await import("./remote/auth.js");
+        const { createPostgresContextResolver } = await import("./remote/context.js");
+        const { migrateDatabase, verifyDatabaseMigrations } = await import("./remote/migrations.js");
+        const { pruneExpiredConfirmations } = await import("./remote/confirmations.js");
+        runtime.state = { kind: "starting", stage: "postgresql", exitCode: runtime.state.exitCode };
+        const databasePool = await PostgresPool.fromEnvironment(env, {
+            onIdleClientError: () => {
+                writeOperational({
+                    event: "service_dependency",
+                    dependency: "postgresql",
+                    outcome: "idle_client_error",
+                });
+            },
+            onPoolPressure: (pressure) => {
+                writeOperational({
+                    event: "service_dependency",
+                    dependency: "postgresql",
+                    outcome: "pool_pressure",
+                    ...pressure,
+                });
+            },
+        });
+        pool = databasePool;
+        runtime.state = { kind: "starting", stage: "secrets", exitCode: runtime.state.exitCode };
+        const keyring = await loadKeyringFile(config.keyringFile);
+        const encryption = new PostgresEncryptionService(databasePool, keyring);
+        runtime.state = { kind: "starting", stage: "oauth", exitCode: runtime.state.exitCode };
+        const verifier = await HybridClockifyTokenVerifier.create({
+            issuer: config.issuer,
+            resource: config.publicUrl,
+            jwt: {
+                jwksUrl: config.jwksUrl,
+                algorithms: config.jwtAlgorithms,
+            },
+            opaque: {
+                introspectionUrl: config.introspectionUrl,
+                clientId: config.oauthClientId,
+                clientSecretFile: config.oauthClientSecretFile,
+            },
+        });
+        const resolveContext = createPostgresContextResolver({
+            pool: databasePool,
+            keyring,
+            issuer: config.issuer,
+            clockifyTimeoutSeconds: config.clockifyTimeoutSeconds,
+        });
+        const handler = createClockifyMcpHttpHandler({
+            mode: "oauth",
+            verifier,
+            resolveContext,
+            publicUrl: config.publicUrl,
+            hostAllowlist: config.hostAllowlist,
+            originAllowlist: config.originAllowlist,
+            oauthMetadata: config.oauthMetadata,
+            trustedIssuer: config.issuer,
+            readiness: async () => {
+                await encryption.assertKeyCoverage();
+                return true;
+            },
+            maxConcurrentMcpRequests: config.maxConcurrentMcpRequests,
+            ...(config.defaultToolCategories === undefined
+                ? {}
+                : { defaultToolCategories: config.defaultToolCategories }),
+        });
+        return { handler,
+            startCleanup: () => startConfirmationCleanup(databasePool, pruneExpiredConfirmations),
+            async validate() {
+                if (config.migrationMode === "apply") {
+                    runtime.state = {
+                        kind: "starting",
+                        stage: "migration_apply",
+                        exitCode: runtime.state.exitCode,
+                    };
+                    writeLifecycle({ event: "service_lifecycle", phase: "migrating" });
+                    await migrateDatabase(databasePool);
+                } else {
+                    runtime.state = {
+                        kind: "starting",
+                        stage: "migration_verify",
+                        exitCode: runtime.state.exitCode,
+                    };
+                    writeLifecycle({
+                        event: "service_lifecycle",
+                        phase: "verifying_migrations",
+                    });
+                    await verifyDatabaseMigrations(databasePool);
+                }
+                if (shutdownWasRequested()) return;
+                writeLifecycle({
+                    event: "service_lifecycle",
+                    phase: "validating_encryption",
+                });
+                runtime.state = {
+                    kind: "starting",
+                    stage: "encryption",
+                    exitCode: runtime.state.exitCode,
+                };
+                await encryption.assertReadable();
+            },
+        };
     }
 
     function shutdownWasRequested(): boolean {
@@ -497,27 +521,38 @@ function failureForStartupStage(stage: StartupStage): LifecycleFailure {
     return failures[stage];
 }
 
-interface ServiceConfig {
-    publicUrl: URL;
-    issuer: string;
-    jwksUrl: URL;
-    jwtAlgorithms: readonly string[];
-    introspectionUrl: URL;
-    oauthClientId: string;
-    oauthClientSecretFile: string;
-    keyringFile: string;
-    hostAllowlist: readonly string[];
-    originAllowlist: readonly string[];
-    oauthMetadata: OAuthMetadata;
-    bindHost: string;
-    port: number;
-    migrationMode: "apply" | "verify";
-    clockifyTimeoutSeconds: number;
-    maxConcurrentMcpRequests: number;
-    defaultToolCategories: ToolCategorySelection | undefined;
+type CommonConfig = ReturnType<typeof commonConfig>;
+
+class ModeConfigurationError extends TypeError {}
+
+function requireServiceConfig(env: NodeJS.ProcessEnv) {
+    const mode = env.CLOCKIFY_MCP_AUTH_MODE ?? "api-key";
+    if (mode !== "oauth" && mode !== "api-key") {
+        throw new ModeConfigurationError("Set CLOCKIFY_MCP_AUTH_MODE to api-key or oauth.");
+    }
+    if (mode === "api-key" && Object.keys(env).some((name) =>
+        name.startsWith("PG") || name === "DATABASE_URL" || name.startsWith("CLOCKIFY_MCP_DATABASE_") ||
+        name.startsWith("CLOCKIFY_MCP_OAUTH_") ||
+        name === "CLOCKIFY_MCP_KEYRING_FILE" || name === "CLOCKIFY_MCP_MIGRATION_MODE")) {
+        throw new ModeConfigurationError("OAuth or PostgreSQL settings are present. Set CLOCKIFY_MCP_AUTH_MODE=oauth.");
+    }
+    const config = commonConfig(env);
+    if (mode === "oauth") return { ...config, ...requireOAuthConfig(env), mode } as const;
+    const loopback = ["127.0.0.1", "localhost", "::1"].includes(config.bindHost);
+    if (!loopback && !env.CLOCKIFY_MCP_HOST_ALLOWLIST) {
+        throw new ModeConfigurationError("Set CLOCKIFY_MCP_HOST_ALLOWLIST when binding outside loopback.");
+    }
+    const apiKeyOptions = {
+        ...(env.CLOCKIFY_MCP_WORKSPACE_ID === undefined ? {} : { workspaceId: env.CLOCKIFY_MCP_WORKSPACE_ID }),
+        maxConcurrentPerCaller: parseBoundedInteger(env.CLOCKIFY_MCP_MAX_CONCURRENT_PER_CALLER,
+            "CLOCKIFY_MCP_MAX_CONCURRENT_PER_CALLER", 8, 1, 10_000),
+    };
+    const host = config.bindHost === "::1" ? "[::1]" : config.bindHost;
+    return { ...config, mode, apiKeyOptions, hostAllowlist: env.CLOCKIFY_MCP_HOST_ALLOWLIST
+        ? commaList(env.CLOCKIFY_MCP_HOST_ALLOWLIST) : [`${host}:${config.port}`] } as const;
 }
 
-function requireServiceConfig(env: NodeJS.ProcessEnv): ServiceConfig {
+function requireOAuthConfig(env: NodeJS.ProcessEnv) {
     const publicUrl = new URL(required(env, "CLOCKIFY_MCP_PUBLIC_URL"));
     const issuer = required(env, "CLOCKIFY_MCP_OAUTH_ISSUER");
     const jwksUrl = new URL(required(env, "CLOCKIFY_MCP_OAUTH_JWKS_URL"));
@@ -532,16 +567,6 @@ function requireServiceConfig(env: NodeJS.ProcessEnv): ServiceConfig {
     const jwtAlgorithms = commaList(
         required(env, "CLOCKIFY_MCP_OAUTH_JWT_ALGORITHMS"),
     );
-    const rawCategories = env.CLOCKIFY_MCP_TOOL_CATEGORIES?.trim();
-    let defaultToolCategories: ToolCategorySelection | undefined;
-    if (rawCategories) {
-        defaultToolCategories = parseToolCategories(rawCategories);
-        if (defaultToolCategories === undefined) {
-            throw new TypeError(
-                "CLOCKIFY_MCP_TOOL_CATEGORIES must be a valid comma-separated category or resource-group list",
-            );
-        }
-    }
     return {
         publicUrl,
         issuer,
@@ -559,9 +584,6 @@ function requireServiceConfig(env: NodeJS.ProcessEnv): ServiceConfig {
         hostAllowlist: env.CLOCKIFY_MCP_HOST_ALLOWLIST
             ? commaList(env.CLOCKIFY_MCP_HOST_ALLOWLIST)
             : [publicUrl.host],
-        originAllowlist: env.CLOCKIFY_MCP_ORIGIN_ALLOWLIST
-            ? commaList(env.CLOCKIFY_MCP_ORIGIN_ALLOWLIST)
-            : [],
         oauthMetadata: {
             issuer,
             authorization_endpoint: authorizationEndpoint,
@@ -572,9 +594,27 @@ function requireServiceConfig(env: NodeJS.ProcessEnv): ServiceConfig {
             token_endpoint_auth_methods_supported: ["client_secret_basic"],
             scopes_supported: [...REMOTE_SCOPES],
         },
+        migrationMode: parseMigrationMode(env.CLOCKIFY_MCP_MIGRATION_MODE),
+    };
+}
+
+function commonConfig(env: NodeJS.ProcessEnv) {
+    const rawCategories = env.CLOCKIFY_MCP_TOOL_CATEGORIES?.trim();
+    let defaultToolCategories: ToolCategorySelection | undefined;
+    if (rawCategories) {
+        defaultToolCategories = parseToolCategories(rawCategories);
+        if (defaultToolCategories === undefined) {
+            throw new TypeError(
+                "CLOCKIFY_MCP_TOOL_CATEGORIES must be a valid comma-separated category or resource-group list",
+            );
+        }
+    }
+    return {
+        originAllowlist: env.CLOCKIFY_MCP_ORIGIN_ALLOWLIST
+            ? commaList(env.CLOCKIFY_MCP_ORIGIN_ALLOWLIST)
+            : [],
         bindHost: env.CLOCKIFY_MCP_BIND_HOST?.trim() || "127.0.0.1",
         port: parsePort(env.CLOCKIFY_MCP_PORT),
-        migrationMode: parseMigrationMode(env.CLOCKIFY_MCP_MIGRATION_MODE),
         clockifyTimeoutSeconds: parseBoundedInteger(
             env.CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS,
             "CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS",
@@ -743,7 +783,10 @@ function writeOperational(entry: LifecycleLog | DependencyLog | MaintenanceLog):
     }
 }
 
-function startConfirmationCleanup(pool: PostgresPool): ReturnType<typeof setInterval> {
+function startConfirmationCleanup(
+    pool: PostgresPool,
+    pruneExpiredConfirmations: typeof PruneConfirmations,
+): ReturnType<typeof setInterval> {
     const timer = setInterval(() => {
         void pruneExpiredConfirmations(pool, 10_000).then(
             (rows) => {

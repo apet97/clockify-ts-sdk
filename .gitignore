@@ -49,6 +49,7 @@ node_modules
 
 # Local remote-MCP secret mounts. Only the Compose definition is committed.
 /deploy/mcp-remote/secrets/
+/deploy/mcp-remote/oauth/secrets/
 
 # Built MCP one-click install bundle (produced by `make mcpb`). The artifact is
 # rebuildable from source and intentionally not committed; distribution is a

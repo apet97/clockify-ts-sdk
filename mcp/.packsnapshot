@@ -46,6 +46,8 @@ dist/error-codes.js
 dist/generated/tool-inputs.json
 dist/generated/version.d.ts
 dist/generated/version.js
+dist/http-auth.d.ts
+dist/http-auth.js
 dist/http-context.d.ts
 dist/http-context.js
 dist/http-limits.d.ts

@@ -4,6 +4,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { proveApiKeyService } from "./api-key-proof.mjs";
 import { proveAdminCli } from "./remote-proof-admin.mjs";
 import { proveAuthenticationAndHttp } from "./remote-proof-auth.mjs";
 import { proveBackupRestore, proveMigrations } from "./remote-proof-database.mjs";
@@ -61,6 +62,9 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
 try {
     phase = "candidate-build";
     await run("npm", ["run", "build", "-w", "@apet97/clockify-mcp-115"]);
+    phase = "api-key-service";
+    await proveApiKeyService();
+    if (process.argv.slice(2).join(" ") === "--api-key-only") process.exit(0);
     await loadCandidate();
     phase = "temporary-files";
     directory = await mkdtemp(join(tmpdir(), "clockify-mcp-remote-proof-"));

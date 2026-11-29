@@ -1,3 +1,6 @@
+import { resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+
 const RUNTIME_PACKAGES = {
     "@apet97/clockify-mcp-115": ["mcp/package.json", "mcp"],
     "clockify-sdk-ts-115": ["wrapper/package.json", "wrapper"],
@@ -50,6 +53,12 @@ export async function verifyRemoteImage(options) {
     ) {
         throw new Error("remote image OCI revision/version labels are incorrect");
     }
+
+    const countScript = "const l=require('./node_modules/.package-lock.json'); console.log(Object.keys(l.packages).filter(p=>p.includes('node_modules/') && require('node:fs').existsSync(p+'/package.json')).length)";
+    const installed = await options.run("docker", ["run", "--rm", "--name", options.containerName,
+        "--label", options.label, "--network", "none", "--read-only", "--entrypoint", "node",
+        options.imageId, "-e", countScript], { containerName: options.containerName, timeoutMs: 30_000 });
+    console.log(`Runtime image: ${image.Size} bytes, ${installed.trim()} installed dependency directories (including workspace links)`);
 
     const paths = Object.fromEntries(
         Object.entries(RUNTIME_PACKAGES).map(([name, [path]]) => [name, path]),
@@ -106,4 +115,38 @@ export async function verifyRemoteImage(options) {
             );
         }
     }
+}
+
+/** Exercise the shipped binary against loopback mocks inside the candidate.
+ * Only the four proof sources are mounted. The runtime and all dependencies
+ * come from the image and the isolated network has no external egress. */
+export async function proveApiKeyImage({ run, imageId, containerName, label, root }) {
+    const proof = "mcp/scripts/api-key-proof.mjs";
+    const mounts = [proof, "mcp/scripts/api-key-proof-preload.mjs",
+        "mcp/scripts/container-service-proof-http.mjs", "scripts/mock-clockify-server.mjs"]
+        .flatMap(file => ["--mount", `type=bind,source=${resolve(root, file)},target=/srv/clockify-mcp/${file},readonly`]);
+    const isolation = ["--name", containerName, "--label", label, "--network", "none",
+        "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true",
+        "--tmpfs", "/tmp:size=16m,mode=1777"];
+    // Run the actual image entrypoint as PID 1 first. Docker executes the
+    // image's own HEALTHCHECK here, independently of the HTTP proof driver.
+    await run("docker", ["run", "--detach", ...isolation, "--health-interval", "1s", imageId],
+        { containerName, timeoutMs: 30_000 });
+    try {
+        const until = Date.now() + 30_000;
+        for (;;) {
+            const health = await run("docker", ["inspect", "--format", "{{.State.Health.Status}}", containerName]);
+            if (health.trim() === "healthy") break;
+            if (Date.now() >= until) throw new Error("API-key image HEALTHCHECK did not pass");
+            await delay(250);
+        }
+        await run("docker", ["kill", "--signal", "SIGTERM", containerName]);
+        const code = await run("docker", ["wait", containerName], { timeoutMs: 30_000 });
+        if (code.trim() !== "0") throw new Error("API-key entrypoint failed to drain as PID 1");
+    } finally {
+        await run("docker", ["rm", "--force", containerName]);
+    }
+    const result = await run("docker", ["run", "--rm", ...isolation, ...mounts, "--entrypoint", "node",
+        imageId, proof], { containerName, timeoutMs: 90_000 });
+    if (!result.includes("API-key proof passed")) throw new Error("API-key container proof failed");
 }

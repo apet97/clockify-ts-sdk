@@ -1,9 +1,6 @@
 import {
     createMcpHandler,
-    getOAuthProtectedResourceMetadataUrl,
-    requireBearerAuth,
     type AuthInfo,
-    type OAuthTokenVerifier,
 } from "@modelcontextprotocol/server";
 
 import {
@@ -13,6 +10,7 @@ import {
     readStreamChunk,
     releaseReaderLock,
 } from "./bounded-stream.js";
+import type { AuthAdmission, HttpAuthStrategy } from "./http-auth.js";
 import {
     ingressRequestIdFromAuth,
     PrincipalNotProvisionedError,
@@ -33,7 +31,6 @@ import {
     type ToolCategorySelection,
 } from "./tools/discovery.js";
 
-const BEARER_AUTHORIZATION = /^Bearer [A-Za-z0-9._~+\/-]+=*$/iu;
 // x-clockify-tool-categories is parsed at this boundary and carried as typed
 // request state; the raw header never reaches the SDK handler.
 const MCP_HANDLER_HEADERS = [
@@ -44,6 +41,7 @@ const MCP_HANDLER_HEADERS = [
     "mcp-protocol-version",
 ] as const;
 const REQUEST_AUTH_STATE = Symbol("clockifyMcpRequestAuthState");
+const REQUEST_RESOLVER = Symbol("clockifyMcpContextResolver");
 const REQUEST_TOOL_GROUPS = Symbol("clockifyMcpRequestToolGroups");
 
 type ContextResolutionState =
@@ -52,6 +50,7 @@ type ContextResolutionState =
     | { readonly kind: "failed"; readonly reason: "not_provisioned" | "unavailable" };
 
 interface RequestAuthInfo extends AuthInfo {
+    [REQUEST_RESOLVER]: AuthenticatedContextResolver;
     [REQUEST_AUTH_STATE]: ContextResolutionState;
     [REQUEST_TOOL_GROUPS]: ToolCategorySelection | undefined;
 }
@@ -93,9 +92,7 @@ interface McpPostPipeline {
 }
 
 interface CreateMcpPostPipelineOptions {
-    verifier: OAuthTokenVerifier;
-    resolveContext: AuthenticatedContextResolver;
-    publicUrl: URL;
+    strategy: HttpAuthStrategy;
     bodyLimitBytes?: number;
     maxConcurrentRequests?: number;
     defaultToolCategories?: ToolCategorySelection;
@@ -118,10 +115,6 @@ export function createMcpPostPipeline(
     const maxConcurrentRequests = requireMaxConcurrentMcpRequests(
         options.maxConcurrentRequests,
     );
-    const authenticate = requireBearerAuth({
-        verifier: options.verifier,
-        resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(options.publicUrl),
-    });
     // SDK v2 emits a construction-time warning for JSON response mode and has
     // no logger hook for it. Keep the process-wide console untouched; the
     // warning is safer than temporarily replacing another component's sink.
@@ -131,7 +124,7 @@ export function createMcpPostPipeline(
                 throw new Error("authenticated MCP context is absent");
             }
             try {
-                const context = await options.resolveContext(authInfo);
+                const context = await authInfo[REQUEST_RESOLVER](authInfo);
                 authInfo[REQUEST_AUTH_STATE] = { kind: "resolved" };
                 const requestId = ingressRequestIdFromAuth(authInfo);
                 const groups = authInfo[REQUEST_TOOL_GROUPS];
@@ -180,29 +173,8 @@ export function createMcpPostPipeline(
                 auth: request.headers.has("authorization") ? "rejected" : "missing",
             };
             try {
-                const authorization = request.headers.get("authorization");
-                if (
-                    authorization !== null &&
-                    !BEARER_AUTHORIZATION.test(authorization)
-                ) {
-                    return failedOutcome(
-                        state,
-                        await missingBearerChallenge(request, authenticate),
-                        "auth_rejected",
-                    );
-                }
-                if (authorization === null) {
-                    const authResult = await authenticate(request);
-                    return failedOutcome(
-                        state,
-                        authResult instanceof Response
-                            ? authResult
-                            : jsonResponse(401, { error: "invalid_token" }),
-                        authResult instanceof Response && authResult.status >= 500
-                            ? "auth_unavailable"
-                            : "auth_missing",
-                    );
-                }
+                const admission = await options.strategy.prepare(request);
+                if ("response" in admission) return admission;
                 if (activeRequests >= maxConcurrentRequests) {
                     return failedOutcome(state, serviceOverloaded(), "overloaded");
                 }
@@ -212,12 +184,13 @@ export function createMcpPostPipeline(
                         request,
                         state,
                         readiness,
-                        authenticate,
+                        admission.authenticate,
                         bodyLimit,
                         options.defaultToolCategories,
                         mcp,
                     );
                 } finally {
+                    admission.release?.();
                     activeRequests -= 1;
                 }
             } catch {
@@ -238,12 +211,12 @@ async function serveAdmittedMcpPost(
     request: Request,
     initialState: McpPostRequestState,
     readiness: () => Promise<boolean>,
-    authenticate: ReturnType<typeof requireBearerAuth>,
+    authenticate: AuthAdmission["authenticate"],
     bodyLimit: number,
     defaultToolCategories: ToolCategorySelection | undefined,
     mcp: ReturnType<typeof createMcpHandler>,
 ): Promise<McpPostOutcome> {
-    const authResult = await authenticate(request);
+    const authResult = await authenticate();
     if (authResult instanceof Response) {
         const rejectedState: McpPostRequestState = {
             requestId: initialState.requestId,
@@ -290,7 +263,8 @@ async function serveAdmittedMcpPost(
         signal: request.signal,
     });
     const requestAuthInfo: RequestAuthInfo = {
-        ...withIngressRequestId(authResult, authenticatedState.requestId),
+        ...withIngressRequestId(authResult.info, authenticatedState.requestId),
+        [REQUEST_RESOLVER]: authResult.resolveContext,
         [REQUEST_AUTH_STATE]: { kind: "pending" },
         [REQUEST_TOOL_GROUPS]: selection,
     };
@@ -315,7 +289,7 @@ async function serveAdmittedMcpPost(
                 );
         }
     }
-    return { response, auth: authenticatedState.auth };
+    return { response: authResult.protectResponse ? await authResult.protectResponse(response) : response, auth: authenticatedState.auth };
 }
 
 function failedOutcome(
@@ -420,20 +394,6 @@ async function readBoundedRequest(
         offset += chunk.byteLength;
     }
     return body;
-}
-
-async function missingBearerChallenge(
-    request: Request,
-    authenticate: ReturnType<typeof requireBearerAuth>,
-): Promise<Response> {
-    const headers = new Headers(request.headers);
-    headers.delete("authorization");
-    const result = await authenticate(
-        new Request(request.url, { method: request.method, headers }),
-    );
-    return result instanceof Response
-        ? result
-        : jsonResponse(401, { error: "invalid_token" });
 }
 
 function parseErrorResponse(): Response {
