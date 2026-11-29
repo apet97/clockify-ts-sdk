@@ -582,7 +582,10 @@ async function dispatchTemplate<T>(
         timedAttempt = new Request(attempt, {
             ...preservedRequestInit(attempt),
             headers: attempt.headers,
-            signal: controller.signal,
+            // The timer and caller listener end with this attempt, but a
+            // client.fetch() caller reads the body later: tie the request to the
+            // caller signal directly so it still cancels that read.
+            signal: AbortSignal.any([template.signal, controller.signal]),
         });
         const sent = timedAttempt;
         const response = await abortable(controller.signal, () => fetchFn(sent));
@@ -1129,6 +1132,12 @@ export class ClockifyApiClient {
 
     ${getters}
 
+    /**
+     * Authenticated raw request against the configured Clockify base URL; resolves
+     * with the raw \`Response\`. \`timeoutInSeconds\` bounds the wait for response
+     * headers only, while the caller's abort signal (request options -> \`init\` ->
+     * input Request) keeps cancelling body consumption after this resolves.
+     */
     public async fetch(input: Request | string | URL, init?: RequestInit, requestOptions?: core.PassthroughRequest.RequestOptions): Promise<Response> {
         return core.makePassthroughRequest(input, init, {
             baseUrl: this._options.baseUrl,
