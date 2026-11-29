@@ -1,9 +1,7 @@
 # SDK Helper Cookbook
 
 These examples cover the hand-written SDK helper layer: small utilities that
-turn common Clockify footguns into repeatable calls. The snippets below are
-copied from `wrapper/examples/sdk-helper-cookbook.ts`, which is included in the
-wrapper type-check.
+turn common Clockify footguns into repeatable calls. Each snippet names its source in `wrapper/examples/`. The wrapper type-check covers the helper cookbook, the client archive adapter and the invoice example.
 
 ## Ensure Or Reuse
 

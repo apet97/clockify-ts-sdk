@@ -8,10 +8,12 @@ land on the latest minor of the latest major; older majors receive
 security fixes only when there's no migration path and the fix is
 trivial.
 
+The table below applies when SDK 6.0.0 ships. Until then, the latest published major remains the supported line.
+
 | Version | Supported |
 |---|---|
-| `5.x` (current — tracks `clockify-sdk-ts-115` `5.2.0`) | Supported on the latest minor |
-| `1.x`–`4.x` | Security fixes only where there is no migration path and the fix is trivial |
+| `6.x` (SDK `6.0.0` release line) | Supported on the latest minor |
+| `1.x`–`5.x` | Security fixes only where there is no migration path and the fix is trivial |
 | `0.x` (pre-1.0) | Unsupported |
 
 ### npm distribution tags

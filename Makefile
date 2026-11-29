@@ -281,6 +281,7 @@ snippet-method-parity:
 	node scripts/check-snippet-method-parity.mjs
 snippet-compile:
 	node scripts/check-snippet-compile.mjs
+	node scripts/check-sdk-readme-samples.mjs
 env-contract:
 	node scripts/check-env-contract.mjs
 dependency-boundary:

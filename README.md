@@ -12,7 +12,7 @@ than a live probe, the entry says so. Read
 > integrate against; the `-115` / `115` suffixes are deliberate trademark distance. See
 > [NOTICE.md](./NOTICE.md).
 
-> **MCP 6.0.1:** the package ships the MCP `2026-07-28` transport,
+> **MCP 7.0.0:** the package ships the MCP `2026-07-28` transport,
 > authenticated stateless HTTP service, administration CLI, and Reports App
 > described below. The remote service is self-hosted; this repository does not
 > operate a public Clockify MCP endpoint.
@@ -25,9 +25,7 @@ than a live probe, the entry says so. Read
 | **`@apet97/clockify-cli-115`** ([docs](./cli/README.md)) | CLI — the `clk115` / `clockify115` binaries | You want time tracking and admin from the terminal or scripts, with `table`/`json`/`ndjson` output. |
 | **`@apet97/clockify-mcp-115`** ([docs](./mcp/README.md)) | MCP server — 165 tools, local stdio or authenticated stateless HTTP, plus a Reports App | You want an AI agent or MCP host to drive Clockify safely, with dry-run + confirm-token writes. |
 
-All three are published to npm under the unofficial `@apet97` scope (the SDK is unscoped) —
-community-built, **not affiliated with CAKE.com or Clockify**. Install only what you need; no
-clone required.
+The CLI and MCP packages use the personal `@apet97` npm scope. The SDK is unscoped. The install commands below install the published versions. To try the versions in this checkout before publication, use the [local tarball instructions](./docs/install-personas.md#1-local-tarball-user-default).
 
 ## Get started
 
@@ -62,7 +60,7 @@ npm i clockify-sdk-ts-115
 ```ts
 import { createClockifyClient } from "clockify-sdk-ts-115";
 
-const clockify = createClockifyClient({ apiKey: process.env.CLOCKIFY_API_KEY });
+const clockify = createClockifyClient();
 const workspaceId = process.env.CLOCKIFY_WORKSPACE_ID!;
 
 const projects = await clockify.projects.list({ workspaceId, "page-size": 50 });
@@ -98,15 +96,14 @@ to the right tool. Risky writes preview with `dry_run: true` and commit with the
 `confirm_token`. For a one-click Claude Desktop `.mcpb` bundle, see the
 [MCP README](./mcp/README.md).
 
-The same package also provides `clockify115-mcp-http` for a multi-user,
-stateless MCP 2026 HTTP deployment and `clockify115-mcp-admin` for offline
-principal and credential administration. It uses an existing OAuth issuer and
-PostgreSQL; it does not bundle an authorization server or accept a shared
-Clockify key. Production operation supports a separate migration owner,
-verify-only runtime startup, bounded request admission, private readiness, and
-immutable image digests. See the
-[remote operations guide](./docs/mcp-remote-operations.md).
-
+The self-hosted `clockify115-mcp-http` service runs in one container. Send your
+own Clockify key and workspace with each request. The default lean list has 25
+tools. Use `clockify_tools_search`, then call the returned workflow,
+`clockify_tools_read` or `clockify_tools_write`. Set `CLOCKIFY_MCP_TOOLS=full`
+for direct access to the entire catalog. Operators who need OAuth can deploy
+the separate PostgreSQL configuration and provision principals with
+`clockify115-mcp-admin`. See the [remote operations guide](./docs/mcp-remote-operations.md)
+and [host compatibility guide](./docs/mcp-host-compatibility.md).
 
 ## Build from source / contribute
 
@@ -125,14 +122,14 @@ make perfect-fast              # local runtime/package proof: type-check, build,
 
 `node scripts/repo-doctor.mjs` runs no network, git, or build steps — it just confirms the repo
 shape (Node 22.13+, the three workspaces, the local-generator wiring) so a fresh clone fails fast
-before `npm ci`. The first four rows need no Clockify credentials (`release-proof` reads the
+before `npm ci`. The first five rows need no Clockify credentials (`release-proof` reads the
 published npm baselines); the last two need a dedicated sandbox workspace:
 
 | Gate | What it proves |
 |---|---|
 | `make contract-gates` | CI-enforced offline suite: API truth, packages, MCP/CLI contracts, security, release workflows, docs; run before push |
 | `make release-proof` | Breaking-change type-check, operation coverage, consumer cast budget, published-surface diff, live-evidence currentness (release-blocking; red until a fresh approved sandbox campaign) |
-| `make perfect-fast` | Deterministic local SDK/CLI/MCP runtime/package proof (no network, no live Clockify) |
+| `make perfect-fast` | SDK/CLI/MCP runtime and package proof with npm registry audit and packed-consumer install. Uses no live Clockify credentials. |
 | `make perfect-full` | Runs `contract-gates` and `release-proof`, **and** adds slower proof: upstream spec drift, codegen determinism, packed-consumer smoke, coverage, and mutation-workflow wiring |
 | `make formal-verify` | TLA+ / TLC model checks for SDK request lifecycle, work-package composition, remote confirmations, and HTTP drain (`formal/`) |
 | `make perfect-live` | Separate explicit sandbox cleanup proof (needs a dedicated sandbox workspace `CLOCKIFY_API_KEY`) |
@@ -165,19 +162,11 @@ clockify-ts-sdk/
 
 | Package | Version | Surface |
 |---|---|---|
-| `clockify-sdk-ts-115` | 5.2.0 | 33 resource modules, 175 generated operations (149 explicit + 26 operationId-derived), dual ESM/CJS, typed multi-service routing, pagination, webhook verification, typed errors, scoped clients, OTel/health/rate-limit helpers, name/date resolution |
-| `@apet97/clockify-cli-115` | 5.0.4 | 66 commands incl. CRUD for `projects`/`clients`/`tags`/`tasks`/`expenses`, `reports`, `shared-reports`, `users`, a scriptable raw `api`, environment-only credential auth, `--region`/`--subdomain` routing, `table`/`json`/`ndjson` output, recovery hints, shell completion |
-| `@apet97/clockify-mcp-115` | 6.0.1 | 165 tools (25 workflow + 140 domain), dual-era stdio, stateless authenticated HTTP, Reports App, guide resources, `changed`/`next` envelopes, dry-run confirmation |
+| `clockify-sdk-ts-115` | 6.0.0 | 33 resource modules, 175 generated operations (149 explicit + 26 operationId-derived), dual ESM/CJS, typed multi-service routing, pagination, webhook verification, typed errors, scoped clients, OTel/health/rate-limit helpers, name/date resolution |
+| `@apet97/clockify-cli-115` | 6.0.0 | 66 commands incl. CRUD for `projects`/`clients`/`tags`/`tasks`/`expenses`, `reports`, `shared-reports`, `users`, a scriptable raw `api`, environment-only credential auth, `--region`/`--subdomain` routing, `table`/`json`/`ndjson` output, recovery hints, shell completion |
+| `@apet97/clockify-mcp-115` | 7.0.0 | 165 tools (25 workflow + 140 domain), dual-era stdio, stateless authenticated HTTP, Reports App, guide resources, `changed`/`next` envelopes, dry-run confirmation |
 
-**Upgrading to 5.0.0**: two type-level breaks, no runtime change.
-`StartTimerTimeEntriesRequest` now requires `body` (it previously
-type-checked a bulk edit that sent nothing), and 29 generated interfaces
-gained `[key: string]: unknown`, which widens `keyof`, disables
-excess-property checking on annotated object literals, and makes them
-assignable to `Record<string, unknown>`. Earlier majors' breaking changes
-(4.0.0's `currencyCode` removal and error-message change, the 2.0.0
-wire-truth trio, and the rest) are in the
-[migration guide](./docs/migration-guide.md) and each package changelog.
+**Upgrading these three packages together.** Install SDK 6 alongside CLI 6 or MCP 7. Check money rounding and redirect error handling in SDK callers, exit-code handling in CLI scripts, and the tool selector and authentication mode in MCP hosts. The [migration guide](./docs/migration-guide.md) gives the previous and current behavior and the settings for retaining the full MCP catalog or an existing OAuth deployment.
 
 Two defaults are worth knowing either way. **Routing:** a typed `routing`
 option selects a region, workspace subdomain, or per-service host; only the

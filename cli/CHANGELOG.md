@@ -4,50 +4,25 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 
 ## [Unreleased]
 
+## [6.0.0] — 2026-11-29
+
 - Failed task, client and project deletes disclose completed writes and a
   read-back command. Failed task deletes preserve concurrent edits.
 - Scheduling publish receipts verify ambiguous writes and report unknown
   publication when verification is inconclusive.
-- Audit events display the supplied user and hydrated batch entries include
-  project, task and tag details.
-- Raw API pagination stops at repeated pages. Piped binary responses preserve
-  every byte, and HTTP failures retain Clockify body codes.
+- Audit events display the supplied user.
+- Hydrated batch entries include project, task and tag details.
+- Raw API pagination stops at repeated pages.
+- Piped binary responses preserve every byte.
+- Raw API failures retain Clockify body codes.
 - `expenses list` keeps its JSON array, NDJSON rows and table for all scan
   outcomes. A stderr warning identifies the row limit or page cap and gives
   the available continuation flags. `--with-meta` requests a JSON
   `{items, meta}` envelope or one final NDJSON `{meta}` line, including on
   complete scans. Invalid local scan options exit 2.
 - Shell completion honors JSON and NDJSON output, encoding the script as one string.
-- Doctor detects conflicting routing settings. The audit search, time-off
-  submission and shared-report update help examples pass local validation.
-
-### Semver / behavioral-change summary
-
-For release planning. Each item changes an observable result for an existing
-caller and is detailed below:
-
-- Input rejected locally before any request exits `2` (`invalid_request`),
-  not `1`.
-- `--select` / `--compact` imply `--output json`; combining them with an
-  explicit `--output table` is a usage error.
-- A 401/403 `"Wrong subscription plan"` error reports `feature_unavailable`
-  (previously `auth_or_permission`).
-- Table-mode output strips terminal control sequences from values, headers,
-  errors and warnings. JSON and NDJSON output is unchanged.
-- A Force-timer 403 (code 4030) reports `manual_time_tracking_disabled` and a
-  locked-period 403 reports `entry_locked` (both previously
-  `auth_or_permission`); an unarchived time-off policy or expense category
-  delete reports `active_resource_delete_blocked` (previously
-  `invalid_request`). A settings-gated 400 (code 501: Original time view or
-  Breaks disabled) reports `feature_unavailable` (previously
-  `invalid_request`).
-- `status` and `stop` find the caller's timer through
-  `GET /workspaces/{ws}/user/{self}/time-entries?in-progress=true&page-size=1`
-  instead of the workspace-wide in-progress list, so they work for non-admins
-  when the workspace sets `onlyAdminsSeeAllTimeEntries` (previously a 403).
-- JSON/NDJSON error output gains optional `status` and `serverCode` fields.
-- Rates-disabled 403s, off-plan export types, and plan-quota 400s (codes `4000`,
-  `4033`, `40999`) report `feature_unavailable`.
+- Doctor detects conflicting routing settings.
+- The audit search, time-off submission and shared-report update help examples pass local validation.
 
 ### Added
 
@@ -64,15 +39,6 @@ caller and is detailed below:
 
 ### Changed
 
-- CI checks completion syntax and positional suggestions in Bash, Zsh, and Fish.
-- `tasks update --status` names its `UsageError`/`Error` failure classes
-  explicitly instead of taking a constructor parameter, so the consumer-cast
-  analysis can resolve it statically. Messages and exit codes (2 for an operator
-  value, 1 for a value Clockify returned) are unchanged.
-
-- Made internal command lifecycle state machines explicit across `doctor`,
-  `status`, `scheduling create`, and `api --all` pagination.
-- Refreshed development lint and test toolchain dependencies to resolve upstream advisories.
 - Startup no longer loads the generated SDK client, zod, or `cli-table3`
   before argv is parsed: `--version` and `--help` drop from roughly 190 ms to
   roughly 92 ms (median of 10 runs on the same machine), and `dist/index.js`
@@ -109,8 +75,7 @@ caller and is detailed below:
   self-scoped `timeEntries.listForUser` (`in-progress=true`, `page-size=1`),
   which every role may call, instead of walking the workspace-wide
   `listInProgress`.
-- A closed stdout reader reported as `ENOTCONN` (macOS) now exits cleanly, like
-  `EPIPE`.
+- A pipeline such as `clk115 … | head -1` exits cleanly on `EPIPE` or macOS `ENOTCONN`.
 
 - **Untrusted text can no longer drive the terminal.** Table cells, table
   headers, and table-mode `ERR`/`WARN` lines strip CSI, OSC, DCS/SOS/PM/APC and
@@ -118,11 +83,11 @@ caller and is detailed below:
   target never prints) plus the remaining C0 (except tab and newline), DEL and
   C1 controls. A Clockify entity name could otherwise write the clipboard or
   clear the screen. The CLI's own colors are unaffected.
+- Force-timer and locked-period refusals report `manual_time_tracking_disabled` and `entry_locked`. Active policy/category deletes report `active_resource_delete_blocked`. Settings-gated time views, Breaks, rates, off-plan exports and plan quotas report `feature_unavailable`.
 - Plan-gated endpoints (HTTP 401/403 `"Wrong subscription plan"`) report
   `feature_unavailable` instead of `auth_or_permission`. Only a standalone
   `Wrong subscription plan` line matches, so a message that quotes the phrase
   (`no project named "Wrong subscription plan" (not found)`) keeps `not_found`.
-- `clk115 … | head -1` exits cleanly instead of crashing on `EPIPE`.
 - A mistyped `--api-key=<secret>` (or any `--flag=value` unknown option) no
   longer echoes the value in the usage error; it prints `--api-key=<redacted>`.
 - The rc file rejects any credential-shaped key (`api_key`, `addonToken`,
@@ -139,7 +104,6 @@ caller and is detailed below:
 - `entries list --from/--to`, `expenses create --date`, and
   `tasks update --status` reject a bad value before the current-user or
   current-task request instead of after it.
-- `expenses list` warnings use the shared stderr `WARN` formatter.
 - The live sandbox suite is armed only by `CLOCKIFY_RUN_LIVE_E2E=1` (set by
   the root live orchestrator), so `npm test` with ambient `CLOCKIFY_API_KEY` /
   `CLOCKIFY_WORKSPACE_ID` in the shell skips it instead of failing collection.

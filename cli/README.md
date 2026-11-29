@@ -3,8 +3,8 @@
 Command-line interface for [Clockify](https://clockify.me/), built on
 top of `clockify-sdk-ts-115`.
 
-Current release: `5.0.4`. Requires Node.js `>=22.13.0` and
-`clockify-sdk-ts-115 ^5.2.0`.
+Version in this checkout: `6.0.0`. Requires Node.js `>=22.13.0` and
+`clockify-sdk-ts-115 ^6.0.0`.
 
 Two binaries, identical behavior:
 
@@ -15,7 +15,6 @@ Two binaries, identical behavior:
 npm ci && make sdk-codegen              # from the repo root, once
 npm run build -w clockify-sdk-ts-115    # build the workspace-linked SDK
 cd cli
-npm install
 npm run build
 npm link
 export CLOCKIFY_API_KEY=...      # from Clockify > Profile > API Keys
@@ -26,6 +25,8 @@ clk115 projects list --limit 5
 clk115 start "WIP refactor" -p "Acme Corp"
 clk115 stop
 ```
+
+See the [MCP host compatibility guide](../docs/mcp-host-compatibility.md) for client setup and Reports App support.
 
 ## Configuration
 
@@ -218,7 +219,7 @@ Log a 90-minute entry that ended now:
 clk115 log 1h30m "RFC review"
 ```
 
-Log a 30-minute entry that ended yesterday at 17:00 UTC, in JSON for
+Log a 30-minute entry ending at a specific UTC time, in JSON for
 piping into `jq`:
 
 ```sh
@@ -263,12 +264,15 @@ completion location:
 
 ```sh
 # bash (Linux)
+mkdir -p ~/.local/share/bash-completion/completions
 clk115 completion bash > ~/.local/share/bash-completion/completions/clk115
 
-# zsh — write into a directory on your $fpath, then restart the shell
-clk115 completion zsh > "${fpath[1]}/_clk115"
+# zsh — add ~/.zfunc to fpath before running compinit in .zshrc
+mkdir -p ~/.zfunc
+clk115 completion zsh > ~/.zfunc/_clk115
 
 # fish
+mkdir -p ~/.config/fish/completions
 clk115 completion fish > ~/.config/fish/completions/clk115.fish
 ```
 
@@ -291,7 +295,6 @@ git clone https://github.com/apet97/clockify-ts-sdk
 cd clockify-ts-sdk && npm ci && make sdk-codegen   # populate the gitignored generated SDK sources
 npm run build -w clockify-sdk-ts-115               # build the workspace-linked SDK
 cd cli
-npm install
 npm run dev -- status        # via tsx, no build needed
 npm test                     # unit tests across duration / config / output / CLI contract / mock server
 npm run build                # tsc → dist/
@@ -299,7 +302,7 @@ node dist/index.js status    # smoke test (or invoke installed clk115/clockify11
 ```
 
 `clockify-sdk-ts-115` is workspace-linked for local development and is a
-`^5.2.0` peer dependency for published consumers.
+`^6.0.0` peer dependency for published consumers.
 
 ## License
 

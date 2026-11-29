@@ -28,7 +28,7 @@
       "secret": true,
       "requiredFor": [
         "cli live/API calls",
-        "mcp startup",
+        "MCP stdio tool calls that access Clockify (local startup supports setup diagnostics)",
         "live examples",
         "explicitly rejected by remote HTTP and admin binaries"
       ],
@@ -72,7 +72,7 @@
       "secret": false,
       "requiredFor": [
         "CLI workspace-scoped commands",
-        "MCP startup",
+        "workspace-scoped MCP stdio calls (local startup supports setup diagnostics)",
         "live examples",
         "explicitly rejected by remote HTTP and admin binaries"
       ],
@@ -231,7 +231,7 @@
       "name": "CLOCKIFY_MCP_TOOLS",
       "surfaces": ["mcp", "mcp-remote"],
       "secret": false,
-      "requiredFor": ["optional shared stdio and HTTP selection: lean, full or lean plus categories"],
+      "requiredFor": ["shared stdio and HTTP selection: lean by default, full or lean plus categories or groups"],
       "evidence": ["mcp/src/tools/discovery.ts", "mcp/README.md"]
     },
     {
@@ -294,7 +294,7 @@
       "name": "CLOCKIFY_MCP_WORKSPACE_ID",
       "surfaces": ["mcp-remote"],
       "secret": false,
-      "requiredFor": ["optional API-key deployment workspace restriction"],
+      "requiredFor": ["optional API-key deployment workspace restriction, unset by default"],
       "evidence": ["mcp/src/http-main.ts", "docs/mcp-remote-operations.md"]
     },
     {
@@ -378,35 +378,35 @@
       "name": "CLOCKIFY_MCP_HOST_ALLOWLIST",
       "surfaces": ["mcp-remote"],
       "secret": false,
-      "requiredFor": ["optional exact Host allowlist override"],
+      "requiredFor": ["exact Host allowlist; defaults to bind host:port on API-key loopback or public URL host for OAuth; required on API-key non-loopback"],
       "evidence": ["mcp/src/http-main.ts", "docs/mcp-remote-operations.md"]
     },
     {
       "name": "CLOCKIFY_MCP_ORIGIN_ALLOWLIST",
       "surfaces": ["mcp-remote"],
       "secret": false,
-      "requiredFor": ["optional exact Origin allowlist"],
+      "requiredFor": ["optional exact Origin allowlist; defaults to empty (only absent Origin passes)"],
       "evidence": ["mcp/src/http-main.ts", "docs/mcp-remote-operations.md"]
     },
     {
       "name": "CLOCKIFY_MCP_BIND_HOST",
       "surfaces": ["mcp-remote"],
       "secret": false,
-      "requiredFor": ["remote listen address with loopback default"],
+      "requiredFor": ["remote listen address, defaults to 127.0.0.1"],
       "evidence": ["mcp/src/http-main.ts", "docs/mcp-remote-operations.md"]
     },
     {
       "name": "CLOCKIFY_MCP_PORT",
       "surfaces": ["mcp-remote"],
       "secret": false,
-      "requiredFor": ["remote listen port"],
+      "requiredFor": ["remote listen port, defaults to 3000"],
       "evidence": ["mcp/src/http-main.ts", "docs/mcp-remote-operations.md"]
     },
     {
       "name": "CLOCKIFY_MCP_MIGRATION_MODE",
       "surfaces": ["mcp-remote"],
       "secret": false,
-      "requiredFor": ["remote startup migration policy: apply or verify"],
+      "requiredFor": ["remote startup migration policy: apply (default) or verify"],
       "evidence": ["mcp/src/http-main.ts", "docs/mcp-remote-operations.md"]
     },
     {
@@ -457,14 +457,14 @@
       "name": "PGHOST",
       "surfaces": ["mcp-remote", "mcp-admin"],
       "secret": false,
-      "requiredFor": ["PostgreSQL host when no URL file is used"],
+      "requiredFor": ["PostgreSQL host when no URL file is used, default 127.0.0.1"],
       "evidence": ["mcp/src/remote/postgres.ts", "docs/mcp-remote-operations.md"]
     },
     {
       "name": "PGPORT",
       "surfaces": ["mcp-remote", "mcp-admin"],
       "secret": false,
-      "requiredFor": ["optional PostgreSQL port"],
+      "requiredFor": ["optional PostgreSQL port, default 5432"],
       "evidence": ["mcp/src/remote/postgres.ts", "docs/mcp-remote-operations.md"]
     },
     {

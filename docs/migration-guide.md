@@ -2,28 +2,64 @@
 
 This project intentionally uses package names with `115` suffixes for trademark distance from Clockify.
 
-## Unreleased MCP default surface
+## SDK 6.0.0
 
-Clients may list tools once and retain that list. Call a workflow directly.
-For domain tasks call `clockify_tools_search`, then use its `entryPoint`.
-Executors accept `{tool, arguments}`. Keep `dry_run` and `confirm_token`
-inside the target arguments. A token works through either route for the
-same target, workspace and business arguments within its confirmation store.
+Upgrade SDK 5.x callers and rebuild TypeScript consumers against the new declarations.
+If an integration must retain the former behavior while migrating, pin SDK 5.2.0
+and the matching consumer versions listed below. These corrections have no legacy switch.
 
-For the previous direct catalog set `CLOCKIFY_MCP_TOOLS=full` on either transport.
-`CLOCKIFY_MCP_TOOL_CATEGORIES` remains a deprecated additive alias. The deprecated
-`CLOCKIFY_MCP_DISCOVERY=1` now selects static lean discovery. Use
-`lean,reports` for stdio hosts that render the Reports App.
+| If your SDK 5 code… | In SDK 6… |
+|---|---|
+| Inspects `error.cause` on a wrapped redirect | Catch `error instanceof RedirectNotAllowedError` directly and inspect `error.status` and `error.location`. Treat the redirect as terminal. |
+| Passes strings, null or arbitrary units to money helpers | Validate a finite number and pass `"major"` or `"minor"`. `toMinor(1.005, "major")` now returns 101 and `toMinor(-2.5, "minor")` returns −3. Audit persisted amounts before recomputing them. |
+| Uses `resolveRelativeDay(now, { date: "2026-06-01/2026-06-30" })` to pick a day | Pass the intended day explicitly. Reject fractional offsets and impossible times or UTC offsets. Both day and instant resolvers can return `undefined` on malformed input. |
+| Assumes an `ok` composition means every best-effort create failed cleanly or succeeded | Inspect `warnings` for `possibly_committed` even on success. Read back before retry or cleanup. A final 4xx after an ambiguous write attempt can still mean the write landed. |
+| Calls `ws.projects.create()` or indexes a now-optional request field | Supply `ws.projects.create({ name })` and use `NonNullable<Body["changeFields"]>[number]` when extracting an element type. |
 
-## [Unreleased]
+Error handlers in **all three packages** should update their dispatch tables:
 
-**BREAKING** — Before upgrading an OAuth HTTP service set `CLOCKIFY_MCP_AUTH_MODE=oauth`.
-Use `deploy/mcp-remote/oauth/compose.yaml` and keep your existing Compose project,
-database volume and secret files. The default Compose deployment now runs a single
-API-key service. API-key connections now require Clockify to verify access to the
-selected workspace, including for discovery. Successful checks are reused for
-60 seconds by default. Ambient libpq settings may stay in API-key deployments.
-A configured category header adds to the deployment selection. See the [remote operations guide](./mcp-remote-operations.md).
+| Response | Previous code | Current code and recovery |
+|---|---|---|
+| 401/403 with exact message `Wrong subscription plan`, or 403/501 with rates disabled | `auth_or_permission` | `feature_unavailable`. Check the plan or enable rates. |
+| 400/501 for Original time view, Breaks or an off-plan export type, or 400 with body code 4000, 4033 or 40999 | `invalid_request` | `feature_unavailable`. Omit the option, enable the feature or free quota. |
+| Force-timer 403/4030 or locked-period 403 | `auth_or_permission` | `manual_time_tracking_disabled` or `entry_locked`. Start a timer or choose an unlocked period. |
+| 400 deleting an active time-off policy or expense category | `invalid_request` | `active_resource_delete_blocked`. Archive first. |
+
+## CLI 6.0.0
+
+Install with SDK `^6.0.0`. For scripts upgrading from CLI 5.0.4:
+
+| Before | After |
+|---|---|
+| Treat exit 1 as bad input | Handle exit 2 for local validation and usage errors. Reserve 1 for runtime, credential and API failures. |
+| `clk115 --output table --select id projects list` | For IDs run `clk115 --select id projects list`. For the old table, drop `--select`. Both `--select` and `--compact` imply JSON and conflict with explicit table output. |
+| Process terminal escapes in table fields or parse human-readable errors | Use `--output json` or `--output ndjson` for machine values. Table fields, errors and warnings strip control sequences. Machine error envelopes may include `status` and `serverCode`. Apply the SDK error-code mappings above. |
+| `clk115 --json expenses list` for expense rows | Keep that command for the array, even on a partial scan. Read stderr for a continuation. To obtain metadata run `clk115 --json expenses list --with-meta` and read `items` and `meta`. In NDJSON the switch appends a final metadata line. |
+| Expect `clk115 status` or `clk115 stop` to fail when only admins see all entries | Keep the commands. They now query the signed-in user's in-progress entry. |
+
+Restore the older CLI validation and exit semantics by pinning CLI 5.0.4 with SDK 5.2.0.
+
+## MCP 7.0.0
+
+Install with SDK `^6.0.0`. Hosts upgrading from MCP 6.0.1 can cache the initial
+25-tool listing. Call a listed workflow directly. For hidden tools, call
+`clockify_tools_search` and pass `{tool, arguments}` to its `entryPoint`
+(`clockify_tools_read` or `clockify_tools_write`). Put `dry_run` and
+`confirm_token` inside the target arguments.
+
+| Before | After or compatibility setting |
+|---|---|
+| Direct calls to every domain tool with no selector | Set `CLOCKIFY_MCP_TOOLS=full` for the old direct catalog. Use `lean,group:reports` for the desktop preset. The deprecated `CLOCKIFY_MCP_DISCOVERY=1` now selects static lean discovery. The category alias and request header only add groups. |
+| Default OAuth HTTP deployment in `deploy/mcp-remote/` | For the same issuer, grants and shared confirmations, set `CLOCKIFY_MCP_AUTH_MODE=oauth` and use `deploy/mcp-remote/oauth/compose.yaml` with the existing project name, database volume and secrets. The new default accepts a per-request API key and workspace. Admission verifies only the key via `GET /user`. Clockify authorizes workspace access on each data call. |
+| Wait for a list-changed notification from stateless HTTP | List once per selection. HTTP advertises `listChanged: false` and refuses subscriptions. Search returns schemas without changing the list. |
+| Embedders call Zod methods on `registeredToolsFor(server)` handles | Use `schema["~standard"].validate(value)` on the Standard Schema wrapper. |
+| Auto-approve membership replacement or role revocation by previous risk | Review `clockify_projects_memberships_update` and `clockify_users_revoke_role` as destructive, with `destructiveHint:true`. Both require preview and confirmation. |
+| Assume a successful `clockify_create_work_package` has no uncertain writes | Inspect successful receipts for `possibly_committed` warnings and read back before retrying. |
+| Route tool failures solely by HTTP status | Apply the SDK error-code mappings above and accept optional `error.status` and `error.serverCode`. |
+| Depend on the workspace-wide timer read in status, timer stop, stop work or switch work | Keep the same tool names. All four now use the caller's self-scoped in-progress read under restricted visibility. |
+
+For older embedder behavior pin MCP 6.0.1 and SDK 5.2.0. See the
+[remote operations guide](./mcp-remote-operations.md) for upgrade and rollback details.
 
 ## Package names
 
@@ -31,15 +67,11 @@ A configured category header adds to the deployment selection. See the [remote o
 |---|---|
 | `clockify-sdk-ts` | `clockify-sdk-ts-115` |
 | `clockify` CLI | `@apet97/clockify-cli-115`, binaries `clockify115` and `clk115` |
-| Clockify MCP server | `@apet97/clockify-mcp-115`; version `6.0.1` provides `clockify115-mcp`, `clockify115-mcp-http`, and `clockify115-mcp-admin` |
+| Clockify MCP server | `@apet97/clockify-mcp-115`; version `7.0.0` provides `clockify115-mcp`, `clockify115-mcp-http`, and `clockify115-mcp-admin` |
 
 ## Version alignment
 
-The coordinated package set is SDK `5.2.0`, CLI `5.0.4`, and TypeScript MCP
-`6.0.1`. All three require Node.js `>=22.13.0`; the CLI and TypeScript MCP declare
-`clockify-sdk-ts-115 ^5.2.0` as their SDK peer range because both consumers use
-the shared weekly-date validators from the SDK's `./dates` export. Install the
-SDK at or above that floor before or alongside either consumer package.
+The coordinated package set is SDK `6.0.0`, CLI `6.0.0`, and MCP `7.0.0`. All three require Node.js `>=22.13.0`. Install SDK `^6.0.0` alongside either consumer.
 
 ### Migrating to SDK 5.2.0, CLI 5.0.4, and MCP 6.0.1
 

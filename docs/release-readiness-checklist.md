@@ -5,6 +5,20 @@ release-readiness checklist. Use this before any tag, package handoff, direct
 consumer install, or final claim that the SDK, CLI, and MCP surfaces are safe to
 use.
 
+The [vendor adoption procedure](./naming-taxonomy-policy.md#if-clockify-adopts-the-project) defines the ownership and naming changes and the public interfaces to preserve.
+
+## 2026-11-29 release candidate
+
+| Package | Candidate | Change requiring a major |
+|---|---|---|
+| SDK | 6.0.0 | Rounding and redirect errors change existing call results. |
+| CLI | 6.0.0 | Local validation exits 2 and projection selects JSON output. |
+| MCP | 7.0.0 | Discovery defaults to lean and HTTP defaults to caller API keys. |
+
+Both consumers require SDK `^6.0.0`. Review the [migration instructions](./migration-guide.md) and the [host evidence](./mcp-host-compatibility.md) for supported configurations. Publication requires a current human-approved live campaign. Reviewer-supplied container evidence and local host handshakes cover different checks from hosted CI, role-specific live acceptance and the pending model benchmarks.
+
+The [instruction verification receipt](./release-instruction-receipt-2026-11-29.md) records the commands, fixture substitutions, and remaining release blockers.
+
 ## Readiness rule
 
 A release is not ready because the code looks finished. It is ready only when
@@ -27,7 +41,7 @@ through its exact closure gate and a recorded command receipt.
 | Packed consumer | Fresh temp consumers can install and run packed SDK, CLI, and MCP tarballs. | `make pack-smoke` |
 | Public contracts | Package, env, public API, CLI/MCP, write-safety, examples, and snippet contracts pass. | `make contract-gates`, `make perfect-fast` |
 | Docs | README tables, troubleshooting, error docs, links, and headline counts are current. | `make readme-tables-drift`, `make troubleshooting-drift`, `make docs-quality` |
-| Changelogs | Public package scopes touched by the change have `[Unreleased]` entries. | `make changelog-drift` |
+| Changelogs | Touched package scopes have entries under `[Unreleased]` during development. On release, the dated version section contains those entries and `[Unreleased]` is empty. | `make changelog-drift` |
 | Breaking-change review | Public SDK, CLI, MCP, OpenAPI, package, and install breakage has replacement-first migration evidence. | `make release-proof` |
 | Security posture | Secret hygiene, npm audit, dependency boundary, release workflows, and live-harness safety tests pass. | `make secret-hygiene`, `node scripts/check-npm-audit.mjs`, `make dependency-boundary`, `make ci-contract`, `make live-harness-tests` |
 | Performance | Built artifacts are under tightened budgets calibrated from measured receipts. | `make performance-budgets`, `make performance-receipt` |

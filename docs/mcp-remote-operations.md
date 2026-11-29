@@ -4,15 +4,18 @@
 
 The HTTP binary defaults to `CLOCKIFY_MCP_AUTH_MODE=api-key`. Each POST carries the caller’s Clockify API key and a 24-hex workspace ID. The service creates an SDK client for that request. Clockify decides which operations the key may perform. Discovery, tool listing, previews and legacy initialization require an authenticated key. Admission checks the status of `GET https://api.clockify.me/api/v1/user`, discards the body and refuses redirects. The caller’s workspace role is checked by Clockify when a tool accesses workspace data. API-key HTTP returns JSON for both legacy and modern RPC calls.
 
-Start one replica from the repository root. Set the hostname that the HTTPS reverse proxy will preserve, including the port when applicable.
+Start with a checkout of this release, Docker Engine with Compose v2, a free loopback port 3000 and outbound HTTPS to the global Clockify API. A source build also needs access to the pinned base image and npm dependencies. No database or server-side Clockify key is required. From the repository root:
 
 ```sh
-CLOCKIFY_MCP_HOST_ALLOWLIST=mcp.example.com docker compose -f deploy/mcp-remote/compose.yaml up -d
+export CLOCKIFY_MCP_HOST_ALLOWLIST=mcp.example.com
+docker compose -f deploy/mcp-remote/compose.yaml up -d --wait
+curl --fail -H "Host: $CLOCKIFY_MCP_HOST_ALLOWLIST" http://127.0.0.1:3000/healthz
+curl --fail -H "Host: $CLOCKIFY_MCP_HOST_ALLOWLIST" http://127.0.0.1:3000/readyz
 ```
 
-The [primary Compose file](../deploy/mcp-remote/compose.yaml) publishes only on host loopback. For production, set `CLOCKIFY_MCP_IMAGE` to the approved image digest and `CLOCKIFY_MCP_PULL_POLICY=always`. Terminate TLS at a trusted proxy. Protect the proxy-to-service hop with loopback or a private encrypted link. Never log `Authorization`, `X-Api-Key`, request bodies, or response bodies at the proxy, ingress, tracing agent, or host. Disable caching of MCP traffic. Preserve the exact Host, apply a 1 MiB request limit and rate-limit requests before forwarding.
+The [primary Compose file](../deploy/mcp-remote/compose.yaml) publishes only on host loopback. For production, set `CLOCKIFY_MCP_IMAGE` to the approved image digest and `CLOCKIFY_MCP_PULL_POLICY=always`. For internet-facing service, terminate TLS and enforce per-IP rate limits at a trusted proxy before forwarding to port 3000. Set the allowlist to the exact Host forwarded (including any non-default port). Protect the proxy-to-service hop with loopback or a private encrypted link. Never log `Authorization`, `X-Api-Key`, request bodies, or response bodies at the proxy, ingress, tracing agent, or host. Disable caching of MCP traffic and cap request bodies at 1 MiB.
 
-Anyone with a valid Clockify key can use the endpoint. Restrict network exposure to the intended callers. Each replica indexes verdicts by a process-random HMAC of the key across all workspaces. It retains up to 4,096 successful verdicts and, separately, up to 4,096 definitive 401 verdicts for 30 seconds. A replica serving more distinct keys than that within one verification TTL re-verifies the evicted ones; with four verification slots, plan for roughly 1,000 active keys per replica at the default 60-second TTL and scale replicas or raise the TTL beyond that. Each cache evicts its oldest entry first. Concurrent checks for the same key share a read. At most four verification reads run at once, each with a five-second timeout. An unknown caller can receive 503 with `Retry-After` while all slots are occupied. Apply per-IP rate limiting at the reverse proxy. Health and readiness probes never contact Clockify.
+Anyone with a valid Clockify key can use the endpoint. Restrict network exposure to the intended callers. Each replica indexes verdicts by a process-random HMAC of the key across all workspaces. It retains up to 4,096 successful verdicts and, separately, up to 4,096 definitive 401 verdicts for 30 seconds. A replica serving more distinct keys than that within one verification TTL re-verifies the evicted ones; with four verification slots, plan for roughly 1,000 active keys per replica at the default 60-second TTL and scale replicas or raise the TTL beyond that. Each cache evicts its oldest entry first. Concurrent checks for the same key share a read. At most four verification reads run at once, each with a five-second timeout. An unknown caller can receive 503 with `Retry-After` while all slots are occupied. Health and readiness probes never contact Clockify.
 
 After revocation, local discovery and pure previews normally remain available for at most the positive TTL. When verification slots are full or Clockify cannot verify the key (including throttling, timeout or network failure), a previous success can admit the caller for up to TTL + 60 seconds from that success. With the maximum TTL of 300 seconds the absolute bound is six minutes. A verification 401 immediately removes the positive verdict and returns a Bearer challenge. Every data operation presents the key upstream, so a revoked key cannot read or write Clockify data during this window. Without a usable positive verdict, upstream throttling returns 429 with a retry delay bounded to 1–60 seconds, and other verification outages return 503 with a retry delay.
 
@@ -25,7 +28,7 @@ Send `Authorization: Bearer <key>` or `X-Api-Key: <key>`. Supply `X-Clockify-Wor
 | Setting | Default and effect |
 |---|---|
 | `CLOCKIFY_MCP_AUTH_MODE` | `api-key`. Use `oauth` for the advanced deployment below. |
-| `CLOCKIFY_MCP_WORKSPACE_ID` | Optional deployment restriction. Callers still supply a workspace on every POST. |
+| `CLOCKIFY_MCP_WORKSPACE_ID` | Unset (no deployment restriction). Callers still supply a workspace on every POST. |
 | `CLOCKIFY_MCP_BIND_HOST`, `CLOCKIFY_MCP_PORT` | `127.0.0.1`, `3000`. Compose binds inside the container and publishes on loopback. |
 | `CLOCKIFY_MCP_HOST_ALLOWLIST` | Exact comma-separated Host values. Required for a non-loopback bind. Direct loopback startup defaults to the bind address and port. |
 | `CLOCKIFY_MCP_ORIGIN_ALLOWLIST` | Comma-separated serialized origins. By default only requests without an Origin header pass. |
@@ -33,7 +36,11 @@ Send `Authorization: Bearer <key>` or `X-Api-Key: <key>`. Supply `X-Clockify-Wor
 | `CLOCKIFY_MCP_MAX_CONCURRENT_PER_CALLER` | 8 per API key across all workspaces, range 1–10,000. |
 | `CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS` | 180 per upstream attempt, range 1–600. |
 | `CLOCKIFY_MCP_VERIFICATION_TTL_SECONDS` | 60 seconds for successful key verification, range 1–300. |
-| `CLOCKIFY_MCP_TOOLS` | Deployment selection, default `lean`. See [tool surface selection](#tool-surface-selection). |
+| `CLOCKIFY_MCP_TOOLS` | Deployment selection, default `lean` (25 tools). Use `full` or `lean,<selector>` for direct domain tools. See [tool surface selection](#tool-surface-selection). |
+| `CLOCKIFY_MCP_TOOL_CATEGORIES` | Unset. Deprecated comma-separated additive groups. |
+| `CLOCKIFY_MCP_DISCOVERY` | Unset. Deprecated fallback when `CLOCKIFY_MCP_TOOLS` is absent. `1` selects lean, `0` full. Compose sets the new selector. |
+
+Compose binds to `0.0.0.0:3000` inside the container and defaults the allowed Host to `127.0.0.1:3000`. The local image is `clockify115-mcp-remote:local` with pull policy `build`. Build arguments default to the Node 22.23.1 bookworm-slim digest in the Compose file with `CLOCKIFY_MCP_SOURCE_REVISION=unknown` and `CLOCKIFY_MCP_IMAGE_VERSION=7.0.0`. Supply the actual revision when building a release image.
 
 Keep `CLOCKIFY_API_KEY` and `CLOCKIFY_WORKSPACE_ID` absent from the service environment, including empty values. API-key mode requires no public URL, database, issuer or key ring. Service-owned OAuth, public URL, migration, key-ring and database settings trigger a startup error that names the conflicting settings. Remove them for API-key mode or select OAuth. Generic ambient libpq settings and `DATABASE_URL` are ignored in API-key mode. Blank optional settings use their defaults. API-key HTTP uses the global Clockify API hosts. The MCP routing variables `CLOCKIFY_REGION`, `CLOCKIFY_SUBDOMAIN` and `CLOCKIFY_BASE_URL` are stdio-only. API-key startup refuses each variable, including an empty setting, and names it in the configuration error. Use the stdio server for regional or subdomain accounts.
 
@@ -55,17 +62,7 @@ These examples use client-side secret references. Replace `WORKSPACE` in a URL w
   env_http_headers = { "X-Api-Key" = "CLOCKIFY_API_KEY", "X-Clockify-Workspace-Id" = "CLOCKIFY_WORKSPACE_ID" }
   ```
 
-- **Cursor** accepts this entry under `mcpServers` in `mcp.json`. [Cursor MCP configuration](https://cursor.com/docs/mcp)
-
-  ```json
-  {"clockify":{"url":"https://mcp.example.com/mcp?workspace_id=WORKSPACE","headers":{"Authorization":"Bearer ${env:CLOCKIFY_API_KEY}"}}}
-  ```
-
-- **VS Code** accepts an HTTP server entry under `servers` with `"type": "http"`, `"url": "https://mcp.example.com/mcp?workspace_id=WORKSPACE"` and `"headers": {"Authorization": "Bearer ${input:clockify-key}"}`. Define `clockify-key` as a password-style `promptString` in the editor configuration’s `inputs` array. [VS Code MCP configuration](https://code.visualstudio.com/docs/agents/reference/mcp-configuration)
-
-- **Gemini CLI** accepts `httpUrl` and `headers` under `mcpServers.clockify`. Set `httpUrl` to `https://mcp.example.com/mcp?workspace_id=WORKSPACE` and configure the `Authorization` header with the caller’s bearer credential in the private host configuration. [Gemini CLI MCP servers](https://geminicli.com/docs/tools/mcp-server/)
-
-For a host that accepts just an HTTPS URL and a bearer token, put the workspace in the URL and supply the key using the host’s credential field. For example, the Claude API MCP connector calls these fields `url` and `authorization_token`. Its documentation describes OAuth tokens. Compatibility with a preconfigured Clockify key depends on the connector sending it as a bearer credential. [Claude API MCP connector](https://platform.claude.com/docs/en/agents-and-tools/mcp-connector)
+Once connected, list tools, call `clockify_status` and verify the intended account and workspace. For a domain read, search its name with `clockify_tools_search` and call the returned read executor. See the [host compatibility guide](mcp-host-compatibility.md) for Desktop, API connector and editor settings.
 
 ### Offline acceptance
 
@@ -77,20 +74,24 @@ Run `make mcp-remote-proof MCP_REMOTE_PROOF_ARGS=--api-key-only` for the loopbac
 
 Each process keeps pending confirmation previews in memory for five minutes. Each key can retain up to 64 entries and 1 MiB of serialized previews across all workspaces. Each process holds up to 1,024 entries and 16 MiB. At a global limit, a key below its own quota with fewer previews than the heaviest holder can issue a preview. The store selects a holder with the most previews, breaking entry-count ties by bytes held. It evicts that holder’s oldest preview and repeats until the new preview fits. An evicted token requires a fresh dry run. A process-random HMAC identifies a caller without retaining the credential as a map key. The owner’s first confirmation attempt consumes the token even if the arguments differ. Another key or workspace cannot consume it.
 
-Use one replica, or configure proxy affinity on a secret-safe hash of the credential header. Normalize the two supported header forms before choosing the replica. A restart, key rotation or routing to a different replica requires a fresh `dry_run`. For confirmations shared across replicas, use the advanced deployment below.
+Any replica can authenticate, list, search, read and perform routine writes. Each replica enforces its own admission and preview quotas. A guarded write can preview anywhere, but confirmation must return to the process that issued the token with the same key, workspace and target scope. Without affinity, repeat the preview on the replica that will commit it. Use one replica, or configure proxy affinity on a secret-safe hash of the credential header. Normalize the two supported header forms before choosing the replica. A restart, key rotation or routing to a different replica requires a fresh `dry_run`. For confirmations shared across replicas, use the advanced deployment below.
+
+The service bounds request bodies to 1 MiB, incoming headers to 15 seconds and request receipt to 30 seconds. Per-key and global concurrency limits bound outstanding work. They do not impose a per-IP request rate. The non-root container has a read-only root, a 16 MiB temporary filesystem and no additional privileges.
+
+Stderr emits `http_request` JSON events (request ID, method, route, status, duration and coarse auth/failure outcome) and service lifecycle events (`starting`, `ready`, `draining`, `stopped`, or `fatal`). The `mcp_tool_outcome` event identifies the tool, risk, outcome, stable code, retryability, elapsed time and executor use. Logs omit credentials, raw headers, query strings, tool arguments, bodies and confirmation tokens. The Compose log driver retains five 10 MiB files. On SIGTERM or SIGINT the process lowers readiness, stops admission, waits for admitted handlers and closes the listener. A hard 25-second deadline forces a failed exit if drain cannot finish.
 
 For an upgrade, record the running digest, drain traffic, send SIGTERM and allow the 25-second shutdown deadline before replacing the image. Compose allows 30 seconds for termination. Recheck readiness and a read tool through the proxy. Roll back to the recorded API-key-capable digest the same way. Returning to an OAuth-only release requires its original configuration and database.
 
 | Symptom | Operator action |
 |---|---|
 | HTTP 401 with the `clockify-mcp` realm | Check the configured credential header. The OAuth metadata endpoints return 404 in this mode. |
-| HTTP 400 or 403 before dispatch | Check conflicting headers and query values, workspace membership and deployment pin, Host and Origin. |
+| HTTP 400 or 403 before dispatch | Check conflicting headers and query values, workspace format and deployment pin, Host and Origin. |
 | Tool error `auth_or_permission` | Verify the caller’s key and workspace permissions in Clockify. |
 | HTTP 429 or overload 503 | Honor `Retry-After` and reduce concurrency. Inspect readiness for other 503s. |
 | Missing, used or expired confirmation | Run `dry_run` again, review the new preview and confirm against the same replica. |
 | Startup requests `CLOCKIFY_MCP_AUTH_MODE=oauth` | Existing OAuth operators should set it explicitly and retain the original database, secrets and Compose project. |
 
-## Advanced: OAuth + PostgreSQL
+## Optional OAuth with PostgreSQL
 
 Select `CLOCKIFY_MCP_AUTH_MODE=oauth` when running the binary directly. The advanced Compose file sets it explicitly. Run its Compose commands from `deploy/mcp-remote/oauth/`. For an existing installation preserve its Compose project name, PostgreSQL volume, public URL and secret mounts when changing the file path.
 
@@ -137,7 +138,7 @@ revision, version, description, title, license labels. Set
 the image, then record the resulting digest and labels in the deployment
 receipt.
 
-For an authenticated npm proxy or private build CA, pass BuildKit secrets
+For an authenticated npm proxy or private build CA, run the following build from the repository root. Pass BuildKit secrets
 instead of copying configuration into the context or image. The optional npmrc
 can set its registry, scoped authentication, and `cafile=/run/secrets/npm-ca`:
 
@@ -145,7 +146,6 @@ can set its registry, scoped authentication, and `cafile=/run/secrets/npm-ca`:
 docker build \
   --secret id=npmrc,src=/private/build/npmrc \
   --secret id=npm-ca,src=/private/build/npm-ca.pem \
-  --build-arg NODE_IMAGE="$CLOCKIFY_MCP_NODE_IMAGE" \
   --file mcp/Dockerfile.remote .
 ```
 
@@ -193,7 +193,7 @@ install -m 0600 /projected/oauth-client-secret \
 
 Both remote binaries fail closed when either local-mode variable,
 `CLOCKIFY_API_KEY` or `CLOCKIFY_WORKSPACE_ID`, is present, including as an empty
-variable. Remote credentials are provisioned only through the admin CLI.
+variable. In OAuth mode, provision each principal’s Clockify credential through the admin CLI. The public URL, issuer, verifier endpoints, algorithm list, introspection client credentials, key ring and authorization/token endpoints are required and have no binary defaults. OAuth Compose supplies RS256 and mounted secret-file paths.
 
 | Setting | Purpose |
 |---|---|
@@ -218,9 +218,9 @@ variable. Remote credentials are provisioned only through the admin CLI.
 | `CLOCKIFY_MCP_DATABASE_URL_FILE` | Optional mode-`0600` PostgreSQL URL file. It is mutually exclusive with `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSFILE`, and `PGSSLMODE`. |
 | `CLOCKIFY_MCP_DATABASE_CA_FILE` | Optional mode-`0600` PEM private-CA file, limited to 256 KiB. It is valid only with `sslmode=verify-full` or `PGSSLMODE=verify-full`. |
 | `DATABASE_URL` | Rejected because it commonly exposes a database password through the process environment. Use `CLOCKIFY_MCP_DATABASE_URL_FILE`. |
-| `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER` | Standard non-secret PostgreSQL connection settings. |
+| `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER` | Binary defaults: loopback (`127.0.0.1`), 5432, database named for the user, and OS user (`USER`), respectively. Compose sets `postgres`, 5432 and `clockify_mcp` for both names. |
 | `PGPASSFILE` | Optional mode-`0600` PostgreSQL password file. `PGPASSWORD` is rejected. |
-| `PGSSLMODE` | Exactly `disable`, `require`, or `verify-full`. Use `verify-full` outside an isolated private network. |
+| `PGSSLMODE` | Unset uses the PostgreSQL driver default (TLS off). Compose sets `disable`. Accepted values are `disable`, `require` and `verify-full`. Use `verify-full` outside an isolated private network. |
 
 A URL file may contain only the `sslmode` query parameter, using those same
 three values. The service owns connection limits, query/statement/lock
@@ -235,8 +235,8 @@ write the raw driver error. Capacity planning must reserve
 `replica count × 10` connections plus space for administration, migration, and
 backups.
 
-The process stops admission, closes the listener, drains requests for at most
-10 seconds, closes MCP resources and PostgreSQL, and enforces a 25-second total
+The process stops admission, closes the listener, waits for admitted handlers,
+closes MCP resources and PostgreSQL, and enforces a 25-second total
 shutdown deadline. The supplied Compose service gives it 30 seconds before a
 forced stop. Keep the platform termination grace period above 25 seconds.
 
@@ -278,14 +278,11 @@ its key material or reuse a retired ID.
 }
 ```
 
-Create secret files with a restrictive umask and verify them before startup:
+From `deploy/mcp-remote/oauth/`, provision the key ring and secret files from your secret manager. Generate each key from 32 random bytes and encode it as base64. Limit access before starting Compose:
 
 ```sh
 umask 077
-openssl rand -base64 32
-chmod 600 /run/secrets/clockify-mcp-keyring.json
-chmod 600 /run/secrets/clockify-mcp-oauth-client-secret
-chmod 600 /run/secrets/clockify-mcp.pgpass
+chmod 600 secrets/keyring.json secrets/oauth-client-secret secrets/postgres.pgpass secrets/postgres-password
 ```
 
 Do not put access tokens, Clockify API keys, database passwords, or encryption
@@ -421,13 +418,13 @@ clockify115-mcp-admin principal delete --subject SUBJECT
 
 Each principal has one active workspace credential. Relinking atomically
 replaces it, increments its revision, and invalidates outstanding confirmations.
-The API key is accepted only as one line on stdin. `credential set` authenticates
+Set `WORKSPACE` to the intended workspace ID. The API key is accepted only as one line on stdin. `credential set` authenticates
 the current user and verifies access to the pinned workspace before committing.
 
 ```sh
 secret-provider read clockify-key | \
   clockify115-mcp-admin credential set \
-    --subject SUBJECT --workspace 000000000000000000000000 --region global
+    --subject SUBJECT --workspace "$WORKSPACE" --region global
 
 clockify115-mcp-admin credential validate --subject SUBJECT
 clockify115-mcp-admin credential revoke --subject SUBJECT
@@ -519,11 +516,11 @@ tool. The list has private MCP cache scope and the HTTP response uses
 original headers. An invalid deployment selection fails startup.
 
 Header and category-alias values are comma-separated, trimmed and lowercased,
-with at most 256 characters and 1 through 24 tokens matching `/^[a-z_]{1,32}$/`.
+with at most 256 characters and 1 through 24 tokens. Each name matches `[a-z_]{1,32}` and may carry a `category:` or `group:` qualifier.
 Allowed tokens are the 7 coarse categories, the 21 domain resource groups,
 `workflow` (workflow tools only; workflow tools are always advertised), and
 `all` (full surface, no filter). When a name is both a category and a resource
-group (`projects`, `scheduling`, `reports`), the category meaning wins:
+group (`projects`, `scheduling`, `reports`), the bare selector includes the category. Use `group:reports` to select just the five interactive report tools:
 
 | Category | Resource groups (`clockify_<prefix>` domain tools) |
 |---|---|

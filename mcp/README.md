@@ -7,11 +7,11 @@ serves one user and one pinned `CLOCKIFY_WORKSPACE_ID`; the optional remote
 binary accepts each caller’s Clockify API key over stateless HTTP. Both keep
 workflow tools first and domain CRUD second.
 
-Current release: `6.0.1`. Requires Node.js `>=22.13.0` and
-`clockify-sdk-ts-115 ^5.2.0`.
+Version in this checkout: `7.0.0`. Requires Node.js `>=22.13.0` and
+`clockify-sdk-ts-115 ^6.0.0`.
 
-The 6.0.x line ships MCP `2026-07-28`, the remote HTTP/admin service, and the
-Reports App. Remote mode is self-hosted. The unreleased API-key deployment needs a TLS proxy.
+This checkout ships MCP `2026-07-28`, the remote HTTP/admin service, and the
+Reports App. Remote mode is self-hosted. An internet-facing API-key deployment needs a TLS proxy with per-IP rate limiting.
 Operators can also use an existing OAuth issuer with PostgreSQL.
 
 This package ships 165 tools: 25 workflow, orientation and discovery tools plus 140
@@ -47,6 +47,8 @@ warning, not merged into a synthetic audit timeline.
 
 New here? See [how this compares to other Clockify MCP servers and the first-run path](./POSITIONING.md).
 
+See the [MCP host compatibility guide](../docs/mcp-host-compatibility.md) for client setup and Reports App support.
+
 ## Install
 
 The fastest working path is npm. A one-click bundle, a manual MCP-client
@@ -58,7 +60,7 @@ config, and a build-from-source flow follow for other setups.
 npm i -g @apet97/clockify-mcp-115
 ```
 
-Unofficial, published under the personal `@apet97` scope. Version 6.0.1 installs
+Unofficial, published under the personal `@apet97` scope. Version 7.0.0 installs
 `clockify115-mcp`, `clockify115-mcp-http`, and `clockify115-mcp-admin`.
 
 ### One-click bundle
@@ -75,7 +77,7 @@ make mcpb
 ```
 
 This writes `mcp/clockify115-mcp-<version>.mcpb`, a self-contained bundle you can
-open with Claude Desktop the same way. The 6.0.x bundle intentionally contains
+open with Claude Desktop the same way. The bundle intentionally contains
 only local stdio plus the Reports App. It excludes HTTP, admin, OAuth,
 PostgreSQL, migrations, and their remote-only dependencies; use the npm package
 or its source-built container image for remote mode.
@@ -90,7 +92,7 @@ If your MCP client reads an `mcpServers` config instead of an `.mcpb`, use the
 JSON block in [Configure local stdio](#configure-local-stdio). Note that `"command": "clockify115-mcp"`
 requires the binary to be on your `PATH` first — install the package globally or
 `npm link` it from a source build (below). Otherwise point `command` at an
-absolute path: `node /absolute/path/to/mcp/dist/index.js`.
+absolute executable path, or use `"command": "node", "args": ["/absolute/path/to/mcp/dist/index.js"]`.
 
 ### Build from source
 
@@ -101,7 +103,6 @@ above:
 npm ci && make sdk-codegen              # from the repo root, once
 npm run build -w clockify-sdk-ts-115    # build the workspace-linked SDK
 cd mcp
-npm install
 npm run build
 npm link
 ```
@@ -321,17 +322,17 @@ Log finished work:
 }
 ```
 
-Start, stop, and switch timers:
+Start, stop, and switch timers (each line is a separate call):
 
-```json
+```jsonl
 { "name": "clockify_start_work", "arguments": { "project": "Website", "description": "Bugfixing" } }
 { "name": "clockify_stop_work", "arguments": {} }
 { "name": "clockify_switch_work", "arguments": { "project": "API", "description": "Review" } }
 ```
 
-Review and fix:
+Review and fix (one call per line):
 
-```json
+```jsonl
 { "name": "clockify_review_day", "arguments": { "date": "2026-05-26", "include_entries": true } }
 { "name": "clockify_review_week", "arguments": { "week_start": "2026-05-26" } }
 { "name": "clockify_fix_entry", "arguments": { "entry_id": "ENTRY_ID", "new_description": "Corrected description" } }
@@ -417,9 +418,9 @@ the remote outcome can be ambiguous; run a fresh `dry_run` before trying again.
 }
 ```
 
-Demo fixture helpers:
+Demo fixture helpers (one call per line):
 
-```json
+```jsonl
 { "name": "clockify_demo_seed", "arguments": { "run_id": "smoke" } }
 { "name": "clockify_demo_cleanup", "arguments": { "run_id": "smoke", "dry_run": true } }
 { "name": "clockify_demo_cleanup", "arguments": { "run_id": "smoke", "confirm_token": "TOKEN_FROM_PREVIEW" } }
@@ -665,7 +666,6 @@ const server = buildServer(ctx);
 npm ci && make sdk-codegen              # from the repo root, once
 npm run build -w clockify-sdk-ts-115    # build the workspace-linked SDK
 cd mcp
-npm install
 npm run type-check
 npm test
 npm run build

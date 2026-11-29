@@ -24,7 +24,7 @@ naming explicitly governed on 149 operations with 26 governed
 operationId-derived methods, and dual ESM + CJS. All 175 methods are generated
 and reachable according to the local codegen receipt.
 
-Current release: `5.2.0`. Requires Node.js `>=22.13.0`.
+Version in this checkout: `6.0.0`. Requires Node.js `>=22.13.0`.
 
 - `createClockifyClient()` — single-import factory, env-var
   fallback (`CLOCKIFY_API_KEY` / `CLOCKIFY_ADDON_TOKEN`), no
@@ -45,6 +45,8 @@ Current release: `5.2.0`. Requires Node.js `>=22.13.0`.
   `X-RateLimit-Reset` aware)
 
 ---
+
+See the [MCP host compatibility guide](../docs/mcp-host-compatibility.md) for client setup and Reports App support.
 
 ## Table of contents
 
@@ -89,11 +91,10 @@ To build and install from this clone instead:
 ```bash
 npm ci && make sdk-codegen              # from the repo root, once
 cd wrapper
-npm install
 npm run build
 npm pack --dry-run
 npm pack
-npm install ./clockify-sdk-ts-115-<version>.tgz
+# In the consuming project, install the .tgz path printed by npm pack.
 ```
 
 ### Runtime support
@@ -524,6 +525,7 @@ arithmetic, or custom stop conditions.
 for (let page = 1; ; page++) {
     const records = await client.users.list({
         workspaceId: "...",
+        "include-roles": false,
         page,
         "page-size": 50,
     });
@@ -622,7 +624,7 @@ They classify by status, so they also match the base `ClockifyApiError`;
 and `getRateLimitFromError(err)` reads the same window off an unpromoted error.
 
 ```typescript
-try { await client.tags.list({...}); }
+try { await client.tags.list({ workspaceId }); }
 catch (err) {
     if (!isClockifyApiError(err)) throw err; // not from the SDK
     if (isRateLimitError(err)) {
@@ -997,12 +999,17 @@ them yourself. For a fully-wired Pino adapter see
 
 ## Custom fetch and proxies
 
+This Node.js example uses the optional `undici` package for its proxy dispatcher.
+
 ```typescript
-import { ProxyAgent, fetch as undiciFetch } from "undici";
+import { ProxyAgent } from "undici";
 
 const dispatcher = new ProxyAgent("http://proxy.local:8080");
 const client = createClockifyClient({
-    fetch: (url, init) => undiciFetch(url, { ...init, dispatcher }),
+    fetch: (input, init) => {
+        const options = { ...init, dispatcher };
+        return fetch(input, options);
+    },
 });
 ```
 
@@ -1112,7 +1119,7 @@ with the same observability layer):
 import { composedFetch } from "clockify-sdk-ts-115/composed-fetch";
 
 const myFetch = composedFetch({
-    hooks: { beforeRequest: /* ... */ },
+    hooks: { beforeRequest: ({ method }) => console.debug(method) },
     retryPolicy: { maxRetries: 5 },
 });
 ```
@@ -1198,7 +1205,9 @@ contract: [`CONTRIBUTING.md` § Deprecating a public symbol](../CONTRIBUTING.md#
 ```javascript
 // ESM
 import { createClockifyClient } from "clockify-sdk-ts-115";
+```
 
+```javascript
 // CommonJS
 const { createClockifyClient } = require("clockify-sdk-ts-115");
 ```
@@ -1262,7 +1271,7 @@ The SDK requires Node 22.13 or newer and is tested on Node 22.13, 24, and 26.
 | Runtime    | Minimum                                                             | Tested               |
 | ---------- | ------------------------------------------------------------------- | -------------------- |
 | Node.js    | **22.13.0** (global `fetch`, `AbortSignal.timeout`, `randomUUID`)   | 22.13, 24, 26 (CI)   |
-| TypeScript | **5.0** (published types are verified under `moduleResolution: "Bundler"`, a TypeScript 5.0 mode) | 5.7+ (dev), 5.x      |
+| TypeScript | **5.0** (published types are verified under `moduleResolution: "Bundler"`, a TypeScript 5.0 mode) | 7.x (workspace dev dependency), 5.x consumer contract      |
 | Bun        | expected to work; not exercised in CI                               | not in CI            |
 | Deno       | expected to work via `npm:` specifier; not exercised in CI          | not in CI            |
 | Browsers   | read-only flows work; **do NOT ship `apiKey` to a browser**         | not in CI            |
@@ -1276,7 +1285,7 @@ matches what Speakeasy / Stainless SDKs ship:
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
 | Type safety     | `tsc -p tsconfig.json` with `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, and `noImplicitOverride` all on      | Workspace CI on Node **22.13, 24, 26**  |
 | Type contract   | `vitest --typecheck.only` against `tests/types/*.test-d.ts`                                                                         | Workspace CI `packages` job             |
-| Lint            | ESLint 9 flat config (typescript-eslint recommended-type-checked + import-x order + no-floating-promises + consistent-type-imports) | Workspace CI `packages` job             |
+| Lint            | ESLint 10 flat config (typescript-eslint recommended-type-checked + import-x order + no-floating-promises + consistent-type-imports) | Workspace CI `packages` job             |
 | Format          | Prettier 3 (4-space, semi, LF, 100-col)                                                                                             | `npm run format:check`                  |
 | Bundle ceiling  | `size-limit` per-entrypoint file-size ceilings (no bundling)                                                                        | `make size` (standalone; not in CI)     |
 | Dual build      | `tsc` ESM + `tsc` CJS + per-format smoke verifying 97 governed root names + 28 subpaths                                             | `build:smoke`                           |
