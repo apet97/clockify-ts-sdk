@@ -4693,7 +4693,7 @@ deleted; `Leftovers: 0`.
 - **Actual behavior:** **it filters correctly.** Passing `start` excludes
   every entry whose `timeInterval.start` is before the given instant.
 - **Live evidence:** 2026-08-11 on the sacrificial workspace, user
-  `64621faec4d2cc53b91fce6c`. Unfiltered page: 50 entries, `start` range
+  `<userId>`. Unfiltered page: 50 entries, `start` range
   `2026-07-31T14:34:00Z`..`2027-08-01T10:00:00Z`. Filtered with
   `start=2026-08-07T13:00:00Z` (no `end`): 25 entries returned (down from 50
   on the unfiltered page), **zero** of which started before the filter
@@ -4717,7 +4717,7 @@ deleted; `Leftovers: 0`.
   with any request's `dateRange`, still returned the one real request
   unfiltered.
 - **Live evidence:** 2026-08-11 on the sacrificial workspace. Baseline
-  (no filters): 1 approval request, owner `64621faec4d2cc53b91fce6c`,
+  (no filters): 1 approval request, owner `<userId>`,
   `dateRange` `2026-07-31T22:00:00Z`..`2026-08-15T21:59:59Z`. Same call with
   `userId=000000000000000000000000` (no such owner) and
   `start=2099-01-01T00:00:00Z`/`end=2099-01-02T00:00:00Z` (no overlap with
