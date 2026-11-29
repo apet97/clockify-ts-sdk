@@ -55,6 +55,25 @@ describe("resolveRelativeDay", () => {
         expect(resolveRelativeDay(NOW, { date: "last friday" })).toBe("2026-06-12");
     });
 
+    it.each(["by June 15", "June 15 or later", "by 15 June", "15 June or later"])(
+        "requires the entire input to name one calendar day: %s",
+        (date) => {
+            expect(resolveRelativeDay(NOW, { date })).toBeUndefined();
+        },
+    );
+
+    it.each(["June.   15th", "15th   June."])("accepts spaced month-name dates: %s", (date) => {
+        expect(resolveRelativeDay(NOW, { date })).toBe("2026-06-15");
+    });
+
+    it.each(["after next monday", "next monday morning"])("rejects ambiguous weekday text: %s", (date) => {
+        expect(resolveRelativeDay(NOW, { date })).toBeUndefined();
+    });
+
+    it("accepts extra whitespace between a weekday and its modifier", () => {
+        expect(resolveRelativeDay(NOW, { date: "next   monday" })).toBe("2026-06-22");
+    });
+
     it("resolves a month-name partial to the current year and rejects overflow", () => {
         expect(resolveRelativeDay(NOW, { date: "June 1" })).toBe("2026-06-01");
         expect(resolveRelativeDay(NOW, { date: "Jun 5" })).toBe("2026-06-05");
@@ -62,9 +81,15 @@ describe("resolveRelativeDay", () => {
         expect(resolveRelativeDay(NOW, { date: "February 30" })).toBeUndefined();
     });
 
-    it("rejects every kind of month-day overflow (buildDay day-of-month guard)", () => {
+    it("resolves month names in the literal anchor year, including years below 0100", () => {
+        const now = new Date("0000-06-15T00:00:00Z");
+        expect(resolveRelativeDay(now, { date: "February 29" })).toBe("0000-02-29");
+        expect(resolveRelativeDay(now, { date: "February 30" })).toBeUndefined();
+    });
+
+    it("rejects month-day overflow and accepts the last day of the month", () => {
         // Each of these has a valid month + valid year but an out-of-range day,
-        // so buildDay's `d.getUTCDate() !== day` clause must reject (not roll over).
+        // so the resolver must reject them instead of rolling into the next month.
         expect(resolveRelativeDay(NOW, { date: "April 31" })).toBeUndefined();
         expect(resolveRelativeDay(NOW, { date: "June 31" })).toBeUndefined();
         expect(resolveRelativeDay(NOW, { date: "February 29" })).toBeUndefined(); // 2026 is not a leap year
@@ -131,6 +156,13 @@ describe("resolveRelativeDay", () => {
 });
 
 describe("resolvePeriod", () => {
+    it("keeps next month in the same year before December", () => {
+        expect(resolvePeriod(NOW, "next_month")).toEqual({
+            dateRangeStart: "2026-07-01T00:00:00.000Z",
+            dateRangeEnd: "2026-07-31T23:59:59.999Z",
+        });
+    });
+
     it("anchors month and year boundaries to now", () => {
         expect(resolvePeriod(NOW, "this_month").dateRangeStart).toBe("2026-06-01T00:00:00.000Z");
         expect(resolvePeriod(NOW, "this_month").dateRangeEnd).toBe(NOW.toISOString());

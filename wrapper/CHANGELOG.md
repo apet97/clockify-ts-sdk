@@ -125,6 +125,8 @@ caller and is detailed below:
 
 ### Fixed
 
+- Month-name dates such as `February 29` resolve against the literal UTC year
+  of the supplied clock, including years 0000 through 0099.
 - `client.fetch()` with `timeoutInSeconds`: aborting the caller's signal after
   the response headers arrived no longer leaves a stalled body read
   (`response.text()`, `json()`, the stream) hanging. The timed attempt's request

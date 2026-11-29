@@ -40,8 +40,7 @@ const MONTHS = [
 /**
  * A calendar day that exists. `Date.parse` NaNs an impossible MONTH (2026-13-99)
  * but silently ROLLS a bad day forward (2026-02-30 -> Mar 2), so round-trip the
- * parse and require the same literal back. Same check `buildDay` applies on the
- * month-name path and `promoteDateBoundary` applies in the CLI.
+ * parse and require the same literal back for ISO days and month-name inputs.
  */
 function isRealDay(day: string): boolean {
     const ms = Date.parse(`${day}T00:00:00Z`);
@@ -58,11 +57,11 @@ function addDays(isoDay: string, days: number): string {
  * clarifies instead of being sent.
  */
 function buildDay(year: number, monthIndex: number, day: number): string | undefined {
-    const d = new Date(Date.UTC(year, monthIndex, day));
-    if (d.getUTCFullYear() !== year || d.getUTCMonth() !== monthIndex || d.getUTCDate() !== day) {
-        return undefined;
-    }
-    return d.toISOString().slice(0, 10);
+    const yyyy = String(year).padStart(4, "0");
+    const mm = String(monthIndex + 1).padStart(2, "0");
+    const dd = String(day).padStart(2, "0");
+    const literal = `${yyyy}-${mm}-${dd}`;
+    return isRealDay(literal) ? literal : undefined;
 }
 
 /**

@@ -81,6 +81,9 @@ jobs:
           make sdk-codegen-drift sdk-codegen-test
           npm run build -w clockify-sdk-ts-115
 
+      - name: Install completion shells
+        run: sudo apt-get update && sudo apt-get install -y zsh fish
+
       - name: Type-check, test, build, and smoke CLI
         working-directory: .
         run: |

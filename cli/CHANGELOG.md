@@ -47,6 +47,7 @@ caller and is detailed below:
 
 ### Changed
 
+- CI checks completion syntax and positional suggestions in Bash, Zsh, and Fish.
 - `tasks update --status` names its `UsageError`/`Error` failure classes
   explicitly instead of taking a constructor parameter, so the consumer-cast
   analysis can resolve it statically. Messages and exit codes (2 for an operator

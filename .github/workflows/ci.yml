@@ -43,10 +43,15 @@ jobs:
           npm run build -w clockify-sdk-ts-115
       - run: npm run lint -w ${{ matrix.target.workspace }}
       - run: npm run type-check -w ${{ matrix.target.workspace }}
+      - name: Install completion shells
+        if: matrix.target.package == 'cli'
+        run: sudo apt-get update && sudo apt-get install -y zsh fish
       - run: npm test -w ${{ matrix.target.workspace }}
       - run: npm run build -w ${{ matrix.target.workspace }}
       - if: matrix.target.package == 'wrapper'
         run: npm run build:smoke -w clockify-sdk-ts-115
+      - if: matrix.target.package == 'wrapper' && matrix.node == '22.13.0'
+        run: npm run docs -w clockify-sdk-ts-115
       # Runs on exactly one leg: the release workflows' pinned Node version,
       # not an arbitrary matrix member. The leg CHOICE is the load-bearing
       # part (R3b) -- a pack-snapshot proof gathered at any other Node
@@ -79,6 +84,8 @@ jobs:
           CLOCKIFY_WORKSPACE_ID: ""
           GITHUB_BASE_REF: ${{ github.base_ref }}
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+      - name: Install completion shells
+        run: sudo apt-get update && sudo apt-get install -y zsh fish
       - name: Executable contract and coverage proof
         run: >-
           make sdk-codegen-drift sdk-codegen-test codegen-determinism

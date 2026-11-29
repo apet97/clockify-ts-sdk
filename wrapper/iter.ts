@@ -269,7 +269,7 @@ type PageWalkState =
       }
     | {
           readonly active: false;
-          readonly truncated: boolean;
+          readonly lastPage: number;
       };
 
 export async function* iterPages<TRequest, TItem>(
@@ -393,9 +393,10 @@ export async function* iterPages<TRequest, TItem>(
         options.onPage?.({ page, count: items.length });
         yield { items, page, pageSize, hasNextPage };
         if (!hasNextPage) {
-            state = { active: false, truncated: false };
-        } else if (page >= endPage) {
-            state = { active: false, truncated: true };
+            return;
+        }
+        if (page >= endPage) {
+            state = { active: false, lastPage: page };
         } else {
             state = {
                 active: true,
@@ -405,11 +406,7 @@ export async function* iterPages<TRequest, TItem>(
         }
     }
 
-    // Falling out of the loop with `truncated: true` means `endPage` was
-    // reached while the last page still reported `hasNextPage`. With the
-    // default unbounded `maxPages`, `endPage` is `Infinity` and `truncated`
-    // is never set.
-    if (state.truncated) {
-        options.onTruncated?.({ lastPage: endPage, pageSize });
-    }
+    // A natural end returns immediately after its final yield. Only the page
+    // limit reaches this point with another page still available.
+    options.onTruncated?.({ lastPage: state.lastPage, pageSize });
 }

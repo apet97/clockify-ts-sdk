@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { collectClassifiedLeaves } from "../src/commands/leaf-command.js";
-import { collectNodes, parseCompletionShell, renderCompletion } from "../src/completions.js";
+import { COMPLETION_SHELLS, collectNodes, parseCompletionShell, renderCompletion } from "../src/completions.js";
 import { buildProgram, main } from "../src/index.js";
 
 const program = buildProgram();
@@ -15,6 +15,20 @@ const nodeAt = (path: string) => {
     if (node === undefined) throw new Error(`no completion node for ${JSON.stringify(path)}`);
     return node;
 };
+
+/** Only an absent executable is optional on a developer machine. */
+function shellTest(shell: string, title: string, check: () => void): void {
+    it(title, (context) => {
+        const probe = spawnSync(shell, ["-c", "exit 0"], { encoding: "utf8" });
+        const error = probe.error;
+        if (error && "code" in error && error.code === "ENOENT" && process.env.CI === undefined) {
+            context.skip(`Completion shell ${shell} is not installed`);
+        }
+        expect(error, `Cannot run completion shell ${shell}: ${error?.message}`).toBeUndefined();
+        expect(probe.status, probe.stderr).toBe(0);
+        check();
+    });
+}
 
 /** Run the generated bash function against a command line and return COMPREPLY. */
 function bashComplete(shellPath: string, words: string[]): string[] {
@@ -28,6 +42,7 @@ function bashComplete(shellPath: string, words: string[]): string[] {
     const result = spawnSync(shellPath, ["--noprofile", "--norc", "-c", script], {
         encoding: "utf8",
     });
+    expect(result.error).toBeUndefined();
     expect(result.stderr).toBe("");
     expect(result.status).toBe(0);
     return result.stdout.split("\n").filter((line) => line !== "");
@@ -140,19 +155,29 @@ describe("shell completions", () => {
         }
     });
 
-    it("quotes descriptions so no shell metacharacter can execute", () => {
-        // Descriptions contain backticks, quotes, `$`, and parentheses. Every
-        // one must stay inside single quotes in the generated scripts.
-        for (const shell of ["bash", "zsh"] as const) {
+    for (const shell of COMPLETION_SHELLS) {
+        shellTest(shell, `parses quoted descriptions and command syntax in ${shell}`, () => {
             const script = renderCompletion(shell, program);
             const result = spawnSync(shell, ["-n"], { input: script, encoding: "utf8" });
+            expect(result.error).toBeUndefined();
             expect(result.stderr, `${shell} -n`).toBe("");
             expect(result.status, `${shell} -n`).toBe(0);
-        }
+        });
+    }
+
+    shellTest("fish", "completes entries subcommands by position in fish", () => {
+        const result = spawnSync("fish", ["--no-config"], {
+            input: renderCompletion("fish", program) + "\ncomplete -C 'clk115 entries '\n",
+            encoding: "utf8",
+        });
+        expect(result.error).toBeUndefined();
+        expect(result.stderr).toBe("");
+        expect(result.status).toBe(0);
+        const names = result.stdout.trim().split("\n").map((line) => line.split("\t")[0]);
+        expect(names.sort()).toEqual(["delete", "get-many", "list"]);
     });
 
-    const zshAvailable = spawnSync("zsh", ["-c", "exit 0"]).status === 0;
-    (zshAvailable ? it : it.skip)("completes by position in zsh without clobbering $PATH", () => {
+    shellTest("zsh", "completes by position in zsh without clobbering $PATH", () => {
         // Drive the real generated function with stubbed completion builtins.
         // `path` and `commands` are zsh special parameters; a generator that
         // used them as locals would empty $PATH inside the function, so the
@@ -169,7 +194,9 @@ describe("shell completions", () => {
                 "_clk115",
             ].join("\n");
             const result = spawnSync("zsh", ["-f", "-c", script], { encoding: "utf8" });
+            expect(result.error).toBeUndefined();
             expect(result.stderr).toBe("");
+            expect(result.status).toBe(0);
             return result.stdout.split("\n").filter((line) => line !== "");
         };
         const names = (lines: string[]) => lines.map((line) => line.split(":")[0]);
@@ -195,10 +222,7 @@ describe("shell completions", () => {
     // /bin/bash is 3.2 on macOS, so this also proves the script needs no
     // bash-4 feature (associative arrays, `${var,,}`).
     for (const shellPath of ["bash", "/bin/bash"]) {
-        const available = spawnSync(shellPath, ["-c", "exit 0"]).status === 0;
-        const itIfBash = available ? it : it.skip;
-
-        itIfBash(`completes by position in ${shellPath}`, () => {
+        shellTest(shellPath, `completes by position in ${shellPath}`, () => {
             // Top level: command groups, not flags.
             const top = bashComplete(shellPath, ["clk115", ""]);
             expect(top).toContain("entries");
