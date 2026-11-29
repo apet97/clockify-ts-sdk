@@ -121,6 +121,7 @@ type ServiceProcessState =
           readonly kind: "draining";
           readonly reason: ShutdownReason;
           readonly emittedStarting: boolean;
+          readonly interruptedStage?: Exclude<StartupStage, "runtime">;
           readonly promise: Promise<void>;
           readonly exitCode: number;
           readonly deadline: ReturnType<typeof setTimeout> | undefined;
@@ -129,6 +130,7 @@ type ServiceProcessState =
     | {
           readonly kind: "stopped";
           readonly reason: ShutdownReason;
+          readonly interruptedStage?: Exclude<StartupStage, "runtime">;
           readonly exitCode: number;
           readonly failureLogged: boolean;
       };
@@ -156,6 +158,8 @@ export async function main(
         if (runtime.state.kind === "stopped") return Promise.resolve();
 
         const emittedStarting = runtime.state.kind !== "preflight";
+        const interruptedStage =
+            runtime.state.kind === "starting" ? runtime.state.stage : undefined;
         if (runtime.state.kind === "ready") {
             clearInterval(runtime.state.confirmationCleanup);
         }
@@ -188,6 +192,7 @@ export async function main(
             runtime.state = {
                 kind: "stopped",
                 reason,
+                ...(interruptedStage === undefined ? {} : { interruptedStage }),
                 exitCode: runtime.state.exitCode,
                 failureLogged:
                     runtime.state.kind === "draining" ? runtime.state.failureLogged : false,
@@ -203,6 +208,7 @@ export async function main(
             kind: "draining",
             reason,
             emittedStarting,
+            ...(interruptedStage === undefined ? {} : { interruptedStage }),
             promise: drainPromise,
             exitCode: initialExitCode,
             deadline: undefined,
@@ -396,7 +402,9 @@ export async function main(
                 ? "configuration"
                 : runtime.state.kind === "starting"
                   ? runtime.state.stage
-                  : "runtime";
+                  : runtime.state.kind === "draining" || runtime.state.kind === "stopped"
+                    ? (runtime.state.interruptedStage ?? "runtime")
+                    : "runtime";
         raiseExitCode(isParseArgsError(error) ? 2 : 1);
         writeLifecycle({
             event: "service_lifecycle",

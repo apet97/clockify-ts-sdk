@@ -232,7 +232,7 @@ async function holdCredentialLock() {
     try {
         actionPhase = "credential-lock-begin";
         await connection.query("BEGIN");
-        await connection.query("LOCK TABLE mcp_credentials IN ACCESS EXCLUSIVE MODE");
+        await connection.query("LOCK TABLE mcp_principals IN ACCESS EXCLUSIVE MODE");
         actionPhase = "credential-lock-held";
         process.stdout.write(`${JSON.stringify({ event: "credential_lock", phase: "held" })}\n`);
         await waitForTerminationSignal();
@@ -262,7 +262,7 @@ async function waitForCredentialQuery() {
                     AND pid <> pg_backend_pid()
                     AND state = 'active'
                     AND wait_event_type = 'Lock'
-                    AND query ILIKE '%mcp_credentials%'`,
+                    AND query ILIKE '%mcp_principals%'`,
             );
             const waiting = Number.parseInt(result.rows[0]?.waiting ?? "0", 10);
             if (waiting > 0) {
