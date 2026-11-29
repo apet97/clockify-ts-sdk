@@ -220,3 +220,14 @@ describe("CLI doctor", () => {
         }
     });
 });
+
+it("reports conflicting base URL and region as incomplete", async () => {
+    vi.stubEnv("CLOCKIFY_API_KEY", crypto.randomUUID());
+    vi.stubEnv("CLOCKIFY_WORKSPACE_ID", crypto.randomUUID());
+    vi.stubEnv("CLOCKIFY_BASE_URL", "http://127.0.0.1");
+    expect(await main(["node", "clk115", "--json", "--region", "global", "doctor"])).toBe(0);
+    expect(JSON.parse(logged.join(""))).toMatchObject({
+        ok: false, readiness: "configuration_incomplete",
+        checks: { region: { ok: false, recovery: expect.stringContaining("--base-url") } },
+    });
+});

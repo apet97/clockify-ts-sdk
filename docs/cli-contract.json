@@ -36,6 +36,7 @@
     "readme": "cli/README.md",
     "indexTest": "cli/tests/index.test.ts",
     "completionTest": "cli/tests/completions.test.ts",
-    "exitContractTest": "cli/tests/exit-contract.test.ts"
+    "exitContractTest": "cli/tests/exit-contract.test.ts",
+    "helpExamplesTest": "cli/tests/help-examples.test.ts"
   }
 }

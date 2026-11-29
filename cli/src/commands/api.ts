@@ -98,7 +98,7 @@ export const registerApiCommand: Registrar = (program, services) => {
             const path = resolvePath(pathArg, config.workspaceId);
 
             if (options.all) {
-                const { items, truncated } = await fetchAllPages(
+                const { items, stop } = await fetchAllPages(
                     client,
                     path,
                     query,
@@ -110,7 +110,9 @@ export const registerApiCommand: Registrar = (program, services) => {
                 // stdout, so a script would treat a cut-off collection as the
                 // whole set. Warn on stderr and leave stdout byte-identical, so
                 // piping into jq keeps working.
-                if (truncated) {
+                if (stop === "repeated") {
+                    printWarning("The endpoint ignores pagination (repeated page); returning the preceding pages.", output);
+                } else if (stop === "truncated") {
                     printWarning(
                         `--all stopped at the --max-pages limit (${options.maxPages}); the results are incomplete. Re-run with a larger --max-pages.`,
                         output,
@@ -121,13 +123,19 @@ export const registerApiCommand: Registrar = (program, services) => {
             }
 
             const response = await client.fetch(buildPath(path, query), requestInit(method, headers, body));
+            if (isBinaryResponse(response)) {
+                if (!response.ok) throw await rawApiError(response, undefined);
+                if (process.stdout.isTTY || output.mode !== "table" || options.includeHeaders) {
+                    throw new UsageError("Binary response: redirect or pipe stdout without JSON, NDJSON, or --include-headers.");
+                }
+                process.stdout.write(Buffer.from(await response.arrayBuffer()));
+                return;
+            }
             const data = await readResponseData(response);
             // Fail loudly on HTTP errors so scripts can rely on the exit code,
             // unless --include-headers asked for the raw status-bearing payload.
             if (!response.ok && !options.includeHeaders) {
-                throw Object.assign(new Error(`HTTP ${response.status}: ${formatBody(data)}`), {
-                    statusCode: response.status,
-                });
+                throw await rawApiError(response, data);
             }
             printApiOutput(responsePayload(response, data, options.includeHeaders), output);
             if (!response.ok) {
@@ -296,8 +304,7 @@ function readBody(body?: string): string | undefined {
 
 type ApiPageWalkState =
     | { readonly kind: "walking"; readonly page: number }
-    | { readonly kind: "complete" }
-    | { readonly kind: "truncated" };
+    | { readonly kind: "complete" | "repeated" | "truncated" };
 
 async function fetchAllPages(
     client: ClockifyClient,
@@ -306,12 +313,13 @@ async function fetchAllPages(
     headers: Record<string, string>,
     pageSize: number,
     maxPages: number,
-): Promise<{ items: unknown[]; truncated: boolean }> {
+): Promise<{ items: unknown[]; stop: "complete" | "repeated" | "truncated" }> {
     const items: unknown[] = [];
     const callerQuery = query.filter(([key]) => key !== "page" && key !== "page-size");
     // Walks until a page proves completion or `maxPages` caps the walk.
     // `parseIntArg` keeps maxPages >= 1, so the loop always runs at least once.
     let state: ApiPageWalkState = { kind: "walking", page: 1 };
+    let previousPage: string | undefined;
     while (state.kind === "walking") {
         const page: number = state.page;
         const pagePath = buildPath(path, [
@@ -320,16 +328,24 @@ async function fetchAllPages(
             ["page-size", String(pageSize)],
         ]);
         const response = await client.fetch(pagePath, requestInit("GET", headers));
+        if (isBinaryResponse(response)) {
+            if (!response.ok) throw await rawApiError(response, undefined, page);
+            throw new UsageError("--all expects JSON pages; pipe a binary response without --all.");
+        }
         const data = await readResponseData(response);
         if (!response.ok) {
-            throw Object.assign(new Error(`HTTP ${response.status} on page ${page}: ${formatBody(data)}`), {
-                statusCode: response.status,
-            });
+            throw await rawApiError(response, data, page);
         }
         if (!Array.isArray(data)) {
             throw new Error("--all expects each page to return a JSON array.");
         }
         const lastPage = parseLastPageHeader(response.headers.get("Last-Page"));
+        const fingerprint = JSON.stringify(data);
+        if (fingerprint === previousPage) {
+            state = { kind: "repeated" };
+            break;
+        }
+        previousPage = fingerprint;
         items.push(...data);
         if (
             data.length === 0 ||
@@ -343,7 +359,7 @@ async function fetchAllPages(
             state = { kind: "walking", page: page + 1 };
         }
     }
-    return { items, truncated: state.kind === "truncated" };
+    return { items, stop: state.kind };
 }
 
 function parseLastPageHeader(value: string | null): boolean | undefined {
@@ -354,8 +370,20 @@ function parseLastPageHeader(value: string | null): boolean | undefined {
     return undefined;
 }
 
-function formatBody(data: unknown): string {
-    return typeof data === "string" ? data : JSON.stringify(data);
+async function rawApiError(response: Response, body: unknown, page?: number) {
+    const { ClockifyApiError } = await import("clockify-sdk-ts-115");
+    return new ClockifyApiError({
+        message: `HTTP ${response.status}${page === undefined ? "" : ` on page ${page}`}`,
+        statusCode: response.status,
+        rawResponse: response,
+        body,
+    });
+}
+
+function isBinaryResponse(response: Response): boolean {
+    const media = response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
+    return Boolean(response.body && media && !media.startsWith("text/") &&
+        !/(?:[+/](?:json|xml|javascript|x-www-form-urlencoded))$/.test(media));
 }
 
 async function readResponseData(response: Response): Promise<unknown> {

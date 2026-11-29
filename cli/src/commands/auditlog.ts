@@ -33,7 +33,7 @@ export const registerAuditLogCommand: Registrar = (program, services) => {
         .addHelpText(
             "after",
             "\nExamples:\n" +
-                "  $ clk115 audit-log search --start 2026-06-01 --end 2026-06-30\n",
+                "  $ clk115 audit-log search --actions CREATE_PROJECT --start 2026-06-01 --end 2026-06-30\n",
         )
         .requiredOption(
             "--start <date>",
@@ -101,7 +101,7 @@ export const registerAuditLogCommand: Registrar = (program, services) => {
                 | unknown[];
             const items = Array.isArray(response) ? response : (response.entries ?? []);
             const rows = items.map((raw) => {
-                const e = raw as {
+                const e = raw as ClockifyApi.AuditLogEntry & {
                     id?: string;
                     timestamp?: string;
                     action?: string;
@@ -114,7 +114,7 @@ export const registerAuditLogCommand: Registrar = (program, services) => {
                     id: e.id ?? "",
                     timestamp: e.timestamp ?? "",
                     action: e.action ?? "",
-                    author: e.authorName ?? e.authorId ?? "",
+                    author: e.userName ?? e.userEmail ?? e.userId ?? e.authorName ?? e.authorId ?? "",
                     entityType: e.entityType ?? "",
                     entityId: e.entityId ?? "",
                 };

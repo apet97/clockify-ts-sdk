@@ -10,6 +10,7 @@
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
+import type { ClockifyClient } from "../client.js";
 import { AlreadyReportedError, printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
 
@@ -27,11 +28,29 @@ import type { Registrar } from "./types.js";
 type SchedulingPublicationState =
     | { readonly kind: "draft" }
     | { readonly kind: "published" }
+    | { readonly kind: "unknown"; readonly warning: string }
     | {
           readonly kind: "publish_failed";
           readonly warning: string;
           readonly publishRequest: ClockifyRequestBody<ClockifyApi.PublishSchedulingRequest>;
       };
+
+async function readPublication(
+    client: ClockifyClient,
+    window: ClockifyApi.ListSchedulingRequest,
+    id: string | undefined,
+): Promise<boolean | undefined> {
+    if (!id) return undefined;
+    try {
+        const rows = await client.scheduling.list(window);
+        const row = rows.find((item) => item.id === id);
+        return row && "published" in row && typeof row.published === "boolean"
+            ? row.published
+            : undefined;
+    } catch {
+        return undefined;
+    }
+}
 
 export const registerSchedulingCommand: Registrar = (program, services) => {
     const scheduling = program
@@ -164,11 +183,24 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
                     publication = { kind: "published" };
                 } catch (err) {
                     const detail = err instanceof Error ? err.message : String(err);
-                    publication = {
-                        kind: "publish_failed",
-                        warning: `The assignment was created but publishing it failed: ${detail}. It remains an unpublished draft.`,
-                        publishRequest,
-                    };
+                    const { classifyWriteOutcome } = await import("clockify-sdk-ts-115/errors");
+                    const published = classifyWriteOutcome(err) === "definitely-failed"
+                        ? false
+                        : await readPublication(client, { workspaceId, start, end }, created.id);
+                    if (published === undefined) {
+                        publication = {
+                            kind: "unknown",
+                            warning: `Assignment created. Publication state is unknown after the publish error: ${detail}`,
+                        };
+                    } else if (published) {
+                        publication = { kind: "published" };
+                    } else {
+                        publication = {
+                            kind: "publish_failed",
+                            warning: `The assignment was created but publishing it failed: ${detail}. It remains an unpublished draft.`,
+                            publishRequest,
+                        };
+                    }
                 }
             }
             const baseData = {
@@ -178,34 +210,38 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
                 hoursPerDay: created.hoursPerDay ?? 0,
                 start: created.start ?? created.period?.start ?? start,
                 end: created.end ?? created.period?.end ?? end,
-                published: publication.kind === "published",
+                published: publication.kind === "unknown" ? "unknown" : publication.kind === "published",
             };
             const recoveryCommand =
-                "clk115 api PUT /workspaces/{workspaceId}/scheduling/assignments/publish --body -";
+                publication.kind === "unknown"
+                    ? `clk115 api GET /workspaces/{workspaceId}/scheduling/assignments/all -q start=${start} -q end=${end} --all`
+                    : "clk115 api PUT /workspaces/{workspaceId}/scheduling/assignments/publish --body -";
             const recoveryReason =
-                "Pipe the stored publishRequest JSON to stdin to publish the created draft.";
+                publication.kind === "unknown"
+                    ? `Check assignment ${baseData.id} before retrying publication.`
+                    : "Pipe the stored publishRequest JSON to stdin to publish the created draft.";
+            const needsRecovery = publication.kind === "publish_failed" || publication.kind === "unknown";
             printReceipt(
                 {
                     ok: true,
                     action: "scheduling.create",
                     entity: "scheduling_assignment",
                     ids: { assignmentId: baseData.id },
-                    data:
-                        publication.kind === "publish_failed"
-                            ? {
-                                  ...baseData,
-                                  warningCode: "publish_failed",
-                                  publishRequest: publication.publishRequest,
-                                  recoveryCommand,
-                                  recovery: recoveryReason,
-                              }
-                            : baseData,
+                    data: {
+                        ...baseData,
+                        ...(needsRecovery && {
+                            warningCode: publication.kind === "unknown" ? "publish_unknown" : "publish_failed",
+                            recoveryCommand,
+                            recovery: recoveryReason,
+                        }),
+                        ...(publication.kind === "publish_failed" && { publishRequest: publication.publishRequest }),
+                    },
                     changed: { created: [{ type: "scheduling_assignment", id: baseData.id }] },
-                    ...(publication.kind === "publish_failed"
+                    ...("warning" in publication
                         ? { warnings: [publication.warning] }
                         : {}),
                     next:
-                        publication.kind === "publish_failed"
+                        needsRecovery
                             ? [{ command: recoveryCommand, reason: recoveryReason }]
                             : [
                                   {
@@ -219,7 +255,7 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
                 },
                 output,
             );
-            if (publication.kind === "publish_failed") {
+            if (needsRecovery) {
                 throw new AlreadyReportedError();
             }
         });

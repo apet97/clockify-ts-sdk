@@ -1,0 +1,46 @@
+import { createClockifyClient } from "clockify-sdk-ts-115";
+import { expect, it, vi } from "vitest";
+
+import { collectClassifiedLeaves } from "../src/commands/leaf-command.js";
+import { buildProgram, main } from "../src/index.js";
+
+// Examples use whitespace-separated arguments, quoted strings, line continuations
+// and (for shell completion) output redirection. Never execute them in a shell.
+function exampleArgs(example: string): string[] {
+    const command = example.replace(/\s+>>?\s+\S+$/, "");
+    return [...command.matchAll(/'([^']*)'|"([^"]*)"|([^\s]+)/g)].map(
+        (match) => match[1] ?? match[2] ?? match[3]!,
+    );
+}
+
+it("parses and validates every example printed in leaf help without HTTP", async () => {
+    const fetch = vi.fn(async () => Response.json({ message: "Offline example" }, { status: 403 }));
+    const config = { apiKey: crypto.randomUUID(), workspaceId: crypto.randomUUID() };
+    const services = {
+        loadConfig: () => config,
+        buildClient: () => createClockifyClient({ apiKey: config.apiKey, fetch, maxRetries: 0 }),
+    };
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+        for (const { command, path } of collectClassifiedLeaves(buildProgram(services))) {
+            let help = "";
+            command.configureOutput({ writeOut: (line) => { help += line; } });
+            command.outputHelp();
+            const examples = [...help.replace(/\\\r?\n/g, " ").matchAll(/^\s*\$ clk115 (.+)$/gm)];
+            expect(examples.length, path.join(" ")).toBeGreaterThan(0);
+            for (const [, example] of examples) {
+                const args = exampleArgs(example!);
+                expect(args.slice(0, path.length)).toEqual(path);
+                fetch.mockClear();
+                err.mockClear();
+                const code = await main(["node", "clk115", ...args], services);
+                expect.soft(code === 0 || (code === 1 && fetch.mock.calls.length > 0),
+                    `${example}: ${err.mock.calls.flat().join(" ")}`).toBe(true);
+            }
+        }
+    } finally {
+        log.mockRestore();
+        err.mockRestore();
+    }
+});

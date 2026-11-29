@@ -152,6 +152,7 @@ export function printError(
     opts: OutputOptions,
     statusCode?: number,
     classified?: ErrorClassification,
+    partial?: { completedStage: string; next: string },
 ): void {
     const { code, recovery, retryable } = classified ?? classifyByStatusOrMessage(message, statusCode);
     if (opts.mode !== "table") {
@@ -162,6 +163,7 @@ export function printError(
             JSON.stringify({
                 ok: false,
                 error: message,
+                ...(partial && { completedStage: partial.completedStage, next: partial.next }),
                 code,
                 ...(typeof statusCode === "number" ? { status: statusCode } : {}),
                 ...(serverCode !== undefined && /^\d+$/.test(serverCode) ? { serverCode: Number(serverCode) } : {}),
@@ -173,6 +175,7 @@ export function printError(
     }
     const color = opts.errorColor ?? opts.color;
     console.error(`${color ? paint.red("ERR") : "ERR"} ${terminalSafe(message)}`);
+    if (partial) console.error(`Completed: ${partial.completedStage}. Check with ${terminalSafe(partial.next)}`);
     if (recovery) {
         console.error(`${color ? paint.dim("→") : "→"} ${terminalSafe(recovery)}`);
     }

@@ -114,7 +114,7 @@ function buildDoctorReceipt(
     let routingError: string | undefined;
     if (isPresent(config.region) || isPresent(config.subdomain)) {
         try {
-            buildRoutingOptions(config.region, config.subdomain);
+            buildRoutingOptions(config.region, config.subdomain, config.baseUrl);
         } catch (err) {
             routingError = err instanceof Error ? err.message : String(err);
         }

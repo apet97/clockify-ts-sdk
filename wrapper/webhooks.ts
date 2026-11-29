@@ -28,6 +28,7 @@
  */
 import { timingSafeEqual } from "node:crypto";
 
+import { brandErrorClass } from "./src/errors/brand.js";
 import type { ClockifyWebhookEvent } from "./webhook-events.js";
 
 export {
@@ -62,6 +63,8 @@ export class WebhookSignatureMismatchError extends Error {
         this.name = "WebhookSignatureMismatchError";
     }
 }
+brandErrorClass(WebhookSignatureMismatchError, "WebhookSignatureMismatchError");
+
 
 /**
  * Extracts the `Clockify-Signature-Token` header value (case-

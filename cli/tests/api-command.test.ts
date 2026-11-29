@@ -416,3 +416,13 @@ describe("api command", () => {
         expect(payload.data).toEqual([{ id: "row-1" }]);
     });
 });
+
+it("stops before appending an exact repeated page", async () => {
+    const rows = [{ name: "Alpha" }, { name: "Beta" }];
+    const { client, calls } = makeClient([rows, rows, rows]);
+    await run(client, ["GET", "/custom-fields", "--all", "--page-size", "2", "--max-pages", "3"]);
+    expect(JSON.parse(logged.join(""))).toEqual(rows);
+    expect(calls).toHaveLength(2);
+    expect(errored.join(" ")).toMatch(/ignores pagination/);
+    expect(errored.join(" ")).not.toContain("--max-pages");
+});

@@ -51,7 +51,6 @@ Rc file shape:
 ```json
 {
     "workspaceId": "65b382b6…",
-    "baseUrl": "https://api.clockify.me/api/v1",
     "region": "eu",
     "subdomain": "acme"
 }
@@ -91,6 +90,24 @@ Read-only commands (e.g. `status`, `entries list`) print the requested
 object or array directly, with no `ok` wrapper. `--no-color` disables
 ANSI codes, and the CLI also auto-disables color when stdout is not a TTY.
 
+A failed delete can follow a successful update. For tasks, clients and projects,
+the error includes `completedStage` (`marked_done` or `archived`) and a `next`
+command to inspect the resource. The command exits 1 and leaves concurrent
+edits intact after the delete attempt.
+
+When a scheduling publish response is lost, the CLI reads the assignment back.
+A verified publication exits 0. A refused publish or verified draft exits 1
+with the created assignment ID and publish request. If the read cannot verify
+publication, the receipt says `published: "unknown"` and gives a read-back
+command to run before retrying.
+
+A complete expense scan prints its rows as usual. If the SDK reports more
+results, `expenses list` exits 0, warns on stderr, and emits `{items, meta}`
+in JSON or a single envelope in NDJSON. Resume with the same filters and
+page size, using `nextPage`, `nextOffset` (defaults to zero), and
+`nextMaxPages` for `--page`, `--offset`, and `--max-pages`. At the
+maximum supported page the SDK omits the continuation.
+
 ### Money units
 
 Clockify's wire units are not uniform, and the CLI keeps its established
@@ -118,7 +135,7 @@ without unit conversion.
 | `clk115 stop` | Stop the running timer for the current user. |
 | `clk115 log <duration> <description> [-p project] [-t task] [--tag tag…] [--billable] [--end iso]` | Log a finished entry. Resolves project, task, and tag names to IDs. Duration accepts `1h30m`, `90m`, or `PT1H30M`. |
 | `clk115 entries list [--limit N] [--page N] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--description text] [--time-view-mode mode]` | List time entries for the current user. |
-| `clk115 entries get-many --ids id1,id2 [--hydrated]` | Look up several time entries by ID in one call. |
+| `clk115 entries get-many --ids id1,id2 [--hydrated]` | Look up several time entries by ID. Hydrated rows include project, task and tag detail. |
 | `clk115 entries delete <id>` | Delete a time entry. |
 | `clk115 projects list [--limit N] [--page N] [--name text] [--archived] [--client id]` | List projects. |
 | `clk115 projects create <name> [--client id] [--color hex] [--billable]` | Create a project. |
@@ -145,7 +162,7 @@ without unit conversion.
 | `clk115 webhooks delete <id>` | Delete a webhook subscription. |
 | `clk115 invoices list [--limit N] [--page N]` | List invoices in the workspace. |
 | `clk115 invoices create --client id --number N --currency USD --issued YYYY-MM-DD --due YYYY-MM-DD [--time-view-mode mode]` | Create an invoice draft. |
-| `clk115 expenses list [--limit N] [--page-size N] [--max-pages N] [--page N] [--start date] [--end date]` | List workspace expenses; date bounds are applied client-side across bounded pages. |
+| `clk115 expenses list [--limit N] [--page-size N] [--max-pages N] [--page N] [--offset N] [--start date] [--end date]` | List workspace expenses; date bounds are applied client-side across bounded pages. |
 | `clk115 expenses get <id>` | Get one expense by ID. |
 | `clk115 expenses create --amount N --category id --date YYYY-MM-DD [--user id] [--project id] [--task id] [--notes text] [--billable\|--no-billable]` | Create an expense (scalar body; --user defaults to the API-key owner). |
 | `clk115 expenses update <id> --amount N --category id --date YYYY-MM-DD --user id [--project id] [--task id] [--notes text] [--billable\|--no-billable]` | Update an expense (full replace of amount, category, date). |
@@ -222,6 +239,14 @@ clk115 api POST '/workspaces/{workspaceId}/tags' --body '{"name":"billable"}' --
 stops because it hit `--max-pages`, the collection is incomplete and a `WARN`
 line goes to **stderr**; stdout stays byte-identical either way, so pipelines
 are unaffected and a script can detect truncation without parsing output.
+
+An exact duplicate of the previous page stops the walk before adding its rows.
+The warning identifies an endpoint that ignores pagination. Raw HTTP errors
+use the same Clockify body-code classification as curated commands.
+
+For binary exports, redirect stdout to a file or pipe it to another program.
+The CLI writes the response bytes verbatim. A terminal, JSON/NDJSON mode,
+`--include-headers`, or `--all` with a binary response produces usage exit 2.
 
 ## Shell completion
 

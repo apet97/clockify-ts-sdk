@@ -317,7 +317,7 @@ describe("typed task replacement requests", () => {
         expect(updates).toBe(0);
     });
 
-    it("rolls a failed delete back with the known task name", async () => {
+    it("marks DONE once with the required task name on failed delete", async () => {
         const updates: Record<string, unknown>[] = [];
         const client = {
             tasks: {
@@ -341,12 +341,11 @@ describe("typed task replacement requests", () => {
         await expect(
             run(registerTasksCommand, client, "tasks", "delete", "p-1", "t-1"),
         ).rejects.toThrow(/delete failed/);
-        expect(updates).toHaveLength(2);
+        expect(updates).toHaveLength(1);
         expect(updates[0]).toMatchObject({ body: { name: "Known task", status: "DONE" } });
-        expect(updates[1]).toMatchObject({ body: { name: "Known task", status: "ACTIVE" } });
     });
 
-    it("surfaces the delete failure even when the status rollback also fails", async () => {
+    it("surfaces the delete failure without attempting a second update", async () => {
         let updateCalls = 0;
         const client = {
             tasks: {
@@ -371,7 +370,7 @@ describe("typed task replacement requests", () => {
         await expect(
             run(registerTasksCommand, client, "tasks", "delete", "p-1", "t-1"),
         ).rejects.toThrow(/DELETE-BOOM/);
-        expect(updateCalls).toBe(2);
+        expect(updateCalls).toBe(1);
     });
 });
 

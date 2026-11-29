@@ -6,6 +6,9 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Redirect and webhook signature errors now retain their `instanceof` identity
+  between the CommonJS and ES module builds.
+
 ### Semver / behavioral-change summary
 
 For release planning. Each item changes an observable result for an existing

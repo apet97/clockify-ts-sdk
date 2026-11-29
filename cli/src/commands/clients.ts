@@ -5,7 +5,7 @@ import { archiveThenDeleteClient } from "clockify-sdk-ts-115/ensure";
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
-import { UsageError } from "../failure.js";
+import { PartialDeleteError, UsageError } from "../failure.js";
 import { printObject, printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
 
@@ -264,7 +264,11 @@ export const registerClientsCommand: Registrar = (program, services) => {
                         });
                     },
                     delete: async ({ workspaceId: currentWorkspaceId, id: clientId }) => {
-                        await client.clients.delete({ workspaceId: currentWorkspaceId, clientId });
+                        try {
+                            await client.clients.delete({ workspaceId: currentWorkspaceId, clientId });
+                        } catch (cause) {
+                            throw new PartialDeleteError(cause, "archived", `clk115 clients get ${id} --json`);
+                        }
                     },
                 },
             });

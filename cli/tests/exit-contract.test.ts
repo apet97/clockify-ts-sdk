@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { ClockifyApiError } from "clockify-sdk-ts-115";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ClockifyClient } from "../src/client.js";
@@ -164,7 +165,7 @@ describe("CLI exit and JSON error contract", () => {
             scheduling: {
                 createRecurring: async () => [{ id: "assignment-1" }],
                 publish: async () => {
-                    throw new Error("publication rejected");
+                    throw new ClockifyApiError({ statusCode: 403, message: "publication rejected" });
                 },
             },
         } as unknown as ClockifyClient;
@@ -267,4 +268,153 @@ describe("CLI exit and JSON error contract", () => {
             writeSpy.mockRestore();
         }
     });
+});
+
+function offline(client: object): Services {
+    return {
+        loadConfig: () => ({ apiKey: crypto.randomUUID(), workspaceId: crypto.randomUUID() }),
+        buildClient: () => client as ClockifyClient,
+    };
+}
+
+it("preserves a concurrent rename and reports the completed DONE stage", async () => {
+    const task = { name: "Original", status: "ACTIVE", billable: false };
+    const id = crypto.randomUUID();
+    const project = crypto.randomUUID();
+    const code = await main(["node", "clk115", "--json", "tasks", "delete", project, id], offline({
+        tasks: {
+            get: async () => ({ ...task }),
+            update: async ({ body }: { body: object }) => Object.assign(task, body),
+            delete: async () => {
+                task.name = "Concurrent edit";
+                throw new Error("DELETE refused");
+            },
+        },
+    }));
+    expect(task).toMatchObject({ name: "Concurrent edit", status: "DONE" });
+    expect(code).toBe(1);
+    expect(JSON.parse(errored.join(""))).toMatchObject({
+        completedStage: "marked_done", error: expect.stringContaining("DELETE refused"),
+        next: `clk115 tasks get ${project} ${id} --json`,
+    });
+});
+
+it.each([true, false, undefined])("reads back an ambiguous publish (%s)", async (published) => {
+    const id = crypto.randomUUID();
+    const read = vi.fn(async () => [{ id: "other", published: true }, { id, published }]);
+    const code = await main(["node", "clk115", "--json", "scheduling", "create",
+        "--user", crypto.randomUUID(), "--project", crypto.randomUUID(),
+        "--start", "2026-06-01T00:00:00Z", "--end", "2026-06-05T00:00:00Z",
+        "--hours-per-day", "4", "--publish"], offline({ scheduling: {
+            createRecurring: async () => [{ id }],
+            publish: async () => { throw new DOMException("response lost", "TimeoutError"); },
+            list: read,
+        } }));
+    expect(read).toHaveBeenCalledOnce();
+    expect(code).toBe(published === true ? 0 : 1);
+    const receipt = JSON.parse(logged.join(""));
+    expect(receipt.published).toBe(published ?? "unknown");
+    if (published === undefined) expect(receipt.next[0].command).toContain("api GET");
+});
+
+it.each(["clients", "projects"])("reports a completed archive for %s in both output modes", async (resource) => {
+    const id = crypto.randomUUID();
+    const updates = vi.fn();
+    const failure = new ClockifyApiError({ statusCode: 403, body: { code: 501 } });
+    const services = offline({ [resource]: {
+        get: async () => ({ name: "Original", public: false, billable: true }),
+        update: updates, delete: async () => { throw failure; },
+    } });
+    for (const mode of ["json", "table"]) {
+        errored = [];
+        expect(await main(["node", "clk115", "--output", mode, resource, "delete", id], services)).toBe(1);
+        expect(errored.join(" ")).toContain("archived");
+        if (mode === "json") expect(JSON.parse(errored.join(""))).toMatchObject({
+            completedStage: "archived", status: 403, serverCode: 501, next: `clk115 ${resource} get ${id} --json`,
+        });
+    }
+    expect(updates).toHaveBeenCalledTimes(2);
+});
+
+it("writes exact binary bytes only to a pipe without structured output", async () => {
+    const bytes = Uint8Array.of(0, 255, 254, 10);
+    const services = offline({ fetch: async () => new Response(bytes, { headers: { "content-type": "application/pdf" } }) });
+    const tty = Object.getOwnPropertyDescriptor(process.stdout, "isTTY");
+    const write = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+    try {
+        Object.defineProperty(process.stdout, "isTTY", { configurable: true, value: false });
+        const args = ["node", "clk115", "api", "GET", "/export"];
+        expect(await main(args, services)).toBe(0);
+        expect(write).toHaveBeenCalledWith(Buffer.from(bytes));
+        for (const flags of [["--json"], ["--output", "ndjson"], ["--include-headers"]]) {
+            expect(await main([...args, ...flags], services)).toBe(2);
+        }
+        Object.defineProperty(process.stdout, "isTTY", { configurable: true, value: true });
+        expect(await main(args, services)).toBe(2);
+        expect(errored.join(" ")).toMatch(/redirect|pipe/i);
+        expect(write).toHaveBeenCalledTimes(1);
+    } finally {
+        if (tty) Object.defineProperty(process.stdout, "isTTY", tty);
+        else Reflect.deleteProperty(process.stdout, "isTTY");
+        write.mockRestore();
+    }
+});
+
+it.each([[], ["--all"]])("classifies raw API body codes with paging flags %j", async (...flags) => {
+    const code = await main(["node", "clk115", "--json", "api", "GET", "/denied", ...flags], offline({
+        fetch: async () => Response.json({ code: 4030, message: "Manual time tracking disabled" }, { status: 403 }),
+    }));
+    expect(code).toBe(1);
+    expect(JSON.parse(errored.join(""))).toMatchObject({
+        code: "manual_time_tracking_disabled", status: 403, serverCode: 4030,
+    });
+});
+
+it("reports an incomplete expense scan even when no rows match", async () => {
+    const services = offline({ expenses: { list: async () => ({
+        expenses: { expenses: [{ date: "2026-05-01" }] },
+    }) } });
+    const code = await main(["node", "clk115", "--json", "expenses", "list", "--start", "2026-06-01",
+        "--page-size", "1", "--max-pages", "1"], services);
+    expect(code).toBe(0);
+    expect(JSON.parse(logged.join(""))).toMatchObject({ items: [], meta: { hasMore: true, nextPage: 2 } });
+    expect(errored.join(" ")).toMatch(/incomplete.*--page 2/i);
+});
+
+it("separates expense validation from request failures", async () => {
+    const list = vi.fn(async () => { throw new RangeError("transport failed"); });
+    const services = offline({ expenses: { list } });
+    for (const [flag, value] of [["--start", "never"], ["--limit", "10001"], ["--max-pages", "1001"]] as const) {
+        errored = [];
+        expect(await main(["node", "clk115", "--json", "expenses", "list", flag, value], services)).toBe(2);
+        expect(JSON.parse(errored.join(""))).toMatchObject({ code: "invalid_request" });
+    }
+    expect(list).not.toHaveBeenCalled();
+    errored = [];
+    expect(await main(["node", "clk115", "--json", "expenses", "list"], services)).toBe(1);
+    expect(JSON.parse(errored.join(""))).toMatchObject({ error: "transport failed" });
+    expect(list).toHaveBeenCalledOnce();
+});
+
+it("resumes a partial expense page at its reported matching-row offset", async () => {
+    const services = offline({ expenses: { list: async () => ({
+        expenses: { expenses: [
+            { id: "older", date: "2026-05-01" },
+            { id: "first", date: "2026-06-01" },
+            { id: "second", date: "2026-06-02" },
+        ] },
+    }) } });
+    const args = ["node", "clk115", "--output", "ndjson", "expenses", "list",
+        "--start", "2026-06-01", "--limit", "1", "--page-size", "4"];
+    expect(await main(args, services)).toBe(0);
+    const partial = JSON.parse(logged.join(""));
+    expect(partial).toMatchObject({
+        items: [{ id: "first" }], meta: { hasMore: true, nextPage: 1, nextOffset: 1 },
+    });
+    logged = [];
+    errored = [];
+    expect(await main([...args, "--page", String(partial.meta.nextPage),
+        "--offset", String(partial.meta.nextOffset)], services)).toBe(0);
+    expect(JSON.parse(logged.join(""))).toMatchObject({ id: "second" });
+    expect(errored.join(" ")).not.toMatch(/incomplete/i);
 });

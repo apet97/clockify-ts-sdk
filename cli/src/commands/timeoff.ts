@@ -122,7 +122,7 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
         .addHelpText(
             "after",
             "\nExamples:\n" +
-                "  $ clk115 timeoff submit --policy policy_456 --start 2026-07-01\n",
+                "  $ clk115 timeoff submit --policy policy_456 --start 2026-07-01 --days 1\n",
         )
         .requiredOption("--policy <id>", "Time-off policy ID.")
         .requiredOption(

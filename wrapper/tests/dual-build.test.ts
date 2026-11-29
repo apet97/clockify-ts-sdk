@@ -12,7 +12,7 @@
  * Update the list below when adding a new root export you want this
  * quick smoke to also cover.
  */
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
@@ -128,13 +128,8 @@ it("classifies errors across the installed module formats", async () => {
         expect(consumer.classifyWriteOutcome(new producer.ClockifyApiTimeoutError("timeout"))).toBe(
             "possibly-committed",
         );
-        for (const name of [
-            "ConflictError",
-            "InternalServerError",
-            "ServiceUnavailableError",
-        ] as const) {
-            const original = new producer[name]({});
-            expect(original).toBeInstanceOf(consumer[name]);
+        for (const type of [producer.ConflictError, producer.InternalServerError, producer.ServiceUnavailableError]) {
+            const original = new type({});
             expect(consumer.promoteApiError(original)).toBe(original);
         }
         class LocalRateLimit extends consumer.RateLimitError {}
@@ -147,5 +142,28 @@ it("classifies errors across the installed module formats", async () => {
         expect(consumer.isRateLimitError(Object.assign(new Error(), { statusCode: 429 }))).toBe(
             false,
         );
+    }
+});
+
+it("recognizes every exported error across both module formats", async () => {
+    const manifest = JSON.parse(readFileSync(resolve(WRAPPER_ROOT, "package.json"), "utf8"));
+    type Entry = { import: { default: string }; require: { default: string } };
+    const entries = Object.values(manifest.exports) as Entry[];
+    // Redirect failures escape the public client, but the class is an internal export.
+    entries.push({
+        import: { default: "dist/esm/internal/redirect-not-allowed-error.js" },
+        require: { default: "dist/cjs/internal/redirect-not-allowed-error.js" },
+    });
+    const require = createRequire(import.meta.url);
+    for (const entry of entries) {
+        const esm = await import(resolve(WRAPPER_ROOT, entry.import.default));
+        const cjs = require(resolve(WRAPPER_ROOT, entry.require.default));
+        for (const [source, target] of [[esm, cjs], [cjs, esm]]) {
+            for (const [name, value] of Object.entries(source)) {
+                if (typeof value === "function" && value.prototype instanceof Error) {
+                    expect.soft(Object.create(value.prototype), name).toBeInstanceOf(target[name]);
+                }
+            }
+        }
     }
 });

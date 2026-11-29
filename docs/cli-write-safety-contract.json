@@ -84,7 +84,8 @@
   },
   "behavioralTests": [
     "cli/tests/command-risk.test.ts",
-    "cli/tests/mutation-leaves.test.ts"
+    "cli/tests/mutation-leaves.test.ts",
+    "cli/tests/exit-contract.test.ts"
   ],
   "requiredDocs": [
     "cli/README.md"

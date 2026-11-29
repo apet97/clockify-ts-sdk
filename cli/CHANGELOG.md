@@ -4,6 +4,19 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 
 ## [Unreleased]
 
+- Failed task, client and project deletes disclose completed writes and a
+  read-back command. Failed task deletes preserve concurrent edits.
+- Scheduling publish receipts verify ambiguous writes and report unknown
+  publication when verification is inconclusive.
+- Audit events display the supplied user and hydrated batch entries include
+  project, task and tag details.
+- Raw API pagination stops at repeated pages. Piped binary responses preserve
+  every byte, and HTTP failures retain Clockify body codes.
+- Incomplete expense scans report continuation metadata and support resuming
+  with `--offset`. Invalid local scan options exit 2.
+- Doctor detects conflicting routing settings. The audit search, time-off
+  submission and shared-report update help examples pass local validation.
+
 ### Semver / behavioral-change summary
 
 For release planning. Each item changes an observable result for an existing

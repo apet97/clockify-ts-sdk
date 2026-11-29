@@ -28,6 +28,16 @@ export class UsageError extends Error {
     }
 }
 
+export class PartialDeleteError extends Error {
+    constructor(
+        cause: unknown,
+        readonly completedStage: "marked_done" | "archived",
+        readonly next: string,
+    ) {
+        super(cause instanceof Error ? cause.message : String(cause), { cause });
+    }
+}
+
 interface CommanderFailure {
     code: string;
     message: string;
@@ -109,6 +119,8 @@ export async function reportFailure(
     // The operator reading this is the caller that submitted the values
     // Clockify echoes back, so this is the full detail string rather than the
     // body-free message.
+    const partial = err instanceof PartialDeleteError ? err : undefined;
+    if (partial) err = partial.cause;
     const message = clockifyErrorDetail(err);
     // An SDK error carries its status, headers, and body, so the SDK's own
     // classifier is authoritative for it (Retry-After, connection failures,
@@ -116,6 +128,6 @@ export async function reportFailure(
     // heuristics inside printError.
     const classified = classifyClockifyError(err);
     const statusCode = (err as { statusCode?: number } | null)?.statusCode;
-    printError(message, output, statusCode, classified);
+    printError(message, output, statusCode, classified, partial);
     return 1;
 }

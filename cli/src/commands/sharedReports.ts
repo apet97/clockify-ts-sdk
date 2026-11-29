@@ -197,7 +197,7 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
             "after",
             "\nExamples:\n" +
                 "  $ clk115 shared-reports update report_123 --name \"Q3 Summary\" \\\n" +
-                "      --type SUMMARY --filter '{}'\n",
+                "      --type SUMMARY --filter '{\"dateRangeStart\":\"2026-07-01\",\"dateRangeEnd\":\"2026-09-30\",\"exportType\":\"JSON_V1\"}'\n",
         )
         .action(async function (this: Command, id: string, opts) {
             const { parseSharedReportBody } = await import("./shared-report-body.js");

@@ -118,7 +118,8 @@ describe("expenses list branch coverage", () => {
                 "--max-pages",
                 "3",
             ]);
-            const rows = lastJson() as Array<Record<string, unknown>>;
+            const { items: rows, meta } = lastJson() as { items: Array<Record<string, unknown>>; meta: { nextPage: number } };
+            expect(meta.nextPage).toBe(4);
             expect(rows.map((r) => r.id)).toEqual(["in-1", "in-2"]);
             expect(calls.map((call) => call.page)).toEqual([1, 2, 3]);
             expect(calls.every((call) => call["page-size"] === 2)).toBe(true);

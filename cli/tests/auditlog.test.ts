@@ -189,3 +189,11 @@ describe("audit-log search command", () => {
         expect(out).not.toContain("(no rows)");
     });
 });
+
+it("shows the audit user name, email or ID supplied on the wire", async () => {
+    const id = crypto.randomUUID();
+    const { client } = makeClient([{ userName: "Ada", userEmail: "hidden" },
+        { userEmail: "ada@example.invalid" }, { userId: id }]);
+    await run(client, [...WINDOW, "--actions", "CREATE_PROJECT"]);
+    for (const value of ["Ada", "ada@example.invalid", id]) expect(lastLine()).toContain(value);
+});

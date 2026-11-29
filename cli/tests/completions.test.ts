@@ -75,6 +75,12 @@ describe("shell completions", () => {
         expect(script).toContain("complete -c clk115 -l output -x -a 'table json ndjson'");
     });
 
+    it("completes the expense continuation offset as a value-taking flag", () => {
+        expect(nodeAt("expenses list").flags).toContainEqual(expect.objectContaining({
+            names: ["--offset"], takesValue: true,
+        }));
+    });
+
     it("defaults to zsh and rejects unknown shells", () => {
         expect(parseCompletionShell(undefined)).toBe("zsh");
         expect(parseCompletionShell("BASH")).toBe("bash");

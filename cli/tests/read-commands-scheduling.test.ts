@@ -1,3 +1,4 @@
+import { ClockifyApiError } from "clockify-sdk-ts-115";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ClockifyClient } from "../src/client.js";
@@ -170,7 +171,7 @@ describe("scheduling read and create commands", () => {
                 },
                 publish: async (req: Record<string, unknown>) => {
                     publishes.push(req);
-                    throw new Error("permission denied");
+                    throw new ClockifyApiError({ statusCode: 403, message: "permission denied" });
                 },
             },
         };
@@ -231,7 +232,7 @@ describe("scheduling read and create commands", () => {
             scheduling: {
                 createRecurring: async () => [{ id: "a-partial" }],
                 publish: async () => {
-                    throw new Error("permission denied");
+                    throw new ClockifyApiError({ statusCode: 403, message: "permission denied" });
                 },
             },
         };

@@ -10,6 +10,7 @@
 import { listExpensesFiltered } from "clockify-sdk-ts-115/expense-list";
 import type { Command } from "commander";
 
+import { UsageError } from "../failure.js";
 import { printObject, printRecords, printWarning } from "../output.js";
 import { printReceipt } from "../receipt.js";
 
@@ -79,6 +80,12 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             parseIntArg,
             100,
         )
+        .option(
+            "--offset <n>",
+            "Matching rows to skip on the first page when resuming.",
+            (value) => value === "0" ? 0 : parseIntArg(value),
+            0,
+        )
         .option("--page <n>", "Page number.", parseIntArg, 1)
         .option(
             "--start <date>",
@@ -90,18 +97,27 @@ export const registerExpensesCommand: Registrar = (program, services) => {
         )
         .action(async function (this: Command, opts) {
             const { client, workspaceId, output } = await resolveContext(this, services);
+            let requested = false;
             const result = await listExpensesFiltered(
-                client.expenses.list.bind(client.expenses),
+                (request) => {
+                    requested = true;
+                    return client.expenses.list(request);
+                },
                 { workspaceId },
                 {
                     page: opts.page as number,
+                    offset: opts.offset as number,
                     pageSize: clampPageSize(opts.pageSize as number, 200),
                     limit: opts.limit as number,
                     maxPages: opts.maxPages as number,
                     ...(opts.start !== undefined ? { start: opts.start as string } : {}),
                     ...(opts.end !== undefined ? { end: opts.end as string } : {}),
                 },
-            );
+            ).catch((cause: unknown) => {
+                // Only the SDK's local scan-bound checks precede the first fetch.
+                if (!requested && cause instanceof RangeError) throw new UsageError(cause.message);
+                throw cause;
+            });
             const rows = result.items.map((raw) => {
                 const e = raw as {
                     id?: string;
@@ -136,6 +152,17 @@ export const registerExpensesCommand: Registrar = (program, services) => {
                 };
             });
             for (const warning of result.warnings) printWarning(warning, output);
+            const { meta } = result;
+            if (meta.hasMore) {
+                const continuation = meta.nextPage === undefined
+                    ? "Reached the last supported page."
+                    : `Continue with the same filters and page size, --page ${meta.nextPage} --offset ${meta.nextOffset ?? 0} --max-pages ${meta.nextMaxPages}.`;
+                printWarning(`Incomplete expense scan. ${continuation}`, output);
+                if (output.mode !== "table") {
+                    printObject({ items: rows, meta }, output);
+                    return;
+                }
+            }
             printRecords(rows, output);
         });
 

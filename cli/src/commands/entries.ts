@@ -109,6 +109,11 @@ export const registerEntriesCommand: Registrar = (program, services) => {
                 description: entry.description ?? "",
                 project: entry.projectId ?? "",
                 task: entry.taskId ?? "",
+                ...(opts.hydrated === true && {
+                    project: entry.project ?? entry.projectId ?? null,
+                    task: entry.task ?? entry.taskId ?? null,
+                    tags: entry.tags ?? entry.tagIds ?? [],
+                }),
                 billable: entry.billable === true,
                 start: entry.timeInterval?.start ?? "",
                 end: entry.timeInterval?.end ?? "",

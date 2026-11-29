@@ -415,8 +415,9 @@ describe("entries get-many", () => {
         ]);
     });
 
-    it("passes --hydrated through", async () => {
-        const { client, calls } = makeBatchClient([]);
+    it("preserves hydrated project, task and tag detail", async () => {
+        const detail = { project: { name: "Alpha" }, task: { name: "Build" }, tags: [{ name: "Paid" }] };
+        const { client, calls } = makeBatchClient([detail]);
         await makeProgram(registerEntriesCommand, client).parseAsync([
             "node",
             "clk115",
@@ -428,6 +429,7 @@ describe("entries get-many", () => {
             "--hydrated",
         ]);
         expect(calls[0]?.body).toEqual({ timeEntryIds: ["e-1"], hydrated: true });
+        expect(lastJson()).toMatchObject([detail]);
     });
 
     it("rejects an --ids value with no usable ID", async () => {

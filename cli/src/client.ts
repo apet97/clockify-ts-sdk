@@ -24,8 +24,15 @@ export const KNOWN_REGIONS = ["global", ...REGIONAL_PREFIXES, "developer"] as co
 export function buildRoutingOptions(
     region: string | undefined,
     subdomain: string | undefined,
+    baseUrl?: string,
 ): ClockifyRoutingOptions | undefined {
     if (region === undefined && subdomain === undefined) return undefined;
+
+    if (baseUrl !== undefined) {
+        throw new Error(
+            "clk115: --region/--subdomain and --base-url configure the same thing two different ways; provide only one of them.",
+        );
+    }
 
     if (subdomain !== undefined) {
         if (region === undefined || !(REGIONAL_PREFIXES as readonly string[]).includes(region)) {
@@ -74,12 +81,7 @@ export function unconfirmedRegionNotice(
 
 export async function buildClient(config: CliConfig): Promise<ClockifyClient> {
     const apiKey = requireApiKey(config);
-    const routing = buildRoutingOptions(config.region, config.subdomain);
-    if (routing !== undefined && config.baseUrl !== undefined) {
-        throw new Error(
-            "clk115: --region/--subdomain and --base-url configure the same thing two different ways; provide only one of them.",
-        );
-    }
+    const routing = buildRoutingOptions(config.region, config.subdomain, config.baseUrl);
     const notice = unconfirmedRegionNotice(routing);
     if (notice !== undefined) process.stderr.write(`${notice}\n`);
     // Lazy-load the SDK root only for commands that actually build a client.

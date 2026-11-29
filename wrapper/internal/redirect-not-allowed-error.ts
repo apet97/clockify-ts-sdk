@@ -1,3 +1,5 @@
+import { brandErrorClass } from "../src/errors/brand.js";
+
 /**
  * Error surfaced when the redirect policy blocks a request — either a 3xx
  * response the wrapper refused to follow (the default `redirect: "manual"`
@@ -26,7 +28,7 @@ export class RedirectNotAllowedError extends Error {
     /** The `Location` header value, when present. */
     readonly location: string | undefined;
 
-    private constructor(message: string, status?: number, location?: string) {
+    constructor(message: string, status?: number, location?: string) {
         super(message);
         this.name = "RedirectNotAllowedError";
         this.status = status;
@@ -51,6 +53,8 @@ export class RedirectNotAllowedError extends Error {
         );
     }
 }
+brandErrorClass(RedirectNotAllowedError, "RedirectNotAllowedError");
+
 
 /** Error messages get logged; a redirect's query/fragment can carry OAuth codes
  *  or tokens. The full value stays on `.location` for callers who need it. */

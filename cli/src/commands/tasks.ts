@@ -5,7 +5,7 @@
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
-import { UsageError } from "../failure.js";
+import { PartialDeleteError, UsageError } from "../failure.js";
 import { printObject, printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
 
@@ -334,18 +334,7 @@ export const registerTasksCommand: Registrar = (program, services) => {
                 await client.tasks.delete({ workspaceId, projectId, taskId: id });
             } catch (error) {
                 if (changedStatus) {
-                    const rollbackRequest: ClockifyApi.UpdateTasksRequest = {
-                        workspaceId,
-                        projectId,
-                        taskId: id,
-                        body: originalBody,
-                    };
-                    try {
-                        await client.tasks.update(rollbackRequest);
-                    } catch {
-                        // Restoring the prior status is best-effort: the delete
-                        // failure is the actionable error and must not be masked.
-                    }
+                    throw new PartialDeleteError(error, "marked_done", `clk115 tasks get ${projectId} ${id} --json`);
                 }
                 throw error;
             }
