@@ -257,6 +257,30 @@ describe("runComposition never calls a possibly-committed failure clean (F3)", (
         expect(outcome.status.kind === "failed" && leftBehindNote(outcome.status.rollbackWarnings)).toBe("Nothing partial was left behind.");
     });
 
+    it("surfaces a best-effort ambiguous failure as possibly_committed on the ok path", async () => {
+        // A best-effort client create answers 502 (Clockify may have created it),
+        // then the required project create succeeds: the run is ok, but the
+        // receipt must not let a caller treat the client as cleanly absent.
+        const outcome = await runComposition([
+            { label: "client", required: false, run: async () => { throw new ClockifyApiError({ statusCode: 502, body: "Bad Gateway" }); } },
+            { label: "project", required: true, run: async () => ({ kind: "done", created: [{ type: "project", id: "p1" }], undo: async () => {} }) },
+        ]);
+        expect(outcome.status.kind).toBe("ok");
+        const committed = outcome.warnings.filter((w) => w.code === "possibly_committed");
+        expect(committed).toHaveLength(1);
+        expect(committed[0]!.message).toContain("client");
+        expect(committed[0]!.message).toContain("verify");
+    });
+
+    it("keeps a definite best-effort failure as a plain step_failed on the ok path", async () => {
+        const outcome = await runComposition([
+            { label: "client", required: false, run: async () => { throw rejected400(); } },
+            { label: "project", required: true, run: async () => ({ kind: "done" }) },
+        ]);
+        expect(outcome.status.kind).toBe("ok");
+        expect(outcome.warnings.map((w) => w.code)).toEqual(["step_failed"]);
+    });
+
     it("lets a step declare a failure definite (e.g. a lookup that never reached its write)", async () => {
         const outcome = await runComposition([
             {
@@ -267,5 +291,53 @@ describe("runComposition never calls a possibly-committed failure clean (F3)", (
             },
         ]);
         expect(outcome.status.kind === "failed" && outcome.status.rollbackWarnings).toEqual([]);
+    });
+});
+
+// L2: a caller-supplied classifyFailure that throws must never escape
+// runComposition -- an escape would skip the rollback of every completed step.
+describe("runComposition with a throwing classifyFailure (L2)", () => {
+    it("still rolls back completed creates and reports the failure as possibly committed", async () => {
+        const undone: string[] = [];
+        const outcome = await runComposition([
+            {
+                label: "client",
+                required: true,
+                run: async () => ({ kind: "done", created: [{ type: "client", id: "c1" }], undo: async () => { undone.push("c1"); } }),
+            },
+            {
+                label: "project",
+                required: true,
+                classifyFailure: () => {
+                    throw new Error("classifier bug");
+                },
+                run: async () => {
+                    throw new Error("project create failed");
+                },
+            },
+        ]);
+        expect(undone).toEqual(["c1"]);
+        expect(outcome.status).toMatchObject({ kind: "failed", label: "project", message: "project create failed", rolledBack: [{ id: "c1" }] });
+        if (outcome.status.kind === "failed") {
+            expect(outcome.status.rollbackWarnings.map((w) => w.code)).toEqual(["possibly_committed"]);
+        }
+    });
+
+    it("treats a best-effort step's throwing classifier as possibly committed and continues", async () => {
+        const outcome = await runComposition([
+            {
+                label: "tag",
+                required: false,
+                classifyFailure: () => {
+                    throw new Error("classifier bug");
+                },
+                run: async () => {
+                    throw new Error("tag create failed");
+                },
+            },
+            { label: "project", required: true, run: async () => ({ kind: "done" }) },
+        ]);
+        expect(outcome.status.kind).toBe("ok");
+        expect(outcome.warnings.map((w) => w.code)).toContain("possibly_committed");
     });
 });

@@ -2441,6 +2441,28 @@ describe("create_work_package — transactional rollback (P1-2 compose)", () => 
         expect(message).toMatch(/verify/);
     });
 
+    it("surfaces possibly_committed on a successful package when the best-effort client create answered 502", async () => {
+        const ctx = fakeContext();
+        // The client LIST succeeds (no match); only the create itself is ambiguous.
+        (ctx.client.clients as { create: unknown }).create = async () => {
+            throw new ClockifyApiError({ message: "Bad Gateway", statusCode: 502 });
+        };
+        const client = await connect(ctx);
+        const res = await client.callTool({
+            name: "clockify_create_work_package",
+            arguments: { client: "Acme", project: "Launch" },
+        });
+        expect(res.isError).not.toBe(true);
+        const env = parse(res);
+        expect(env.ok).toBe(true);
+        const warnings = env.warnings as Array<{ code?: string; message: string }>;
+        const committed = warnings.filter((w) => w.code === "possibly_committed");
+        expect(committed).toHaveLength(1);
+        expect(committed[0]!.message).toMatch(/client failed with an ambiguous outcome/);
+        expect(committed[0]!.message).toMatch(/verify/);
+        expect(ctx.state.projects).toHaveLength(1);
+    });
+
     it("never reports a clean workspace when the required project create answered 502", async () => {
         const ctx = fakeContext();
         (ctx.client.projects as { create: unknown }).create = async () => {

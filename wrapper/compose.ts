@@ -13,7 +13,9 @@
  *
  * - A step failure that may have been APPLIED (`classifyWriteOutcome` is not
  *   "definitely-failed") has no undo, so a failed run reports it as a
- *   `possibly_committed` rollback warning, never as a clean workspace.
+ *   `possibly_committed` rollback warning, never as a clean workspace. A
+ *   best-effort step's ambiguous failure is also added to `warnings` as
+ *   `possibly_committed`, so an `ok` run never presents it as cleanly absent.
  *
  * This module is pure orchestration — all I/O lives in the step closures, so it
  * has no transport dependency and is fully fixture-testable. Its only import is
@@ -110,6 +112,18 @@ function describeError(err: unknown): string {
     }
 }
 
+/** Judge a failed step without ever throwing: a caller-supplied
+ *  `classifyFailure` that throws would otherwise escape `runComposition` and
+ *  skip the rollback of every completed step. A classifier that cannot answer
+ *  is treated as "possibly-committed" — never as a clean failure. */
+function classifyStepFailure(step: CompositionStep, err: unknown): WriteOutcomeClassification {
+    try {
+        return (step.classifyFailure ?? classifyWriteOutcome)(err);
+    } catch {
+        return "possibly-committed";
+    }
+}
+
 async function rollback(undos: Undoable[]): Promise<{ rolledBack: EntityRef[]; rollbackWarnings: Warning[] }> {
     const rolledBack: EntityRef[] = [];
     const rollbackWarnings: Warning[] = [];
@@ -166,14 +180,19 @@ export async function runComposition(steps: CompositionStep[]): Promise<Composit
             result = await step.run();
         } catch (err) {
             const message = describeError(err);
-            if ((step.classifyFailure ?? classifyWriteOutcome)(err) !== "definitely-failed") {
-                possiblyCommitted.push({
-                    code: "possibly_committed",
-                    message: `${step.label} failed with an ambiguous outcome (${message}); it may have changed Clockify and was not rolled back, so verify it`,
-                });
-            }
+            const ambiguous: Warning | undefined =
+                classifyStepFailure(step, err) === "definitely-failed"
+                    ? undefined
+                    : {
+                          code: "possibly_committed",
+                          message: `${step.label} failed with an ambiguous outcome (${message}); it may have changed Clockify and was not rolled back, so verify it`,
+                      };
+            if (ambiguous) possiblyCommitted.push(ambiguous);
             if (!step.required) {
                 warnings.push({ code: "step_failed", message: `${step.label}: ${message}` });
+                // The run may still succeed, so the ok receipt must carry the
+                // ambiguity too: a possibly-created entity is never cleanly absent.
+                if (ambiguous) warnings.push(ambiguous);
                 continue;
             }
             const { rolledBack, rollbackWarnings } = await rollback(undos);
