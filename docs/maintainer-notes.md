@@ -97,7 +97,10 @@ catalogue is [`quality-gates.md`](./quality-gates.md).
 
 ## A spec re-snapshot invalidates live evidence
 
-`live-evidence-currentness` is in `contract-gates`, so it runs in CI. It binds
+`live-evidence-currentness` is in `release-proof`, so every release workflow
+runs it and stale evidence blocks a release; it is kept out of `contract-gates`
+so its by-design red never hides the other offline gates in PR CI (its offline
+unit suites run there as `live-evidence-tests`). It binds
 the imported manifest, the sanitized receipt, and the operator approval to the
 content hashes of every governed input listed in
 `docs/live-evidence-currentness-contract.json`. Those inputs include
@@ -172,8 +175,10 @@ and a human approves the exact artifact hashes.
   `changed` via `writeReceipt`; read-only tools stay receipt-free.
 - Adding or removing a tool moves the tool count through `docs/mcp-tools.json`,
   `docs/product-surface.json`, the README tables, and the `mcp-contract` /
-  `mcp-agent-ux` / `docs-counts` gates. Two scripts regex-scan registration
-  shape; `operation-parity-drift` is `perfect-full`-only.
+  `docs-counts` gates. Two scripts regex-scan registration shape
+  (`mcp/scripts/generate-tool-manifest.mjs` and
+  `scripts/check-mcp-write-safety.mjs`); `operation-parity-drift` runs in
+  `contract-gates` after `mcp-tool-manifest-drift` re-checks the manifest.
 - `clockify_setup_webhook` validates callback URLs through
   `mcp/src/orchestration/webhook-url.ts`. The guard is offline: it rejects
   non-HTTPS, embedded credentials, private/loopback/link-local/CGNAT/metadata

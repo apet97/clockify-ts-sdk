@@ -12,7 +12,7 @@ Run aggregates serially (no `-j`) with credentials blanked, e.g.
 | Command | Runs | Network |
 |---|---|---|
 | `make contract-gates` | Every offline check listed below (CI `contracts` job, every release workflow). Builds the SDK once for the MCP manifest. | No |
-| `make release-proof` | `breaking-typecheck`, `operation-coverage-run`, `consumer-cast-budget-run`, `published-surface-diff`. | npm registry (published baselines) |
+| `make release-proof` | `breaking-typecheck`, `operation-coverage-run`, `consumer-cast-budget-run`, `published-surface-diff`, `live-evidence-currentness` (every release workflow; see below). | npm registry (published baselines) |
 | `make perfect-fast` | `scripts/verify.mjs fast`: SDK codegen + drift + fixture tests, generator comparison, lint, type-check, all package tests, builds, MCP manifest and write-safety, pack snapshots, `npm audit` exceptions, performance budgets last. | npm audit |
 | `make perfect-full` | `contract-gates` + `release-proof` + `scripts/verify.mjs full` (adds GOCLMCP drift, spec sync, codegen/build determinism, packed-consumer smoke, size ceilings, coverage floors, mutation-CI wiring). | Yes |
 | `make formal-verify` | `node formal/verify.mjs` when present; prints SKIPPED otherwise. | No |
@@ -26,12 +26,24 @@ mutates tracked files.
 | Area | Targets |
 |---|---|
 | Codegen and OpenAPI truth | `generated-edit-check`, `openapi-lint`, `schema-quality`, `pagination-coverage`, `service-routing-matrix`, `official-openapi-drift` (incl. no consumer calls a dead-route SDK method), `openapi-operations-drift`, `operation-parity-drift`, `product-surface-drift`, `generator-independence`, `generator-comparison`, `doc-correctness-anchor` |
-| Live evidence | `live-evidence-currentness` — the imported campaign manifest still matches the hashed API-wire inputs (spec, source lock, operation inventory, SDK transport/codegen, campaign harness). Red until a fresh sandbox campaign is approved; never fixed by editing the record. |
+| Live evidence tooling | `live-evidence-tests` — offline unit tests for the currentness checker/recorder, manifest import and attestation, campaign runner, and OpenAPI source lock. |
 | Mock, replay, fixtures | `mock-contract` (behavior parity + mock routes), `replay-fixtures`, `cassettes-run`, `fixture-mock-parity` |
 | Packages and consumers | `package-contract`, `sdk-public-api` (+ dual-build test), `examples-contract`, `examples-run` (mock-safe examples executed), `snippet-method-parity`, `snippet-compile`, `env-contract` (rc-file keys parsed from source), `dependency-boundary` |
 | MCP and CLI | `mcp-contract`, `mcp-schema-parity`, `mcp-write-safety-run`, `cli-contract`, `cli-write-safety`, `lint-config`, `tsconfig-parity` |
-| Security and release | `secret-hygiene`, `tag-hygiene`, `version-consistency`, `changelog-drift`, `ci-contract` (workflow pins, permissions, step order, release Node binding, release dispatch guard, verify-plan tests), `release-scripts` (release state machine, publish boundaries incl. trusted-publishing auth preflight, registry smoke), `live-harness-tests` (live orchestrator, cleanup, differential unit tests) |
+| Security and release | `secret-hygiene`, `container-hardening` (remote MCP `compose.yaml`/`Dockerfile.remote`: `read_only`, `cap_drop: [ALL]`, `no-new-privileges`, digest-pinned `postgres`/`NODE_IMAGE` defaults, `USER node`, `STOPSIGNAL SIGTERM`), `tag-hygiene`, `version-consistency`, `changelog-drift`, `ci-contract` (workflow pins, permissions, step order, release Node binding, release dispatch guard, verify-plan tests), `release-scripts` (release state machine, publish boundaries incl. trusted-publishing auth preflight, registry smoke), `live-harness-tests` (live orchestrator, cleanup, differential unit tests) |
 | Docs | `error-docs-drift`, `error-registry`, `troubleshooting-drift`, `readme-tables-drift`, `docs-quality` (`doc-integrity`: zero broken links/anchors across every tracked Markdown file; `docs-counts`: generated count sources agree and prose holds no stale headline counts) |
+
+## Live-evidence currentness (release-blocking)
+
+`make live-evidence-currentness` (`live-evidence-tests`, then
+`scripts/check-live-evidence-currentness.mjs`) checks that the imported campaign
+manifest still matches the hashed API-wire inputs (spec, source lock, operation
+inventory, SDK transport/codegen, campaign harness). It runs in `release-proof`,
+which `release.yml`, `ci-cli-release.yml`, and `ci-mcp-release.yml` all execute,
+so stale or unapproved live evidence blocks every release. It is not in
+`contract-gates`: it is red by design between sandbox campaigns, and inside the
+PR aggregate that red would hide whether every other offline gate passed. It is
+fixed only by a fresh approved sandbox campaign, never by editing the record.
 
 ## Credentialed and operator targets
 

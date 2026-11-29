@@ -6,6 +6,23 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Semver / behavioral-change summary
+
+For release planning. Each item changes an observable result for an existing
+caller and is detailed below:
+
+- A blocked 3xx rejects with the unwrapped `RedirectNotAllowedError`, not a
+  `ClockifyApiError` wrapping it.
+- `money` helpers throw `TypeError` for a non-number amount or an unknown unit
+  (previously coerced) and round half away from zero.
+- `resolveRelativeDay` / `resolveInstant` return `undefined` for a date followed
+  by a non-time suffix, a fractional `dayOffset`, or an impossible clock time or
+  offset (previously the first day was returned).
+- `getStableErrorCode` / `classifyClockifyError` report a 401/403 whose body is
+  exactly `"Wrong subscription plan"` as `feature_unavailable` (previously
+  `auth_or_permission`).
+- `runComposition` `ok` outcomes can now carry `possibly_committed` warnings.
+
 ### Added
 
 - Regenerated the SDK from the current official OpenAPI contract, including
@@ -68,6 +85,29 @@ this project adheres to [Semantic Versioning](https://semver.org/).
   `classifyWriteOutcome` is not `"definitely-failed"` now adds a
   `possibly_committed` rollback warning; `CompositionStep.classifyFailure` lets a
   step declare a failure that happened before any write.
+- **`runComposition` keeps the ambiguity on a successful run.** A best-effort
+  step whose failure may have been applied (for example a client create
+  answered 502) now also adds its `possibly_committed` warning to `warnings`,
+  next to `step_failed`, so an `ok` outcome never presents a possibly-created
+  entity as cleanly absent. A `classifyFailure` that throws is treated as
+  `"possibly-committed"` instead of escaping and skipping rollback.
+- **Plan-gated endpoints classify as `feature_unavailable`.** Clockify answers
+  Enterprise-only endpoints (for example audit-log) on a lower plan with HTTP
+  401/403 `{"message":"Wrong subscription plan"}` instead of 402. The SDK
+  classifier requires that exact body text (or a standalone line of a
+  body-less message), and the shared message matcher requires a standalone
+  line, so an error that merely quotes the phrase (`no project named "Wrong
+  subscription plan"`) keeps its own code.
+- **`ensure*` single-flight keys match `matchByName`.** The flight keys of
+  `ensureTag`/`ensureProject`/`ensureClient` (with `scopeKey`) and the scoped
+  `Workspace.ensure*` helpers only trimmed and lower-cased the name, so
+  concurrent calls for `"Acme Corp"` and `"Acme<NBSP>Corp"`, or NFC and NFD
+  `"Café"`, missed each other's flight and created duplicates. Both now use the
+  same NFC + whitespace-folded key as `matchByName`.
+- **`resolveRelativeDay` refuses impossible clock times.** `"2026-06-01T99:99"`,
+  `"2026-06-01 25:00"`, `"2026-06-01T23:59:60Z"` and `"2026-06-01T10:00+99:99"`
+  returned `"2026-06-01"`; hours must now be 00–23, minutes and seconds 00–59,
+  and offsets 00–23:00–59, as `resolveInstant` already required.
 - **OTel exception scrubbing.** `otelHooks` records a scrubbed copy of an error
   whose message or stack quotes the credentialed URL, instead of the original.
 - **Webhook URL guard.** `validateWebhookUrl` rejects candidates that WHATWG URL

@@ -39,8 +39,9 @@ known to be sandbox-safe, stop and use mock/replay proof instead.
 make perfect-live
 ```
 
-`make perfect-live` first runs the offline live-safety and lifecycle tests, builds
-the SDK, then invokes the root orchestrator:
+`make perfect-live` first runs `live-harness-tests` (the offline orchestrator,
+cleanup, project-update omission probe, and live-differential unit tests), builds
+the SDK (`sdk-wrapper-build`), then invokes the root orchestrator:
 
 ```bash
 node scripts/run-live-proof.mjs

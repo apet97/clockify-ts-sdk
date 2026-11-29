@@ -4,6 +4,20 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 
 ## [Unreleased]
 
+### Semver / behavioral-change summary
+
+For release planning. Each item changes an observable result for an existing
+caller and is detailed below:
+
+- `registeredToolsFor` (`./server`) handles carry Standard Schema wrappers for
+  `inputSchema`/`outputSchema`, not Zod objects.
+- `clockify_projects_memberships_update` and `clockify_users_revoke_role`
+  move to the `destructive` risk class (`destructiveHint:true`).
+- A 401/403 `"Wrong subscription plan"` error reports `feature_unavailable`
+  (previously `auth_or_permission`).
+- A successful `clockify_create_work_package` can now carry
+  `possibly_committed` warnings.
+
 ### Added
 
 - Stateless tool-category filtering for remote HTTP: `CLOCKIFY_MCP_TOOL_CATEGORIES`
@@ -56,6 +70,21 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
   now yields a `possibly_committed` rollback warning instead of "Nothing partial
   was left behind."; failures before any create was sent (ambiguous name,
   lookup) keep the clean note.
+- **`create_work_package` keeps the ambiguity on success.** When a best-effort
+  client or tag create times out or gets a 5xx and the required steps still
+  succeed, the receipt's `warnings` now include `possibly_committed` (with
+  verification guidance) next to `step_failed`, instead of only `step_failed`.
+- **Plan-gated endpoints report `feature_unavailable`.** HTTP 401/403
+  `"Wrong subscription plan"` (for example audit-log on a non-Enterprise
+  workspace) maps to `feature_unavailable` instead of `auth_or_permission`; a
+  message that merely quotes the phrase keeps its own code.
+- **Startup failure keeps its stage across a SIGTERM drain.** A startup stage
+  that failed after SIGTERM began draining was reported as a `runtime` failure;
+  the interrupted stage is now preserved through `draining`/`stopped`.
+- The remote-service container hardening (`read_only`, `cap_drop: [ALL]`,
+  `no-new-privileges`, digest-pinned `postgres` and `NODE_IMAGE` defaults,
+  `USER node`, `STOPSIGNAL SIGTERM`) is now enforced offline by the repository's
+  `container-hardening` gate.
 - **Accurate protocol hints for five tools.**
   `clockify_projects_memberships_update` (full membership replace) and
   `clockify_users_revoke_role` are now risk `destructive` (`destructiveHint:true`,

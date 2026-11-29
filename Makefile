@@ -2,7 +2,8 @@
 #
 # Aggregates:
 #   contract-gates  offline API-truth, package, security, release-workflow, and doc checks (CI-blocking)
-#   release-proof   compiler-owned compatibility proof plus the published-surface diff
+#   release-proof   compiler-owned compatibility proof, the published-surface diff, and
+#                   live-evidence currentness (release-blocking; red until a fresh approved campaign)
 #   perfect-fast    scripts/verify.mjs fast  (codegen, build, lint, type-check, tests, pack snapshot, perf)
 #   perfect-full    contract-gates + release-proof + scripts/verify.mjs full
 #
@@ -12,7 +13,7 @@
 # of an offline aggregate.
 
 .PHONY: help perfect perfect-fast perfect-full contract-gates release-proof formal-verify \
-	perfect-live live-differential live-evidence-campaign live-evidence-currentness live-harness-tests \
+	perfect-live live-differential live-evidence-campaign live-evidence-tests live-evidence-currentness live-harness-tests \
 	mcp-remote-proof mcp-remote-live-proof mcp-container-smoke mcp-container-service-proof \
 	lint pack-snapshot pack-snapshot-check pack-smoke mcpb mcpb-validate mcpb-smoke \
 	goclmcp-drift spec-sync-drift sdk-codegen sdk-codegen-sync sdk-wrapper-build sdk-codegen-drift \
@@ -25,7 +26,7 @@
 	official-openapi-report official-openapi-drift official-openapi-fetch openapi-source-lock sync-locked-openapi \
 	generator-independence generator-comparison doc-correctness-anchor doc-correctness-anchor-strict \
 	package-contract sdk-public-api examples-contract examples-run snippet-method-parity snippet-compile \
-	env-contract dependency-boundary tag-hygiene version-consistency secret-hygiene gitleaks-config \
+	env-contract dependency-boundary tag-hygiene version-consistency secret-hygiene container-hardening gitleaks-config \
 	breaking-typecheck consumer-cast-budget consumer-cast-budget-run published-surface-diff \
 	mcp-contract mcp-write-safety mcp-write-safety-run cli-contract cli-write-safety lint-config tsconfig-parity \
 	mock-contract replay-fixtures cassettes cassettes-run fixture-mock-parity \
@@ -38,7 +39,7 @@ help:
 	@printf '%s\n' \
 	'Aggregates:' \
 	'  make contract-gates   Offline API-truth, package, security, release-workflow and doc checks (CI).' \
-	'  make release-proof    breaking-typecheck, operation coverage, consumer cast budget, published-surface diff.' \
+	'  make release-proof    breaking-typecheck, operation coverage, consumer cast budget, published-surface diff, live-evidence currentness.' \
 	'  make perfect-fast     scripts/verify.mjs fast: codegen, build, lint, type-check, tests, pack snapshot, perf.' \
 	'  make perfect-full     contract-gates + release-proof + scripts/verify.mjs full.' \
 	'  make formal-verify    Run formal/verify.mjs when present.' \
@@ -64,15 +65,19 @@ perfect-full: contract-gates release-proof
 contract-gates: \
 	generated-edit-check openapi-lint schema-quality pagination-coverage service-routing-matrix \
 	official-openapi-drift openapi-operations-drift operation-parity-drift product-surface-drift \
-	generator-independence generator-comparison doc-correctness-anchor live-evidence-currentness \
+	generator-independence generator-comparison doc-correctness-anchor live-evidence-tests \
 	mock-contract replay-fixtures cassettes-run fixture-mock-parity \
 	package-contract sdk-public-api examples-contract examples-run snippet-method-parity snippet-compile \
 	env-contract dependency-boundary mcp-contract mcp-schema-parity mcp-write-safety-run \
 	cli-contract cli-write-safety lint-config tsconfig-parity \
-	secret-hygiene tag-hygiene version-consistency changelog-drift ci-contract release-scripts live-harness-tests \
+	secret-hygiene container-hardening tag-hygiene version-consistency changelog-drift ci-contract release-scripts live-harness-tests \
 	error-docs-drift error-registry troubleshooting-drift readme-tables-drift docs-quality
 
-release-proof: breaking-typecheck operation-coverage-run consumer-cast-budget-run published-surface-diff
+# live-evidence-currentness is release-blocking (every release workflow runs release-proof)
+# but not in contract-gates: it is red by design between campaigns and would mask every
+# other offline gate's result in PR CI. Its offline unit suites stay in contract-gates.
+release-proof: breaking-typecheck operation-coverage-run consumer-cast-budget-run published-surface-diff \
+	live-evidence-currentness
 formal-verify:
 	@if [ -f formal/verify.mjs ]; then node formal/verify.mjs; \
 	else echo 'formal-verify: SKIPPED -- formal/verify.mjs is not present in this checkout.'; fi
@@ -93,13 +98,17 @@ live-differential:
 live-evidence-campaign: live-harness-tests
 	node scripts/live/run-live-evidence-campaign.mjs
 
-# Red until a fresh sandbox campaign re-attests the governed inputs; never fix by editing the record.
-live-evidence-currentness:
+# Offline unit tests for the live-evidence/currentness/source-lock tooling (contract-gates).
+live-evidence-tests:
 	node --test scripts/check-live-evidence-currentness.test.mjs scripts/check-live-evidence-manifest.test.mjs \
 		scripts/import-live-evidence-manifest.test.mjs scripts/record-live-evidence-currentness.test.mjs \
 		scripts/live/live-evidence-attestation.test.mjs scripts/live/run-live-evidence-campaign.test.mjs \
 		scripts/openapi-source-lock.test.mjs scripts/openapi-source-lock-verify.test.mjs \
 		scripts/sync-locked-openapi.test.mjs
+
+# Release-blocking (release-proof). Red until a fresh sandbox campaign re-attests the
+# governed inputs; never fix by editing the record.
+live-evidence-currentness: live-evidence-tests
 	node scripts/check-live-evidence-currentness.mjs
 
 sandbox-key-health:
@@ -343,6 +352,11 @@ published-surface-diff:
 
 secret-hygiene:
 	node scripts/check-secret-hygiene.mjs
+
+# Offline: remote MCP compose/Dockerfile keep read_only, no-new-privileges, digest pins, USER node, SIGTERM.
+container-hardening:
+	node --test scripts/check-container-hardening.test.mjs
+	node scripts/check-container-hardening.mjs
 
 # Needs the gitleaks binary; proves .gitleaks.toml narrows rather than mutes.
 gitleaks-config:

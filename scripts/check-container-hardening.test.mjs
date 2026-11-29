@@ -1,0 +1,113 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+import {
+    checkCompose,
+    checkDockerfile,
+    COMPOSE_PATH,
+    composeDefault,
+    DOCKERFILE_PATH,
+} from "./check-container-hardening.mjs";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const compose = readFileSync(path.join(root, COMPOSE_PATH), "utf8");
+const dockerfile = readFileSync(path.join(root, DOCKERFILE_PATH), "utf8");
+
+/** Apply one textual mutation and insist it actually changed the fixture. */
+function mutate(source, from, to) {
+    const next = source.replace(from, to);
+    assert.notEqual(next, source, `mutation did not apply: ${from}`);
+    return next;
+}
+
+test("the committed compose.yaml and Dockerfile.remote pass", () => {
+    assert.deepEqual(checkCompose(compose).failures, []);
+    assert.deepEqual(checkDockerfile(dockerfile).failures, []);
+});
+
+test("the checker passes end to end on the real files", () => {
+    const out = execFileSync(process.execPath, [path.join(root, "scripts/check-container-hardening.mjs")], {
+        encoding: "utf8",
+    });
+    assert.match(out, /checks executed, 0 failures/);
+});
+
+test("composeDefault reads the committed default, never the override", () => {
+    assert.equal(composeDefault("${IMG:-postgres:17@sha256:abc}"), "postgres:17@sha256:abc");
+    assert.equal(composeDefault("${IMG-node:22}"), "node:22");
+    assert.equal(composeDefault("${IMG:?must set}"), undefined);
+    assert.equal(composeDefault("${IMG}"), undefined);
+    assert.equal(composeDefault("postgres:17"), "postgres:17");
+});
+
+test("compose: dropping read_only on the mcp service is red", () => {
+    const mutated = mutate(compose, /(\n {4}depends_on:\n {6}postgres:\n {8}condition: service_healthy\n) {4}read_only: true\n/, "$1");
+    assert.match(checkCompose(mutated).failures.join("\n"), /service mcp must set read_only: true/);
+});
+
+test("compose: read_only: false on admin is red", () => {
+    const at = compose.indexOf("  admin:");
+    const mutated = compose.slice(0, at) + compose.slice(at).replace("read_only: true\n    tmpfs", "read_only: false\n    tmpfs");
+    assert.match(checkCompose(mutated).failures.join("\n"), /service admin must set read_only: true/);
+});
+
+test("compose: removing no-new-privileges from postgres is red", () => {
+    const mutated = mutate(compose, "    security_opt:\n      - no-new-privileges:true\n    logging:", "    logging:");
+    assert.match(checkCompose(mutated).failures.join("\n"), /service postgres must set security_opt no-new-privileges:true/);
+});
+
+test("compose: no-new-privileges:false is red", () => {
+    const mutated = mutate(compose, "no-new-privileges:true", "no-new-privileges:false");
+    assert.ok(checkCompose(mutated).failures.some((f) => /no-new-privileges:true/.test(f)));
+});
+
+test("compose: an unpinned postgres default is red", () => {
+    const mutated = mutate(compose, /postgres:17\.11-bookworm@sha256:[0-9a-f]{64}/, "postgres:17.11-bookworm");
+    assert.match(checkCompose(mutated).failures.join("\n"), /postgres image default must be a digest-pinned/);
+});
+
+test("compose: an unpinned NODE_IMAGE default is red", () => {
+    const mutated = mutate(compose, /(NODE_IMAGE: \$\{CLOCKIFY_MCP_NODE_IMAGE:-node:[^@]+)@sha256:[0-9a-f]{64}/, "$1");
+    assert.match(checkCompose(mutated).failures.join("\n"), /NODE_IMAGE default must be digest-pinned/);
+});
+
+test("compose: dropping cap_drop ALL on mcp is red", () => {
+    const mutated = mutate(compose, "    cap_drop:\n      - ALL\n    security_opt:\n      - no-new-privileges:true\n    restart:", "    security_opt:\n      - no-new-privileges:true\n    restart:");
+    assert.match(checkCompose(mutated).failures.join("\n"), /service mcp must cap_drop ALL/);
+});
+
+test("Dockerfile: an unpinned NODE_IMAGE default is red", () => {
+    const mutated = mutate(dockerfile, /(ARG NODE_IMAGE=node:[^@\s]+)@sha256:[0-9a-f]{64}/, "$1");
+    assert.match(checkDockerfile(mutated).failures.join("\n"), /ARG NODE_IMAGE must default to a digest-pinned/);
+});
+
+test("Dockerfile: a FROM that bypasses NODE_IMAGE with a floating tag is red", () => {
+    const mutated = mutate(dockerfile, "FROM ${NODE_IMAGE} AS runtime", "FROM node:22-slim AS runtime");
+    assert.match(checkDockerfile(mutated).failures.join("\n"), /FROM node:22-slim must use/);
+});
+
+test("Dockerfile: removing USER node is red", () => {
+    const mutated = mutate(dockerfile, "\nUSER node\n", "\n");
+    assert.match(checkDockerfile(mutated).failures.join("\n"), /final stage must run as USER node/);
+});
+
+test("Dockerfile: USER node only in an earlier stage is red", () => {
+    const moved = mutate(dockerfile, "\nUSER node\n", "\n");
+    const mutated = mutate(moved, "WORKDIR /workspace\n", "WORKDIR /workspace\nUSER node\n");
+    assert.match(checkDockerfile(mutated).failures.join("\n"), /final stage must run as USER node/);
+});
+
+test("Dockerfile: a different or missing STOPSIGNAL is red", () => {
+    assert.match(
+        checkDockerfile(mutate(dockerfile, "STOPSIGNAL SIGTERM", "STOPSIGNAL SIGKILL")).failures.join("\n"),
+        /STOPSIGNAL must be SIGTERM/,
+    );
+    assert.match(
+        checkDockerfile(mutate(dockerfile, "STOPSIGNAL SIGTERM\n", "")).failures.join("\n"),
+        /STOPSIGNAL must be SIGTERM/,
+    );
+});

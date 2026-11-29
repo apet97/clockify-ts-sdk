@@ -93,7 +93,7 @@ body:
     attributes:
       label: Generated support bundle (optional)
       description: |
-        If local repo metadata matters, run `node scripts/create-support-bundle.mjs --output /tmp/clockify-support-bundle.json`, review the JSON, and paste or attach only the redacted, safe parts. For readiness/proof issues, include the safe `readinessContext` summary fields: `finalBlockingSignalIds`, `blockingSignalIds`, `riskRoutingSummary`, and `orderedProofChainCoverage`.
+        If local repo metadata matters, run `node scripts/create-support-bundle.mjs --output /tmp/clockify-support-bundle.json`, review the JSON, and paste or attach only the redacted, safe parts. For setup or proof issues, include its `safeCommandHints`, `environmentShape`, and `diagnostics` sections.
       render: json
 
   - type: textarea

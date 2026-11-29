@@ -1243,11 +1243,11 @@ name uniqueness, so a naive create silently makes a second "Acme".
 
 ## Supported runtimes
 
-The SDK requires Node 22.13 or newer and is tested on Node 22.13 and Node 24 LTS.
+The SDK requires Node 22.13 or newer and is tested on Node 22.13, 24, and 26.
 
 | Runtime    | Minimum                                                             | Tested               |
 | ---------- | ------------------------------------------------------------------- | -------------------- |
-| Node.js    | **22.13.0** (global `fetch`, `AbortSignal.timeout`, `randomUUID`)   | 22.13 and 24 (CI)    |
+| Node.js    | **22.13.0** (global `fetch`, `AbortSignal.timeout`, `randomUUID`)   | 22.13, 24, 26 (CI)   |
 | TypeScript | **5.0** (published types are verified under `moduleResolution: "Bundler"`, a TypeScript 5.0 mode) | 5.7+ (dev), 5.x      |
 | Bun        | expected to work; not exercised in CI                               | not in CI            |
 | Deno       | expected to work via `npm:` specifier; not exercised in CI          | not in CI            |
@@ -1260,7 +1260,7 @@ matches what Speakeasy / Stainless SDKs ship:
 
 | Layer           | Tool                                                                                                                                | Where                                   |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| Type safety     | `tsc -p tsconfig.json` with `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, and `noImplicitOverride` all on      | Workspace CI on Node **22.13 + 24**     |
+| Type safety     | `tsc -p tsconfig.json` with `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, and `noImplicitOverride` all on      | Workspace CI on Node **22.13, 24, 26**  |
 | Type contract   | `vitest --typecheck.only` against `tests/types/*.test-d.ts`                                                                         | Workspace CI `packages` job             |
 | Lint            | ESLint 9 flat config (typescript-eslint recommended-type-checked + import-x order + no-floating-promises + consistent-type-imports) | Workspace CI `packages` job             |
 | Format          | Prettier 3 (4-space, semi, LF, 100-col)                                                                                             | `npm run format:check`                  |

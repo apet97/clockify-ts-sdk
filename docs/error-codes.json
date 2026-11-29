@@ -44,7 +44,7 @@
         "cli",
         "mcp"
       ],
-      "meaning": "The endpoint exists but the workspace plan or feature configuration does not expose it.",
+      "meaning": "The endpoint exists but the workspace plan or feature configuration does not expose it: HTTP 402, or HTTP 401/403 whose body is exactly \"Wrong subscription plan\" (Clockify's plan gate on Enterprise-only endpoints).",
       "recovery": "Use a supported workspace plan, skip the gated workflow, or fall back to a lower-level read operation.",
       "reachable": true
     },

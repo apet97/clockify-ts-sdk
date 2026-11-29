@@ -520,14 +520,21 @@ function stableCodeForClockifyError(err: ClockifyApiError): ClockifyErrorCode {
  * visible to these matchers by accident. Reading it deliberately keeps that.
  */
 function errorText(message: string, body: unknown): string {
-    if (typeof body === "string") return `${message}\n${body}`;
+    const text = bodyText(body);
+    return text === undefined ? message : `${message}\n${text}`;
+}
+
+/** The response body's explanation: a raw string body, `body.message`, or the
+ *  nested `body.error.message` envelope — `undefined` when the body has none. */
+function bodyText(body: unknown): string | undefined {
+    if (typeof body === "string") return body;
     if (body != null && typeof body === "object") {
         const bodyMessage = (body as { message?: unknown }).message;
-        if (typeof bodyMessage === "string") return `${message}\n${bodyMessage}`;
+        if (typeof bodyMessage === "string") return bodyMessage;
         const nested = (body as { error?: { message?: unknown } }).error?.message;
-        if (typeof nested === "string") return `${message}\n${nested}`;
+        if (typeof nested === "string") return nested;
     }
-    return message;
+    return undefined;
 }
 
 function mentionsActiveDeleteBlock(message: string, body: unknown): boolean {
@@ -538,8 +545,14 @@ function mentionsResourceNotFound(message: string, body: unknown): boolean {
     return /does(?:n'?t| not) (?:belong to|exist)/i.test(errorText(message, body));
 }
 
+/** Clockify's plan-gate response is the WHOLE body text "Wrong subscription
+ *  plan". Match it exactly (or, with no body text, as a standalone line of the
+ *  thrown message) so an error that merely quotes the phrase — e.g. an entity
+ *  named "Wrong subscription plan" — is never reported as a plan restriction. */
 function mentionsSubscriptionPlanRestriction(message: string, body: unknown): boolean {
-    return /wrong subscription plan/i.test(errorText(message, body));
+    const text = bodyText(body);
+    if (text !== undefined) return /^wrong subscription plan$/i.test(text.trim());
+    return /^[^\S\n]*wrong subscription plan[^\S\n]*$/im.test(message);
 }
 
 function errorCodeForSdkStatus(status: number | undefined): ClockifyErrorCode | undefined {

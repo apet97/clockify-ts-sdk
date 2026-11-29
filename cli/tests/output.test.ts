@@ -6,6 +6,7 @@ import {
     printNdjson,
     printObject,
     printRecords,
+    printWarning,
     selectValue,
 } from "../src/output.js";
 
@@ -214,5 +215,109 @@ describe("printError subscription-plan classification", () => {
             code: "feature_unavailable",
             retryable: false,
         });
+    });
+});
+
+describe("printError subscription-plan matching is exact (L1)", () => {
+    const codeFor = (message: string, statusCode?: number): unknown => {
+        const errors: string[] = [];
+        const spy = vi.spyOn(console, "error").mockImplementation((...args: unknown[]) => {
+            errors.push(args.map(String).join(" "));
+        });
+        try {
+            printError(message, json, statusCode);
+        } finally {
+            spy.mockRestore();
+        }
+        return (JSON.parse(errors[0] ?? "{}") as { code?: unknown }).code;
+    };
+
+    it('(a) 401 {"message":"Wrong subscription plan"} -> feature_unavailable', () => {
+        expect(codeFor("UnauthorizedError\nStatus code: 401\nWrong subscription plan", 401)).toBe("feature_unavailable");
+        expect(codeFor("Wrong subscription plan", 403)).toBe("feature_unavailable");
+    });
+
+    it("(b) a not-found message that quotes the phrase stays not_found", () => {
+        expect(codeFor('no project named "Wrong subscription plan" (not found)')).toBe("not_found");
+    });
+
+    it("(c) a validation message that quotes the phrase stays invalid_request", () => {
+        expect(codeFor('invalid date "wrong subscription plan"')).toBe("invalid_request");
+    });
+
+    it("a 401 that merely quotes the phrase stays auth_or_permission", () => {
+        expect(codeFor('UnauthorizedError: no access to "Wrong subscription plan"', 401)).toBe("auth_or_permission");
+    });
+});
+
+// L3: entity names come from Clockify and are untrusted. A raw ESC sequence in
+// a table cell would let a name write the clipboard (OSC 52) or clear the
+// screen (CSI 2J) in the operator's terminal. JSON modes stay byte-faithful.
+describe("table mode strips terminal control sequences from untrusted text (L3)", () => {
+    const osc52 = "\x1b]52;c;ZXZpbC1wYXlsb2Fk\x07Acme";
+    const clear = "\x1b[2JLaunch";
+    const c1 = "\x9b2JBeta\x9d0;title\x9c\x7f\r";
+
+    it("printRecords: no ESC/BEL/C1 bytes and no OSC payload survive, printable text does", () => {
+        printRecords([{ id: "p1", name: osc52, note: clear, extra: c1 }], plain);
+        const out = logged.join("\n");
+        expect(out).not.toMatch(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/);
+        expect(out).not.toContain("ZXZpbC1wYXlsb2Fk");
+        expect(out).not.toContain("52;c;");
+        expect(out).not.toContain("title");
+        expect(out).toContain("Acme");
+        expect(out).toContain("Launch");
+        expect(out).toContain("Beta");
+    });
+
+    it("printRecords: nested values rendered via JSON.stringify are stripped too", () => {
+        // JSON.stringify turns ESC/BEL into inert "\u001b"/"\u0007" text but
+        // passes DEL and C1 bytes (here NEL and 8-bit CSI) through raw.
+        printRecords([{ id: "p1", meta: { name: "\x1b]52;c;cGF5\x07Inner\x85\x9b2J\x7f" } }], plain);
+        const out = logged.join("\n");
+        expect(out).not.toMatch(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/);
+        expect(out).toContain("Inner");
+    });
+
+    it("printRecords: untrusted header keys are stripped", () => {
+        printRecords([{ ["\x1b[2Jkey"]: "v" }], plain);
+        expect(logged.join("\n")).not.toContain("\x1b");
+        expect(logged.join("\n")).toContain("key");
+    });
+
+    it("printObject: values and keys are stripped, tabs and spaces kept", () => {
+        printObject({ ["na\x1b[31mme"]: "Tab\there \x1b]8;;https://evil.test\x07link\x1b]8;;\x07" }, plain);
+        const out = logged.join("\n");
+        expect(out).not.toContain("\x1b");
+        expect(out).not.toContain("evil.test");
+        expect(out).toContain("name");
+        expect(out).toContain("link");
+    });
+
+    it("printError and printWarning (table mode) strip the message, keeping newlines", () => {
+        printError(`no project named "${osc52}"\nsecond line`, plain);
+        printWarning(`skipped ${clear}`, plain);
+        const out = errored.join("\n");
+        expect(out).not.toContain("\x1b");
+        expect(out).not.toContain("\x07");
+        expect(out).not.toContain("ZXZpbC1wYXlsb2Fk");
+        expect(out).toContain("Acme");
+        expect(out).toContain("second line");
+        expect(out).toContain("Launch");
+    });
+
+    it("keeps the CLI's own color codes when color is on", () => {
+        printError(`bad ${clear}`, { mode: "table", color: true });
+        expect(errored[0]).toContain("\x1b[31m");
+        expect(errored[0]).not.toContain("\x1b[2J");
+    });
+
+    it("leaves JSON and NDJSON output byte-faithful (JSON.stringify escapes the bytes)", () => {
+        printRecords([{ name: osc52 }], json);
+        expect(JSON.parse(logged[0] ?? "")).toEqual([{ name: osc52 }]);
+        printRecords([{ name: clear }], ndjson);
+        expect(JSON.parse(logged[1] ?? "")).toEqual({ name: clear });
+        printError(osc52, json);
+        expect((JSON.parse(errored[0] ?? "{}") as { error?: unknown }).error).toBe(osc52);
     });
 });

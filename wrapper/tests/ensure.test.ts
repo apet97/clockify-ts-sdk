@@ -78,6 +78,28 @@ describe("ensureTag", () => {
         expect(c).toEqual({ ...a, created: false });
     });
 
+    it.each([
+        ["NBSP vs plain space", "Acme Corp", "Acme\u00a0Corp"],
+        ["NFC vs NFD", "Caf\u00e9", "Cafe\u0301"],
+    ])("coalesces concurrent calls whose names differ only by %s (matches matchByName's nameKey)", async (_label, first, second) => {
+        // matchByName already treats these as the same name (NFC + Unicode
+        // whitespace folding), so a flight key that only trims/lowercases
+        // would let both calls miss each other and create two entities.
+        let creates = 0;
+        const list = async () => [];
+        const create = async (name: string) => {
+            creates += 1;
+            await Promise.resolve();
+            return { id: `client-${creates}`, name };
+        };
+        const [a, b] = await Promise.all([
+            ensureClient({ name: first, scopeKey: "unicode-client", list, create }),
+            ensureClient({ name: second, scopeKey: "unicode-client", list, create }),
+        ]);
+        expect(creates).toBe(1);
+        expect(b).toEqual({ ...a, created: false });
+    });
+
     it("case-FOLDS the name for coalescing, not case-preserves (toLowerCase, not toUpperCase)", async () => {
         // "STRASSE".toLowerCase() -> "strasse", but "straße".toLowerCase() -> "straße"
         // (unchanged: lowercase has no single-character eszett-to-"ss" expansion).

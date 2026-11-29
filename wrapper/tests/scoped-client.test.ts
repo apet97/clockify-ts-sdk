@@ -224,6 +224,47 @@ describe("Workspace ensure helpers", () => {
         expect(b.id).toBe(a.id);
     });
 
+    it.each([
+        ["NBSP vs plain space", "Acme Corp", "Acme\u00a0Corp"],
+        ["NFC vs NFD", "Caf\u00e9", "Cafe\u0301"],
+    ])("concurrent ensureTag calls whose names differ only by %s share one flight", async (_label, first, second) => {
+        // Same snapshot-at-request-time fixture as above: both flights would see
+        // an empty workspace, so only a shared flight key prevents a duplicate.
+        const tags: Array<{ id: string; name: string }> = [];
+        let createCalls = 0;
+        const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+        const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+            const method = (
+                init?.method ?? (input instanceof Request ? input.method : "GET")
+            ).toUpperCase();
+            if (method === "GET") {
+                const snapshot = tags.slice();
+                await delay(10);
+                return new Response(JSON.stringify(snapshot), {
+                    status: 200,
+                    headers: { "content-type": "application/json" },
+                });
+            }
+            createCalls += 1;
+            await delay(2);
+            const created = { id: `t${createCalls}`, name: first };
+            tags.push(created);
+            return new Response(JSON.stringify(created), {
+                status: 200,
+                headers: { "content-type": "application/json" },
+            });
+        });
+
+        const ws = createClockifyClient({
+            apiKey: "test",
+            fetch: fetchMock as typeof fetch,
+        }).workspace("ws-unicode-flight");
+        const [a, b] = await Promise.all([ws.ensureTag(first), ws.ensureTag(second)]);
+
+        expect(createCalls).toBe(1);
+        expect(b.id).toBe(a.id);
+    });
+
     it("ensureProject reuses a match on page 2 (>50 records) without creating a duplicate", async () => {
         const page1 = Array.from({ length: 50 }, (_, i) => ({ id: `p_${i}`, name: `Project ${i}` }));
         const page2 = [{ id: "p_target", name: "Existing" }];
