@@ -254,8 +254,9 @@ The [results file](mcp-host-benchmark-sonnet-5-5.json) is made the same way.
   −20.2 to 10.2, McNemar p = 1.0). In "Use an existing project as a template", Sonnet
   created a project from the template with the exact-operation tool only lean offers. The
   label accepts only marking one as a template, an ambiguity recorded before any session.
-  Counting either reading as done, both surfaces complete 24/24. The other miss, "Copy
-  assignments to next week", is the same as above. Neither figure shows that lean is no worse.
+  Counting either reading as done, both surfaces complete 23/24. The remaining miss, "Copy
+  assignments to next week", is the same as above and comes from its label. Adjudicating that
+  one too gives 24/24 each. No figure here shows that lean is no worse.
 - **Input tokens:** 0.26 times the baseline's with tool search disabled (0.24 to 0.28, fewer
   on all 24 tasks). By default 0.92 (0.79 to 1.04), not a clear difference.
 - **What lean costs:** with tool search disabled, 1.15 times the tool calls (1.00 to 1.50) and
