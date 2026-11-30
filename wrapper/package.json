@@ -337,7 +337,7 @@
     "test": "node ../scripts/generate-package-versions.mjs && vitest run && vitest --typecheck.only --run",
     "test:sandbox": "node ../scripts/generate-package-versions.mjs && vitest run tests/sandbox.test.ts",
     "test:coverage": "node ../scripts/generate-package-versions.mjs && vitest run --coverage",
-    "mutation": "node ../scripts/generate-package-versions.mjs && cd .. && CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' stryker run wrapper/stryker.conf.json",
+    "mutation": "node ../scripts/generate-package-versions.mjs && npm run build && cd .. && CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' stryker run wrapper/stryker.conf.json",
     "test:watch": "node ../scripts/generate-package-versions.mjs && vitest",
     "test:types": "node ../scripts/generate-package-versions.mjs && vitest --typecheck.only --run",
     "type-check:breaking": "tsc -p tsconfig.types-bundler.json && tsc -p tsconfig.types-public-package.json",
