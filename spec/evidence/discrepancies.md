@@ -4362,6 +4362,18 @@ deleted; nothing was retained.
   on this host to opt out. The SDK stays wire-transparent: compensating
   client-side would require the account timezone on every call, would break
   under DST, and would un-fix the review tools.
+- **Bounds (live, 2026-11-30, account zone `America/Los_Angeles`):** `start` is
+  inclusive, `end` is **exclusive**, and both are truncated to whole seconds. An
+  entry at wall clock `2019-03-05 23:59:59` was excluded by `end` values
+  `2019-03-05T23:59:59Z`, `.001Z` and `.999Z`, included by
+  `end=2019-03-06T00:00:00Z`, and included by `start=2019-03-05T23:59:59.001Z`.
+  Two adjacent midnight-to-midnight windows returned disjoint sets. Five probe
+  entries were created and deleted.
+- **Correction to "surfaces affected" (2026-11-30):** two callers did need a code
+  change. `clk115 entries list --to <date>` sent that day's `T23:59:59Z`, which
+  drops entries starting in its last second. `clockify_fix_entry` defaulted its
+  upper bound to the current UTC time, which on an account east of UTC hides the
+  entries of the last few hours.
 - **Open questions:** whether the shift follows the **user's** timezone or the
   **workspace's** was not separable here — both are `Europe/Belgrade` on this
   workspace.
