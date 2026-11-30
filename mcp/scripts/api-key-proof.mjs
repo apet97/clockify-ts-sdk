@@ -233,15 +233,25 @@ export async function proveApiKeyService() {
             call(caller, "clockify_tags_delete", { tagId, ...controls }, workspace);
         const preview = await remove(callers[0], { dry_run: true });
         const controls = { confirm_token: confirmationToken(preview) };
+        const refused = [false, {
+            code: "invalid_request",
+            message: "confirmation token was not issued, expired, or was already used",
+            confirmation: "unavailable",
+        }, {
+            retryable: false,
+            hint: "Read back the affected records before starting a fresh preview. A previous write may have applied.",
+        }];
         for (const [caller, workspace] of [
             [callers[1], callers[0].workspace],
             [callers[0], callers[1].workspace],
         ]) {
             const foreign = await remove(caller, controls, workspace);
-            assert.match(foreign.error.message, /not issued.*dry_run/);
+            assert.deepEqual([foreign.ok, foreign.error, foreign.recovery], refused);
         }
         assert.ok((await remove(callers[0], controls)).ok);
-        assert.equal((await remove(callers[0], controls)).ok, false);
+        // A replayed token and another caller's token must look the same.
+        const replayed = await remove(callers[0], controls);
+        assert.deepEqual([replayed.ok, replayed.error, replayed.recovery], refused);
         hold = true;
         const concurrent = Promise.all(callers.map(list));
         void concurrent.catch(() => {}); // Observed below after releasing the upstream barrier.
