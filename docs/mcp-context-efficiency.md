@@ -176,8 +176,8 @@ From the repository root, set `BASELINE_DIST` to the previous release's built
 available in the respective hosts. Run the two commands on the same checkout.
 
 ```sh
-CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1 CLAUDE_CODE_EFFORT_LEVEL="$CLAUDE_EFFORT" CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' node mcp/scripts/host-benchmark.mjs --host claude --model "$CLAUDE_MODEL" --baseline-dist "$BASELINE_DIST" --tasks 24 --timeout-ms 120000 --compare-tool-search --output claude-host.json
-CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' node mcp/scripts/host-benchmark.mjs --host codex --model "$CODEX_MODEL" --baseline-dist "$BASELINE_DIST" --tasks 24 --timeout-ms 120000 --output codex-host.json
+CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1 CLAUDE_CODE_EFFORT_LEVEL="$CLAUDE_EFFORT" CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' node mcp/scripts/host-benchmark.mjs --host claude --model "$CLAUDE_MODEL" --baseline-dist "$BASELINE_DIST" --tasks 24 --timeout-ms 300000 --compare-tool-search --output claude-host.json
+CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' node mcp/scripts/host-benchmark.mjs --host codex --model "$CODEX_MODEL" --baseline-dist "$BASELINE_DIST" --tasks 24 --timeout-ms 300000 --output codex-host.json
 ```
 
 Set `CLAUDE_EFFORT` too: the default depends on the model, and the receipt records
@@ -202,14 +202,18 @@ model ID when the host emits it. Task rows record observed tools and delegated
 targets, route outcomes, completion, elapsed time and reported token usage.
 Missing host measurements are null. A matching selection, preview or request
 for missing arguments can still yield an incomplete task. The offline fake-host
-test exercises the harness. Model-host measurements require the reviewer run.
+test exercises the harness.
 
 ## Real-host results
 
 Measured 2026-11-30 with Claude Code 2.1.332 and Claude Opus 5.5, xhigh effort
 requested, at commit `b08a52a2`: 24 held-out tasks in fresh sessions on each surface
-and tool-search setting, 96 in all. The analysis was fixed before the first
-held-out session. The [receipt](mcp-host-benchmark-opus-5-5.json) has every row.
+and tool-search setting, 96 in all, with the advisor off, a 300 s limit and one session
+at a time per surface. The analysis was fixed before the first held-out session, and so
+was turning the advisor off, after a smoke run showed it. The
+[results file](mcp-host-benchmark-opus-5-5.json) has every row. It is assembled from the
+harness's two receipts, whose SHA-256 it records. Its `environment` block was added by
+hand, because the harness does not record those settings.
 
 | Tool search | Surface | Completed | Median total input tokens | Median first prompt | Median tool calls |
 |---|---|---:|---:|---:|---:|
@@ -228,7 +232,8 @@ held-out session. The [receipt](mcp-host-benchmark-opus-5-5.json) has every row.
   output tokens (1.07 and 1.26).
 - **Price:** total input counts a cached token like any other. The host's own list-price
   estimate, examined only after the results were known, puts lean at 0.89 times the
-  baseline by default and 0.80 disabled.
+  baseline by default and 0.80 disabled (paired medians, from the session streams; not in
+  the results file).
 
 Read these with their limits. The baseline is the previous release, so the comparison
 includes its older SDK. The upstream is synthetic. The ranker was tuned with this split in

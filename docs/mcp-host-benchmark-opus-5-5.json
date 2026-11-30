@@ -1,4 +1,5 @@
 {
+ "note": "Assembled from the two harness receipts in rawSha256, with paths and per-call traces removed. The environment block was added by hand: the harness does not record it.",
  "schemaVersion": 2,
  "host": "claude",
  "hostVersion": "2.1.332 (Claude Code)",
