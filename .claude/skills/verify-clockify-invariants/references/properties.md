@@ -9,9 +9,11 @@
 | P2 · `AuthStaysOnTrustedOrigin` | Auth headers stay on an allowed Clockify, loopback or explicitly trusted origin, including when the server redirects. |
 | P3 · `NoDispatchAfterAbort` | A caller abort or attempt timeout prevents further sends for that attempt, including an abandoned composed loop. |
 | P3b · `AbortCancelsPassthroughBody` | A pending passthrough body read still follows caller cancellation after headers and timer cleanup, subject to A8. |
+| P3c · `AbandonedResponseIsReleased` | A Response that arrives after its attempt was abandoned, by a caller abort or a timeout, has its body cancelled in whichever loop stopped waiting. A transport that never answers is permitted. |
 | P4 · `ReplayIsComplete` | A replayable body has a fresh template for each dispatch. A disturbed body fails before a partial replay. |
 | P5 · `WriteOutcomeSound` | A write applied on any attempt cannot classify as definitely failed on the raw, promoted or mapped add-on error. This prevents a misleading invitation to repeat it. |
 | P5b · `ErrorBodyKeepsStatus` | Failure to read the final HTTP error body retains its 4xx/5xx class while the attempt signal is live. |
+| P5c · `StrictDecodeKeepsStatus` | With strict decoding, a 2xx body that is malformed, mislabelled or unreadable rejects with its HTTP context. It is never returned as text and never surfaces as the bare read failure. |
 | P6 · `BlockedRedirectIsTerminal` | No later dispatch follows a blocked redirect, even when timeout wins during an async error hook. |
 
 `TypeOK` checks model types and has no product mutant.
@@ -36,6 +38,7 @@
 | P12 · `CrossPrincipalIsolation` | Only the owning principal/client can consume or burn a row through a tool call. Expiry cleanup and owner administration can remove it separately. |
 | P13 · `ExpiryRespected` | The row is unexpired at the consuming DELETE. Execution may happen later. |
 | P14 · `QuotaBound` | Concurrent issuance across replicas respects the principal’s active-entry quota. |
+| `ConfirmationRecovery` | A refused consume discloses `expired` or `scope_mismatch` only for the row this owner removed. Every other refusal is `unavailable`. |
 
 ## HTTP drain
 
@@ -62,8 +65,9 @@
 | `FairRefusal`, `OnlyLighterMayDisplace` | An eligible lighter caller is refused, or a caller tied for the largest count displaces a peer. |
 | `HeaviestEviction` | A victim comes from a holder below the largest count, below the greatest bytes at that count, or out of insertion order within the selected holder. |
 | `BindingIsolation`, `ScopeRespected` | Another key/workspace burns the token, or mismatched tool, risk or business arguments authorize dispatch. |
+| `ConfirmationRecovery` | A foreign, consumed, evicted or unknown token is distinguishable from the others, or its refusal does not direct a read-back. An owner's expired or mismatched token reports the wrong reason. |
 | `ExpiryRespected`, `SingleUse`, `WrongCallBurnsToken` | An expired token dispatches, a token executes twice, or an owner mismatch leaves the token live. |
 
 ## MCP write recovery
 
-`DispatchedWriteRecovery` checks the read-back recovery override on an error envelope. Any dispatched write classified as unknown or possibly committed sets a sticky flag for that invocation. Lookups, previews without a write and definite failures leave it alone. An unrelated invocation can fail concurrently without inheriting the flag.
+`DispatchedWriteRecovery` checks the read-back recovery override on an error envelope. Any dispatched write classified as unknown or possibly committed sets a sticky flag for that invocation. Lookups, previews without a write and definite failures leave it alone. An unrelated invocation can fail concurrently without inheriting the flag. A write Clockify acknowledged whose response could not be read or decoded reports the stage `applied_render_failed`, and no retry delay is offered for a write that may have applied.
