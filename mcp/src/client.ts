@@ -20,6 +20,7 @@ import {
 import { currentRequestSignal, requestSignalFetch } from "./request-cancellation.js";
 import { MissingCredentialsError } from "./setup-error.js";
 import type { ToolAuthorizer } from "./tool-authorization.js";
+import { requireResolvedUserId } from "./tools/user-refs.js";
 
 export { MissingCredentialsError };
 
@@ -114,7 +115,7 @@ export interface Context {
      * server lifetime; in-flight lookups are shared only within one request (or
      * among unscoped callers), so cancellation cannot poison another request.
      * OPTIONAL so hand-built test contexts still fall back to a direct lookup.
-     * Resolves to "" when the user id cannot be determined.
+     * Rejects when the user id cannot be determined.
      */
     currentUserId?: () => Promise<string>;
     /**
@@ -169,7 +170,7 @@ export function createCurrentUserIdMemo(client: ClockifyClient): () => Promise<s
             const user = (await client.users.getCurrentUser()) as
                 | { id?: string; _id?: string }
                 | undefined;
-            return (user?.id ?? user?._id ?? "");
+            return requireResolvedUserId(user?.id?.trim() || user?._id);
         })();
         if (signal === undefined) unresolvedState.unscopedInFlight = lookup;
         else unresolvedState.requestInFlight.set(signal, lookup);

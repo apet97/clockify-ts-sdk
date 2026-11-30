@@ -1,5 +1,6 @@
+import { iterPages } from "clockify-sdk-ts-115/iter";
+
 const DEFAULT_MAX_PAGES = 1000;
-const MAX_PAGE_SIZE = 200;
 
 interface PageMeta {
     workspaceId: string;
@@ -64,23 +65,19 @@ export async function pageWithMeta<TPage, T>(
         getItems?: (data: TPage) => readonly T[];
     },
 ): Promise<{ items: readonly T[]; meta: PageMeta }> {
-    const { items, lastPageHeader } = await readPage(
-        response,
-        opts.getItems ?? arrayPageItems,
-    );
+    const { data, lastPageHeader } = await readPage(response);
+    const items = (opts.getItems ?? arrayPageItems)(data);
+    return { items, meta: pageMeta(opts, items.length, lastPageHeader) };
+}
 
+export function pageMeta(
+    { workspaceId, page, pageSize }: { workspaceId: string; page: number; pageSize: number },
+    count: number, lastPageHeader: boolean | undefined,
+): PageMeta {
     return {
-        items,
-        meta: {
-            workspaceId: opts.workspaceId,
-            count: items.length,
-            page: opts.page,
-            pageSize: opts.pageSize,
-            hasMore:
-                items.length > 0 &&
-                (lastPageHeader === undefined ? items.length === opts.pageSize : !lastPageHeader),
-            ...(lastPageHeader !== undefined ? { lastPageHeader } : {}),
-        },
+        workspaceId, page, pageSize, count,
+        hasMore: count > 0 && (lastPageHeader === undefined ? count === pageSize : !lastPageHeader),
+        ...(lastPageHeader !== undefined && { lastPageHeader }),
     };
 }
 
@@ -99,63 +96,36 @@ export async function collectPagedList<TPage, T>(
     const pageSize = opts.pageSize ?? 200;
     const maxPages = opts.maxPages ?? DEFAULT_MAX_PAGES;
     const rows: T[] = [];
-    let previousFingerprint: string | undefined;
-
-    if (!Number.isSafeInteger(pageSize) || pageSize <= 0 || pageSize > MAX_PAGE_SIZE) {
-        throw new RangeError(
-            `collectPagedList: pageSize must be a positive safe integer at most ${MAX_PAGE_SIZE} (got ${pageSize})`,
-        );
-    }
     if (!Number.isSafeInteger(maxPages) || maxPages <= 0) {
-        throw new RangeError(
-            `collectPagedList: maxPages must be a positive safe integer (got ${maxPages})`,
-        );
+        throw new RangeError(`collectPagedList: maxPages must be a positive safe integer (got ${maxPages})`);
     }
-
-    for (let page = 1; page <= maxPages; page += 1) {
-        const { items, lastPageHeader } = await readPage(
-            fetchPage(page),
-            opts.getItems ?? arrayPageItems,
-        );
-        rows.push(...items);
-        // An empty page terminates the walk on EVERY branch (mirrors
-        // wrapper/iter.ts): it can never contain the target, and a backend
-        // stuck on `Last-Page: false` must not spin to the maxPages cap.
-        const hasMore =
-            items.length > 0 &&
-            (lastPageHeader === undefined ? items.length === pageSize : !lastPageHeader);
-        if (!hasMore) return rows;
-
-        const fingerprint = pageFingerprint(items);
-        if (fingerprint !== undefined && fingerprint === previousFingerprint) {
-            throw new Error(
-                `collectPagedList: the server returned the identical non-empty page twice in a row (page ${page - 1} and ${page}) while signalling more pages`,
-            );
-        }
-        previousFingerprint = fingerprint;
-    }
-
-    throw new Error(
-        `collectPagedList: maxPages (${maxPages}) was exhausted while the server still signalled more pages; refusing to return a partial result`,
+    const getItems = opts.getItems ?? arrayPageItems;
+    const pages = iterPages(
+        ({ page }: { page: number }) => mapPage(fetchPage(page), getItems), {},
+        {
+            pageSize, maxPages,
+            onTruncated() {
+                throw new Error(`collectPagedList: maxPages (${maxPages}) was exhausted; refusing to return a partial result`);
+            },
+        },
     );
+    for await (const page of pages) rows.push(...page.items);
+    return rows;
 }
 
-function pageFingerprint(items: readonly unknown[]): string | undefined {
-    const ids: string[] = [];
-    for (const item of items) {
-        const id = (item as { id?: unknown } | null | undefined)?.id;
-        if (typeof id !== "string" || id.length === 0) {
-            ids.length = 0;
-            break;
-        }
-        ids.push(id);
-    }
-    if (ids.length === items.length && items.length > 0) return `ids:${ids.join("\u0000")}`;
-    try {
-        return `json:${JSON.stringify(items)}`;
-    } catch {
-        return undefined;
-    }
+// Project wrapped collections without discarding the HTTP headers iterPages uses.
+function mapPage<TPage, T>(
+    response: PromiseLike<TPage>, getItems: (data: TPage) => readonly T[],
+): PromiseLike<readonly T[]> {
+    if (!hasWithRawResponse(response)) return response.then(getItems);
+    const projected: ResponseAware<readonly T[]> = {
+        then: (resolve, reject) => response.then(getItems).then(resolve, reject),
+        async withRawResponse() {
+            const { data, rawResponse } = await response.withRawResponse();
+            return { data: getItems(data), rawResponse };
+        },
+    };
+    return projected;
 }
 
 function arrayPageItems(data: unknown) {
@@ -165,18 +135,9 @@ function arrayPageItems(data: unknown) {
     return data;
 }
 
-async function readPage<TPage, T>(
-    response: PromiseLike<TPage>,
-    getItems: (data: TPage) => readonly T[],
-): Promise<{ items: readonly T[]; lastPageHeader?: boolean }> {
-    if (!hasWithRawResponse(response)) {
-        return { items: getItems(await response) };
-    }
-
+export async function readPage<T>(response: PromiseLike<T>): Promise<{ data: T; lastPageHeader?: boolean }> {
+    if (!hasWithRawResponse(response)) return { data: await response };
     const { data, rawResponse } = await response.withRawResponse();
     const lastPageHeader = parseLastPageHeader(rawResponse.headers.get("Last-Page"));
-    return {
-        items: getItems(data),
-        ...(lastPageHeader !== undefined ? { lastPageHeader } : {}),
-    };
+    return { data, ...(lastPageHeader !== undefined && { lastPageHeader }) };
 }

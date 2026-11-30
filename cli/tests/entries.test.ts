@@ -150,7 +150,7 @@ describe("entries list", () => {
         });
     });
 
-    it("promotes a bare YYYY-MM-DD --from/--to to RFC3339 day edges", async () => {
+    it("includes the final second of a bare --to date by sending exclusive next midnight", async () => {
         const { client, listCalls } = makeListClient([]);
         await makeProgram(registerEntriesCommand, client).parseAsync([
             "node",
@@ -163,10 +163,9 @@ describe("entries list", () => {
             "--to",
             "2026-06-30",
         ]);
-        // A date-only value would 400 on the wire; promote to the day's edges.
         expect(listCalls[0]).toMatchObject({
             start: "2026-06-01T00:00:00Z",
-            end: "2026-06-30T23:59:59Z",
+            end: "2026-07-01T00:00:00Z",
         });
     });
 

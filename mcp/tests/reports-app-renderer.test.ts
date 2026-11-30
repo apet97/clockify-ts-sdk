@@ -388,7 +388,7 @@ describe("Reports ledger DOM renderer", () => {
         expect(document.querySelector('[aria-label*="overtime"]')).not.toBeNull();
     });
 
-    it("labels expense rows, category bars and totals in cents without a currency symbol or receipt action", () => {
+    it("labels expense rows and totals in cents and omits the chart when currency is unknown", () => {
         const model = normalizeExpenseReport(
             {
                 expenses: [
@@ -406,7 +406,8 @@ describe("Reports ledger DOM renderer", () => {
         );
         view.render(model);
 
-        for (const selector of ["tbody", "figure", "#totals"]) {
+        expect(document.querySelector("figure")).toBeNull();
+        for (const selector of ["tbody", "#totals"]) {
             expect(document.querySelector(selector)?.textContent).toContain("12.5 cents");
         }
         expect(document.body.textContent).not.toContain("$");

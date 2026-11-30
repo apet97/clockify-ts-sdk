@@ -2294,9 +2294,9 @@ describe("P0 correctness — pagination + validation", () => {
         expect(data.issues).toEqual([]);
         expect(data.suggestedActions).toEqual([]);
         expect(data.totals.entries).toBe(20);
-        // With no suggestions, review falls back to its single log_work hint.
+        // Hidden issues now point to the same window with an expanded row budget.
         expect((env.next as Array<Record<string, unknown>>).map((n) => n.tool)).toEqual([
-            "clockify_log_work",
+            "clockify_review_day",
         ]);
     });
 

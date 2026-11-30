@@ -154,10 +154,10 @@ describe("planChange — delete goals never plan the opposite create (security-d
         "delete my expense from Monday",
         "cancel and delete my time off request",
         "delete the scheduled assignment",
-    ])("%s -> delete / clean up data", async (goal) => {
+    ])("%s -> discover the appropriate domain operation", async (goal) => {
         const env = envelopeOf(await planChange(ctx, { goal }));
-        expect(env.data.intent).toBe("delete / clean up data");
-        expect(tools(env.data.plan)).toEqual(["clockify_review_day", "clockify_demo_cleanup"]);
+        expect(env.data.intent).toBe("find a domain tool");
+        expect(tools(env.data.plan)).toEqual(["clockify_tools_search"]);
     });
 });
 

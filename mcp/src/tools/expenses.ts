@@ -10,7 +10,7 @@ import { z } from "zod";
 
 import { zNumberLike } from "../arg-shapes.js";
 import type { Context } from "../client.js";
-import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
+import { deleteAfterUpdateError, dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
 
 import { collectPagedList, pageWithMeta } from "./paging.js";
 import { resolveExpenseCategoryId, validateDatePrefix } from "./workflows/resolve.js";
@@ -147,6 +147,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                 {
                     workspaceId: ctx.workspaceId,
                     count: result.items.length,
+                    ...(result.items.some(item => typeof item.total === "number") && { totalUnit: "minor" }),
                     ...result.meta,
                 },
                 {
@@ -198,6 +199,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
             return successResult("clockify_expenses_get", expense, {
                 workspaceId: ctx.workspaceId,
                 expenseId: args.expenseId,
+                ...(typeof expense.total === "number" && { totalUnit: "minor" }),
             });
         },
     );
@@ -281,7 +283,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                 return successResult(
                     "clockify_expenses_create",
                     created,
-                    { workspaceId: ctx.workspaceId },
+                    { workspaceId: ctx.workspaceId, ...(typeof created.total === "number" && { totalUnit: "minor" }) },
                     writeReceipt("created", "expense", { id: entityId(created) }),
                 );
             },
@@ -356,7 +358,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                 return successResult(
                     "clockify_expenses_update",
                     updated,
-                    { workspaceId: ctx.workspaceId, expenseId: preview.id },
+                    { workspaceId: ctx.workspaceId, expenseId: preview.id, ...(typeof updated.total === "number" && { totalUnit: "minor" }) },
                     writeReceipt("updated", "expense", preview.id),
                 );
             },
@@ -540,7 +542,13 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
             }),
             execute: async (preview) => {
                 await dispatchedWrite(ctx.client.expenseCategories.archive(preview.archiveRequest));
-                await dispatchedWrite(ctx.client.expenseCategories.delete(preview.deleteRequest));
+                try {
+                    await dispatchedWrite(ctx.client.expenseCategories.delete(preview.deleteRequest));
+                } catch (err) {
+                    return deleteAfterUpdateError("clockify_expenses_categories_delete", err, {
+                        type: "expense_category", id: preview.id, state: "archived",
+                    });
+                }
                 return successResult(
                     "clockify_expenses_categories_delete",
                     { deleted: true, categoryId: preview.id },

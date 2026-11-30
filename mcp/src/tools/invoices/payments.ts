@@ -10,53 +10,35 @@ import { z } from "zod";
 import { zNumberLike } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, successResult, writeReceipt } from "../../result.js";
-import { collectPagedList } from "../paging.js";
+import { collectPagedList, pageMeta, readPage } from "../paging.js";
 
 /** One page big enough that a normal invoice's payments fit in a single read. */
 const PAYMENT_PAGE_SIZE = 200;
 /** Backstop so a server that ignores paging cannot spin the id recovery forever. */
 const MAX_PAYMENT_PAGES = 25;
 
-/**
- * Every payment id on an invoice, read through the whole paginated list.
- *
- * Page 1 alone is not enough: an invoice with more payments than one page holds
- * would hide the new id from the recovery diff, which would then report a
- * successful write as inconclusive.
- */
-async function listPaymentIds(ctx: Context, invoiceId: string): Promise<Set<string>> {
-    const items = await collectPagedList(
-        (page) =>
-            ctx.client.invoicePayments.list({
-                workspaceId: ctx.workspaceId,
-                invoiceId,
-                page,
-                "page-size": PAYMENT_PAGE_SIZE,
-            }),
+function listPayments(ctx: Context, invoiceId: string) {
+    return collectPagedList(
+        (page) => ctx.client.invoicePayments.list({
+            workspaceId: ctx.workspaceId, invoiceId, page, "page-size": PAYMENT_PAGE_SIZE,
+        }),
         { pageSize: PAYMENT_PAGE_SIZE, maxPages: MAX_PAYMENT_PAGES },
-    );
-    return new Set(
-        items
-            .map((item) => (item as { id?: unknown }).id)
-            .filter((id): id is string => typeof id === "string" && id.length > 0),
     );
 }
 
-/**
- * The single payment id that appeared between two reads of the payments list,
- * or `undefined` when the diff cannot name one.
- *
- * `POST /invoices/{id}/payments` answers with the updated INVOICE, not the
- * created payment (live-proven — `invoices.payments.post-returns-invoice` in
- * `spec/evidence/discrepancies.md`), so the id has to be recovered by diffing
- * ids around the write. A zero-sized diff (a read that missed it) and an
- * ambiguous diff (a concurrent writer added one too) are both reported rather
- * than guessed: naming the wrong id sends a caller's reconcile or delete at the
- * wrong record.
- */
-export function recoverCreatedPaymentId(before: ReadonlySet<string>, after: ReadonlySet<string>): string | undefined {
-    const added = [...after].filter((id) => !before.has(id));
-    return added.length === 1 ? added[0] : undefined;
+// The POST returns the invoice. Only a single compatible new row can supply
+// the payment id; equal-valued concurrent rows remain indistinguishable.
+function recoverCreatedPaymentId(
+    before: ReadonlySet<string | undefined>,
+    after: readonly ClockifyApi.InvoicePaymentDto[],
+    sent: { amount: number; paymentDate?: string; note?: string },
+): string | undefined {
+    const added = after.filter(row => row.id && !before.has(row.id));
+    const row = added[0];
+    if (added.length !== 1 || !row || row.amount !== sent.amount) return undefined;
+    if ((row.note ?? "") !== (sent.note ?? "")) return undefined;
+    if (sent.paymentDate !== undefined && Date.parse(row.date ?? "") !== Date.parse(sent.paymentDate)) return undefined;
+    return row.id;
 }
 
 export function registerInvoicePaymentTools(server: McpServer, ctx: Context): void {
@@ -73,19 +55,20 @@ export function registerInvoicePaymentTools(server: McpServer, ctx: Context): vo
             },
         },
         async (args) => {
-            const payments = (await ctx.client.invoicePayments.list({
-                workspaceId: ctx.workspaceId,
-                invoiceId: args.invoiceId,
-                page: args.page ?? 1,
-                "page-size": args.pageSize ?? 50,
-            })) as unknown[];
-            const items = Array.isArray(payments) ? payments : [];
-            return successResult("clockify_invoices_payments_list", items, {
-                workspaceId: ctx.workspaceId,
-                invoiceId: args.invoiceId,
-                count: items.length,
-                page: args.page ?? 1,
-                pageSize: args.pageSize ?? 50,
+            const page = args.page ?? 1;
+            const pageSize = args.pageSize ?? 50;
+            const { data, lastPageHeader } = await readPage(ctx.client.invoicePayments.list({
+                workspaceId: ctx.workspaceId, invoiceId: args.invoiceId, page, "page-size": pageSize,
+            }));
+            const meta = { workspaceId: ctx.workspaceId, invoiceId: args.invoiceId, page, pageSize };
+            if (Array.isArray(data)) {
+                return successResult("clockify_invoices_payments_list", data, {
+                    ...meta, ...pageMeta(meta, data.length, lastPageHeader), bodyKind: "array",
+                });
+            }
+            return successResult("clockify_invoices_payments_list", [], {
+                ...meta, count: 0, ...(lastPageHeader !== undefined && { lastPageHeader }),
+                bodyKind: data === undefined ? "empty_body" : data === null ? "json_null" : "unexpected",
             });
         },
     );
@@ -126,13 +109,13 @@ export function registerInvoicePaymentTools(server: McpServer, ctx: Context): vo
             // not name resolution, so the stored preview stays byte-identical and
             // the confirm_token keeps its integrity payload.
             execute: async (request) => {
-                const before = await listPaymentIds(ctx, request.invoiceId);
+                const before = new Set((await listPayments(ctx, request.invoiceId)).map(row => row.id));
                 const invoice = await dispatchedWrite(ctx.client.invoicePayments.create(request));
-                let after: Set<string> | undefined;
+                let after: ClockifyApi.InvoicePaymentDto[] | undefined;
                 let unrecoveredMessage =
-                    "The payment was recorded, but its id could not be recovered: the payments list gained no single new id (a concurrent writer, or a read that missed it). List the payments to identify it before any reconcile or delete.";
+                    "The payment was recorded, but its id could not be recovered: the payments list gained no single compatible new payment (a concurrent writer, or a read that missed it). List the payments to identify it before any reconcile or delete.";
                 try {
-                    after = await listPaymentIds(ctx, request.invoiceId);
+                    after = await listPayments(ctx, request.invoiceId);
                 } catch {
                     // The POST completed and returned the updated invoice. A failed
                     // read-back must not turn that non-idempotent write into a false
@@ -141,7 +124,7 @@ export function registerInvoicePaymentTools(server: McpServer, ctx: Context): vo
                         "The payment was recorded, but its id could not be recovered because the follow-up payments read failed. List the payments to identify it before any reconcile or delete.";
                 }
                 const paymentId =
-                    after === undefined ? undefined : recoverCreatedPaymentId(before, after);
+                    after === undefined ? undefined : recoverCreatedPaymentId(before, after, request.body);
                 const next = [
                     {
                         tool: "clockify_invoices_payments_list",

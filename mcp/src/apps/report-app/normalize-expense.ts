@@ -55,23 +55,24 @@ export function normalizeExpenseReport(
         amounts.push({ type: "BILLABLE", value: expenseTotals.billableAmount });
     }
     const available = pageAvailable(expenseTotals.count, appPaging.page, appPaging.pageSize);
+    const money = appMoney(data.totals, pageRows, {
+        durationSeconds: null,
+        billableSeconds: null,
+        entriesCount: expenseTotals.count,
+        amounts,
+    }, budget);
     const model: ReportsAppModelV1 = {
         version: REPORTS_APP_MODEL_VERSION,
         sourceTool: "clockify_reports_expense",
         kind: "expense",
         query: reportQuery({ ...input, ...appPaging }, budget),
-        ...appMoney(data.totals, pageRows, {
-            durationSeconds: null,
-            billableSeconds: null,
-            entriesCount: expenseTotals.count,
-            amounts,
-        }, budget),
+        ...money,
         limits: reportLimits(rows.length, available),
         view: {
             kind: "expense",
             rows,
             expenseTotals,
-            chart: expenseChart(pageRows, budget),
+            chart: money.currency ? expenseChart(pageRows, budget) : [],
             paging: reportPaging(appPaging.page, appPaging.pageSize, rows.length, expenseTotals.count),
         },
     };

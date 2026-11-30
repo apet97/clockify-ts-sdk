@@ -14,10 +14,16 @@
  * `userRefHelpers(ctx)` returns the same two closures so the call sites are
  * unchanged. Pure factory: no behavior change.
  */
+import { entityId } from "clockify-sdk-ts-115/operation-receipt";
+
 import type { Context } from "../client.js";
-import { entityId } from "../result.js";
 
 import { collectPagedList } from "./paging.js";
+
+export function requireResolvedUserId(id: string | undefined): string {
+    if (!id?.trim()) throw new Error("Could not determine current user ID from getCurrentUser response.");
+    return id;
+}
 
 interface UserRefHelpers {
     /** Every workspace user as `{ id, name, email? }` (`page-size: 200`, no roles). */

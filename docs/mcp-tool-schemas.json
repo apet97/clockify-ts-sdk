@@ -968,7 +968,7 @@
             "type": "string"
           },
           "end": {
-            "description": "ISO 8601 upper bound (inclusive).",
+            "description": "ISO 8601 upper bound (exclusive).",
             "type": "string"
           },
           "description": {

@@ -75,7 +75,7 @@ function context(calls: Calls, ledger: PaymentLedger = {}): Context {
                             id: `page-${page}-payment-${index}`,
                         }));
                     }
-                    return payments.slice((page - 1) * pageSize, page * pageSize).map((id) => ({ id }));
+                    return payments.slice((page - 1) * pageSize, page * pageSize).map((id) => ({ id, amount: 5000 }));
                 },
                 create: async (request: unknown) => {
                     (calls.payCreate ??= []).push(request);

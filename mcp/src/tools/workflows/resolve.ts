@@ -22,6 +22,8 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
 
     let clientId = str(args.client_id);
     let projectId = str(args.project_id);
+    const projectName = str(args.project);
+    if (!projectId && !projectName) throw new Error("project or project_id is required");
     let taskId = str(args.task_id);
     const tagIds = arrayOfStrings(args.tag_ids);
     const tags: unknown[] = [];
@@ -39,23 +41,25 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
             classifyFailure: clientWrite.classify,
             required: false,
             run: async () => {
-                const found = await findOneByName(
-                    await collectPagedList((page) =>
-                        ctx.client.clients.list({
-                            workspaceId: ctx.workspaceId,
-                            name: clientName,
-                            page,
-                            "page-size": 200,
-                        }),
-                    ),
-                    clientName,
-                    "client",
-                );
-                if (found && upsert) {
-                    clientId = idOf(found);
-                    data.client = found;
-                    pushChanged(changed, "reused", ref("client", found));
-                    return { kind: "done", reused: [ref("client", found)] };
+                if (upsert) {
+                    const found = await findOneByName(
+                        await collectPagedList((page) =>
+                            ctx.client.clients.list({
+                                workspaceId: ctx.workspaceId,
+                                name: clientName,
+                                page,
+                                "page-size": 200,
+                            }),
+                        ),
+                        clientName,
+                        "client",
+                    );
+                    if (found) {
+                        clientId = idOf(found);
+                        data.client = found;
+                        pushChanged(changed, "reused", ref("client", found));
+                        return { kind: "done", reused: [ref("client", found)] };
+                    }
                 }
                 clientWrite.sending();
                 const created = await dispatchedWrite(ctx.client.clients.create({
@@ -112,23 +116,23 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
         required: true,
         run: async () => {
             if (projectId) return { kind: "done" }; // supplied by id — neither created nor reused
-            const projectName = str(args.project);
-            if (!projectName) throw new Error("project or project_id is required");
-            const listed = await collectPagedList((page) =>
-                ctx.client.projects.list({
-                    workspaceId: ctx.workspaceId,
-                    name: projectName,
-                    ...(clientId ? { clients: [clientId] } : {}),
-                    page,
-                    "page-size": 200,
-                }),
-            );
-            const found = await findOneByName(listed, projectName, "project");
-            if (found && upsert) {
-                projectId = idOf(found);
-                data.project = found;
-                pushChanged(changed, "reused", ref("project", found));
-                return { kind: "done", reused: [ref("project", found)] };
+            if (upsert) {
+                const listed = await collectPagedList((page) =>
+                    ctx.client.projects.list({
+                        workspaceId: ctx.workspaceId,
+                        name: projectName,
+                        ...(clientId ? { clients: [clientId] } : {}),
+                        page,
+                        "page-size": 200,
+                    }),
+                );
+                const found = await findOneByName(listed, projectName, "project");
+                if (found) {
+                    projectId = idOf(found);
+                    data.project = found;
+                    pushChanged(changed, "reused", ref("project", found));
+                    return { kind: "done", reused: [ref("project", found)] };
+                }
             }
             const request: ClockifyApi.CreateProjectRequest = {
                 workspaceId: ctx.workspaceId,
@@ -178,21 +182,23 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
             classifyFailure: taskWrite.classify,
             required: true,
             run: async () => {
-                const listed = await collectPagedList((page) =>
-                    ctx.client.tasks.list({
-                        workspaceId: ctx.workspaceId,
-                        projectId,
-                        name: taskName,
-                        page,
-                        "page-size": 200,
-                    }),
-                );
-                const found = await findOneByName(listed, taskName, "task");
-                if (found && upsert) {
-                    taskId = idOf(found);
-                    data.task = found;
-                    pushChanged(changed, "reused", ref("task", found));
-                    return { kind: "done", reused: [ref("task", found)] };
+                if (upsert) {
+                    const listed = await collectPagedList((page) =>
+                        ctx.client.tasks.list({
+                            workspaceId: ctx.workspaceId,
+                            projectId,
+                            name: taskName,
+                            page,
+                            "page-size": 200,
+                        }),
+                    );
+                    const found = await findOneByName(listed, taskName, "task");
+                    if (found) {
+                        taskId = idOf(found);
+                        data.task = found;
+                        pushChanged(changed, "reused", ref("task", found));
+                        return { kind: "done", reused: [ref("task", found)] };
+                    }
                 }
                 taskWrite.sending();
                 const created = await dispatchedWrite(ctx.client.tasks.create({
@@ -296,23 +302,25 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
             classifyFailure: tagWrite.classify,
             required: false,
             run: async () => {
-                const found = await findOneByName(
-                    await collectPagedList((page) =>
-                        ctx.client.tags.list({
-                            workspaceId: ctx.workspaceId,
-                            name,
-                            page,
-                            "page-size": 200,
-                        }),
-                    ),
-                    name,
-                    "tag",
-                );
-                if (found && upsert) {
-                    tagIds.push(idOf(found));
-                    tags.push(found);
-                    pushChanged(changed, "reused", ref("tag", found));
-                    return { kind: "done", reused: [ref("tag", found)] };
+                if (upsert) {
+                    const found = await findOneByName(
+                        await collectPagedList((page) =>
+                            ctx.client.tags.list({
+                                workspaceId: ctx.workspaceId,
+                                name,
+                                page,
+                                "page-size": 200,
+                            }),
+                        ),
+                        name,
+                        "tag",
+                    );
+                    if (found) {
+                        tagIds.push(idOf(found));
+                        tags.push(found);
+                        pushChanged(changed, "reused", ref("tag", found));
+                        return { kind: "done", reused: [ref("tag", found)] };
+                    }
                 }
                 tagWrite.sending();
                 const created = await dispatchedWrite(ctx.client.tags.create({
@@ -453,6 +461,9 @@ function packageNext(projectId: string, taskId: string, tagIds: string[]): NextA
     ];
 }
 
+// Account wall clock can be UTC+14. Include one more second for the exclusive whole-second bound.
+const LATEST_STARTED_ENTRY_OFFSET_MS = (14 * 60 * 60 + 1) * 1000;
+
 export async function findEntryForFix(
     ctx: Context,
     args: AnyRecord,
@@ -463,13 +474,16 @@ export async function findEntryForFix(
             timeEntryId: str(args.entry_id),
         });
     }
+    const exact = str(args.exact_description);
+    const contains = str(args.description_contains);
+    if (!exact && !contains && !str(args.start_after) && !str(args.start_before)) {
+        throw new Error("Provide entry_id, exact_description, description_contains, start_after or start_before to select an entry.");
+    }
     // Use the per-server single-flight memo (fetched at most once) when present;
     // fall back to a direct call for hand-built contexts.
     const userId = ctx.currentUserId
         ? await ctx.currentUserId()
         : idOf(await ctx.client.users.getCurrentUser());
-    const exact = str(args.exact_description);
-    const contains = str(args.description_contains);
     const matchesEntry = (entry: ClockifyApi.TimeEntry): boolean => {
         const description = entry.description.trim();
         if (exact && description !== exact) return false;
@@ -485,7 +499,7 @@ export async function findEntryForFix(
         workspaceId: ctx.workspaceId,
         userId,
         start: str(args.start_after) || "1970-01-01T00:00:00.000Z",
-        end: str(args.start_before) || new Date().toISOString(),
+        end: str(args.start_before) || new Date(Date.now() + LATEST_STARTED_ENTRY_OFFSET_MS).toISOString(),
     };
     const matches: ClockifyApi.TimeEntry[] = [];
     let scanned = 0;
@@ -543,7 +557,8 @@ export function summarizeEntries(entries: ClockifyApi.TimeEntry[], args: AnyReco
     // `args` must mirror the target tool's inputSchema — the MCP SDK's z.object
     // strips unknown keys, so an `entry_id` handed to clockify_stop_work (schema
     // `{ end? }`) is silently dropped. Carry the id in `reason` on that branch.
-    const suggestedActions = issues.slice(0, maxRows).map((issue) => {
+    const returnedIssues = issues.slice(0, maxRows);
+    const suggestedActions = returnedIssues.map((issue) => {
         const running = issue.code === "running_entry";
         return {
             tool: running ? "clockify_stop_work" : "clockify_fix_entry",
@@ -560,13 +575,14 @@ export function summarizeEntries(entries: ClockifyApi.TimeEntry[], args: AnyReco
             hours: Math.round((totalSeconds / 3600) * 100) / 100,
             runningEntries: issues.filter((issue) => issue.code === "running_entry").length,
         },
-        issues: issues.slice(0, maxRows),
+        issueCounts: { totalIssues: issues.length, returnedIssues: returnedIssues.length, rowLimit: maxRows },
+        issues: returnedIssues,
         suggestedActions,
         entries: args.include_entries ? sorted.slice(0, maxRows) : undefined,
     };
 }
 
-export function dateRange(action: string, args: AnyRecord): { start: string; end: string } {
+export function dateRange(action: string, args: AnyRecord): { start: string; end: string; source: "range" | "date" | "week_start" | "utc_default" } {
     if (args.start !== undefined || args.end !== undefined) {
         if (!str(args.start) || !str(args.end)) {
             throw new Error(`invalid range: ${!str(args.start) ? "start" : "end"} is required with the other boundary`);
@@ -587,7 +603,7 @@ export function dateRange(action: string, args: AnyRecord): { start: string; end
                 );
             }
         }
-        return { start, end };
+        return { start, end, source: "range" };
     }
     const rawInput = str(args.date) || str(args.week_start);
     // Resolve relative words ("yesterday", "last monday") + YYYY-MM-DD server-side;
@@ -608,17 +624,18 @@ export function dateRange(action: string, args: AnyRecord): { start: string; end
             `invalid ${field} ${JSON.stringify(rawInput)}; use YYYY-MM-DD or a relative day like "yesterday" or "last monday"`,
         );
     }
+    const source = str(args.date) ? "date" : str(args.week_start) ? "week_start" : "utc_default";
     const day = new Date(`${raw}T00:00:00.000Z`);
     if (action === "clockify_review_week") {
         const start = new Date(day);
         start.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
         const end = new Date(start);
         end.setUTCDate(start.getUTCDate() + 7);
-        return { start: start.toISOString(), end: end.toISOString() };
+        return { start: start.toISOString(), end: end.toISOString(), source };
     }
     const end = new Date(day);
     end.setUTCDate(day.getUTCDate() + 1);
-    return { start: day.toISOString(), end: end.toISOString() };
+    return { start: day.toISOString(), end: end.toISOString(), source };
 }
 
 /**

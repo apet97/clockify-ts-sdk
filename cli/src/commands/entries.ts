@@ -36,17 +36,19 @@ export const registerEntriesCommand: Registrar = (program, services) => {
         .option("--limit <n>", "Items per page (default 25, max 200).", parseIntArg, 25)
         .option("--page <n>", "Page number (default 1).", parseIntArg, 1)
         .option("--from <date>", "Inclusive start bound (YYYY-MM-DD or RFC3339).")
-        .option("--to <date>", "Inclusive end bound (YYYY-MM-DD or RFC3339).")
+        .option("--to <date>", "Include this calendar date (YYYY-MM-DD), or exclude the RFC3339 instant itself.")
         .option("--description <text>", "Filter by description substring.")
         .option("--time-view-mode <mode>", TIME_VIEW_MODE_HELP)
         .action(async function (this: Command, opts) {
-            // Clockify's time-entry range filter needs a full RFC3339 instant, but
-            // CLI users naturally type `--from 2026-06-01`. Promote a bare date to
-            // the day's start/end edge (mirroring reports/invoices); a full RFC3339
-            // value passes through unchanged. An unparseable value is a local usage
-            // error, raised before credentials or the current-user lookup.
+            // Validate both bounds before accessing credentials or looking up the user.
             const start = opts.from ? promoteDateBoundary(opts.from, "from", "start") : undefined;
-            const end = opts.to ? promoteDateBoundary(opts.to, "to", "end") : undefined;
+            let end = opts.to ? promoteDateBoundary(opts.to, "to", "start") : undefined;
+            if (end && end !== opts.to) {
+                // The API excludes the end second. Include the whole requested calendar date.
+                const midnight = new Date(end);
+                midnight.setUTCDate(midnight.getUTCDate() + 1);
+                end = midnight.toISOString().replace(".000Z", "Z");
+            }
             const timeViewMode = opts.timeViewMode === undefined ? undefined : parseTimeViewMode(opts.timeViewMode);
             const { client, workspaceId, output } = await resolveContext(this, services);
             const userId = await requireCurrentUserId(client);

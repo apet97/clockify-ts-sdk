@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../../arg-shapes.js";
 import { dispatchedWrite, PartialWorkflowError, successResult, type SuccessEnvelope } from "../../result.js";
-import { stopRunningTimer } from "../timer-stop.js";
+import { findRunningEntry, stopObservedTimer, stopRunningTimer, type StopOutcome } from "../timer-stop.js";
 
 import {
     arrayOfStrings,
@@ -23,7 +23,7 @@ import type { AnyRecord, Warning } from "./types.js";
 import type { WorkflowContext as Context } from "./types.js";
 
 // The flattened (non-envelope) arm of the generated request union.
-type CreateTimeEntryRequest = Exclude<ClockifyApi.CreateTimeEntryRequest, { body: unknown }>;
+type CreateTimeEntryRequest = Exclude<ClockifyApi.CreateTimeEntryRequest, { body: unknown }> & { start: string };
 type UpdateTimeEntryBody = ClockifyRequestBody<ClockifyApi.UpdateTimeEntriesRequest>;
 type WritableCustomField = NonNullable<UpdateTimeEntryBody["customFields"]>[number];
 
@@ -113,13 +113,17 @@ async function startPreparedTimer(ctx: Context, body: CreateTimeEntryRequest, st
     );
 }
 
+async function timerUserId(ctx: Context) {
+    return ctx.currentUserId ? ctx.currentUserId() : idOf(await ctx.client.users.getCurrentUser());
+}
+
 export async function stopWork(ctx: Context, args: AnyRecord) {
-    // Use the per-server single-flight memo (fetched at most once) when present;
-    // fall back to a direct call for hand-built contexts.
-    const userId = ctx.currentUserId
-        ? await ctx.currentUserId()
-        : idOf(await ctx.client.users.getCurrentUser());
+    const userId = await timerUserId(ctx);
     const outcome = await stopRunningTimer(ctx, userId, str(args.end) || new Date().toISOString());
+    return stopReceipt(ctx, userId, outcome);
+}
+
+function stopReceipt(ctx: Context, userId: string, outcome: StopOutcome) {
     if (!outcome.running) {
         return successResult(
             "clockify_stop_work",
@@ -150,17 +154,21 @@ type SwitchStopPhaseState =
 
 export async function switchWork(ctx: Context, args: AnyRecord) {
     const body = await prepareTimer(ctx, args);
+    const userId = await timerUserId(ctx);
+    const running = str(args.start) ? await findRunningEntry(ctx, userId) : undefined;
+    const startMs = Date.parse(body.start);
+    if (running?.timeInterval?.start && startMs < Date.parse(running.timeInterval.start)) {
+        throw new Error("Invalid start: the switch cannot precede the running timer's start.");
+    }
+    const now = new Date();
+    const stopAt = startMs > now.getTime() ? now.toISOString() : body.start;
     let stopPhase: SwitchStopPhaseState;
     try {
-        const envelope = (await stopWork(ctx, str(args.start) ? {} : { end: body.start })).structuredContent;
-        const data = envelope.data;
-        stopPhase =
-            typeof data === "object" &&
-            data !== null &&
-            "stopped" in data &&
-            data.stopped === false
-                ? { kind: "no_timer_running", envelope }
-                : { kind: "timer_stopped", envelope };
+        const outcome = running === undefined
+            ? await stopRunningTimer(ctx, userId, stopAt)
+            : await stopObservedTimer(ctx, userId, stopAt, running);
+        const envelope = stopReceipt(ctx, userId, outcome).structuredContent;
+        stopPhase = { kind: outcome.running ? "timer_stopped" : "no_timer_running", envelope };
     } catch (err) {
         if (err instanceof PartialWorkflowError) throw err;
         stopPhase = {

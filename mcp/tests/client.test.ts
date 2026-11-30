@@ -108,9 +108,9 @@ describe("createCurrentUserIdMemo (single-flight current-user memo)", () => {
         expect(calls).toBe(2);
     });
 
-    it('resolves to "" when the user has no id (matches the prior inline fallback)', async () => {
+    it("rejects an unresolved identity when the user has no id", async () => {
         const memo = createCurrentUserIdMemo(fakeClient(async () => ({})));
-        expect(await memo()).toBe("");
+        await expect(memo()).rejects.toThrow(/current user ID/);
     });
 });
 

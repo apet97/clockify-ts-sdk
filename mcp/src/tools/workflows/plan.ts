@@ -22,27 +22,30 @@ interface Intent {
 // order, BEFORE anything mutates.
 const INTENTS: Intent[] = [
     {
-        // A leading read verb or a noun followed by its attribute ("start date",
-        // "invoice history") identifies a lookup even when the noun is also a verb.
-        match: /^(?:(?:review|report|summary|audit|totals|gaps|status|show|list|view|read|check|find|inspect|display|what|which|who|when|how)\b|(?:invoice|bill|schedule|log|start|stop|switch)\s+(?:of|for|history|status|summary|report|list|details|date|total|balance|amount)\b)/i,
+        match: /^(?:review|report|summary|audit|totals|gaps|show|list|view|read|check|find|inspect|display)\s+(?:(?:me|a|the|my|our|this|last|weekly|time|summary|of)\s+)*(?:timesheets?|time entries|week|hours|gaps|totals)\b/i,
         label: "review time",
         steps: [
             { tool: "clockify_review_week", mutates: false, requiresConfirmation: false, why: "Read-only totals, running timers, and missing details." },
         ],
     },
-    ...(["start", "switch", "stop"] as const).map((operation) => ({
-        match: new RegExp(`^${operation}\\b`, "i"),
-        label: `${operation} a timer`,
-        steps: [{ tool: `clockify_${operation}_work`, mutates: true, requiresConfirmation: false, why: `Run the requested timer operation (${operation}).` }],
-    })),
     {
-        match: /^(?:cancel and )?(?:delete|remove|clean ?up|tear ?down|purge)\b/i,
+        match: /^(?:cancel and )?(?:delete|remove|clean ?up|tear ?down|purge)\s+(?:(?:the|all|my)\s+)*(?:(?:sdk-)?demo(?:-[\w-]+|\s+(?:objects|data|workspace))?|(?:objects|data)\s+(?:with|by)\s+prefix\s+(?:sdk-)?demo-\S+)\s*[.!]?$/i,
         label: "delete / clean up data",
         steps: [
             { tool: "clockify_review_day", mutates: false, requiresConfirmation: false, why: "See exactly what exists before deleting." },
             { tool: "clockify_demo_cleanup", mutates: true, requiresConfirmation: true, why: "Delete demo objects by prefix; domain *_delete tools also take dry_run + confirm_token." },
         ],
     },
+    {
+        match: /^(?:(?:(?:cancel and )?(?:delete|remove|clean ?up|tear ?down|purge)|review|report|summary|audit|totals|gaps|status|show|list|view|read|check|find|inspect|display|what|which|who|when|how)\b|(?:invoice|bill|schedule|log|start|stop|switch)\s+(?:of|for|history|status|summary|report|list|details|date|total|balance|amount)\b)/i,
+        label: "find a domain tool",
+        steps: [{ tool: "clockify_tools_search", mutates: false, requiresConfirmation: false, why: "Find the domain tool for the requested operation." }],
+    },
+    ...(["start", "switch", "stop"] as const).map((operation) => ({
+        match: new RegExp(`^${operation}\\b`, "i"),
+        label: `${operation} a timer`,
+        steps: [{ tool: `clockify_${operation}_work`, mutates: true, requiresConfirmation: false, why: `Run the requested timer operation (${operation}).` }],
+    })),
     {
         match: /^(?:(?:invoice|bill)\s+\S|(?:create|draft|prepare)\b.*\binvoice\b)/i,
         label: "invoice a client",
@@ -120,7 +123,7 @@ export async function planChange(
     const mutating = plan.filter((s) => s.mutates);
     const confirmable = plan.filter((s) => s.requiresConfirmation);
     const next: NextAction[] = plan[0]
-        ? [{ tool: plan[0].tool, reason: `First step: ${plan[0].why}` }]
+        ? [{ tool: plan[0].tool, ...(plan[0].tool === "clockify_tools_search" && { args: { query: goal } }), reason: `First step: ${plan[0].why}` }]
         : [];
 
     return successResult(

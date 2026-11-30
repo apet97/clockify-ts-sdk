@@ -28,7 +28,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
                 start: z.string().optional().describe("ISO 8601 lower bound (inclusive)."),
-                end: z.string().optional().describe("ISO 8601 upper bound (inclusive)."),
+                end: z.string().optional().describe("ISO 8601 upper bound (exclusive)."),
                 description: z.string().optional(),
                 timeViewMode: zTimeViewMode.optional(),
             },

@@ -20,6 +20,8 @@ import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
 import type { Context } from "../client.js";
 import { dispatchedWrite, PartialWorkflowError } from "../result.js";
 
+import { requireResolvedUserId } from "./user-refs.js";
+
 export type StopOutcome =
     | {
           /** False when no running timer for the user existed. */
@@ -41,7 +43,7 @@ export type StopOutcome =
  * `onlyAdminsSeeAllTimeEntries`, and would page through everyone else's timers.
  */
 export async function findRunningEntry(ctx: Context, userId: string): Promise<ClockifyApi.TimeEntry | null> {
-    if (!userId) return null;
+    requireResolvedUserId(userId);
     const entries = await ctx.client.timeEntries.listForUser({
         workspaceId: ctx.workspaceId,
         userId,
@@ -55,6 +57,12 @@ export async function findRunningEntry(ctx: Context, userId: string): Promise<Cl
 
 export async function stopRunningTimer(ctx: Context, userId: string, end: string): Promise<StopOutcome> {
     const running = await findRunningEntry(ctx, userId);
+    return stopObservedTimer(ctx, userId, end, running);
+}
+
+export async function stopObservedTimer(
+    ctx: Context, userId: string, end: string, running: ClockifyApi.TimeEntry | null,
+): Promise<StopOutcome> {
     if (!running) return { running: false };
     try {
         const entry = await dispatchedWrite(ctx.client.timeEntries.updateForUser({
