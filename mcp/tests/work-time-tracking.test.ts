@@ -190,17 +190,11 @@ describe("clockify_switch_work", () => {
         expect(calls.create).toEqual([]);
     });
 
-    it("still starts the new timer (with a stop_failed warning) when stopping the old one errors", async () => {
-        const { ctx, calls } = makeCtx({
-            inProgress: async () => {
-                throw Object.assign(new Error("boom"), { statusCode: 500 });
-            },
-        });
-        const env = envelopeOf(await switchWork(ctx, { description: "next", start: "2026-06-01T09:00:00.000Z" }));
-        expect(env.ok).toBe(true);
-        expect(calls.create).toHaveLength(1); // new timer started despite stop failure
-        const warnings = (env.warnings as Array<{ code: string }>) ?? [];
-        expect(warnings.some((w) => w.code === "stop_failed")).toBe(true);
+    it("requires a successful timer lookup to validate an explicit switch boundary before writing", async () => {
+        const { ctx, calls } = makeCtx({ inProgress: async () => { throw new Error("timer read failed"); } });
+        await expect(switchWork(ctx, { start: "2026-06-01T09:00:00.000Z" })).rejects.toThrow("timer read failed");
+        expect(calls.updateForUser).toEqual([]);
+        expect(calls.create).toEqual([]);
     });
 
     it("when starting fails AFTER a successful stop, the error reports the timer was already stopped", async () => {

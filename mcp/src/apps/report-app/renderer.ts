@@ -489,13 +489,15 @@ export class ReportsLedgerView {
         if (rows.length === 0) return emptyState(this.#document, search);
         const times = reportTimes(this.#document, model.query.timeZone, rows.map((row) => row.date));
         const container = node(this.#document, "div", "report-stack");
-        container.append(
-            barChart(
+        if (model.view.chart.length) {
+            container.append(barChart(
                 this.#document,
                 "Current page amount by category",
                 model.view.chart.map((row) => ({ label: row.label, value: row.amount })),
                 value => formatAmount(value, model.currency),
-            ),
+            ));
+        }
+        container.append(
             table(
                 this.#document,
                 ["Date", "Category", "Project / person", "Note", "Quantity", "Amount", "State"],

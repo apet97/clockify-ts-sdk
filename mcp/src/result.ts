@@ -770,7 +770,8 @@ function registerValidatedTool<Args>(
     });
 }
 
-class InvalidToolArguments extends Error {}
+/** Input the server refused locally, before any request. Always `invalid_request`. */
+export class InvalidToolArguments extends Error {}
 
 const alwaysLoad = new Set(["clockify_status", "clockify_tools_search", "clockify_tools_read", "clockify_tools_write"]);
 

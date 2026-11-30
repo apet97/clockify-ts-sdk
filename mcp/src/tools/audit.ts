@@ -9,7 +9,7 @@ import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../arg-shapes.js";
 import type { Context } from "../client.js";
-import { defineTool, successResult } from "../result.js";
+import { defineTool, InvalidToolArguments, successResult } from "../result.js";
 
 const AUTHORS_MODE = ["CONTAINS", "DOES_NOT_CONTAIN"] as const;
 
@@ -22,14 +22,14 @@ function assertAuditWindow(start: string, end: string): void {
     const startMs = new Date(start).getTime();
     const endMs = new Date(end).getTime();
     if (Number.isNaN(startMs) || Number.isNaN(endMs)) {
-        throw new Error("Audit log search requires valid RFC3339 start and end values.");
+        throw new InvalidToolArguments("Audit log search requires valid RFC3339 start and end values.");
     }
     const elapsedMs = endMs - startMs;
     if (elapsedMs < 0) {
-        throw new Error("Audit log search requires start ≤ end.");
+        throw new InvalidToolArguments("Audit log search requires start ≤ end.");
     }
     if (elapsedMs > MAX_AUDIT_WINDOW_MS) {
-        throw new Error(
+        throw new InvalidToolArguments(
             "Audit log search window must be 31 days or less; narrow the start/end range.",
         );
     }

@@ -38,6 +38,7 @@ Install with SDK `^6.0.0`. For scripts upgrading from CLI 5.0.4:
 
 | Before | After |
 |---|---|
+| Treat `entries list --to YYYY-MM-DD` as ending at 23:59:59 | A calendar date now includes its final second by sending next midnight. An explicit RFC3339 instant is still passed through and excluded. |
 | Treat exit 1 as bad input | Handle exit 2 for local validation and usage errors. Reserve 1 for runtime, credential and API failures. |
 | `clk115 --output table --select id projects list` | For IDs run `clk115 --select id projects list`. For the old table, drop `--select`. Both `--select` and `--compact` imply JSON and conflict with explicit table output. |
 | Process terminal escapes in table fields or parse human-readable errors | Use `--output json` or `--output ndjson` for machine values. Table fields, errors and warnings strip control sequences. Machine error envelopes may include `status` and `serverCode`. Apply the SDK error-code mappings above. |
@@ -73,6 +74,27 @@ Install with SDK `^6.0.0`. Hosts upgrading from MCP 6.0.1 can cache the initial
 | Change local server credentials after an HTTP status failure | Check the request key and workspace access for API-key HTTP, or the service-linked credential and grant for OAuth. |
 | Treat a response-processing error as an unknown write outcome | If `error.stage` is `applied_render_failed`, Clockify acknowledged the exact write with `error.status`. Read back the record before repeating it. |
 | Read a webhook signing token through an exact tool | Exact webhook results replace `authToken` with the sentinel the curated tools use. Delivery logs are returned as the API sends them. |
+| Treat scheduling create-and-publish as applying only to the new assignment | Inspect `publishScope` in the preview and receipt. All drafts for that user in the window are covered. |
+| Retry a category deletion from its DELETE error alone | Check `changed.updated` for an acknowledged archive and read the category before another delete. |
+| Infer approval or payment pagination from page length | Read `meta.hasMore` and, when supplied, `meta.lastPageHeader` on collection pages. |
+| Treat a successful empty payment result as proof of zero payments | Check `meta.bodyKind`. Only `array` denotes an observed list. Other values are `empty_body`, `json_null` and `unexpected`. |
+| Treat an unresolved identity as an idle timer | Timer reads fail for an empty user ID. A later identity lookup can recover. |
+| Consume a repeated final page from a full collection scan | Handle the repeated-page error. The collector refuses duplicate pages even when the second page is terminal. |
+| Treat an empty review issue list as a clean review | Compare `meta.review.totalIssues` with `returnedIssues` and `rowLimit` before interpreting a limited list. |
+| Use demo cleanup to plan ordinary deletions or a time review for domain lookups | Use the discovery steps for unrelated domains. Only explicit demo cleanup goals select the demo cleanup workflow. |
+| Treat every review total as complete | Read `meta.review.scan`. Narrow the window when it is `page_limit`. A drained scan reports `complete`. |
+| Use the expense category chart across currencies | The Reports App displays category bars only with one known currency. Rows and per-currency totals remain available. |
+| Resolve names before creating a fresh work package | With `upsert:false`, supplied names go directly to creation. Supplied ID references are retained. |
+| Create a client-only work package | Supply `project` or `project_id` before any package lookup or write. |
+| Require the current identity to read another user's holidays | A supplied user ID is used directly. Only `me` needs a self lookup. |
+| Attribute a unique new payment ID regardless of its contents | Read `data.paymentId` only when the new row also matches the sent payment. An uncertain ID is null with `payment_id_unrecovered`. Equal-valued concurrent rows remain indistinguishable. |
+| Switch a running timer to a backdated start | The old timer stops at the supplied start. A start before the running timer is refused before writing. For a future start the old timer stops now. An explicit start requires a successful running-timer lookup. |
+| Correct the only visible entry using just replacement fields | Supply `entry_id`, `exact_description`, `description_contains`, `start_after` or `start_before`. A selector-free correction returns `invalid_request` before a read. |
+| Interpret expense totals in the write input's major units | Read `meta.totalUnit` for numeric expense totals. Its value is `minor`. |
+| Infer a review's window from its returned entries | Read the account-wall-clock bounds `meta.review.start` and `end`. Its `source` is `utc_default`, `date`, `week_start` or `range`. |
+| Treat the entries-list end as inclusive | Time-entry lists start inclusively and end exclusively at whole-second precision in the account's wall clock. |
+| Match `error` for an audit-log or weekly-report date range the server refuses locally | Those refusals are `invalid_request`. No request was sent. |
+| Assume the implicit correction search ends at the server's UTC clock | Omitting `start_before` includes entries already started through UTC+14. Pass the bound to select an exact window. |
 | Direct calls to every domain tool with no selector | Set `CLOCKIFY_MCP_TOOLS=full` for the old direct catalog. Use `lean,group:reports` for the desktop preset. The deprecated `CLOCKIFY_MCP_DISCOVERY=1` now selects static lean discovery. The category alias and request header only add groups. |
 | Default OAuth HTTP deployment in `deploy/mcp-remote/` | For the same issuer, grants and shared confirmations, set `CLOCKIFY_MCP_AUTH_MODE=oauth` and use `deploy/mcp-remote/oauth/compose.yaml` with the existing project name, database volume and secrets. The new default accepts a per-request API key and workspace. Admission verifies only the key via `GET /user`. Clockify authorizes workspace access on each data call. |
 | Wait for a list-changed notification from stateless HTTP | List once per selection. HTTP advertises `listChanged: false` and refuses subscriptions. Search returns schemas without changing the list. |

@@ -27,6 +27,12 @@ import { collectPagedList } from "./paging.js";
 import { clarifyResult } from "./resolve-clarify.js";
 import { userRefHelpers } from "./user-refs.js";
 
+const PUBLISH_NOTICE = "Publishing this window includes all other drafts for the same user.";
+
+function assignmentPublishScope(request: { start: string; end: string; userFilter: { ids: string[] } }) {
+    return { userId: request.userFilter.ids[0], start: request.start, end: request.end };
+}
+
 const containsFilterSchema = z.enum(["CONTAINS", "DOES_NOT_CONTAIN", "CONTAINS_ONLY"]);
 const membershipStatusSchema = z.enum(["PENDING", "ACTIVE", "DECLINED", "INACTIVE", "ALL"]);
 const schedulingUserFilterSchema = z
@@ -314,7 +320,11 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                     action: "create",
                     entity: "scheduling_assignment",
                     createRequest,
-                    ...(publishRequest ? { publishRequest } : {}),
+                    ...(publishRequest ? {
+                        publishRequest,
+                        publishScope: assignmentPublishScope(publishRequest),
+                        publishNotice: PUBLISH_NOTICE,
+                    } : {}),
                 };
             },
             execute: async (preview) => {
@@ -354,8 +364,13 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                         }
                     }
                 }
-                return successResult("clockify_scheduling_assignments_create", created,
-                    { workspaceId: preview.createRequest.workspaceId, published }, receipt);
+                if (publish) {
+                    receipt.warnings = [...(receipt.warnings ?? []), { code: "publish_scope", message: PUBLISH_NOTICE }];
+                }
+                return successResult("clockify_scheduling_assignments_create", created, {
+                    workspaceId: preview.createRequest.workspaceId, published,
+                    ...(publish && { publishScope: assignmentPublishScope(publish) }),
+                }, receipt);
             },
         },
     );

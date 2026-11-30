@@ -467,7 +467,9 @@ completed archive or task status update and identifies the object to verify.
 ## Dates and time zones
 
 Clockify reads a date window as a **wall clock in the account's time zone**, not
-as the UTC instant the `Z` suffix denotes. Three consequences:
+as the UTC instant the `Z` suffix denotes. On time-entry lists the start is
+inclusive, the end is exclusive, and both are truncated to whole seconds. Three
+consequences:
 
 - **Whole days are correct.** `clockify_review_day` and `clockify_review_week`
   require both `start` and `end` for a custom range. By default they

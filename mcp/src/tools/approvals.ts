@@ -9,6 +9,8 @@ import { zNumberLike } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
 
+import { pageWithMeta } from "./paging.js";
+
 // Each value-set is pinned to the generated SDK enum via `satisfies` so it
 // cannot drift from the live Clockify contract: the three differ deliberately.
 //   - period (submit/resubmit): no BIWEEKLY exists on the wire.
@@ -58,11 +60,10 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                 "page-size": args.pageSize ?? 50,
             };
             if (args.status) req.status = args.status;
-            const items = await ctx.client.approvals.list(req);
-            return successResult("clockify_approvals_list", items, {
-                workspaceId: ctx.workspaceId,
-                count: items.length,
+            const { items, meta } = await pageWithMeta(ctx.client.approvals.list(req), {
+                workspaceId: ctx.workspaceId, page: args.page ?? 1, pageSize: args.pageSize ?? 50,
             });
+            return successResult("clockify_approvals_list", items, { ...meta });
         },
     );
 

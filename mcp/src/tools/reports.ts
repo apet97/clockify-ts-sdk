@@ -22,7 +22,7 @@ import { withReportsAppModel } from "../apps/report-app/registration.js";
 import { zNumberLike, zTimeViewMode } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { throwIfRequestAborted } from "../request-cancellation.js";
-import { defineTool, successResult, type SuccessOptions } from "../result.js";
+import { defineTool, InvalidToolArguments, successResult, type SuccessOptions } from "../result.js";
 import { delegatedInvocation } from "../tool-observability.js";
 
 const DATE_RANGE_TYPES = [
@@ -268,7 +268,7 @@ function resolveWeeklyRange(
         return { dateRangeStart: normalizedStart, dateRangeEnd: normalizedEnd };
     }
 
-    throw new Error(
+    throw new InvalidToolArguments(
         "Weekly reports require one exact seven-calendar-day wall-clock interval (exclusive next-midnight end or inclusive final-day 23:59:59 end).",
     );
 }
@@ -280,14 +280,14 @@ function normalizeWeeklyBound(
     const trimmed = value.trim();
     if (/^\d{4}-\d{2}-\d{2}$/u.test(trimmed)) {
         if (parseWeeklyDateTime(`${trimmed}T00:00:00`) === undefined) {
-            throw new Error(`${field} must be a real YYYY-MM-DD date.`);
+            throw new InvalidToolArguments(`${field} must be a real YYYY-MM-DD date.`);
         }
         return { value: trimmed, dateOnly: true };
     }
     if (parseWeeklyDateTime(trimmed) !== undefined) {
         return { value: trimmed, dateOnly: false };
     }
-    throw new Error(
+    throw new InvalidToolArguments(
         `${field} must use YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS[.fffffffff][Z] (full seconds; no spaces or numeric offsets).`,
     );
 }

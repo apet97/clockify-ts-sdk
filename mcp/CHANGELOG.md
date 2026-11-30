@@ -15,6 +15,27 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 - HTTP recovery identifies the request's API key or linked OAuth credential and selected workspace. Local status retains its stdio setup guidance.
 - Failed processing of an acknowledged exact write preserves the error code, HTTP status and `error.stage: applied_render_failed`, with read-back guidance.
 - Exact webhook results redact the signing token in text and structured content, including wrapped lists and rotated tokens. Delivery logs are returned as the API sends them.
+- Assignment create-and-publish exposes the user and window in `publishScope` and discloses that publication covers other drafts.
+- Expense category deletion retains the acknowledged archive in the error receipt when deletion fails.
+- Approval and invoice-payment collection pages report continuation from the response headers.
+- Payment list receipts distinguish an observed array, an empty body, JSON null and unexpected bodies.
+- Timer reads reject unresolved identities. The current-user memo retries after an empty ID.
+- Full collection scans refuse repeated terminal pages using the SDK pagination policy.
+- Review receipts identify total and returned issue counts and the effective row limit, including zero.
+- Change plans reserve demo cleanup for explicit demo goals and direct domain lookups to discovery.
+- Review receipts identify incomplete scans at the page limit and advise narrowing the window.
+- Expense reports omit the monetary category chart for mixed or unknown currency.
+- Fresh work packages skip name reuse checks when `upsert:false`.
+- A work package requires its project before any client lookup or creation.
+- Holiday period reads with an explicit user ID avoid a self lookup.
+- Payment creation reports a recovered ID only for a single compatible new row.
+- Backdated switches end the running timer at the supplied start and reject a switch before that timer began. A future start stops the old timer now. Explicit starts require a successful running-timer lookup.
+- Entry corrections require an explicit selector before reading or writing.
+- Expense receipts label numeric read-side totals as minor units.
+- Day and week reviews disclose the effective account-wall-clock bounds and their source.
+- The entries list describes the exclusive upper bound.
+- Audit-log and weekly-report date checks that fail before any request return `invalid_request` instead of `error`.
+- The default entry correction search includes already-started entries in every account time zone and retains a finite upper bound.
 
 - Discover and execute every corrected OpenAPI operation by ID or route with
   workspace pinning, one-use write previews and binary resources. The optional

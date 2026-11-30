@@ -479,6 +479,7 @@ describe("Reports App model normalization", () => {
 
     it("bounds expense rows and current-page chart without inventing money or receipt actions", () => {
         const expenses = Array.from({ length: 55 }, (_, index) => ({
+            currency: "USD",
             id: `expense-${index}`,
             date: "2026-08-03T00:00:00.000Z",
             categoryName: `Category ${index % 14}`,
@@ -503,7 +504,8 @@ describe("Reports App model normalization", () => {
         expect(model.view.chart).toHaveLength(12);
         expect(model.view.chart.at(-1)).toMatchObject({ label: "Other", aggregated: true });
         expect(model.view.rows[0]?.amount).toBe(0.5);
-        expect(JSON.stringify(model)).not.toMatch(/currency|download|https?:\/\//iu);
+        expect(model.currency).toBe("USD");
+        expect(JSON.stringify(model)).not.toMatch(/download|https?:\/\//iu);
         expect(reportsAppModelBytes(model)).toBeLessThanOrEqual(64 * 1_024);
     });
 

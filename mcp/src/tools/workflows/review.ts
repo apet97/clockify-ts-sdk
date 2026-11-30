@@ -3,7 +3,7 @@ import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { z } from "zod";
 
 import { zNumberLike } from "../../arg-shapes.js";
-import { successResult } from "../../result.js";
+import { successResult, type NextAction } from "../../result.js";
 
 import { dateRange, idOf, summarizeEntries } from "./resolve.js";
 import type { AnyRecord } from "./types.js";
@@ -55,6 +55,7 @@ export async function reviewPeriod(ctx: Context, action: string, args: AnyRecord
         end: range.end,
     };
     const entries: ClockifyApi.TimeEntry[] = [];
+    const coverage: { scan: "complete" | "page_limit" } = { scan: "complete" };
     for await (const entry of iterAll<
         ClockifyApi.ListForUserTimeEntriesRequest,
         ClockifyApi.TimeEntry
@@ -64,16 +65,26 @@ export async function reviewPeriod(ctx: Context, action: string, args: AnyRecord
         // maxPages caps the walk so a backend that keeps returning Last-Page:false
         // (or full pages) can't spin forever — 1000 * 200 = 200k entries is far
         // beyond any real review window.
-        { pageSize: 200, maxPages: 1000 },
+        { pageSize: 200, maxPages: 1000, onTruncated: () => { coverage.scan = "page_limit"; } },
     )) {
         entries.push(entry);
     }
-    const review = summarizeEntries(entries, args);
-    return successResult(action, review, { workspaceId: ctx.workspaceId, userId, count: entries.length, ...entryRateMeta(review.entries) }, {
-        entity: "entry_review",
-        ids: { workspaceId: ctx.workspaceId, userId },
-        next: review.suggestedActions.length
-            ? review.suggestedActions
-            : [{ tool: "clockify_log_work", reason: "Log any missing work discovered during review." }],
+    const { issueCounts, ...review } = summarizeEntries(entries, args);
+    const next: NextAction[] = [...review.suggestedActions];
+    if (issueCounts.returnedIssues < issueCounts.totalIssues) {
+        next.push({
+            tool: action, args: { start: range.start, end: range.end, max_rows: issueCounts.totalIssues },
+            reason: "Read the remaining issues in this window.",
+        });
+    }
+    if (!next.length) next.push({ tool: "clockify_log_work", reason: "Log any missing work discovered during review." });
+    return successResult(action, review, {
+        workspaceId: ctx.workspaceId, userId, count: entries.length, ...entryRateMeta(review.entries),
+        review: { ...range, ...issueCounts, ...coverage },
+    }, {
+        entity: "entry_review", ids: { workspaceId: ctx.workspaceId, userId }, next,
+        ...(coverage.scan === "page_limit" && { warnings: [{
+            code: "partial_scan", message: "Totals and issues cover only the scanned pages. Review narrower windows.",
+        }] }),
     });
 }

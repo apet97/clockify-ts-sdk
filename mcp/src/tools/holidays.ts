@@ -94,7 +94,7 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
         async (args) => {
             const filter = await resolveUserFilter(args.userId, {
                 verb: "list holidays for",
-                meUserId: await meUserId(),
+                meUserId: args.userId.trim().toLowerCase() === "me" ? await meUserId() : "",
                 listUsers,
             });
             if (!filter.ok)
