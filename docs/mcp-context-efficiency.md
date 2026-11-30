@@ -176,9 +176,13 @@ From the repository root, set `BASELINE_DIST` to the previous release's built
 available in the respective hosts. Run the two commands on the same checkout.
 
 ```sh
-CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' node mcp/scripts/host-benchmark.mjs --host claude --model "$CLAUDE_MODEL" --baseline-dist "$BASELINE_DIST" --tasks 24 --timeout-ms 120000 --compare-tool-search --output claude-host.json
+CLAUDE_CODE_DISABLE_ADVISOR_TOOL=1 CLAUDE_CODE_EFFORT_LEVEL="$CLAUDE_EFFORT" CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' node mcp/scripts/host-benchmark.mjs --host claude --model "$CLAUDE_MODEL" --baseline-dist "$BASELINE_DIST" --tasks 24 --timeout-ms 120000 --compare-tool-search --output claude-host.json
 CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' node mcp/scripts/host-benchmark.mjs --host codex --model "$CODEX_MODEL" --baseline-dist "$BASELINE_DIST" --tasks 24 --timeout-ms 120000 --output codex-host.json
 ```
+
+Set `CLAUDE_EFFORT` too: the default depends on the model, and the receipt records
+neither the effort nor the variable. With the advisor on, Claude Code consults a second
+model whose tokens the totals omit; the receipt then lists both models in `reportedModel`.
 
 Both commands sample 24 prompts from the held-out split by seeded task hash.
 The oracle preflight checks each task against a synthetic, spec-derived upstream
@@ -202,4 +206,32 @@ test exercises the harness. Model-host measurements require the reviewer run.
 
 ## Real-host results
 
-Pending the reviewer’s Claude Code and Codex CLI receipts.
+Measured 2026-11-30 with Claude Code 2.1.332 and Claude Opus 5.5, xhigh effort
+requested, at commit `b08a52a2`: 24 held-out tasks in fresh sessions on each surface
+and tool-search setting, 96 in all. The analysis was fixed before the first
+held-out session. The [receipt](mcp-host-benchmark-opus-5-5.json) has every row.
+
+| Tool search | Surface | Completed | Median total input tokens | Median first prompt | Median tool calls |
+|---|---|---:|---:|---:|---:|
+| Host default | Baseline | 23/24 | 57,733 | 8,576 | 6 |
+| Host default | Lean | 23/24 | 52,493 | 6,224 | 7 |
+| Disabled | Baseline | 23/24 | 299,574 | 73,286 | 5 |
+| Disabled | Lean | 23/24 | 86,336 | 12,689 | 7 |
+
+- **Completion:** no difference, and no task split the surfaces. With 24 pairs the 95%
+  interval is ±13.8 points, so this does not show that lean is no worse. The one miss,
+  "Copy assignments to next week", is the same in all four arms and comes from its label.
+- **Input tokens:** with tool search disabled, lean used 0.27 times the baseline's
+  (paired median, 95% interval 0.25 to 0.29), fewer on all 24 tasks. With the host's
+  default tool search the ratio is 0.86 (0.83 to 1.04), which is not a clear difference.
+- **What lean costs:** more tool calls (1.13 times by default, 1.40 disabled) and more
+  output tokens (1.07 and 1.26).
+- **Price:** total input counts a cached token like any other. The host's own list-price
+  estimate, examined only after the results were known, puts lean at 0.89 times the
+  baseline by default and 0.80 disabled.
+
+Read these with their limits. The baseline is the previous release, so the comparison
+includes its older SDK. The upstream is synthetic. The ranker was tuned with this split in
+view. Each session loaded the operator's own plugins, skills and instruction file, alike in
+every arm. Whether the host applied xhigh is not reported. Load on the machine varied, so no
+time is compared. The Codex half of the comparison has not been run.

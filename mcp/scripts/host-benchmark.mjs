@@ -110,7 +110,7 @@ export function parseHost(host, stdout) {
     let first = true, allIdentified = true, modelRequests = null;
     for (const row of events) {
         reportedModel = row.message?.model ?? row.model ?? reportedModel;
-        if (!reportedModel && Object.keys(row.modelUsage ?? {}).length === 1) reportedModel = Object.keys(row.modelUsage)[0];
+        reportedModel = Object.keys(row.modelUsage ?? {}).sort().join(", ") || reportedModel;
         if (claude && row.type === "assistant") {
             if (first) firstTurnPromptTokens = tokens(row.message?.usage, true);
             first = false;

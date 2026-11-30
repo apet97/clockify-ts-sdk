@@ -81,6 +81,14 @@ test("reports the model the host emitted and counts final usage once", () => {
     assert.equal(parsed.reportedModel, "model-from-host");
     assert.equal(parsed.totalInputTokens, 11);
     assert.equal(parseHost("codex", '{"type":"thread.started"}').reportedModel, null);
+    // A host may consult a second model, such as an advisor, on the side: one label would hide it.
+    const result = (models) => parseHost("claude", JSON.stringify([
+        { type: "assistant", message: { id: "a", model: "main", content: [] } },
+        { type: "result", modelUsage: Object.fromEntries(models.map((model) => [model, {}])) },
+    ])).reportedModel;
+    assert.equal(result(["main"]), "main");
+    assert.equal(result(["main", "advisor"]), "advisor, main");
+    assert.equal(result([]), "main");
 });
 
 test("compares baseline, lean and full with both Claude search settings", async () => {
