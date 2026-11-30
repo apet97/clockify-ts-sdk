@@ -39,4 +39,5 @@ dist/generated/version.js
 dist/index.js
 dist/output.js
 dist/receipt.js
+dist/write-outcome.js
 package.json

@@ -6,6 +6,7 @@ import type { Command } from "commander";
 
 import { printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
+import { dispatchedWrite } from "../write-outcome.js";
 
 import {
     clampPageSize,
@@ -87,7 +88,7 @@ export const registerInvoicesCommand: Registrar = (program, services) => {
             if (opts.timeViewMode !== undefined) body.timeViewMode = parseTimeViewMode(opts.timeViewMode);
             const { client, workspaceId, output } = await resolveContext(this, services);
             const req: ClockifyApi.InvoiceCreateRequest = { workspaceId, body };
-            const created = (await client.invoices.create(req)) as {
+            const created = (await dispatchedWrite(this, client.invoices.create(req))) as {
                 id?: string;
                 number?: string;
                 status?: string;

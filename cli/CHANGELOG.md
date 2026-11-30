@@ -6,6 +6,14 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 
 ## [6.0.0] — 2026-11-29
 
+- Mutation errors expose `stage` and `replaySafe`. Ambiguous, applied and partial writes set `retryable: false` and direct callers to read back the affected records.
+- A raw API response that cannot be rendered exits 1 and preserves its HTTP status. An incompatible explicit binary Accept header fails locally with exit 2.
+- Doctor uses the SDK diagnostic URL display and the client's routing validation, including the subdomain label and query/fragment restrictions.
+- Output flag conflicts exit 2 before configuration or credentials are read.
+- Scheduling publish help and receipts disclose the user, window and effect on other drafts.
+- Expense list rows add nullable `totalMinor` and `amountSource`. The legacy numeric `amount` retains its fallback. Tables show an em dash for missing totals.
+- Name lookups expose `lookupState` on failure. They refuse a capped search and stop at the second distinct active exact match.
+- Status adds `timerState`. If the current user ID is missing, it reports that the lookup was skipped and still exits 0.
 - Failed task, client and project deletes disclose completed writes and a
   read-back command. Failed task deletes preserve concurrent edits.
 - Scheduling publish receipts verify ambiguous writes and report unknown

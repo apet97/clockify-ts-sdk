@@ -8,6 +8,7 @@ import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
 import { printReceipt } from "../receipt.js";
+import { dispatchedWrite } from "../write-outcome.js";
 
 import { resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
@@ -66,7 +67,7 @@ export const registerStartCommand: Registrar = (program, services) => {
             if (opts.billable) body.billable = true;
 
             const req: ClockifyApi.CreateTimeEntryRequest = { workspaceId, body };
-            const created = await client.timeEntries.create(req);
+            const created = await dispatchedWrite(this, client.timeEntries.create(req));
             const entry = created as {
                 id?: string;
                 description?: string;

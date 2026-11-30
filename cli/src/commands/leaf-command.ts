@@ -10,6 +10,15 @@ interface ClassifiedLeafCommand {
 
 const commandRisks = new WeakMap<Command, CliCommandRisk>();
 
+export function isMutationCommand(command: Command): boolean {
+    if (command.name() === "api") {
+        const method = command.args[0]?.toUpperCase();
+        return method !== undefined && ["POST", "PUT", "PATCH", "DELETE"].includes(method);
+    }
+    const risk = commandRisks.get(command);
+    return risk === "write" || risk === "destructive";
+}
+
 /**
  * Register and classify one executable command. Grouping nodes continue to use
  * Commander's `command()` directly; every terminal command must come through

@@ -7,6 +7,7 @@ import type { Command } from "commander";
 import { UsageError } from "../failure.js";
 import { printObject, printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
+import { dispatchedWrite } from "../write-outcome.js";
 
 import { clampPageSize, parseIntArg, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
@@ -60,7 +61,7 @@ export const registerTagsCommand: Registrar = (program, services) => {
         .action(async function (this: Command, name: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
             const req: ClockifyApi.TagCreate = { workspaceId, body: { name } };
-            const created = (await client.tags.create(req)) as {
+            const created = (await dispatchedWrite(this, client.tags.create(req))) as {
                 id?: string;
                 name?: string;
             };
@@ -129,7 +130,7 @@ export const registerTagsCommand: Registrar = (program, services) => {
                 archived: opts.archived ?? current.archived ?? false,
             };
             const req: ClockifyApi.UpdateTagsRequest = { workspaceId, tagId: id, body };
-            const updated = (await client.tags.update(req)) as { id?: string; name?: string };
+            const updated = (await dispatchedWrite(this, client.tags.update(req))) as { id?: string; name?: string };
             const data = { id: updated.id ?? id, name: updated.name ?? "" };
             printReceipt(
                 {
@@ -151,7 +152,7 @@ export const registerTagsCommand: Registrar = (program, services) => {
         .addHelpText("after", "\nExamples:\n" + "  $ clk115 tags delete tag_123\n")
         .action(async function (this: Command, id: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
-            await client.tags.delete({ workspaceId, tagId: id });
+            await dispatchedWrite(this, client.tags.delete({ workspaceId, tagId: id }));
             printReceipt(
                 {
                     ok: true,

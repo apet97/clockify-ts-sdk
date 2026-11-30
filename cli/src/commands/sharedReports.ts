@@ -11,6 +11,7 @@ import type { Command } from "commander";
 import { UsageError } from "../failure.js";
 import { printObject, printRecords, type OutputRecord } from "../output.js";
 import { printReceipt } from "../receipt.js";
+import { dispatchedWrite } from "../write-outcome.js";
 
 import { parseTimeViewMode, resolveBaseContext, resolveContext, TIME_VIEW_MODE_HELP } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
@@ -161,7 +162,7 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
             );
             const { client, workspaceId, output } = await resolveContext(this, services);
             const request: ClockifyApi.SharedReportCreate = { workspaceId, body };
-            const created = (await client.sharedReports.create(request)) as {
+            const created = (await dispatchedWrite(this, client.sharedReports.create(request))) as {
                 id?: string;
                 name?: string;
             };
@@ -209,7 +210,7 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
                 sharedReportId: id,
                 body,
             };
-            const updated = (await client.sharedReports.update(request)) as {
+            const updated = (await dispatchedWrite(this, client.sharedReports.update(request))) as {
                 id?: string;
                 name?: string;
             };
@@ -239,7 +240,7 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
         .addHelpText("after", "\nExamples:\n" + "  $ clk115 shared-reports delete report_123\n")
         .action(async function (this: Command, id: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
-            await client.sharedReports.delete({ workspaceId, sharedReportId: id });
+            await dispatchedWrite(this, client.sharedReports.delete({ workspaceId, sharedReportId: id }));
             printReceipt(
                 {
                     ok: true,

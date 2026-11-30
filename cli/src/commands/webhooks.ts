@@ -9,6 +9,7 @@ import type { Command } from "commander";
 import { UsageError } from "../failure.js";
 import { printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
+import { dispatchedWrite } from "../write-outcome.js";
 
 import { resolveContext, splitList } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
@@ -228,7 +229,7 @@ export const registerWebhooksCommand: Registrar = (program, services) => {
                 triggerSource,
             };
             const request: ClockifyApi.WebhookRequest = { workspaceId, body };
-            const created = (await client.webhooks.create(request)) as {
+            const created = (await dispatchedWrite(this, client.webhooks.create(request))) as {
                 id?: string;
                 name?: string;
                 url?: string;
@@ -267,7 +268,7 @@ export const registerWebhooksCommand: Registrar = (program, services) => {
         .addHelpText("after", "\nExamples:\n" + "  $ clk115 webhooks delete webhook_123\n")
         .action(async function (this: Command, id: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
-            await client.webhooks.delete({ workspaceId, webhookId: id });
+            await dispatchedWrite(this, client.webhooks.delete({ workspaceId, webhookId: id }));
             printReceipt(
                 {
                     ok: true,

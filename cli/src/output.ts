@@ -9,6 +9,7 @@ import {
     recoveryForCode,
     retryableForCode,
 } from "./error-codes.js";
+import type { WriteStage } from "./write-outcome.js";
 
 // Callers decide whether color is wanted (see `colorEnabled` in flags.ts), so
 // the formatters here are unconditional. picocolors' default export makes its
@@ -153,8 +154,16 @@ export function printError(
     statusCode?: number,
     classified?: ErrorClassification,
     partial?: { completedStage: string; next: string },
+    details?: {
+        stage?: WriteStage;
+        replaySafe?: boolean;
+        status?: number;
+        recovery?: string;
+        retryable?: boolean;
+        lookupState?: string;
+    },
 ): void {
-    const { code, recovery, retryable } = classified ?? classifyByStatusOrMessage(message, statusCode);
+    const { code, recovery, retryable } = { ...(classified ?? classifyByStatusOrMessage(message, statusCode)), ...details };
     if (opts.mode !== "table") {
         // `status` (HTTP) and `serverCode` (Clockify's numeric body code) only
         // when the failure carries them, so usage and local errors stay unchanged.
@@ -165,6 +174,7 @@ export function printError(
                 error: message,
                 ...(partial && { completedStage: partial.completedStage, next: partial.next }),
                 code,
+                ...details,
                 ...(typeof statusCode === "number" ? { status: statusCode } : {}),
                 ...(serverCode !== undefined && /^\d+$/.test(serverCode) ? { serverCode: Number(serverCode) } : {}),
                 recovery,

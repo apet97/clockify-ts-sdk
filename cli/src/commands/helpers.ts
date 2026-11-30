@@ -247,11 +247,15 @@ export function rootProgram(cmd: Command): Command {
  * Resolve client, config, and output without requiring a workspace.
  * Used by commands (like `api`) that only need a workspace for some paths.
  */
-export async function resolveBaseContext(cmd: Command, services: Services): Promise<BaseContext> {
+export async function resolveBaseContext(
+    cmd: Command,
+    services: Services,
+    resolvedOutput?: OutputOptions,
+): Promise<BaseContext> {
     const program = rootProgram(cmd);
+    const output = resolvedOutput ?? resolveFlags(program);
     const config = services.loadConfig(globalFlags(program));
-    const client = await services.buildClient(config);
-    const output = resolveFlags(program);
+    const client = await services.buildClient(config, cmd);
     return { client, config, output };
 }
 

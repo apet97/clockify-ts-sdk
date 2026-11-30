@@ -8,6 +8,7 @@ import type { Command } from "commander";
 import { PartialDeleteError, UsageError } from "../failure.js";
 import { printObject, printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
+import { dispatchedWrite } from "../write-outcome.js";
 
 import { clampPageSize, parseIntArg, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
@@ -133,7 +134,7 @@ export const registerClientsCommand: Registrar = (program, services) => {
                 workspaceId,
                 body: { name, ...(opts.note !== undefined ? { note: opts.note } : {}) },
             };
-            const created = (await client.clients.create(req)) as {
+            const created = (await dispatchedWrite(this, client.clients.create(req))) as {
                 id?: string;
                 name?: string;
             };
@@ -220,7 +221,7 @@ export const registerClientsCommand: Registrar = (program, services) => {
                 clientId: id,
                 body,
             };
-            const updated = (await client.clients.update(req)) as {
+            const updated = (await dispatchedWrite(this, client.clients.update(req))) as {
                 id?: string;
                 name?: string;
             };
@@ -257,15 +258,15 @@ export const registerClientsCommand: Registrar = (program, services) => {
                     getCurrent: ({ workspaceId: currentWorkspaceId, id: clientId }) =>
                         client.clients.get({ workspaceId: currentWorkspaceId, clientId }),
                     archive: async ({ workspaceId: currentWorkspaceId, id: clientId, current }) => {
-                        await client.clients.update({
+                        await dispatchedWrite(this, client.clients.update({
                             workspaceId: currentWorkspaceId,
                             clientId,
                             body: reconstructClientBody({ ...current, archived: true }),
-                        });
+                        }));
                     },
                     delete: async ({ workspaceId: currentWorkspaceId, id: clientId }) => {
                         try {
-                            await client.clients.delete({ workspaceId: currentWorkspaceId, clientId });
+                            await dispatchedWrite(this, client.clients.delete({ workspaceId: currentWorkspaceId, clientId }));
                         } catch (cause) {
                             throw new PartialDeleteError(cause, "archived", `clk115 clients get ${id} --json`);
                         }

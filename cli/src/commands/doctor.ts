@@ -3,10 +3,9 @@
  * operators. It checks config readiness without contacting Clockify;
  * `clk115 status` remains the live credential/workspace probe.
  */
-import type { ClockifyBaseUrlClassification } from "clockify-sdk-ts-115/create-client";
 import type { Command } from "commander";
 
-import { buildRoutingOptions } from "../client.js";
+import { createRoutedClient } from "../client.js";
 import type { CliConfig, GlobalFlags } from "../config.js";
 import { globalFlags, resolveFlags } from "../flags.js";
 import { printObject, printRecords } from "../output.js";
@@ -29,17 +28,9 @@ export const registerDoctorCommand: Registrar = (program, services) => {
         .action(async function (this: Command) {
             const root = rootProgram(this);
             const flags = globalFlags(root);
-            const config = services.loadConfig(flags);
             const output = resolveFlags(root);
-            // The host allowlist lives in the SDK's client module, which pulls
-            // in the whole generated client. Only an overridden base URL needs
-            // it, so a default-config `doctor` never loads it.
-            const baseUrlClass = config.baseUrl
-                ? (await import("clockify-sdk-ts-115/create-client")).classifyClockifyBaseUrl(
-                      config.baseUrl,
-                  )
-                : undefined;
-            const receipt = buildDoctorReceipt(config, flags, process.env, baseUrlClass);
+            const config = services.loadConfig(flags);
+            const receipt = await buildDoctorReceipt(config, flags, process.env);
             if (output.mode !== "table") {
                 printObject(receipt, output);
                 return;
@@ -91,12 +82,11 @@ type DoctorReadinessState =
     | { readonly kind: "configuration_incomplete"; readonly ok: false }
     | { readonly kind: "ready_for_status"; readonly ok: true };
 
-function buildDoctorReceipt(
+async function buildDoctorReceipt(
     config: CliConfig,
     flags: GlobalFlags,
     env: NodeJS.ProcessEnv,
-    baseUrlClass: ClockifyBaseUrlClassification | undefined,
-): DoctorReceipt {
+): Promise<DoctorReceipt> {
     const [nodeMajor = 0, nodeMinor = 0] = process.versions.node
         .split(".")
         .map((part) => Number.parseInt(part, 10) || 0);
@@ -110,22 +100,29 @@ function buildDoctorReceipt(
     const subdomainSource = sourceFor("subdomain", config, flags, env) ?? "default";
     const apiKeyOk = isPresent(config.apiKey);
     const workspaceOk = isPresent(config.workspaceId);
-    const baseUrl = config.baseUrl ?? DEFAULT_CLOCKIFY_BASE_URL;
+    // Use the SDK's shareable display and its actual constructor. The inert
+    // credential lets doctor validate routing even before auth is configured.
+    const baseUrl = config.baseUrl === undefined
+        ? DEFAULT_CLOCKIFY_BASE_URL
+        : (await import("clockify-sdk-ts-115/diagnostics")).clockifyDiagnostics({
+              baseUrl: config.baseUrl,
+              env: {},
+          }).checks.baseUrl.value;
     let routingError: string | undefined;
-    if (isPresent(config.region) || isPresent(config.subdomain)) {
+    let baseUrlOk = true;
+    if (config.region !== undefined || config.subdomain !== undefined || config.baseUrl !== undefined) {
         try {
-            buildRoutingOptions(config.region, config.subdomain, config.baseUrl);
+            await createRoutedClient(config, () => { throw new Error("Doctor is offline"); });
         } catch (err) {
-            routingError = err instanceof Error ? err.message : String(err);
+            if (config.region !== undefined || config.subdomain !== undefined) {
+                routingError = err instanceof Error ? err.message : String(err);
+                if (config.subdomain) routingError = routingError.replace(JSON.stringify(config.subdomain), '"<redacted>"');
+            }
+            baseUrlOk = config.baseUrl === undefined;
         }
     }
     const regionOk = routingError === undefined;
-    const subdomainOk = routingError === undefined;
-    // A base URL outside the host allowlist is a configuration failure like any
-    // other: the client rejects it, and the `baseUrl` check below already says
-    // so. Leaving it out of `configOk` let the receipt report
-    // `ready_for_status` while printing "The client will reject it".
-    const baseUrlOk = baseUrlClass ? baseUrlClass.allowed : true;
+    const subdomainOk = regionOk;
     const readinessState: DoctorReadinessState = !nodeOk
         ? { kind: "runtime_unsupported", ok: false }
         : apiKeyOk && workspaceOk && regionOk && baseUrlOk
@@ -167,12 +164,12 @@ function buildDoctorReceipt(
                 ok: baseUrlOk,
                 status: config.baseUrl ? "override" : "default",
                 source: baseUrlSource,
-                value: baseUrl,
+                ...(baseUrl !== undefined && { value: baseUrl }),
                 ...(config.baseUrl
                     ? {
                           recovery:
-                              baseUrlClass && !baseUrlClass.allowed
-                                  ? `${baseUrlClass.reason ?? "Base URL is outside the Clockify host allowlist."} The client will reject it — use the default Clockify API base URL, or a loopback host for mocks/replay.`
+                              !baseUrlOk
+                                  ? "The client will reject it. Use a Clockify API URL or loopback URL without credentials, a query or a fragment."
                                   : "Use the default Clockify API base URL for real work; keep overrides for mocks or replay.",
                       }
                     : {}),

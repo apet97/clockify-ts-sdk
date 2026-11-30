@@ -8,6 +8,7 @@ import type { Command } from "commander";
 import { PartialDeleteError, UsageError } from "../failure.js";
 import { printObject, printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
+import { dispatchedWrite } from "../write-outcome.js";
 
 import { clampPageSize, parseIntArg, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
@@ -182,7 +183,7 @@ export const registerTasksCommand: Registrar = (program, services) => {
                 projectId,
                 body,
             };
-            const created = (await client.tasks.create(req)) as { id?: string; name?: string };
+            const created = (await dispatchedWrite(this, client.tasks.create(req))) as { id?: string; name?: string };
             const data = { id: created.id ?? "", name: created.name ?? name };
             printReceipt(
                 {
@@ -278,7 +279,7 @@ export const registerTasksCommand: Registrar = (program, services) => {
                 taskId: id,
                 body,
             };
-            const updated = (await client.tasks.update(req)) as { id?: string; name?: string };
+            const updated = (await dispatchedWrite(this, client.tasks.update(req))) as { id?: string; name?: string };
             const data = { id: updated.id ?? id, name: updated.name ?? body.name };
             printReceipt(
                 {
@@ -328,10 +329,10 @@ export const registerTasksCommand: Registrar = (program, services) => {
                     taskId: id,
                     body: { ...originalBody, status: "DONE" },
                 };
-                await client.tasks.update(doneRequest);
+                await dispatchedWrite(this, client.tasks.update(doneRequest));
             }
             try {
-                await client.tasks.delete({ workspaceId, projectId, taskId: id });
+                await dispatchedWrite(this, client.tasks.delete({ workspaceId, projectId, taskId: id }));
             } catch (error) {
                 if (changedStatus) {
                     throw new PartialDeleteError(error, "marked_done", `clk115 tasks get ${projectId} ${id} --json`);

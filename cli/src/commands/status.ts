@@ -20,7 +20,7 @@ type CliStatusState =
           readonly availableWorkspaces: Array<{ id: string; name: string }>;
       }
     | {
-          readonly kind: "idle";
+          readonly kind: "idle" | "unavailable";
           readonly workspaceId: string;
       }
     | {
@@ -62,13 +62,12 @@ export const registerStatusCommand: Registrar = (program, services) => {
             } else {
                 const workspaceId = config.workspaceId;
                 const userId = entityId(user);
-                statusState = { kind: "idle", workspaceId };
                 // Self-scoped lookup of the caller's own running entry. The
                 // workspace-wide in-progress list 403s (code 501) for project
                 // managers, team managers, and regular users when the workspace
                 // sets onlyAdminsSeeAllTimeEntries, and pages through everyone
                 // else's timers; this route is 200 for every role.
-                if (userId) {
+                if (userId?.trim()) {
                     const entries = normaliseEntries(
                         await client.timeEntries.listForUser({
                             workspaceId,
@@ -78,7 +77,9 @@ export const registerStatusCommand: Registrar = (program, services) => {
                         }),
                     );
                     const entry = entries.find((candidate) => isOwn(candidate, user) && isRunning(candidate));
-                    if (entry !== undefined) statusState = { kind: "timer_running", workspaceId, entry };
+                    statusState = entry === undefined ? { kind: "idle", workspaceId } : { kind: "timer_running", workspaceId, entry };
+                } else {
+                    statusState = { kind: "unavailable", workspaceId };
                 }
             }
 
@@ -88,6 +89,7 @@ export const registerStatusCommand: Registrar = (program, services) => {
                         userId: entityId(user) ?? "",
                         email: (user as { email?: string }).email ?? "",
                         workspaceId: "(not set)",
+                        timerState: "unavailable",
                         availableWorkspaces: statusState.availableWorkspaces,
                         hint: "Set CLOCKIFY_WORKSPACE_ID (or pass --workspace, or add workspaceId to ~/.clockifyrc.json) to one of the ids above.",
                     },
@@ -101,6 +103,7 @@ export const registerStatusCommand: Registrar = (program, services) => {
                     userId: entityId(user) ?? "",
                     email: (user as { email?: string }).email ?? "",
                     name: (user as { name?: string }).name ?? "",
+                    timerState: statusState.kind,
                     runningEntry:
                         statusState.kind === "timer_running"
                             ? {
@@ -114,7 +117,7 @@ export const registerStatusCommand: Registrar = (program, services) => {
                                   startedAt: extractStart(statusState.entry),
                                   elapsed: formatRunningElapsed(statusState.entry),
                               }
-                            : "(no timer running)",
+                            : statusState.kind === "idle" ? "(no timer running)" : "(timer lookup skipped: current user ID unavailable)",
                 },
                 output,
             );

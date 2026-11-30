@@ -83,7 +83,10 @@ In `json` and `ndjson` modes, errors go to stderr as `{"ok": false, "error":
 "...", "code": "...", "recovery": "...", "retryable": true|false}`. An API
 failure also carries `"status"` (the HTTP status) and, when Clockify returned
 one, `"serverCode"` (its numeric body code, e.g. `403` with `4030`); usage and
-local errors omit both.
+local errors omit both. Mutation failures also report `stage` and `replaySafe`.
+A failed prerequisite read can be retried when `retryable` is true. After an
+ambiguous or applied write, read the record back before taking further action.
+A raw response that cannot be rendered exits 1 with its HTTP status.
 Successful write commands in JSON and NDJSON include receipt fields:
 `ok`, `action`, `entity`, `ids`, `changed`, `warnings`, and `next`.
 Legacy top-level fields such as `id` remain for simple shell scripts.
@@ -96,6 +99,8 @@ the error includes `completedStage` (`marked_done` or `archived`) and a `next`
 command to inspect the resource. The command exits 1 and leaves concurrent
 edits intact after the delete attempt.
 
+Scheduling with `--publish` publishes all drafts for the selected user in the
+start/end window. The receipt identifies that window in `publishScope`.
 When a scheduling publish response is lost, the CLI reads the assignment back.
 A verified publication exits 0. A refused publish or verified draft exits 1
 with the created assignment ID and publish request. If the read cannot verify
@@ -123,8 +128,11 @@ Clockify's wire units are not uniform, and the CLI keeps its established
 
 - `expenses create --amount` and `expenses update --amount` accept major
   currency units, so `42.50` means 42.50 in the selected currency.
-- `expenses list` emits the response `total` as `amount` in minor units
-  (cents for two-decimal currencies), so 42.50 is returned as `4250`.
+- `expenses list` exposes the response total as `totalMinor` in minor units
+  (42.50 is `4250` for a two-decimal currency), with `amountSource: "total"`.
+  An omitted total gives `totalMinor: null`, `amountSource: "unavailable"`, and
+  an em dash in the table. Legacy JSON `amount` falls back to the per-unit
+  amount, quantity or zero.
 - Invoice `amount` values from `invoices list` and `invoices create` receipts
   are also minor units.
 

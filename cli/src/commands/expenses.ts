@@ -13,6 +13,7 @@ import type { Command } from "commander";
 import { UsageError } from "../failure.js";
 import { printNdjson, printObject, printRecords, printWarning } from "../output.js";
 import { printReceipt } from "../receipt.js";
+import { dispatchedWrite } from "../write-outcome.js";
 
 import {
     clampPageSize,
@@ -145,10 +146,11 @@ export const registerExpensesCommand: Registrar = (program, services) => {
                     date: e.date ?? "",
                     category,
                     projectId: e.project?.id ?? "",
-                    // Prefer the computed `total` (quantity * unit amount) over the
-                    // per-unit `amount`/`quantity`, so the column shows what the
-                    // expense actually costs rather than a per-unit figure.
-                    amount: e.total ?? e.amount ?? e.quantity ?? 0,
+                    ...(output.mode === "table" ? { amount: e.total ?? "—" } : {
+                        amount: e.total ?? e.amount ?? e.quantity ?? 0,
+                        totalMinor: e.total ?? null,
+                        amountSource: e.total == null ? "unavailable" : "total",
+                    }),
                     currency: e.currency ?? "",
                     billable: e.billable === true,
                 };
@@ -208,11 +210,11 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             if (opts.billable !== undefined) fields.billable = opts.billable;
             // No cast needed: the create request's multipart `file` is optional, so
             // the scalar body type-checks directly (unlike the expense PUT).
-            const created = (await client.expenses.create({
+            const created = (await dispatchedWrite(this, client.expenses.create({
                 ...fields,
                 userId,
                 workspaceId,
-            })) as { id?: string };
+            }))) as { id?: string };
             const data = { id: created.id ?? "" };
             printReceipt(
                 {
@@ -275,13 +277,13 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             if (opts.task) fields.taskId = opts.task;
             if (opts.notes !== undefined) fields.notes = opts.notes;
             if (opts.billable !== undefined) fields.billable = opts.billable;
-            const updated = (await client.expenses.update({
+            const updated = (await dispatchedWrite(this, client.expenses.update({
                 ...fields,
                 changeFields: expenseChangeFields(fields),
                 userId: opts.user,
                 expenseId: id,
                 workspaceId,
-            })) as { id?: string };
+            }))) as { id?: string };
             const data = { id: updated.id ?? id };
             printReceipt(
                 {
@@ -308,7 +310,7 @@ export const registerExpensesCommand: Registrar = (program, services) => {
         .addHelpText("after", "\nExamples:\n" + "  $ clk115 expenses delete expense_123\n")
         .action(async function (this: Command, id: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
-            await client.expenses.delete({ workspaceId, expenseId: id });
+            await dispatchedWrite(this, client.expenses.delete({ workspaceId, expenseId: id }));
             printReceipt(
                 {
                     ok: true,

@@ -5,6 +5,7 @@ import type { Command } from "commander";
 
 
 import { printReceipt } from "../receipt.js";
+import { dispatchedWrite } from "../write-outcome.js";
 
 import { requireCurrentUserId, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
@@ -67,7 +68,7 @@ export const registerStopCommand: Registrar = (program, services) => {
             }
 
             const end = new Date().toISOString();
-            const stopped = await client.timeEntries.updateForUser({ workspaceId, userId, end });
+            const stopped = await dispatchedWrite(this, client.timeEntries.updateForUser({ workspaceId, userId, end }));
             const entry = stopped as { id?: string; description?: string; timeInterval?: { duration?: string } };
             const data = {
                 ...entry,
