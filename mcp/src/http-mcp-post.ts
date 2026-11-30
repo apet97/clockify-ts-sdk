@@ -14,6 +14,7 @@ import {
 } from "./bounded-stream.js";
 import type { AuthAdmission, HttpAuthStrategy } from "./http-auth.js";
 import {
+    httpCredentialSource,
     ingressRequestIdFromAuth,
     PrincipalNotProvisionedError,
     withIngressRequestId,
@@ -210,7 +211,7 @@ export function createMcpPostPipeline(
                 }
                 activeRequests += 1;
                 try {
-                    return await serveAdmittedMcpPost(
+                    return await httpCredentialSource.run(options.strategy.credentialSource, serveAdmittedMcpPost,
                         request,
                         state,
                         readiness,

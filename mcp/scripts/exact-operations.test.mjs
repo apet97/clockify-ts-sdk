@@ -117,6 +117,14 @@ function changedArgs(tool, args, all) {
     }
     assert.fail("Need a second valid request for " + tool.name);
 }
+// The one difference between what the API sent and what a receipt may carry.
+function withoutSigningToken(value) {
+    if (Array.isArray(value)) return value.map(withoutSigningToken);
+    if (!value || typeof value !== "object") return value;
+    return Object.fromEntries(
+        Object.entries(value).map(([k, v]) => [k, k === "authToken" ? "***redacted***" : withoutSigningToken(v)]),
+    );
+}
 const postReads = new Set([
     "filterInvoices",
     "filterWorkspaceUsers",
@@ -174,10 +182,14 @@ before(async () => {
                 headers: req.headers,
                 body: req.body ? await req.arrayBuffer() : null,
             });
-            if (response.headers.get("content-type")?.includes("application/json")) {
-                const json = await response.clone().text();
-                seen.at(-1).expectedData = json ? JSON.parse(json) : null;
-            }
+            const raw = await response.clone().text();
+            const isJson = response.headers.get("content-type")?.includes("application/json");
+            const data = isJson && raw ? JSON.parse(raw) : null;
+            seen.at(-1).expectedMeta = {
+                bodyKind: !raw ? "empty" : !isJson ? "binary" : data === null ? "json_null" : "json",
+                ...(response.headers.has("last-page") && { lastPageHeader: response.headers.get("last-page") === "true" }),
+            };
+            if (isJson) seen.at(-1).expectedData = withoutSigningToken(data);
             return response;
         },
     });
@@ -354,6 +366,7 @@ for (const row of corrected) {
             if ("expectedData" in wire) assert.deepEqual(receipt.structuredContent.data, wire.expectedData);
             assert.equal(upstream.requests.at(-1).route, path);
             assert.deepEqual(receipt.structuredContent.meta, {
+                ...wire.expectedMeta,
                 operationId: op.operationId,
                 method,
                 path: expectedPath,

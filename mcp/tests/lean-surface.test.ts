@@ -8,6 +8,8 @@ import type { ToolOutcome } from "../src/tool-observability.js";
 import { CONFIRMATION_META_KEY, RISK_META_KEY } from "../src/tool-risk.js";
 import { rankTools, toolTaxonomyFor } from "../src/tools/discovery.js";
 
+import { withListedNext } from "./harness.js";
+
 async function session(mode?: string, context: Context = loadContext({})) {
     const authorize = vi.fn();
     const outcomes: ToolOutcome[] = [];
@@ -232,6 +234,7 @@ describe("static discovery and delegation", () => {
                     ),
                 ),
             );
+            const listed = new Set((await lean.client.listTools()).tools.map(tool => tool.name));
             for (const [short, args, body] of cases) {
                 const name = "clockify_" + short;
                 upstream = body;
@@ -247,7 +250,7 @@ describe("static discovery and delegation", () => {
                         arguments: { tool: name, arguments: args },
                     }),
                     name,
-                ).toEqual(direct);
+                ).toEqual(withListedNext(direct, listed));
             }
         } finally {
             await full.close();

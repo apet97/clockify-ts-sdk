@@ -6,6 +6,16 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 
 ## [7.0.0] — 2026-11-29
 
+- Guarded calls retain `invalid_request` and report `error.confirmation`. Check the tool and arguments on `scope_mismatch`, renew an `expired` preview, and read back before a fresh preview on `unavailable`.
+- Exact receipts expose `meta.lastPageHeader` when Clockify supplies a parseable Last-Page header.
+- Exact receipts distinguish `empty`, `json_null`, `json`, and `binary` in `meta.bodyKind`. An empty 200 from user capacity explains that the user has no capacity in the requested range.
+- Discovery prioritizes reads for explicit lookup questions, including queries containing a write-only filter name or a mutation verb used as a noun.
+- Delegated next steps and recovery actions route hidden targets through the matching executor with their arguments. The MCP pagination snippet follows the active tool listing.
+- Retryable rate-limit errors expose the SDK wait in `recovery.retryAfterSeconds`. Ambiguous writes retain read-back guidance without a replay delay.
+- HTTP recovery identifies the request's API key or linked OAuth credential and selected workspace. Local status retains its stdio setup guidance.
+- Failed processing of an acknowledged exact write preserves the error code, HTTP status and `error.stage: applied_render_failed`, with read-back guidance.
+- Exact webhook results redact the signing token in text and structured content, including wrapped lists and rotated tokens. Delivery logs are returned as the API sends them.
+
 - Discover and execute every corrected OpenAPI operation by ID or route with
   workspace pinning, one-use write previews and binary resources. The optional
   `group:api` selector advertises the exact tier. Entity searches prefer collection

@@ -5,6 +5,7 @@
  * result.ts. No network, no I/O — unit-testable in isolation.
  */
 import { recoveryForCode, retryableForCode, type ClockifyErrorCode } from "./error-codes.js";
+import { httpRecoveryHint } from "./http-context.js";
 import { errorCodeForError, type RecoveryHint } from "./result.js";
 
 /**
@@ -47,7 +48,7 @@ export function failureHint(
     code: ClockifyErrorCode = failureCode(err),
 ): RecoveryHint {
     return {
-        hint: FAILURE_HINTS[code] ?? recoveryForCode(code),
+        hint: httpRecoveryHint(code) ?? FAILURE_HINTS[code] ?? recoveryForCode(code),
         retryable: retryableForCode(code),
     };
 }

@@ -102,6 +102,24 @@ describe("PostgreSQL confirmation store", () => {
         expect(pool.confirmations).toHaveLength(0);
     });
 
+    it("MCP-18 names a resident expired row to its owner and to nobody else", async () => {
+        const pool = new ConfirmationPool();
+        const encryption = keyring();
+        const owner = new PostgresConfirmationStore(pool, encryption, BINDING);
+        const { confirmToken } = await owner.issue(scope(), { action: "archive" });
+        pool.confirmations[0]!.forceExpired = true;
+
+        const foreign = new PostgresConfirmationStore(pool, encryption, { ...BINDING, oauthClientId: "client-two" });
+        await expect(foreign.consume(confirmToken, scope())).rejects.toMatchObject({ confirmation: "unavailable" });
+        await expect(owner.consume(confirmToken, scope())).rejects.toMatchObject({ confirmation: "expired" });
+        // The owner's failed attempt burned the row.
+        await expect(owner.consume(confirmToken, scope())).rejects.toMatchObject({ confirmation: "unavailable" });
+
+        const mismatched = await owner.issue(scope(), { action: "archive" });
+        await expect(owner.consume(mismatched.confirmToken, scope({ businessArgs: { id: "other" } })))
+            .rejects.toMatchObject({ confirmation: "scope_mismatch" });
+    });
+
     it("rejects invalid previews, workspaces, disabled owners, stale credentials, and quotas", async () => {
         const pool = new ConfirmationPool();
         const store = new PostgresConfirmationStore(pool, keyring(), BINDING);

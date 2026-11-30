@@ -16,7 +16,6 @@ export interface ConfirmationStore {
 }
 
 interface StoredConfirmation {
-    binding: string | undefined;
     owner: string | undefined;
     toolName: string;
     workspaceId: string;
@@ -36,6 +35,28 @@ type ConfirmationConsumeOutcome =
     | { readonly kind: "scope_mismatch" }
     | { readonly kind: "integrity_failed" }
     | { readonly kind: "verified"; readonly preview: unknown };
+
+type ConfirmationReason = "unavailable" | "expired" | "scope_mismatch";
+const confirmationMessages: Record<ConfirmationReason, string> = {
+    unavailable: "confirmation token was not issued, expired, or was already used",
+    expired: "confirmation token expired",
+    scope_mismatch: "confirmation token does not match this tool call",
+};
+
+const confirmationRecovery: Record<ConfirmationReason, string> = {
+    unavailable: "Read back the affected records before starting a fresh preview. A previous write may have applied.",
+    expired: "Start a fresh dry_run preview and review it before confirming.",
+    scope_mismatch: "Check the tool and arguments, then start a fresh dry_run preview and review it before confirming.",
+};
+
+export class ConfirmationError extends Error {
+    readonly hint: string;
+
+    constructor(readonly confirmation: ConfirmationReason) {
+        super(confirmationMessages[confirmation]);
+        this.hint = confirmationRecovery[confirmation];
+    }
+}
 
 const DEFAULT_MAX_ENTRIES = 256;
 const DEFAULT_MAX_TOTAL_BYTES = 4 * 1024 * 1024;
@@ -114,7 +135,6 @@ export class ConfirmationTokenStore implements ConfirmationStore {
         const expiresAtMs = this.now() + this.ttlMs;
         const storedPreview = canonicalClone(previewJson);
         const stored: StoredConfirmation = {
-            binding,
             owner,
             toolName: scope.toolName,
             workspaceId: scope.workspaceId,
@@ -125,14 +145,15 @@ export class ConfirmationTokenStore implements ConfirmationStore {
             previewBytes,
             expiresAt: expiresAtMs,
         };
+        const key = storageKey(binding, confirmToken);
         this.makeRoom(previewBytes, owner);
         if (owner !== undefined) {
             const holder = this.holders.get(owner) ?? { tokens: new Set<string>(), bytes: 0 };
-            holder.tokens.add(confirmToken);
+            holder.tokens.add(key);
             holder.bytes += previewBytes;
             this.holders.set(owner, holder);
         }
-        this.tokens.set(confirmToken, stored);
+        this.tokens.set(key, stored);
         this.totalBytes += previewBytes;
         return {
             confirmToken,
@@ -150,12 +171,10 @@ export class ConfirmationTokenStore implements ConfirmationStore {
         const outcome = this.transitionConsume(confirmToken, scope, binding);
         switch (outcome.kind) {
             case "missing_or_used":
-                throw new Error("confirmation token was not issued, expired, or was already used" +
-                    (binding === undefined ? "" : ". Re-run dry_run for a new token."));
+                throw new ConfirmationError("unavailable");
             case "expired":
-                throw new Error("confirmation token expired");
             case "scope_mismatch":
-                throw new Error("confirmation token does not match this tool call");
+                throw new ConfirmationError(outcome.kind);
             case "integrity_failed":
                 throw new Error("confirmation token preview integrity check failed");
             case "verified":
@@ -168,9 +187,10 @@ export class ConfirmationTokenStore implements ConfirmationStore {
         scope: ConfirmationScope,
         binding: string | undefined,
     ): ConfirmationConsumeOutcome {
-        const stored = this.tokens.get(confirmToken);
-        if (!stored || stored.binding !== binding) return { kind: "missing_or_used" };
-        this.deleteStored(confirmToken, stored);
+        const key = storageKey(binding, confirmToken);
+        const stored = this.tokens.get(key);
+        if (!stored) return { kind: "missing_or_used" };
+        this.deleteStored(key, stored);
         if (this.now() >= stored.expiresAt) return { kind: "expired" };
         if (
             stored.toolName !== scope.toolName ||
@@ -232,6 +252,10 @@ export class ConfirmationTokenStore implements ConfirmationStore {
         }
         this.totalBytes = Math.max(0, this.totalBytes - stored.previewBytes);
     }
+}
+
+function storageKey(binding: string | undefined, token: string): string {
+    return JSON.stringify([binding, token]);
 }
 
 export function hashCanonical(value: unknown): string {

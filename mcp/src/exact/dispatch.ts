@@ -5,7 +5,8 @@ import { cancelReaderWithoutWaiting, readStreamChunk, releaseReaderLock } from "
 import type { Context } from "../client.js";
 import { DEFAULT_BODY_LIMIT } from "../http-limits.js";
 import { currentRequestSignal, throwIfRequestAborted } from "../request-cancellation.js";
-import { defineGuardedTool, defineTool, dispatchedWrite, successResult } from "../result.js";
+import { AcknowledgedWriteError, defineGuardedTool, defineTool, dispatchedWrite, successResult } from "../result.js";
+import { redactWebhook } from "../tools/webhooks.js";
 
 import type { ExactOperation } from "./catalog.js";
 
@@ -170,6 +171,28 @@ async function execute(ctx: Context, op: ExactOperation, preview: Awaited<Return
             if ((cause as { name?: unknown } | null)?.name === "RedirectNotAllowedError") throw cause;
             throw new ClockifyApiError({ message: cause instanceof Error ? cause.message : "Request failed", cause });
         });
+    try {
+        return await responseResult(op, preview, response, url);
+    } catch (cause) {
+        if (response.ok && op.risk !== "read") throw new AcknowledgedWriteError(response.status, cause);
+        throw cause;
+    }
+}
+
+type BodyKind = "empty" | "json_null" | "json" | "binary";
+
+function decodeWebhookResponse(bytes: Buffer): unknown {
+    try {
+        return JSON.parse(bytes.toString("utf8"), (_key, value: unknown) =>
+            value !== null && typeof value === "object" && !Array.isArray(value) ? redactWebhook(value) : value,
+        ) as unknown;
+    } catch {
+        // JSON parser diagnostics can include excerpts from the unredacted body.
+        throw new Error("Could not decode the webhook response.");
+    }
+}
+
+async function responseResult(op: ExactOperation, preview: Awaited<ReturnType<typeof requestPreview>>, response: Response, url: URL) {
     let bytes: Buffer;
     try {
         bytes = await boundedBytes(response);
@@ -184,12 +207,15 @@ async function execute(ctx: Context, op: ExactOperation, preview: Awaited<Return
             cause,
         });
     }
-    const meta = {
+    const lastPage = response.headers.get("Last-Page")?.trim().toLowerCase();
+    const meta = (bodyKind: BodyKind) => ({
+        bodyKind,
+        ...(lastPage === "true" || lastPage === "false" ? { lastPageHeader: lastPage === "true" } : {}),
         operationId: op.operationId,
         method: preview.method,
         path: preview.path,
         status: response.status,
-    };
+    });
     if (!response.ok) {
         let detail: unknown = bytes.toString("utf8");
         try {
@@ -206,11 +232,21 @@ async function execute(ctx: Context, op: ExactOperation, preview: Awaited<Return
     // an empty body is no data and the declared success media decide the rest.
     const header = response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() || undefined;
     const json = (media: string) => /(?:\/|\+)json$/.test(media);
-    if (header ? json(header) : !bytes.length || op.responseMedia?.some(json)) {
-        return successResult(op.name, bytes.length ? JSON.parse(bytes.toString("utf8")) : null, meta);
+    if (op.redactWebhookResponse || (header ? json(header) : !bytes.length || op.responseMedia?.some(json))) {
+        if (!bytes.length) {
+            const warnings = op.operationId === "getUserCapacityTotal" && response.status === 200
+                ? [{ message: "The user has no capacity in the requested range." }] : [];
+            return successResult(op.name, null, meta("empty"), { warnings });
+        }
+        // Webhook DTOs are JSON even when the upstream mislabels the media.
+        // Redact each object before either MCP projection sees it.
+        const data: unknown = op.redactWebhookResponse
+            ? decodeWebhookResponse(bytes)
+            : JSON.parse(bytes.toString("utf8"));
+        return successResult(op.name, data, meta(data === null ? "json_null" : "json"));
     }
     const mimeType = header ?? op.responseMedia?.find((media) => !media.includes("*")) ?? "application/octet-stream";
-    const result = successResult(op.name, { mimeType, size: bytes.length }, meta);
+    const result = successResult(op.name, { mimeType, size: bytes.length }, meta(bytes.length ? "binary" : "empty"));
     result.content.push({
         type: "resource",
         resource: { uri: url.href, mimeType, blob: bytes.toString("base64") },
@@ -223,6 +259,7 @@ export function registerExactOperation(server: McpServer, ctx: Context, op: Exac
         name,
         media: _media,
         responseMedia: _responseMedia,
+        redactWebhookResponse: _redactWebhookResponse,
         risk,
         schema,
         destructiveHint: _destructive,

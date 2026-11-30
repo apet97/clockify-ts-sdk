@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { MAX_SEARCH_QUERY_LENGTH, rankDocuments, type RankableDocument } from "../agent-docs/search.js";
 import { exactOperations } from "../exact/catalog.js";
-import { exactLinks, includeExactMatches } from "../exact/search.js";
+import { exactLinks, includeExactMatches, type SearchIntent } from "../exact/search.js";
 import { defineDelegatingTool, defineTool, successResult } from "../result.js";
 import { registeredToolsFor } from "../tool-registry.js";
 import { CONFIRMATION_META_KEY, riskForTool } from "../tool-risk.js";
@@ -300,7 +300,7 @@ function filterScore(terms: FilterTerms, query: string, namedEntities: string[])
 
 /** Exact titles and plain-language permutations of a tool name rank first.
  * Other queries use the shared Clockify vocabulary and rarity weighting. */
-function rankCurated(targets: ReadonlyMap<string, RegisteredTool>, query: string): string[] {
+function rankCurated(targets: ReadonlyMap<string, RegisteredTool>, query: string, mutation: boolean): string[] {
     if (targets.has(query)) return [query];
     const normalized = query.trim().toLowerCase();
     const words = (text: string) => singularWords(text).trim().split(" ").sort().join(" ");
@@ -308,7 +308,6 @@ function rankCurated(targets: ReadonlyMap<string, RegisteredTool>, query: string
     const phrase = singularWords(query);
     const entities = entityTerms.filter((term) => phrase.includes(" " + term + " "));
     const action = ACTIONS.find(([pattern]) => pattern.test(phrase))?.[1];
-    const mutation = MUTATION_VERB.test(normalized);
     const filters = filterQuery(query);
     const scores = new Map<string, number>();
     const boosts = new Map<string, number>();
@@ -467,9 +466,24 @@ export function rankTools(targets: ReadonlyMap<string, RegisteredTool>, query: s
     const natural = query.replace(/\b(raw api|exact api|exact operation)\b/gi, "").trim();
     // A bare entity name has no verb, even when it contains one ("entity change").
     const bare = natural === query.trim() ? bareEntity(targets, natural).bare : undefined;
-    const mutation = !bare && MUTATION_VERB.test(query.toLowerCase());
-    const curated = rankCurated(targets, natural);
-    const ranked = includeExactMatches(query, mutation ? curated : orderByIntent(targets, natural, curated), mutation);
+    const lookup = /^(?:please\s+)?(?:list|show|find|view|read|get|retrieve|fetch|look up|lookup|who|which)\b/i.test(query.trim());
+    const intent: SearchIntent = lookup ? "lookup" : !bare && MUTATION_VERB.test(query.toLowerCase()) ? "mutation" : "neutral";
+    const mutation = intent === "mutation";
+    const curated = rankCurated(targets, natural, mutation);
+    // For an attribute lookup that matched an editor, read the named record.
+    // Keep specialized reads (for example workspace settings) when already selected.
+    if (lookup && curated[0]) {
+        const subject = natural.match(/^(?:please\s+)?(?:show|get|view|read)\s+.+?\s+of\s+(?:(?:a|an|the)\s+)?([\w ]+)$/i)?.[1];
+        if (subject) {
+            const entity = bareEntity(targets, subject).bare;
+            const get = `clockify_${entity}_get`;
+            if (entity && targets.has(get) &&
+                (riskForTool(curated[0]) !== "read" || entitiesFor(targets).get(curated[0]) !== entity)) {
+                curated.unshift(get);
+            }
+        }
+    }
+    const ranked = includeExactMatches(query, mutation ? curated : orderByIntent(targets, natural, curated), intent);
     if (!bare) return ranked;
     // Its collection first, then every read above every write.
     const collection = `clockify_${bare}_list`;

@@ -22,6 +22,7 @@ export interface ExactOperation {
     destructiveHint?: boolean;
     openWorldHint?: boolean;
     media?: string;
+    redactWebhookResponse?: boolean;
     responseMedia?: string[];
     schema: JsonSchemaType;
 }

@@ -22,7 +22,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 import { fromJsonSchema, type JsonSchemaType } from "@modelcontextprotocol/server";
 import type { CallToolResult, McpServer, RegisteredTool, ServerContext, StandardSchemaWithJSON } from "@modelcontextprotocol/server";
-import { classifyWriteOutcome, classifyClockifyError, clockifyErrorDetail } from "clockify-sdk-ts-115/errors";
+import { classifyWriteOutcome, classifyClockifyError, clockifyErrorDetail, promoteApiError, RateLimitError } from "clockify-sdk-ts-115/errors";
 import { entityId } from "clockify-sdk-ts-115/operation-receipt";
 import { z } from "zod";
 
@@ -34,8 +34,9 @@ import {
     retryableForCode,
     type ClockifyErrorCode,
 } from "./error-codes.js";
+import { httpRecoveryHint } from "./http-context.js";
 import { listedInputSchema, memoizeListedSchema } from "./listed-schema.js";
-import { ConfirmationTokenStore, type ConfirmationScope } from "./orchestration/confirmation.js";
+import { ConfirmationError, ConfirmationTokenStore, type ConfirmationScope } from "./orchestration/confirmation.js";
 import { MCP_RESULT_OUTPUT_SCHEMA } from "./output-schema.js";
 import { throwIfRequestAborted, withRequestSignal } from "./request-cancellation.js";
 import { MissingCredentialsError } from "./setup-error.js";
@@ -45,7 +46,7 @@ import {
     observeToolInvocation,
     recordToolErrorOutcome,
 } from "./tool-observability.js";
-import { recordRegisteredTool } from "./tool-registry.js";
+import { recordRegisteredTool, registeredToolsFor } from "./tool-registry.js";
 import {
     CONFIRMATION_META_KEY,
     type ExecutorName,
@@ -119,7 +120,14 @@ export interface ErrorEnvelope {
     changed?: ChangeSet;
     ok: false;
     action: string;
-    error: { code: string; message: string; status?: number; serverCode?: number };
+    error: {
+        code: string;
+        message: string;
+        status?: number;
+        serverCode?: number;
+        confirmation?: ConfirmationError["confirmation"];
+        stage?: "applied_render_failed";
+    };
     recovery?: RecoveryHint;
 }
 
@@ -188,7 +196,7 @@ export function successResult(
     if (changed) envelope.changed = changed;
     if (options.warnings && options.warnings.length > 0) envelope.warnings = options.warnings;
     if (options.clarification) envelope.clarification = options.clarification;
-    if (options.next && options.next.length > 0) envelope.next = options.next;
+    if (options.next && options.next.length > 0) envelope.next = options.next.map(routeDelegatedAction);
     return {
         content: [{ type: "text", text: JSON.stringify(envelope) }],
         structuredContent: envelope,
@@ -232,6 +240,13 @@ export async function dispatchedWrite<T>(request: PromiseLike<T>): Promise<T> {
     }
 }
 
+/** Exact dispatch received a successful HTTP response before reading or decoding it failed. */
+export class AcknowledgedWriteError extends Error {
+    constructor(readonly status: number, cause: unknown) {
+        super("Clockify acknowledged the write, but its response could not be processed.", { cause });
+    }
+}
+
 /** A recurring create or copy can return several occurrences, including duplicate IDs. */
 export function createdRefs(type: string, rows: unknown): EntityRef[] {
     const ids = new Set((Array.isArray(rows) ? rows : [rows]).map(entityId));
@@ -270,7 +285,7 @@ export function errorCodeForError(err: unknown): ClockifyErrorCode {
     if (typeof err === "object" && err !== null && "name" in err && err.name === "AbortError") {
         return "aborted";
     }
-    if (err instanceof InvalidToolArguments) return "invalid_request";
+    if (err instanceof InvalidToolArguments || err instanceof ConfirmationError) return "invalid_request";
     if (err instanceof ToolAuthorizationError) return "auth_or_permission";
     // The SDK classifier's catch-all "error" is a non-answer here: it means the
     // classifier recognized a ClockifyApiError but had no specific code for it.
@@ -302,7 +317,9 @@ export function errorResult(
     // body stays off `err.message`, which is what a consumer would log.
     const partial = err instanceof PartialWorkflowError ? err : undefined;
     if (partial) err = partial.cause;
-    const message = partial?.message ?? clockifyErrorDetail(err);
+    const acknowledged = err instanceof AcknowledgedWriteError ? err : undefined;
+    if (acknowledged) err = acknowledged.cause;
+    const message = partial?.message ?? acknowledged?.message ?? clockifyErrorDetail(err);
     // MissingCredentialsError is the lazy "server started without creds" signal:
     // map it to the friendly setup_required code so every tool explains the fix
     // instead of crashing at startup. The recovery still flows through the shared
@@ -315,21 +332,40 @@ export function errorResult(
         code = errorCodeForError(err);
     }
     const envelope: ErrorEnvelope = { ok: false, action, error: { code, message, ...httpErrorFields(err) } };
-    if (recovery) {
+    if (acknowledged) {
+        envelope.error.status = acknowledged.status;
+        envelope.error.stage = "applied_render_failed";
+        envelope.recovery = { retryable: false, hint: "Clockify acknowledged the write. Read back the affected record before repeating the write." };
+    } else if (err instanceof ConfirmationError) {
+        envelope.error.confirmation = err.confirmation;
+        envelope.recovery = { retryable: false, hint: err.hint };
+    } else if (recovery) {
         const resolved = typeof recovery === "function" ? recovery(err, code) : recovery;
         const supplied = typeof resolved === "string" ? { hint: resolved } : resolved;
         // Spread AFTER the default so an explicitly supplied retryable (true or false) wins.
         envelope.recovery = { retryable: retryableForCode(code), ...supplied };
     } else {
-        envelope.recovery = { hint: recoveryForCode(code), retryable: retryableForCode(code) };
+        envelope.recovery = { hint: httpRecoveryHint(code) ?? recoveryForCode(code), retryable: retryableForCode(code) };
     }
     const changed = cleanChangeSet(partial?.changed);
     if (changed) envelope.changed = changed;
-    if (writeOutcome.getStore()?.needsVerification) {
+    if (!acknowledged && writeOutcome.getStore()?.needsVerification) {
         envelope.recovery = {
             retryable: false,
             hint: "The write may already have been applied. Read back the affected record or list matching records to verify its state before repeating the write.",
         };
+    }
+    if (code === "rate_limited_retry_after" && envelope.recovery.retryable) {
+        const rateLimit = promoteApiError(err);
+        if (rateLimit instanceof RateLimitError && rateLimit.retryAfterMs !== undefined) {
+            const seconds = Math.ceil(rateLimit.retryAfterMs / 1000);
+            if (Number.isSafeInteger(seconds)) envelope.recovery.retryAfterSeconds = seconds;
+        }
+    }
+    if (envelope.recovery.tool) {
+        envelope.recovery = { ...envelope.recovery, ...routeDelegatedAction({
+            tool: envelope.recovery.tool, ...(envelope.recovery.args && { args: envelope.recovery.args }),
+        }) };
     }
     const result: CallToolResult = {
         content: [{ type: "text", text: JSON.stringify(envelope) }],
@@ -426,6 +462,15 @@ export function defineTool<InputArgs extends ZodRawShape = ZodRawShape>(
     recordRegisteredTool(server, name, registered);
 }
 
+const delegatingSurface = new AsyncLocalStorage<McpServer>();
+
+function routeDelegatedAction(action: NextAction): NextAction {
+    const server = delegatingSurface.getStore();
+    if (!server || registeredToolsFor(server).get(action.tool)?.enabled) return action;
+    const tool = riskForTool(action.tool) === "read" ? "clockify_tools_read" : "clockify_tools_write";
+    return { ...action, tool, args: { tool: action.tool, arguments: action.args ?? {} } };
+}
+
 /** Dispatch only to pre-existing registrations. The SDK applies its normal
  * output validation and era projection to the target's unmodified result. */
 export function defineDelegatingTool(
@@ -470,10 +515,11 @@ export function defineDelegatingTool(
             const entryPoint = targetRead ? "clockify_tools_read" : "clockify_tools_write";
             return errorResult(name, new InvalidToolArguments(`${args.tool} must be called through ${entryPoint}`), {
                 tool: entryPoint,
+                args: { tool: args.tool, arguments: args.arguments ?? {} },
                 hint: `Use ${entryPoint} for this target.`,
             });
         }
-        return delegatedInvocation.run(true, () => target.executor(args.arguments ?? {}, extra));
+        return delegatingSurface.run(server, () => delegatedInvocation.run(true, () => target.executor(args.arguments ?? {}, extra)));
     });
     recordRegisteredTool(server, name, registered);
 }

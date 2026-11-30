@@ -3,6 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import type { Context } from "../client.js";
 import { failureHint } from "../diagnose.js";
 import type { ClockifyErrorCode } from "../error-codes.js";
+import { httpCredentialSource } from "../http-context.js";
 import { defineTool, entityId, successResult, type RecoveryHint } from "../result.js";
 
 import { findRunningEntry } from "./timer-stop.js";
@@ -17,7 +18,7 @@ import { entryRateMeta } from "./workflows/review.js";
  */
 function statusRecovery(err: unknown, code: ClockifyErrorCode): RecoveryHint {
     const base = failureHint(err, code);
-    if (code === "setup_required" || code === "auth_or_permission") {
+    if (!httpCredentialSource.getStore() && (code === "setup_required" || code === "auth_or_permission")) {
         return { ...base, hint: `${base.hint} For first-time setup, get the clockify-getting-started prompt.` };
     }
     return base;

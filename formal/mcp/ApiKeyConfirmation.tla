@@ -2,7 +2,7 @@
 EXTENDS Naturals, FiniteSets
 CONSTANTS KeepToken, IgnoreBinding, IgnoreExpiry, IgnoreCapacity, SkipVerification,
           UnboundedGrace, AcceptNegative, EvictLight, WorkspaceQuota, RefuseAtCapacity,
-          PreferFewerBytes, EvictNewest, IgnoreScope, KeepMismatch, AdmitHeavy
+          PreferFewerBytes, EvictNewest, IgnoreScope, KeepMismatch, AdmitHeavy, RevealForeign, RetryUnavailable
 
 \* Token numbers encode insertion order. A request can choose any later fresh
 \* number, or just read. Two workspaces per key share a quota. Token sizes and
@@ -80,15 +80,24 @@ Request(t, probe, preview) ==
        /\ UNCHANGED <<now, used>>
 
 Consume(t,b,matches) ==
-    /\ t \in live /\ (IgnoreBinding \/ Binding[t] = b)
-    /\ live' = IF KeepToken \/ (KeepMismatch /\ ~matches) THEN live ELSE live \ {t}
-    /\ expired' = expired \ (live \ live')
-    /\ LET dispatch == (matches \/ IgnoreScope) /\ (IgnoreExpiry \/ t \notin expired)
-       IN /\ used' = IF dispatch THEN used \cup {t} ELSE used
-          /\ violations' = violations \cup Flag(dispatch /\ t \in used, "replay")
-                \cup Flag(dispatch /\ ~matches, "scope") \cup Flag(~matches /\ t \in live', "keptMismatch")
-                \cup Flag(b # Binding[t], "foreign") \cup Flag(dispatch /\ t \in expired, "expiry")
-    /\ UNCHANGED <<now, lastToken, lastSuccess>>
+    LET owner == t \in live /\ Binding[t] = b
+        found == t \in live /\ (owner \/ IgnoreBinding)
+        reason == IF ~found THEN IF RevealForeign /\ t \in live THEN "foreign" ELSE "unavailable"
+                  ELSE IF t \in expired /\ ~IgnoreExpiry THEN "expired"
+                  ELSE IF ~matches /\ ~IgnoreScope THEN "scope_mismatch" ELSE "verified"
+        dispatch == reason = "verified"
+        next == IF reason = "unavailable" /\ ~RetryUnavailable THEN "read_back"
+                ELSE IF dispatch THEN "execute" ELSE "preview"
+    IN /\ live' = IF ~found \/ KeepToken \/ (KeepMismatch /\ ~matches) THEN live ELSE live \ {t}
+       /\ expired' = expired \ (live \ live')
+       /\ used' = IF dispatch THEN used \cup {t} ELSE used
+       /\ violations' = violations \cup Flag(dispatch /\ t \in used, "replay")
+            \cup Flag(dispatch /\ ~matches, "scope") \cup Flag(found /\ ~matches /\ t \in live', "keptMismatch")
+            \cup Flag(found /\ ~owner, "foreign") \cup Flag(dispatch /\ t \in expired, "expiry")
+            \cup Flag(~owner /\ (reason # "unavailable" \/ next # "read_back"), "unsafeRecovery")
+            \cup Flag(owner /\ t \in expired /\ reason # "expired", "unsafeRecovery")
+            \cup Flag(owner /\ t \notin expired /\ ~matches /\ reason # "scope_mismatch", "unsafeRecovery")
+       /\ UNCHANGED <<now, lastToken, lastSuccess>>
 
 Sweep == /\ live' = live \ expired /\ expired' = {} /\ UNCHANGED <<now,lastToken,lastSuccess,used,violations>>
 \* An unrelated successful probe may evict a cached positive verdict.
@@ -99,6 +108,7 @@ Next == (\E t \in Tokens, p \in {"yes","no","busy"}, preview \in BOOLEAN : Reque
         \/ (\E t \in Tokens, b \in Bindings, m \in BOOLEAN : Consume(t,b,m)) \/ Sweep \/ Tick \/ (\E k \in Keys : Forget(k))
 Spec == Init /\ [][Next]_vars
 
+ConfirmationRecovery == "unsafeRecovery" \notin violations
 VerifiedOwners == "unverified" \notin violations
 StaleAdmissionBound == "grace" \notin violations
 NegativeDenied == "negative" \notin violations

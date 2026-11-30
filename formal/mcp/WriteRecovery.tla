@@ -1,7 +1,7 @@
 --------------------------- MODULE WriteRecovery ---------------------------
 EXTENDS Naturals
 
-CONSTANTS DropMark, MarkLookup, ShareContext, IgnoreMark
+CONSTANTS DropMark, MarkLookup, ShareContext, IgnoreMark, DropAcknowledgement, OfferUnsafeDelay
 Calls == {1, 2}
 VARIABLES phase, flagged, uncertain, wrongRecovery
 vars == <<phase, flagged, uncertain, wrongRecovery>>
@@ -20,13 +20,19 @@ Fail(i,write,class) ==
 
 \* The tool's ordinary recovery may itself be non-retryable. Check when
 \* errorResult overrides it with the specific read-back-before-retry hint.
-ErrorResult(i) ==
+ErrorResult(i,answered,limited) ==
     /\ phase[i] = "running" /\ phase' = [phase EXCEPT ![i] = "done"]
-    /\ wrongRecovery' = (wrongRecovery \/ ((~IgnoreMark /\ i \in flagged) # (i \in uncertain)))
+    /\ LET stage == IF answered /\ ~DropAcknowledgement THEN "applied_render_failed" ELSE "ordinary"
+           verify == answered \/ (~IgnoreMark /\ i \in flagged)
+           delay == limited /\ (~verify \/ OfferUnsafeDelay)
+       IN wrongRecovery' = (wrongRecovery \/ (verify # (answered \/ i \in uncertain))
+                            \/ (answered # (stage = "applied_render_failed"))
+                            \/ (delay /\ (answered \/ i \in uncertain)))
     /\ UNCHANGED <<flagged, uncertain>>
 Next == (\E i \in Calls :
            (\E w \in BOOLEAN, c \in {"definitely-failed","possibly-committed","unknown"} : Fail(i,w,c))
-           \/ ErrorResult(i)) \/ ((\A i \in Calls : phase[i] = "done") /\ UNCHANGED vars)
+           \/ (\E ack, limited \in BOOLEAN : ErrorResult(i,ack,limited)))
+        \/ ((\A i \in Calls : phase[i] = "done") /\ UNCHANGED vars)
 Spec == Init /\ [][Next]_vars
 DispatchedWriteRecovery == ~wrongRecovery
 =============================================================================
