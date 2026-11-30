@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import { ClockifyApiClient, ClockifyApiTimeoutError } from "../index.js";
 
+import { untilCalled } from "./until-called.js";
+
 function client(fetchImpl: typeof fetch, environment = "https://api.clockify.me/api/v1") {
     return new ClockifyApiClient({ apiKey: "secret", environment, fetch: fetchImpl });
 }
@@ -386,7 +388,7 @@ describe("ClockifyApiClient.fetch", () => {
             const outcome = observePromise(
                 sdk.fetch("users", undefined, { abortSignal: controller.signal }),
             );
-            while (entered.mock.calls.length === 0) await Promise.resolve();
+            await untilCalled(entered);
             const reason = new Error(`abort raw ${stage} supplier`);
             controller.abort(reason);
             const raced = await outcomeWithin(outcome);
@@ -1411,7 +1413,7 @@ describe("ClockifyApiClient.fetch", () => {
                     abortSignal: controller.signal,
                 }),
             );
-            while (cancel.mock.calls.length === 0) await Promise.resolve();
+            await untilCalled(cancel);
 
             const reason = new Error("abort pending raw response cancellation");
             controller.abort(reason);

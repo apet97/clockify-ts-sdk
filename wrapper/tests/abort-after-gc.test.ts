@@ -8,6 +8,7 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 
 import { composedFetch } from "../composed-fetch.js";
 import { createClockifyClient, type CreateClockifyClientOptions } from "../create-client.js";
+import { ClockifyApiClient } from "../src/index.js";
 
 // A derived Request follows its source's signal weakly, so a caller's abort is
 // lost if a link is collected while the response body is still being read. A
@@ -92,6 +93,19 @@ const clients: Record<string, Partial<CreateClockifyClientOptions>> = {
     "a retry policy": { retryPolicy: { maxRetries: 2 } },
     "a custom fetch": { fetch: (...args) => fetch(...args) },
 };
+// Without createClockifyClient there is no composedFetch, which keeps some of the
+// same links: only these rows depend on the generated runtime alone.
+const bare: Record<string, Partial<CreateClockifyClientOptions>> = {
+    "a bare ClockifyApiClient": {},
+    "a bare ClockifyApiClient, retries and a timeout": { maxRetries: 2, timeoutInSeconds: 30 },
+};
+const build = (name: string, overrides: Partial<CreateClockifyClientOptions> = {}): ClockifyApiClient => {
+    const options = { apiKey: "k", environment, maxRetries: 0, ...overrides };
+    return name in bare
+        ? new ClockifyApiClient({ ...options, ...bare[name] } as ClockifyApiClient.Options)
+        : createClockifyClient({ ...options, ...clients[name] } as CreateClockifyClientOptions);
+};
+const clientNames = [...Object.keys(clients), ...Object.keys(bare)];
 const reads: Record<string, (response: Response) => Promise<unknown>> = {
     "text()": (response) => response.text(),
     "clone().text()": (response) => response.clone().text(),
@@ -101,10 +115,10 @@ const reads: Record<string, (response: Response) => Promise<unknown>> = {
     },
 };
 const cases = Object.keys(signals).flatMap((signal) =>
-    Object.keys(clients).flatMap((client) => Object.keys(reads).map((read) => [signal, client, read] as const)));
+    clientNames.flatMap((client) => Object.keys(reads).map((read) => [signal, client, read] as const)));
 
 it.each(cases)("%s cancels a client.fetch() body read after a collection, with %s, through %s", async (signal, options, read) => {
-    const client = createClockifyClient({ apiKey: "k", environment, maxRetries: 0, ...clients[options] } as CreateClockifyClientOptions);
+    const client = build(options);
     await expectCancelled(signal, "body", async (abort) => reads[read]!(await client.fetch("/v1/user", { signal: abort })));
 }, 10_000);
 
@@ -118,12 +132,12 @@ it.each(Object.keys(signals))("%s cancels a binary body read after a collection"
 // from its URL is rebuilt before dispatch: each adds a link to keep.
 const phases: Phase[] = ["headers", "body"];
 const requestInputs = Object.keys(signals).flatMap((signal) =>
-    Object.keys(clients).flatMap((client) =>
+    clientNames.flatMap((client) =>
         ["as given", "retargeted"].flatMap((target) =>
             phases.map((phase) => [signal, target, phase, client] as const))));
 
 it.each(requestInputs)("%s on a Request %s cancels a wait for its %s after a collection, with %s", async (signal, target, phase, options) => {
-    const client = createClockifyClient({ apiKey: "k", environment, maxRetries: 0, ...clients[options] } as CreateClockifyClientOptions);
+    const client = build(options);
     await expectCancelled(signal, phase, async (abort) => {
         const response = await client.fetch(
             new Request(`${environment}/v1/${phase === "headers" ? "silent" : "user"}`, {
@@ -141,12 +155,10 @@ it.each(requestInputs)("%s on a Request %s cancels a wait for its %s after a col
 // A typed call rejects from its own listeners, so only the closed connection shows
 // that the abort also reached the transport.
 const typedCalls = Object.keys(signals).flatMap((signal) =>
-    Object.keys(clients).flatMap((client) => phases.map((phase) => [signal, phase, client] as const)));
+    clientNames.flatMap((client) => phases.map((phase) => [signal, phase, client] as const)));
 
 it.each(typedCalls)("%s closes a typed call's connection while it waits for its %s, after a collection, with %s", async (signal, phase, options) => {
-    const client = createClockifyClient({
-        apiKey: "k", environment: phase === "headers" ? `${environment}/v1/silent` : environment, maxRetries: 0, ...clients[options],
-    } as CreateClockifyClientOptions);
+    const client = build(options, phase === "headers" ? { environment: `${environment}/v1/silent` } : {});
     await expectCancelled(signal, phase, async (abortSignal) => client.users.getCurrentUser({}, { abortSignal }));
 }, 10_000);
 
@@ -162,8 +174,8 @@ it.each(direct)("%s cancels a body read of composedFetch() with %s and %s, throu
         reads[read]!(await (input === "a URL" ? send(url, { signal: abort }) : send(new Request(url, { signal: abort })))));
 }, 10_000);
 
-it.each(Object.keys(clients))("a response dropped unread closes its connection, with %s", async (options) => {
-    const client = createClockifyClient({ apiKey: "k", environment, maxRetries: 0, ...clients[options] } as CreateClockifyClientOptions);
+it.each(clientNames)("a response dropped unread closes its connection, with %s", async (options) => {
+    const client = build(options);
     const before = requests;
     await client.fetch("/v1/user");
     expect(requests).toBeGreaterThan(before);

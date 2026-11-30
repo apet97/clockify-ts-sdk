@@ -43,6 +43,8 @@ const JAR_SHA256 = "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e05
 const DEFAULT_JAR = path.join(homedir(), ".cache", "tla2tools", JAR_VERSION, "tla2tools.jar");
 
 const SDK = "sdk/SdkRequestLifecycle.tla";
+const LINKS = "sdk/RequestLinks.tla";
+const LINKS_CFG = "sdk/request-links.cfg";
 const COMPOSE = "sdk/WorkPackageComposition.tla";
 const CONFIRM = "mcp/RemoteConfirmation.tla";
 const API_KEY = "mcp/ApiKeyConfirmation.tla";
@@ -68,6 +70,7 @@ const DEFAULT_RUNS = [
     { id: "write-recovery", spec: RECOVERY, cfg: RECOVERY_CFG, expect: "pass" },
     { id: "api-key-confirm", spec: API_KEY, cfg: API_KEY_CFG, expect: "pass" },
     { id: "sdk-full", spec: SDK, cfg: "sdk/sdk-full.cfg", expect: "pass" },
+    { id: "request-links", spec: LINKS, cfg: LINKS_CFG, expect: "pass" },
     { id: "compose-current", spec: COMPOSE, cfg: "sdk/compose-current.cfg", expect: "pass" },
     { id: "compose-ambiguous", spec: COMPOSE, cfg: "sdk/compose-ambiguous.cfg", expect: "pass" },
     { id: "confirm-race", spec: CONFIRM, cfg: "mcp/confirm-race.cfg", expect: "pass" },
@@ -155,8 +158,27 @@ const MUTANT_RUNS = [
         "parseBody rejects before errorForResponse can retain the received status"),
     m("mut-body-signal-detached", SDK, "sdk/sdk-full.cfg", { MUT_BodySignalDetached: "TRUE" }, "AbortCancelsPassthroughBody",
         "request.ts timed attempt sent with `signal: controller.signal` only (fbfa7d55 reverted): after headers, a caller abort no longer cancels a client.fetch() body read"),
-    m("revert-body-links", SDK, "sdk/sdk-full.cfg", { REVERT_BodyLinksCollected: "TRUE" }, "AbortCancelsPassthroughBody",
-        "keepAbortable removed: the derived Requests between the caller's signal and a client.fetch() body are collected once the call returns, timed or not"),
+    links("core-template", "core keeps template", "AbortReachesTransport", "keepAbortable omits the template"),
+    links("core-sent", "core keeps sent", "AbortReachesTransport", "keepAbortable omits the attempt"),
+    links("property-request", "passthrough keeps property request", "AbortReachesTransport", "client.fetch() keeps no property Request"),
+    links("input", "passthrough keeps input", "AbortReachesTransport", "client.fetch() drops a Request input"),
+    links("composed-template", "composed keeps template", "AbortReachesTransport", "composed keepAbortable omits the template"),
+    links("composed-sent", "composed keeps sent", "AbortReachesTransport", "composed keepAbortable omits the attempt"),
+    links("composed-input", "composed keeps input", "AbortReachesTransport", "the composed retry loop drops a Request input"),
+    links("single-input", "composed single keeps input", "AbortReachesTransport", "the composed single path drops a Request input"),
+    links("core-copy", "core keeps copy", "RetriedBodySurvives", "attemptOf clones the template without keeping the clone"),
+    links("composed-copy", "composed keeps copy", "RetriedBodySurvives", "the composed attempt clones the template without keeping the clone"),
+    links("composed-eager", "composed keeps eager", "RetriedBodySurvives", "the composed replay check clones the template without keeping the clone"),
+    links("retry-cancel", "cancel is not awaited", "NeverWaitsOnCaller", "a retry waits for the body it discards to cancel"),
+    links("void-cancel", "void cancel is not awaited", "NeverWaitsOnCaller", "a call that returns nothing waits for its body to cancel"),
+    links("held-response", "map does not hold the response", "NeverWaitsOnCaller", "the links are keyed so that they hold the Response"),
+    links("core-release", "core releases replay", "UploadIsFreed", "the generated loop never releases its replay copies"),
+    links("composed-release", "composed releases replay", "UploadIsFreed", "the composed loop never releases its replay copies"),
+    links("core-release-clones", "core releases clones", "UploadIsFreed", "the generated loop releases the template but not its unread clone"),
+    links("composed-release-clones", "composed releases clones", "UploadIsFreed", "the composed loop releases the template but not its unread clone"),
+    links("strong-map", "map is weak", "NothingOutlivesTheBody", "the links are kept in a Map"),
+    layer("layer-core-eager", LINKS, LINKS_CFG, { Broken: '{"core keeps eager"}' }, "RetriedBodySurvives",
+        "the generated replay check's clone is superseded by the attempt's in the same synchronous section"),
     // ---- composition ----
     m("mut-skip-rollback", COMPOSE, "sdk/compose-current.cfg", { MUT_SkipRollback: "TRUE" }, "CleanNoteIsTruthful",
         "compose.ts rollback(undos) never runs the undos"),
@@ -219,6 +241,10 @@ const DEEP_RUNS = [
 
 function m(id, spec, base, set, invariant, breaks) {
     return { id, spec, base, set, only: [invariant], breaks, expect: { mutant: true, invariant } };
+}
+// One fact about what keeps a Request alive, removed from RequestLinks.
+function links(id, fact, invariant, breaks) {
+    return m(`links-${id}`, LINKS, LINKS_CFG, { Broken: `{"${fact}"}` }, invariant, breaks);
 }
 // A defence-in-depth layer: with one guard removed, the property must still hold.
 function layer(id, spec, base, set, invariant, breaks) {
@@ -328,25 +354,46 @@ const ANCHORS = [
     ...gen("passthrough returns every HTTP status as a Response (Classify passthrough)", [
         "{ maxRetries, timeoutInSeconds, retryMutationMethods }, (response) => keepAbortable(response, propertyRequest, ...(input instanceof Request ? [input] : [])), );",
     ]),
-    ...gen("the links from the caller signal to the body outlive the call (BodySigAborted; REVERT_BodyLinksCollected)", [
+    ...gen("the links from the caller signal to the transport last as long as the body (Kept; L1, L5)", [
+        "const bodyRequests = new WeakMap<object, readonly Request[]>();",
         'const body: unknown = response.body; if (typeof body === "object" && body !== null) bodyRequests.set(body, [...(bodyRequests.get(body) ?? []), ...requests]); return response;',
         "consume(keepAbortable(response, template, attempt))",
         "consume(keepAbortable(response, template, sent))",
     ]),
-    ...gen("a template keeps its clones, so a collection cannot cancel the body a later attempt replays (GStart; P4)", [
+    ...gen("a template keeps its clones, so a collection cannot cancel the body a later attempt replays (Clones; L2)", [
+        "const clones = new WeakMap<Request, Request[]>();",
         "const copy = template.clone(); clones.set(template, [...(clones.get(template) ?? []), copy]); return copy;",
     ]),
-    ...gen("the eager clone is kept like every other (P4)", ["if (mayRetry) cloneOf(template);"]),
-    ...gen("a retryable response is released without waiting for its cancel (GOnCResolved)", [
+    ...gen("the eager clone and the first attempt's share a synchronous section (Start; layer-core-eager)", [
+        "if (mayRetry) cloneOf(template); for (let attempt = 0; ; attempt++) { assertNotAborted(template.signal); let outcome: ExecuteOutcome<T>; try { outcome = await dispatchTemplate(",
+    ]),
+    ...gen("no attempt follows: the template and its clones release the upload (RespondFinal; L4)", [
+        "for (const { body } of [template, ...(clones.get(template) ?? [])]) void body?.cancel().catch(() => undefined);",
+    ]),
+    ...gen("a call that returns nothing does not wait for its body to cancel (ReadDone; L3)", [
+        "void discardBody(response); return undefined;",
+    ]),
+    ...gen("a retryable response is released without waiting for its cancel (GOnCResolved; RespondRetryable, L3)", [
         'void discardBody(response); return { kind: "retry", response };',
     ]),
-    a("wrapper/composed-fetch.ts", "C: a template keeps its clones (CDispatch; P4)", [
+    ...gen("a Request whose URL changes is rebuilt from the property Request (Template)", [
+        "const template = await abortable(effectiveSignal, () => retargetRequest(propertyRequest, target, init));",
+    ]),
+    a("wrapper/composed-fetch.ts", "C: a template keeps its clones (Clones; L2)", [
+        "const clones = new WeakMap<Request, Request[]>();",
         "const copy = template.clone(); clones.set(template, [...(clones.get(template) ?? []), copy]); return copy;",
     ]),
-    a("wrapper/composed-fetch.ts", "C: the eager clone is kept like every other (P4)", [
+    a("wrapper/composed-fetch.ts", "C: the eager clone outlives the beforeRequest hook (Clones; L2)", [
         "if (retryPolicy.maxRetries > 0 && retryPolicy.retryableMethods.includes(method)) { cloneOf(template); }",
     ]),
-    a("wrapper/composed-fetch.ts", "C: the links from the caller signal to the body outlive the call (BodySigAborted)", [
+    a("wrapper/composed-fetch.ts", "C: no attempt follows: the template and its clones release the upload (RespondFinal; L4)", [
+        "for (const { body } of [template, ...(clones.get(template) ?? [])]) void body?.cancel().catch(() => undefined);",
+    ]),
+    a("wrapper/composed-fetch.ts", "C: a retryable response is released without waiting for its cancel (CPost; RespondRetryable, L3)", [
+        "void discardBody(response); assertSignalNotAborted(template.signal); const delayMs",
+    ]),
+    a("wrapper/composed-fetch.ts", "C: the links from the caller signal to the transport last as long as the body (Kept; L1, L5)", [
+        "const bodyRequests = new WeakMap<object, readonly Request[]>();",
         'const body: unknown = response?.body; if (typeof body === "object" && body !== null) bodyRequests.set(body, requests);',
     ]),
     ...gen("request() rethrow mapping: RedirectNotAllowedError unwrapped (WrapCause, final blocked)", [
@@ -547,6 +594,8 @@ function gen(model, fragments) {
 const COVERAGE = [
     [GENERATED, "request, makePassthroughRequest, executeRequest, dispatchTemplate, isBlockedRedirectError, attemptOf, cloneOf, releaseReplay, keepAbortable, discardBody, abortable, abortableDelay, validatedBaseUrl", SDK, "GStart, GCatch, GRetry, GAbandonOnSignal, GLateResponse, GOnCResolved, GOnCRejected, GConsumeDone, GStrictDecodeFailed, GStrictBodyReadFailed, GErrorBodyReadFailed, GSettle, GSleepDone, GSleepAbort, TimerFires, Abort, BodyReadDone, BodyReadCancelled, WrapCause"],
     [EMITTER, "requestRuntimeSourceWithTimeoutAndRetry (source of generated request.ts)", SDK, "GenMayRetry, GAmbigNext, FinalLatched, BodySigAborted"],
+    [GENERATED, "makePassthroughRequest, retargetRequest, executeRequest, dispatchTemplate, attemptOf, keepAbortable, cloneOf, releaseReplay, parseBody", LINKS, "Kept, Clones, Roots, Start, Dispatch, RespondRetryable, BackoffDone, RespondFinal, ReadDone, CallRejects"],
+    ["wrapper/composed-fetch.ts", "composedFetch, runSingleAttempt, runWithRetries, executeRetryableAttempt, keepAbortable, cloneOf, releaseReplay", LINKS, "Kept, Clones, Roots, Start, HookDone, Dispatch, RespondRetryable, RespondFinal"],
     ["wrapper/composed-fetch.ts", "composedFetch, runSingleAttempt, runWithRetries, executeRetryableAttempt, latchBlockedRedirect, classifyErrorAttempt, classifyResponseAttempt, assertNotRedirect, mergeRetryPolicy, buildRequestTemplate, keepAbortable, abortable, discardBody, sleep", SDK, "CDispatch, CRespond, CInflightAborted, CLateResponse, CPost, CSleep, LatchBlocked, CAmbigNext, ComposedRetryable, CSigAborted, BodySigAborted"],
     ["wrapper/internal/redirect-not-allowed-error.ts", "RedirectNotAllowedError", SDK, "LatchBlocked, WrapCause"],
     ["wrapper/internal/authenticated-boundary-fetch.ts", "authenticatedBoundaryFetch, validateClockifyBaseUrl", SDK, "HostRejected, PassthroughRejectsFollow, CDispatch"],

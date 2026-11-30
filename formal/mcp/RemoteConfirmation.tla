@@ -2,16 +2,16 @@
 \* Durable confirm_token lifecycle shared by every replica of the remote MCP
 \* service through one PostgreSQL database.
 \*
-\*   preview  : defineGuardedTool "preview" (mcp/src/result.ts:451-488)
-\*              -> PostgresConfirmationStore.issue (mcp/src/remote/confirmations.ts:74-183)
-\*   commit   : defineGuardedTool "commit"  (result.ts:489-501)
-\*              -> PostgresConfirmationStore.consume + verifyConsumedRow (185-274)
+\*   preview  : defineGuardedTool "preview" (mcp/src/result.ts)
+\*              -> PostgresConfirmationStore.issue (mcp/src/remote/confirmations.ts)
+\*   commit   : defineGuardedTool "commit"  (result.ts)
+\*              -> PostgresConfirmationStore.consume + verifyConsumedRow
 \*              -> handlers.execute(storedPreview): the Clockify dispatch
-\*   sweep    : pruneExpiredConfirmations (284-306), run by issue() and by the
-\*              60s interval of every replica (mcp/src/http-main.ts:746-770)
+\*   sweep    : pruneExpiredConfirmations, run by issue() and by the
+\*              60s interval of every replica (mcp/src/http-main.ts)
 \*   admin    : PostgresCredentialStore.setCredential / revokeCredential /
-\*              disablePrincipal (mcp/src/remote/credentials.ts:133-262)
-\*   binding  : createPostgresContextResolver (mcp/src/remote/context.ts:36-51)
+\*              disablePrincipal (mcp/src/remote/credentials.ts)
+\*   binding  : createPostgresContextResolver (mcp/src/remote/context.ts)
 \*              loads the credential once per request; ctx.workspaceId is the
 \*              credential's workspace, so scope.workspaceId == binding.workspaceId.
 \*
@@ -29,7 +29,7 @@ CONSTANTS
     Principals,     \* e.g. {"pA","pB"}
     OAuthClients,   \* e.g. {"c1"} or {"c1","c2"}
     Scopes,         \* (tool_name, risk, business_args_hash) collapsed: {"s1","s2"}
-    MaxActive,      \* MAX_ACTIVE_PREVIEWS (256), scaled down
+    MaxActive,      \* MAX_ACTIVE_PREVIEWS, scaled down
     TTL,            \* CONFIRMATION_TTL_MS, in clock ticks
     MaxClock,
     AdminOps,       \* subset of {"rotate","revoke","disable"} that may run (at most once)
@@ -42,7 +42,7 @@ CONSTANTS
     MUT_NoRevisionCheck,     \* verifyConsumedRow ignores credential_revision AND
                              \* setCredential stops deleting the old revision's rows
                              \* (either guard alone is enough: both are removed)
-    MUT_NoWorkspaceCheck     \* verifyConsumedRow ignores row.workspace_id (confirmations.ts:243)
+    MUT_NoWorkspaceCheck     \* verifyConsumedRow ignores row.workspace_id (confirmations.ts)
 
 Workspaces == {"w1", "w2"}
 \* Principals and Scopes are interchangeable in every action: symmetry reduction.
@@ -105,7 +105,7 @@ Init ==
 Goto(p, l) == pc' = [pc EXCEPT ![p] = l]
 
 ----------------------------------------------------------------------------
-\* resolveContext -> PostgresCredentialStore.load: one SELECT (credentials.ts:69-112).
+\* resolveContext -> PostgresCredentialStore.load: one SELECT (credentials.ts).
 Load(p) ==
     /\ pc[p] = "load"
     \* a consumer presents its token after the preview returned it (or after the
@@ -119,7 +119,7 @@ Load(p) ==
     /\ UNCHANGED <<role, clock, rows, cred, enabledP, lockHolder, txnStart, seen, tokenOut,
                    adminPc, adminOp, adminPr, dispatches, removedBy, mismatched>>
 
-\* pruneExpiredConfirmations: one DELETE of expired rows (confirmations.ts:292-302).
+\* pruneExpiredConfirmations: one DELETE of expired rows (confirmations.ts).
 \* FOR UPDATE SKIP LOCKED only skips rows another statement is deleting.
 SweepRows == {r \in rows : r.exp <= clock}
 SweepEffect ==
@@ -129,11 +129,11 @@ SweepEffect ==
 ----------------------------------------------------------------------------
 \* issue(): prune (autocommit), then withTransaction:
 \*   BEGIN                                   -> now() fixed for the transaction
-\*   SELECT ... FROM mcp_principals ... FOR UPDATE        (95-101)
-\*   SELECT ... FROM mcp_credentials (binding still current) (102-119)
-\*   SELECT count(*) ... expires_at > now()  (quota)      (120-138)
-\*   SELECT now() + ttl; seal; INSERT                      (139-180)
-\*   COMMIT                                                 (sql.ts:11)
+\*   SELECT ... FROM mcp_principals ... FOR UPDATE
+\*   SELECT ... FROM mcp_credentials (binding still current)
+\*   SELECT count(*) ... expires_at > now()  (quota)
+\*   SELECT now() + ttl; seal; INSERT
+\*   COMMIT                                                 (sql.ts)
 IssuePrune(p) ==
     /\ pc[p] = "prune"
     /\ SweepEffect
@@ -199,14 +199,14 @@ IssueCommit(p) ==
 OwnerMatch(p, r) ==
     MUT_NoOwnerPredicate \/ (r.pr = role[p].pr /\ r.cl = role[p].cl)
 
-\* verifyConsumedRow (229-274): the checks that run AFTER the row is gone.  Every
+\* verifyConsumedRow: the checks that run AFTER the row is gone.  Every
 \* failed check throws (missing_or_used for an expired row, 236; mismatch for the
-\* rest, 240-248) with the row already deleted; the order of the checks is
+\* rest) with the row already deleted; the order of the checks is
 \* irrelevant because none of them dispatches.
 Verified(p, r, fresh) ==
     /\ fresh \/ MUT_NoExpiryCheck
     /\ (r.rev = binding[p].rev) \/ MUT_NoRevisionCheck
-    /\ (r.ws = binding[p].ws) \/ MUT_NoWorkspaceCheck   \* row.workspace_id !== scope.workspaceId (241)
+    /\ (r.ws = binding[p].ws) \/ MUT_NoWorkspaceCheck   \* row.workspace_id !== scope.workspaceId
     /\ r.sc = role[p].sc                       \* tool_name, risk, business_args_hash
 
 ConsumeDelete(p) ==

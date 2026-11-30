@@ -8,7 +8,7 @@
 | P1b · `RetryBudget` | Nested loops send at most (1 + generated retry budget) × (1 + composed retry budget) requests. |
 | P2 · `AuthStaysOnTrustedOrigin` | Auth headers stay on an allowed Clockify, loopback or explicitly trusted origin, including when the server redirects. |
 | P3 · `NoDispatchAfterAbort` | A caller abort or attempt timeout prevents further sends for that attempt, including an abandoned composed loop. |
-| P3b · `AbortCancelsPassthroughBody` | A pending passthrough body read still follows caller cancellation after headers and timer cleanup, subject to A8. Outside its mutants this follows from the signal definition. Garbage collection, `Request` inputs, header waits and direct `composedFetch` calls are not modeled; `wrapper/tests/abort-after-gc.test.ts` covers them. |
+| P3b · `AbortCancelsPassthroughBody` | A pending passthrough body read still follows caller cancellation after headers and timer cleanup, subject to A8. It decides which signal the body follows; L1 decides whether that signal can still reach it. |
 | P3c · `AbandonedResponseIsReleased` | A Response that arrives after its attempt was abandoned, by a caller abort or a timeout, has its body cancelled in whichever loop stopped waiting. A transport that never answers is permitted. |
 | P4 · `ReplayIsComplete` | A replayable body has a fresh template for each dispatch. A disturbed body fails before a partial replay. |
 | P5 · `WriteOutcomeSound` | A write applied on any attempt cannot classify as definitely failed on the raw, promoted or mapped add-on error. This prevents a misleading invitation to repeat it. |
@@ -17,6 +17,18 @@
 | P6 · `BlockedRedirectIsTerminal` | No later dispatch follows a blocked redirect, even when timeout wins during an async error hook. |
 
 `TypeOK` checks model types and has no product mutant.
+
+## Request links
+
+These hold whatever a garbage collector takes, at any step, for typed calls, `client.fetch()` of a path or a `Request` and direct `composedFetch` calls, through `createClockifyClient` or a bare `ClockifyApiClient`, with and without a retry policy.
+
+| Property | Bounded promise |
+| --- | --- |
+| L1 · `AbortReachesTransport` | A caller abort during a request, an SDK body read or the caller's body read reaches the transport. |
+| L2 · `RetriedBodySurvives` | A collection between attempts never destroys the body a retry replays. |
+| L3 · `NeverWaitsOnCaller` | Until the caller holds the body, the call can proceed without the caller doing more. It never waits for a clone a hook kept, and a response dropped unread can be collected. |
+| L4 · `UploadIsFreed` | While the caller holds the response, no buffered copy of the upload is reachable. |
+| L5 · `NothingOutlivesTheBody` | Once the body is gone, nothing kept for it is reachable. |
 
 ## Work-package composition
 

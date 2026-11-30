@@ -728,7 +728,6 @@ function cloneOf(template: Request): Request {
 
 function releaseReplay(template: Request): void {
     for (const { body } of [template, ...(clones.get(template) ?? [])]) void body?.cancel().catch(() => undefined);
-    clones.delete(template);
 }
 
 function validateRetryPolicy(policy: ReturnType<typeof mergeRetryPolicy>): void {

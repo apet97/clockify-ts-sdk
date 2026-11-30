@@ -15,6 +15,8 @@ import {
 } from "../composed-fetch.js";
 import { authenticatedBoundaryFetch } from "../internal/authenticated-boundary-fetch.js";
 
+import { untilCalled } from "./until-called.js";
+
 /** Build a mock fetch that responds with the given status + body and
  *  records every call. */
 function mockFetch(
@@ -482,7 +484,7 @@ describe("composedFetch — retry policy", () => {
         const outcome = observeFetch(
             f("https://example.test/x", { signal: controller.signal }),
         );
-        while (cancel.mock.calls.length === 0) await Promise.resolve();
+        await untilCalled(cancel);
 
         const reason = new Error("abort pending composed response cancellation");
         controller.abort(reason);

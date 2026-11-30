@@ -1,26 +1,26 @@
 ------------------------------- MODULE HttpDrain -------------------------------
 \* SIGTERM admission drain of the remote MCP HTTP service.
 \*
-\*   shutdown()            mcp/src/http-main.ts:156-218 (drain body is a microtask)
-\*   beginBoundedShutdown  http-main.ts:428-458 (25s SHUTDOWN_DEADLINE_MS -> process.exit(1))
-\*   handler tracker       http-main.ts:145, 323, 337 (enter() per request, done when the
-\*                         Node adapter's promise settles), createHandlerTracker 671-702
-\*   closeServer           http-main.ts:712-732 (server.close; closeIdleConnections;
+\*   shutdown()            mcp/src/http-main.ts (drain body is a microtask)
+\*   beginBoundedShutdown  http-main.ts (25s SHUTDOWN_DEADLINE_MS -> process.exit(1))
+\*   handler tracker       http-main.ts (enter() per request, done when the
+\*                         Node adapter's promise settles), createHandlerTracker
+\*   closeServer           http-main.ts (server.close; closeIdleConnections;
 \*                         await idle-or-deadline; closeIdleConnections; await
 \*                         closed-or-deadline; closeAllConnections)
-\*   handler lifecycle     mcp/src/http.ts:151-225 (setReady / close / currentReadiness)
-\*   dispatchHttpRequest   http.ts:267-321 (handlerState read once, at entry)
-\*   mcpPost.handle        mcp/src/http-mcp-post.ts:177-235 -> serveAdmittedMcpPost 237-320
-\*   cachedReadiness       http.ts:562-593 (single-flight DB probe, 1s cache, 5s bound)
+\*   handler lifecycle     mcp/src/http.ts (setReady / close / currentReadiness)
+\*   dispatchHttpRequest   http.ts (handlerState read once, at entry)
+\*   mcpPost.handle        mcp/src/http-mcp-post.ts -> serveAdmittedMcpPost
+\*   cachedReadiness       http.ts (single-flight DB probe, 1s cache, 5s bound)
 \*   socket close -> AbortController.abort()  @modelcontextprotocol/node toNodeHandler
 \*   pool.end()            pg-pool: new connect/query fails "Cannot use a pool after
 \*                         calling end on the pool"; checked-out clients finish first.
 \*
 \* "Admitted" = passed currentReadiness() in serveAdmittedMcpPost
-\* (http-mcp-post.ts:262); after that point nothing re-checks the lifecycle.
+\* (http-mcp-post.ts); after that point nothing re-checks the lifecycle.
 \* A request's work after admission is abstracted to: body read, context
 \* resolution (DB), the tool's Clockify call (unbounded duration: the remote
-\* Clockify timeout defaults to 180s, mcp/src/remote/context.ts:14), one more DB
+\* Clockify timeout defaults to 180s, mcp/src/remote/context.ts), one more DB
 \* statement (issue/consume), then the response.
 EXTENDS Naturals, FiniteSets, TLC
 
@@ -32,11 +32,11 @@ CONSTANTS
     REVERT_F4,            \* currentReadiness does not re-read lifecycleState after the await (before d6c0d67a)
     REVERT_F5,            \* closeServer = server.close + 10s fallback + closeAllConnections, no handler wait (before 561b9691)
     \* ---- mutants (FALSE = current code) ----
-    MUT_NoEntryGate,      \* every lifecycle read removed: http.ts:310 and both reads in currentReadiness (158, 162)
-    MUT_NoEntryCheck,     \* only http.ts:310 `handlerState !== "ready"` removed (layer run)
+    MUT_NoEntryGate,      \* every lifecycle read removed: http.ts and both reads in currentReadiness
+    MUT_NoEntryCheck,     \* only http.ts `handlerState !== "ready"` removed (layer run)
     MUT_NoPreProbeCheck,  \* only currentReadiness's pre-await `if (!isReady()) return false` removed (layer run)
     MUT_PoolEndFirst,     \* drain body ends the pool before closing the server
-    MUT_NoHandlerWait,    \* closeServer skips `await Promise.race([handlers.idle(), deadline])` (http-main.ts:725)
+    MUT_NoHandlerWait,    \* closeServer skips `await Promise.race([handlers.idle(), deadline])` (http-main.ts)
     MUT_LocalDeadlineFirst \* breaks assumption A6: closeServer's own 25s timer fires while the process lives
 
 VARIABLES
@@ -73,9 +73,9 @@ R(r, l) == rpc' = [rpc EXCEPT ![r] = l]
 
 ----------------------------------------------------------------------------
 \* A request arrives on a new connection and runs synchronously from the Node
-\* handler (handlers.enter(), http-main.ts:323) through dispatchHttpRequest
-\* (handlerState read, http.ts:272/310) and mcpPost.handle up to
-\* `await authenticate(request)` (http-mcp-post.ts:246).
+\* handler (handlers.enter(), http-main.ts) through dispatchHttpRequest
+\* (handlerState read, http.ts) and mcpPost.handle up to
+\* `await authenticate(request)` (http-mcp-post.ts).
 \* A new request needs the listener, or (assumption A3) a keep-alive connection
 \* that is still open while closeServer waits -- over-approximated as "some
 \* connection is still open" (with ConnectionChurn: at any time while closing,
@@ -90,7 +90,7 @@ Arrive(r) ==
     /\ UNCHANGED <<lifecycle, listening, spc, deadline, pool, drained,
                    admittedAfterDrain, cut, poolClosedUnderAdmitted>>
 
-\* Bearer verification resolved; currentReadiness() (http.ts:157-163) reads
+\* Bearer verification resolved; currentReadiness() (http.ts) reads
 \* the lifecycle (`if (!isReady()) return false`), THEN awaits the probe.
 AuthDone(r) ==
     /\ ~Exited /\ rpc[r] = "gate"
@@ -100,7 +100,7 @@ AuthDone(r) ==
 
 \* The readiness probe (encryption.assertKeyCoverage, a DB query when the 1s
 \* cache is stale) resolves true; `return probed && isReady()` re-reads the
-\* lifecycle after the await (http.ts:159-162, F4 fix).
+\* lifecycle after the await (http.ts, F4 fix).
 ProbeDone(r) ==
     /\ ~Exited /\ rpc[r] = "probe"
     /\ IF ~REVERT_F4 /\ ~MUT_NoEntryGate /\ lifecycle # "ready"
@@ -166,7 +166,7 @@ Finish(r) ==
 \* callback can run in between -- so handler + drain-body prefix are one step:
 \* setReady(false); closeServer(): server.close(cb); closeIdleConnections();
 \* arm its own deadline; `await Promise.race([handlers.idle(), deadline])`
-\* (http-main.ts:713-725).  (REVERT_F5: closeIdleConnections(); server.close(finish).)
+\* (http-main.ts).  (REVERT_F5: closeIdleConnections(); server.close(finish).)
 PoolEndingEffect ==
     /\ pool' = "ending"
     /\ poolClosedUnderAdmitted' = (poolClosedUnderAdmitted \/ (\E r \in Reqs : rpc[r] \in Admitted))
@@ -188,8 +188,8 @@ HandlerRunning(r) ==
     \/ Live(r)
     \/ rpc[r] \in {"rejected", "failed"} /\ sock[r] = "open"
 
-\* handlers.idle() resolved (http-main.ts:725): no handler is running.  Then
-\* closeIdleConnections() and `await Promise.race([closed, deadline])` (726-727).
+\* handlers.idle() resolved (http-main.ts): no handler is running.  Then
+\* closeIdleConnections() and `await Promise.race([closed, deadline])`.
 HandlersIdle ==
     /\ spc = "closing" /\ ~REVERT_F5
     /\ MUT_NoHandlerWait \/ \A r \in Reqs : ~HandlerRunning(r)
@@ -198,7 +198,7 @@ HandlersIdle ==
                    arrivedAfterDrain, admittedAfterDrain, cut, poolClosedUnderAdmitted>>
 
 \* server.close's callback: every connection has closed; closeAllConnections()
-\* (731) then finds nothing.  REVERT_F5: this is the first await.
+\* then finds nothing.  REVERT_F5: this is the first await.
 CloseResolved ==
     /\ spc = IF REVERT_F5 THEN "closing" ELSE "closing_conns"
     /\ \A r \in Reqs : sock[r] # "open"
@@ -209,8 +209,8 @@ CloseResolved ==
 \* REVERT_F5 only: the unref'd 10s fallback in the old closeServer fires
 \* first; then server.closeAllConnections() destroys every live socket.
 \* MUT_LocalDeadlineFirst: the current closeServer's own SHUTDOWN_DEADLINE_MS
-\* timer (721) wins either race while the process lives, and the same
-\* closeAllConnections() (731) runs.  A6 says it cannot: see Deadline.
+\* timer  wins either race while the process lives, and the same
+\* closeAllConnections() runs.  A6 says it cannot: see Deadline.
 CloseFallback ==
     /\ \/ spc = "closing" /\ REVERT_F5
        \/ Closing /\ ~REVERT_F5 /\ MUT_LocalDeadlineFirst
@@ -238,7 +238,7 @@ PoolEnd ==
                    arrivedAfterDrain, admittedAfterDrain, cut>>
 
 \* The 25s process deadline (armed synchronously in beginBoundedShutdown,
-\* cleared when the drain finishes; http-main.ts:435-443) fires while
+\* cleared when the drain finishes; http-main.ts) fires while
 \* closeServer waits or after it returned.  A6: it is armed before the drain
 \* microtask arms closeServer's own 25s timer, equal-duration Node timers
 \* fire in arming order and process.exit(1) is synchronous, so closeServer's

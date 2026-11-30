@@ -11,9 +11,9 @@
 \*   or, for client.fetch(), the caller's read of the returned Response body
 \*
 \* wrapper/src/core/request.ts is generated (gitignored) from
-\* scripts/sdk-codegen/emitter.mjs; line numbers below are request.ts lines.
+\* scripts/sdk-codegen/emitter.mjs. formal/verify.mjs pins the code each action encodes.
 \*
-\* Wiring: wrapper/create-client.ts:464-476 (composedFetch wraps
+\* Wiring: wrapper/create-client.ts (composedFetch wraps
 \* authenticatedBoundaryFetch; a retryPolicy forces the generated client's
 \* maxRetries to 0, but a per-request maxRetries still re-enables G, so both
 \* loops can nest -- the model lets them).
@@ -26,8 +26,8 @@
 \* that C promise keeps running: C instances are indexed by the G attempt that
 \* started them and keep stepping after G settles.
 \*
-\* Cross-module latches (request.ts:277-310, composed-fetch.ts:375-394,
-\* errors.ts:302-318), both non-enumerable symbol properties:
+\* Cross-module latches (request.ts, composed-fetch.ts,
+\* errors.ts), both non-enumerable symbol properties:
 \*   BLOCKED_REDIRECT  composed-fetch sets it on its `input` (= G's timedAttempt)
 \*                     in the same synchronous section that throws the
 \*                     RedirectNotAllowedError, BEFORE awaiting onError;
@@ -48,8 +48,8 @@ CONSTANTS
                          \* (TRUE in every run; FALSE reproduces the 3d7c6bf2 state space: the control run)
     \* ---- reverts: TRUE = the code before the fix (305c0fd7); FALSE = current code ----
     REVERT_F1,           \* executeRequest catch has no RedirectNotAllowedError stop and request()
-                         \* wraps it status-less (before 1c628266: request.ts:121, 359-360)
-    REVERT_F1_RESIDUAL,  \* no BLOCKED_REDIRECT latch (composed-fetch.ts:484/596, request.ts:438-439)
+                         \* wraps it status-less (before 1c628266: request.ts)
+    REVERT_F1_RESIDUAL,  \* no BLOCKED_REDIRECT latch (composed-fetch.ts, request.ts)
     REVERT_F2,           \* no AMBIGUOUS_WRITE latch anywhere; classifyWriteOutcome reads the status only
     \* ---- mutants (FALSE = current code) ----
     REVERT_AddonDropsLatch,        \* mapped add-on 401 loses the earlier write attempt
@@ -58,32 +58,31 @@ CONSTANTS
     MUT_StrictJsonReturnsText,       \* malformed or mislabelled strict JSON is treated as a success
     REVERT_StrictReadDropsStatus,    \* strict body read outside the decode handler: its bare transport error escapes
     REVERT_LateResponseLeaks,        \* runWithRetries ignores a Response that resolves after it rejected
-    REVERT_BodyLinksCollected,       \* nothing keeps the derived Requests alive once client.fetch() returns
     REVERT_GenLateResponseLeaks,     \* dispatchTemplate ignores a Response that resolves after it rejected
     MUT_IdemKeyRetriesPost,          \* G treats POST + Idempotency-Key as retryable
     MUT_ComposedAllowsPost,          \* mergeRetryPolicy stops rejecting POST in retryableMethods
     MUT_PlatformIgnoresAbort,        \* breaks assumption A1 (platform fetch rejects a pre-aborted signal)
-    MUT_FollowRedirects,             \* request.ts:83 sends redirect "follow" AND the boundary stops rejecting it
+    MUT_FollowRedirects,             \* request.ts sends redirect "follow" AND the boundary stops rejecting it
     MUT_NoHostCheck,                 \* validatedBaseUrl + boundary validateClockifyBaseUrl both skipped
-    MUT_DispatchTemplateNoClone,     \* composed-fetch.ts:576 dispatches `template` instead of `template.clone()`
+    MUT_DispatchTemplateNoClone,     \* composed-fetch.ts dispatches `template` instead of `template.clone()`
     MUT_StatuslessIsDefinite,        \* classifyWriteOutcome: statusCode == null -> "definitely-failed"
-    MUT_ComposedIgnoresBudget,       \* composed-fetch.ts:529/542 compare against the default maxRetries, not the configured one
-    MUT_NoGenAmbiguous,              \* executeRequest never sets `ambiguous` (request.ts:365, 371)
-    MUT_NoComposedAmbiguous,         \* runWithRetries never sets `ambiguous` (composed-fetch.ts:640, 665)
-    MUT_PromoteDropsLatch,           \* promoteApiError's new instance does not copy the latch (errors.ts:306-308)
+    MUT_ComposedIgnoresBudget,       \* composed-fetch.ts compare against the default maxRetries, not the configured one
+    MUT_NoGenAmbiguous,              \* executeRequest never sets `ambiguous` (request.ts)
+    MUT_NoComposedAmbiguous,         \* runWithRetries never sets `ambiguous` (composed-fetch.ts)
+    MUT_PromoteDropsLatch,           \* promoteApiError's new instance does not copy the latch (errors.ts)
     MUT_BodySignalDetached           \* the timed attempt is sent with `signal: controller.signal` only
-                                     \* (= code before fbfa7d55; request.ts:424)
+                                     \* (= code before fbfa7d55; request.ts)
 
 AllMethods   == {"GET", "PUT", "DELETE", "POST", "PATCH"}
-ReadOnly     == {"GET", "HEAD", "OPTIONS"}                \* request.ts:259, composed-fetch.ts:71/378
-MutationOptIn == {"PUT", "DELETE"}                         \* request.ts:260
-Writes       == {"PUT", "DELETE", "POST", "PATCH"}         \* isWrite: request.ts:321, composed-fetch.ts:611
+ReadOnly     == {"GET", "HEAD", "OPTIONS"}                \* request.ts, composed-fetch.ts
+MutationOptIn == {"PUT", "DELETE"}                         \* request.ts
+Writes       == {"PUT", "DELETE", "POST", "PATCH"}         \* isWrite: request.ts, composed-fetch.ts
 GAttempts    == 0..GenMaxRetries
 Statuses     == {"2xx", "3xx", "4xx", "5xx"}
-\* 5xx stands for every RETRYABLE_STATUS_CODES member (408/429/500/502/503/504);
+\* 5xx stands for every RETRYABLE_STATUS_CODES member;
 \* 4xx stands for a non-retryable 4xx that did NOT apply (assumption A2).
 \* 3xx also stands for a browser `opaqueredirect` (status 0) under manual
-\* redirect handling (composed-fetch.ts:411).
+\* redirect handling (composed-fetch.ts).
 
 VARIABLES
     \* ---- environment, fixed in Init ----
@@ -112,14 +111,14 @@ vars  == <<env, gvars, cvars, userAborted, dispatches, applied, final, ghost>>
 ----------------------------------------------------------------------------
 (* Derived decisions, each a pure function of code constants.              *)
 
-\* executeRequest request.ts:319-320
+\* executeRequest request.ts
 GenMayRetry ==
     /\ genMax > 0
     /\ \/ method \in ReadOnly
        \/ rmm /\ method \in MutationOptIn
        \/ MUT_IdemKeyRetriesPost /\ method = "POST" /\ idem
 
-\* mergeRetryPolicy composed-fetch.ts:435-460 (POST/PATCH rejected at
+\* mergeRetryPolicy composed-fetch.ts (POST/PATCH rejected at
 \* construction, so a "putdelete" policy is ["GET","HEAD","OPTIONS","PUT","DELETE"]).
 ComposedRetryable ==
     CASE policy = "none"      -> {}
@@ -128,49 +127,46 @@ ComposedRetryable ==
                                    \cup (IF MUT_ComposedAllowsPost THEN {"POST"} ELSE {})
 
 \* The signal on the Request C and the platform fetch see for G attempt g.
-\* Without timeoutInSeconds it is the attempt clone's, which follows the caller
-\* signal (request.ts:388).  With it, timedAttempt carries
-\* AbortSignal.any([template.signal, controller.signal]) (request.ts:424): the
+\* Without timeoutInSeconds it is the attempt's, which follows the caller
+\* signal.  With it, timedAttempt carries
+\* AbortSignal.any([template.signal, controller.signal]) (request.ts): the
 \* caller signal directly, or the per-attempt controller that whichever of
-\* caller-abort / timeout wins aborts (dispatchTemplate 396-414).  G's own
-\* abortable(controller.signal) (427, 429) sees the same value while the attempt
+\* caller-abort / timeout wins aborts (dispatchTemplate).  G's own
+\* abortable(controller.signal) sees the same value while the attempt
 \* runs, because onAbort sets the winner in the abort's own synchronous section.
 \* composed-fetch passes the signal on unchanged: runSingleAttempt dispatches
 \* `input` itself, buildRequestTemplate copies `signal: input.signal`
-\* (composed-fetch.ts:697-712), and the boundary forwards `input` (A8).
+\* (composed-fetch.ts), and the boundary forwards `input` (A8).
 CSigAborted(g) == userAborted \/ (timeoutSet /\ winner[g] # "none")
 
 \* The same signal once G has returned a passthrough Response: dispatchTemplate's
-\* finally (request.ts:442-445) has cleared the timer and removed onAbort, so the
+\* finally (request.ts) has cleared the timer and removed onAbort, so the
 \* controller never aborts again.  The current code still follows the caller
 \* through AbortSignal.any; before fbfa7d55 (MUT_BodySignalDetached) a timed
 \* attempt was tied to the controller alone, so a later caller abort reached nothing.
-\* A derived Request follows its source's signal weakly: keepAbortable holds each
-\* one for as long as the body can be read.  Without it (REVERT_BodyLinksCollected)
-\* a collection after the call returned cut the chain, timed or not.
+\* Which signal the body follows is decided here; whether a collection can cut the
+\* way to it is RequestLinks.tla.
 BodySigAborted ==
-    CASE REVERT_BodyLinksCollected              -> FALSE
-      [] MUT_BodySignalDetached /\ timeoutSet  -> winner[gAttempt] # "none"
-      [] OTHER                                  -> CSigAborted(gAttempt)
+    IF MUT_BodySignalDetached /\ timeoutSet THEN winner[gAttempt] # "none" ELSE CSigAborted(gAttempt)
 
-\* `ambiguous ||= isWrite` when a loop decides to re-send (request.ts:365/371,
-\* composed-fetch.ts:640/665).
+\* `ambiguous ||= isWrite` when a loop decides to re-send (request.ts,
+\* composed-fetch.ts).
 GAmbigNext == IF REVERT_F2 \/ MUT_NoGenAmbiguous THEN gAmbig ELSE gAmbig \/ method \in Writes
 CAmbigNext(g) == IF REVERT_F2 \/ MUT_NoComposedAmbiguous THEN cAmbig[g] ELSE cAmbig[g] \/ method \in Writes
 
 \* The api4xx error carries AMBIGUOUS_WRITE: G's consume catch runs
-\* remember(error, response) (request.ts:354), which latches when G re-sent a
-\* write or C latched the Response it returned (composed-fetch.ts:663).  The
+\* remember(error, response) (request.ts), which latches when G re-sent a
+\* write or C latched the Response it returned (composed-fetch.ts).  The
 \* C instance gAttempt has resolved, so cAmbig[gAttempt] is final.
 FinalLatched == ~REVERT_F2 /\ (gAmbig \/ cAmbig[gAttempt])
 
-\* classifyWriteOutcome errors.ts:438-454 applied to what the call surfaces.
+\* classifyWriteOutcome errors.ts applied to what the call surfaces.
 \* A caller may classify directly, after promotion, or after add-on mapping.
 \* The last case represents a matching 401 in the abstract 4xx class. A 4xx
-\* without a generated subclass (errorForResponse default, request.ts:232, e.g.
+\* without a generated subclass (errorForResponse default, request.ts, e.g.
 \* 409) is a base ClockifyApiError that promoteApiError replaces with a NEW
-\* wrapper subclass instance (STATUS_TO_CTOR, errors.ts:278), which must copy the
-\* latch (errors.ts:302-310); 400/401/403/404/405 pass through as the same object.
+\* wrapper subclass instance (STATUS_TO_CTOR, errors.ts), which must copy the
+\* latch (errors.ts); 400/401/403/404/405 pass through as the same object.
 \* A passthrough call (makePassthroughRequest, consume = identity) returns every
 \* HTTP status as a Response. The caller wraps it in ClockifyApiError
 \* before classification, preserving the composed or generated response latch.
@@ -185,7 +181,7 @@ Classify(mapping) ==
                                                                   ELSE "possibly-committed"
            [] final = "timeout"     -> "possibly-committed"
            \* the caller's raw signal.reason: AbortError/TimeoutError -> "possibly-committed"
-           \* (errors.ts:444-446); any other reason value -> "unknown"
+           \* (errors.ts); any other reason value -> "unknown"
            [] final = "abort"       -> "possibly-committed"
            [] final = "blocked"     -> "unknown"     \* RedirectNotAllowedError is not a ClockifyApiError
            [] OTHER                 -> "none"
@@ -202,8 +198,8 @@ Init ==
     \* Idempotency-Key is read by no guard; it is explored only where a mutant could use it.
     /\ idem \in (IF method = "POST" THEN BOOLEAN ELSE {FALSE})
     /\ path \in {"request", "passthrough"}
-    \* request() always sends redirect "manual" (request.ts:83); passthrough takes
-    \* init.redirect ?? input.redirect ?? "manual" (request.ts:669).
+    \* request() always sends redirect "manual" (request.ts); passthrough takes
+    \* init.redirect ?? input.redirect ?? "manual" (request.ts).
     /\ redirectMode \in (IF path = "request"
                            THEN {IF MUT_FollowRedirects THEN "follow" ELSE "manual"}
                            ELSE {"manual", "error", "follow"})
@@ -211,7 +207,7 @@ Init ==
     /\ body \in (IF path = "passthrough" THEN {"ok", "disturbed"} ELSE {"ok"})
     \* trusted = allowlisted Clockify/loopback host; untrusted-optin = non-Clockify
     \* HTTPS host with allowNonClockifyHttpsHost / routing.profile "custom" (the
-    \* caller's explicit trust decision, create-client.ts:418).
+    \* caller's explicit trust decision, create-client.ts).
     /\ host \in {"trusted", "untrusted", "untrusted-optin"}
     /\ timeoutSet \in TimeoutChoices
     /\ gpc = "start" /\ gAttempt = 0 /\ gResp = "none" /\ gAmbig = FALSE /\ bodyRead = "none"
@@ -232,15 +228,15 @@ Init ==
 ----------------------------------------------------------------------------
 (* Pre-dispatch rejections that happen before any network I/O.             *)
 
-\* makePassthroughRequest 669-672 rejects follow; with MUT_FollowRedirects the
-\* boundary check authenticated-boundary-fetch.ts:171 is also gone.
+\* makePassthroughRequest rejects follow; with MUT_FollowRedirects the
+\* boundary check authenticated-boundary-fetch.ts is also gone.
 PassthroughRejectsFollow == path = "passthrough" /\ redirectMode = "follow" /\ ~MUT_FollowRedirects
-\* validatedBaseUrl request.ts:582-599 / validateClockifyBaseUrl at
-\* create-client.ts:419-423 and again per dispatch at authenticated-boundary-fetch.ts:169.
+\* validatedBaseUrl request.ts / validateClockifyBaseUrl at
+\* create-client.ts and again per dispatch at authenticated-boundary-fetch.ts.
 HostRejected == host = "untrusted" /\ ~MUT_NoHostCheck
 
 \* request(): what the caller finally sees for a thrown non-final cause
-\* (request.ts:114-124): an aborted caller signal rethrows its reason,
+\* (request.ts): an aborted caller signal rethrows its reason,
 \* everything else not already a ClockifyApiError is wrapped status-less.
 \* (Passthrough rethrows the raw cause; a raw TypeError classifies "unknown",
 \* which apiNoStatus over-approximates as "possibly-committed".)
@@ -250,7 +246,7 @@ WrapCause(cause) ==
       [] userAborted       -> "abort"
       [] OTHER             -> "apiNoStatus"
 
-\* makePassthroughRequest's consume is the identity (request.ts:709), so a
+\* makePassthroughRequest's consume is the identity (request.ts), so a
 \* passthrough call that reached consume returns the Response for every HTTP
 \* status, and the caller then reads its body (one await, after G is done).
 GSettle(outcome) ==
@@ -265,29 +261,29 @@ GRetry ==                       \* `ambiguous ||= isWrite`; then abortableDelay
     /\ gAmbig' = GAmbigNext
     /\ UNCHANGED <<final, bodyRead>>
 
-\* executeRequest's catch (request.ts:358-367) for a cause dispatchTemplate threw.
-\* Current code: a RedirectNotAllowedError is rethrown first (359-360) and
-\* request() rethrows it unwrapped (121), on both paths.
+\* executeRequest's catch (request.ts) for a cause dispatchTemplate threw.
+\* Current code: a RedirectNotAllowedError is rethrown first and
+\* request() rethrows it unwrapped, on both paths.
 GCatch(cause) ==
     IF cause = "blocked" /\ ~REVERT_F1
       THEN GSettle("blocked")
-    ELSE IF cause = "abort"                 \* isAbortError(cause) -> rethrow (362)
+    ELSE IF cause = "abort"                 \* isAbortError(cause) -> rethrow
       THEN GSettle("abort")
-    ELSE IF cause = "timeout" /\ userAborted  \* timeout && template.signal.aborted (361)
+    ELSE IF cause = "timeout" /\ userAborted  \* timeout && template.signal.aborted
       THEN GSettle("timeout")
-    ELSE IF userAborted                     \* assertNotAborted(template.signal) (363)
+    ELSE IF userAborted                     \* assertNotAborted(template.signal)
       THEN GSettle("abort")
     ELSE IF ~GenMayRetry \/ gAttempt >= genMax
       THEN GSettle(WrapCause(cause))
     ELSE GRetry
 
 ----------------------------------------------------------------------------
-(* G: executeRequest / dispatchTemplate (request.ts:312-446).              *)
+(* G: executeRequest / dispatchTemplate (request.ts).              *)
 
 \* One synchronous section: assertNotAborted, eager clone (first attempt,
-\* request.ts:329), dispatchTemplate's assertNotAborted + template.clone(),
+\* request.ts), dispatchTemplate's assertNotAborted + template.clone(),
 \* abortable() pre-check, then composedFetchImpl runs synchronously up to its
-\* first await (the beforeRequest hook) -- composed-fetch.ts:258-339.
+\* first await (the beforeRequest hook) -- composed-fetch.ts.
 GStart ==
     /\ gpc = "start"
     /\ ~Settled
@@ -309,8 +305,8 @@ GStart ==
     /\ UNCHANGED <<env, userAborted, dispatches, applied, ghost>>
 
 \* G's abortable() around fetchFn rejects the moment the attempt signal aborts
-\* (request.ts:390-392 / 427-429 + 480-544); dispatchTemplate's catch
-\* (432-441) first reads the BLOCKED_REDIRECT latch: if composed-fetch already
+\* (both abortable() calls in request.ts); dispatchTemplate's catch
+\* first reads the BLOCKED_REDIRECT latch: if composed-fetch already
 \* blocked a redirect for this attempt and the caller did not win, it rethrows
 \* that RedirectNotAllowedError; otherwise throwWinner().
 GAbandonOnSignal ==
@@ -320,7 +316,7 @@ GAbandonOnSignal ==
        IN IF ~timedOut
             THEN GCatch("abort")      \* caller reason (an AbortError) -> isAbortError -> rethrow
           ELSE IF cBlocked[gAttempt] /\ ~REVERT_F1_RESIDUAL
-            THEN GCatch("blocked")    \* request.ts:438-439
+            THEN GCatch("blocked")    \* request.ts
           ELSE GCatch("timeout")      \* ClockifyApiTimeoutError
     /\ cLate' = [cLate EXCEPT ![gAttempt] = IF gpc = "wait" /\ @ = "none" THEN "abandoned" ELSE @]
     /\ UNCHANGED <<env, gAttempt, gResp, winner, cpc, cAttempt, cOut, cTemplateUsed, cApplied, cAmbig, cBlocked,
@@ -342,20 +338,20 @@ GOnCRejected ==
     /\ GCatch(cOut[gAttempt])
     /\ UNCHANGED <<env, gAttempt, gResp, winner, cvars, userAborted, dispatches, applied, ghost>>
 
-\* C resolved with a Response: the consume callback (request.ts:339-356).
+\* C resolved with a Response: the consume callback (request.ts).
 GOnCResolved ==
     /\ gpc = "wait"
     /\ ~CSigAborted(gAttempt)
     /\ cpc[gAttempt] = "resolved"
     /\ LET s == cOut[gAttempt] IN
        IF GenMayRetry /\ gAttempt < genMax /\ s = "5xx"
-         THEN /\ GRetry /\ UNCHANGED gResp      \* body.cancel(); retry outcome (369-373)
+         THEN /\ GRetry /\ UNCHANGED gResp      \* body cancelled, not awaited (RequestLinks L3)
        ELSE /\ gpc' = "consume" /\ gResp' = s /\ UNCHANGED <<final, gAmbig, bodyRead>> \* await consume(response) -> parseBody
     /\ UNCHANGED <<env, gAttempt, winner, cvars, userAborted, dispatches, applied, ghost>>
 
 \* parseBody resolved; trailing assertNotAborted / throwWinner already
 \* covered by GAbandonOnSignal being enabled at "consume".  A non-2xx becomes
-\* errorForResponse(...) and goes through remember(error, response) (354);
+\* errorForResponse(...) and goes through remember(error, response);
 \* Classify reads that latch via FinalLatched.
 HttpErrorOutcome == IF gResp = "4xx" THEN "api4xx" ELSE "api5xx"
 
@@ -395,7 +391,7 @@ GErrorBodyReadFailed ==
     /\ gpc' = "done" /\ bodyRead' = "failedHttpRead"
     /\ UNCHANGED <<env, gAttempt, gResp, winner, gAmbig, cvars, userAborted, dispatches, applied, ghost>>
 
-\* abortableDelay (request.ts:546-561): rejects on caller abort, else next attempt.
+\* abortableDelay (request.ts): rejects on caller abort, else next attempt.
 GSleepAbort ==
     /\ gpc = "sleep" /\ userAborted
     /\ GSettle("abort")
@@ -418,17 +414,17 @@ CReject(g, why) ==
     /\ cpc' = [cpc EXCEPT ![g] = "rejected"]
     /\ cOut' = [cOut EXCEPT ![g] = why]
 
-\* latchBlockedRedirect(input, error) (composed-fetch.ts:391-394), called in
+\* latchBlockedRedirect(input, error) (composed-fetch.ts), called in
 \* the catch at 484 / 596 in the same synchronous section that produced the
 \* RedirectNotAllowedError, before onError is awaited.
 LatchBlocked(g) ==
     cBlocked' = IF REVERT_F1_RESIDUAL THEN cBlocked ELSE [cBlocked EXCEPT ![g] = TRUE]
 
 \* Resume after the beforeRequest hook.  Retry path: executeRetryableAttempt
-\* 573-576 (assertSignalNotAborted, abortable pre-check, template.clone()).
+\* (assertSignalNotAborted, abortable pre-check, cloneOf(template)).
 \* Single path: runSingleAttempt 473 calls baseFetch directly -- no abort
 \* check of its own; the platform fetch is trusted to reject (assumption A1).
-\* Then authenticatedBoundaryFetch 165-181 runs synchronously and calls the
+\* Then authenticatedBoundaryFetch runs synchronously and calls the
 \* platform fetch: the dispatch.
 CDispatch(g) ==
     /\ cpc[g] = "hook"
@@ -446,7 +442,7 @@ CDispatch(g) ==
               /\ UNCHANGED <<cTemplateUsed, cApplied, cBlocked, dispatches, applied, dispatchedAfterAbort,
                              authLeaked, blockedSeen, dispatchAfterBlocked>>
        ELSE IF redirectMode = "follow" /\ ~MUT_FollowRedirects
-         \* boundary: RedirectNotAllowedError.followNotAllowed() (171-176), latched
+         \* boundary: RedirectNotAllowedError.followNotAllowed(), latched
          THEN /\ cpc' = [cpc EXCEPT ![g] = "post"] /\ cOut' = [cOut EXCEPT ![g] = "blocked"]
               /\ LatchBlocked(g)
               /\ UNCHANGED <<cTemplateUsed, cApplied, dispatches, applied, ghost>>
@@ -472,7 +468,7 @@ CDispatch(g) ==
 
 \* The in-flight fetch settles.  Status choices: a 4xx never applied (A2).
 \* manual: the platform returns the 3xx unfollowed; assertNotRedirect throws
-\*         (405-419) and the catch latches it (484 / 596).
+\*         and the catch latches it.
 \* error:  the platform rejects (TypeError) without following.
 \* follow: the platform re-sends the request -- auth headers included -- to Location.
 CRespond(g) ==
@@ -497,7 +493,7 @@ CRespond(g) ==
     /\ UNCHANGED <<env, gvars, cAttempt, cTemplateUsed, cApplied, cAmbig, cLate, userAborted, dispatches, applied, final,
                    dispatchedAfterAbort, replayFailedAfterDispatch, dispatchAfterBlocked>>
 
-\* abortable() (retry path, 735-781) / the platform fetch (single path)
+\* abortable() (retry path) / the platform fetch (single path)
 \* rejects with the signal reason while the request is in flight.  On the retry
 \* path abortable() rejects whatever the transport does, so the transport's
 \* promise stays pending behind it.  On the single path the platform fetch rejects
@@ -531,12 +527,12 @@ CLateResponse(g) ==
 
 IsError(o) == o \in {"abort", "blocked", "neterr", "typeError"}
 
-\* Resume after afterResponse / onError hooks: runWithRetries 601-693
-\* (classifyErrorAttempt 504-533, classifyResponseAttempt 535-553), or the
+\* Resume after afterResponse / onError hooks: runWithRetries
+\* (classifyErrorAttempt, classifyResponseAttempt), or the
 \* single-shot rethrow/return.  A retry decision sets `ambiguous ||= isWrite`
-\* (640 / 665); the final failure / Response is remember()'d (638 / 663),
+\*; the final failure / Response is remember()'d,
 \* which latches it when cAmbig[g] holds.
-\* The retry budget runWithRetries compares `attempt` against (composed-fetch.ts:529, 542).
+\* The retry budget runWithRetries compares `attempt` against (composed-fetch.ts).
 CBudget == IF MUT_ComposedIgnoresBudget THEN ComposedMaxRetries ELSE cMax
 
 CPost(g) ==
@@ -561,7 +557,7 @@ CPost(g) ==
     /\ UNCHANGED <<env, gvars, cAttempt, cTemplateUsed, cApplied, cBlocked, cLate, userAborted, dispatches,
                    applied, final, ghost>>
 
-\* sleep() composed-fetch.ts:856-875
+\* sleep() composed-fetch.ts
 CSleep(g) ==
     /\ cpc[g] = "sleep"
     /\ IF CSigAborted(g)
@@ -582,12 +578,12 @@ Abort ==
        \/ bodyRead = "pending"     \* the caller may still abort while it reads the body
     /\ userAborted' = TRUE
     \* dispatchTemplate onAbort: win({kind:"caller"}) for the live attempt; once G
-    \* has settled, its finally removed the listener (request.ts:442-445).
+    \* has settled, its finally removed the listener (request.ts).
     /\ winner' = IF timeoutSet /\ ~Settled /\ winner[gAttempt] = "none"
                    THEN [winner EXCEPT ![gAttempt] = "caller"] ELSE winner
     /\ UNCHANGED <<env, gpc, gAttempt, gResp, gAmbig, bodyRead, cvars, dispatches, applied, final, ghost>>
 
-\* timeoutInSeconds timer for the live G attempt (request.ts:411-414).
+\* timeoutInSeconds timer for the live G attempt (request.ts).
 TimerFires ==
     /\ timeoutSet
     /\ gpc \in {"wait", "consume"}
@@ -662,7 +658,8 @@ NoDispatchAfterAbort == ~dispatchedAfterAbort
 AbortCancelsPassthroughBody == (bodyRead = "pending" /\ userAborted) => BodySigAborted
 
 \* P4. Every dispatch carries a fresh clone of an unconsumed template; a body
-\* that cannot be replayed is rejected before anything is sent.
+\* that cannot be replayed is rejected before anything is sent.  A collection that
+\* destroys the template's body between attempts is RequestLinks.tla (L2).
 ReplayIsComplete == ~replayFailedAfterDispatch
 
 \* P5. classifyWriteOutcome never says "definitely-failed" about a write that
@@ -688,6 +685,6 @@ ErrorBodyKeepsStatus ==
         (gResp = "4xx" /\ final = "api4xx") \/ (gResp = "5xx" /\ final = "api5xx")
 
 \* P6. A blocked redirect is a deliberate security stop: nothing is re-sent
-\* after it (composed-fetch.ts:504-514, request.ts:359-360, redirect-not-allowed-error.ts:10-14).
+\* after it (composed-fetch.ts, request.ts, redirect-not-allowed-error.ts).
 BlockedRedirectIsTerminal == ~dispatchAfterBlocked
 =============================================================================

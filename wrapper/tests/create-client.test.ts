@@ -5,6 +5,8 @@ import { BadRequestError } from "../src/api/errors/index.js";
 import type { ClockifyApi } from "../src/index.js";
 import { ClockifyApiClient, ClockifyApiTimeoutError } from "../src/index.js";
 
+import { untilCalled } from "./until-called.js";
+
 type TestOutcome<T> =
     | { status: "fulfilled"; value: T }
     | { status: "rejected"; reason: unknown };
@@ -143,7 +145,7 @@ describe("createClockifyClient", () => {
                     { abortSignal: controller.signal },
                 ),
             );
-            while (entered.mock.calls.length === 0) await Promise.resolve();
+            await untilCalled(entered);
             const reason = new Error(`abort typed ${stage} supplier`);
             controller.abort(reason);
             const raced = await outcomeWithin(outcome);
@@ -283,7 +285,7 @@ describe("createClockifyClient", () => {
                 { maxRetries: 1, abortSignal: controller.signal },
             ),
         );
-        while (cancel.mock.calls.length === 0) await Promise.resolve();
+        await untilCalled(cancel);
 
         const reason = new Error("abort pending typed response cancellation");
         controller.abort(reason);

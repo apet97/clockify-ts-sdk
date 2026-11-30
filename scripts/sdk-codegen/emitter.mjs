@@ -621,7 +621,6 @@ function cloneOf(template: Request): Request {
 /** No attempt follows: free the copies of a streamed body kept for replay. */
 function releaseReplay(template: Request): void {
     for (const { body } of [template, ...(clones.get(template) ?? [])]) void body?.cancel().catch(() => undefined);
-    clones.delete(template);
 }
 
 /** One attempt at the template. A clone alone can be collected without following its signal. */
@@ -917,7 +916,6 @@ async function retargetRequest(request: Request, target: URL, source: RequestIni
         ...source,
         ...preservedRequestInit(request),
         headers: request.headers,
-        body: null,
     };
     if (request.body != null && request.method !== "GET" && request.method !== "HEAD") {
         init.body = await request.arrayBuffer();

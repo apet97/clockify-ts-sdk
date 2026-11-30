@@ -7,6 +7,7 @@ import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 
 import { composedFetch } from "../composed-fetch.js";
 import { createClockifyClient, type CreateClockifyClientOptions } from "../create-client.js";
+import { ClockifyApiClient } from "../src/index.js";
 
 // undici 6 (Node 22) cancels a Request's body when a clone of it is collected, so
 // a template must keep its clones while another attempt can still be sent. Only a
@@ -57,6 +58,10 @@ const paths: Record<string, () => Promise<unknown>> = {
     "a typed call": () => client(mutations).tags.update({ workspaceId: "w", tagId: "t", body: { name: "n" } }),
     "a timed typed call": () => client({ ...mutations, timeoutInSeconds: 30 }).tags.update({ workspaceId: "w", tagId: "t", body: { name: "n" } }),
     "a typed call with a retry policy": () => client({ retryPolicy }).tags.update({ workspaceId: "w", tagId: "t", body: { name: "n" } }),
+    "a typed call whose retry policy hands its failure to a generated retry": () =>
+        client({ retryPolicy: { ...retryPolicy, retryableMethods: ["GET"] } }).tags.update({ workspaceId: "w", tagId: "t", body: { name: "n" } }, mutations),
+    "a bare ClockifyApiClient": () =>
+        new ClockifyApiClient({ apiKey: "k", environment, ...mutations }).tags.update({ workspaceId: "w", tagId: "t", body: { name: "n" } }),
     "client.fetch()": () => client(mutations).fetch(target, put),
     "client.fetch() of a Request": () => client(mutations).fetch(asRequest()),
     "client.fetch() with hooks": () => client({ ...mutations, hooks: { afterResponse: () => undefined } }).fetch(target, put),
@@ -78,8 +83,15 @@ it.each((["in flight", "during backoff"] as const).flatMap((moment) => Object.ke
     10_000,
 );
 
-it.each(["default options", "a timeout", "a retry policy"])("frees a streamed upload once no attempt can follow, with %s", async (option) => {
-    const options = { "default options": {}, "a timeout": { timeoutInSeconds: 30 }, "a retry policy": { retryPolicy: { maxRetries: 1 } } }[option]!;
+const uploads: Record<string, Partial<CreateClockifyClientOptions>> = {
+    "default options": {},
+    "a timeout": { timeoutInSeconds: 30 },
+    "retries": mutations,
+    "retries and a timeout": { ...mutations, timeoutInSeconds: 30 },
+    "a retry policy": { retryPolicy },
+    "a retry policy for other methods": { retryPolicy: { ...retryPolicy, retryableMethods: ["GET"] } },
+};
+it.each(Object.keys(uploads))("frees a streamed upload once no attempt can follow, with %s", async (option) => {
     let chunk: WeakRef<Uint8Array> | undefined;
     const upload = (): ReadableStream<Uint8Array> => new ReadableStream({
         start(stream) {
@@ -90,12 +102,12 @@ it.each(["default options", "a timeout", "a retry policy"])("frees a streamed up
         },
     });
     const response = await client({
-        ...options,
+        ...uploads[option],
         fetch: async (input, init) => {
             await new Request(input, init).arrayBuffer();
             return new Response(new ReadableStream()); // never ends: the caller still holds it
         },
-    }).fetch("/v1/workspaces/w/tags", { method: "POST", body: upload(), duplex: "half" } as RequestInit);
+    }).fetch(target, { method: "PUT", body: upload(), duplex: "half" } as RequestInit);
     await expect.poll(() => { gc(); return chunk?.deref(); }, { timeout: 2_000 }).toBeUndefined();
     expect(response.body).not.toBeNull();
 });
