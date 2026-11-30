@@ -1058,7 +1058,7 @@
     }
   },
   "after": {
-    "measuredAt": "2026-11-30T00:57:44.476Z",
+    "measuredAt": "2026-11-30T15:19:20.033Z",
     "tokenizer": "o200k_base proxy",
     "rows": [
       {
@@ -1138,12 +1138,12 @@
         },
         "samples": 9,
         "initMs": {
-          "min": 196,
-          "median": 199
+          "min": 222,
+          "median": 230
         },
         "listMs": {
           "min": 6,
-          "median": 6
+          "median": 7
         }
       },
       {
@@ -1223,12 +1223,12 @@
         },
         "samples": 9,
         "initMs": {
-          "min": 195,
-          "median": 198
+          "min": 222,
+          "median": 234
         },
         "listMs": {
           "min": 9,
-          "median": 9
+          "median": 10
         }
       },
       {
@@ -1308,11 +1308,11 @@
         },
         "samples": 9,
         "initMs": {
-          "min": 345,
-          "median": 359
+          "min": 390,
+          "median": 402
         },
         "listMs": {
-          "min": 11,
+          "min": 12,
           "median": 12
         }
       },
@@ -1393,12 +1393,12 @@
         },
         "samples": 9,
         "initMs": {
-          "min": 194,
-          "median": 197
+          "min": 222,
+          "median": 231
         },
         "listMs": {
-          "min": 6,
-          "median": 7
+          "min": 3,
+          "median": 4
         }
       },
       {
@@ -1478,11 +1478,11 @@
         },
         "samples": 9,
         "initMs": {
-          "min": 194,
-          "median": 199
+          "min": 225,
+          "median": 252
         },
         "listMs": {
-          "min": 6,
+          "min": 3,
           "median": 7
         }
       },
@@ -1563,8 +1563,8 @@
         },
         "samples": 9,
         "initMs": {
-          "min": 11,
-          "median": 14
+          "min": 12,
+          "median": 21
         },
         "listMs": {
           "min": 6,
@@ -1648,11 +1648,11 @@
         },
         "samples": 9,
         "initMs": {
-          "min": 9,
-          "median": 11
+          "min": 11,
+          "median": 16
         },
         "listMs": {
-          "min": 7,
+          "min": 8,
           "median": 9
         }
       },
@@ -1733,12 +1733,12 @@
         },
         "samples": 9,
         "initMs": {
-          "min": 12,
-          "median": 16
+          "min": 13,
+          "median": 19
         },
         "listMs": {
-          "min": 12,
-          "median": 13
+          "min": 15,
+          "median": 17
         }
       },
       {
@@ -1818,12 +1818,12 @@
         },
         "samples": 9,
         "initMs": {
-          "min": 9,
-          "median": 14
+          "min": 10,
+          "median": 23
         },
         "listMs": {
-          "min": 5,
-          "median": 5
+          "min": 6,
+          "median": 8
         }
       },
       {
@@ -1903,12 +1903,12 @@
         },
         "samples": 9,
         "initMs": {
-          "min": 9,
+          "min": 10,
           "median": 14
         },
         "listMs": {
-          "min": 5,
-          "median": 6
+          "min": 6,
+          "median": 11
         }
       },
       {
@@ -1988,11 +1988,11 @@
         },
         "samples": 9,
         "initMs": {
-          "min": 196,
-          "median": 201
+          "min": 235,
+          "median": 253
         },
         "listMs": {
-          "min": 5,
+          "min": 2,
           "median": 6
         }
       },
@@ -2073,12 +2073,12 @@
         },
         "samples": 9,
         "initMs": {
-          "min": 194,
-          "median": 204
+          "min": 224,
+          "median": 243
         },
         "listMs": {
-          "min": 8,
-          "median": 9
+          "min": 5,
+          "median": 8
         }
       },
       {
@@ -2158,12 +2158,12 @@
         },
         "samples": 9,
         "initMs": {
-          "min": 345,
-          "median": 351
+          "min": 423,
+          "median": 450
         },
         "listMs": {
-          "min": 10,
-          "median": 11
+          "min": 11,
+          "median": 13
         }
       },
       {
@@ -2243,12 +2243,12 @@
         },
         "samples": 9,
         "initMs": {
-          "min": 197,
-          "median": 200
+          "min": 240,
+          "median": 261
         },
         "listMs": {
-          "min": 6,
-          "median": 6
+          "min": 3,
+          "median": 4
         }
       },
       {
@@ -2328,12 +2328,12 @@
         },
         "samples": 9,
         "initMs": {
-          "min": 196,
-          "median": 200
+          "min": 217,
+          "median": 235
         },
         "listMs": {
-          "min": 6,
-          "median": 6
+          "min": 2,
+          "median": 7
         }
       },
       {
@@ -2413,12 +2413,12 @@
         },
         "samples": 9,
         "initMs": {
-          "min": 4,
+          "min": 5,
           "median": 8
         },
         "listMs": {
           "min": 5,
-          "median": 6
+          "median": 8
         }
       },
       {
@@ -2498,12 +2498,12 @@
         },
         "samples": 9,
         "initMs": {
-          "min": 4,
+          "min": 5,
           "median": 5
         },
         "listMs": {
-          "min": 6,
-          "median": 7
+          "min": 7,
+          "median": 9
         }
       },
       {
@@ -2584,11 +2584,11 @@
         "samples": 9,
         "initMs": {
           "min": 6,
-          "median": 6
+          "median": 9
         },
         "listMs": {
-          "min": 12,
-          "median": 15
+          "min": 13,
+          "median": 16
         }
       },
       {
@@ -2668,12 +2668,12 @@
         },
         "samples": 9,
         "initMs": {
-          "min": 4,
+          "min": 5,
           "median": 5
         },
         "listMs": {
-          "min": 5,
-          "median": 5
+          "min": 6,
+          "median": 7
         }
       },
       {
@@ -2753,41 +2753,41 @@
         },
         "samples": 9,
         "initMs": {
-          "min": 4,
-          "median": 4
-        },
-        "listMs": {
           "min": 5,
           "median": 5
+        },
+        "listMs": {
+          "min": 6,
+          "median": 6
         }
       }
     ],
     "selection": {
       "development": {
         "tasks": 66,
-        "recall1": 0.8333333333333334,
-        "recall3": 0.9848484848484849,
+        "recall1": 0.8787878787878788,
+        "recall3": 1,
         "recall5": 1,
-        "recallDefault": 0.9848484848484849,
-        "mrr": 0.9078282828282829,
+        "recallDefault": 1,
+        "mrr": 0.9368686868686869,
         "responseSize": {
           "3": {
             "bytes": {
-              "mean": 6996,
-              "p95": 15630
+              "mean": 7656,
+              "p95": 16842
             },
             "proxyTokens": {
-              "mean": 1641,
-              "p95": 3837
+              "mean": 1811,
+              "p95": 4112
             }
           },
           "5": {
             "bytes": {
-              "mean": 10973,
+              "mean": 11322,
               "p95": 22190
             },
             "proxyTokens": {
-              "mean": 2565,
+              "mean": 2662,
               "p95": 5432
             }
           }
@@ -2795,59 +2795,59 @@
       },
       "developmentExpanded": {
         "tasks": 138,
-        "recall1": 0.8768115942028986,
-        "recall3": 0.9927536231884058,
+        "recall1": 0.9130434782608695,
+        "recall3": 1,
         "recall5": 1,
-        "recallDefault": 0.9927536231884058,
-        "mrr": 0.9329710144927537,
+        "recallDefault": 1,
+        "mrr": 0.9553140096618358,
         "responseSize": {
           "3": {
             "bytes": {
-              "mean": 6713,
-              "p95": 15630
+              "mean": 7028,
+              "p95": 16186
             },
             "proxyTokens": {
-              "mean": 1568,
-              "p95": 3837
+              "mean": 1652,
+              "p95": 3939
             }
           },
           "5": {
             "bytes": {
-              "mean": 10673,
-              "p95": 22190
+              "mean": 10865,
+              "p95": 22560
             },
             "proxyTokens": {
-              "mean": 2486,
-              "p95": 5432
+              "mean": 2545,
+              "p95": 5484
             }
           }
         }
       },
       "heldOut": {
         "tasks": 22,
-        "recall1": 0.6818181818181818,
+        "recall1": 0.8181818181818182,
         "recall3": 0.8636363636363636,
-        "recall5": 0.9090909090909091,
+        "recall5": 0.9545454545454546,
         "recallDefault": 0.8636363636363636,
-        "mrr": 0.7883116883116883,
+        "mrr": 0.8655844155844157,
         "responseSize": {
           "3": {
             "bytes": {
-              "mean": 6730,
+              "mean": 6349,
               "p95": 16702
             },
             "proxyTokens": {
-              "mean": 1575,
+              "mean": 1485,
               "p95": 4078
             }
           },
           "5": {
             "bytes": {
-              "mean": 10890,
+              "mean": 10448,
               "p95": 23516
             },
             "proxyTokens": {
-              "mean": 2541,
+              "mean": 2446,
               "p95": 5674
             }
           }
@@ -2855,29 +2855,29 @@
       },
       "heldOutExpanded": {
         "tasks": 42,
-        "recall1": 0.6666666666666666,
+        "recall1": 0.7380952380952381,
         "recall3": 0.8809523809523809,
-        "recall5": 0.9523809523809523,
+        "recall5": 0.9761904761904762,
         "recallDefault": 0.8809523809523809,
-        "mrr": 0.7926870748299321,
+        "mrr": 0.8331632653061225,
         "responseSize": {
           "3": {
             "bytes": {
-              "mean": 7021,
+              "mean": 6777,
               "p95": 16702
             },
             "proxyTokens": {
-              "mean": 1638,
+              "mean": 1580,
               "p95": 4078
             }
           },
           "5": {
             "bytes": {
-              "mean": 10995,
+              "mean": 10697,
               "p95": 23516
             },
             "proxyTokens": {
-              "mean": 2557,
+              "mean": 2492,
               "p95": 5674
             }
           }
@@ -2892,9 +2892,9 @@
           "requestBytes": 201,
           "responseBytes": 1970,
           "requestProxyTokens": 70,
-          "responseProxyTokens": 669,
+          "responseProxyTokens": 661,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 4711
+          "totalContextProxyTokens": 4703
         },
         {
           "job": "Start and stop a timer",
@@ -2902,19 +2902,19 @@
           "requestBytes": 284,
           "responseBytes": 3112,
           "requestProxyTokens": 96,
-          "responseProxyTokens": 966,
+          "responseProxyTokens": 990,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 5034
+          "totalContextProxyTokens": 5058
         },
         {
           "job": "Review the week",
           "roundTrips": 1,
           "requestBytes": 127,
-          "responseBytes": 1628,
+          "responseBytes": 1988,
           "requestProxyTokens": 40,
-          "responseProxyTokens": 501,
+          "responseProxyTokens": 651,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 4513
+          "totalContextProxyTokens": 4663
         },
         {
           "job": "Create a client, project and task",
@@ -2922,29 +2922,29 @@
           "requestBytes": 198,
           "responseBytes": 2620,
           "requestProxyTokens": 50,
-          "responseProxyTokens": 897,
+          "responseProxyTokens": 887,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 4919
+          "totalContextProxyTokens": 4909
         },
         {
           "job": "Invoice a client",
           "roundTrips": 2,
           "requestBytes": 399,
           "responseBytes": 3592,
-          "requestProxyTokens": 131,
-          "responseProxyTokens": 1162,
+          "requestProxyTokens": 134,
+          "responseProxyTokens": 1174,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 5265
+          "totalContextProxyTokens": 5280
         },
         {
           "job": "Record an expense",
           "roundTrips": 2,
           "requestBytes": 437,
           "responseBytes": 3186,
-          "requestProxyTokens": 163,
-          "responseProxyTokens": 1118,
+          "requestProxyTokens": 175,
+          "responseProxyTokens": 1134,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 5253
+          "totalContextProxyTokens": 5281
         },
         {
           "job": "Archive a project",
@@ -2961,20 +2961,20 @@
           "roundTrips": 2,
           "requestBytes": 370,
           "responseBytes": 3950,
-          "requestProxyTokens": 109,
-          "responseProxyTokens": 956,
+          "requestProxyTokens": 112,
+          "responseProxyTokens": 968,
           "discoveryProxyTokens": 755,
-          "totalContextProxyTokens": 5037
+          "totalContextProxyTokens": 5052
         },
         {
           "job": "Run a summary report",
           "roundTrips": 2,
           "requestBytes": 413,
-          "responseBytes": 14753,
+          "responseBytes": 14867,
           "requestProxyTokens": 125,
-          "responseProxyTokens": 3665,
+          "responseProxyTokens": 3693,
           "discoveryProxyTokens": 3412,
-          "totalContextProxyTokens": 7762
+          "totalContextProxyTokens": 7790
         }
       ],
       "full": [
@@ -2984,9 +2984,9 @@
           "requestBytes": 201,
           "responseBytes": 1970,
           "requestProxyTokens": 70,
-          "responseProxyTokens": 629,
+          "responseProxyTokens": 661,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 34467
+          "totalContextProxyTokens": 34499
         },
         {
           "job": "Start and stop a timer",
@@ -3002,11 +3002,11 @@
           "job": "Review the week",
           "roundTrips": 1,
           "requestBytes": 127,
-          "responseBytes": 1628,
+          "responseBytes": 1988,
           "requestProxyTokens": 40,
-          "responseProxyTokens": 515,
+          "responseProxyTokens": 641,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 34323
+          "totalContextProxyTokens": 34449
         },
         {
           "job": "Create a client, project and task",
@@ -3014,19 +3014,19 @@
           "requestBytes": 198,
           "responseBytes": 2620,
           "requestProxyTokens": 50,
-          "responseProxyTokens": 895,
+          "responseProxyTokens": 849,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 34713
+          "totalContextProxyTokens": 34667
         },
         {
           "job": "Invoice a client",
           "roundTrips": 2,
           "requestBytes": 399,
           "responseBytes": 3592,
-          "requestProxyTokens": 132,
+          "requestProxyTokens": 134,
           "responseProxyTokens": 1166,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 35066
+          "totalContextProxyTokens": 35068
         },
         {
           "job": "Record an expense",
@@ -3034,9 +3034,9 @@
           "requestBytes": 437,
           "responseBytes": 3186,
           "requestProxyTokens": 163,
-          "responseProxyTokens": 1112,
+          "responseProxyTokens": 1084,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 35043
+          "totalContextProxyTokens": 35015
         },
         {
           "job": "Archive a project",
@@ -3053,10 +3053,10 @@
           "roundTrips": 1,
           "requestBytes": 181,
           "responseBytes": 853,
-          "requestProxyTokens": 60,
-          "responseProxyTokens": 265,
+          "requestProxyTokens": 57,
+          "responseProxyTokens": 253,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 34093
+          "totalContextProxyTokens": 34078
         },
         {
           "job": "Run a summary report",
@@ -3086,19 +3086,19 @@
           "requestBytes": 284,
           "responseBytes": 3112,
           "requestProxyTokens": 96,
-          "responseProxyTokens": 990,
+          "responseProxyTokens": 978,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 90320
+          "totalContextProxyTokens": 90308
         },
         {
           "job": "Review the week",
           "roundTrips": 1,
           "requestBytes": 127,
-          "responseBytes": 1628,
+          "responseBytes": 1988,
           "requestProxyTokens": 40,
-          "responseProxyTokens": 521,
+          "responseProxyTokens": 641,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 89795
+          "totalContextProxyTokens": 89915
         },
         {
           "job": "Create a client, project and task",
@@ -3106,29 +3106,29 @@
           "requestBytes": 198,
           "responseBytes": 2620,
           "requestProxyTokens": 50,
-          "responseProxyTokens": 903,
+          "responseProxyTokens": 899,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 90187
+          "totalContextProxyTokens": 90183
         },
         {
           "job": "Invoice a client",
           "roundTrips": 2,
           "requestBytes": 399,
           "responseBytes": 3592,
-          "requestProxyTokens": 128,
-          "responseProxyTokens": 1110,
+          "requestProxyTokens": 130,
+          "responseProxyTokens": 1134,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 90472
+          "totalContextProxyTokens": 90498
         },
         {
           "job": "Record an expense",
           "roundTrips": 2,
           "requestBytes": 437,
           "responseBytes": 3186,
-          "requestProxyTokens": 169,
-          "responseProxyTokens": 1138,
+          "requestProxyTokens": 166,
+          "responseProxyTokens": 1134,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 90541
+          "totalContextProxyTokens": 90534
         },
         {
           "job": "Archive a project",
@@ -3145,10 +3145,10 @@
           "roundTrips": 1,
           "requestBytes": 181,
           "responseBytes": 853,
-          "requestProxyTokens": 60,
-          "responseProxyTokens": 265,
+          "requestProxyTokens": 64,
+          "responseProxyTokens": 281,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 89559
+          "totalContextProxyTokens": 89579
         },
         {
           "job": "Run a summary report",
@@ -3178,19 +3178,19 @@
           "requestBytes": 284,
           "responseBytes": 3112,
           "requestProxyTokens": 96,
-          "responseProxyTokens": 990,
+          "responseProxyTokens": 978,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 13654
+          "totalContextProxyTokens": 13642
         },
         {
           "job": "Review the week",
           "roundTrips": 1,
           "requestBytes": 127,
-          "responseBytes": 1628,
+          "responseBytes": 1988,
           "requestProxyTokens": 40,
-          "responseProxyTokens": 521,
+          "responseProxyTokens": 641,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 13129
+          "totalContextProxyTokens": 13249
         },
         {
           "job": "Create a client, project and task",
@@ -3198,29 +3198,29 @@
           "requestBytes": 198,
           "responseBytes": 2620,
           "requestProxyTokens": 50,
-          "responseProxyTokens": 851,
+          "responseProxyTokens": 913,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 13469
+          "totalContextProxyTokens": 13531
         },
         {
           "job": "Invoice a client",
           "roundTrips": 2,
           "requestBytes": 399,
           "responseBytes": 3592,
-          "requestProxyTokens": 133,
-          "responseProxyTokens": 1154,
+          "requestProxyTokens": 130,
+          "responseProxyTokens": 1166,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 13855
+          "totalContextProxyTokens": 13864
         },
         {
           "job": "Record an expense",
           "roundTrips": 2,
           "requestBytes": 437,
           "responseBytes": 3186,
-          "requestProxyTokens": 169,
+          "requestProxyTokens": 167,
           "responseProxyTokens": 1132,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 13869
+          "totalContextProxyTokens": 13867
         },
         {
           "job": "Archive a project",
@@ -3237,10 +3237,10 @@
           "roundTrips": 2,
           "requestBytes": 370,
           "responseBytes": 3950,
-          "requestProxyTokens": 115,
-          "responseProxyTokens": 980,
+          "requestProxyTokens": 114,
+          "responseProxyTokens": 976,
           "discoveryProxyTokens": 755,
-          "totalContextProxyTokens": 13663
+          "totalContextProxyTokens": 13658
         },
         {
           "job": "Run a summary report",
@@ -3260,9 +3260,9 @@
           "requestBytes": 201,
           "responseBytes": 1970,
           "requestProxyTokens": 70,
-          "responseProxyTokens": 661,
+          "responseProxyTokens": 653,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 11628
+          "totalContextProxyTokens": 11620
         },
         {
           "job": "Start and stop a timer",
@@ -3270,19 +3270,19 @@
           "requestBytes": 284,
           "responseBytes": 3112,
           "requestProxyTokens": 96,
-          "responseProxyTokens": 978,
+          "responseProxyTokens": 966,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 11971
+          "totalContextProxyTokens": 11959
         },
         {
           "job": "Review the week",
           "roundTrips": 1,
           "requestBytes": 127,
-          "responseBytes": 1628,
+          "responseBytes": 1988,
           "requestProxyTokens": 40,
-          "responseProxyTokens": 511,
+          "responseProxyTokens": 631,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 11448
+          "totalContextProxyTokens": 11568
         },
         {
           "job": "Create a client, project and task",
@@ -3290,9 +3290,9 @@
           "requestBytes": 198,
           "responseBytes": 2620,
           "requestProxyTokens": 50,
-          "responseProxyTokens": 903,
+          "responseProxyTokens": 907,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 11850
+          "totalContextProxyTokens": 11854
         },
         {
           "job": "Invoice a client",
@@ -3300,19 +3300,19 @@
           "requestBytes": 399,
           "responseBytes": 3592,
           "requestProxyTokens": 132,
-          "responseProxyTokens": 1142,
+          "responseProxyTokens": 1158,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 12171
+          "totalContextProxyTokens": 12187
         },
         {
           "job": "Record an expense",
           "roundTrips": 2,
           "requestBytes": 437,
           "responseBytes": 3186,
-          "requestProxyTokens": 167,
-          "responseProxyTokens": 1104,
+          "requestProxyTokens": 158,
+          "responseProxyTokens": 1094,
           "discoveryProxyTokens": 0,
-          "totalContextProxyTokens": 12168
+          "totalContextProxyTokens": 12149
         },
         {
           "job": "Archive a project",
@@ -3329,10 +3329,10 @@
           "roundTrips": 2,
           "requestBytes": 370,
           "responseBytes": 3950,
-          "requestProxyTokens": 113,
-          "responseProxyTokens": 972,
+          "requestProxyTokens": 114,
+          "responseProxyTokens": 976,
           "discoveryProxyTokens": 755,
-          "totalContextProxyTokens": 11982
+          "totalContextProxyTokens": 11987
         },
         {
           "job": "Run a summary report",

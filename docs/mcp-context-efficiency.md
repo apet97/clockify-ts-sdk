@@ -116,18 +116,23 @@ labels. MRR includes ranks below five. Recall cells count successful tasks.
 | Sample | Ranker | Recall@1 | Recall@3 | Recall@5 | MRR |
 |---|---|---:|---:|---:|---:|
 | Development (66) | Before | 50/66 | 63/66 | 66/66 | 0.853 |
-| Development (66) | After | 55/66 | 65/66 | 66/66 | 0.908 |
+| Development (66) | After | 58/66 | 66/66 | 66/66 | 0.937 |
 | Held-out (22) | Before | 15/22 | 19/22 | 20/22 | 0.783 |
-| Held-out (22) | After | 15/22 | 19/22 | 20/22 | 0.788 |
+| Held-out (22) | After | 18/22 | 19/22 | 21/22 | 0.866 |
 | Development (126) | Before | 94/126 | 117/126 | 124/126 | 0.838 |
 | Development (126) | Previous release candidate | 108/126 | 125/126 | 126/126 | 0.921 |
-| Development (138) | Current | 121/138 | 137/138 | 138/138 | 0.933 |
+| Development (138) | Current | 126/138 | 138/138 | 138/138 | 0.955 |
 | Held-out (42) | Before | 27/42 | 37/42 | 40/42 | 0.771 |
-| Held-out (42) | After | 28/42 | 37/42 | 40/42 | 0.793 |
+| Held-out (42) | After | 31/42 | 37/42 | 41/42 | 0.833 |
 
-The base commit already scored the "After" and "Current" rows (the previous
-receipt predated its last search change). The entity-intent ordering and the
-exact catalog left every task's rank unchanged on all four splits.
+One general rule accounts for the gains in recall at one and three over the
+previous receipt: a query that opens with a lookup word (list, show, find, who,
+which and similar) ranks reads before writes. Without it, both return to the
+previous figures on all four splits. The other two ranking changes since then
+leave both unchanged: an "X of Y" lookup reads the named record, and a lookup
+that also names a write keeps its writer in the default page. The held-out labels are unchanged, but the split has been
+scored after each ranking change, so read it as a regression check rather than
+an unseen-data estimate.
 
 Actual compact `tools/call` results on the expanded splits include both the text
 and structured payload. Sizes use the arithmetic mean and nearest-rank p95.
@@ -135,14 +140,14 @@ The receipt also records costs before the changes and on the original splits.
 
 | Split | Limit | Mean bytes | p95 bytes | Mean proxy tokens | p95 proxy tokens |
 |---|---:|---:|---:|---:|---:|
-| Development | 3 | 6,713 | 15,630 | 1,568 | 3,837 |
-| Development | 5 | 10,673 | 22,190 | 2,486 | 5,432 |
-| Held-out | 3 | 7,021 | 16,702 | 1,638 | 4,078 |
-| Held-out | 5 | 10,995 | 23,516 | 2,557 | 5,674 |
+| Development | 3 | 7,028 | 16,186 | 1,652 | 3,939 |
+| Development | 5 | 10,865 | 22,560 | 2,545 | 5,484 |
+| Held-out | 3 | 6,777 | 16,702 | 1,580 | 4,078 |
+| Held-out | 5 | 10,697 | 23,516 | 2,492 | 5,674 |
 
-The default remains three. Five adds one successful development task and
-raises mean response cost from 1,568 to 2,486 tokens. On the expanded
-held-out split it adds three successful tasks at a mean cost of 919 more
+The default remains three. Five adds no successful development task and
+raises mean response cost from 1,652 to 2,545 tokens. On the expanded
+held-out split it adds four successful tasks at a mean cost of 912 more
 tokens per search. The gate calls search with `limit` omitted and checks the
 actual default recall on each split and cohort. An explicit `limit: 5` is
 available when a caller needs more candidates.
