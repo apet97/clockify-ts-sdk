@@ -1,6 +1,6 @@
 # Formal verification
 
-Use the [verification skill](../.claude/skills/verify-clockify-invariants/SKILL.md) to run the bounded TLA+ checks, interpret a counterexample and reconcile source drift. Its [coverage record](../.claude/skills/verify-clockify-invariants/references/coverage.md) explains how the SDK request lifecycle, composition, API-key verification, guarded confirmation, write recovery and HTTP drain map to the implementation.
+Use the [verification skill](../.claude/skills/verify-clockify-invariants/SKILL.md) to run the bounded TLA+ checks, interpret a counterexample and reconcile source drift. Its [coverage record](../.claude/skills/verify-clockify-invariants/references/coverage.md) explains how the SDK request lifecycle, request links, composition, API-key verification, guarded confirmation, write recovery and HTTP drain map to the implementation.
 
 `make formal-verify` runs the current-code suite. The runner needs Java 11+ and the pinned TLC jar. A missing jar produces installation instructions. Set `TLA2TOOLS_JAR` to use a local jar at another path; an explicit override with a different digest produces a warning.
 

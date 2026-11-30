@@ -2,8 +2,8 @@
 \* What keeps one call's Requests alive, and for how long.
 \*
 \* SdkRequestLifecycle treats signals and bodies as facts; here they hang off
-\* objects that a garbage collector may take at any step (Collect).  Two platform
-\* facts make that matter:
+\* objects that a garbage collector may take at any step (Collect).  It rests on
+\* these runtime facts:
 \*   A9   a derived Request (constructor or clone) follows its source's signal
 \*        weakly, so an abort reaches the transport only if every Request between
 \*        the caller's signal and the transport is still alive when it fires.
@@ -14,6 +14,8 @@
 \*   A12  the transport holds the response stream until it ends or is cancelled, and
 \*        collecting an unread Response cancels its stream.
 \*   A13  cancelling one branch of a cloned body waits for the other branches.
+\*   A14  a timed attempt follows AbortSignal.any([template, timer]), which lasts while
+\*        the attempt listens to it, so it adds no link of its own.
 \*
 \* `Broken` names code facts a mutant removes; {} is the code at the sync commit.
 EXTENDS Naturals
@@ -24,6 +26,7 @@ VARIABLES
     entry,        \* how the call was made
     composed,     \* composedFetch around the transport: absent (a bare ClockifyApiClient),
                   \* its single path, or its retry loop (retryPolicy)
+    timed,        \* timeoutInSeconds: dispatchTemplate has a separate path for it
     retrier,      \* the loop that re-sends: both can be on, and the composed one may hand
                   \* its failure back to a generated retry
     node22,       \* A10 applies
@@ -34,8 +37,8 @@ VARIABLES
     released,     \* layers whose releaseReplay cancelled the template and its clones
     userAborted, abortedAt, reached, replayFailed
 
-env  == <<entry, composed, retrier, node22, hookClone>>
-vars == <<entry, composed, retrier, node22, hookClone, phase, attempt, alive, intact, released,
+env  == <<entry, composed, timed, retrier, node22, hookClone>>
+vars == <<entry, composed, timed, retrier, node22, hookClone, phase, attempt, alive, intact, released,
           userAborted, abortedAt, reached, replayFailed>>
 
 Has(fact) == fact \notin Broken
@@ -62,8 +65,8 @@ Chain ==
 
 \* keepAbortable's arguments, in each place it is called.
 Kept ==
-    When(HasG /\ Has("core keeps template"), {Template("G")})
-      \cup When(HasG /\ Has("core keeps sent"), {"S"})
+    When(HasG /\ Has(IF timed THEN "timed keeps template" ELSE "core keeps template"), {Template("G")})
+      \cup When(HasG /\ Has(IF timed THEN "timed keeps sent" ELSE "core keeps sent"), {"S"})
       \cup When(Passthrough /\ Has("passthrough keeps property request"), {"P"})
       \cup When(HasG /\ FromRequest /\ Has("passthrough keeps input"), {"In"})
       \cup When(policy /\ Has("composed keeps template"), {"Ct"})
@@ -95,6 +98,7 @@ Reachable == Roots \cup UNION {Clones(l) : l \in {k \in Layers : Template(k) \in
 Init ==
     /\ entry \in {"typed", "void", "fetch", "fetchRequest", "retarget", "composed", "composedRequest"}
     /\ composed \in {"single", "retry"} \cup When(HasG, {"absent"})
+    /\ timed \in {FALSE} \cup When(HasG, {TRUE})
     /\ retrier \in When(HasG, {"G"}) \cup When(policy, {"C"}) \cup When(Layers = {}, {"none"})
     /\ node22 \in BOOLEAN /\ hookClone \in BOOLEAN
     /\ phase = "start" /\ attempt = 1 /\ alive = {} /\ intact = {"G", "C"} /\ released = {}

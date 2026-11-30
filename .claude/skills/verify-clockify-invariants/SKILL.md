@@ -5,7 +5,7 @@ description: Check bounded TLA+ safety properties when changing Clockify SDK req
 
 # Verify Clockify invariants
 
-TLC explores interleavings of SDK dispatch, cancellation, retry and rollback, MCP key verification and preview consumption, and HTTP shutdown. The properties constrain duplicate or misdirected writes, misleading recovery, unauthorized token use and premature teardown within the [bounds and assumptions](references/bounds.md).
+TLC explores interleavings of SDK dispatch, cancellation, garbage collection, retry and rollback, MCP key verification and preview consumption, and HTTP shutdown. The properties constrain duplicate or misdirected writes, lost cancellations and request bodies, misleading recovery, unauthorized token use and premature teardown within the [bounds and assumptions](references/bounds.md).
 
 Sync commit: `4f58ea34dec49bdaab7b0249a99e6193edc7192b`
 
