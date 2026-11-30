@@ -9,7 +9,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ClockifyApiClient } from "../index.js";
+import { ClockifyApiClient, createClockifyClient, promoteApiError, ClockifyApiError, RateLimitError } from "../index.js";
 
 const NOW_MS = 1_700_000_000_000; // a whole epoch second
 const NOW_S = NOW_MS / 1000;
@@ -143,4 +143,25 @@ describe("generated retry delay: exponential fallback", () => {
         const delays = await retryDelays(serverError, { failures: 7, random: 1 });
         expect(delays).toEqual([1200, 2400, 4800, 9600, 19_200, 38_400, RETRY_MAX_DELAY_MS]);
     });
+});
+
+it.each(["generated", "composed"])("schedules an ISO Retry-After like the public error (%s)", async (layer) => {
+    vi.useFakeTimers({ now: NOW_MS });
+    const headers = { "Retry-After": new Date(NOW_MS + 4000).toISOString() };
+    const response = new Response(null, { status: 429, headers });
+    const advisory = promoteApiError(new ClockifyApiError({ statusCode: 429, rawResponse: response }));
+    expect(advisory).toBeInstanceOf(RateLimitError);
+    const attempts: number[] = [];
+    const client = createClockifyClient({
+        apiKey: crypto.randomUUID(),
+        ...(layer === "composed" ? { retryPolicy: { jitter: 0 } } : {}),
+        fetch: async () => {
+            attempts.push(Date.now() - NOW_MS);
+            return attempts.length === 1 ? response : Response.json({});
+        },
+    });
+    const pending = client.users.getCurrentUser();
+    await vi.runAllTimersAsync();
+    await pending;
+    expect(attempts).toEqual([0, (advisory as RateLimitError).retryAfterMs]);
 });

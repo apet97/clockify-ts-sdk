@@ -34,6 +34,7 @@ import { platform, arch } from "node:os";
 
 import { PACKAGE_VERSION } from "./generated/version.js";
 import { RedirectNotAllowedError } from "./internal/redirect-not-allowed-error.js";
+import { retryAfterDelayMs } from "./src/core/headers.js";
 
 /** The npm package name paired with the generated package-version constant
  *  in the default User-Agent string. `generate-package-versions.mjs` derives
@@ -128,6 +129,8 @@ export interface RequestContext {
 
 /** Context passed to `afterResponse`. */
 export interface ResponseContext extends RequestContext {
+    /** Shared with the caller. To inspect JSON, use `await response.clone().json()`.
+     * Status and header reads can use the original response directly. */
     response: Response;
     /** Wall-clock duration of THIS attempt in ms. */
     durationMs: number;
@@ -146,7 +149,7 @@ export interface RetryContext extends RequestContext {
      *  the body stream has already been released before this hook runs, so
      *  `cause.response` is no longer readable — `.text()`/`.json()` will reject
      *  or resolve empty. Only status/headers are usable here; read the body in
-     *  an `afterResponse` hook, which runs before the release. */
+     *  an `afterResponse` hook using `response.clone()` before the release. */
     cause: { response: Response } | { error: unknown };
     /** The attempt number the next call will be (1-indexed). */
     nextAttempt: number;
@@ -814,20 +817,9 @@ function computeRetryDelay(
     if (response != null) {
         const retryAfter = response.headers.get("Retry-After");
         if (retryAfter != null) {
-            const seconds = Number.parseInt(retryAfter, 10);
-            // Honor Retry-After: 0 (RFC 9110 delay-seconds=0 = retry immediately) as a
-            // 0ms delay; only fall through to the HTTP-date / backoff paths for a
-            // non-numeric or negative value.
-            if (Number.isFinite(seconds) && seconds >= 0) {
-                // SDK-4: jitter (positive-only) then cap, matching the
-                // X-RateLimit-Reset path and the docblock. Without it every
-                // client rate-limited at the same instant retried in
-                // lockstep and thundered the same 429 again.
-                return Math.min(applyJitter(seconds * 1000, policy.jitter, true), policy.maxDelayMs);
-            }
-            const dateMs = new Date(retryAfter).getTime() - Date.now();
-            if (Number.isFinite(dateMs) && dateMs > 0) {
-                return Math.min(applyJitter(dateMs, policy.jitter, true), policy.maxDelayMs);
+            const delay = retryAfterDelayMs(retryAfter);
+            if (delay !== undefined) {
+                return Math.min(applyJitter(delay, policy.jitter, true), policy.maxDelayMs);
             }
         }
         const rateLimitReset = response.headers.get("X-RateLimit-Reset");

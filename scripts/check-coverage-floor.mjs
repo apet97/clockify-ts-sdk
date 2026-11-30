@@ -96,10 +96,21 @@ if (!Array.isArray(contract.packages) || contract.packages.length !== 3) {
     fail("packages", "must be an array of exactly 3 entries (wrapper, cli, mcp)");
 }
 
+const expectedPackages = new Set(["wrapper", "cli", "mcp"]);
+const verified = new Set();
 const headContract = readHeadContract();
 
-for (const pkg of contract.packages ?? []) {
+for (const pkg of Array.isArray(contract.packages) ? contract.packages : []) {
     const id = pkg?.id ?? "(unknown)";
+    if (!expectedPackages.has(id) || verified.has(id)) {
+        fail("packages", `unexpected or duplicate package ${id}`);
+        continue;
+    }
+    if (pkg.summary !== `${id}/coverage/coverage-summary.json`) {
+        fail(`${id}.summary`, "must name this package's coverage summary");
+        continue;
+    }
+    verified.add(id);
     const summary = readJson(pkg?.summary, `${id}.summary`);
     if (summary == null) continue;
     const total = summary.total ?? {};
@@ -136,4 +147,4 @@ if (failures.length > 0) {
     process.exit(1);
 }
 
-console.log(`coverage floor check passed (3 packages, ${METRICS.length} metrics each).`);
+console.log(`coverage floor check passed (${[...verified].join(", ")}; ${METRICS.length} metrics each).`);

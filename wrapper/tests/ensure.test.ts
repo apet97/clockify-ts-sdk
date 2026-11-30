@@ -549,3 +549,17 @@ describe("ensure* created flag and server-side name conflicts (security-deep-aud
         expect(lists).toBe(1);
     });
 });
+
+it("deletes an already archived GET result in two operations", async () => {
+    const operations: string[] = [];
+    const receipt = await archiveThenDeleteProject({
+        workspaceId: crypto.randomUUID(), id: crypto.randomUUID(),
+        adapter: {
+            getCurrent: async () => { operations.push("GET"); return { name: "Example", archived: true }; },
+            archive: async () => { operations.push("PUT"); },
+            delete: async () => { operations.push("DELETE"); },
+        },
+    });
+    expect(operations).toEqual(["GET", "DELETE"]);
+    expect(receipt.archived).toBe(false);
+});

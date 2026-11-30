@@ -27,6 +27,15 @@ const safelist = [
     { name: "timeoff.requests.search", op: "getTimeOffRequests", method: "POST", url: `/workspaces/${workspaceId}/time-off/requests`, body: { page: 1, pageSize: 5, statuses: ["ALL"] }, bucket: "live-success" },
     { name: "users.me", op: "getAuthenticatedUser", method: "GET", url: "/user", bucket: "live-success" },
 ];
+function matchesSuccessShape(name, value) {
+    switch (name) {
+        case "users.me": return typeof value?.id === "string";
+        case "timeoff.requests.search": return Number.isInteger(value?.count) && Array.isArray(value?.requests);
+        case "invoices.list": return Array.isArray(value?.invoices);
+        default: return Array.isArray(value);
+    }
+}
+
 const requested = new Set(process.argv.slice(2));
 const selected = requested.size
     ? safelist.filter((entry) => requested.has(entry.name) || requested.has(entry.op))
@@ -55,21 +64,39 @@ for (const entry of selected) {
     };
     if (entry.body) init.body = JSON.stringify(entry.body);
 
-    let status = 0;
-    let json = null;
+    let response;
     try {
-        const response = await fetch(`${base}${entry.url}`, init);
-        status = response.status;
-        json = await response.json().catch(() => null);
-    } catch (error) {
-        console.error(`probe ${entry.name}: request error (${error.message}) - recording status 0`);
+        response = await fetch(`${base}${entry.url}`, init);
+    } catch {
+        console.error(`probe ${entry.name}: request failed`);
+        process.exitCode = 1;
+        continue;
+    }
+    const status = response.status;
+    let json;
+    try {
+        json = await response.json();
+    } catch {
+        console.error(`probe ${entry.name}: JSON decode failed (HTTP ${status})`);
+        process.exitCode = 1;
+        continue;
+    }
+    if (status === 200 && !matchesSuccessShape(entry.name, json)) {
+        console.error(`probe ${entry.name}: unexpected response shape`);
+        process.exitCode = 1;
+        continue;
     }
 
-    fs.writeFileSync(path.join(probesDir, `${entry.name}.json`), `${JSON.stringify(json ?? {}, null, 2)}\n`);
+    fs.writeFileSync(path.join(probesDir, `${entry.name}.json`), `${JSON.stringify(json, null, 2)}\n`);
     const redact = spawnSync(process.execPath, ["scripts/build-replay-fixtures.mjs", entry.name, "--op", entry.op], {
         cwd: root,
         stdio: "inherit",
     });
+    if (redact.status !== 0) {
+        console.error(`probe ${entry.name}: fixture redaction failed`);
+        process.exitCode = 1;
+        continue;
+    }
     const bucket = status === 200
         ? entry.bucket
         : status === 401 || status === 403
@@ -86,8 +113,10 @@ for (const entry of selected) {
         probedAt: today,
         fixture: `spec/evidence/fixtures/${entry.name}.json`,
     });
-    console.log(`probed ${entry.name} -> HTTP ${status} (${bucket})${redact.status === 0 ? " + redacted fixture" : ""}`);
+    console.log(`probed ${entry.name} -> HTTP ${status} (${bucket}) + redacted fixture`);
 }
 
-console.log("\nAppend these rows to docs/live-probe-ledger.json `rows`:");
-console.log(JSON.stringify(rows, null, 2));
+if (rows.length > 0) {
+    console.log("\nAppend these rows to docs/live-probe-ledger.json `rows`:");
+    console.log(JSON.stringify(rows, null, 2));
+}

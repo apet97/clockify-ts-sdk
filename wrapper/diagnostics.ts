@@ -7,6 +7,7 @@
  */
 import { classifyClockifyBaseUrl } from "./create-client.js";
 import { hostEnv, hostNodeVersion } from "./internal/host-env.js";
+import { buildServiceBaseUrlOverrides, validateRoutingOptions, type ClockifyRoutingOptions } from "./internal/routing.js";
 
 const ENV_API_KEY = "CLOCKIFY_API_KEY";
 const ENV_ADDON_TOKEN = "CLOCKIFY_ADDON_TOKEN";
@@ -42,6 +43,8 @@ export interface ClockifyDiagnosticsInput {
     environment?: string;
     /** Alias accepted for operator-oriented diagnostics. */
     baseUrl?: string;
+    /** Routing profile passed to the SDK factory. */
+    routing?: ClockifyRoutingOptions;
     /** Test/embedding override. Defaults to process.env when available. */
     env?: Record<string, string | undefined>;
     /** Test/embedding override. Defaults to process.versions.node when available. */
@@ -72,7 +75,11 @@ export interface ClockifyDiagnosticsResult {
         runtime: ClockifyDiagnosticCheck;
         auth: ClockifyDiagnosticCheck;
         workspaceId: ClockifyDiagnosticCheck;
+        /** Discovered base URL setting, including an ambient CLOCKIFY_BASE_URL. */
         baseUrl: ClockifyDiagnosticCheck;
+        /** Regular service selection before transport, for the supplied factory options. */
+        effectiveRegularRoute: { source: "baseUrl" | "environment" | "routing" | "default"; value: string }
+            | { source: "unavailable" };
     };
     warnings: string[];
     next: string[];
@@ -122,10 +129,27 @@ export function clockifyDiagnostics(
             auth,
             workspaceId: workspace,
             baseUrl: base,
+            effectiveRegularRoute: effectiveRegularRoute(input),
         },
         warnings,
         next: nextSteps({ runtime, auth, workspace, base }),
     };
+}
+
+function effectiveRegularRoute(input: ClockifyDiagnosticsInput): ClockifyDiagnosticsResult["checks"]["effectiveRegularRoute"] {
+    if (input.routing !== undefined) {
+        if (input.baseUrl !== undefined || input.environment !== undefined) return { source: "unavailable" };
+        try {
+            validateRoutingOptions(input.routing);
+            const regular = buildServiceBaseUrlOverrides(input.routing).regular;
+            if (regular !== undefined) return { source: "routing", value: diagnosticBaseUrlValue(regular) };
+        } catch {
+            return { source: "unavailable" };
+        }
+    }
+    if (input.baseUrl !== undefined) return { source: "baseUrl", value: diagnosticBaseUrlValue(input.baseUrl) };
+    if (input.environment !== undefined) return { source: "environment", value: diagnosticBaseUrlValue(input.environment) };
+    return { source: "default", value: DEFAULT_CLOCKIFY_BASE_URL };
 }
 
 function authCheck(input: {
@@ -293,6 +317,9 @@ function buildWarnings(input: {
         warnings.push(
             "A Clockify base URL override is configured; confirm this is intentional before live work.",
         );
+    }
+    if (input.base.source === "env") {
+        warnings.push("Pass CLOCKIFY_BASE_URL explicitly as environment to use it for SDK requests.");
     }
     if (input.base.allowlist === "rejected") {
         warnings.push(

@@ -108,6 +108,10 @@ for (const file of files) {
     }
     if (!("wire" in fixture)) fail(rel, "wire payload missing");
     if (assertion.helper === "invoiceItemUnitPriceFromWire") {
+        const wire = fixture.wire;
+        if (wire?.quantity !== 1 || typeof wire.unitPrice !== "number" || wire.amount !== unitPriceFromWire(wire.unitPrice)) {
+            fail(rel, "quantity-one wire amount must equal its unit price in minor units");
+        }
         const got = unitPriceFromWire(assertion.input);
         if (got !== assertion.expect) fail(rel, `unitPriceFromWire(${assertion.input}) = ${got}, expected ${assertion.expect}`);
         if (unitPriceToWire(got) !== assertion.input) fail(rel, `unitPrice round trip broken for ${assertion.input}`);

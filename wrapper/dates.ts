@@ -175,10 +175,18 @@ export function resolvePeriod(now: Date, period: ReportPeriod): { dateRangeStart
     const y = now.getUTCFullYear();
     const m = now.getUTCMonth();
     const d = now.getUTCDate();
-    const startOf = (yy: number, mm: number, dd: number): Date => new Date(Date.UTC(yy, mm, dd, 0, 0, 0, 0));
-    const endOf = (yy: number, mm: number, dd: number): Date => new Date(Date.UTC(yy, mm, dd, 23, 59, 59, 999));
+    const startOf = (yy: number, mm: number, dd: number): Date => {
+        const date = new Date(0);
+        date.setUTCFullYear(yy, mm, dd);
+        return date;
+    };
+    const endOf = (yy: number, mm: number, dd: number): Date => {
+        const date = startOf(yy, mm, dd);
+        date.setUTCHours(23, 59, 59, 999);
+        return date;
+    };
     const range = (s: Date, e: Date) => ({ dateRangeStart: s.toISOString(), dateRangeEnd: e.toISOString() });
-    const lastDayOf = (yy: number, mm: number): number => new Date(Date.UTC(yy, mm + 1, 0)).getUTCDate();
+    const lastDayOf = (yy: number, mm: number): number => startOf(yy, mm + 1, 0).getUTCDate();
     const dow = (now.getUTCDay() + 6) % 7; // 0 = Monday … 6 = Sunday
     const qStart = Math.floor(m / 3) * 3;
 
@@ -186,18 +194,18 @@ export function resolvePeriod(now: Date, period: ReportPeriod): { dateRangeStart
         case "today":
             return range(startOf(y, m, d), endOf(y, m, d));
         case "yesterday": {
-            const yd = new Date(Date.UTC(y, m, d) - DAY_MS);
+            const yd = new Date(startOf(y, m, d).getTime() - DAY_MS);
             return range(
                 startOf(yd.getUTCFullYear(), yd.getUTCMonth(), yd.getUTCDate()),
                 endOf(yd.getUTCFullYear(), yd.getUTCMonth(), yd.getUTCDate()),
             );
         }
         case "this_week": {
-            const ws = new Date(Date.UTC(y, m, d) - dow * DAY_MS);
+            const ws = new Date(startOf(y, m, d).getTime() - dow * DAY_MS);
             return range(startOf(ws.getUTCFullYear(), ws.getUTCMonth(), ws.getUTCDate()), now);
         }
         case "last_week": {
-            const ws = new Date(Date.UTC(y, m, d) - (dow + 7) * DAY_MS);
+            const ws = new Date(startOf(y, m, d).getTime() - (dow + 7) * DAY_MS);
             const we = new Date(ws.getTime() + 6 * DAY_MS);
             return range(
                 startOf(ws.getUTCFullYear(), ws.getUTCMonth(), ws.getUTCDate()),
@@ -231,7 +239,7 @@ export function resolvePeriod(now: Date, period: ReportPeriod): { dateRangeStart
         case "last_year":
             return range(startOf(y - 1, 0, 1), endOf(y - 1, 11, 31));
         case "next_week": {
-            const ws = new Date(Date.UTC(y, m, d) + (7 - dow) * DAY_MS);
+            const ws = new Date(startOf(y, m, d).getTime() + (7 - dow) * DAY_MS);
             const we = new Date(ws.getTime() + 6 * DAY_MS);
             return range(
                 startOf(ws.getUTCFullYear(), ws.getUTCMonth(), ws.getUTCDate()),
@@ -261,9 +269,13 @@ export function resolvePeriod(now: Date, period: ReportPeriod): { dateRangeStart
  * Resolve a day / full ISO datetime / period keyword to the UTC instant
  * (`yyyy-MM-ddThh:mm:ss.SSSZ`) the api/reports/scheduling hosts want, anchored to
  * the `start` or `end` edge of the day/period. A full ISO datetime passes through
- * normalized. `undefined` = unparseable — clarify, never send.
+ * normalized. By default 24:00 denotes the following midnight. Pass "strict"
+ * to require the same clock and offset fields as resolveRelativeDay (hours 00–23).
+ * `undefined` = unparseable — clarify, never send.
  */
-export function resolveInstant(now: Date, raw: string, edge: "start" | "end"): string | undefined {
+export function resolveInstant(
+    now: Date, raw: string, edge: "start" | "end", grammar: "compatible" | "strict" = "compatible",
+): string | undefined {
     // RFC 3339 §5.6 NOTE lets applications replace the `T` separator with a
     // space ("2026-06-01 10:30:00") — the spelling humans and models reach for
     // most often. Normalize that one separator to `T` before the gate below so
@@ -280,7 +292,10 @@ export function resolveInstant(now: Date, raw: string, edge: "start" | "end"): s
         // Validate ONLY the literal date part, never the re-derived instant — an
         // explicit offset may legitimately move the UTC day (2026-06-09T23:30:00-05:00
         // genuinely IS 2026-06-10T04:30:00.000Z).
-        if (!isRealDay(trimmed.slice(0, 10))) return undefined;
+        const valid = grammar === "strict"
+            ? resolveRelativeDay(now, { date: trimmed }) !== undefined
+            : isRealDay(trimmed.slice(0, 10));
+        if (!valid) return undefined;
         // `Date.parse` of a zone-LESS datetime ("…T08:30:00") interprets it in the
         // HOST timezone, which would break this module's UTC-determinism contract
         // (a CLI run in America/New_York would yield a different instant than in

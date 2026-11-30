@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { createClockifyClient } from "../create-client.js";
 import { paginatedList, PaginatedList } from "../paginated-list.js";
 
 describe("PaginatedList", () => {
@@ -168,4 +169,17 @@ describe("PaginatedList", () => {
             },
         );
     });
+});
+
+it("refuses an identical terminal page before counting or yielding it", async () => {
+    let requests = 0;
+    const client = createClockifyClient({ apiKey: crypto.randomUUID(), fetch: async () =>
+        Response.json([{ id: "one" }], { headers: { "Last-Page": String(++requests === 2) } }) });
+    const onPage = vi.fn();
+    const list = paginatedList(client.tags.list.bind(client.tags), { workspaceId: crypto.randomUUID() }, { pageSize: 1, onPage });
+    const result = list.collect();
+    await expect(result).rejects.toThrow(/identical non-empty page/);
+    await expect(result).rejects.toMatchObject({ name: "RepeatedPageError", page: 2, itemCount: 1 });
+    expect(onPage).toHaveBeenCalledTimes(1);
+    expect(requests).toBe(2);
 });

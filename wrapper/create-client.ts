@@ -30,6 +30,7 @@ import {
     type ClockifyBaseUrlClassification,
 } from "./internal/authenticated-boundary-fetch.js";
 import { hostEnvVar } from "./internal/host-env.js";
+import { redactUrl } from "./internal/redact-url.js";
 import {
     buildServiceBaseUrlOverrides,
     hasQueryOrFragment,
@@ -64,7 +65,7 @@ function mixDebugHooks(userHooks: ComposedFetchHooks | undefined): ComposedFetch
         // the documented "debug logs fire FIRST, then the user's hooks" order.
         ...userHooks,
         beforeRequest: async (ctx: RequestContext) => {
-            console.debug(`[clockify] → ${ctx.method} ${ctx.url} [${ctx.requestId ?? "no-id"}]`);
+            console.debug(`[clockify] → ${ctx.method} ${redactUrl(ctx.url)} [${ctx.requestId ?? "no-id"}]`);
             await userHooks?.beforeRequest?.(ctx);
         },
         afterResponse: async (ctx: ResponseContext) => {

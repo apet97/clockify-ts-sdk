@@ -54,6 +54,8 @@ CONSTANTS
     \* ---- mutants (FALSE = current code) ----
     REVERT_AddonDropsLatch,        \* mapped add-on 401 loses the earlier write attempt
     REVERT_ErrorBodyDropsStatus,   \* interrupted error body throws its bare transport error
+    MUT_RawResponseDropsLatch,      \* raw DELETE receipt loses a generated retry
+    MUT_StrictJsonReturnsText,       \* malformed strict JSON is treated as a success
     MUT_IdemKeyRetriesPost,          \* G treats POST + Idempotency-Key as retryable
     MUT_ComposedAllowsPost,          \* mergeRetryPolicy stops rejecting POST in retryableMethods
     MUT_PlatformIgnoresAbort,        \* breaks assumption A1 (platform fetch rejects a pre-aborted signal)
@@ -160,11 +162,12 @@ FinalLatched == ~REVERT_F2 /\ (gAmbig \/ cAmbig[gAttempt])
 \* wrapper subclass instance (STATUS_TO_CTOR, errors.ts:278), which must copy the
 \* latch (errors.ts:302-310); 400/401/403/404/405 pass through as the same object.
 \* A passthrough call (makePassthroughRequest, consume = identity) returns every
-\* HTTP status as a Response; classifyWriteOutcome(Response) is "unknown" or,
-\* latched, "possibly-committed" -- never "definitely-failed".
+\* HTTP status as a Response. The caller wraps it in ClockifyApiError
+\* before classification, preserving the composed or generated response latch.
 Classify(mapping) ==
-    IF path = "passthrough" /\ final \in {"ok", "api4xx", "api5xx"} THEN "none"
-    ELSE CASE final = "api4xx"      -> IF FinalLatched /\ ~(mapping = "promote" /\ MUT_PromoteDropsLatch)
+    CASE final = "api4xx" -> IF FinalLatched
+                                         /\ ~(path = "passthrough" /\ MUT_RawResponseDropsLatch /\ ~cAmbig[gAttempt])
+                                         /\ ~(mapping = "promote" /\ MUT_PromoteDropsLatch)
                                          /\ ~(mapping = "addon" /\ REVERT_AddonDropsLatch)
                                          THEN "possibly-committed" ELSE "definitely-failed"
            [] final = "api5xx"      -> "possibly-committed"
@@ -342,6 +345,14 @@ GConsumeDone ==
                  [] gResp \in {"4xx", "5xx"} -> HttpErrorOutcome
                  [] OTHER         -> "apiNoStatus")
     /\ UNCHANGED <<env, gAttempt, gResp, winner, cvars, userAborted, dispatches, applied, ghost>>
+
+\* A typed caller opted in to strict JSON and the 2xx body is malformed.
+GStrictDecodeFailed ==
+    /\ gpc = "consume" /\ path = "request" /\ gResp = "2xx"
+    /\ ~CSigAborted(gAttempt)
+    /\ final' = IF MUT_StrictJsonReturnsText THEN "ok" ELSE "decodeError"
+    /\ gpc' = "done" /\ bodyRead' = "invalidStrictJson"
+    /\ UNCHANGED <<env, gAttempt, gResp, winner, gAmbig, cvars, userAborted, dispatches, applied, ghost>>
 
 \* A final typed HTTP error already has its status and headers when its
 \* detail stream fails. The timed/caller signal race still takes precedence
@@ -551,7 +562,7 @@ Quiescent ==
     /\ UNCHANGED vars
 
 Next ==
-    \/ GStart \/ GAbandonOnSignal \/ GOnCRejected \/ GOnCResolved \/ GConsumeDone \/ GErrorBodyReadFailed
+    \/ GStart \/ GAbandonOnSignal \/ GOnCRejected \/ GOnCResolved \/ GConsumeDone \/ GStrictDecodeFailed \/ GErrorBodyReadFailed
     \/ GSleepAbort \/ GSleepDone
     \/ \E g \in GAttempts : CDispatch(g) \/ CRespond(g) \/ CInflightAborted(g) \/ CPost(g) \/ CSleep(g)
     \/ Abort \/ TimerFires
@@ -566,9 +577,9 @@ Spec == Init /\ [][Next]_vars
 TypeOK ==
     /\ gpc \in {"start", "wait", "consume", "sleep", "done"}
     /\ \A g \in GAttempts : cpc[g] \in {"idle", "hook", "inflight", "post", "sleep", "resolved", "rejected"}
-    /\ final \in {"pending", "ok", "api4xx", "api5xx", "apiNoStatus", "timeout", "abort", "typeError", "blocked"}
+    /\ final \in {"pending", "ok", "api4xx", "api5xx", "apiNoStatus", "timeout", "abort", "typeError", "blocked", "decodeError"}
     /\ gAmbig \in BOOLEAN
-    /\ bodyRead \in {"none", "pending", "done", "cancelled", "failedHttpRead"}
+    /\ bodyRead \in {"none", "pending", "done", "cancelled", "failedHttpRead", "invalidStrictJson"}
     /\ \A g \in GAttempts : cAmbig[g] \in BOOLEAN /\ cBlocked[g] \in BOOLEAN
 
 \* P1. A write that is not explicitly opted in is put on the wire at most once.
@@ -606,6 +617,9 @@ WriteOutcomeSound ==
     (Settled /\ method \in Writes
        /\ (\E mapping \in {"raw", "promote", "addon"} : Classify(mapping) = "definitely-failed"))
       => applied = 0
+
+\* P5c. Opt-in strict decoding reports a malformed 2xx body; it never returns the text.
+StrictDecodeKeepsStatus == bodyRead = "invalidStrictJson" => (gResp = "2xx" /\ final = "decodeError")
 
 \* P5b. Body transport failure after final HTTP headers preserves the HTTP class.
 ErrorBodyKeepsStatus ==

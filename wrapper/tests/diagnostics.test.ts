@@ -1,6 +1,7 @@
 // Diagnostics tests cover SDK clockifyDiagnostics on Node.js 22.13 and above.
 import { describe, expect, it } from "vitest";
 
+import { createClockifyClient } from "../create-client.js";
 import { clockifyDiagnostics } from "../diagnostics.js";
 
 describe("clockifyDiagnostics", () => {
@@ -195,4 +196,20 @@ describe("clockifyDiagnostics base URL query redaction (security-deep-audit)", (
         });
         expect(JSON.stringify(result)).not.toContain("SECRET");
     });
+});
+
+it.each([
+    [{}, "default"],
+    [{ environment: "http://localhost/mock" }, "environment"],
+    [{ environment: "http://localhost/mock", baseUrl: "https://api.clockify.me/api/v1" }, "baseUrl"],
+    [{ routing: { profile: "eu", acknowledgeUnconfirmedRegion: true } }, "routing"],
+] as const)("reports the effective regular route for %o", async (options, source) => {
+    const result = clockifyDiagnostics({ env: { CLOCKIFY_BASE_URL: "http://localhost/mock" }, ...options });
+    let destination: string | undefined;
+    const client = createClockifyClient({ ...options, apiKey: crypto.randomUUID(), fetch: async (input) => {
+        destination = new Request(input).url;
+        return Response.json({});
+    } });
+    await client.users.getCurrentUser();
+    expect(result.checks.effectiveRegularRoute).toEqual({ source, value: destination?.replace(/\/user$/, "") });
 });

@@ -9,7 +9,8 @@
  *   - `projects.update({ archived: true })` — the live archive path (the
  *     dedicated `projects.archive` `/archive` route 404s on the live API)
  *
- * Pass `--apply` to actually archive (default is a dry run).
+ * Pass `--apply` to actually archive (default is a dry run). For automation,
+ * add `--fail-on-error` to exit 1 after reporting any failed archives.
  *
  * Run: `CLOCKIFY_API_KEY=xxx CLOCKIFY_WORKSPACE_ID=yyy npx tsx examples/bulk-archive.ts [--apply]`
  */
@@ -27,7 +28,10 @@ if (!apiKeyEnv || !workspaceIdEnv) {
 const apiKey: string = apiKeyEnv;
 const workspaceId: string = workspaceIdEnv;
 
-const client = createClockifyClient({ apiKey });
+const client = createClockifyClient({
+    apiKey,
+    ...(process.env.CLOCKIFY_BASE_URL ? { environment: process.env.CLOCKIFY_BASE_URL } : {}),
+});
 
 // Find candidates: walk every non-archived project.
 const listProjects = client.projects.list.bind(client.projects);
@@ -55,3 +59,4 @@ const { ok, failures } = await mapBounded(
 
 console.log(`${apply ? "Archived" : "Would archive"}: ${ok.length}; failed: ${failures.length}`);
 for (const f of failures) console.log(`  ${f.item}: ${String(f.error)}`);
+if (failures.length > 0 && process.argv.includes("--fail-on-error")) process.exitCode = 1;

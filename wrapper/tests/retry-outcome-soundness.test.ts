@@ -13,7 +13,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { classifyWriteOutcome, createClockifyClient, mapAddonTokenRestriction, promoteApiError } from "../index.js";
+import { ClockifyApiError, classifyWriteOutcome, createClockifyClient, mapAddonTokenRestriction, promoteApiError } from "../index.js";
 
 const WORKSPACE = "000000000000000000000001";
 const TAG = "000000000000000000000002";
@@ -255,4 +255,13 @@ it.each([false, true])("preserves the DELETE outcome through add-on mapping (ret
     expect(mapped).toMatchObject({ name: "AddonTokenRestrictionError", statusCode: 401 });
     expect(fetchImpl).toHaveBeenCalledTimes(retry ? 2 : 1);
     expect(classifyWriteOutcome(mapped)).toBe(retry ? "possibly-committed" : "definitely-failed");
+});
+
+it("classifies an error built from a retried raw DELETE response", async () => {
+    const fetch = scripted(new Response(null, { status: 502, headers: { "Retry-After": "0" } }), json(404));
+    const client = createClockifyClient({ apiKey: crypto.randomUUID(), fetch, retryMutationMethods: true });
+    const response = await client.fetch("/example", { method: "DELETE" });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(classifyWriteOutcome(new ClockifyApiError({ statusCode: response.status, rawResponse: response })))
+        .toBe("possibly-committed");
 });

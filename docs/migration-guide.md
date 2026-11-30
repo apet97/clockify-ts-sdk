@@ -10,6 +10,13 @@ and the matching consumer versions listed below. These corrections have no legac
 
 | If your SDK 5 code… | In SDK 6… |
 |---|---|
+| Wraps a raw DELETE/PUT response in `ClockifyApiError` | Pass it as `rawResponse` so `classifyWriteOutcome` can detect an earlier ambiguous retry. Reconcile before replaying. |
+| Handles an ISO date in `Retry-After` | Both schedulers use the time remaining until that date, subject to the configured delay cap. |
+| Generates report periods for years 0000–0099 | Use the corrected bounds in the literal UTC year. |
+| Reads credential query parameters from SDK debug logs | Those values appear as `REDACTED`. |
+| Uses the archive-then-delete receipt | A fetched `archived: true` skips the PUT and returns `archived: false` (this call performed only the deletion). |
+| Collects a list whose terminal page repeats the preceding page | Catch `RepeatedPageError` from `clockify-sdk-ts-115/iter` and inspect `page` and `itemCount`. The duplicate page is excluded from both yields and page callbacks. |
+| Runs the bulk archive example with `CLOCKIFY_BASE_URL` | Reads and writes use that destination. |
 | Inspects `error.cause` on a wrapped redirect | Catch `error instanceof RedirectNotAllowedError` directly and inspect `error.status` and `error.location`. Treat the redirect as terminal. |
 | Passes strings, null or arbitrary units to money helpers | Validate a finite number and pass `"major"` or `"minor"`. `toMinor(1.005, "major")` now returns 101 and `toMinor(-2.5, "minor")` returns −3. Audit persisted amounts before recomputing them. |
 | Uses `resolveRelativeDay(now, { date: "2026-06-01/2026-06-30" })` to pick a day | Pass the intended day explicitly. Reject fractional offsets and impossible times or UTC offsets. Both day and instant resolvers can return `undefined` on malformed input. |

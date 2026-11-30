@@ -7,6 +7,7 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
+import { ClockifyResponseDecodeError } from "../errors.js";
 import { ClockifyApiClient } from "../index.js";
 
 const WORKSPACE = "000000000000000000000001";
@@ -276,4 +277,19 @@ describe("generated request: response bodies nothing will read are released", ()
             client.webhooks.delete({ workspaceId: WORKSPACE, webhookId: "w1" }),
         ).resolves.toBeUndefined();
     });
+});
+
+it("strict JSON decoding rejects unreadable success with its HTTP context", async () => {
+    const client = new ClockifyApiClient({
+        apiKey: crypto.randomUUID(),
+        fetch: async () => new Response("[{", { headers: { "Content-Type": "application/json" } }),
+    });
+    const request = { workspaceId: crypto.randomUUID() };
+    const strict = client.tags.list(request, { jsonDecoding: "strict" });
+    await expect(strict).rejects.toBeInstanceOf(ClockifyResponseDecodeError);
+    await expect(strict).rejects.toMatchObject({
+        statusCode: 200, rawResponse: { status: 200 }, cause: expect.any(SyntaxError),
+    });
+    await expect(client.tags.list(request)).resolves.toBe("[{");
+    expect(await (await client.fetch("/example")).text()).toBe("[{");
 });

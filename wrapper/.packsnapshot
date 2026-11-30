@@ -34,6 +34,8 @@ dist/cjs/internal/host-env.d.ts
 dist/cjs/internal/host-env.js
 dist/cjs/internal/name-key.d.ts
 dist/cjs/internal/name-key.js
+dist/cjs/internal/redact-url.d.ts
+dist/cjs/internal/redact-url.js
 dist/cjs/internal/redirect-not-allowed-error.d.ts
 dist/cjs/internal/redirect-not-allowed-error.js
 dist/cjs/internal/routing.d.ts
@@ -1535,6 +1537,8 @@ dist/esm/internal/host-env.d.ts
 dist/esm/internal/host-env.js
 dist/esm/internal/name-key.d.ts
 dist/esm/internal/name-key.js
+dist/esm/internal/redact-url.d.ts
+dist/esm/internal/redact-url.js
 dist/esm/internal/redirect-not-allowed-error.d.ts
 dist/esm/internal/redirect-not-allowed-error.js
 dist/esm/internal/routing.d.ts

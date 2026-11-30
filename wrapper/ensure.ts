@@ -231,9 +231,24 @@ interface ArchiveThenDeleteOptions<TCurrent extends object> {
     alreadyArchived?: boolean;
 }
 
-type ArchiveThenDeleteLifecycleState =
-    | { readonly needsArchive: true }
-    | { readonly needsArchive: false; readonly archivedByCall: boolean };
+type ArchiveAction = "already-archived" | "archived-by-call";
+
+async function archiveIfActive<TCurrent extends object>(
+    opts: ArchiveThenDeleteOptions<TCurrent>, target: ArchiveThenDeleteTarget,
+): Promise<ArchiveAction> {
+    if (opts.alreadyArchived) return "already-archived";
+    const current = await opts.adapter.getCurrent(target);
+    if ("archived" in current && current.archived === true) return "already-archived";
+
+    const name = "name" in current && typeof current.name === "string" ? current.name : "";
+    if (!name) {
+        throw new Error(
+            `Cannot archive ${opts.noun} before delete: the ${opts.noun} has no name to carry through the replace-PUT.`,
+        );
+    }
+    await opts.adapter.archive({ ...target, current: { ...current, name } });
+    return "archived-by-call";
+}
 
 /**
  * The full archive-then-delete sequence, the way the live Clockify API actually
@@ -248,7 +263,8 @@ type ArchiveThenDeleteLifecycleState =
  * resource-specific request translation lives in the adapter; this core owns the
  * current-state guard, ordering, and delete receipt.
  *
- * @throws if the entity has no name to carry through the replace-PUT archive step.
+ * A fetched `archived: true` also skips the archive write.
+ * @throws if an entity requiring archive has no name to carry through its replace-PUT.
  */
 async function archiveThenDelete<TCurrent extends object>(
     opts: ArchiveThenDeleteOptions<TCurrent>,
@@ -257,26 +273,13 @@ async function archiveThenDelete<TCurrent extends object>(
         workspaceId: opts.workspaceId,
         id: opts.id,
     };
-    let state: ArchiveThenDeleteLifecycleState = opts.alreadyArchived
-        ? { needsArchive: false, archivedByCall: false }
-        : { needsArchive: true };
-    if (state.needsArchive) {
-        const current = await opts.adapter.getCurrent(target);
-        const name = "name" in current && typeof current.name === "string" ? current.name : "";
-        if (!name) {
-            throw new Error(
-                `Cannot archive ${opts.noun} before delete: the ${opts.noun} has no name to carry through the replace-PUT.`,
-            );
-        }
-        await opts.adapter.archive({ ...target, current: { ...current, name } });
-        state = { needsArchive: false, archivedByCall: true };
-    }
+    const archiveAction = await archiveIfActive(opts, target);
     await opts.adapter.delete(target);
     return {
         id: opts.id,
         projectId: opts.id,
         clientId: opts.id,
-        archived: state.archivedByCall,
+        archived: archiveAction === "archived-by-call",
         deleted: true,
     };
 }
