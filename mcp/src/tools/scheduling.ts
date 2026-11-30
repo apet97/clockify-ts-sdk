@@ -268,7 +268,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
             preview: async (args) => {
                 const u = await resolveUserRef(
                     { id: args.userId },
-                    { verb: "schedule", meUserId: await meUserId(), listUsers, trustIds: false },
+                    { verb: "schedule", meUserId: await meUserId(args.userId), listUsers, trustIds: false },
                 );
                 if (!u.ok)
                     return clarifyResult(
@@ -547,7 +547,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                     { id: args.userId },
                     {
                         verb: "copy a schedule to",
-                        meUserId: await meUserId(),
+                        meUserId: await meUserId(args.userId),
                         listUsers,
                         trustIds: false,
                     },

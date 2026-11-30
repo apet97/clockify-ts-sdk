@@ -50,7 +50,7 @@ export function registerTimeOffBalanceAssignmentsTools(server: McpServer, ctx: C
             const policyId = await resolvePolicyId(ctx, args.policyId);
             const users = await resolveUserRefs([args.userId], {
                 verb: "list balance assignments for",
-                meUserId: await meUserId(),
+                meUserId: await meUserId(args.userId),
                 listUsers,
                 verifyIds: true,
             });
@@ -100,7 +100,7 @@ export function registerTimeOffBalanceAssignmentsTools(server: McpServer, ctx: C
                 const policyId = await resolvePolicyId(ctx, args.policyId);
                 const users = await resolveUserRefs(args.userIds, {
                     verb: "add a time-off balance for",
-                    meUserId: await meUserId(),
+                    meUserId: await meUserId(args.userIds),
                     listUsers,
                     verifyIds: true,
                 });
@@ -192,7 +192,7 @@ export function registerTimeOffBalanceAssignmentsTools(server: McpServer, ctx: C
                 const policyId = await resolvePolicyId(ctx, args.policyId);
                 const users = await resolveUserRefs([args.userId], {
                     verb: "adjust a balance assignment for",
-                    meUserId: await meUserId(),
+                    meUserId: await meUserId(args.userId),
                     listUsers,
                     verifyIds: true,
                 });
@@ -269,7 +269,7 @@ export function registerTimeOffBalanceAssignmentsTools(server: McpServer, ctx: C
                 const policyId = await resolvePolicyId(ctx, args.policyId);
                 const users = await resolveUserRefs([args.userId], {
                     verb: "delete a balance assignment for",
-                    meUserId: await meUserId(),
+                    meUserId: await meUserId(args.userId),
                     listUsers,
                     verifyIds: true,
                 });

@@ -236,9 +236,14 @@ function updateCapabilities(name: string, handle: RegisteredTool): string {
     return words.join(" ");
 }
 
+const DEFAULT_SEARCH_LIMIT = 3;
+
 // Match the verb as written. Stemming "approved" into "approve" would treat
 // a requested row state as a request to change that state.
-const MUTATION_VERB = /\b(add|approve|archive|assign|change|correct|create|deactivate|delete|edit|erase|grant|invite|copy|draft|import|mark|modify|pay|publish|purge|record|reject|remove|rename|restore|resubmit|revoke|rotate|set|start|stop|submit|switch|unarchive|update)\b|(?<!audit )\blog\b/;
+const MUTATION_VERBS = "add|approve|archive|assign|change|correct|create|deactivate|delete|edit|erase|grant|invite|copy|draft|import|mark|modify|pay|publish|purge|record|reject|remove|rename|restore|resubmit|revoke|rotate|set|start|stop|submit|switch|unarchive|update";
+const MUTATION_VERB = new RegExp(String.raw`\b(?:${MUTATION_VERBS})\b|(?<!audit )\blog\b`);
+// "which tool deletes a client", "find the tag and delete it": a lookup that also names a write.
+const NAMES_A_WRITE = new RegExp(String.raw`\b(?:${MUTATION_VERBS})s?\b`, "i");
 
 // Cache by the immutable listing schema, which is shared across HTTP servers.
 // A compound field or qualified enum (such as "sort by date") can express
@@ -484,6 +489,15 @@ export function rankTools(targets: ReadonlyMap<string, RegisteredTool>, query: s
         }
     }
     const ranked = includeExactMatches(query, mutation ? curated : orderByIntent(targets, natural, curated), intent);
+    if (lookup && !bare && NAMES_A_WRITE.test(natural)) {
+        // Reads stay first, but the writer the caller named must fit the default page.
+        const writer = includeExactMatches(query, rankCurated(targets, natural, true), "mutation")
+            .find((name) => riskForTool(name) !== "read");
+        if (writer && !ranked.slice(0, DEFAULT_SEARCH_LIMIT).includes(writer)) {
+            const rest = ranked.filter((name) => name !== writer);
+            return [...rest.slice(0, DEFAULT_SEARCH_LIMIT - 1), writer, ...rest.slice(DEFAULT_SEARCH_LIMIT - 1)];
+        }
+    }
     if (!bare) return ranked;
     // Its collection first, then every read above every write.
     const collection = `clockify_${bare}_list`;
@@ -527,7 +541,7 @@ export function registerDiscoveryTools(server: McpServer, selection: ToolCategor
             },
         },
         ({ query, limit }) => {
-            const names = rankTools(targets, query).slice(0, limit ?? 3);
+            const names = rankTools(targets, query).slice(0, limit ?? DEFAULT_SEARCH_LIMIT);
             let remainingBytes = 10_000;
             const matches = names.map((tool) => {
                 const operation = tool.startsWith("clockify_api_") ? exactOperations().get(tool) : undefined;

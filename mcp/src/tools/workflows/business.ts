@@ -3,6 +3,7 @@ import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/
 
 import { assertSafeWebhookUrl } from "../../orchestration/webhook-url.js";
 import { dispatchedWrite, createdRefs, successResult } from "../../result.js";
+import { totalUnitOf } from "../expenses.js";
 import { redactWebhook } from "../webhooks.js";
 
 import {
@@ -213,7 +214,7 @@ export async function executeRecordExpense(
     return successResult(
         "clockify_record_expense",
         expense,
-        { workspaceId: ctx.workspaceId, ...(typeof expense.total === "number" && { totalUnit: "minor" }) },
+        { workspaceId: ctx.workspaceId, ...totalUnitOf(expense) },
         {
             entity: "expense",
             ids: {

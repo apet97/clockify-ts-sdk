@@ -84,7 +84,7 @@ Install with SDK `^6.0.0`. Hosts upgrading from MCP 6.0.1 can cache the initial
 | Retry every rejected confirmation with a fresh preview | Inspect `error.confirmation` on `invalid_request`. Renew an expired preview, verify the intended call on a scope mismatch, and read back first for an unavailable token because a write may already have applied. |
 | Infer exact-list continuation from row count | Use `meta.lastPageHeader` when present. Both true and false are authoritative header values. |
 | Interpret every exact null result the same way | Inspect `meta.bodyKind`. Only an empty 200 on the user-capacity operation carries the no-capacity interpretation. |
-| A lookup question could rank a matching write first | Read questions rank matching reads first. Direct tool, operation ID, route, and affirmative write lookups keep their precedence. |
+| A lookup question could rank a matching write first | Read questions rank matching reads first. One that also names a write shows that write within the default three results. Direct tool, operation ID, route, and affirmative write lookups keep their precedence. |
 | Call hidden tool names from a delegated receipt or pagination snippet | Follow the returned tool and arguments on the same surface. Listed targets retain direct names and hidden targets use the read or write executor. |
 | Read upstream headers to time an MCP retry | Use `recovery.retryAfterSeconds` when present. An ambiguous write still requires verification. |
 | Change local server credentials after an HTTP status failure | Check the request key and workspace access for API-key HTTP, or the service-linked credential and grant for OAuth. |

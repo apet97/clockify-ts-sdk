@@ -54,7 +54,7 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
             if (args.users?.length) {
                 const r = await resolveUserRefs(args.users, {
                     verb: "filter time-off requests by",
-                    meUserId: await meUserId(),
+                    meUserId: await meUserId(args.users),
                     listUsers,
                     verifyIds: false, // read filter — a 24-hex id is trusted, no list call
                 });
@@ -364,7 +364,7 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
                 const policyId = await resolvePolicyId(ctx, args.policyId);
                 const users = await resolveUserRefs([args.userId], {
                     verb: "request time off for",
-                    meUserId: await meUserId(),
+                    meUserId: await meUserId(args.userId),
                     listUsers,
                     verifyIds: true,
                 });

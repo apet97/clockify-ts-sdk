@@ -1,3 +1,4 @@
+import { MAX_SEARCH_QUERY_LENGTH } from "../../agent-docs/search.js";
 import type { Context } from "../../client.js";
 import { successResult } from "../../result.js";
 import type { NextAction } from "../../result.js";
@@ -123,7 +124,7 @@ export async function planChange(
     const mutating = plan.filter((s) => s.mutates);
     const confirmable = plan.filter((s) => s.requiresConfirmation);
     const next: NextAction[] = plan[0]
-        ? [{ tool: plan[0].tool, ...(plan[0].tool === "clockify_tools_search" && { args: { query: goal } }), reason: `First step: ${plan[0].why}` }]
+        ? [{ tool: plan[0].tool, ...(plan[0].tool === "clockify_tools_search" && { args: { query: goal.slice(0, MAX_SEARCH_QUERY_LENGTH) } }), reason: `First step: ${plan[0].why}` }]
         : [];
 
     return successResult(

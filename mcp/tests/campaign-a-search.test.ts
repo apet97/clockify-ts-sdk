@@ -24,3 +24,30 @@ it.each(["create tag", "delete project", "update task", "delete invoice", "appro
     "MCP-24 retains affirmative mutation intent for %s", query => {
         expect(riskForTool(rankTools(targets, query)[0]!)).not.toBe("read");
     });
+
+// Reads first, as above, but a lookup that also names a write must show its writer by default.
+it.each([
+    ["find and delete duplicate tags", "clockify_tags_delete"],
+    ["find the tag Foo and delete it", "clockify_tags_delete"],
+    ["look up and delete webhook", "clockify_webhooks_delete"],
+    ["find and archive a project", "clockify_projects_update"],
+    ["read and update a client", "clockify_clients_update"],
+    ["list tags then delete one", "clockify_tags_delete"],
+    ["which tool deletes a client", "clockify_clients_delete"],
+    ["which tool creates an invoice", "clockify_invoices_create"],
+    ["show me how to create a project", "clockify_projects_create"],
+    ["find a tool to start a timer", "clockify_timer_start"],
+])("%s lists reads first and %s within the default page", (query, writer) => {
+    const page = rankTools(targets, query).slice(0, 3);
+    expect(riskForTool(page[0]!)).toBe("read");
+    expect(page).toContain(writer);
+});
+it.each(["show start and stop times of my entries", "list pending approval requests", "get invoice payment records"])(
+    "%s still ranks a read first", (query) => {
+        expect(riskForTool(rankTools(targets, query)[0]!)).toBe("read");
+    });
+it("does not repeat or drop a tool when it places the writer", () => {
+    const ranked = rankTools(targets, "which tool deletes a client");
+    expect(new Set(ranked).size).toBe(ranked.length);
+    expect(ranked.filter((name) => name === "clockify_clients_delete")).toHaveLength(1);
+});

@@ -13,6 +13,7 @@ import type { Context } from "../client.js";
 import { deleteAfterUpdateError, dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
 
 import { collectPagedList, pageWithMeta } from "./paging.js";
+import { UnresolvedCurrentUserError, userRefHelpers } from "./user-refs.js";
 import { resolveExpenseCategoryId, validateDatePrefix } from "./workflows/resolve.js";
 
 // Clockify's expense PUT needs an explicit list of which fields to apply;
@@ -97,17 +98,21 @@ function expenseChangeFields(fields: ExpenseFields): ExpenseChangeField[] {
     return changes;
 }
 
+/** Names the unit of a returned total. An acknowledged write can answer without a body. */
+export function totalUnitOf(...rows: ReadonlyArray<{ total?: unknown } | null | undefined>): { totalUnit?: "minor" } {
+    return rows.some((row) => typeof row?.total === "number") ? { totalUnit: "minor" } : {};
+}
+
 async function currentUserId(ctx: Context): Promise<string> {
-    // Lazy single-flight memo when the context provides one (fetched once per
-    // server lifetime); fall back to a direct call for hand-built contexts.
-    const id = ctx.currentUserId
-        ? await ctx.currentUserId()
-        : entityId(await ctx.client.users.getCurrentUser());
-    // "provide" is an errorCodeForMessage token: the receipt then carries
-    // invalid_request (and its actionable recovery) rather than the catch-all
-    // `error` code, because supplying `userId` really is the caller's fix.
-    if (!id) throw new Error("Could not determine the current user ID; provide userId explicitly.");
-    return id;
+    try {
+        return await userRefHelpers(ctx).selfUserId();
+    } catch (cause) {
+        if (!(cause instanceof UnresolvedCurrentUserError)) throw cause;
+        // "provide" is an errorCodeForMessage token: the receipt then carries
+        // invalid_request (and its actionable recovery) rather than the catch-all
+        // `error` code, because supplying `userId` really is the caller's fix.
+        throw new Error("Could not determine the current user ID; provide userId explicitly.", { cause });
+    }
 }
 
 export function registerExpensesTools(server: McpServer, ctx: Context): void {
@@ -147,7 +152,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                 {
                     workspaceId: ctx.workspaceId,
                     count: result.items.length,
-                    ...(result.items.some(item => typeof item.total === "number") && { totalUnit: "minor" }),
+                    ...totalUnitOf(...result.items),
                     ...result.meta,
                 },
                 {
@@ -199,7 +204,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
             return successResult("clockify_expenses_get", expense, {
                 workspaceId: ctx.workspaceId,
                 expenseId: args.expenseId,
-                ...(typeof expense.total === "number" && { totalUnit: "minor" }),
+                ...totalUnitOf(expense),
             });
         },
     );
@@ -283,7 +288,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                 return successResult(
                     "clockify_expenses_create",
                     created,
-                    { workspaceId: ctx.workspaceId, ...(typeof created.total === "number" && { totalUnit: "minor" }) },
+                    { workspaceId: ctx.workspaceId, ...totalUnitOf(created) },
                     writeReceipt("created", "expense", { id: entityId(created) }),
                 );
             },
@@ -358,7 +363,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                 return successResult(
                     "clockify_expenses_update",
                     updated,
-                    { workspaceId: ctx.workspaceId, expenseId: preview.id, ...(typeof updated.total === "number" && { totalUnit: "minor" }) },
+                    { workspaceId: ctx.workspaceId, expenseId: preview.id, ...totalUnitOf(updated) },
                     writeReceipt("updated", "expense", preview.id),
                 );
             },

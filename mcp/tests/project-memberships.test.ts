@@ -272,7 +272,7 @@ describe("project membership administration", () => {
         expect(calls.setMembers).toEqual([]);
         expect(calls.userLists).toHaveLength(1);
         expect(calls.groupLists).toHaveLength(1);
-        expect(calls.currentUserCalls).toHaveLength(1);
+        expect(calls.currentUserCalls).toEqual([]);
         expect(envelope(executed)).toMatchObject({
             ok: true,
             entity: "project",
@@ -340,7 +340,7 @@ describe("project membership administration", () => {
 
         expect(result.isError).toBe(true);
         expect(envelope(result)).toMatchObject({ error: { code: "invalid_request" } });
-        expect(calls.currentUserCalls).toHaveLength(1);
+        expect(calls.currentUserCalls).toEqual([]);
         expect(calls.userLists).toHaveLength(1);
         expect(calls.groupLists).toHaveLength(1);
         expect(calls.updates).toEqual([]);
@@ -423,10 +423,40 @@ describe("project membership administration", () => {
         expect(first.isError).toBeFalsy();
         expect(replay.isError).toBe(true);
         expect(envelope(replay)).toMatchObject({ error: { code: "invalid_request" } });
-        expect(calls.currentUserCalls).toHaveLength(1);
+        expect(calls.currentUserCalls).toEqual([]);
         expect(calls.userLists).toHaveLength(1);
         expect(calls.groupLists).toHaveLength(1);
         expect(calls.updates).toHaveLength(1);
+    });
+
+    it("looks the caller up once for \"me\" across preview and execution", async () => {
+        const calls = captured();
+        const client = await connect(context(calls));
+        const args = { projectId: PROJECT_ID, memberships: [{ userId: " ME " }, { userId: "me" }] };
+        const preview = await client.callTool({
+            name: "clockify_projects_memberships_update",
+            arguments: { ...args, dry_run: true },
+        });
+        expect(calls.currentUserCalls).toHaveLength(1);
+        expect(JSON.stringify(envelope(preview))).toContain("duplicate");
+        expect(calls.updates).toEqual([]);
+    });
+
+    it("executes a \"me\" membership without looking the caller up again", async () => {
+        const calls = captured();
+        const client = await connect(context(calls));
+        const args = { projectId: PROJECT_ID, memberships: [{ userId: "me" }] };
+        const preview = await client.callTool({
+            name: "clockify_projects_memberships_update",
+            arguments: { ...args, dry_run: true },
+        });
+        const executed = await client.callTool({
+            name: "clockify_projects_memberships_update",
+            arguments: { ...args, confirm_token: confirmationToken(preview) },
+        });
+        expect(executed.isError).toBeFalsy();
+        expect(calls.updates).toMatchObject([{ memberships: [{ userId: ALICE }] }]);
+        expect(calls.currentUserCalls).toHaveLength(1);
     });
 
     it("maps updateMemberships 403 to permission recovery without a success receipt", async () => {

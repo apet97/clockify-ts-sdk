@@ -6,7 +6,7 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 
 ## [6.0.0] — 2026-11-29
 
-- A bare date in `entries list --to` includes its final second by sending the following midnight. An RFC3339 bound excludes that instant.
+- A bare date in `entries list --to` includes its final second by sending the following midnight (`9999-12-31` has none and keeps 23:59:59). An RFC3339 bound excludes that instant.
 - Mutation errors expose `stage` and `replaySafe`. Ambiguous, applied and partial writes set `retryable: false` and direct callers to read back the affected records.
 - A raw API response that cannot be rendered exits 1 and preserves its HTTP status. An incompatible explicit binary Accept header fails locally with exit 2.
 - Doctor uses the SDK diagnostic URL display and the client's routing validation, including the subdomain label and query/fragment restrictions.

@@ -240,7 +240,7 @@ describe("clockify_time_off_balances_update", () => {
         expect(JSON.stringify(envelope(executed))).not.toContain("private leave correction");
         expect(calls.policyLists).toHaveLength(1);
         expect(calls.userLists).toHaveLength(1);
-        expect(calls.currentUserCalls).toHaveLength(1);
+        expect(calls.currentUserCalls).toEqual([]);
         expect((calls.balanceUpdates[0] as Record<string, unknown>).body).toBeUndefined();
         expect((calls.balanceUpdates[0] as Record<string, unknown>).delta).toBeUndefined();
         expect((calls.balanceUpdates[0] as Record<string, unknown>).amount).toBeUndefined();
@@ -539,5 +539,22 @@ describe("clockify_time_off_balances_update", () => {
         expect(properties).toHaveProperty("value");
         expect(properties).not.toHaveProperty("delta");
         expect(properties).not.toHaveProperty("amount");
+    });
+
+    it("executes a \"me\" adjustment without looking the caller up again", async () => {
+        const calls = captured();
+        const client = await connect(context(calls));
+        const args = { policyId: POLICY_ID, userIds: ["me"], value: 1, note: "own balance" };
+        const preview = await client.callTool({
+            name: "clockify_time_off_balances_update",
+            arguments: { ...args, dry_run: true },
+        });
+        const executed = await client.callTool({
+            name: "clockify_time_off_balances_update",
+            arguments: { ...args, confirm_token: confirmationToken(preview) },
+        });
+        expect(executed.isError).toBeFalsy();
+        expect(calls.balanceUpdates).toMatchObject([{ userIds: [ALICE] }]);
+        expect(calls.currentUserCalls).toHaveLength(1);
     });
 });

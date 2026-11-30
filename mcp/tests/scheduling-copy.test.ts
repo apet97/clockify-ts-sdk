@@ -171,7 +171,7 @@ describe("clockify_scheduling_copy", () => {
         expect(calls.updates).toEqual([]);
         expect(calls.deletes).toEqual([]);
         expect(calls.userLists).toHaveLength(1);
-        expect(calls.currentUserCalls).toHaveLength(1);
+        expect(calls.currentUserCalls).toEqual([]);
         expect(envelope(executed)).toMatchObject({
             ok: true,
             entity: "scheduling_assignment",
@@ -412,5 +412,22 @@ describe("clockify_scheduling_copy", () => {
         expect(replay.isError).toBe(true);
         expect(envelope(replay)).toMatchObject({ error: { code: "invalid_request" } });
         expect(calls.copies).toHaveLength(1);
+    });
+
+    it("executes a \"me\" copy without looking the caller up again", async () => {
+        const calls = captured();
+        const client = await connect(context(calls));
+        const args = { assignmentId: ASSIGNMENT_ID, userId: "me", seriesUpdateOption: "THIS_ONE" };
+        const preview = await client.callTool({
+            name: "clockify_scheduling_copy",
+            arguments: { ...args, dry_run: true },
+        });
+        const executed = await client.callTool({
+            name: "clockify_scheduling_copy",
+            arguments: { ...args, confirm_token: confirmationToken(preview) },
+        });
+        expect(executed.isError).toBeFalsy();
+        expect(calls.copies).toMatchObject([{ userId: ALICE }]);
+        expect(calls.currentUserCalls).toHaveLength(1);
     });
 });

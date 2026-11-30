@@ -82,6 +82,17 @@ type DoctorReadinessState =
     | { readonly kind: "configuration_incomplete"; readonly ok: false }
     | { readonly kind: "ready_for_status"; readonly ok: true };
 
+const offline = (): never => { throw new Error("Doctor is offline"); };
+
+async function acceptsBaseUrl(baseUrl: string): Promise<boolean> {
+    try {
+        await createRoutedClient({ baseUrl }, offline);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 async function buildDoctorReceipt(
     config: CliConfig,
     flags: GlobalFlags,
@@ -112,13 +123,14 @@ async function buildDoctorReceipt(
     let baseUrlOk = true;
     if (config.region !== undefined || config.subdomain !== undefined || config.baseUrl !== undefined) {
         try {
-            await createRoutedClient(config, () => { throw new Error("Doctor is offline"); });
+            await createRoutedClient(config, offline);
         } catch (err) {
             if (config.region !== undefined || config.subdomain !== undefined) {
                 routingError = err instanceof Error ? err.message : String(err);
                 if (config.subdomain) routingError = routingError.replace(JSON.stringify(config.subdomain), '"<redacted>"');
             }
-            baseUrlOk = config.baseUrl === undefined;
+            // A routing option can be what the client refused, so judge the URL alone.
+            baseUrlOk = config.baseUrl === undefined || await acceptsBaseUrl(config.baseUrl);
         }
     }
     const regionOk = routingError === undefined;

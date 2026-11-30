@@ -41,7 +41,7 @@ const roleInput = {
 };
 
 export function registerUsersTools(server: McpServer, ctx: Context): void {
-    const { listUsers, meUserId } = userRefHelpers(ctx);
+    const { listUsers, meUserId, selfUserId } = userRefHelpers(ctx);
 
     defineTool(
         server,
@@ -110,7 +110,7 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
                     { id: args.userId },
                     {
                         verb: "grant the role to",
-                        meUserId: await meUserId(),
+                        meUserId: await meUserId(args.userId),
                         listUsers,
                         trustIds: false,
                     },
@@ -164,7 +164,7 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
                     { id: args.userId },
                     {
                         verb: "revoke the role from",
-                        meUserId: await meUserId(),
+                        meUserId: await meUserId(args.userId),
                         listUsers,
                         trustIds: false,
                     },
@@ -226,7 +226,8 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
         {
             preview: async (args) => {
                 const userQuery = args.userId.trim().toLowerCase();
-                const currentUserId = await meUserId();
+                // The self check below must know who that is, whatever the reference says.
+                const currentUserId = args.status === "INACTIVE" ? await selfUserId() : await meUserId(args.userId);
                 const user = await resolveUserRef(
                     { id: args.userId },
                     {

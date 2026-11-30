@@ -9,7 +9,8 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 - Guarded calls retain `invalid_request` and report `error.confirmation`. Check the tool and arguments on `scope_mismatch`, renew an `expired` preview, and read back before a fresh preview on `unavailable`.
 - Exact receipts expose `meta.lastPageHeader` when Clockify supplies a parseable Last-Page header.
 - Exact receipts distinguish `empty`, `json_null`, `json`, and `binary` in `meta.bodyKind`. An empty 200 from user capacity explains that the user has no capacity in the requested range.
-- Discovery prioritizes reads for explicit lookup questions, including queries containing a write-only filter name or a mutation verb used as a noun.
+- Discovery prioritizes reads for explicit lookup questions, including queries containing a write-only filter name or a mutation verb used as a noun. A lookup that also names a write ("find the tag and delete it") keeps its reads first and shows the matching write within the default page.
+- An explicit user ID or name no longer depends on a current-user lookup. Only `"me"`, an omitted expense `userId`, and deactivating a member look the caller up.
 - Delegated next steps and recovery actions route hidden targets through the matching executor with their arguments. The MCP pagination snippet follows the active tool listing.
 - Retryable rate-limit errors expose the SDK wait in `recovery.retryAfterSeconds`. Ambiguous writes retain read-back guidance without a replay delay.
 - HTTP recovery identifies the request's API key or linked OAuth credential and selected workspace. Local status retains its stdio setup guidance.

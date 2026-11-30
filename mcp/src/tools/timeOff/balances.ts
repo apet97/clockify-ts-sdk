@@ -58,7 +58,7 @@ export function registerTimeOffBalancesTools(server: McpServer, ctx: Context): v
         async (args) => {
             const filter = await resolveUserFilter(args.userId, {
                 verb: "fetch the time-off balance for",
-                meUserId: await meUserId(),
+                meUserId: await meUserId(args.userId),
                 listUsers,
             });
             if (!filter.ok)
@@ -112,7 +112,7 @@ export function registerTimeOffBalancesTools(server: McpServer, ctx: Context): v
                 );
                 const users = await resolveUserRefs(args.userIds, {
                     verb: "adjust time-off balances for",
-                    meUserId: await meUserId(),
+                    meUserId: await meUserId(args.userIds),
                     listUsers: async () =>
                         (await listUsers()).map((user) =>
                             user.email && requestedEmails.has(user.email.trim().toLowerCase())

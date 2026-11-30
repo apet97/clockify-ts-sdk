@@ -221,7 +221,7 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
                 { id: args.userId },
                 {
                     verb: "add to the group",
-                    meUserId: await meUserId(),
+                    meUserId: await meUserId(args.userId),
                     listUsers,
                     trustIds: false,
                 },
@@ -265,7 +265,7 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
                     { id: args.userId },
                     {
                         verb: "remove from the group",
-                        meUserId: await meUserId(),
+                        meUserId: await meUserId(args.userId),
                         listUsers,
                         trustIds: false,
                     },

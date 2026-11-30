@@ -694,3 +694,22 @@ it("expenses list reports a repeated page as a failure of the walk, not a cancel
     expect(JSON.parse(err[0]!)).toMatchObject({ ok: false, code: "error", error: expect.stringMatching(/identical non-empty page twice/) as unknown });
     expect(out).toEqual([]);
 });
+
+it("doctor does not blame a valid base URL for a routing conflict", async () => {
+    const settings = { ...config, region: "eu", baseUrl: "https://api.clockify.me/api/v1" };
+    await run(["doctor", "--json"], {}, settings);
+    expect(JSON.parse(out[0]!)).toMatchObject({ ok: false, checks: { region: { ok: false }, baseUrl: { ok: true } } });
+    out = [];
+    await run(["doctor", "--json"], {}, { ...settings, baseUrl: "https://example.com" });
+    expect(JSON.parse(out[0]!)).toMatchObject({ ok: false, checks: { region: { ok: false }, baseUrl: { ok: false } } });
+});
+
+it.each([
+    ["2026-06-30", "2026-07-01T00:00:00Z"],
+    ["9999-12-30", "9999-12-31T00:00:00Z"],
+    ["9999-12-31", "9999-12-31T23:59:59Z"],
+])("entries list --to %s sends the four-digit-year bound %s", async (to, sent) => {
+    const listForUser = vi.fn().mockResolvedValue([]);
+    await run(["entries", "list", "--to", to, "--json"], { users: { getCurrentUser: () => Promise.resolve({ id: user }) }, timeEntries: { listForUser } });
+    expect(listForUser).toHaveBeenCalledWith(expect.objectContaining({ end: sent }));
+});

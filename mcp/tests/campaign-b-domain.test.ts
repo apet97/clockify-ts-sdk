@@ -249,3 +249,91 @@ it.each([
     const result = await app.call(name, name === "clockify_expenses_list" ? { start: "2026-06-01", end: "2026-06-30" } : args);
     expect(result).toMatchObject({ ok: false, error: { code: "error", message: expect.stringMatching(/identical non-empty page twice/) } });
 });
+
+it.each([
+    ["clockify_expenses_create", { amount: 5, categoryId: id(), projectId: id(), date: "2026-01-02", userId }],
+    ["clockify_expenses_update", { expenseId: id(), amount: 5, categoryId: id(), date: "2026-01-02", userId }],
+    ["clockify_record_expense", { amount: 5, category_id: id(), project_id: id(), user_id: userId, date: "2026-01-02" }],
+].flatMap(([name, args]) => [["empty", null], ["JSON null", "null"]].map(([label, body]) => [name, args, label, body] as const)))(
+    "%s %o reports an acknowledged write whose %s body names no total as applied", async (name, args, _label, body) => {
+        let writes = 0;
+        const app = await session(wire(async (input, init) => {
+            if (new Request(input, init).method === "GET") return Response.json([]);
+            writes += 1;
+            return new Response(body as string | null, { status: 201, headers: { "content-type": "application/json" } });
+        }));
+        const result = await app.write(name as string, args as Record<string, unknown>);
+        expect(result).toMatchObject({ ok: true });
+        expect(result.meta).not.toHaveProperty("totalUnit");
+        expect(writes).toBe(1);
+    });
+
+// Upstream that answers GET /user without an id.
+const anonymous = () => wire(async (input, init) => {
+    const { pathname } = new URL(new Request(input, init).url);
+    if (pathname.endsWith("/v1/user")) return Response.json({});
+    return Response.json(pathname.endsWith("/users") ? [{ id: userId, name: "Member" }] : [], { headers: { "Last-Page": "true" } });
+});
+it.each([
+    ["clockify_holidays_list_in_period", { start: "2026-01-01", end: "2026-01-31" }],
+    ["clockify_time_off_balance_for_user", {}],
+    ["clockify_time_off_balance_assignments_list", { policyId: id() }],
+])("%s needs the current user only for \"me\"", async (name, args) => {
+    const app = await session(anonymous());
+    expect(await app.call(name, { ...args, userId })).toMatchObject({ ok: true });
+    const self = await app.call(name, { ...args, userId: "me" });
+    expect(self).toMatchObject({ ok: false, error: { message: expect.stringMatching(/Could not determine current user/) } });
+});
+// An explicit member must not depend on a self lookup. GET /user is refused or names nobody.
+const groupId = id();
+const policyId = id();
+it.each([
+    ["clockify_groups_add_member", { groupId, userId }],
+    ["clockify_users_grant_role", { userId, role: "TEAM_MANAGER", entityId: id() }],
+    ["clockify_users_set_status", { userId, status: "ACTIVE" }],
+    ["clockify_scheduling_assignments_create", { userId, projectId: id(), start: "2026-01-05", end: "2026-01-09", hoursPerDay: 2 }],
+    ["clockify_time_off_balance_for_user", { userId }],
+    ["clockify_time_off_balance_assignments_list", { userId, policyId }],
+    ["clockify_time_off_requests_list", { users: [userId] }],
+    ["clockify_projects_memberships_update", { projectId: id(), memberships: [{ userId }] }],
+])("%s resolves an explicit member without looking up the caller", async (name, args) => {
+    const paths: string[] = [];
+    const app = await session(wire(async (input, init) => {
+        const { pathname } = new URL(new Request(input, init).url);
+        paths.push(pathname);
+        if (pathname.endsWith("/v1/user")) return Response.json({ message: "refused" }, { status: 403 });
+        if (pathname.endsWith("/users")) return Response.json([{ id: userId, name: "Member" }], { headers: { "Last-Page": "true" } });
+        return Response.json(/\/(projects|user-groups)\/[0-9a-f]{24}$/.test(pathname) ? { id: groupId } : [], { headers: { "Last-Page": "true" } });
+    }));
+    const dryRun = ["clockify_time_off_balance_for_user", "clockify_time_off_balance_assignments_list", "clockify_time_off_requests_list", "clockify_groups_add_member"].includes(name) ? {} : { dry_run: true };
+    const result = await app.call(name, { ...args, ...dryRun });
+    expect(paths.filter((path) => path.endsWith("/v1/user"))).toEqual([]);
+    expect(JSON.stringify(result)).not.toMatch(/refused|current user/i);
+});
+it.each([["refused", 403, { message: "refused" }], ["unnamed", 200, {}]])(
+    "clockify_users_set_status never deactivates anyone while the caller is %s", async (_label, status, body) => {
+        let writes = 0;
+        const app = await session(wire(async (input, init) => {
+            const request = new Request(input, init);
+            if (request.method !== "GET") writes += 1;
+            const { pathname } = new URL(request.url);
+            if (pathname.endsWith("/v1/user")) return Response.json(body, { status });
+            return Response.json([{ id: userId, name: "Member" }], { headers: { "Last-Page": "true" } });
+        }));
+        expect(await app.call("clockify_users_set_status", { userId, status: "INACTIVE", dry_run: true })).toMatchObject({ ok: false });
+        expect(writes).toBe(0);
+    });
+it("clockify_expenses_create asks for userId when the current user cannot be determined", async () => {
+    const app = await session(anonymous());
+    expect(await app.call("clockify_expenses_create", { amount: 5, categoryId: id(), projectId: id(), date: "2026-01-02", dry_run: true }))
+        .toMatchObject({ ok: false, error: { code: "invalid_request", message: expect.stringMatching(/provide userId/) } });
+});
+
+it("clockify_plan_change returns a callable search for a goal longer than a search query", async () => {
+    const app = await session(wire(async () => Response.json([])));
+    const goal = `Delete the Acme website project, ${"then keep every task and member exactly as it is now; ".repeat(10)}`;
+    const { next } = await app.call("clockify_plan_change", { goal });
+    const [action] = next as Array<{ tool: string; args: Record<string, unknown> }>;
+    expect(action!.tool).toBe("clockify_tools_search");
+    expect(await app.call(action!.tool, action!.args)).toMatchObject({ ok: true });
+});

@@ -218,7 +218,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 let listedUsers: Awaited<ReturnType<typeof listUsers>> | undefined;
                 const listUsersOnce = async (): ReturnType<typeof listUsers> =>
                     (listedUsers ??= await listUsers());
-                const currentUserId = await meUserId();
+                const currentUserId = await meUserId(args.memberships.map((membership) => membership.userId));
                 const seenUserIds = new Set<string>();
                 const resolvedMemberships: ClockifyApi.UserIdWithRatesRequest[] = [];
                 for (const [index, membership] of args.memberships.entries()) {

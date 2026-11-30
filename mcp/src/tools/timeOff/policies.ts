@@ -325,7 +325,7 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
                 if (args.userIds?.length) {
                     const r = await resolveUserRefs(args.userIds, {
                         verb: "apply the policy to",
-                        meUserId: await meUserId(),
+                        meUserId: await meUserId(args.userIds),
                         listUsers,
                         verifyIds: true,
                     });
@@ -417,7 +417,7 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
                 if (args.userIds?.length) {
                     const r = await resolveUserRefs(args.userIds, {
                         verb: "apply the policy to",
-                        meUserId: await meUserId(),
+                        meUserId: await meUserId(args.userIds),
                         listUsers,
                         verifyIds: true,
                     });

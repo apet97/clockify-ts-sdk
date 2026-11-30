@@ -94,7 +94,7 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
         async (args) => {
             const filter = await resolveUserFilter(args.userId, {
                 verb: "list holidays for",
-                meUserId: args.userId.trim().toLowerCase() === "me" ? await meUserId() : "",
+                meUserId: await meUserId(args.userId),
                 listUsers,
             });
             if (!filter.ok)
@@ -148,7 +148,7 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                 if (args.userIds?.length) {
                     const r = await resolveUserRefs(args.userIds, {
                         verb: "assign the holiday to",
-                        meUserId: await meUserId(),
+                        meUserId: await meUserId(args.userIds),
                         listUsers,
                         verifyIds: true,
                     });
@@ -242,7 +242,7 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                 if (args.userIds?.length) {
                     const r = await resolveUserRefs(args.userIds, {
                         verb: "assign the holiday to",
-                        meUserId: await meUserId(),
+                        meUserId: await meUserId(args.userIds),
                         listUsers,
                         verifyIds: true,
                     });

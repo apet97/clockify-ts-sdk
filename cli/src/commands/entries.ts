@@ -47,7 +47,10 @@ export const registerEntriesCommand: Registrar = (program, services) => {
                 // The API excludes the end second. Include the whole requested calendar date.
                 const midnight = new Date(end);
                 midnight.setUTCDate(midnight.getUTCDate() + 1);
-                end = midnight.toISOString().replace(".000Z", "Z");
+                // The last four-digit year has no RFC 3339 next day.
+                end = midnight.getUTCFullYear() > 9999
+                    ? promoteDateBoundary(opts.to, "to", "end")
+                    : midnight.toISOString().replace(".000Z", "Z");
             }
             const timeViewMode = opts.timeViewMode === undefined ? undefined : parseTimeViewMode(opts.timeViewMode);
             const { client, workspaceId, output } = await resolveContext(this, services);
