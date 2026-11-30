@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { errorCodeForMessage } from "../error-codes.js";
 import { listExpensesFiltered, type ExpenseListFetcher } from "../expense-list.js";
 import { RepeatedPageError } from "../iter.js";
 
@@ -485,5 +486,9 @@ describe("listExpensesFiltered on a repeated page", () => {
 
     it("names iterPages in the iterators' own message", () => {
         expect(new RepeatedPageError(2, 1).message).toMatch(/^iterPages: /);
+    });
+
+    it("does not read as a cancellation or a retryable failure to the message classifier", () => {
+        expect(errorCodeForMessage(new RepeatedPageError(2, 1).message)).toBe("error");
     });
 });

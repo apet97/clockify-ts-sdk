@@ -233,3 +233,19 @@ it.each([
     expect(await app.call(name, args)).toMatchObject({ ok: false, error: { code: "invalid_request" } });
     expect(fetch).not.toHaveBeenCalled();
 });
+
+it.each([
+    ["clockify_expenses_list", {}, { expenses: { expenses: [], count: 400 } }],
+    ["clockify_start_work", { project: "Other" }, []],
+])("%s reports a repeated page as a local failure, not a cancellation", async (name, args, envelopeShape) => {
+    const rows = Array.from({ length: 200 }, (_, i) => ({ id: String(i).padStart(24, "0"), name: "Project", date: "2026-01-02" }));
+    const app = await session(wire(async (input) => {
+        const { pathname, searchParams } = new URL(input instanceof Request ? input.url : String(input));
+        if (pathname.endsWith("/user")) return Response.json({ id: userId });
+        const size = Number(searchParams.get("page-size") ?? 50);
+        const page = rows.slice(0, size);
+        return Response.json(Array.isArray(envelopeShape) ? page : { expenses: { ...envelopeShape.expenses, expenses: page } });
+    }));
+    const result = await app.call(name, name === "clockify_expenses_list" ? { start: "2026-06-01", end: "2026-06-30" } : args);
+    expect(result).toMatchObject({ ok: false, error: { code: "error", message: expect.stringMatching(/identical non-empty page twice/) } });
+});

@@ -686,3 +686,11 @@ describe("CLI-31 README: a binary response with structured output", () => {
         expect(section()).toContain(`after the request was sent (exit ${exit})`);
     });
 });
+
+it("expenses list reports a repeated page as a failure of the walk, not a cancellation", async () => {
+    const rows = Array.from({ length: 50 }, (_, i) => ({ id: `expense-${i}`, date: "2026-01-02" }));
+    const client = { expenses: { list: () => Promise.resolve({ expenses: { expenses: rows, count: 400 } }) } };
+    expect(await run(["expenses", "list", "--start", "2026-06-01", "--end", "2026-06-30", "--json"], client)).toBe(1);
+    expect(JSON.parse(err[0]!)).toMatchObject({ ok: false, code: "error", error: expect.stringMatching(/identical non-empty page twice/) as unknown });
+    expect(out).toEqual([]);
+});

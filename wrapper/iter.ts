@@ -244,7 +244,7 @@ const MAX_PAGE_SIZE = 200;
 /** The non-empty page at `page` repeated its predecessor and was withheld. */
 export class RepeatedPageError extends Error {
     constructor(public readonly page: number, public readonly itemCount: number, walker = "iterPages") {
-        super(`${walker}: the server returned the identical non-empty page twice in a row (page ${page - 1} and ${page}, ${itemCount} items) — aborting before yielding duplicate items.`);
+        super(`${walker}: the server returned the identical non-empty page twice in a row (page ${page - 1} and ${page}, ${itemCount} items) — stopped before yielding duplicate items.`);
         this.name = "RepeatedPageError";
     }
 }

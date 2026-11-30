@@ -100,6 +100,7 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 ### Fixed
 
 - `listExpensesFiltered` throws `RepeatedPageError` on a repeated page instead of counting its rows twice.
+- A repeated page no longer classifies as a cancellation in the CLI and MCP. The `RepeatedPageError` message says the walk stopped, not that it was aborted.
 - Diagnostics report `configuration_incomplete`, not `ready_for_health`, when `createClockifyClient` would reject the routing options.
 - Span URLs and debug output redact relative URLs and replace unparseable ones with `[invalid URL]`. Absolute URLs keep their form.
 - Both retry schedulers, `RateLimitError` and `getRateLimit` read `X-RateLimit-Reset` with one parser: epoch seconds (a fraction is dropped) or a date. A number followed by other text is ignored.
