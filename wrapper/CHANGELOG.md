@@ -62,6 +62,7 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The development script `npm run mutation` builds the package first, because the suite checks the built formats.
 - Time-entry create requests no longer require `start`. Omit it to start a
   running timer at server time; an empty string still returns 400. Live-proven
   phantom requirements were dropped from holiday update (`occursAnnually`),

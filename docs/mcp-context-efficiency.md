@@ -206,6 +206,8 @@ test exercises the harness.
 
 ## Real-host results
 
+### Claude Opus 5.5
+
 Measured 2026-11-30 with Claude Code 2.1.332 and Claude Opus 5.5, xhigh effort
 requested, at commit `b08a52a2`: 24 held-out tasks in fresh sessions on each surface
 and tool-search setting, 96 in all, with the advisor off, a 300 s limit and one session
@@ -235,8 +237,40 @@ hand, because the harness does not record those settings.
   baseline by default and 0.80 disabled (paired medians, from the session streams; not in
   the results file).
 
-Read these with their limits. The baseline is the previous release, so the comparison
+### Claude Sonnet 5.5
+
+Same tasks, harness and analysis on the same day, medium effort requested, at `cb8b85e7`,
+whose product code is identical. Effort differs, so this does not compare the two models.
+The [results file](mcp-host-benchmark-sonnet-5-5.json) is made the same way.
+
+| Tool search | Surface | Completed | Median total input tokens | Median first prompt | Median tool calls |
+|---|---|---:|---:|---:|---:|
+| Host default | Baseline | 23/24 | 60,962 | 8,503 | 5.5 |
+| Host default | Lean | 22/24 | 57,912 | 6,151 | 6 |
+| Disabled | Baseline | 23/24 | 334,234 | 73,214 | 4.5 |
+| Disabled | Lean | 22/24 | 89,897 | 12,617 | 5.5 |
+
+- **Completion:** lean misses one more task in both settings (−4.2 points, 95% interval
+  −20.2 to 10.2, McNemar p = 1.0). In "Use an existing project as a template", Sonnet
+  created a project from the template with the exact-operation tool only lean offers. The
+  label accepts only marking one as a template, an ambiguity recorded before any session.
+  Counting either reading as done, both surfaces complete 24/24. The other miss, "Copy
+  assignments to next week", is the same as above. Neither figure shows that lean is no worse.
+- **Input tokens:** 0.26 times the baseline's with tool search disabled (0.24 to 0.28, fewer
+  on all 24 tasks). By default 0.92 (0.79 to 1.04), not a clear difference.
+- **What lean costs:** with tool search disabled, 1.15 times the tool calls (1.00 to 1.50) and
+  1.20 times the output tokens (1.05 to 1.36). By default neither difference is clear.
+- **Wrong writes:** the scorer counts 2 sessions by default and 3 disabled on lean, 1 and 1 on
+  the baseline. Adjudicated by route, none was wrong. Both surfaces repeated some correct
+  writes: 1 and 3 on lean, 2 and 2 on the baseline. In the one session examined, the synthetic
+  upstream did not list the task just created, and the model created it again.
+- **Price:** the host's list-price estimate, again examined only afterwards, puts lean at
+  0.95 times the baseline by default and 0.77 disabled (paired medians).
+
+### Limits
+
+Read both with their limits. The baseline is the previous release, so the comparison
 includes its older SDK. The upstream is synthetic. The ranker was tuned with this split in
 view. Each session loaded the operator's own plugins, skills and instruction file, alike in
-every arm. Whether the host applied xhigh is not reported. Load on the machine varied, so no
-time is compared. The Codex half of the comparison has not been run.
+every arm. Whether the host applied the requested effort is not reported. Load on the machine varied, so no
+time is compared, and background services differed between the two runs. The Codex half of the comparison has not been run.
