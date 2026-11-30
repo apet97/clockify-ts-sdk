@@ -25,10 +25,14 @@ const client = createClockifyClient({
         // Full-jitter: sleep [0, baseDelay] uniformly. Decorrelated
         // backoff variant — friendlier to bursty failure modes.
         computeDelay: (attempt, response) => {
-            const retryAfter = response?.headers.get("Retry-After");
-            if (retryAfter != null) {
-                const seconds = Number.parseInt(retryAfter, 10);
-                if (Number.isFinite(seconds)) return Math.min(seconds * 1000, 30_000);
+            // This replaces the built-in delay, Retry-After handling included:
+            // the header is either whole seconds or a date.
+            const retryAfter = response?.headers.get("Retry-After")?.trim();
+            if (retryAfter) {
+                const wait = /^\d+$/.test(retryAfter)
+                    ? Number(retryAfter) * 1000
+                    : Date.parse(retryAfter) - Date.now();
+                if (wait >= 0) return Math.min(wait, 30_000);
             }
             const base = Math.min(250 * 2 ** attempt, 30_000);
             return Math.random() * base;

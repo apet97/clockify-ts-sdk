@@ -40,12 +40,19 @@ function readJson(relPath, label) {
         fail(label, `missing file ${relPath} (run the package test:coverage script first)`);
         return null;
     }
+    let parsed;
     try {
-        return JSON.parse(fs.readFileSync(abs, "utf8"));
+        parsed = JSON.parse(fs.readFileSync(abs, "utf8"));
     } catch (error) {
         fail(label, `invalid JSON: ${error.message}`);
         return null;
     }
+    // Callers read null as "already reported", so a JSON null must be reported here.
+    if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+        fail(label, `${relPath} must contain a JSON object`);
+        return null;
+    }
+    return parsed;
 }
 
 function readHeadContract() {

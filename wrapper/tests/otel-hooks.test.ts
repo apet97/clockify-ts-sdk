@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
+import { composedFetch } from "../composed-fetch.js";
+import { redactUrl } from "../internal/redact-url.js";
 import { otelHooks, type OtelLikeSpan } from "../otel-hooks.js";
 
 function mockSpan(): OtelLikeSpan & {
@@ -297,5 +299,52 @@ describe("otelHooks redaction and robustness (security-deep-audit)", () => {
         } as never);
         expect(span.statusCode).toBe(2);
         expect(span.ended).toBe(true);
+    });
+});
+
+describe("redactUrl for input that is not an absolute URL", () => {
+    it.each([
+        ["a path", "/demo?api_key=PRIVATE&page=2", "/demo?api_key=REDACTED&page=2"],
+        ["a path without a query", "/demo/path", "/demo/path"],
+        ["a path with a fragment", "/demo?token=PRIVATE#part", "/demo?token=REDACTED#part"],
+        ["a relative path", "demo/../list?session=PRIVATE", "demo/../list?session=REDACTED"],
+        ["a bare query", "?signature=PRIVATE", "?signature=REDACTED"],
+        ["a protocol-relative URL", "//user:PRIVATE@host.invalid/demo?key=PRIVATE", "//REDACTED:REDACTED@host.invalid/demo?key=REDACTED"],
+        ["a backslash authority", "/\\user:PRIVATE@host.invalid/demo", "//REDACTED:REDACTED@host.invalid/demo"],
+        // The URL parser drops tabs and newlines, so this is an authority too.
+        ["an authority split by a tab", "/\t/user:PRIVATE@host.invalid/demo", "//REDACTED:REDACTED@host.invalid/demo"],
+        ["userinfo on the parsing base's own host", "//user:PRIVATE@relative.invalid/demo", "//REDACTED:REDACTED@relative.invalid/demo"],
+        ["an unparseable URL", "https://[?token=PRIVATE", "[invalid URL]"],
+        ["an unparseable authority", "//[?token=PRIVATE", "[invalid URL]"],
+    ])("redacts %s", (_label, raw, expected) => {
+        expect(redactUrl(raw)).toBe(expected);
+    });
+
+    it.each([
+        ["https://api.clockify.me/api/v1/user", "https://api.clockify.me/api/v1/user"],
+        ["HTTPS://API.clockify.me:443/a/../b", "https://api.clockify.me/b"],
+        ["https://name:PRIVATE@example.invalid/demo?api_key=PRIVATE&page=2", "https://REDACTED:REDACTED@example.invalid/demo?api_key=REDACTED&page=2"],
+        ["mailto:someone?token=PRIVATE", "mailto:someone?token=REDACTED"],
+    ])("serialises the absolute URL %s as before", (raw, expected) => {
+        expect(redactUrl(raw)).toBe(expected);
+    });
+
+    it.each([
+        ["/demo?api_key=PRIVATE&page=2", "/demo?api_key=REDACTED&page=2"],
+        ["https://[?token=PRIVATE", "[invalid URL]"],
+    ])("keeps the credential in %s out of the span of a failed request", async (url, expected) => {
+        const span = mockSpan();
+        const error = new TypeError(`connect failed for ${url}`);
+        // A custom transport may accept a URL the Request constructor refuses.
+        const send = composedFetch({
+            hooks: otelHooks({ startSpan: () => span }),
+            fetch: async () => Promise.reject(error),
+        });
+
+        await expect(send(url)).rejects.toBe(error);
+
+        expect(span.attrs["url.full"]).toBe(expected);
+        expect(span.exceptions.map(({ message }) => message)).toEqual([`connect failed for ${expected}`]);
+        expect(span.exceptions[0]?.stack).not.toContain("PRIVATE");
     });
 });

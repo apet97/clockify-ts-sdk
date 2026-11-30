@@ -28,6 +28,7 @@
  * `paginate<T>`.
  */
 
+import { pageFingerprint } from "./internal/page-fingerprint.js";
 import { brandErrorClass } from "./src/errors/brand.js";
 
 /** A request shape that supports offset pagination via `page` +
@@ -242,35 +243,12 @@ const MAX_PAGE_SIZE = 200;
 
 /** The non-empty page at `page` repeated its predecessor and was withheld. */
 export class RepeatedPageError extends Error {
-    constructor(public readonly page: number, public readonly itemCount: number) {
-        super(`iterPages: the server returned the identical non-empty page twice in a row (page ${page - 1} and ${page}, ${itemCount} items) — aborting before yielding duplicate items.`);
+    constructor(public readonly page: number, public readonly itemCount: number, walker = "iterPages") {
+        super(`${walker}: the server returned the identical non-empty page twice in a row (page ${page - 1} and ${page}, ${itemCount} items) — aborting before yielding duplicate items.`);
         this.name = "RepeatedPageError";
     }
 }
 brandErrorClass(RepeatedPageError, "RepeatedPageError");
-
-/** Stable fingerprint of a page for the repeated-page guard. Prefers the
- *  `id` field every Clockify DTO carries; falls back to JSON. Returns
- *  undefined when the page cannot be serialized (never blocks the walk). */
-function pageFingerprint(items: readonly unknown[]): string | undefined {
-    const ids: string[] = [];
-    for (const item of items) {
-        const id = (item as { id?: unknown } | null | undefined)?.id;
-        if (typeof id !== "string" || id.length === 0) {
-            ids.length = 0;
-            break;
-        }
-        ids.push(id);
-    }
-    if (ids.length === items.length) return `ids:${JSON.stringify(ids)}`;
-    let serialized: string | undefined;
-    try {
-        serialized = JSON.stringify(items);
-    } catch {
-        return undefined;
-    }
-    return `json:${serialized}`;
-}
 
 type PageWalkState =
     | {

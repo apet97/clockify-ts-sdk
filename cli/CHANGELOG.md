@@ -15,6 +15,14 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 - Expense list rows add nullable `totalMinor` and `amountSource`. The legacy numeric `amount` retains its fallback. Tables show an em dash for missing totals.
 - Name lookups expose `lookupState` on failure. They refuse a capped search and stop at the second distinct active exact match.
 - Status adds `timerState`. If the current user ID is missing, it reports that the lookup was skipped and still exits 0.
+- Status reports an unrecognized response to the timer lookup as `timerState: "unavailable"` instead of `idle`, and gives every unavailable state a `timerStateReason`.
+- `scheduling create` exits 1 and publishes nothing when the response identifies no created assignment. It no longer prints a receipt with an empty ID.
+- Failed client and project deletes add `archiveAction`: `archived_by_call` or `already_archived`. `completedStage` keeps its value and names the state reached.
+- `api` keeps the HTTP status, headers and page of a failed response whose body cannot be read. `--include-headers` reports the read failure as `bodyError`.
+- `expenses create` and `expenses update` refuse an `--amount` above 9007199254740991 with exit 2 before any request.
+- Invoice list rows add nullable `totalMinor` and `amountSource`. Legacy `amount` is unchanged. Tables show an em dash for a missing amount.
+- `expenses list` fails when Clockify repeats a page, instead of counting its rows twice.
+- The README separates a binary `Accept` conflict (exit 2, nothing sent) from a binary response discovered after dispatch (exit 1).
 - Failed task, client and project deletes disclose completed writes and a
   read-back command. Failed task deletes preserve concurrent edits.
 - Scheduling publish receipts verify ambiguous writes and report unknown

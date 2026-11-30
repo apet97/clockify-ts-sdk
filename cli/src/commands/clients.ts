@@ -251,6 +251,7 @@ export const registerClientsCommand: Registrar = (program, services) => {
         .addHelpText("after", "\nExamples:\n" + "  $ clk115 clients delete client_123\n")
         .action(async function (this: Command, id: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
+            let archivedByCall = false;
             await archiveThenDeleteClient({
                 workspaceId,
                 id,
@@ -263,12 +264,18 @@ export const registerClientsCommand: Registrar = (program, services) => {
                             clientId,
                             body: reconstructClientBody({ ...current, archived: true }),
                         }));
+                        archivedByCall = true;
                     },
                     delete: async ({ workspaceId: currentWorkspaceId, id: clientId }) => {
                         try {
                             await dispatchedWrite(this, client.clients.delete({ workspaceId: currentWorkspaceId, clientId }));
                         } catch (cause) {
-                            throw new PartialDeleteError(cause, "archived", `clk115 clients get ${id} --json`);
+                            throw new PartialDeleteError(
+                                cause,
+                                "archived",
+                                `clk115 clients get ${id} --json`,
+                                archivedByCall ? "archived_by_call" : "already_archived",
+                            );
                         }
                     },
                 },

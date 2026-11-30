@@ -20,14 +20,24 @@ type CliStatusState =
           readonly availableWorkspaces: Array<{ id: string; name: string }>;
       }
     | {
-          readonly kind: "idle" | "unavailable";
+          readonly kind: "idle";
           readonly workspaceId: string;
+      }
+    | {
+          readonly kind: "unavailable";
+          readonly workspaceId: string;
+          readonly reason: "user_id_missing" | "response_unrecognized";
       }
     | {
           readonly kind: "timer_running";
           readonly workspaceId: string;
           readonly entry: unknown;
       };
+
+const TIMER_UNAVAILABLE = {
+    user_id_missing: "(timer lookup skipped: current user ID unavailable)",
+    response_unrecognized: "(timer state unknown: unrecognized response to the timer lookup)",
+} as const;
 
 export const registerStatusCommand: Registrar = (program, services) => {
     leafCommand(program, "status", "read")
@@ -76,10 +86,14 @@ export const registerStatusCommand: Registrar = (program, services) => {
                             "page-size": 1,
                         }),
                     );
-                    const entry = entries.find((candidate) => isOwn(candidate, user) && isRunning(candidate));
-                    statusState = entry === undefined ? { kind: "idle", workspaceId } : { kind: "timer_running", workspaceId, entry };
+                    const entry = entries?.find((candidate) => isOwn(candidate, user) && isRunning(candidate));
+                    if (entries === undefined) {
+                        statusState = { kind: "unavailable", workspaceId, reason: "response_unrecognized" };
+                    } else {
+                        statusState = entry === undefined ? { kind: "idle", workspaceId } : { kind: "timer_running", workspaceId, entry };
+                    }
                 } else {
-                    statusState = { kind: "unavailable", workspaceId };
+                    statusState = { kind: "unavailable", workspaceId, reason: "user_id_missing" };
                 }
             }
 
@@ -90,6 +104,7 @@ export const registerStatusCommand: Registrar = (program, services) => {
                         email: (user as { email?: string }).email ?? "",
                         workspaceId: "(not set)",
                         timerState: "unavailable",
+                        timerStateReason: "workspace_not_set",
                         availableWorkspaces: statusState.availableWorkspaces,
                         hint: "Set CLOCKIFY_WORKSPACE_ID (or pass --workspace, or add workspaceId to ~/.clockifyrc.json) to one of the ids above.",
                     },
@@ -104,6 +119,7 @@ export const registerStatusCommand: Registrar = (program, services) => {
                     email: (user as { email?: string }).email ?? "",
                     name: (user as { name?: string }).name ?? "",
                     timerState: statusState.kind,
+                    ...(statusState.kind === "unavailable" && { timerStateReason: statusState.reason }),
                     runningEntry:
                         statusState.kind === "timer_running"
                             ? {
@@ -117,20 +133,21 @@ export const registerStatusCommand: Registrar = (program, services) => {
                                   startedAt: extractStart(statusState.entry),
                                   elapsed: formatRunningElapsed(statusState.entry),
                               }
-                            : statusState.kind === "idle" ? "(no timer running)" : "(timer lookup skipped: current user ID unavailable)",
+                            : statusState.kind === "idle" ? "(no timer running)" : TIMER_UNAVAILABLE[statusState.reason],
                 },
                 output,
             );
         });
 };
 
-function normaliseEntries(resp: unknown): unknown[] {
+/** Undefined for a shape that cannot confirm there is no timer, such as a body that was not JSON. */
+function normaliseEntries(resp: unknown): unknown[] | undefined {
     if (Array.isArray(resp)) return resp;
     if (resp && typeof resp === "object") {
         const candidate = (resp as { timeEntries?: unknown; data?: unknown }).timeEntries ?? (resp as { data?: unknown }).data;
         if (Array.isArray(candidate)) return candidate;
     }
-    return [];
+    return undefined;
 }
 
 function isOwn(entry: unknown, user: unknown): boolean {

@@ -213,3 +213,47 @@ it.each([
     await client.users.getCurrentUser();
     expect(result.checks.effectiveRegularRoute).toEqual({ source, value: destination?.replace(/\/user$/, "") });
 });
+
+describe("clockifyDiagnostics on routing the client would reject", () => {
+    const MARK = "not.a.label";
+    const credentials = () => ({ env: {}, apiKey: crypto.randomUUID(), workspaceId: crypto.randomUUID() });
+
+    it.each([
+        ["a bad subdomain label", { routing: { profile: "subdomain", region: "eu", subdomain: MARK, acknowledgeUnconfirmedRegion: true } }, /subdomain label/i],
+        ["a missing acknowledgement", { routing: { profile: "eu" } }, /routing profile/i],
+        ["an unknown profile", { routing: { profile: MARK, acknowledgeUnconfirmedRegion: true } }, /routing profile/i],
+        ["a null profile", { routing: null }, /routing profile/i],
+        ["routing together with a base URL", { routing: { profile: "global" }, baseUrl: "https://api.clockify.me/api/v1" }, /not both/i],
+    ])("names the repair for %s without echoing the value", (_label, options, repair) => {
+        const input = { ...credentials(), ...options } as unknown as NonNullable<Parameters<typeof clockifyDiagnostics>[0]>;
+        expect(() => createClockifyClient(input as unknown as Parameters<typeof createClockifyClient>[0])).toThrow();
+
+        const report = clockifyDiagnostics(input);
+
+        // `ok` stays the credential-and-runtime answer it always was.
+        expect(report.ok).toBe(true);
+        expect(report.readiness).toBe("configuration_incomplete");
+        expect(report.checks.effectiveRegularRoute).toEqual({ source: "unavailable", recovery: expect.stringMatching(repair) });
+        expect(report.next.at(-1)).toMatch(repair);
+        expect(report.next.join(" ")).not.toMatch(/create the client|client\.health/i);
+        expect(report.warnings.at(-1)).toMatch(repair);
+        expect(JSON.stringify(report)).not.toContain(MARK);
+    });
+
+    it("keeps a missing credential as the first step", () => {
+        const report = clockifyDiagnostics({ env: {}, workspaceId: "w", routing: { profile: "eu" } } as unknown as Parameters<typeof clockifyDiagnostics>[0]);
+
+        expect(report.readiness).toBe("configuration_incomplete");
+        expect(report.next).toHaveLength(2);
+        expect(report.next[0]).toMatch(/CLOCKIFY_API_KEY/);
+        expect(report.next[1]).toMatch(/routing profile/i);
+    });
+
+    it("stays ready when the route resolves", () => {
+        const report = clockifyDiagnostics({ ...credentials(), routing: { profile: "eu", acknowledgeUnconfirmedRegion: true } });
+
+        expect(report.readiness).toBe("ready_for_health");
+        expect(report.warnings).toEqual([]);
+        expect(report.next).toEqual([expect.stringMatching(/^Create the client/), expect.stringMatching(/client\.health/)]);
+    });
+});

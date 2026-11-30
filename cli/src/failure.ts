@@ -39,8 +39,11 @@ export class UsageError extends Error {
 export class PartialDeleteError extends Error {
     constructor(
         cause: unknown,
+        /** The state the resource had reached when the delete failed. */
         readonly completedStage: "marked_done" | "archived",
         readonly next: string,
+        /** Who archived it: this call, or someone before it. */
+        readonly archiveAction?: "archived_by_call" | "already_archived",
     ) {
         super(cause instanceof Error ? cause.message : String(cause), { cause });
     }

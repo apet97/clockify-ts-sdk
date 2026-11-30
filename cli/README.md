@@ -97,10 +97,19 @@ ANSI codes, and the CLI also auto-disables color when stdout is not a TTY.
 A failed delete can follow a successful update. For tasks, clients and projects,
 the error includes `completedStage` (`marked_done` or `archived`) and a `next`
 command to inspect the resource. The command exits 1 and leaves concurrent
-edits intact after the delete attempt.
+edits intact after the delete attempt. `completedStage` names the state the
+resource had reached. For clients and projects, `archiveAction` says who brought
+it there: `archived_by_call`, or `already_archived` before this command ran.
+
+`status` reports `timerState`. An `unavailable` state carries `timerStateReason`:
+`user_id_missing`, `response_unrecognized` or `workspace_not_set`. Only a list
+that Clockify returned and that holds no running entry of yours is `idle`.
 
 Scheduling with `--publish` publishes all drafts for the selected user in the
 start/end window. The receipt identifies that window in `publishScope`.
+A create response that identifies no assignment exits 1 and publishes nothing.
+The write may have applied, so the error has `replaySafe: false` and gives the
+command that lists the window.
 When a scheduling publish response is lost, the CLI reads the assignment back.
 A verified publication exits 0. A refused publish or verified draft exits 1
 with the created assignment ID and publish request. If the read cannot verify
@@ -127,14 +136,19 @@ Clockify's wire units are not uniform, and the CLI keeps its established
 `amount` field names for JSON compatibility:
 
 - `expenses create --amount` and `expenses update --amount` accept major
-  currency units, so `42.50` means 42.50 in the selected currency.
+  currency units, so `42.50` means 42.50 in the selected currency. An amount
+  above 9007199254740991 exits 2, because the number sent could differ from the
+  one typed.
 - `expenses list` exposes the response total as `totalMinor` in minor units
   (42.50 is `4250` for a two-decimal currency), with `amountSource: "total"`.
   An omitted total gives `totalMinor: null`, `amountSource: "unavailable"`, and
   an em dash in the table. Legacy JSON `amount` falls back to the per-unit
   amount, quantity or zero.
 - Invoice `amount` values from `invoices list` and `invoices create` receipts
-  are also minor units.
+  are also minor units. `invoices list` adds `totalMinor` and `amountSource` with
+  the same rules: an omitted amount gives `totalMinor: null`,
+  `amountSource: "unavailable"`, and an em dash in the table, while legacy JSON
+  `amount` stays `0`.
 
 Use an emitted `currency` value when present; otherwise apply the workspace or
 entity currency. The raw `api` command always returns Clockify's response
@@ -258,11 +272,18 @@ are unaffected and a script can detect truncation without parsing output.
 
 An exact duplicate of the previous page stops the walk before adding its rows.
 The warning identifies an endpoint that ignores pagination. Raw HTTP errors
-use the same Clockify body-code classification as curated commands.
+use the same Clockify body-code classification as curated commands. A failed
+response whose body cannot be read keeps its HTTP status, and `--include-headers`
+prints it with `data: null` and the read failure as `bodyError`.
+
+### Binary responses
 
 For binary exports, redirect stdout to a file or pipe it to another program.
 The CLI writes the response bytes verbatim. A terminal, JSON/NDJSON mode,
-`--include-headers`, or `--all` with a binary response produces usage exit 2.
+`--include-headers` and `--all` cannot carry them. An `Accept` header that names
+only binary types then fails before any request is sent (exit 2). Without one,
+the CLI learns the type from the response and fails after the request was sent
+(exit 1), so a write may already have applied.
 
 ## Shell completion
 

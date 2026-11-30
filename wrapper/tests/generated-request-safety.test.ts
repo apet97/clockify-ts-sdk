@@ -7,8 +7,8 @@
  */
 import { describe, expect, it, vi } from "vitest";
 
-import { ClockifyResponseDecodeError } from "../errors.js";
-import { ClockifyApiClient } from "../index.js";
+import { classifyWriteOutcome, ClockifyResponseDecodeError } from "../errors.js";
+import { ClockifyApiClient, ClockifyApiTimeoutError } from "../index.js";
 
 const WORKSPACE = "000000000000000000000001";
 const PROJECT = "aaaaaaaaaaaaaaaaaaaaaaaa";
@@ -292,4 +292,157 @@ it("strict JSON decoding rejects unreadable success with its HTTP context", asyn
     });
     await expect(client.tags.list(request)).resolves.toBe("[{");
     expect(await (await client.fetch("/example")).text()).toBe("[{");
+});
+
+describe("generated request: strict JSON decoding", () => {
+    const strict = { jsonDecoding: "strict" } as const;
+    const answer = (reply: () => Response) => recordingClient({ fetch: (async () => reply()) as typeof fetch }).client;
+    const createTag = (client: ClockifyApiClient, options?: object) =>
+        client.tags.create({ workspaceId: WORKSPACE, name: "test" }, { ...strict, ...options });
+
+    it("keeps the HTTP context of a 2xx whose body stream fails", async () => {
+        const cause = new TypeError("stream interrupted");
+        const client = answer(() => new Response(
+            new ReadableStream({ start: (controller) => controller.error(cause) }),
+            { status: 201, headers: { "x-request-id": "fixture" } },
+        ));
+
+        const error = await rejection(createTag(client));
+
+        expect(error).toBeInstanceOf(ClockifyResponseDecodeError);
+        expect(error).toMatchObject({ statusCode: 201, cause });
+        expect((error as ClockifyResponseDecodeError).rawResponse?.headers.get("x-request-id")).toBe("fixture");
+        // The server accepted the write, so it must never read as safe to resend.
+        expect(classifyWriteOutcome(error)).not.toBe("definitely-failed");
+    });
+
+    it.each([
+        ["text/plain", "text/plain;charset=UTF-8"],
+        ["no content type", undefined],
+    ])("parses JSON bytes labelled %s", async (_label, type) => {
+        const body = () => new TextEncoder().encode("[]");
+        const client = answer(() => new Response(body(), type === undefined ? {} : { headers: { "content-type": type } }));
+
+        expect(await client.tags.list({ workspaceId: WORKSPACE }, strict)).toEqual([]);
+        expect(await client.tags.list({ workspaceId: WORKSPACE })).toBe("[]");
+    });
+
+    it.each([
+        ["an HTML page", () => new Response("<html></html>", { headers: { "content-type": "text/html" } }), "<html></html>"],
+        ["malformed JSON", () => new Response("{", { headers: { "content-type": "application/json" } }), "{"],
+        ["an empty unlabelled body", () => new Response(null, { status: 200 }), undefined],
+    ])("rejects %s with its status, and tolerant mode still returns it", async (_label, reply, tolerant) => {
+        expect(await rejection(createTag(answer(reply)))).toMatchObject({ name: "ClockifyResponseDecodeError", statusCode: 200 });
+        expect(await createTag(answer(reply), { jsonDecoding: "tolerant" })).toBe(tolerant);
+    });
+
+    it("resolves a 204, which has no body to decode", async () => {
+        expect(await createTag(answer(() => new Response(null, { status: 204 })))).toBeUndefined();
+    });
+
+    it("lets the caller's abort win over the decode error it causes", async () => {
+        const reason = new Error("caller stopped");
+        const abort = new AbortController();
+        const client = answer(() => new Response(new ReadableStream({
+            start(controller) {
+                // As a real fetch does: the abort also errors the body stream.
+                abort.signal.addEventListener("abort", () => controller.error(reason));
+                setTimeout(() => abort.abort(reason), 5);
+            },
+        })));
+
+        expect(await rejection(createTag(client, { abortSignal: abort.signal }))).toBe(reason);
+    });
+
+    it("lets the request timeout win over a body that never ends", async () => {
+        const client = answer(() => new Response(new ReadableStream({})));
+
+        expect(await rejection(createTag(client, { timeoutInSeconds: 0.02 }))).toBeInstanceOf(ClockifyApiTimeoutError);
+    });
+});
+
+describe("generated request: a response that arrives after its call was abandoned", () => {
+    interface Late {
+        options?: Partial<ClockifyApiClient.Options>;
+        /** Aborts the caller's signal; otherwise the per-attempt timeout ends the call. */
+        caller?: boolean;
+        passthrough?: boolean;
+        late: () => Response;
+    }
+
+    /** The transport ignores the signal and answers only after the call rejected. */
+    async function settleLate({ options, caller = true, passthrough = false, late }: Late) {
+        const unhandled: unknown[] = [];
+        const onUnhandled = (cause: unknown) => unhandled.push(cause);
+        process.on("unhandledRejection", onUnhandled);
+        try {
+            let answer!: (response: Response) => void;
+            const pending = new Promise<Response>((resolve) => { answer = resolve; });
+            const send = vi.fn(() => pending);
+            const client = new ClockifyApiClient({
+                apiKey: "test-key",
+                maxRetries: 0,
+                fetch: send as unknown as typeof fetch,
+                ...options,
+            } as ClockifyApiClient.Options);
+            const controller = new AbortController();
+            const reason = new DOMException("caller stopped", "AbortError");
+            const call = passthrough
+                ? client.fetch("/v1/user", {}, { abortSignal: controller.signal })
+                : client.tags.list({ workspaceId: WORKSPACE }, { abortSignal: controller.signal });
+            const error = rejection(call);
+            await vi.waitFor(() => { expect(send).toHaveBeenCalledTimes(1); });
+            if (caller) controller.abort(reason);
+            const rejected = await error;
+            answer(late());
+            await new Promise((resolve) => setTimeout(resolve, 10));
+            return { rejected, reason, unhandled };
+        } finally {
+            process.off("unhandledRejection", onUnhandled);
+        }
+    }
+
+    const cases: Array<[string, Omit<Late, "late">]> = [
+        ["a caller abort", {}],
+        ["a caller abort of a call with a timeout", { options: { timeoutInSeconds: 5 } }],
+        ["a timeout", { options: { timeoutInSeconds: 0.01 }, caller: false }],
+        ["a caller abort of client.fetch()", { passthrough: true }],
+        ["a caller abort of client.fetch() with a timeout", { passthrough: true, options: { timeoutInSeconds: 5 } }],
+    ];
+
+    it.each(cases)("has its body cancelled after %s", async (_label, scenario) => {
+        const cancel = vi.fn();
+        const outcome = await settleLate({ ...scenario, late: () => new Response(new ReadableStream({ cancel })) });
+
+        expect(cancel).toHaveBeenCalledTimes(1);
+        if (scenario.caller === false) expect(outcome.rejected).toBeInstanceOf(ClockifyApiTimeoutError);
+        else expect(outcome.rejected).toBe(outcome.reason);
+        expect(outcome.unhandled).toEqual([]);
+    });
+
+    it.each([
+        ["whose cancel rejects", () => new Response(new ReadableStream({ cancel: () => Promise.reject(new Error("refused")) }))],
+        ["whose cancel throws", () => ({ body: { cancel() { throw new Error("refused"); } } }) as unknown as Response],
+        ["whose body has no cancel (a Node stream)", () => ({ body: {} }) as unknown as Response],
+        ["without a body", () => new Response(null, { status: 204 })],
+        ["whose body is already locked", () => {
+            const response = new Response("read elsewhere");
+            response.body?.getReader();
+            return response;
+        }],
+        ["that is not an object", () => undefined as unknown as Response],
+    ])("cannot raise an unhandled rejection when it is one %s", async (_label, late) => {
+        expect((await settleLate({ late })).unhandled).toEqual([]);
+    });
+
+    it("is delivered untouched when nothing aborted", async () => {
+        const cancel = vi.fn();
+        const client = new ClockifyApiClient({
+            apiKey: "test-key",
+            fetch: (async () => new Response(new ReadableStream({ start: (c) => c.close(), cancel }))) as typeof fetch,
+        } as ClockifyApiClient.Options);
+
+        expect(await (await client.fetch("/v1/user")).text()).toBe("");
+        expect(cancel).not.toHaveBeenCalled();
+    });
 });

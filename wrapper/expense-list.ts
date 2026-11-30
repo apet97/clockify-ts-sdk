@@ -1,3 +1,5 @@
+import { pageFingerprint } from "./internal/page-fingerprint.js";
+import { RepeatedPageError } from "./iter.js";
 import type { ClockifyApi } from "./requests.js";
 
 export interface ExpenseListEnvelope<TExpense> {
@@ -141,6 +143,13 @@ function advanceExpenseScanState(input: {
     };
 }
 
+/**
+ * Scan expense pages, filter them by date and return at most `limit` rows with
+ * the continuation to resume from.
+ *
+ * @throws RepeatedPageError when a non-empty page repeats its predecessor, as
+ * the iterators do. The scan returns no rows, so a total never counts them twice.
+ */
 export async function listExpensesFiltered<TExpense extends { date?: string }>(
     fetcher: ExpenseListFetcher<TExpense>,
     request: Omit<ClockifyApi.ListExpensesRequest, "page" | "page-size">,
@@ -173,6 +182,7 @@ export async function listExpensesFiltered<TExpense extends { date?: string }>(
     }
 
     const items: TExpense[] = [];
+    let previousFingerprint: string | undefined;
     let scanState: ExpenseScanState = {
         kind: "scanning",
         currentPage: page,
@@ -194,6 +204,11 @@ export async function listExpensesFiltered<TExpense extends { date?: string }>(
         }
 
         const pageItems = envelope.expenses?.expenses ?? [];
+        const fingerprint = pageItems.length ? pageFingerprint(pageItems) : undefined;
+        if (fingerprint !== undefined && fingerprint === previousFingerprint) {
+            throw new RepeatedPageError(currentPage, pageItems.length, "listExpensesFiltered");
+        }
+        previousFingerprint = fingerprint;
         const allMatching = pageItems.filter((item) => withinBounds(item.date, start, end));
         const currentOffset = scanState.pagesFetched === 0 ? offset : 0;
         if (currentOffset > 0 && currentOffset >= allMatching.length) {

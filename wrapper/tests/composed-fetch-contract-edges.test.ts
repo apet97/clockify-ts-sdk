@@ -276,3 +276,64 @@ describe("composedFetch redirect classification edge contracts", () => {
         expect(error.status).toBe(300);
     });
 });
+
+describe("a transport response that arrives after the caller aborted", () => {
+    async function settleLate(late: () => Response): Promise<{ rejection: unknown; unhandled: unknown[] }> {
+        let resolveLate!: (response: Response) => void;
+        const pending = new Promise<Response>((resolve) => { resolveLate = resolve; });
+        const dispatched = vi.fn(() => pending);
+        const abort = new AbortController();
+        const unhandled: unknown[] = [];
+        const onUnhandled = (reason: unknown): void => void unhandled.push(reason);
+        process.on("unhandledRejection", onUnhandled);
+        try {
+            const send = composedFetch({ retryPolicy: { maxRetries: 0 }, fetch: dispatched });
+            const run = send("https://example.invalid", { signal: abort.signal });
+            await vi.waitFor(() => expect(dispatched).toHaveBeenCalledTimes(1));
+            abort.abort();
+            // The caller's rejection comes first: it never waits for the late response.
+            const rejection = await run.then(() => undefined, (cause: unknown) => cause);
+            expect(rejection).toBe(abort.signal.reason);
+            resolveLate(late());
+            // Two turns: one for the disposal, one for a rejection it may have left behind.
+            await new Promise<void>((resolve) => setImmediate(resolve));
+            await new Promise<void>((resolve) => setImmediate(resolve));
+            return { rejection, unhandled };
+        } finally {
+            process.off("unhandledRejection", onUnhandled);
+        }
+    }
+
+    it("has its body cancelled", async () => {
+        const cancel = vi.fn();
+        const { unhandled } = await settleLate(() => new Response(new ReadableStream({ cancel })));
+
+        expect(cancel).toHaveBeenCalledTimes(1);
+        expect(unhandled).toEqual([]);
+    });
+
+    it.each([
+        ["whose cancel rejects", () => new Response(new ReadableStream({ cancel: () => Promise.reject(new Error("refused")) }))],
+        ["whose cancel throws", () => ({ body: { cancel() { throw new Error("refused"); } } }) as unknown as Response],
+        ["whose body has no cancel (a Node stream)", () => ({ body: {} }) as unknown as Response],
+        ["without a body", () => new Response(null, { status: 204 })],
+        ["whose body is already locked", () => {
+            const response = new Response("read elsewhere");
+            response.body?.getReader();
+            return response;
+        }],
+    ])("cannot raise an unhandled rejection when it is one %s", async (_label, late) => {
+        expect((await settleLate(late)).unhandled).toEqual([]);
+    });
+
+    it("is not touched when the caller did not abort", async () => {
+        const cancel = vi.fn();
+        const send = composedFetch({
+            retryPolicy: { maxRetries: 0 },
+            fetch: async () => new Response(new ReadableStream({ start: (c) => c.close(), cancel })),
+        });
+
+        expect(await (await send("https://example.invalid")).text()).toBe("");
+        expect(cancel).not.toHaveBeenCalled();
+    });
+});

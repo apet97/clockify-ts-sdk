@@ -42,9 +42,8 @@ type SchedulingPublicationState =
 async function readPublication(
     client: ClockifyClient,
     window: ClockifyApi.ListSchedulingRequest,
-    id: string | undefined,
+    id: string,
 ): Promise<boolean | undefined> {
-    if (!id) return undefined;
     try {
         const rows = await client.scheduling.list(window);
         const row = rows.find((item) => item.id === id);
@@ -54,6 +53,23 @@ async function readPublication(
     } catch {
         return undefined;
     }
+}
+
+interface CreatedAssignment {
+    id: string;
+    userId?: string;
+    projectId?: string;
+    hoursPerDay?: number;
+    start?: string;
+    end?: string;
+    period?: { start?: string; end?: string };
+}
+
+/** The first created row, or undefined when the response names none. */
+function identifiedAssignment(rows: unknown): CreatedAssignment | undefined {
+    const first: unknown = Array.isArray(rows) ? rows[0] : undefined;
+    if (first === null || typeof first !== "object" || !("id" in first)) return undefined;
+    return typeof first.id === "string" && first.id.trim() !== "" ? (first as CreatedAssignment) : undefined;
 }
 
 export const registerSchedulingCommand: Registrar = (program, services) => {
@@ -164,16 +180,15 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
             if (opts.includeNonWorkingDays) body.includeNonWorkingDays = true;
             const req: ClockifyApi.CreateRecurringSchedulingRequest = { workspaceId, body };
             // createRecurring returns an ARRAY (one entry per occurrence; a one-off has one).
-            const createdList = (await dispatchedWrite(this, client.scheduling.createRecurring(req))) as Array<{
-                id?: string;
-                userId?: string;
-                projectId?: string;
-                hoursPerDay?: number;
-                start?: string;
-                end?: string;
-                period?: { start?: string; end?: string };
-            }>;
-            const created = createdList[0] ?? {};
+            const created = identifiedAssignment(await dispatchedWrite(this, client.scheduling.createRecurring(req)));
+            if (created === undefined) {
+                // Publishing acts on the user's whole window, so it needs a created row to act for.
+                throw new Error(
+                    "Clockify accepted the request, but its response identifies no created assignment. " +
+                        (opts.publish === true ? "Nothing was published. " : "") +
+                        `Check the window with: clk115 scheduling list --from ${start} --to ${end} --json`,
+                );
+            }
             let publication: SchedulingPublicationState = { kind: "draft" };
             if (opts.publish === true) {
                 // publish is range-scoped; narrow to the just-assigned user to limit blast radius.
@@ -210,7 +225,7 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
                 }
             }
             const baseData = {
-                id: created.id ?? "",
+                id: created.id,
                 user: created.userId ?? "",
                 project: created.projectId ?? "",
                 hoursPerDay: created.hoursPerDay ?? 0,

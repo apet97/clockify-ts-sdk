@@ -9,7 +9,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ClockifyApiClient, createClockifyClient, promoteApiError, ClockifyApiError, RateLimitError } from "../index.js";
+import { ClockifyApiClient, createClockifyClient, getRateLimit, promoteApiError, ClockifyApiError, RateLimitError } from "../index.js";
 
 const NOW_MS = 1_700_000_000_000; // a whole epoch second
 const NOW_S = NOW_MS / 1000;
@@ -145,23 +145,59 @@ describe("generated retry delay: exponential fallback", () => {
     });
 });
 
-it.each(["generated", "composed"])("schedules an ISO Retry-After like the public error (%s)", async (layer) => {
-    vi.useFakeTimers({ now: NOW_MS });
-    const headers = { "Retry-After": new Date(NOW_MS + 4000).toISOString() };
-    const response = new Response(null, { status: 429, headers });
-    const advisory = promoteApiError(new ClockifyApiError({ statusCode: 429, rawResponse: response }));
-    expect(advisory).toBeInstanceOf(RateLimitError);
-    const attempts: number[] = [];
-    const client = createClockifyClient({
-        apiKey: crypto.randomUUID(),
-        ...(layer === "composed" ? { retryPolicy: { jitter: 0 } } : {}),
-        fetch: async () => {
-            attempts.push(Date.now() - NOW_MS);
-            return attempts.length === 1 ? response : Response.json({});
-        },
+describe.each(["generated", "composed"] as const)("the %s scheduler and the public error agree", (layer) => {
+    /** The delay the scheduler slept, beside what the classifier and the snapshot report. */
+    async function readings(headers: Record<string, string>) {
+        vi.useFakeTimers({ now: NOW_MS });
+        vi.spyOn(Math, "random").mockReturnValue(0.5);
+        const response = new Response(null, { status: 429, headers });
+        const advisory = promoteApiError(new ClockifyApiError({ statusCode: 429, rawResponse: response }));
+        expect(advisory).toBeInstanceOf(RateLimitError);
+        const attempts: number[] = [];
+        const client = createClockifyClient({
+            apiKey: crypto.randomUUID(),
+            ...(layer === "composed" ? { retryPolicy: { jitter: 0 } } : {}),
+            fetch: async () => {
+                attempts.push(Date.now());
+                return attempts.length === 1 ? response : Response.json({});
+            },
+        });
+        const pending = client.users.getCurrentUser();
+        await vi.runAllTimersAsync();
+        await pending;
+        expect(attempts).toHaveLength(2);
+        return {
+            slept: attempts[1]! - attempts[0]!,
+            advised: (advisory as RateLimitError).retryAfterMs,
+            resetAt: (advisory as RateLimitError).rateLimitResetAt?.getTime(),
+            snapshot: getRateLimit(response.headers).resetAt?.getTime(),
+        };
+    }
+
+    it.each(["Retry-After", "X-RateLimit-Reset"])("on an ISO date in %s", async (header) => {
+        const { slept, advised } = await readings({ [header]: new Date(NOW_MS + 4000).toISOString() });
+        expect([slept, advised]).toEqual([4000, 4000]);
     });
-    const pending = client.users.getCurrentUser();
-    await vi.runAllTimersAsync();
-    await pending;
-    expect(attempts).toEqual([0, (advisory as RateLimitError).retryAfterMs]);
+
+    it.each([
+        ["epoch seconds", String(NOW_S + 4), 4000],
+        ["signed epoch seconds", `+${NOW_S + 4}`, 4000],
+        ["decimal epoch seconds, truncated", `${NOW_S + 4}.9`, 4000],
+        ["an ISO date", new Date(NOW_MS + 4000).toISOString(), 4000],
+        ["an HTTP date", new Date(NOW_MS + 4000).toUTCString(), 4000],
+    ])("on a reset sent as %s", async (_label, value, wait) => {
+        expect(await readings({ "X-RateLimit-Reset": value })).toEqual({
+            slept: wait, advised: wait, resetAt: NOW_MS + wait, snapshot: NOW_MS + wait,
+        });
+    });
+
+    it.each([
+        ["a number with a suffix", `${NOW_S + 4}abc`],
+        ["a duplicated header", `${NOW_S + 4}, ${NOW_S + 5}`],
+        ["a word", "later"],
+    ])("on ignoring a reset sent as %s", async (_label, value) => {
+        const { slept, ...reported } = await readings({ "X-RateLimit-Reset": value });
+        expect(slept).toBe(layer === "generated" ? FIRST_BACKOFF_MS : 1000);
+        expect(reported).toEqual({ advised: undefined, resetAt: undefined, snapshot: undefined });
+    });
 });

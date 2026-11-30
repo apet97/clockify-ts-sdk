@@ -55,7 +55,10 @@ CONSTANTS
     REVERT_AddonDropsLatch,        \* mapped add-on 401 loses the earlier write attempt
     REVERT_ErrorBodyDropsStatus,   \* interrupted error body throws its bare transport error
     MUT_RawResponseDropsLatch,      \* raw DELETE receipt loses a generated retry
-    MUT_StrictJsonReturnsText,       \* malformed strict JSON is treated as a success
+    MUT_StrictJsonReturnsText,       \* malformed or mislabelled strict JSON is treated as a success
+    REVERT_StrictReadDropsStatus,    \* strict body read outside the decode handler: its bare transport error escapes
+    REVERT_LateResponseLeaks,        \* runWithRetries ignores a Response that resolves after it rejected
+    REVERT_GenLateResponseLeaks,     \* dispatchTemplate ignores a Response that resolves after it rejected
     MUT_IdemKeyRetriesPost,          \* G treats POST + Idempotency-Key as retryable
     MUT_ComposedAllowsPost,          \* mergeRetryPolicy stops rejecting POST in retryableMethods
     MUT_PlatformIgnoresAbort,        \* breaks assumption A1 (platform fetch rejects a pre-aborted signal)
@@ -88,7 +91,9 @@ VARIABLES
     \* ---- generated loop G (bodyRead: the caller's read of the Response G returned) ----
     gpc, gAttempt, gResp, winner, gAmbig, bodyRead,
     \* ---- composed loop C, one instance per G attempt ----
-    cpc, cAttempt, cOut, cTemplateUsed, cApplied, cAmbig, cBlocked,
+    \* (cLate: an attempt's abandoned response -- "abandoned": G stopped waiting for C;
+    \*  "pending": the transport itself ignored the abort and may still answer)
+    cpc, cAttempt, cOut, cTemplateUsed, cApplied, cAmbig, cBlocked, cLate,
     \* ---- world ----
     userAborted, dispatches, applied, final,
     \* ---- ghost evidence ----
@@ -98,7 +103,7 @@ VARIABLES
 env   == <<method, rmm, policy, genMax, cMax, idem, path, redirectMode, body,
            host, timeoutSet>>
 gvars == <<gpc, gAttempt, gResp, winner, gAmbig, bodyRead>>
-cvars == <<cpc, cAttempt, cOut, cTemplateUsed, cApplied, cAmbig, cBlocked>>
+cvars == <<cpc, cAttempt, cOut, cTemplateUsed, cApplied, cAmbig, cBlocked, cLate>>
 ghost == <<dispatchedAfterAbort, authLeaked, replayFailedAfterDispatch, blockedSeen,
            dispatchAfterBlocked>>
 vars  == <<env, gvars, cvars, userAborted, dispatches, applied, final, ghost>>
@@ -213,6 +218,7 @@ Init ==
     /\ cApplied = [g \in GAttempts |-> FALSE]
     /\ cAmbig = [g \in GAttempts |-> FALSE]
     /\ cBlocked = [g \in GAttempts |-> FALSE]
+    /\ cLate = [g \in GAttempts |-> "none"]
     /\ userAborted = FALSE /\ dispatches = 0 /\ applied = 0 /\ final = "pending"
     /\ dispatchedAfterAbort = FALSE /\ authLeaked = FALSE
     /\ replayFailedAfterDispatch = FALSE /\ blockedSeen = FALSE
@@ -294,7 +300,7 @@ GStart ==
             /\ cpc' = [cpc EXCEPT ![gAttempt] = "hook"]
             /\ cAttempt' = [cAttempt EXCEPT ![gAttempt] = 0]
             /\ UNCHANGED <<final, gAttempt, gResp, winner, gAmbig, bodyRead, cOut, cTemplateUsed, cApplied,
-                           cAmbig, cBlocked>>
+                           cAmbig, cBlocked, cLate>>
     /\ UNCHANGED <<env, userAborted, dispatches, applied, ghost>>
 
 \* G's abortable() around fetchFn rejects the moment the attempt signal aborts
@@ -311,7 +317,17 @@ GAbandonOnSignal ==
           ELSE IF cBlocked[gAttempt] /\ ~REVERT_F1_RESIDUAL
             THEN GCatch("blocked")    \* request.ts:438-439
           ELSE GCatch("timeout")      \* ClockifyApiTimeoutError
-    /\ UNCHANGED <<env, gAttempt, gResp, winner, cvars, userAborted, dispatches, applied, ghost>>
+    /\ cLate' = [cLate EXCEPT ![gAttempt] = IF gpc = "wait" /\ @ = "none" THEN "abandoned" ELSE @]
+    /\ UNCHANGED <<env, gAttempt, gResp, winner, cpc, cAttempt, cOut, cTemplateUsed, cApplied, cAmbig, cBlocked,
+                   userAborted, dispatches, applied, ghost>>
+
+\* C's Response reaches the abandoned G promise: abortable()'s onAbandoned hands
+\* it to discardBody, detached from the rejection the caller already has.
+GLateResponse(g) ==
+    /\ cLate[g] = "abandoned" /\ cpc[g] = "resolved"
+    /\ cLate' = [cLate EXCEPT ![g] = IF REVERT_GenLateResponseLeaks THEN "leaked" ELSE "discarded"]
+    /\ UNCHANGED <<env, gvars, cpc, cAttempt, cOut, cTemplateUsed, cApplied, cAmbig, cBlocked, userAborted,
+                   dispatches, applied, final, ghost>>
 
 \* C rejected: dispatchTemplate rethrows it, executeRequest catch.
 GOnCRejected ==
@@ -352,6 +368,16 @@ GStrictDecodeFailed ==
     /\ ~CSigAborted(gAttempt)
     /\ final' = IF MUT_StrictJsonReturnsText THEN "ok" ELSE "decodeError"
     /\ gpc' = "done" /\ bodyRead' = "invalidStrictJson"
+    /\ UNCHANGED <<env, gAttempt, gResp, winner, gAmbig, cvars, userAborted, dispatches, applied, ghost>>
+
+\* A typed caller opted in to strict JSON and the 2xx body stream fails. The
+\* status and headers are already known, so the failed read is the decode error's
+\* cause. A caller abort or timeout still wins through GAbandonOnSignal.
+GStrictBodyReadFailed ==
+    /\ gpc = "consume" /\ path = "request" /\ gResp = "2xx"
+    /\ ~CSigAborted(gAttempt)
+    /\ final' = IF REVERT_StrictReadDropsStatus THEN "typeError" ELSE "decodeError"
+    /\ gpc' = "done" /\ bodyRead' = "failedStrictRead"
     /\ UNCHANGED <<env, gAttempt, gResp, winner, gAmbig, cvars, userAborted, dispatches, applied, ghost>>
 
 \* A final typed HTTP error already has its status and headers when its
@@ -437,7 +463,7 @@ CDispatch(g) ==
             /\ cTemplateUsed' = [cTemplateUsed EXCEPT ![g] =
                                    @ \/ (RetryPath /\ MUT_DispatchTemplateNoClone)]
             /\ UNCHANGED <<replayFailedAfterDispatch, blockedSeen>>
-    /\ UNCHANGED <<env, gvars, cAttempt, cAmbig, userAborted, final>>
+    /\ UNCHANGED <<env, gvars, cAttempt, cAmbig, cLate, userAborted, final>>
 
 \* The in-flight fetch settles.  Status choices: a 4xx never applied (A2).
 \* manual: the platform returns the 3xx unfollowed; assertNotRedirect throws
@@ -463,17 +489,39 @@ CRespond(g) ==
               THEN /\ authLeaked' = TRUE /\ cOut' = [cOut EXCEPT ![g] = "2xx"]
                    /\ UNCHANGED <<blockedSeen, cBlocked>>
             ELSE /\ cOut' = [cOut EXCEPT ![g] = s] /\ UNCHANGED <<blockedSeen, authLeaked, cBlocked>>
-    /\ UNCHANGED <<env, gvars, cAttempt, cTemplateUsed, cApplied, cAmbig, userAborted, dispatches, applied, final,
+    /\ UNCHANGED <<env, gvars, cAttempt, cTemplateUsed, cApplied, cAmbig, cLate, userAborted, dispatches, applied, final,
                    dispatchedAfterAbort, replayFailedAfterDispatch, dispatchAfterBlocked>>
 
 \* abortable() (retry path, 735-781) / the platform fetch (single path)
-\* rejects with the signal reason while the request is in flight.
+\* rejects with the signal reason while the request is in flight.  On the retry
+\* path abortable() rejects whatever the transport does, so the transport's
+\* promise stays pending behind it.  On the single path the platform fetch rejects
+\* (A1), or a custom transport ignores the signal: then C's own promise stays
+\* pending and G's abortable() alone stops the wait.  The model retires C either
+\* way, because no G action consumes C once its signal aborted.
 CInflightAborted(g) ==
     /\ cpc[g] = "inflight"
     /\ CSigAborted(g)
     /\ cpc' = [cpc EXCEPT ![g] = "post"]
     /\ cOut' = [cOut EXCEPT ![g] = "abort"]
+    /\ \E ignoresSignal \in (IF RetryPath THEN {TRUE} ELSE BOOLEAN) :
+         cLate' = [cLate EXCEPT ![g] = IF ignoresSignal THEN "pending" ELSE @]
     /\ UNCHANGED <<env, gvars, cAttempt, cTemplateUsed, cApplied, cAmbig, cBlocked, userAborted,
+                   dispatches, applied, final, ghost>>
+
+\* The abandoned transport promise settles after all.  The abortable() that stopped
+\* waiting (C's on the retry path, G's on the single path) hands a Response to
+\* discardBody; a rejection carries no body.  It runs detached:
+\* no other action waits for it, and Quiescent does not require it (a transport
+\* may never answer).
+CLateResponse(g) ==
+    /\ cLate[g] = "pending"
+    /\ \E o \in {"response", "rejection"} :
+         cLate' = [cLate EXCEPT ![g] = CASE o = "rejection"          -> "rejected"
+                                        [] RetryPath /\ REVERT_LateResponseLeaks     -> "leaked"
+                                        [] ~RetryPath /\ REVERT_GenLateResponseLeaks -> "leaked"
+                                        [] OTHER                    -> "discarded"]
+    /\ UNCHANGED <<env, gvars, cpc, cAttempt, cOut, cTemplateUsed, cApplied, cAmbig, cBlocked, userAborted,
                    dispatches, applied, final, ghost>>
 
 IsError(o) == o \in {"abort", "blocked", "neterr", "typeError"}
@@ -505,7 +553,7 @@ CPost(g) ==
               /\ cAmbig' = [cAmbig EXCEPT ![g] = CAmbigNext(g)]
        ELSE /\ cpc' = [cpc EXCEPT ![g] = "resolved"] /\ UNCHANGED cAmbig
     /\ cOut' = [cOut EXCEPT ![g] = IF RetryPath /\ IsError(@) /\ CSigAborted(g) THEN "abort" ELSE @]
-    /\ UNCHANGED <<env, gvars, cAttempt, cTemplateUsed, cApplied, cBlocked, userAborted, dispatches,
+    /\ UNCHANGED <<env, gvars, cAttempt, cTemplateUsed, cApplied, cBlocked, cLate, userAborted, dispatches,
                    applied, final, ghost>>
 
 \* sleep() composed-fetch.ts:856-875
@@ -517,7 +565,7 @@ CSleep(g) ==
             /\ cpc' = [cpc EXCEPT ![g] = "hook"]   \* loop top + beforeRequest await
             /\ UNCHANGED cOut
     /\ cAttempt' = [cAttempt EXCEPT ![g] = IF CSigAborted(g) THEN @ ELSE @ + 1]
-    /\ UNCHANGED <<env, gvars, cTemplateUsed, cApplied, cAmbig, cBlocked, userAborted, dispatches,
+    /\ UNCHANGED <<env, gvars, cTemplateUsed, cApplied, cAmbig, cBlocked, cLate, userAborted, dispatches,
                    applied, final, ghost>>
 
 ----------------------------------------------------------------------------
@@ -562,9 +610,10 @@ Quiescent ==
     /\ UNCHANGED vars
 
 Next ==
-    \/ GStart \/ GAbandonOnSignal \/ GOnCRejected \/ GOnCResolved \/ GConsumeDone \/ GStrictDecodeFailed \/ GErrorBodyReadFailed
+    \/ GStart \/ GAbandonOnSignal \/ GOnCRejected \/ GOnCResolved \/ GConsumeDone \/ GStrictDecodeFailed
+    \/ GStrictBodyReadFailed \/ GErrorBodyReadFailed
     \/ GSleepAbort \/ GSleepDone
-    \/ \E g \in GAttempts : CDispatch(g) \/ CRespond(g) \/ CInflightAborted(g) \/ CPost(g) \/ CSleep(g)
+    \/ \E g \in GAttempts : CDispatch(g) \/ CRespond(g) \/ CInflightAborted(g) \/ CLateResponse(g) \/ GLateResponse(g) \/ CPost(g) \/ CSleep(g)
     \/ Abort \/ TimerFires
     \/ BodyReadDone \/ BodyReadCancelled
     \/ Quiescent
@@ -579,8 +628,9 @@ TypeOK ==
     /\ \A g \in GAttempts : cpc[g] \in {"idle", "hook", "inflight", "post", "sleep", "resolved", "rejected"}
     /\ final \in {"pending", "ok", "api4xx", "api5xx", "apiNoStatus", "timeout", "abort", "typeError", "blocked", "decodeError"}
     /\ gAmbig \in BOOLEAN
-    /\ bodyRead \in {"none", "pending", "done", "cancelled", "failedHttpRead", "invalidStrictJson"}
+    /\ bodyRead \in {"none", "pending", "done", "cancelled", "failedHttpRead", "invalidStrictJson", "failedStrictRead"}
     /\ \A g \in GAttempts : cAmbig[g] \in BOOLEAN /\ cBlocked[g] \in BOOLEAN
+    /\ \A g \in GAttempts : cLate[g] \in {"none", "abandoned", "pending", "discarded", "leaked", "rejected"}
 
 \* P1. A write that is not explicitly opted in is put on the wire at most once.
 \* POST and PATCH never more than once, Idempotency-Key or not.
@@ -618,8 +668,14 @@ WriteOutcomeSound ==
        /\ (\E mapping \in {"raw", "promote", "addon"} : Classify(mapping) = "definitely-failed"))
       => applied = 0
 
-\* P5c. Opt-in strict decoding reports a malformed 2xx body; it never returns the text.
-StrictDecodeKeepsStatus == bodyRead = "invalidStrictJson" => (gResp = "2xx" /\ final = "decodeError")
+\* P3c. A Response that arrives after its attempt was abandoned (caller abort or
+\* timeout) has no consumer, so the SDK releases its body.
+AbandonedResponseIsReleased == \A g \in GAttempts : cLate[g] # "leaked"
+
+\* P5c. Opt-in strict decoding reports a malformed or unreadable 2xx body with its
+\* HTTP context; it never returns the text or the bare read failure.
+StrictDecodeKeepsStatus ==
+    bodyRead \in {"invalidStrictJson", "failedStrictRead"} => (gResp = "2xx" /\ final = "decodeError")
 
 \* P5b. Body transport failure after final HTTP headers preserves the HTTP class.
 ErrorBodyKeepsStatus ==

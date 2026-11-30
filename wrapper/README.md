@@ -299,7 +299,9 @@ overrides without creating network traffic.
 `clockifyHealth(client)` makes one current-user request. It checks connectivity
 and authentication, measures latency, and reads the server `Date` header when
 the header is available. The function does not throw. Check `ok`, then read
-`user`, `latencyMs`, `serverTime`, or `error` from its result.
+`user`, `latencyMs`, `serverTime`, or `error` from its result. `ok` means a 2xx
+answer. `userState` says whether that answer named a user: `identified`, or
+`unavailable` (for example an empty 204).
 
 This health check does not confirm access to `CLOCKIFY_WORKSPACE_ID`. Make a
 separate workspace-scoped request when you must verify the pinned workspace, as
@@ -813,8 +815,13 @@ const client = createClockifyClient({ retryPolicy: false });
 const client = createClockifyClient({
     retryPolicy: {
         computeDelay: (attempt, response) => {
-            const ra = response?.headers.get("Retry-After");
-            if (ra) return Number(ra) * 1000;
+            // Replaces the built-in delay, Retry-After handling included:
+            // the header is either whole seconds or a date.
+            const header = response?.headers.get("Retry-After")?.trim();
+            if (header) {
+                const wait = /^\d+$/.test(header) ? Number(header) * 1000 : Date.parse(header) - Date.now();
+                if (wait >= 0) return Math.min(wait, 60_000);
+            }
             return Math.min(1000 * 2 ** attempt, 30_000);
         },
     },
@@ -958,7 +965,9 @@ console.log(receipt.status, receipt.requestId, receipt.data);
 
 Errors still throw. Catch them and call `toOperationErrorReceipt()` for the
 matching error receipt with a stable `code`, `retryable` flag, and `recovery`
-hints:
+hints. For a write, pass `{ write: true }` and decide on `replaySafe`.
+`retryable` describes the error alone: it stays `true` for a lost response
+whose write may already have applied.
 
 ```typescript
 import { toOperationErrorReceipt } from "clockify-sdk-ts-115";
@@ -969,33 +978,56 @@ try {
     const receipt = toOperationErrorReceipt("tags.list", error);
     console.error(receipt.code, receipt.recovery);
 }
+
+try {
+    await toOperationReceipt(client.tags.create({ workspaceId, name }), { action: "tags.create" });
+} catch (error) {
+    const receipt = toOperationErrorReceipt("tags.create", error, [], { write: true });
+    if (receipt.replaySafe) {
+        console.error("Clockify refused the write:", receipt.code, receipt.recovery);
+    } else {
+        console.error("The write may have applied:", receipt.recovery); // read back first
+    }
+}
 ```
 
 ## Logging
 
+Feed a structured logger from `hooks`:
+
 ```typescript
 const client = createClockifyClient({
-    logging: {
-        level: "debug",
-        // ILogger-shaped object (debug/info/warn/error methods).
-        // Pino, bunyan, winston are all shape-compatible.
-        logger: {
-            debug: (msg, ...args) => console.debug(msg, ...args),
-            info: (msg, ...args) => console.info(msg, ...args),
-            warn: (msg, ...args) => console.warn(msg, ...args),
-            error: (msg, ...args) => console.error(msg, ...args),
-        },
+    hooks: {
+        afterResponse: ({ method, response, durationMs, requestId }) =>
+            console.info("clockify.response", { method, status: response.status, durationMs, requestId }),
+        onRetry: ({ method, nextAttempt, delayMs, requestId }) =>
+            console.warn("clockify.retry", { method, nextAttempt, delayMs, requestId }),
+        onError: ({ method, error, durationMs, requestId }) =>
+            console.error("clockify.error", { method, error: String(error), durationMs, requestId }),
     },
 });
 ```
 
-`debug` logs every request URL and response status; `error` logs only
-failures. The logging layer does **not** emit request or response
-**headers**, so the SDK itself never writes `Authorization` / `X-Api-Key`
-/ `X-Addon-Token` to your logger. If you add your own header logging via
-`hooks` (whose `ctx.headers` carries the live auth credentials), redact
-them yourself. For a fully-wired Pino adapter see
+Every HTTP status reaches `afterResponse`, 4xx and 5xx included. `onError`
+reports an attempt that got no usable response: a transport failure, an abort or
+a blocked redirect. Hooks receive the live `ctx.headers`, which carry `X-Api-Key`
+or `X-Addon-Token`, and the unredacted `ctx.url`. Redact both if you log them.
+For a wired Pino-shaped logger see
 [`examples/structured-logging.ts`](./examples/structured-logging.ts).
+
+During development, `debug` prints one `console.debug` line per request,
+response, error and retry. It logs no headers and redacts credential-shaped
+query values:
+
+```typescript
+const client = createClockifyClient({ debug: true });
+```
+
+A retry event needs a `retryPolicy`. Without one the generated client retries on
+its own, and each retry reads as one more request and response.
+
+The client also accepts a `logging` option. The SDK sends it no request events,
+so a logger passed there stays silent.
 
 ## Custom fetch and proxies
 
