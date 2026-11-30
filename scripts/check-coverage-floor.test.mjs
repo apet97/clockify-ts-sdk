@@ -24,6 +24,34 @@ test("checks one distinct coverage summary for each package", t => {
         return spawnSync(process.execPath, [script], { cwd: root, encoding: "utf8" });
     };
     assert.equal(check(manifest.packages).status, 0);
+    const summary = path.join(root, manifest.packages[1].summary);
+    const valid = readFileSync(summary);
+    const { lines, ...threeMetrics } = JSON.parse(valid).total;
+    for (const [evidence, problem] of [
+        ["null", /cli\.summary: .* must contain a JSON object/],
+        ["[]", /cli\.summary: .* must contain a JSON object/],
+        ["100", /cli\.summary: .* must contain a JSON object/],
+        ["{", /cli\.summary: invalid JSON/],
+        ["{}", /cli\.lines: coverage summary missing/],
+        ['{"total":null}', /cli\.lines: coverage summary missing/],
+        [JSON.stringify({ total: threeMetrics }), /cli\.lines: coverage summary missing/],
+        [JSON.stringify({ total: { ...threeMetrics, lines: { pct: "100" } } }), /cli\.lines: coverage summary missing/],
+        [JSON.stringify({ total: { ...threeMetrics, lines: { pct: 0 } } }), /cli\.lines: measured 0\.00% is below/],
+    ]) {
+        writeFileSync(summary, evidence);
+        const result = check(manifest.packages);
+        assert.equal(result.status, 1, `${evidence}: ${result.stdout}`);
+        assert.match(result.stderr, problem);
+        // Only the invalid package is reported, and nothing claims a pass.
+        assert.doesNotMatch(result.stderr, /wrapper\.|mcp\./);
+        assert.equal(result.stdout, "");
+    }
+    writeFileSync(summary, valid);
+    writeFileSync(path.join(root, "docs/coverage-contract.json"), "null");
+    const noContract = spawnSync(process.execPath, [script], { cwd: root, encoding: "utf8" });
+    assert.equal(noContract.status, 1, noContract.stdout);
+    assert.match(noContract.stderr, /contract: .* must contain a JSON object/);
+    assert.match(check(manifest.packages).stdout, /passed \(wrapper, cli, mcp; 4 metrics each\)/);
     const duplicate = check(manifest.packages.map(() => manifest.packages[0]));
     assert.equal(duplicate.status, 1, duplicate.stdout);
     const wrongPath = check(manifest.packages.map(pkg => ({ ...pkg, summary: manifest.packages[0].summary })));

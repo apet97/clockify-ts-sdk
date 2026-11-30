@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { listExpensesFiltered, type ExpenseListFetcher } from "../expense-list.js";
+import { RepeatedPageError } from "../iter.js";
 
 type Expense = { id: string; date?: string };
 
@@ -443,4 +444,46 @@ it("compares all nine fractional digits across offsets and date-only bounds", as
     expect(day.items.map(item => item.date)).toEqual(dates.slice(1, 3));
     const before = await listExpensesFiltered(fetchPage, request, { end: "1969-12-31T00:00:00.000000999Z" });
     expect(before.items.map(item => item.date)).toEqual(dates.slice(0, 1));
+});
+
+describe("listExpensesFiltered on a repeated page", () => {
+    const request = { workspaceId: crypto.randomUUID() };
+    const scan = (pages: Array<{ ids: string[]; last: boolean }>, calls: number[] = []) =>
+        listExpensesFiltered<Expense>(
+            (req) => {
+                calls.push(req.page as number);
+                const { ids, last } = pages[calls.length - 1]!;
+                // Same ids, different dates: identity is the ordered ids, as in the iterators.
+                return page(ids.map((id) => ({ id, date: `2026-01-0${calls.length}` })), last);
+            },
+            request,
+            { pageSize: 2 },
+        );
+
+    it.each([
+        ["the last page", [{ ids: ["a"], last: false }, { ids: ["a"], last: true }], 2],
+        ["a page in the middle", [{ ids: ["a"], last: false }, { ids: ["b"], last: false }, { ids: ["b"], last: false }, { ids: ["c"], last: true }], 3],
+    ])("throws the iterators' error on %s instead of counting it twice", async (_label, pages, at) => {
+        const calls: number[] = [];
+        const error = await scan(pages, calls).then(() => undefined, (cause: unknown) => cause);
+
+        expect(error).toBeInstanceOf(RepeatedPageError);
+        expect(error).toMatchObject({ page: at, itemCount: 1 });
+        expect((error as Error).message).toMatch(/^listExpensesFiltered: /);
+        expect(calls).toHaveLength(at);
+    });
+
+    it.each([
+        ["shares some rows with its predecessor", [["a", "b"], ["b", "c"]], ["a", "b", "b", "c"]],
+        ["has the same rows in another order", [["a", "b"], ["b", "a"]], ["a", "b", "b", "a"]],
+        ["is empty", [[], []], []],
+    ])("keeps a page that %s", async (_label, ids, expected) => {
+        const result = await scan([{ ids: ids[0]!, last: false }, { ids: ids[1]!, last: true }]);
+
+        expect(result.items.map(({ id }) => id)).toEqual(expected);
+    });
+
+    it("names iterPages in the iterators' own message", () => {
+        expect(new RepeatedPageError(2, 1).message).toMatch(/^iterPages: /);
+    });
 });

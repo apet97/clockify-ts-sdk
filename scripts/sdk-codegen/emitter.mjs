@@ -98,7 +98,9 @@ export type BaseClientCommonOptions = {
 export type BaseClientOptions = BaseClientCommonOptions & HeaderAuthProvider.AuthOptions;
 
 export interface BaseRequestOptions {
-    /** Reject malformed JSON success bodies with their HTTP context. Defaults to tolerant. */
+    /** "strict" resolves a JSON operation with parsed JSON or rejects with the HTTP
+     *  context, whatever the media type, when the success body is empty, unreadable
+     *  or malformed. A 204 has no body to decode. Defaults to "tolerant". */
     jsonDecoding?: "strict" | "tolerant";
     timeoutInSeconds?: number;
     maxRetries?: number;
@@ -147,6 +149,13 @@ async function writeCore(outDir) {
     await write(outDir, "core/fetcher/BinaryResponse.ts", `${GENERATED_BANNER}export type BinaryResponse<TJson = unknown> = {\n    bodyUsed: Response["bodyUsed"];\n    stream: () => Response["body"];\n    arrayBuffer: () => ReturnType<Response["arrayBuffer"]>;\n    blob: () => ReturnType<Response["blob"]>;\n    text: () => ReturnType<Response["text"]>;\n    json<T = TJson>(): Promise<T>;\n    bytes?(): Promise<Uint8Array>;\n};\n\nexport function getBinaryResponse<TJson = unknown>(response: Response): BinaryResponse<TJson> {\n    const binaryResponse: BinaryResponse<TJson> = {\n        get bodyUsed() { return response.bodyUsed; },\n        stream: () => response.body,\n        arrayBuffer: response.arrayBuffer.bind(response),\n        blob: response.blob.bind(response),\n        text: response.text.bind(response),\n        json: response.json.bind(response),\n    };\n    if ("bytes" in response && typeof response.bytes === "function") binaryResponse.bytes = response.bytes.bind(response);\n    return binaryResponse;\n}\n`);
     await write(outDir, "core/fetcher/Supplier.ts", `${GENERATED_BANNER}export type Supplier<T> = T | Promise<T> | (() => T | Promise<T>);\nexport const Supplier = { get: async <T>(supplier: Supplier<T> | undefined): Promise<T | undefined> => typeof supplier === "function" ? await (supplier as () => T | Promise<T>)() : await supplier };\n`);
     await write(outDir, "core/headers.ts", `${GENERATED_BANNER}import { Supplier } from "./fetcher/Supplier.js";\n\nexport function mergeHeaders(...headersArray: (Record<string, unknown> | null | undefined)[]): Record<string, unknown> {\n    const result: Record<string, unknown> = {};\n    for (const [key, value] of headersArray.filter((headers) => headers != null).flatMap((headers) => Object.entries(headers!))) {\n        const insensitiveKey = key.toLowerCase();\n        if (value != null) result[insensitiveKey] = value;\n        else if (insensitiveKey in result) delete result[insensitiveKey];\n    }\n    return result;\n}\n\nexport function mergeOnlyDefinedHeaders(...headersArray: (Record<string, unknown> | null | undefined)[]): Record<string, unknown> {\n    const result: Record<string, unknown> = {};\n    for (const [key, value] of headersArray.filter((headers) => headers != null).flatMap((headers) => Object.entries(headers!))) {\n        if (value != null) result[key.toLowerCase()] = value;\n    }\n    return result;\n}\n
+/** X-RateLimit-Reset is an absolute time: epoch seconds (a fraction is dropped) or a date. */
+export function rateLimitResetAtMs(value: string): number | undefined {
+    const token = value.trim();
+    const ms = /^[+-]?[0-9]+(?:[.][0-9]+)?$/.test(token) ? Math.trunc(Number(token)) * 1000 : Date.parse(token);
+    return Number.isFinite(ms) ? ms : undefined;
+}
+
 /** Retry-After accepts integral delay seconds or an absolute date. */
 export function retryAfterDelayMs(value: string): number | undefined {
     const token = value.trim();
@@ -184,7 +193,7 @@ import { ClockifyApiEnvironment } from "../environments.js";
 import { getBinaryResponse, type BinaryResponse } from "./fetcher/BinaryResponse.js";
 import { toRawResponse, type RawResponse, type WithRawResponse } from "./fetcher/RawResponse.js";
 import { Supplier } from "./fetcher/Supplier.js";
-import { resolveHeaders, retryAfterDelayMs } from "./headers.js";
+import { rateLimitResetAtMs, resolveHeaders, retryAfterDelayMs } from "./headers.js";
 import * as url from "./url/index.js";
 
 export interface OperationSpec {
@@ -205,7 +214,9 @@ export interface OperationSpec {
 
 export namespace PassthroughRequest { export type RequestOptions = RequestOptionsShape; }
 export interface RequestOptionsShape {
-    /** Reject malformed JSON success bodies with their HTTP context. Defaults to tolerant. */
+    /** "strict" resolves a JSON operation with parsed JSON or rejects with the HTTP
+     *  context, whatever the media type, when the success body is empty, unreadable
+     *  or malformed. A 204 has no body to decode. Defaults to "tolerant". */
     jsonDecoding?: "strict" | "tolerant";
     timeoutInSeconds?: number;
     maxRetries?: number;
@@ -324,20 +335,24 @@ async function parseBody(response: Response, responseType: OperationSpec["respon
         await response.body?.cancel().catch(() => undefined);
         return undefined;
     }
+    if (jsonDecoding === "strict") {
+        try {
+            return JSON.parse(await response.text());
+        } catch (cause) {
+            throw new ClockifyResponseDecodeError({ message: "Invalid JSON response", statusCode: response.status, rawResponse: toRawResponse(response), cause });
+        }
+    }
     const text = await response.text();
-    if (text === "" && jsonDecoding === "tolerant") return undefined;
+    if (text === "") return undefined;
     const mediaType = response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
     if (mediaType === "application/json" || mediaType?.endsWith("+json")) {
         try {
             return JSON.parse(text);
-        } catch (cause) {
-            if (jsonDecoding === "strict") {
-                throw new ClockifyResponseDecodeError({ message: "Invalid JSON response", statusCode: response.status, rawResponse: toRawResponse(response), cause });
-            }
+        } catch {
             return text;
         }
     }
-    return text === "" ? undefined : text;
+    return text;
 }
 
 /**
@@ -588,7 +603,7 @@ async function dispatchTemplate<T>(
     assertNotAborted(template.signal);
     const attempt = template.clone();
     if (timeoutInSeconds === undefined) {
-        const response = await abortable(template.signal, () => fetchFn(attempt));
+        const response = await abortable(template.signal, () => fetchFn(attempt), discardBody);
         assertNotAborted(template.signal);
         const value = await abortable(template.signal, () => consume(response));
         assertNotAborted(template.signal);
@@ -625,7 +640,7 @@ async function dispatchTemplate<T>(
             signal: AbortSignal.any([template.signal, controller.signal]),
         });
         const sent = timedAttempt;
-        const response = await abortable(controller.signal, () => fetchFn(sent));
+        const response = await abortable(controller.signal, () => fetchFn(sent), discardBody);
         throwWinner();
         const value = await abortable(controller.signal, () => consume(response));
         throwWinner();
@@ -678,9 +693,21 @@ function assertNotAborted(signal: AbortSignal | null | undefined): void {
     if (signal?.aborted) throw abortReason(signal);
 }
 
+// A response that arrives after its attempt was abandoned has no consumer, so
+// nothing else releases its stream. Runs detached and never throws: a body may be
+// locked, already errored, or a polyfill without cancel.
+async function discardBody(response: Response): Promise<void> {
+    try {
+        await response.body?.cancel();
+    } catch {
+        // Best-effort cleanup.
+    }
+}
+
 function abortable<T>(
     signal: AbortSignal | null | undefined,
     start: () => T | PromiseLike<T>,
+    onAbandoned?: (value: T) => Promise<void>,
 ): Promise<T> {
     if (signal == null) return Promise.resolve().then(start);
     if (signal.aborted) return Promise.reject(abortReason(signal));
@@ -706,7 +733,13 @@ function abortable<T>(
             return;
         }
         Promise.resolve(started).then(
-            (value) => finish(() => resolve(value)),
+            (value) => {
+                if (settled) {
+                    void onAbandoned?.(value);
+                    return;
+                }
+                finish(() => resolve(value));
+            },
             (cause: unknown) => finish(() => reject(cause)),
         );
     });
@@ -733,8 +766,11 @@ function retryDelayMs(response: Response | undefined, attempt: number): number {
     }
     const reset = response?.headers.get("X-RateLimit-Reset");
     if (reset != null) {
-        const resetMs = Number.parseInt(reset, 10) * 1000 - Date.now();
-        if (Number.isFinite(resetMs) && resetMs > 0) return Math.min(RETRY_MAX_DELAY_MS, resetMs);
+        const resetAt = rateLimitResetAtMs(reset);
+        if (resetAt !== undefined) {
+            const delay = resetAt - Date.now();
+            if (delay > 0) return Math.min(RETRY_MAX_DELAY_MS, delay);
+        }
     }
     return jitter(Math.min(RETRY_MAX_DELAY_MS, 1000 * 2 ** attempt));
 }

@@ -19,6 +19,8 @@
  * ```
  */
 
+import { rateLimitResetAtMs } from "./src/core/headers.js";
+
 /** Parsed `X-RateLimit-*` snapshot from a response or error. */
 export interface RateLimitSnapshot {
     /** Requests left in the current window. Undefined when the
@@ -99,13 +101,6 @@ function parseIntHeader(value: string | null): number | undefined {
 }
 
 function parseResetHeader(value: string | null): Date | undefined {
-    if (value == null || value === "") return undefined;
-    // Try epoch seconds first (Stripe / GitHub convention).
-    const seconds = Number.parseInt(value, 10);
-    if (Number.isFinite(seconds) && String(seconds) === value.trim()) {
-        return new Date(seconds * 1000);
-    }
-    // Fall back to HTTP-date.
-    const date = Date.parse(value);
-    return Number.isFinite(date) ? new Date(date) : undefined;
+    const resetAt = value == null ? undefined : rateLimitResetAtMs(value);
+    return resetAt === undefined ? undefined : new Date(resetAt);
 }

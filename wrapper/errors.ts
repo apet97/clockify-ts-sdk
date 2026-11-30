@@ -32,7 +32,7 @@ import {
     retryableForCode,
     type ClockifyErrorCode,
 } from "./error-codes.js";
-import { retryAfterDelayMs } from "./src/core/headers.js";
+import { rateLimitResetAtMs, retryAfterDelayMs } from "./src/core/headers.js";
 import type { RawResponse } from "./src/core/index.js";
 import { brandErrorClass } from "./src/errors/brand.js";
 import { ClockifyApiError, ClockifyApiTimeoutError } from "./src/errors/index.js";
@@ -693,7 +693,7 @@ function parseRetryAfterMs(headers: HeaderReader | undefined): number | undefine
     }
     const reset = headers.get("X-RateLimit-Reset") ?? headers.get("x-ratelimit-reset");
     if (reset != null) {
-        const resetAt = parseResetAt(reset);
+        const resetAt = rateLimitResetAtMs(reset);
         if (resetAt !== undefined) {
             const dateMs = resetAt - Date.now();
             if (dateMs > 0) return dateMs;
@@ -710,20 +710,11 @@ function strictInt(value: string): number | undefined {
     return /^-?\d+$/.test(trimmed) ? Number(trimmed) : undefined;
 }
 
-/** X-RateLimit-Reset as epoch ms: epoch seconds, else an HTTP/ISO date
- *  (matching `rate-limit.ts`'s parseResetHeader). */
-function parseResetAt(value: string): number | undefined {
-    const epochSec = strictInt(value);
-    if (epochSec !== undefined) return epochSec * 1000;
-    const date = Date.parse(value);
-    return Number.isFinite(date) ? date : undefined;
-}
-
 function parseRateLimitResetAt(headers: HeaderReader | undefined): Date | undefined {
     if (headers == null) return undefined;
     const reset = headers.get("X-RateLimit-Reset") ?? headers.get("x-ratelimit-reset");
     if (reset != null) {
-        const resetAt = parseResetAt(reset);
+        const resetAt = rateLimitResetAtMs(reset);
         if (resetAt !== undefined) return new Date(resetAt);
     }
     const retryAfter = headers.get("Retry-After") ?? headers.get("retry-after");

@@ -209,6 +209,7 @@ export const registerProjectsCommand: Registrar = (program, services) => {
         .addHelpText("after", "\nExamples:\n" + "  $ clk115 projects delete project_123\n")
         .action(async function (this: Command, id: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
+            let archivedByCall = false;
             await archiveThenDeleteProject({
                 workspaceId,
                 id,
@@ -228,6 +229,7 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                             ...preserved,
                             archived: true,
                         }));
+                        archivedByCall = true;
                     },
                     delete: async ({ workspaceId: currentWorkspaceId, id: projectId }) => {
                         try {
@@ -236,7 +238,12 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                                 projectId,
                             }));
                         } catch (cause) {
-                            throw new PartialDeleteError(cause, "archived", `clk115 projects get ${id} --json`);
+                            throw new PartialDeleteError(
+                                cause,
+                                "archived",
+                                `clk115 projects get ${id} --json`,
+                                archivedByCall ? "archived_by_call" : "already_archived",
+                            );
                         }
                     },
                 },

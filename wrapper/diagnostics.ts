@@ -79,7 +79,8 @@ export interface ClockifyDiagnosticsResult {
         baseUrl: ClockifyDiagnosticCheck;
         /** Regular service selection before transport, for the supplied factory options. */
         effectiveRegularRoute: { source: "baseUrl" | "environment" | "routing" | "default"; value: string }
-            | { source: "unavailable" };
+            /** `createClockifyClient` rejects these options. `recovery` names what to repair, never the rejected value. */
+            | { source: "unavailable"; recovery?: string };
     };
     warnings: string[];
     next: string[];
@@ -118,33 +119,42 @@ export function clockifyDiagnostics(
     const auth = authCheck({ explicitApiKey, explicitAddonToken, envApiKey, envAddonToken });
     const workspace = workspaceCheck(workspaceId, workspaceSource);
     const base = baseUrlCheck(baseUrl, baseUrlSource);
-    const warnings = buildWarnings({ envApiKey, envAddonToken, workspace, base });
-    const readiness = readinessFor({ runtime, auth });
+    const route = effectiveRegularRoute(input);
+    const routeRecovery = route.source === "unavailable" ? route.recovery : undefined;
 
     return {
         ok: runtime.ok && auth.ok,
-        readiness,
+        readiness: readinessFor({ runtime, auth, routeRecovery }),
         checks: {
             runtime,
             auth,
             workspaceId: workspace,
             baseUrl: base,
-            effectiveRegularRoute: effectiveRegularRoute(input),
+            effectiveRegularRoute: route,
         },
-        warnings,
-        next: nextSteps({ runtime, auth, workspace, base }),
+        warnings: buildWarnings({ envApiKey, envAddonToken, workspace, base, routeRecovery }),
+        next: nextSteps({ runtime, auth, workspace, base, routeRecovery }),
     };
 }
 
 function effectiveRegularRoute(input: ClockifyDiagnosticsInput): ClockifyDiagnosticsResult["checks"]["effectiveRegularRoute"] {
     if (input.routing !== undefined) {
-        if (input.baseUrl !== undefined || input.environment !== undefined) return { source: "unavailable" };
+        if (input.baseUrl !== undefined || input.environment !== undefined) {
+            return { source: "unavailable", recovery: "Pass either routing or environment/baseUrl, not both." };
+        }
         try {
             validateRoutingOptions(input.routing);
             const regular = buildServiceBaseUrlOverrides(input.routing).regular;
             if (regular !== undefined) return { source: "routing", value: diagnosticBaseUrlValue(regular) };
         } catch {
-            return { source: "unavailable" };
+            // Untyped callers can pass null here; diagnostics never throws.
+            const rejected = input.routing as { profile?: unknown } | null;
+            return {
+                source: "unavailable",
+                recovery: rejected?.profile === "subdomain"
+                    ? "Repair the routing subdomain label, region or acknowledgement."
+                    : "Repair the routing profile or its required options.",
+            };
         }
     }
     if (input.baseUrl !== undefined) return { source: "baseUrl", value: diagnosticBaseUrlValue(input.baseUrl) };
@@ -289,10 +299,11 @@ function diagnosticBaseUrlValue(baseUrl: string): string {
 function readinessFor(input: {
     runtime: ClockifyDiagnosticCheck;
     auth: ClockifyDiagnosticCheck;
+    routeRecovery: string | undefined;
 }): ClockifyDiagnosticsReadiness {
     if (!input.runtime.ok) return "runtime_unsupported";
     if (input.auth.status === "conflict") return "configuration_conflict";
-    if (!input.auth.ok) return "configuration_incomplete";
+    if (!input.auth.ok || input.routeRecovery !== undefined) return "configuration_incomplete";
     return "ready_for_health";
 }
 
@@ -301,6 +312,7 @@ function buildWarnings(input: {
     envAddonToken: boolean;
     workspace: ClockifyDiagnosticCheck;
     base: ClockifyDiagnosticCheck;
+    routeRecovery: string | undefined;
 }): string[] {
     const warnings: string[] = [];
     if (input.envApiKey && input.envAddonToken) {
@@ -326,6 +338,9 @@ function buildWarnings(input: {
             "The configured base URL is rejected by SDK validation; review the base URL recovery guidance before creating the client.",
         );
     }
+    if (input.routeRecovery !== undefined) {
+        warnings.push(`createClockifyClient will reject these routing options. ${input.routeRecovery}`);
+    }
     return warnings;
 }
 
@@ -334,6 +349,7 @@ function nextSteps(input: {
     auth: ClockifyDiagnosticCheck;
     workspace: ClockifyDiagnosticCheck;
     base: ClockifyDiagnosticCheck;
+    routeRecovery: string | undefined;
 }): string[] {
     const steps: string[] = [];
     if (!input.runtime.ok) steps.push("Install Node.js 22.13 or newer.");
@@ -348,6 +364,7 @@ function nextSteps(input: {
         steps.push(
             "Confirm the base URL override points at a mock/replay server or an intended Clockify-compatible endpoint.",
         );
+    if (input.routeRecovery !== undefined) steps.push(input.routeRecovery);
     if (steps.length === 0) {
         steps.push("Create the client with createClockifyClient().");
         steps.push("Run client.health() as the first live Clockify probe.");

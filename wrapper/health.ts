@@ -30,7 +30,10 @@ import type { ClockifyApiClient } from "./src/index.js";
 export interface HealthCheckResult {
     /** True if the underlying API call succeeded with a 2xx. */
     ok: boolean;
-    /** The authenticated user. Present iff `ok: true`. */
+    /** `identified` when the response named the authenticated user (a non-blank `id`).
+     *  `ok: true` with `unavailable` is a 2xx that named nobody, such as an empty 204. */
+    userState?: "identified" | "unavailable";
+    /** The current-user payload, as received. Check {@link userState} before relying on it. */
     user?: UserDtoV1;
     /** Single-request wall-clock latency in ms. */
     latencyMs: number;
@@ -66,6 +69,7 @@ export async function clockifyHealth(client: ClockifyApiClient): Promise<HealthC
         const dateHeader = rawResponse.headers.get("date");
         const result: HealthCheckResult = {
             ok: true,
+            userState: userStateOf(data),
             user: data,
             latencyMs,
         };
@@ -79,8 +83,14 @@ export async function clockifyHealth(client: ClockifyApiClient): Promise<HealthC
     } catch (error) {
         return {
             ok: false,
+            userState: "unavailable",
             latencyMs: Date.now() - start,
             error,
         };
     }
+}
+
+/** The type promises a user; a 204 carries none and a mislabelled body is a string. */
+function userStateOf(user: { id?: unknown } | null | undefined): "identified" | "unavailable" {
+    return typeof user?.id === "string" && user.id.trim() !== "" ? "identified" : "unavailable";
 }

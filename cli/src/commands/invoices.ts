@@ -54,7 +54,11 @@ export const registerInvoicesCommand: Registrar = (program, services) => {
                     number: inv.number ?? "",
                     client: inv.clientName ?? inv.clientId ?? "",
                     currency: inv.currency ?? "",
-                    amount: inv.amount ?? 0,
+                    ...(output.mode === "table" ? { amount: inv.amount ?? "—" } : {
+                        amount: inv.amount ?? 0,
+                        totalMinor: inv.amount ?? null,
+                        amountSource: inv.amount == null ? "unavailable" : "total",
+                    }),
                     status: inv.status ?? "",
                     issued: inv.issuedDate ?? "",
                     due: inv.dueDate ?? "",

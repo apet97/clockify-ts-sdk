@@ -11,11 +11,16 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 ### Added
 
 - Diagnostics report the chosen regular-service URL and its source in `checks.effectiveRegularRoute`.
-- Pass `{ jsonDecoding: "strict" }` on a typed call to reject malformed JSON with `ClockifyResponseDecodeError` (from `clockify-sdk-ts-115/errors`), the HTTP status, headers and parse cause.
+- Pass `{ jsonDecoding: "strict" }` on a typed call to reject malformed JSON with `ClockifyResponseDecodeError` (from `clockify-sdk-ts-115/errors`), the HTTP status, headers and parse cause. Strict mode parses the body whatever its media type and rejects an unreadable or empty one the same way. A 204 still resolves.
+- `toOperationErrorReceipt` accepts a fourth argument, `{ write: true }`. The receipt then carries `replaySafe`, derived from `classifyWriteOutcome`, and an unsafe receipt's recovery starts with a read-back. `retryable` still describes the error alone.
+- `client.health()` and `clockifyHealth` report `userState`: `identified`, or `unavailable` when the answer named no user. `ok` still means a 2xx.
+- Diagnostics name the repair for routing options the client would reject: `recovery` on `checks.effectiveRegularRoute`, a warning and a `next` step.
 - `resolveInstant` accepts a fourth argument, `"strict"`, to apply the day resolver’s clock grammar.
 - `resolveServiceBaseUrl` from `/create-client`: the base URL a routing profile
-  selects for the regular, reports or audit service. `client.fetch()` stays
-  same-origin with the regular service; use this to send it to another service.
+  selects for the regular, reports or audit service. `client.fetch()` reaches
+  only the regular service's origin. Reports share that origin on `eu`, `us`,
+  `uk`, `au` and `developer`. On `global` and `subdomain` profiles they do not:
+  call `client.reports` there.
 - `feature_unavailable` also covers rates switched off (403 code 501 on a rate
   write), an export type the plan does not include, and the plan quotas
   identified by numeric body code alone (`4000`, `4033`, `40999`), so a
@@ -94,6 +99,13 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `listExpensesFiltered` throws `RepeatedPageError` on a repeated page instead of counting its rows twice.
+- Diagnostics report `configuration_incomplete`, not `ready_for_health`, when `createClockifyClient` would reject the routing options.
+- Span URLs and debug output redact relative URLs and replace unparseable ones with `[invalid URL]`. Absolute URLs keep their form.
+- Both retry schedulers, `RateLimitError` and `getRateLimit` read `X-RateLimit-Reset` with one parser: epoch seconds (a fraction is dropped) or a date. A number followed by other text is ignored.
+- A response that arrives after its call was abandoned, by the caller's abort or a timeout, has its body cancelled.
+- The README and the structured-logging example feed loggers from `hooks`. The `logging` option receives no request events.
+- The custom-delay README snippet and example accept a date in `Retry-After`.
 - Raw write responses preserve retry ambiguity when used to construct a `ClockifyApiError`.
 - Both retry schedulers honor an ISO date in `Retry-After` and retain their delay caps.
 - Report periods preserve years 0000–0099 in UTC calendar arithmetic.

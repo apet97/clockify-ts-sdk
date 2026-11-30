@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { RateLimitError } from "../errors.js";
+import { createClockifyClient } from "../create-client.js";
+import { classifyWriteOutcome, RateLimitError } from "../errors.js";
 import { entityId, toOperationErrorReceipt, toOperationReceipt } from "../operation-receipt.js";
 import type { RawResponse } from "../src/core/index.js";
 import type { ResponseAwarePromise } from "../with-response.js";
@@ -99,5 +100,67 @@ describe("entityId", () => {
         expect(entityId({})).toBeUndefined();
         expect(entityId(null)).toBeUndefined();
         expect(entityId("abc")).toBeUndefined();
+    });
+});
+
+describe("toOperationErrorReceipt for a write", () => {
+    const READ_BACK = /read back .* before repeating/i;
+
+    async function createTag(reply: () => Response): Promise<{ posts: number; error: unknown }> {
+        let posts = 0;
+        const client = createClockifyClient({
+            apiKey: crypto.randomUUID(),
+            fetch: async () => {
+                posts++;
+                return reply();
+            },
+        });
+        const error = await client.tags
+            .create({ workspaceId: crypto.randomUUID(), name: "example" })
+            .then(() => undefined, (cause: unknown) => cause);
+        return { posts, error };
+    }
+
+    it("sends one POST when the caller follows replaySafe after a lost response", async () => {
+        const lost = () => {
+            throw new TypeError("response lost");
+        };
+        const { posts, error } = await createTag(lost);
+        const receipt = toOperationErrorReceipt("tags.create", error, [], { write: true });
+        const repeat = receipt.replaySafe ? (await createTag(lost)).posts : 0;
+
+        expect(posts + repeat).toBe(1);
+        // `retryable` keeps describing the error, so it cannot carry this answer.
+        expect(receipt).toMatchObject({ retryable: true, replaySafe: false });
+        expect(receipt.recovery).toEqual([expect.stringMatching(READ_BACK)]);
+    });
+
+    it.each([
+        ["a refused write (400)", 400, true],
+        ["a throttled write (429)", 429, true],
+        ["an ambiguous 503", 503, false],
+        ["an unreadable success", 201, false],
+    ] as const)("derives replaySafe from classifyWriteOutcome for %s", async (_label, status, safe) => {
+        const { error } = await createTag(() => status === 201
+            ? new Response(new ReadableStream({ start: (c) => c.error(new TypeError("cut")) }), { status })
+            : Response.json({ message: "refused" }, { status }));
+        const receipt = toOperationErrorReceipt("tags.create", error, [], { write: true });
+
+        expect(receipt.replaySafe).toBe(safe);
+        expect(receipt.replaySafe).toBe(classifyWriteOutcome(error) === "definitely-failed");
+        expect(READ_BACK.test(receipt.recovery.join(" "))).toBe(!safe);
+    });
+
+    it("keeps the caller's recovery lines behind the read-back instruction", () => {
+        const receipt = toOperationErrorReceipt("tags.create", new Error("lost"), ["Look for the tag by name."], { write: true });
+
+        expect(receipt.recovery).toEqual([expect.stringMatching(READ_BACK), "Look for the tag by name."]);
+    });
+
+    it("leaves a receipt without the write context unchanged", () => {
+        const receipt = toOperationErrorReceipt("tags.list", new TypeError("lost"));
+
+        expect(receipt).not.toHaveProperty("replaySafe");
+        expect(receipt.recovery).toEqual(["Inspect the error and retry only when the operation is idempotent."]);
     });
 });

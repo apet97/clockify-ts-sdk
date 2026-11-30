@@ -141,14 +141,21 @@ export const registerApiCommand: Registrar = (program, services) => {
                 process.stdout.write(Buffer.from(await response.arrayBuffer()));
                 return;
             }
-            const data = await readResponseData(response);
             if (response.ok) {
+                const data = await readResponseData(response);
                 printApiOutput(responsePayload(response, data, options.includeHeaders), output);
                 return;
             }
-            const cause = await rawApiError(response, data);
+            const { data, readError } = await readErrorData(response);
+            const cause = await rawApiError(response, data, undefined, readError);
             if (!options.includeHeaders) throw cause;
-            const payload = { status: response.status, headers: Object.fromEntries(response.headers), data };
+            const payload = {
+                status: response.status,
+                headers: Object.fromEntries(response.headers),
+                data,
+                // `data: null` alone would read as an empty body.
+                ...(readError && { bodyError: readError.message }),
+            };
             const write = await writeFailure(this, cause);
             if (write) {
                 const { classifyClockifyError } = await import("clockify-sdk-ts-115/errors");
@@ -349,10 +356,11 @@ async function fetchAllPages(
             if (!response.ok) throw await rawApiError(response, undefined, page);
             throw Object.assign(new Error("--all expects JSON pages; pipe a binary response without --all."), { statusCode: response.status });
         }
-        const data = await readResponseData(response);
         if (!response.ok) {
-            throw await rawApiError(response, data, page);
+            const { data, readError } = await readErrorData(response);
+            throw await rawApiError(response, data, page, readError);
         }
+        const data = await readResponseData(response);
         if (!Array.isArray(data)) {
             throw new Error("--all expects each page to return a JSON array.");
         }
@@ -387,13 +395,14 @@ function parseLastPageHeader(value: string | null): boolean | undefined {
     return undefined;
 }
 
-async function rawApiError(response: Response, body: unknown, page?: number) {
+async function rawApiError(response: Response, body: unknown, page?: number, cause?: Error) {
     const { ClockifyApiError } = await import("clockify-sdk-ts-115");
     return new ClockifyApiError({
         message: `HTTP ${response.status}${page === undefined ? "" : ` on page ${page}`}`,
         statusCode: response.status,
         rawResponse: response,
         body,
+        ...(cause && { cause }),
     });
 }
 
@@ -416,6 +425,15 @@ async function readResponseData(response: Response): Promise<unknown> {
         return JSON.parse(text);
     } catch {
         return text;
+    }
+}
+
+/** A failed response already carries its status, so an unreadable body must not hide it. */
+async function readErrorData(response: Response): Promise<{ data: unknown; readError?: Error }> {
+    try {
+        return { data: await readResponseData(response) };
+    } catch (cause) {
+        return { data: null, readError: cause instanceof Error ? cause : new Error(String(cause)) };
     }
 }
 

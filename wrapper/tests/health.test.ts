@@ -109,3 +109,18 @@ describe("client.health()", () => {
         expect(result.serverTime).toBeUndefined();
     });
 });
+
+it.each([
+    ["a named user", () => Response.json({ id: crypto.randomUUID() }), true, "identified"],
+    ["an empty 204", () => new Response(null, { status: 204 }), true, "unavailable"],
+    ["an empty object", () => Response.json({}), true, "unavailable"],
+    ["a null body", () => Response.json(null), true, "unavailable"],
+    ["a blank id", () => Response.json({ id: " " }), true, "unavailable"],
+    ["a numeric id", () => Response.json({ id: 7 }), true, "unavailable"],
+    ["an HTML page", () => new Response("<html></html>", { headers: { "content-type": "text/html" } }), true, "unavailable"],
+    ["a 403", () => Response.json({ id: crypto.randomUUID() }, { status: 403 }), false, "unavailable"],
+] as const)("separates identity from HTTP success for %s", async (_label, reply, ok, userState) => {
+    const client = createClockifyClient({ apiKey: crypto.randomUUID(), fetch: async () => reply() });
+
+    expect(await client.health()).toMatchObject({ ok, userState });
+});

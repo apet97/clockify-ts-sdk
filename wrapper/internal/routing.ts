@@ -235,6 +235,11 @@ function resolveServiceOverride(
  * region/subdomain profile row; (3) `fallbackUrl` -- whatever the caller
  * already resolved as the default for this service (e.g. the generated
  * per-operation `baseUrl`).
+ *
+ * The result is usable with `client.fetch()` only when it shares the regular
+ * service's origin, as reports do on `eu`, `us`, `uk`, `au` and `developer`.
+ * Otherwise (`global` and `subdomain` reports, the audit log) the client
+ * refuses before dispatch: call the typed resource, such as `client.reports`.
  */
 export function resolveServiceBaseUrl(
     service: ClockifyService,

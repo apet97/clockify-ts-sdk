@@ -1,7 +1,9 @@
+import { readFileSync } from "node:fs";
+
 import { createClockifyClient } from "clockify-sdk-ts-115";
 import { clockifyDiagnostics } from "clockify-sdk-ts-115/diagnostics";
 import { ClockifyResponseDecodeError } from "clockify-sdk-ts-115/errors";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildClient, type ClockifyClient } from "../src/client.js";
 import type { CliConfig } from "../src/config.js";
@@ -463,4 +465,224 @@ it("the built-in transport does not count a prerequisite read as the write", asy
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ code: 1, message: "No" }, { status: 404 }));
     expect(await main(["node", "clk115", "--json", "clients", "delete", "000000000000000000000001"], { loadConfig: () => config, buildClient })).toBe(1);
     expect(JSON.parse(err[0]!)).toMatchObject({ stage: "before_dispatch", replaySafe: true });
+});
+
+describe("CLI-24 scheduling create", () => {
+    const args = ["--json", "scheduling", "create", "--user", user, "--project", "example",
+        "--start", start, "--end", end, "--hours-per-day", "1"];
+
+    describe.each([["--publish"], []])("%s", (...flags: string[]) => {
+        it.each([
+            ["an empty list", []],
+            ["no body", undefined],
+            ["an object instead of a list", { id: "assignment" }],
+            ["a null row", [null]],
+            ["a row without an id", [{}]],
+            ["a blank id", [{ id: " " }]],
+            ["a numeric id", [{ id: 7 }]],
+        ])("reports an unconfirmed create and publishes nothing for %s", async (_label, rows) => {
+            const publish = vi.fn();
+
+            const exit = await run([...args, ...flags], { scheduling: { createRecurring: async () => rows, publish } });
+
+            expect(publish).not.toHaveBeenCalled();
+            expect(exit).toBe(1);
+            // No receipt, so nothing can appear in `changed.created`.
+            expect(out).toEqual([]);
+            expect(JSON.parse(err[0]!)).toMatchObject({
+                ok: false,
+                error: expect.stringContaining(`clk115 scheduling list --from ${start} --to ${end} --json`),
+                stage: "applied_render_failed",
+                replaySafe: false,
+                retryable: false,
+                recovery: expect.stringMatching(/read back/i),
+            });
+        });
+    });
+
+    it("publishes once and records the row when the create identified one", async () => {
+        const publish = vi.fn(async () => undefined);
+
+        expect(await run([...args, "--publish"], { scheduling: { createRecurring: async () => [{ id: "assignment" }], publish } })).toBe(0);
+
+        expect(publish).toHaveBeenCalledTimes(1);
+        expect(JSON.parse(out[0]!).changed.created).toEqual([{ type: "scheduling_assignment", id: "assignment" }]);
+    });
+});
+
+describe.each(["projects", "clients"])("CLI-25 %s delete", (resource) => {
+    async function failedDelete(archived: boolean, mode: string, putStatus = 204) {
+        const methods: string[] = [];
+        vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+            const { method } = input as Request;
+            methods.push(method);
+            // Everything the archive step's replace-PUT carries through.
+            if (method === "GET") return Response.json({ id: "example", name: "Example", archived, billable: false, public: false });
+            return new Response(null, { status: method === "PUT" ? putStatus : 403 });
+        });
+        const exit = await main(["node", "clk115", "--output", mode, resource, "delete", "example"], { loadConfig: () => config, buildClient });
+        return { exit, methods };
+    }
+
+    it.each([
+        [false, ["GET", "PUT", "DELETE"], "archived_by_call", "partially_applied", "Completed: archived by this call."],
+        [true, ["GET", "DELETE"], "already_archived", "dispatched_rejected", "Completed: archived before this call."],
+    ] as const)("says who archived it (archived before: %s)", async (archived, methods, archiveAction, stage, line) => {
+        expect(await failedDelete(archived, "json")).toEqual({ exit: 1, methods });
+        expect(JSON.parse(err.pop()!)).toMatchObject({ completedStage: "archived", archiveAction, stage });
+
+        await failedDelete(archived, "table");
+        expect(err.join("\n")).toContain(line);
+    });
+
+    it("claims no archive when the archive request itself failed", async () => {
+        expect(await failedDelete(false, "json", 403)).toEqual({ exit: 1, methods: ["GET", "PUT"] });
+
+        const failure = JSON.parse(err.pop()!);
+        expect(failure).not.toHaveProperty("archiveAction");
+        expect(failure).not.toHaveProperty("completedStage");
+    });
+});
+
+describe("CLI-26 status timer lookup", () => {
+    const status = async (timeEntries: unknown, currentUser: unknown = { id: user }) => {
+        expect(await run(["--json", "status"], {
+            users: { getCurrentUser: async () => currentUser },
+            timeEntries: { listForUser: async () => timeEntries },
+        })).toBe(0);
+        return JSON.parse(out.pop()!);
+    };
+
+    it.each([
+        ["text that was not JSON", "["],
+        ["no body", undefined],
+        ["null", null],
+        ["an empty object", {}],
+        ["an envelope whose list is not a list", { data: "none" }],
+    ])("cannot confirm an idle timer from %s", async (_label, response) => {
+        expect(await status(response)).toMatchObject({
+            timerState: "unavailable",
+            timerStateReason: "response_unrecognized",
+            runningEntry: expect.stringMatching(/unrecognized response/),
+        });
+    });
+
+    it.each([
+        ["an empty list", []],
+        ["an empty data envelope", { data: [] }],
+        ["an empty timeEntries envelope", { timeEntries: [] }],
+    ])("reports idle for %s", async (_label, response) => {
+        const report = await status(response);
+        expect(report).toMatchObject({ timerState: "idle", runningEntry: "(no timer running)" });
+        expect(report).not.toHaveProperty("timerStateReason");
+    });
+
+    it("gives the missing user ID its own reason", async () => {
+        expect(await status([], {})).toMatchObject({ timerState: "unavailable", timerStateReason: "user_id_missing" });
+    });
+
+    it("gives the missing workspace its own reason", async () => {
+        const client = { users: { getCurrentUser: async () => ({ id: user }) }, workspaces: { list: async () => [] } };
+        await main(["node", "clk115", "--json", "status"], {
+            loadConfig: () => ({ apiKey: config.apiKey }),
+            buildClient: () => client as unknown as ClockifyClient,
+        });
+        expect(JSON.parse(out.pop()!)).toMatchObject({ timerState: "unavailable", timerStateReason: "workspace_not_set" });
+    });
+});
+
+describe("CLI-28 raw HTTP failure whose body cannot be read", () => {
+    const interrupted = (status: number, contentType = "application/json") => async () => new Response(
+        new ReadableStream({ start: (controller) => controller.error(new Error("interrupted")) }),
+        { status, headers: { "content-type": contentType, "x-request-id": "fixture" } },
+    );
+
+    it.each([[403, "auth_or_permission"], [404, "not_found"], [429, "rate_limited"]])("keeps the %i and its classification", async (status, code) => {
+        expect(await run(["--json", "api", "GET", "/sample"], { fetch: interrupted(status) })).toBe(1);
+        expect(JSON.parse(err[0]!)).toMatchObject({ status, code, error: expect.stringContaining(`HTTP ${status}`) });
+    });
+
+    it("keeps the page that failed under --all", async () => {
+        const full = Array.from({ length: 50 }, (_, id) => ({ id }));
+        const replies = [async () => Response.json(full), interrupted(403)];
+        expect(await run(["--json", "api", "GET", "/sample", "--all", "--page-size", "50"], { fetch: () => replies.shift()!() })).toBe(1);
+        expect(JSON.parse(err[0]!)).toMatchObject({ status: 403, error: expect.stringMatching(/on page 2/) });
+        expect(out).toEqual([]);
+    });
+
+    it("prints the status and headers, and says the body was unreadable rather than empty", async () => {
+        expect(await run(["--json", "api", "GET", "/sample", "--include-headers"], { fetch: interrupted(403) })).toBe(1);
+        expect(JSON.parse(out[0]!)).toMatchObject({ status: 403, headers: { "x-request-id": "fixture" }, data: null, bodyError: "interrupted" });
+
+        await run(["--json", "api", "GET", "/sample", "--include-headers"], { fetch: async () => new Response(null, { status: 403 }) });
+        expect(JSON.parse(out[1]!)).not.toHaveProperty("bodyError");
+    });
+
+    it("reports a refused write as refused", async () => {
+        expect(await run(["--json", "api", "POST", "/sample", "--body", "{}"], { fetch: interrupted(403) })).toBe(1);
+        expect(JSON.parse(err[0]!)).toMatchObject({ status: 403, stage: "dispatched_rejected", replaySafe: true });
+    });
+
+    it("still fails on a success whose body cannot be read", async () => {
+        expect(await run(["--json", "api", "GET", "/sample"], { fetch: interrupted(200) })).toBe(1);
+        expect(JSON.parse(err[0]!).error).toContain("interrupted");
+        expect(out).toEqual([]);
+    });
+});
+
+describe.each([["create"], ["update", "example"]])("CLI-29 expenses %s", (...operation) => {
+    const expense = async (amount: string) => {
+        const send = vi.fn(async (_request: { amount: number }) => ({ id: "example" }));
+        const fetchUser = vi.fn(async () => ({ id: user }));
+        const exit = await run(["--json", "expenses", ...operation, "--amount", amount, "--category", "example",
+            "--user", user, "--date", "2026-01-01"], { expenses: { create: send, update: send }, users: { getCurrentUser: fetchUser } });
+        return { exit, sent: send.mock.calls.map(([request]) => request.amount) };
+    };
+
+    it.each(["9007199254740992", "9007199254740993", "1e300"])("refuses %s before any request", async (amount) => {
+        expect(await expense(amount)).toEqual({ exit: 2, sent: [] });
+        expect(JSON.parse(err[0]!)).toMatchObject({ code: "invalid_request", stage: "before_dispatch", replaySafe: true });
+    });
+
+    it.each([["9007199254740991", 9007199254740991], ["42.50", 42.5], ["0.01", 0.01]])("sends %s unchanged", async (amount, wire) => {
+        expect(await expense(amount)).toEqual({ exit: 0, sent: [wire] });
+    });
+});
+
+it("CLI-30 distinguishes a missing invoice amount from a measured zero in JSON and table output", async () => {
+    const client = { invoices: { list: async () => ({ invoices: [{}, { amount: null }, { amount: 0 }, { amount: 123 }] }) } };
+    expect(await run(["--json", "invoices", "list"], client)).toBe(0);
+    expect(JSON.parse(out.pop()!)).toMatchObject([
+        { amount: 0, totalMinor: null, amountSource: "unavailable" },
+        { amount: 0, totalMinor: null, amountSource: "unavailable" },
+        { amount: 0, totalMinor: 0, amountSource: "total" },
+        { amount: 123, totalMinor: 123, amountSource: "total" },
+    ]);
+    expect(await run(["--output", "table", "invoices", "list"], client)).toBe(0);
+    const table = out.pop()!;
+    expect(table.match(/—/g)).toHaveLength(2);
+    expect(table).toContain("123");
+    expect(table).not.toContain("amountSource");
+});
+
+describe("CLI-31 README: a binary response with structured output", () => {
+    const section = () => {
+        const [, after = ""] = readFileSync(new URL("../README.md", import.meta.url), "utf8").split("\n### Binary responses\n");
+        return after.split(/\n#{2,3} /)[0]!.replace(/\s+/g, " ");
+    };
+    const binary = () => vi.fn(async () => new Response("%PDF", { headers: { "content-type": "application/pdf" } }));
+
+    it("states the exit code of an Accept header that asks for one before any request", async () => {
+        const fetch = binary();
+        const exit = await run(["--json", "api", "GET", "/sample", "-H", "Accept: application/pdf"], { fetch });
+        expect(fetch).not.toHaveBeenCalled();
+        expect(section()).toContain(`before any request is sent (exit ${exit})`);
+    });
+
+    it("states the exit code of one that arrives unasked", async () => {
+        const fetch = binary();
+        const exit = await run(["--json", "api", "GET", "/sample"], { fetch });
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect(section()).toContain(`after the request was sent (exit ${exit})`);
+    });
 });

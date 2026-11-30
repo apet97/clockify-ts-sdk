@@ -5,7 +5,9 @@
  * With CLOCKIFY_API_KEY/CLOCKIFY_WORKSPACE_ID unset, exits 0 as an offline-safe
  * no-op. With sandbox credentials, captures safe read probes to git-ignored
  * spec/evidence/probes/*.json, redacts them into committed fixtures, and prints
- * ledger rows for docs/live-probe-ledger.json.
+ * ledger rows for docs/live-probe-ledger.json. Only an HTTP 200 of the expected
+ * shape replaces a capture or fixture. Any other status is recorded as a row
+ * without one.
  */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -34,6 +36,12 @@ function matchesSuccessShape(name, value) {
         case "invoices.list": return Array.isArray(value?.invoices);
         default: return Array.isArray(value);
     }
+}
+
+function bucketFor(entry, status) {
+    if (status === 200) return entry.bucket;
+    if (status === 401 || status === 403) return "permission-gated";
+    return status === 404 || status === 405 ? "unsupported" : "workspace-state-limited";
 }
 
 const requested = new Set(process.argv.slice(2));
@@ -73,6 +81,20 @@ for (const entry of selected) {
         continue;
     }
     const status = response.status;
+    const row = {
+        operationId: entry.op,
+        method: entry.method,
+        path: entry.url.replace(workspaceId, "{workspaceId}").split("?")[0],
+        status,
+        bucket: bucketFor(entry, status),
+        probedAt: today,
+    };
+    if (status !== 200) {
+        await response.body?.cancel().catch(() => undefined);
+        rows.push(row);
+        console.log(`probed ${entry.name} -> HTTP ${status} (${row.bucket}), existing fixture kept`);
+        continue;
+    }
     let json;
     try {
         json = await response.json();
@@ -81,7 +103,7 @@ for (const entry of selected) {
         process.exitCode = 1;
         continue;
     }
-    if (status === 200 && !matchesSuccessShape(entry.name, json)) {
+    if (!matchesSuccessShape(entry.name, json)) {
         console.error(`probe ${entry.name}: unexpected response shape`);
         process.exitCode = 1;
         continue;
@@ -97,23 +119,8 @@ for (const entry of selected) {
         process.exitCode = 1;
         continue;
     }
-    const bucket = status === 200
-        ? entry.bucket
-        : status === 401 || status === 403
-          ? "permission-gated"
-          : status === 404 || status === 405
-            ? "unsupported"
-            : "workspace-state-limited";
-    rows.push({
-        operationId: entry.op,
-        method: entry.method,
-        path: entry.url.replace(workspaceId, "{workspaceId}").split("?")[0],
-        status,
-        bucket,
-        probedAt: today,
-        fixture: `spec/evidence/fixtures/${entry.name}.json`,
-    });
-    console.log(`probed ${entry.name} -> HTTP ${status} (${bucket}) + redacted fixture`);
+    rows.push({ ...row, fixture: `spec/evidence/fixtures/${entry.name}.json` });
+    console.log(`probed ${entry.name} -> HTTP ${status} (${row.bucket}) + redacted fixture`);
 }
 
 if (rows.length > 0) {

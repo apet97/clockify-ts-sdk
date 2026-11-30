@@ -34,7 +34,7 @@ import { platform, arch } from "node:os";
 
 import { PACKAGE_VERSION } from "./generated/version.js";
 import { RedirectNotAllowedError } from "./internal/redirect-not-allowed-error.js";
-import { retryAfterDelayMs } from "./src/core/headers.js";
+import { rateLimitResetAtMs, retryAfterDelayMs } from "./src/core/headers.js";
 
 /** The npm package name paired with the generated package-version constant
  *  in the default User-Agent string. `generate-package-versions.mjs` derives
@@ -576,7 +576,7 @@ async function executeRetryableAttempt(
         // rethrow — the loop's error branch always throws before falling
         // out for these terminal cases.)
         assertSignalNotAborted(template.signal);
-        const response = await abortable(template.signal, () => baseFetch(template.clone()));
+        const response = await abortable(template.signal, () => baseFetch(template.clone()), discardBody);
         // A non-conforming fetch that resolves nothing is a failed attempt,
         // not an "empty" one: it goes through onError, the method check and
         // backoff like any transport error. (Deliberately not `instanceof
@@ -735,7 +735,24 @@ function assertSignalNotAborted(signal: AbortSignal): void {
     if (signal.aborted) throw abortReason(signal);
 }
 
-function abortable<T>(signal: AbortSignal, start: () => T | PromiseLike<T>): Promise<T> {
+/** A response that arrives after its call rejected has no consumer, so nothing
+ *  else releases its stream. Runs detached from that rejection and never throws:
+ *  a body may be locked, already errored, or a polyfill without `cancel`. */
+async function discardBody(response: Response): Promise<void> {
+    try {
+        await response.body?.cancel();
+    } catch {
+        // Best-effort cleanup.
+    }
+}
+
+/** Settles with `start()` or rejects with the abort reason, whichever is first.
+ *  `onAbandoned` receives a value that resolves after the rejection. */
+function abortable<T>(
+    signal: AbortSignal,
+    start: () => T | PromiseLike<T>,
+    onAbandoned?: (value: T) => Promise<void>,
+): Promise<T> {
     // AbortSignal.reason is intentionally `unknown`: the public contract preserves
     // primitive reasons instead of wrapping them in an Error.
     // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors
@@ -769,6 +786,10 @@ function abortable<T>(signal: AbortSignal, start: () => T | PromiseLike<T>): Pro
         }
         Promise.resolve(started).then(
             (value) => {
+                if (state === "settled") {
+                    void onAbandoned?.(value);
+                    return;
+                }
                 finish(() => {
                     resolve(value);
                 });
@@ -824,9 +845,9 @@ function computeRetryDelay(
         }
         const rateLimitReset = response.headers.get("X-RateLimit-Reset");
         if (rateLimitReset != null) {
-            const reset = Number.parseInt(rateLimitReset, 10);
-            if (Number.isFinite(reset)) {
-                const dateMs = reset * 1000 - Date.now();
+            const reset = rateLimitResetAtMs(rateLimitReset);
+            if (reset !== undefined) {
+                const dateMs = reset - Date.now();
                 if (dateMs > 0) {
                     return Math.min(applyJitter(dateMs, policy.jitter, true), policy.maxDelayMs);
                 }

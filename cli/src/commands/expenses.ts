@@ -8,7 +8,8 @@
  * not resolve category names — same as `expenses update`).
  */
 import { listExpensesFiltered } from "clockify-sdk-ts-115/expense-list";
-import type { Command } from "commander";
+import { expenseAmountToWire } from "clockify-sdk-ts-115/money";
+import { InvalidArgumentError, type Command } from "commander";
 
 import { UsageError } from "../failure.js";
 import { printNdjson, printObject, printRecords, printWarning } from "../output.js";
@@ -55,6 +56,17 @@ function expenseChangeFields(fields: ExpenseUpdateFields): ExpenseChangeField[] 
     return Object.entries(EXPENSE_CHANGE_FIELDS)
         .filter(([key]) => fields[key as keyof ExpenseUpdateFields] !== undefined)
         .map(([, value]) => value);
+}
+
+/** `--amount` in major units, refused when the number sent could differ from the one typed. */
+function parseExpenseAmount(value: string): number {
+    const amount = parseFloatArg(value);
+    try {
+        return expenseAmountToWire(amount);
+    } catch (cause) {
+        if (!(cause instanceof RangeError)) throw cause;
+        throw new InvalidArgumentError(`must not exceed ${Number.MAX_SAFE_INTEGER}, the largest amount that can be sent exactly.`);
+    }
 }
 
 export const registerExpensesCommand: Registrar = (program, services) => {
@@ -175,7 +187,7 @@ export const registerExpensesCommand: Registrar = (program, services) => {
         });
 
     leafCommand(expenses, "create", "write")
-        .requiredOption("--amount <n>", "Amount.", parseFloatArg)
+        .requiredOption("--amount <n>", "Amount.", parseExpenseAmount)
         .requiredOption("--category <id>", "Expense category ID.")
         .requiredOption("--date <date>", "Expense date (YYYY-MM-DD or ISO).")
         .option("--user <id>", "Owning user ID (defaults to the API-key owner).")
@@ -247,7 +259,7 @@ export const registerExpensesCommand: Registrar = (program, services) => {
 
     leafCommand(expenses, "update", "write")
         .argument("<id>", "Expense ID.")
-        .requiredOption("--amount <n>", "Amount.", parseFloatArg)
+        .requiredOption("--amount <n>", "Amount.", parseExpenseAmount)
         .requiredOption("--category <id>", "Expense category ID.")
         .requiredOption("--date <date>", "Expense date (YYYY-MM-DD or ISO).")
         .requiredOption("--user <id>", "Owning user ID.")

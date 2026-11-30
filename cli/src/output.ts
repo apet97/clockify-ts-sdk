@@ -137,6 +137,8 @@ export function printWarning(message: string, opts: Pick<OutputOptions, "color" 
     console.error(`${color ? paint.yellow("WARN") : "WARN"} ${terminalSafe(message)}`);
 }
 
+const ARCHIVED_BY = { archived_by_call: " by this call", already_archived: " before this call" } as const;
+
 /**
  * Print an error to stderr: one JSON envelope in the machine modes, or an
  * `ERR` line plus a recovery hint in table mode. The process exit code is
@@ -153,7 +155,7 @@ export function printError(
     opts: OutputOptions,
     statusCode?: number,
     classified?: ErrorClassification,
-    partial?: { completedStage: string; next: string },
+    partial?: { completedStage: string; next: string; archiveAction?: "archived_by_call" | "already_archived" | undefined },
     details?: {
         stage?: WriteStage;
         replaySafe?: boolean;
@@ -173,6 +175,7 @@ export function printError(
                 ok: false,
                 error: message,
                 ...(partial && { completedStage: partial.completedStage, next: partial.next }),
+                ...(partial?.archiveAction && { archiveAction: partial.archiveAction }),
                 code,
                 ...details,
                 ...(typeof statusCode === "number" ? { status: statusCode } : {}),
@@ -185,7 +188,10 @@ export function printError(
     }
     const color = opts.errorColor ?? opts.color;
     console.error(`${color ? paint.red("ERR") : "ERR"} ${terminalSafe(message)}`);
-    if (partial) console.error(`Completed: ${partial.completedStage}. Check with ${terminalSafe(partial.next)}`);
+    if (partial) {
+        const by = partial.archiveAction === undefined ? "" : ARCHIVED_BY[partial.archiveAction];
+        console.error(`Completed: ${partial.completedStage}${by}. Check with ${terminalSafe(partial.next)}`);
+    }
     if (recovery) {
         console.error(`${color ? paint.dim("→") : "→"} ${terminalSafe(recovery)}`);
     }

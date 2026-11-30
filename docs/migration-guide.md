@@ -17,6 +17,16 @@ and the matching consumer versions listed below. These corrections have no legac
 | Uses the archive-then-delete receipt | A fetched `archived: true` skips the PUT and returns `archived: false` (this call performed only the deletion). |
 | Collects a list whose terminal page repeats the preceding page | Catch `RepeatedPageError` from `clockify-sdk-ts-115/iter` and inspect `page` and `itemCount`. The duplicate page is excluded from both yields and page callbacks. |
 | Runs the bulk archive example with `CLOCKIFY_BASE_URL` | Reads and writes use that destination. |
+| Retries a write on `toOperationErrorReceipt(...).retryable` | Pass `{ write: true }` as the fourth argument and check `replaySafe`. Read back when it is `false`. |
+| Adds up `listExpensesFiltered` results | Catch `RepeatedPageError` from `clockify-sdk-ts-115/iter`. A repeated page ends the scan without returning rows. |
+| Treats `readiness: "ready_for_health"` as independent of `routing` | Follow `next` when `checks.effectiveRegularRoute.source` is `unavailable`. Readiness is then `configuration_incomplete`. |
+| Reads `user` whenever `health().ok` is true | Check `userState`. A 2xx that names no user is `unavailable`. |
+| Supplies a transport that may answer after an abort or timeout | Expect the late response's body to be cancelled. The call still rejects first, with the same reason. |
+| Opts in to `jsonDecoding: "strict"` | Expect parsed JSON or `ClockifyResponseDecodeError` whatever the media type, including for an empty or interrupted body. A 204 resolves to `undefined`. |
+| Parses relative or malformed URLs out of spans or debug logs | Credentials in relative URLs appear as `REDACTED`. An unparseable URL appears as `[invalid URL]`. |
+| Relies on a date or a malformed number in `X-RateLimit-Reset` being skipped or read as a prefix | A date is honored like epoch seconds. A number followed by other text is ignored and the normal backoff applies. |
+| Passes `logging` to see requests | Use `hooks`, or `debug` during development. `logging` receives no request events. |
+| Sends `resolveServiceBaseUrl` results to `client.fetch()` | Only the regular service's origin is accepted. Call `client.reports` on `global` and `subdomain` profiles. |
 | Inspects `error.cause` on a wrapped redirect | Catch `error instanceof RedirectNotAllowedError` directly and inspect `error.status` and `error.location`. Treat the redirect as terminal. |
 | Passes strings, null or arbitrary units to money helpers | Validate a finite number and pass `"major"` or `"minor"`. `toMinor(1.005, "major")` now returns 101 and `toMinor(-2.5, "minor")` returns −3. Audit persisted amounts before recomputing them. |
 | Uses `resolveRelativeDay(now, { date: "2026-06-01/2026-06-30" })` to pick a day | Pass the intended day explicitly. Reject fractional offsets and impossible times or UTC offsets. Both day and instant resolvers can return `undefined` on malformed input. |
@@ -50,7 +60,13 @@ Install with SDK `^6.0.0`. For scripts upgrading from CLI 5.0.4:
 | Treat `scheduling create --publish` as publishing one assignment | Inspect `publishScope.userId`, `start` and `end`. Publication covers all drafts for that user in the window. The change list identifies only the created assignment. |
 | Sum `expenses list` rows using `amount` | Sum known `totalMinor` values in the same currency. A missing total gives `null` and `amountSource: "unavailable"`. The legacy numeric field can fall back to a unit amount, quantity or zero. |
 | Infer absence or uniqueness from an unfinished name search | Check `lookupState` on failure. A capped search requires a direct ID even with one match. Two distinct exact matches establish ambiguity immediately. |
-| Interpret every configured status response as a timer lookup | Check `timerState` for `idle`, `timer_running` or `unavailable`. A missing user ID leaves the command at exit 0 and reports the skipped lookup in `runningEntry`. |
+| Interpret every configured status response as a timer lookup | Check `timerState` for `idle`, `timer_running` or `unavailable`. A missing user ID leaves the command at exit 0 and reports the skipped lookup in `runningEntry`. `timerStateReason` says why a state is unavailable, including a lookup response the CLI does not recognize. |
+| Read an assignment ID from every `scheduling create` receipt | Handle exit 1. A response that identifies no assignment publishes nothing and has `replaySafe: false`. Run the listed command before creating again. |
+| Attribute `completedStage: "archived"` to the delete command | Check `archiveAction`. `already_archived` means an earlier change archived the client or project. |
+| Dispatch on the error of a raw call whose failure body was interrupted | The error now carries the HTTP status, its code and, with `--all`, the page. A refused write is `dispatched_rejected`. |
+| Send an expense `--amount` above 9007199254740991 | It exits 2 before any request. |
+| Sum `invoices list` rows using `amount` | Sum known `totalMinor` values in the same currency. A missing amount gives `null` and `amountSource: "unavailable"`. |
+| Sum an `expenses list` that Clockify answered with a repeated page | Handle exit 1. No rows are printed. |
 
 Restore the older CLI validation and exit semantics by pinning CLI 5.0.4 with SDK 5.2.0.
 
