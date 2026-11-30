@@ -1,4 +1,4 @@
-// Evaluate the actual discovery response; each label belongs to exactly one split.
+// Evaluate the actual discovery response; each task string appears once.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";

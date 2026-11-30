@@ -1356,11 +1356,9 @@ describe("ClockifyApiClient.fetch", () => {
 
         it("cancels a retryable response body before backoff", async () => {
             await withFakeTimers(async () => {
-                let finishCancellation!: () => void;
-                const cancellationFinished = new Promise<void>((resolve) => {
-                    finishCancellation = resolve;
-                });
-                const cancelBody = vi.fn(() => cancellationFinished);
+                // Cancelling one branch of a teed body settles only once the other
+                // is read, so the retry is timed from the response, not from this.
+                const cancelBody = vi.fn(() => new Promise<void>(() => undefined));
                 const retryableResponse = new Response(
                     new ReadableStream<Uint8Array>({ cancel: cancelBody }),
                     {
@@ -1383,13 +1381,6 @@ describe("ClockifyApiClient.fetch", () => {
 
                 expect(dispatch).toHaveBeenCalledOnce();
                 expect(cancelBody).toHaveBeenCalledOnce();
-
-                await vi.advanceTimersByTimeAsync(5_000);
-                expect(dispatch).toHaveBeenCalledOnce();
-
-                finishCancellation();
-                await vi.advanceTimersByTimeAsync(0);
-                expect(dispatch).toHaveBeenCalledOnce();
 
                 await vi.advanceTimersByTimeAsync(4_999);
                 expect(dispatch).toHaveBeenCalledOnce();

@@ -6,6 +6,7 @@ import { runInNewContext } from "node:vm";
 
 import { afterAll, beforeAll, expect, it } from "vitest";
 
+import { composedFetch } from "../composed-fetch.js";
 import { createClockifyClient, type CreateClockifyClientOptions } from "../create-client.js";
 
 // A derived Request follows its source's signal weakly, so a caller's abort is
@@ -149,7 +150,27 @@ it.each(typedCalls)("%s closes a typed call's connection while it waits for its 
     await expectCancelled(signal, phase, async (abortSignal) => client.users.getCurrentUser({}, { abortSignal }));
 }, 10_000);
 
-it("releases a long-lived signal once the bodies it covers are collected", async () => {
+const composed = { "no options": {}, "hooks": { hooks: { afterResponse: () => undefined } }, "a retry policy": { retryPolicy: { maxRetries: 2 } } };
+const direct = Object.keys(signals).flatMap((signal) =>
+    Object.keys(composed).flatMap((options) => ["a URL", "a Request"].flatMap((input) =>
+        Object.keys(reads).map((read) => [signal, input, options, read] as const))));
+
+it.each(direct)("%s cancels a body read of composedFetch() with %s and %s, through %s", async (signal, input, options, read) => {
+    const send = composedFetch(composed[options as keyof typeof composed]);
+    const url = `${environment}/v1/user`;
+    await expectCancelled(signal, "body", async (abort) =>
+        reads[read]!(await (input === "a URL" ? send(url, { signal: abort }) : send(new Request(url, { signal: abort })))));
+}, 10_000);
+
+it.each(Object.keys(clients))("a response dropped unread closes its connection, with %s", async (options) => {
+    const client = createClockifyClient({ apiKey: "k", environment, maxRetries: 0, ...clients[options] } as CreateClockifyClientOptions);
+    const before = requests;
+    await client.fetch("/v1/user");
+    expect(requests).toBeGreaterThan(before);
+    await expect.poll(() => { gc(); return open.size; }, { timeout: 5_000 }).toBe(0);
+}, 10_000);
+
+it.each(["a timeout", "a retry policy", "retries and a timeout"])("releases a long-lived signal once the bodies it covers are collected, with %s", async (options) => {
     const controller = new AbortController();
     const { signal } = controller;
     const add = signal.addEventListener.bind(signal);
@@ -157,7 +178,9 @@ it("releases a long-lived signal once the bodies it covers are collected", async
     let listeners = 0;
     signal.addEventListener = (...args: Parameters<typeof add>) => { listeners += 1; add(...args); };
     signal.removeEventListener = (...args: Parameters<typeof remove>) => { listeners -= 1; remove(...args); };
-    const client = createClockifyClient({ apiKey: "k", maxRetries: 0, timeoutInSeconds: 30, fetch: async () => new Response("{}") });
+    const client = createClockifyClient({
+        apiKey: "k", maxRetries: 0, ...clients[options], fetch: async () => new Response("{}"),
+    } as CreateClockifyClientOptions);
     for (let index = 0; index < 25; index += 1) await (await client.fetch("/v1/user", { signal })).text();
     await expect.poll(() => { gc(); return listeners; }, { timeout: 5_000 }).toBe(0);
 });

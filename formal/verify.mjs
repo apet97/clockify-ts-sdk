@@ -288,7 +288,7 @@ const ANCHORS = [
     ...gen("G consume: HTTP errors are remember()'d, a retry outcome latches ambiguity (GOnCResolved, GConsumeDone, FinalLatched)", [
         'if (ambiguous) latch(response, AMBIGUOUS_WRITE, true); return { kind: "complete", value: await consume(response) };',
         'return { kind: "error", error: remember(error, response) };',
-        'if (outcome.kind === "complete") return outcome.value; if (outcome.kind === "error") throw new FinalResponseError(outcome.error); ' +
+        'if (outcome.kind === "complete") { releaseReplay(template); return outcome.value; } if (outcome.kind === "error") throw new FinalResponseError(outcome.error); ' +
             "ambiguous ||= isWrite; assertNotAborted(template.signal); await abortableDelay(retryDelayMs(outcome.response, attempt), template.signal);",
     ]),
     ...gen("Strict JSON success: read and parse failures both retain HTTP context, whatever the media type (GStrictDecodeFailed, GStrictBodyReadFailed)", [
@@ -308,7 +308,7 @@ const ANCHORS = [
             "await abortableDelay(retryDelayMs(undefined, attempt), template.signal); continue;",
     ]),
     ...gen("G: every attempt dispatches a fresh clone (GStart)", [
-        "const copy = template.clone(); return new Request(copy, { ...preservedRequestInit(copy), headers: copy.headers, signal });",
+        "const copy = cloneOf(template); return new Request(copy, { ...preservedRequestInit(copy), headers: copy.headers, signal });",
         "const attempt = attemptOf(template, template.signal); const response = await abortable(template.signal, () => fetchFn(attempt), discardBody);",
     ]),
     ...gen("G: a response that resolves after its attempt was abandoned is released, detached from the rejection (GAbandonOnSignal, GLateResponse)", [
@@ -329,9 +329,25 @@ const ANCHORS = [
         "{ maxRetries, timeoutInSeconds, retryMutationMethods }, (response) => keepAbortable(response, propertyRequest, ...(input instanceof Request ? [input] : [])), );",
     ]),
     ...gen("the links from the caller signal to the body outlive the call (BodySigAborted; REVERT_BodyLinksCollected)", [
-        "if (body) bodyRequests.set(body, [...(bodyRequests.get(body) ?? []), ...requests]); return response;",
+        'const body: unknown = response.body; if (typeof body === "object" && body !== null) bodyRequests.set(body, [...(bodyRequests.get(body) ?? []), ...requests]); return response;',
         "consume(keepAbortable(response, template, attempt))",
         "consume(keepAbortable(response, template, sent))",
+    ]),
+    ...gen("a template keeps its clones, so a collection cannot cancel the body a later attempt replays (GStart; P4)", [
+        "const copy = template.clone(); clones.set(template, [...(clones.get(template) ?? []), copy]); return copy;",
+    ]),
+    ...gen("the eager clone is kept like every other (P4)", ["if (mayRetry) cloneOf(template);"]),
+    ...gen("a retryable response is released without waiting for its cancel (GOnCResolved)", [
+        'void discardBody(response); return { kind: "retry", response };',
+    ]),
+    a("wrapper/composed-fetch.ts", "C: a template keeps its clones (CDispatch; P4)", [
+        "const copy = template.clone(); clones.set(template, [...(clones.get(template) ?? []), copy]); return copy;",
+    ]),
+    a("wrapper/composed-fetch.ts", "C: the eager clone is kept like every other (P4)", [
+        "if (retryPolicy.maxRetries > 0 && retryPolicy.retryableMethods.includes(method)) { cloneOf(template); }",
+    ]),
+    a("wrapper/composed-fetch.ts", "C: the links from the caller signal to the body outlive the call (BodySigAborted)", [
+        'const body: unknown = response?.body; if (typeof body === "object" && body !== null) bodyRequests.set(body, requests);',
     ]),
     ...gen("request() rethrow mapping: RedirectNotAllowedError unwrapped (WrapCause, final blocked)", [
         "if (cause instanceof FinalResponseError) throw cause.cause; if (cause instanceof ClockifyApiTimeoutError) throw cause; " +
@@ -354,15 +370,15 @@ const ANCHORS = [
         "throw RedirectNotAllowedError.blockedResponse(response.status, location);",
     ]),
     a("wrapper/composed-fetch.ts", "C single path: no abort check before baseFetch (assumption A1); latch before onError", [
-        "await safeHook(hooks?.beforeRequest, ctx); try { const response = await baseFetch(input, init);",
+        "await safeHook(hooks?.beforeRequest, ctx); try { const response = await baseFetch(input, init); if (input instanceof Request) keepAbortable(response, input);",
         "assertNotRedirect(response, redirect);",
         "} catch (error) { latchBlockedRedirect(input, error); const durationMs = Date.now() - start; " +
             "await safeHook(hooks?.onError, { ...ctx, error, durationMs });",
     ]),
     a("wrapper/composed-fetch.ts", "C retry path: abort pre-check + clone per attempt (CDispatch); latch in the catch", [
-        "assertSignalNotAborted(template.signal); const sent = new Request(template.clone(), preservedInit(template)); " +
+        "assertSignalNotAborted(template.signal); const sent = new Request(cloneOf(template), preservedInit(template)); " +
             "const response = await abortable(template.signal, () => baseFetch(sent), discardBody);",
-        'assertNotRedirect(response, template.redirect); keepAbortable(response, template, sent); return { kind: "response", response, durationMs: Date.now() - start };',
+        'assertNotRedirect(response, template.redirect); keepAbortable(response, template, sent, ...(input instanceof Request ? [input] : [])); return { kind: "response", response, durationMs: Date.now() - start };',
         'latchBlockedRedirect(input, error); return { kind: "error", error, durationMs: Date.now() - start };',
     ]),
     a("wrapper/composed-fetch.ts", "C retry path: a response that resolves after the abort rejection is released, detached from it (CInflightAborted, CLateResponse)", [
@@ -384,7 +400,7 @@ const ANCHORS = [
             "const remember = <T>(final: T): T => { if (ambiguous) latch(final, AMBIGUOUS_WRITE, true); return final; };",
         "if (!disposition.retry) { throw remember(disposition.failure); } ambiguous ||= isWrite; " +
             "const delayMs = computeRetryDelay(attempt, undefined, policy);",
-        "if (!disposition.retry) { return remember(disposition.response); } ambiguous ||= isWrite;",
+        "if (!disposition.retry) { releaseReplay(template); return remember(disposition.response); } ambiguous ||= isWrite;",
     ]),
     a("wrapper/internal/authenticated-boundary-fetch.ts", "boundary: host check + follow rejection per dispatch", [
         "validateClockifyBaseUrl(destination, allowNonClockifyHttpsHost);",
@@ -529,7 +545,7 @@ function gen(model, fragments) {
 // Coverage describes the code-to-model correspondence. Anchors above pin the
 // fragile steps within it; git checks whole source files, including between anchors.
 const COVERAGE = [
-    [GENERATED, "request, makePassthroughRequest, executeRequest, dispatchTemplate, isBlockedRedirectError, attemptOf, keepAbortable, discardBody, abortable, abortableDelay, validatedBaseUrl", SDK, "GStart, GCatch, GRetry, GAbandonOnSignal, GLateResponse, GOnCResolved, GOnCRejected, GConsumeDone, GStrictDecodeFailed, GStrictBodyReadFailed, GErrorBodyReadFailed, GSettle, GSleepDone, GSleepAbort, TimerFires, Abort, BodyReadDone, BodyReadCancelled, WrapCause"],
+    [GENERATED, "request, makePassthroughRequest, executeRequest, dispatchTemplate, isBlockedRedirectError, attemptOf, cloneOf, releaseReplay, keepAbortable, discardBody, abortable, abortableDelay, validatedBaseUrl", SDK, "GStart, GCatch, GRetry, GAbandonOnSignal, GLateResponse, GOnCResolved, GOnCRejected, GConsumeDone, GStrictDecodeFailed, GStrictBodyReadFailed, GErrorBodyReadFailed, GSettle, GSleepDone, GSleepAbort, TimerFires, Abort, BodyReadDone, BodyReadCancelled, WrapCause"],
     [EMITTER, "requestRuntimeSourceWithTimeoutAndRetry (source of generated request.ts)", SDK, "GenMayRetry, GAmbigNext, FinalLatched, BodySigAborted"],
     ["wrapper/composed-fetch.ts", "composedFetch, runSingleAttempt, runWithRetries, executeRetryableAttempt, latchBlockedRedirect, classifyErrorAttempt, classifyResponseAttempt, assertNotRedirect, mergeRetryPolicy, buildRequestTemplate, keepAbortable, abortable, discardBody, sleep", SDK, "CDispatch, CRespond, CInflightAborted, CLateResponse, CPost, CSleep, LatchBlocked, CAmbigNext, ComposedRetryable, CSigAborted, BodySigAborted"],
     ["wrapper/internal/redirect-not-allowed-error.ts", "RedirectNotAllowedError", SDK, "LatchBlocked, WrapCause"],

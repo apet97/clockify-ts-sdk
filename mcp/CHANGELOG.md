@@ -6,6 +6,7 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 
 ## [7.0.0] — 2026-11-29
 
+- **BREAKING** The published SDK peer floor is now `^6.0.0`.
 - Guarded calls retain `invalid_request` and report `error.confirmation`. Check the tool and arguments on `scope_mismatch`, renew an `expired` preview, and read back before a fresh preview on `unavailable`.
 - Exact receipts expose `meta.lastPageHeader` when Clockify supplies a parseable Last-Page header.
 - Exact receipts distinguish `empty`, `json_null`, `json`, and `binary` in `meta.bodyKind`. An empty 200 from user capacity explains that the user has no capacity in the requested range.

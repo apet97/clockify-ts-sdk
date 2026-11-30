@@ -6,8 +6,8 @@ target runs through `clockify_tools_read` or `clockify_tools_write` with
 `{tool, arguments}`. Search returns exact input schemas, risk and confirmation
 policy. Lower-ranked matches can carry a `describe` name when their schemas
 would exceed the response budget. Search that exact name to fetch the schema.
-The result envelope's `next.tool` always names the underlying target. Use the
-appropriate executor for an unlisted next action.
+In a delegated call, `next.tool` is the matching executor with `{tool, arguments}`
+for a hidden target. Call it as returned. A direct call names the underlying target.
 
 | Legacy stdio listing | Tools | JSON-RPC bytes | Model-facing bytes | o200k proxy tokens |
 |---|---:|---:|---:|---:|
@@ -56,7 +56,9 @@ their shortened filter descriptions.
 | `clockify_reports_weekly` | 1,142 | 1,405 |
 | `clockify_reports_expense` | 692 | 930 |
 
-Inlining raises the desktop preset from 9,523 to 10,897 definition tokens. The
+Inlining raised the desktop preset from 9,523 to 10,806 definition tokens, and later
+description edits bring it to 10,897. Local-reference figures are from the `72e8318f`
+receipt. The
 report-tool and report-bearing preset ceilings reflect this interoperability cost.
 The lean default still costs 3,972 tokens.
 
@@ -90,7 +92,7 @@ Fifteen interleaved stdio launches on one machine measured initialization
 medians of 198 ms (lean) and 195 ms (full) on the base commit and 199 ms and
 196 ms with the exact tier. Lean and full load the generated catalog on the
 first search or exact call. `full,group:api` registers all 175 operations at
-startup; the receipt records a 359 ms legacy-era stdio initialization median.
+startup; the receipt records a 402 ms legacy-era stdio initialization median.
 
 The npm build serializes the source server's input listings. Source tests derive
 schemas on demand. The budget gate builds its own distribution, checks its
@@ -108,8 +110,11 @@ ceiling rounds the observed maximum plus 35% headroom to the next 10 ms. A crash
 
 The original 66 development and 22 held-out labels are intact. The extension
 adds 60 development and 20 held-out tasks written from the inventory. Labels
-and splits preceded scoring. Ranking changes used development tasks and the
-existing regression suite. Twelve additional development queries cover opposing actions
+and splits preceded scoring. Ranking changes mainly used development tasks and the
+existing regression suite. The singular-entity rule cites a held-out query, and one
+held-out task duplicates a development task apart from case, so the split is not
+independent of the ranker. “Before” is the receipt's `reviewBaseline` (`061b465c`) and
+“Previous release candidate” is from the `72e8318f` receipt. Twelve additional development queries cover opposing actions
 in pairs. The held-out labels are unchanged. “Before” uses the merged lean ranker on the same
 labels. MRR includes ranks below five. Recall cells count successful tasks.
 
@@ -131,8 +136,8 @@ which and similar) ranks reads before writes. Without it, both return to the
 previous figures on all four splits. The other two ranking changes since then
 leave both unchanged: an "X of Y" lookup reads the named record, and a lookup
 that also names a write keeps its writer in the default page. The held-out labels are unchanged, but the split has been
-scored after each ranking change, so read it as a regression check rather than
-an unseen-data estimate.
+scored after each ranking change and informed at least one rule. Read every held-out
+figure as a regression check, not an unseen-data estimate.
 
 Actual compact `tools/call` results on the expanded splits include both the text
 and structured payload. Sizes use the arithmetic mean and nearest-rank p95.
@@ -154,11 +159,12 @@ available when a caller needs more candidates.
 
 Nine scripted local-mock workflows run on each surface. The previous progressive
 client re-lists after search to obtain the new definitions. For a summary
-report that took three calls and 45,698 discovery-overhead proxy tokens. Lean
+report that took three calls and 45,698 discovery-overhead proxy tokens, as the third
+job in a shared session, counting full wire re-list responses. Lean
 uses two calls and 3,412 discovery-overhead proxy tokens. The receipt includes
 per-job round trips, both directions of JSON-RPC traffic, search and executor
-overhead, and model-facing definitions plus call traffic. Round trips count
-tool calls after the initial list. Reads and writes must reach the expected
+overhead, and model-facing definitions plus call traffic. Round trips count tool
+calls and list refreshes after the initial list. Reads and writes must reach the expected
 successful upstream method and route. Token counts are o200k_base proxies.
 They exclude host tool formatting, conversation history and prompt-cache
 accounting. Generated entity IDs and single-use tokens can cause small variations in workflow traffic. Actual model tokenizers and host behavior differ.

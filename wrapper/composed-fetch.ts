@@ -321,7 +321,7 @@ export function composedFetch(options: ComposedFetchOptions = {}): typeof fetch 
         // Eager clone: fail closed before hooks/dispatch when a retryable
         // body cannot be replayed (Request.clone() throws; result unused).
         if (retryPolicy.maxRetries > 0 && retryPolicy.retryableMethods.includes(method)) {
-            template.clone();
+            cloneOf(template);
         }
         return await runWithRetries(
             baseFetch,
@@ -411,14 +411,9 @@ function assertNotRedirect(response: Response, redirect: RequestRedirect): void 
     // status 0 and no readable headers; it is still a redirect.
     if ((response.status >= 300 && response.status < 400) || response.type === "opaqueredirect") {
         const location = response.headers.get("Location") ?? undefined;
-        // Nothing downstream can reach this body: RedirectNotAllowedError does
-        // not carry the Response, the onError context has no `response` field,
-        // and runWithRetries drops its reference in the catch. Release the
-        // stream now instead of at GC — this is the only Response here that is
-        // neither returned to the caller nor cancelled.
-        // `void` + `.catch`, never `await`: assertNotRedirect must stay
-        // synchronous, or both call sites would reorder their hook sequence.
-        void response.body?.cancel().catch(() => undefined);
+        // Nothing downstream can reach this body, so release it now. Never
+        // awaited: both call sites would reorder their hook sequence.
+        void discardBody(response);
         throw RedirectNotAllowedError.blockedResponse(response.status, location);
     }
 }
@@ -474,6 +469,7 @@ async function runSingleAttempt(
     await safeHook(hooks?.beforeRequest, ctx);
     try {
         const response = await baseFetch(input, init);
+        if (input instanceof Request) keepAbortable(response, input);
         // A blocked redirect is surfaced as an error, never returned: with
         // `redirect: "manual"` the underlying fetch did NOT follow it, so the
         // auth headers were not re-sent to the target. Route through the catch
@@ -576,7 +572,7 @@ async function executeRetryableAttempt(
         // rethrow — the loop's error branch always throws before falling
         // out for these terminal cases.)
         assertSignalNotAborted(template.signal);
-        const sent = new Request(template.clone(), preservedInit(template));
+        const sent = new Request(cloneOf(template), preservedInit(template));
         const response = await abortable(template.signal, () => baseFetch(sent), discardBody);
         // A non-conforming fetch that resolves nothing is a failed attempt,
         // not an "empty" one: it goes through onError, the method check and
@@ -591,7 +587,7 @@ async function executeRetryableAttempt(
         // NOT retry. Converting to the error branch routes it through the
         // existing `onError` path; classifyErrorAttempt then rethrows it.
         assertNotRedirect(response, template.redirect);
-        keepAbortable(response, template, sent);
+        keepAbortable(response, template, sent, ...(input instanceof Request ? [input] : []));
         return { kind: "response", response, durationMs: Date.now() - start };
     } catch (error) {
         // Decided by WHERE control landed, never by the value: a fetch may
@@ -665,19 +661,14 @@ async function runWithRetries(
                     base.method,
                 );
                 if (!disposition.retry) {
+                    releaseReplay(template);
                     return remember(disposition.response);
                 }
                 ambiguous ||= isWrite;
-                // Body cancellation is best-effort cleanup: an `afterResponse` hook
-                // that read the body (e.g. `await ctx.response.json()`) leaves the
-                // stream locked, and letting that TypeError escape would abort the
-                // whole request instead of retrying — contradicting the
-                // "hooks never block the request" contract above. An abort that
-                // raced the cancel is still surfaced by the next line, which
-                // rethrows the identical `signal.reason` object.
-                await abortable(template.signal, () => response.body?.cancel()).catch(
-                    () => undefined,
-                );
+                // Best-effort and never awaited: hooks never block the request. One
+                // that read the body leaves it locked, and one that kept an unread
+                // `response.clone()` would hold this cancel open forever.
+                void discardBody(response);
                 assertSignalNotAborted(template.signal);
                 const delayMs = computeRetryDelay(attempt, response, policy);
                 await safeHook(hooks?.onRetry, {
@@ -719,13 +710,25 @@ function preservedInit(request: Request): RequestInit {
     };
 }
 
-// Mirrors the generated core: a derived Request follows its source's signal
-// weakly, so the links must outlive this call while the body can be read.
+// Why these links are kept: see core/request.ts.
 const bodyRequests = new WeakMap<object, readonly Request[]>();
 
-function keepAbortable(response: Response, ...requests: Request[]): void {
-    const { body } = response;
-    if (body) bodyRequests.set(body, requests);
+function keepAbortable(response: Response | null | undefined, ...requests: Request[]): void {
+    const body: unknown = response?.body;
+    if (typeof body === "object" && body !== null) bodyRequests.set(body, requests);
+}
+
+const clones = new WeakMap<Request, Request[]>();
+
+function cloneOf(template: Request): Request {
+    const copy = template.clone();
+    clones.set(template, [...(clones.get(template) ?? []), copy]);
+    return copy;
+}
+
+function releaseReplay(template: Request): void {
+    for (const { body } of [template, ...(clones.get(template) ?? [])]) void body?.cancel().catch(() => undefined);
+    clones.delete(template);
 }
 
 function validateRetryPolicy(policy: ReturnType<typeof mergeRetryPolicy>): void {
@@ -889,7 +892,7 @@ function sleep(ms: number, signal: AbortSignal): Promise<void> {
         const timer = setTimeout(() => {
             signal.removeEventListener("abort", onAbort);
             resolve();
-        }, ms);
+        }, Math.min(ms, 2 ** 31 - 1)); // a longer delay overflows and fires at once
         const onAbort = () => {
             clearTimeout(timer);
             signal.removeEventListener("abort", onAbort);

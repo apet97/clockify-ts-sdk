@@ -76,7 +76,8 @@ via a small per-surface `buildRoutingOptions(region, subdomain)` helper
 same routing options from the same inputs. `--subdomain`/`CLOCKIFY_SUBDOMAIN`
 requires a regional (`eu`/`us`/`uk`/`au`) region to anchor the `regular` host.
 
-Remote HTTP ignores those local routing variables. In OAuth mode the admin CLI validates
+API-key HTTP refuses to start when any of these variables is present, even empty.
+OAuth HTTP ignores them. In OAuth mode the admin CLI validates
 and encrypts one routing profile with the credential, and each authenticated
 request reconstructs SDK routing from that stored region/subdomain pair.
 

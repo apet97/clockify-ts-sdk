@@ -44,12 +44,12 @@
     {
       "name": "mcp-tools-list",
       "maxMs": 1200,
-      "rationale": "MCP clients should be able to discover the default workflow and discovery surface quickly on local stdio startup. Measured ~518ms end to end, which includes the client-side AJV output-schema validator compilation the SDK client performs on tools/list; the 1200ms ceiling keeps >2x headroom for CI runner variance."
+      "rationale": "MCP clients should be able to discover the default workflow and discovery surface quickly on local stdio startup. Measured ~518ms on the earlier 162-tool listing, end to end, which includes the client-side AJV output-schema validator compilation the SDK client performs on tools/list; the 1200ms ceiling keeps >2x headroom for CI runner variance."
     },
     {
       "name": "mcp-list-latency",
       "maxMs": 140,
-      "rationale": "Worst tools/list median across both transports, both protocol eras and all four surfaces. Cold medians in the review receipt ranged from 5 to 103 ms under contention. The 140 ms ceiling rounds the observed maximum times 1.35 up to the next 10 ms. Each attempt uses three fresh samples per profile. The timing tier takes its best attempt."
+      "rationale": "Worst tools/list median across both transports, both protocol eras and the four calibrated surfaces (excluding `full,group:api`). Cold medians in the review receipt ranged from 5 to 103 ms under contention. The 140 ms ceiling rounds the observed maximum times 1.35 up to the next 10 ms. Each attempt uses three fresh samples per profile. The timing tier takes its best attempt."
     }
   ]
 }

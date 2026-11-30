@@ -88,7 +88,7 @@ For an upgrade, record the running digest, drain traffic, send SIGTERM and allow
 | HTTP 400 or 403 before dispatch | Check conflicting headers and query values, workspace format and deployment pin, Host and Origin. |
 | Tool error `auth_or_permission` | Verify the caller’s key and workspace permissions in Clockify. |
 | HTTP 429 or overload 503 | Honor `Retry-After` and reduce concurrency. Inspect readiness for other 503s. |
-| Missing, used or expired confirmation | Run `dry_run` again, review the new preview and confirm against the same replica. |
+| Missing, used or expired confirmation | Read `error.confirmation`. On `unavailable`, read back the affected records first because the write may have applied. On `expired`, run `dry_run` again. On `scope_mismatch`, check the tool and arguments. Confirm against the same replica. |
 | Startup requests `CLOCKIFY_MCP_AUTH_MODE=oauth` | Existing OAuth operators should set it explicitly and retain the original database, secrets and Compose project. |
 
 ## Optional OAuth with PostgreSQL

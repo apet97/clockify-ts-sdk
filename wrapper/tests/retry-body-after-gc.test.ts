@@ -1,0 +1,101 @@
+import { createServer, type IncomingMessage } from "node:http";
+import type { AddressInfo } from "node:net";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
+
+import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+
+import { composedFetch } from "../composed-fetch.js";
+import { createClockifyClient, type CreateClockifyClientOptions } from "../create-client.js";
+
+// undici 6 (Node 22) cancels a Request's body when a clone of it is collected, so
+// a template must keep its clones while another attempt can still be sent. Only a
+// real collection on that version shows the fault: 24 and later replay either way.
+setFlagsFromString("--expose-gc");
+const gc = runInNewContext("gc") as () => void;
+
+const payload = JSON.stringify({ name: "n" });
+let seen: string[] = [];
+let when: "in flight" | "during backoff" = "in flight";
+const server = createServer((request: IncomingMessage, response) => {
+    let text = "";
+    request.on("data", (chunk) => { text += String(chunk); });
+    request.on("end", () => {
+        seen.push(text);
+        if (seen.length > 1) {
+            response.writeHead(200, { "content-type": "application/json" }).end("{}");
+            return;
+        }
+        const sweep = setInterval(gc, 5);
+        const inFlight = when === "in flight";
+        setTimeout(() => {
+            if (inFlight) clearInterval(sweep);
+            else setTimeout(() => { clearInterval(sweep); }, 800);
+            response.writeHead(503, inFlight ? { "retry-after": "0" } : { "retry-after": "1" }).end();
+        }, inFlight ? 60 : 5);
+    });
+});
+let environment = "";
+beforeAll(async () => {
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    environment = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+beforeEach(() => { seen = []; });
+afterAll(() => {
+    server.closeAllConnections();
+    server.close();
+});
+
+const retryPolicy = { maxRetries: 1, initialDelayMs: 1, retryableMethods: ["PUT"] };
+const client = (options: Partial<CreateClockifyClientOptions>) =>
+    createClockifyClient({ apiKey: "k", environment, ...options } as CreateClockifyClientOptions);
+const put = { method: "PUT", body: payload, headers: { "content-type": "application/json" } };
+const target = "/v1/workspaces/w/tags/t";
+const asRequest = () => new Request(environment + target, { ...put, redirect: "manual" });
+const mutations = { maxRetries: 1, retryMutationMethods: true };
+const paths: Record<string, () => Promise<unknown>> = {
+    "a typed call": () => client(mutations).tags.update({ workspaceId: "w", tagId: "t", body: { name: "n" } }),
+    "a timed typed call": () => client({ ...mutations, timeoutInSeconds: 30 }).tags.update({ workspaceId: "w", tagId: "t", body: { name: "n" } }),
+    "a typed call with a retry policy": () => client({ retryPolicy }).tags.update({ workspaceId: "w", tagId: "t", body: { name: "n" } }),
+    "client.fetch()": () => client(mutations).fetch(target, put),
+    "client.fetch() of a Request": () => client(mutations).fetch(asRequest()),
+    "client.fetch() with hooks": () => client({ ...mutations, hooks: { afterResponse: () => undefined } }).fetch(target, put),
+    "composedFetch()": () => composedFetch({ retryPolicy })(environment + target, put),
+    "composedFetch() of a Request": () => composedFetch({ retryPolicy })(asRequest()),
+    "composedFetch() with an async beforeRequest hook": () => composedFetch({
+        retryPolicy,
+        hooks: { beforeRequest: async () => { for (let turn = 0; turn < 10; turn += 1) { gc(); await new Promise((resolve) => setTimeout(resolve, 5)); } } },
+    })(environment + target, put),
+};
+
+it.each((["in flight", "during backoff"] as const).flatMap((moment) => Object.keys(paths).map((path) => [path, moment] as const)))(
+    "%s replays its body after a collection %s",
+    async (path, moment) => {
+        when = moment;
+        await paths[path]!();
+        expect(seen.map((text) => JSON.parse(text) as unknown)).toEqual([{ name: "n" }, { name: "n" }]);
+    },
+    10_000,
+);
+
+it.each(["default options", "a timeout", "a retry policy"])("frees a streamed upload once no attempt can follow, with %s", async (option) => {
+    const options = { "default options": {}, "a timeout": { timeoutInSeconds: 30 }, "a retry policy": { retryPolicy: { maxRetries: 1 } } }[option]!;
+    let chunk: WeakRef<Uint8Array> | undefined;
+    const upload = (): ReadableStream<Uint8Array> => new ReadableStream({
+        start(stream) {
+            const bytes = new Uint8Array(1_000_000);
+            chunk = new WeakRef(bytes);
+            stream.enqueue(bytes);
+            stream.close();
+        },
+    });
+    const response = await client({
+        ...options,
+        fetch: async (input, init) => {
+            await new Request(input, init).arrayBuffer();
+            return new Response(new ReadableStream()); // never ends: the caller still holds it
+        },
+    }).fetch("/v1/workspaces/w/tags", { method: "POST", body: upload(), duplex: "half" } as RequestInit);
+    await expect.poll(() => { gc(); return chunk?.deref(); }, { timeout: 2_000 }).toBeUndefined();
+    expect(response.body).not.toBeNull();
+});

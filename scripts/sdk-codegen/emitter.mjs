@@ -332,7 +332,7 @@ async function parseBody(response: Response, responseType: OperationSpec["respon
     if (responseType === "void" || response.status === 204) {
         // Nothing reads this body. Release it now rather than leaving the
         // stream, and the connection behind it, open until garbage collection.
-        await response.body?.cancel().catch(() => undefined);
+        void discardBody(response);
         return undefined;
     }
     if (jsonDecoding === "strict") {
@@ -541,7 +541,7 @@ async function executeRequest<T>(
         return error;
     };
     assertNotAborted(template.signal);
-    if (mayRetry) template.clone();
+    if (mayRetry) cloneOf(template);
 
     for (let attempt = 0; ; attempt++) {
         assertNotAborted(template.signal);
@@ -557,7 +557,7 @@ async function executeRequest<T>(
                         attempt < options.maxRetries &&
                         RETRYABLE_STATUS_CODES.has(response.status)
                     ) {
-                        await response.body?.cancel();
+                        void discardBody(response);
                         return { kind: "retry", response };
                     }
                     try {
@@ -582,7 +582,10 @@ async function executeRequest<T>(
             await abortableDelay(retryDelayMs(undefined, attempt), template.signal);
             continue;
         }
-        if (outcome.kind === "complete") return outcome.value;
+        if (outcome.kind === "complete") {
+            releaseReplay(template);
+            return outcome.value;
+        }
         if (outcome.kind === "error") throw new FinalResponseError(outcome.error);
         ambiguous ||= isWrite;
         assertNotAborted(template.signal);
@@ -600,14 +603,30 @@ type DispatchWinner =
 const bodyRequests = new WeakMap<object, readonly Request[]>();
 
 function keepAbortable(response: Response, ...requests: Request[]): Response {
-    const { body } = response;
-    if (body) bodyRequests.set(body, [...(bodyRequests.get(body) ?? []), ...requests]);
+    const body: unknown = response.body;
+    if (typeof body === "object" && body !== null) bodyRequests.set(body, [...(bodyRequests.get(body) ?? []), ...requests]);
     return response;
+}
+
+// undici 6 (Node 22) cancels the source's body when its clone is collected, so a
+// template keeps its clones until no attempt can follow.
+const clones = new WeakMap<Request, Request[]>();
+
+function cloneOf(template: Request): Request {
+    const copy = template.clone();
+    clones.set(template, [...(clones.get(template) ?? []), copy]);
+    return copy;
+}
+
+/** No attempt follows: free the copies of a streamed body kept for replay. */
+function releaseReplay(template: Request): void {
+    for (const { body } of [template, ...(clones.get(template) ?? [])]) void body?.cancel().catch(() => undefined);
+    clones.delete(template);
 }
 
 /** One attempt at the template. A clone alone can be collected without following its signal. */
 function attemptOf(template: Request, signal: AbortSignal): Request {
-    const copy = template.clone();
+    const copy = cloneOf(template);
     return new Request(copy, { ...preservedRequestInit(copy), headers: copy.headers, signal });
 }
 
@@ -643,7 +662,7 @@ async function dispatchTemplate<T>(
     if (template.signal.aborted) onAbort();
     const timeout = setTimeout(
         () => win({ kind: "timeout", error: new ClockifyApiTimeoutError("Request timed out") }),
-        timeoutInSeconds * 1000,
+        Math.min(timeoutInSeconds * 1000, MAX_TIMER_MS),
     );
     let timedAttempt: Request | undefined;
     try {
@@ -680,6 +699,9 @@ function validateMaxRetries(value: unknown): number {
     }
     return value;
 }
+
+// A longer delay overflows the timer, which then fires after 1 ms.
+const MAX_TIMER_MS = 2 ** 31 - 1;
 
 function validateTimeout(value: unknown): number | undefined {
     if (value === undefined) return undefined;
@@ -887,11 +909,15 @@ function preservedRequestInit(request: Request): RequestInit {
     };
 }
 
-async function retargetRequest(request: Request, target: URL): Promise<Request> {
+// source carries what a Request does not expose, such as a dispatcher. One set
+// on the input Request itself cannot be read, so it does not survive a new URL.
+async function retargetRequest(request: Request, target: URL, source: RequestInit): Promise<Request> {
     if (request.url === target.toString()) return request;
     const init: RequestInit = {
+        ...source,
         ...preservedRequestInit(request),
         headers: request.headers,
+        body: null,
     };
     if (request.body != null && request.method !== "GET" && request.method !== "HEAD") {
         init.body = await request.arrayBuffer();
@@ -946,7 +972,7 @@ export async function makePassthroughRequest(input: Request | string | URL, init
         signal: effectiveSignal ?? null,
     };
     const propertyRequest = new Request(input instanceof Request ? input : target, propertyInit);
-    const template = await abortable(effectiveSignal, () => retargetRequest(propertyRequest, target));
+    const template = await abortable(effectiveSignal, () => retargetRequest(propertyRequest, target, init));
     assertNotAborted(effectiveSignal);
     return await executeRequest(
         clientOptions.fetch ?? fetch,

@@ -432,11 +432,9 @@ describe("composedFetch — retry policy", () => {
     it("cancels a retryable response body before starting backoff", async () => {
         vi.useFakeTimers();
         try {
-            let finishCancellation!: () => void;
-            const cancellationFinished = new Promise<void>((resolve) => {
-                finishCancellation = resolve;
-            });
-            const cancel = vi.fn(() => cancellationFinished);
+            // Cancelling one branch of a teed body settles only once the other is
+            // read, so the retry is timed from the response, not from this.
+            const cancel = vi.fn(() => new Promise<void>(() => undefined));
             const dispatch = vi
                 .fn<typeof fetch>()
                 .mockResolvedValueOnce(
@@ -454,10 +452,6 @@ describe("composedFetch — retry policy", () => {
             const outcome = f("https://example.test/x");
             await vi.advanceTimersByTimeAsync(0);
             expect(cancel).toHaveBeenCalledOnce();
-            await vi.advanceTimersByTimeAsync(5_000);
-            expect(dispatch).toHaveBeenCalledOnce();
-
-            finishCancellation();
             await vi.advanceTimersByTimeAsync(4_999);
             expect(dispatch).toHaveBeenCalledOnce();
             await vi.advanceTimersByTimeAsync(1);

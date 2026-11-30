@@ -105,7 +105,15 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 - Span URLs and debug output redact relative URLs and replace unparseable ones with `[invalid URL]`. Absolute URLs keep their form.
 - Both retry schedulers, `RateLimitError` and `getRateLimit` read `X-RateLimit-Reset` with one parser: epoch seconds (a fraction is dropped) or a date. A number followed by other text is ignored.
 - A response that arrives after its call was abandoned, by the caller's abort or a timeout, has its body cancelled.
-- An abort survives garbage collection. Aborting a signal passed to `client.fetch()` or a binary download cancels the body read however long it lasts, including for a `Request` input, and aborting any untimed call closes its connection. Previously a collection could drop the abort: the read stayed pending, or the call rejected but left its connection open until the server ended it.
+- An abort survives garbage collection. Aborting a signal passed to `client.fetch()` or a binary download cancels the body read however long it lasts, including for a `Request` input passed as is, and aborting an untimed call closes its connection. Two cases are outside the SDK's reach: Node 22.13's own fetch can drop the abort when the request sets `redirect: "error"`, and a link only your code holds (a `request.clone()`, or a custom `fetch` that rebuilds the request) lasts only while you keep it. Previously a collection could drop the abort: the read stayed pending, or the call rejected but left its connection open until the server ended it.
+- A retried write replays its body after a garbage collection. On Node 22.13 a collection between attempts destroyed the body, so the retry was never sent and the call failed with `unusable`.
+- A streamed upload is freed once no attempt can follow, instead of staying in memory while the response is held.
+- `composedFetch` used directly keeps the abort of a `Request` input through a garbage collection.
+- A hook that has read a retryable response no longer makes the default retry ignore `Retry-After`.
+- **Behavior change:** a retry, and a call that returns no body, no longer wait for the response they discard to finish cancelling. A hook that kept an unread `response.clone()` held that cancel open, so the call never settled. The delay before a retry is measured from the response.
+- A `timeoutInSeconds` or retry delay above 2,147,483 seconds is capped there instead of overflowing the timer and firing after 1 ms.
+- `client.fetch()` of a `Request` with `queryParams` keeps the runtime options passed in `init`, such as `dispatcher`. One set on the `Request` itself cannot be read, so pass it in `init` there.
+- A response whose body has no `cancel()`, such as an adapted node-fetch, no longer re-sends a blocked redirect or rejects an applied delete.
 - The README and the structured-logging example feed loggers from `hooks`. The `logging` option receives no request events.
 - The custom-delay README snippet and example accept a date in `Retry-After`.
 - Raw write responses preserve retry ambiguity when used to construct a `ClockifyApiError`.

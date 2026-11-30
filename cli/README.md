@@ -92,7 +92,8 @@ Successful write commands in JSON and NDJSON include receipt fields:
 Legacy top-level fields such as `id` remain for simple shell scripts.
 Read-only commands (e.g. `status`, `entries list`) print the requested
 object or array directly, with no `ok` wrapper. `--no-color` disables
-ANSI codes, and the CLI also auto-disables color when stdout is not a TTY.
+ANSI codes, and color is off when a stream is not a TTY unless `FORCE_COLOR`
+enables it.
 
 A failed delete can follow a successful update. For tasks, clients and projects,
 the error includes `completedStage` (`marked_done` or `archived`) and a `next`

@@ -375,7 +375,8 @@ Cancellation propagates to the active Clockify request, and a multi-step tool
 does not start its next request after cancellation. A request cancelled before
 execution begins does not consume its confirmation token. Once a confirmed
 mutation may have begun, however, its single-use token stays consumed because
-the remote outcome can be ambiguous; run a fresh `dry_run` before trying again.
+the remote outcome can be ambiguous; read back the affected records, then run a
+fresh `dry_run`.
 
 ```json
 {

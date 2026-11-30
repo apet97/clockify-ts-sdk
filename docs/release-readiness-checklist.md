@@ -17,7 +17,7 @@ The [vendor adoption procedure](./naming-taxonomy-policy.md#if-clockify-adopts-t
 
 Both consumers require SDK `^6.0.0`. Review the [migration instructions](./migration-guide.md) and the [host evidence](./mcp-host-compatibility.md) for supported configurations. Publication requires a current human-approved live campaign. Reviewer-supplied container evidence and local host handshakes cover different checks from hosted CI, role-specific live acceptance and the pending model benchmarks.
 
-The [instruction verification receipt](./release-instruction-receipt-2026-11-29.md) records the commands, fixture substitutions, and remaining release blockers.
+The [instruction verification receipt](./release-instruction-receipt-2026-11-29.md) records the commands, fixture substitutions, and remaining release blockers. It covers the tree at `a33c4987` and predates later SDK, CLI and MCP changes. Rerun its checks on the release commit.
 
 ## Readiness rule
 
