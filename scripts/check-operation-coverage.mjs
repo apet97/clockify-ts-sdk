@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFile, stat } from "node:fs/promises";
+import { readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { parse } from "yaml";
 
@@ -167,6 +167,7 @@ function validateContractShape() {
             "sdkGenerated",
             "sdkExplicitlyNamed",
             "sdkOperationIdDerived",
+            "mcpOperationTools",
             "tsMcpExact",
             "goMcpExact",
             "cliExact",
@@ -233,7 +234,7 @@ const discrepancyLedger = await readRel(
     "reportInputs.discrepancyLedger",
 );
 
-const policy = await readRel(contract.policyDocument.path);
+let policy = await readRel(contract.policyDocument.path);
 includesAll(policy, contract.policyDocument.contains, contract.policyDocument.path);
 for (const marker of contract.policyDocument.forbiddenMarkers ?? []) {
     if (policy.includes(marker)) fail(contract.policyDocument.path, `contains forbidden marker ${marker}`);
@@ -306,6 +307,7 @@ const EXPECTED_DIRECTIONS = {
     sdkGenerated: "exact",
     sdkExplicitlyNamed: "exact",
     sdkOperationIdDerived: "exact",
+    mcpOperationTools: "exact",
     tsMcpExact: "floor",
     goMcpExact: "floor",
     cliExact: "exact",
@@ -335,7 +337,7 @@ if (summary.operations !== thresholdValue("operations")) {
         `expected summary.operations ${thresholdValue("operations")}, got ${summary.operations}`,
     );
 }
-for (const key of ["sdkGenerated", "sdkExplicitlyNamed", "sdkOperationIdDerived", "cliExact"]) {
+for (const key of ["sdkGenerated", "sdkExplicitlyNamed", "sdkOperationIdDerived", "cliExact", "mcpOperationTools"]) {
     if (summary[key] !== thresholdValue(key)) {
         fail(contract.reportInputs.operationParity, `${key} expected ${thresholdValue(key)}, got ${summary[key]}`);
     }
@@ -409,11 +411,18 @@ const policyTableRows = [
     ["sdkGenerated", "Generated SDK operations"],
     ["sdkExplicitlyNamed", "Explicitly named SDK operations"],
     ["sdkOperationIdDerived", "OperationId-derived SDK operations"],
+    ["mcpOperationTools", "MCP operation tools"],
     ["tsMcpExact", "TS MCP exact operation/tool matches"],
     ["goMcpExact", "GOCLMCP exact operation/tool matches"],
     ["cliExact", "CLI exact command/operation matches"],
     ["curated", "Curated parity overrides"],
 ];
+if (process.argv.includes("--write-table")) {
+    const table = policyTableRows.map(([key, label]) =>
+        `| ${label} | ${thresholds[key].direction} | ${thresholdValue(key)} | ${summary[key]} |`).join("\n");
+    await writeFile(contract.policyDocument.path, policy.replace(/^\| OpenAPI operations .*?^\| Curated parity overrides [^\n]+/ms, table));
+    policy = await readFile(contract.policyDocument.path, "utf8");
+}
 for (const [key, label] of policyTableRows) {
     const kind = thresholds[key]?.direction ?? "unknown";
     const expectedRow = `| ${label} | ${kind} | ${thresholdValue(key)} | ${summary[key]} |`;
@@ -446,5 +455,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-    `Operation coverage contract passed (${summary.operations} ops, ${summary.sdkGenerated} generated SDK = ${summary.sdkExplicitlyNamed} explicit + ${summary.sdkOperationIdDerived} operationId-derived, ${summary.tsMcpExact} TS MCP, ${summary.goMcpExact} Go MCP, ${summary.curated} curated).`,
+    `Operation coverage contract passed (${summary.operations} ops, ${summary.sdkGenerated} generated SDK = ${summary.sdkExplicitlyNamed} explicit + ${summary.sdkOperationIdDerived} operationId-derived, ${summary.mcpOperationTools} exact MCP tools, ${summary.tsMcpExact} curated TS MCP matches, ${summary.goMcpExact} Go MCP, ${summary.curated} curated).`,
 );

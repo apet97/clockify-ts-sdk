@@ -258,7 +258,7 @@
     {
       "operationId": "getAllMyWorkspaces",
       "tsMcp": "clockify_doctor",
-      "reason": "clockify_doctor calls client.workspaces.list to validate the pinned workspace ID against the caller's memberships; the MCP is single-workspace-pinned, so this is the only surface that reads the workspace list."
+      "reason": "clockify_doctor calls client.workspaces.list to validate the pinned workspace ID against the caller's memberships; the MCP is single-workspace-pinned, so this is the only curated surface that reads the workspace list."
     },
     {
       "operationId": "getWorkspaceInfo",
@@ -438,11 +438,11 @@
     },
     {
       "operationId": "uploadImage",
-      "reason": "Binary multipart file upload; no MCP tool models file-upload input (the MCP's JSON-schema tool inputs cannot carry binary payloads)."
+      "useExactOperation": true
     },
     {
       "operationId": "addWorkspace",
-      "reason": "Creates a brand-new workspace. The MCP is deliberately single-workspace-pinned (one CLOCKIFY_WORKSPACE_ID per server instance); workspace creation is out of its scope."
+      "reason": "Creates a brand-new workspace. The MCP is deliberately single-workspace-pinned (one CLOCKIFY_WORKSPACE_ID per server instance); workspace creation is out of the curated tier's scope."
     },
     {
       "operationId": "getAddonWebhooksOnWorkspace",
@@ -450,47 +450,47 @@
     },
     {
       "operationId": "submitApprovalRequestForUser",
-      "reason": "The plain (type-less) submit-for-user endpoint is not exposed; only clockify_approvals_submit_for_user_with_type is, matching the CLI's own with-type-only approvals surface."
+      "reason": "The plain (type-less) submit-for-user endpoint has no curated tool; only clockify_approvals_submit_for_user_with_type is curated, matching the CLI's own with-type-only approvals surface."
     },
     {
       "operationId": "resubmitEntriesForApprovalForUser",
-      "reason": "clockify_approvals_resubmit only resubmits the caller's own rejected request; there is no manager-resubmit-for-user tool."
+      "reason": "clockify_approvals_resubmit only resubmits the caller's own rejected request; there is no curated manager-resubmit-for-user tool."
     },
     {
       "operationId": "updateWorkspaceCostRate",
-      "reason": "Sets the workspace-wide default cost rate (an org-level financial default), distinct from the per-member/per-task/per-project rate tools that are exposed; not currently modeled as an MCP tool."
+      "useExactOperation": true
     },
     {
       "operationId": "downloadExpenseReceipt",
-      "reason": "Binary file download (the receipt attachment); no MCP tool streams binary file content back to the caller."
+      "useExactOperation": true
     },
     {
       "operationId": "updateWorkspaceBillableRate",
-      "reason": "Sets the workspace-wide default billable rate; same gap as updateWorkspaceCostRate — no MCP tool for the org-level default."
+      "useExactOperation": true
     },
     {
       "operationId": "getInvoiceSettings",
-      "reason": "Reads workspace invoicing configuration (numbering, currency, template defaults); not exposed as an MCP tool."
+      "useExactOperation": true
     },
     {
       "operationId": "updateInvoiceSettings",
-      "reason": "Writes workspace invoicing configuration; same gap as getInvoiceSettings."
+      "useExactOperation": true
     },
     {
       "operationId": "duplicateInvoice",
-      "reason": "Invoice duplication is not exposed; clockify_invoices_create/get/list cover the rest of the invoice lifecycle but not clone-from-existing."
+      "useExactOperation": true
     },
     {
       "operationId": "exportInvoice",
-      "reason": "Binary invoice export (PDF/CSV); same file-output gap as downloadExpenseReceipt."
+      "useExactOperation": true
     },
     {
       "operationId": "addLimitedUsersWithInfo",
-      "reason": "Bulk-adds limited (guest-tier) users to the workspace; a privileged admin user-provisioning action not currently modeled as an MCP tool."
+      "useExactOperation": true
     },
     {
       "operationId": "createProjectFromTemplate",
-      "reason": "clockify_projects_create covers plain project creation; creating from an existing template project is not exposed as a separate tool."
+      "useExactOperation": true
     },
     {
       "operationId": "assignOrRemoveProjectUsers",
@@ -498,7 +498,7 @@
     },
     {
       "operationId": "changeRecurringPeriod",
-      "reason": "Changes a recurring scheduling assignment's series period; the exposed scheduling tools create/update/delete assignments (including recurring ones) but do not expose this series-period-only PUT."
+      "useExactOperation": true
     },
     {
       "operationId": "getUserCapacityTotal",
@@ -506,11 +506,11 @@
     },
     {
       "operationId": "deleteTimeOffPolicy",
-      "reason": "Time-off policy list/get/create/update are exposed; deletion is not — matching the pattern of most workspace-config entities where destructive removal of a referenced policy is not currently modeled as an MCP tool."
+      "useExactOperation": true
     },
     {
       "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntries",
-      "reason": "Manager-created time entry on behalf of another user. clockify_entries_log only creates for the caller; there is no create-for-user tool (read-for-user IS exposed via clockify_entries_list's userId parameter — write-on-behalf-of-another-user is a narrower, more sensitive scope not currently exposed)."
+      "reason": "Manager-created time entry on behalf of another user. clockify_entries_log only creates for the caller; there is no curated create-for-user tool (read-for-user IS exposed via clockify_entries_list's userId parameter — write-on-behalf-of-another-user is a narrower, more sensitive scope the curated tier does not model)."
     },
     {
       "operationId": "putWorkspacesWorkspaceIdUserUserIdTimeEntries",
@@ -526,7 +526,7 @@
     },
     {
       "operationId": "postWorkspacesWorkspaceIdUserUserIdTimeEntriesTimeEntryIdDuplicate",
-      "reason": "Duplicates another user's time entry; no entry-duplication tool exists for self or for-user."
+      "useExactOperation": true
     },
     {
       "operationId": "updateUserCustomFieldValue",
@@ -534,7 +534,7 @@
     },
     {
       "operationId": "findUserTeamManagers",
-      "reason": "Read-only team-manager hierarchy lookup for a user; no MCP tool queries team/manager structure."
+      "useExactOperation": true
     },
     {
       "operationId": "getWebhookLogs",
@@ -542,35 +542,35 @@
     },
     {
       "operationId": "patchWorkspacesWorkspaceIdWebhooksWebhookIdToken",
-      "reason": "Rotates a webhook's signing secret; a credential-rotation action not currently exposed as an MCP tool."
+      "useExactOperation": true
     },
     {
       "operationId": "getProjectTotals",
-      "reason": "Deprecated operation imported from the live official OpenAPI for complete generated coverage; no TS MCP tool is exposed because the upstream contract marks it deprecated (documented-only compatibility surface)."
+      "reason": "Deprecated operation imported from the live official OpenAPI for complete generated coverage; no curated TS MCP tool is exposed because the upstream contract marks it deprecated (documented-only compatibility surface)."
     },
     {
       "operationId": "getTemplates",
-      "reason": "Deprecated operation imported from the live official OpenAPI for complete generated coverage; no TS MCP tool is exposed because the upstream contract marks it deprecated (documented-only compatibility surface)."
+      "reason": "Deprecated operation imported from the live official OpenAPI for complete generated coverage; no curated TS MCP tool is exposed because the upstream contract marks it deprecated (documented-only compatibility surface)."
     },
     {
       "operationId": "createMany",
-      "reason": "Deprecated operation imported from the live official OpenAPI for complete generated coverage; no TS MCP tool is exposed because the upstream contract marks it deprecated (documented-only compatibility surface)."
+      "reason": "Deprecated operation imported from the live official OpenAPI for complete generated coverage; no curated TS MCP tool is exposed because the upstream contract marks it deprecated (documented-only compatibility surface)."
     },
     {
       "operationId": "getTemplate",
-      "reason": "Deprecated operation imported from the live official OpenAPI for complete generated coverage; no TS MCP tool is exposed because the upstream contract marks it deprecated (documented-only compatibility surface)."
+      "reason": "Deprecated operation imported from the live official OpenAPI for complete generated coverage; no curated TS MCP tool is exposed because the upstream contract marks it deprecated (documented-only compatibility surface)."
     },
     {
       "operationId": "update",
-      "reason": "Deprecated operation imported from the live official OpenAPI for complete generated coverage; no TS MCP tool is exposed because the upstream contract marks it deprecated (documented-only compatibility surface)."
+      "reason": "Deprecated operation imported from the live official OpenAPI for complete generated coverage; no curated TS MCP tool is exposed because the upstream contract marks it deprecated (documented-only compatibility surface)."
     },
     {
       "operationId": "delete_1",
-      "reason": "Deprecated operation imported from the live official OpenAPI for complete generated coverage; no TS MCP tool is exposed because the upstream contract marks it deprecated (documented-only compatibility surface)."
+      "reason": "Deprecated operation imported from the live official OpenAPI for complete generated coverage; no curated TS MCP tool is exposed because the upstream contract marks it deprecated (documented-only compatibility surface)."
     },
     {
       "operationId": "removeMember",
-      "reason": "Deprecated workspace membership removal operation imported from the live official OpenAPI for complete generated coverage; no TS MCP tool is exposed because the upstream contract marks it deprecated and documented non-functional."
+      "reason": "Deprecated workspace membership removal operation imported from the live official OpenAPI for complete generated coverage; no curated TS MCP tool is exposed because the upstream contract marks it deprecated and documented non-functional."
     }
   ],
   "cliLeafExclusions": [

@@ -20,6 +20,7 @@
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 
+import { fromJsonSchema, type JsonSchemaType } from "@modelcontextprotocol/server";
 import type { CallToolResult, McpServer, RegisteredTool, ServerContext, StandardSchemaWithJSON } from "@modelcontextprotocol/server";
 import { classifyWriteOutcome, classifyClockifyError, clockifyErrorDetail } from "clockify-sdk-ts-115/errors";
 import { entityId } from "clockify-sdk-ts-115/operation-receipt";
@@ -385,6 +386,8 @@ export interface ToolConfig<InputArgs extends ZodRawShape = ZodRawShape> {
     title: string;
     description: string;
     inputSchema?: InputArgs;
+    /** Complete generated schema, including guard controls, for exact API operations. */
+    operationSchema?: JsonSchemaType;
     /** Controlled source for idempotentHint. Destructive/open-world hints come from the
      *  risk class, raised only by TOOL_HINT_ESCALATIONS in tool-risk.ts. */
     idempotent?: boolean;
@@ -429,6 +432,7 @@ export function defineDelegatingTool(
     server: McpServer,
     name: ExecutorName,
     targets: ReadonlyMap<string, RegisteredTool>,
+    resolveHidden?: (name: string) => RegisteredTool | undefined,
 ): void {
     if (!isExecutorName(name)) throw new Error("Invalid delegating executor name");
     const read = name === "clockify_tools_read";
@@ -455,7 +459,7 @@ export function defineDelegatingTool(
         "target",
     );
     const registered = registerValidatedTool(server, name, config, async (args, extra) => {
-        const target = targets.get(args.tool);
+        const target = targets.get(args.tool) ?? resolveHidden?.(args.tool);
         if (!target?.inputSchema)
             return errorResult(name, new InvalidToolArguments(`Unknown tool ${args.tool}`), {
                 tool: "clockify_tools_search",
@@ -731,15 +735,18 @@ function registrationConfig<InputArgs extends ZodRawShape>(
     risk: ToolRisk,
     confirmation: "none" | "preview_token" | "target",
 ) {
-    const { idempotent, inputSchema, _meta, ...publicConfig } = config;
+    const { idempotent, inputSchema, operationSchema, _meta, title, description } = config;
     const ui = canonicalUiMetadata(_meta);
     const hints = hintsForTool(name, risk);
     return {
-        ...publicConfig,
-        inputSchema: listedInputSchema(
+        ...(!operationSchema || title ? { title } : {}),
+        ...(!operationSchema || description ? { description } : {}),
+        inputSchema: listedInputSchema<unknown, ShapeOutput<InputArgs>>(
             server,
             name,
-            z.strictObject(inputSchema ?? ({} as InputArgs)),
+            operationSchema
+                ? fromJsonSchema<ShapeOutput<InputArgs>>(operationSchema)
+                : z.strictObject(inputSchema ?? ({} as InputArgs)),
         ),
         outputSchema: LISTED_RESULT_SCHEMA,
         annotations: {

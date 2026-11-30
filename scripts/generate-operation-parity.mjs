@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
+import { exactOperationName } from "./lib/exact-operation-name.mjs";
 import {
     buildOperationEvidenceAudit,
     buildOperationDisposition,
@@ -140,6 +141,14 @@ function readCliLeafExclusions() {
 // unit-testable (see generate-operation-parity.test.mjs) without staging
 // this generator's full input set.
 
+// An override without a curated tool names the exact operation tool instead
+// of repeating that no MCP tool exists.
+function exactOnlyReason(override, tsMcp, exactOperation) {
+    if (!override.useExactOperation) return null;
+    if (tsMcp) throw new Error(`${override.operationId}: useExactOperation applies only without a curated tool`);
+    return `No curated tool; served by the exact operation tool ${exactOperation}.`;
+}
+
 function build({ disposition, inventory }) {
     const tsTools = readTsMcpTools();
     const goSurface = readGoMcpSurface();
@@ -170,6 +179,7 @@ function build({ disposition, inventory }) {
             candidates.find((name) => goSurface.tools.has(name)) ??
             null;
         const sdk = generatedDisposition?.generated?.clientPath ?? null;
+        const exactOperation = exactOperationName(sdk);
         const tsMcp = Object.prototype.hasOwnProperty.call(override, "tsMcp") ? override.tsMcp : inferredTsMcp;
         const goMcp = Object.prototype.hasOwnProperty.call(override, "goMcp") ? override.goMcp : inferredGoMcp;
         const inferredCli = sdk ? cliByClientPath.get(sdk) ?? null : null;
@@ -182,9 +192,10 @@ function build({ disposition, inventory }) {
             sdkNaming: generatedDisposition?.sdkNaming ?? null,
             candidateTools: candidates,
             tsMcp,
+            exactOperation,
             goMcp,
             cli,
-            overrideReason: override.reason ?? null,
+            overrideReason: override.reason ?? exactOnlyReason(override, tsMcp, exactOperation),
             parity: {
                 sdkGenerated: generatedDisposition?.generated?.reachable === true,
                 tsMcpExact: Boolean(tsMcp),
@@ -197,6 +208,7 @@ function build({ disposition, inventory }) {
     const summary = {
         operations: operations.length,
         ...disposition.summary,
+        mcpOperationTools: new Set(operations.map(op => op.exactOperation)).size,
         tsMcpExact: operations.filter((op) => op.parity.tsMcpExact).length,
         goMcpExact: operations.filter((op) => op.parity.goMcpExact).length,
         cliExact: operations.filter((op) => op.parity.cliExact).length,
@@ -254,10 +266,10 @@ function markdownFor(value) {
     lines.push("");
     lines.push("## Operations");
     lines.push("");
-    lines.push("| Method | Path | Operation ID | Generated SDK | SDK naming | TS MCP exact | Go MCP exact | CLI exact | Curated reason | Candidate tools |");
-    lines.push("|---|---|---|---|---|---|---|---|---|---|");
+    lines.push("| Method | Path | Operation ID | Generated SDK | SDK naming | Curated TS MCP | Exact operation tool | Go MCP exact | CLI exact | Curated reason | Candidate tools |");
+    lines.push("|---|---|---|---|---|---|---|---|---|---|---|");
     for (const op of value.operations) {
-        lines.push(`| ${op.method} | \`${op.path}\` | ${cell(op.operationId)} | ${cell(op.sdk)} | ${cell(op.sdkNaming)} | ${cell(op.tsMcp)} | ${cell(op.goMcp)} | ${cell(op.cli)} | ${op.overrideReason ? op.overrideReason.replaceAll("|", "\\|") : "-"} | ${cell(op.candidateTools)} |`);
+        lines.push(`| ${op.method} | \`${op.path}\` | ${cell(op.operationId)} | ${cell(op.sdk)} | ${cell(op.sdkNaming)} | ${cell(op.tsMcp)} | ${cell(op.exactOperation)} | ${cell(op.goMcp)} | ${cell(op.cli)} | ${op.overrideReason ? op.overrideReason.replaceAll("|", "\\|") : "-"} | ${cell(op.candidateTools)} |`);
     }
     lines.push("");
     return `${lines.join("\n")}\n`;

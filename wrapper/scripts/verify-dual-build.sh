@@ -98,7 +98,7 @@ const wr = require('./dist/cjs/with-response.js');
 const er = require('./dist/cjs/errors.js');
 const dp = require('./dist/cjs/deprecation.js');
 if (typeof cf.composedFetch !== 'function') { console.error('CJS subpath composed-fetch broken'); process.exit(1); }
-if (typeof cc.createClockifyClient !== 'function') { console.error('CJS subpath create-client broken'); process.exit(1); }
+if (typeof cc.createClockifyClient !== 'function' || typeof cc.resolveServiceBaseUrl !== 'function') { console.error('CJS subpath create-client broken'); process.exit(1); }
 if (typeof it.iterAll !== 'function') { console.error('CJS subpath iter broken'); process.exit(1); }
 if (typeof ex.listExpensesFiltered !== 'function') { console.error('CJS subpath expense-list broken'); process.exit(1); }
 if (typeof wh.verifyClockifyWebhook !== 'function') { console.error('CJS subpath webhooks broken'); process.exit(1); }

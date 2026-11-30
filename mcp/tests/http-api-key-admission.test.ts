@@ -478,3 +478,23 @@ it("accepts a malformed URL escape while guarding raw and encoded credentials", 
         expect(() => outbound("https://example.invalid/%zz/" + encoded)).toThrow(/credential/);
     }
 });
+
+it("binds an exact API write preview to both caller and workspace", async () => {
+    const handler = service(), caller = key(), ws = workspace(), tagId = workspace();
+    const call = async (identity: string, pin: string, controls: object) => {
+        const response = await handler.fetch(request(identity, pin, "tools/call", {
+            name: "clockify_tools_write", arguments: { tool: "clockify_api_tags_delete", arguments: { path: {tagId}, ...controls } },
+        }));
+        return (await response.json()).result.structuredContent;
+    };
+    try {
+        const preview = await call(caller, ws, {dry_run: true});
+        expect(preview.ok).toBe(true);
+        const controls = {confirm_token: preview.data.confirm_token};
+        for (const [identity, pin] of [[key(), ws], [caller, workspace()], [key(), workspace()]] as const) {
+            expect((await call(identity, pin, controls)).ok).toBe(false);
+        }
+        expect((await call(caller, ws, controls)).ok).toBe(true);
+        expect((await call(caller, ws, controls)).ok).toBe(false);
+    } finally { await handler.close(); }
+});

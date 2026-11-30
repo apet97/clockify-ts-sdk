@@ -43,6 +43,7 @@ import { Workspace } from "./scoped-client.js";
 import type { BaseClientOptions } from "./src/BaseClient.js";
 import { ClockifyApiClient } from "./src/index.js";
 
+export { resolveServiceBaseUrl } from "./internal/routing.js";
 export { classifyClockifyBaseUrl, validateClockifyBaseUrl };
 export type {
     ClockifyBaseUrlClassification,

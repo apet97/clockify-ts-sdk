@@ -6,12 +6,15 @@
 import { McpServer, type McpServerOptions } from "@modelcontextprotocol/server";
 
 import type { Context } from "./client.js";
+import { exactOperations } from "./exact/catalog.js";
+import { registerExactOperation } from "./exact/dispatch.js";
 import { PACKAGE_VERSION } from "./generated/version.js";
 import { initialListedSchemaCache, shareListedSchemas } from "./listed-schema.js";
 import { registerClockifyPrompts } from "./prompts.js";
 import { registerClockifyResources } from "./resources.js";
 import { configureToolAuthorization } from "./tool-authorization.js";
 import { configureToolObserver, type ToolObserver } from "./tool-observability.js";
+import { registeredToolsFor } from "./tool-registry.js";
 import { registerAgentDocsTools } from "./tools/agent-docs.js";
 import { registerApprovalsTools } from "./tools/approvals.js";
 import { registerAuditTools } from "./tools/audit.js";
@@ -138,7 +141,22 @@ export function buildServer(ctx: Context, options: BuildServerOptions = {}): Mcp
     registerApprovalsTools(server, ctx);
     registerAuditTools(server, ctx);
 
-    registerDiscoveryTools(server, options.statelessToolGroups ?? selectToolSurface(options.discoveryEnv ?? {}));
+    const selection = options.statelessToolGroups ?? selectToolSurface(options.discoveryEnv ?? {});
+    let exactServer = selection !== "all" && selection.has("api") ? server : undefined;
+    registerDiscoveryTools(server, selection, (name) => {
+        if (!name.startsWith("clockify_api_")) return undefined;
+        const operation = exactOperations().get(name);
+        if (!operation) return undefined;
+        if (!exactServer) {
+            // Hidden targets need the same request context, scope and observer.
+            // Register them away from the public server so tools/list stays fixed.
+            exactServer = new McpServer({ name: "exact-operations", version: PACKAGE_VERSION });
+            configureToolAuthorization(exactServer, ctx.authorizeTool);
+            configureToolObserver(exactServer, options.toolObserver);
+        }
+        if (!registeredToolsFor(exactServer).has(name)) registerExactOperation(exactServer, ctx, operation);
+        return registeredToolsFor(exactServer).get(name);
+    });
 
     return server;
 }

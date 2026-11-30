@@ -1,3 +1,5 @@
+import { exactOperations, type ExactName } from "./exact/catalog.js";
+
 /** Runtime-visible risk classes for the complete MCP tool surface. */
 export type ToolRisk =
     | "read"
@@ -218,13 +220,14 @@ export function hintsForTool(
     name: string,
     risk: ToolRisk,
 ): { destructiveHint: boolean; openWorldHint: boolean } {
+    const operation = name.startsWith("clockify_api_") ? exactOperations().get(name) : undefined;
     const raised: { destructiveHint?: true; openWorldHint?: true } | undefined =
         Object.prototype.hasOwnProperty.call(TOOL_HINT_ESCALATIONS, name)
             ? TOOL_HINT_ESCALATIONS[name as keyof typeof TOOL_HINT_ESCALATIONS]
             : undefined;
     return {
-        destructiveHint: risk === "destructive" || raised?.destructiveHint === true,
-        openWorldHint: risk === "external_side_effect" || raised?.openWorldHint === true,
+        destructiveHint: risk === "destructive" || raised?.destructiveHint === true || operation?.destructiveHint === true,
+        openWorldHint: risk === "external_side_effect" || raised?.openWorldHint === true || operation?.openWorldHint === true,
     };
 }
 
@@ -233,12 +236,16 @@ type ToolNameForRisk<Risk extends ToolRisk> = {
     [Name in ToolName]: (typeof TOOL_RISK_BY_NAME)[Name] extends Risk ? Name : never;
 }[ToolName];
 export type ExecutorName = "clockify_tools_read" | "clockify_tools_write";
-export type UnguardedToolName = Exclude<ToolNameForRisk<UnguardedToolRisk>, ExecutorName>;
-export type GuardedToolName = Exclude<ToolNameForRisk<GuardedToolRisk>, ExecutorName>;
+export type UnguardedToolName = ExactName | Exclude<ToolNameForRisk<UnguardedToolRisk>, ExecutorName>;
+export type GuardedToolName = ExactName | Exclude<ToolNameForRisk<GuardedToolRisk>, ExecutorName>;
 
 export function riskForTool<Name extends ToolName>(name: Name): (typeof TOOL_RISK_BY_NAME)[Name];
 export function riskForTool(name: string): ToolRisk;
 export function riskForTool(name: string): ToolRisk {
+    if (name.startsWith("clockify_api_")) {
+        const op = exactOperations().get(name);
+        if (op) return op.risk;
+    }
     if (!Object.prototype.hasOwnProperty.call(TOOL_RISK_BY_NAME, name)) {
         throw new Error(`Unclassified MCP tool: ${name}`);
     }

@@ -24,6 +24,7 @@ function latencies(samples) {
 const surfaces = [
     ["lean", {}, undefined],
     ["full", { CLOCKIFY_MCP_TOOLS: "full" }, "all"],
+    ["full,group:api", { CLOCKIFY_MCP_TOOLS: "full,group:api" }, "all,group:api"],
     ["lean,reports", { CLOCKIFY_MCP_TOOLS: "lean,reports" }, "reports"],
     ["lean,group:reports", { CLOCKIFY_MCP_TOOLS: "lean,group:reports" }, "group:reports"],
 ];

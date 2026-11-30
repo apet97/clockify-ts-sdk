@@ -17,7 +17,7 @@ Operators can also use an existing OAuth issuer with PostgreSQL.
 This package ships 165 tools: 25 workflow, orientation and discovery tools plus 140
 domain tools. The default list stays fixed. Use a listed workflow directly, or
 call `clockify_tools_search` with a task and invoke the returned entry point.
-The full catalog is available with `CLOCKIFY_MCP_TOOLS=full`.
+The full curated catalog is available with `CLOCKIFY_MCP_TOOLS=full`.
 
 The server uses the stable MCP `2026-07-28` protocol through the v2 TypeScript
 server/node packages and `@modelcontextprotocol/ext-apps` v2. The stdio and HTTP
@@ -182,6 +182,27 @@ with the original headers throughout. See [context measurements](../docs/mcp-con
     }
 }
 ```
+
+## Exact API operations
+
+Search `clockify_tools_search` with an OpenAPI operation ID, a method and path, or
+a task prefixed with `raw API`. The result includes the tool name, input schema,
+and entry point. Use `clockify_tools_read` or `clockify_tools_write` with
+`{tool, arguments}`. For example, search for `getWorkspaceProjects` and pass
+`{"query":{"page-size":25}}` as the target arguments. The server supplies the
+authorized workspace. Account-level operations use the caller's credential.
+
+Every exact write requires `dry_run: true`. Inspect the method, host, path,
+query and body, then repeat the business arguments with the one-use
+`confirm_token`. The receipt's `data` holds a JSON response; a binary response
+is an embedded resource. A response over 1 MiB fails with an error that names
+its size. For `uploadImage`, supply
+`body.filename`, `body.contentType` and `body.dataBase64`. For an expense attachment,
+pass base64 in the documented `body.file` string.
+
+Lean and full keep their curated listings. Set `CLOCKIFY_MCP_TOOLS=full,group:api`
+to advertise all exact operations as well. HTTP callers can request `group:api`
+in `x-clockify-tool-categories`. Discovery and execution also work with the default listing.
 
 ## Reports App
 
@@ -546,10 +567,9 @@ created assignment ID. When create succeeds but the publish response is lost,
 the tool reads back the assignments. If publication cannot be verified,
 `meta.published` is `"unknown"` and the next step is verification.
 
-Binary file exports are intentionally absent until MCP has a bounded resource
-or file-safe transport. `clockify_shared_reports_view` accepts `JSON_V1` /
-`JSON` and returns parsed JSON; use the SDK with an explicit file sink or
-Clockify's own download link when a PDF or spreadsheet file is required.
+The curated `clockify_shared_reports_view` accepts `JSON_V1` and `JSON`.
+For a PDF or spreadsheet, use the corresponding exact API operation. It returns
+the file as an embedded resource, up to 1 MiB.
 
 Success:
 

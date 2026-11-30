@@ -1,0 +1,247 @@
+import type { McpServer } from "@modelcontextprotocol/server";
+import { assertSafeWebhookUrl } from "clockify-sdk-ts-115/webhooks";
+
+import { cancelReaderWithoutWaiting, readStreamChunk, releaseReaderLock } from "../bounded-stream.js";
+import type { Context } from "../client.js";
+import { DEFAULT_BODY_LIMIT } from "../http-limits.js";
+import { currentRequestSignal, throwIfRequestAborted } from "../request-cancellation.js";
+import { defineGuardedTool, defineTool, dispatchedWrite, successResult } from "../result.js";
+
+import type { ExactOperation } from "./catalog.js";
+
+// The tool surface must import without the generated SDK client (see
+// listed-schema.test.ts). A dispatch already holds a client, so this resolves
+// from the module cache.
+const sdk = () => import("clockify-sdk-ts-115");
+
+type Fields = Record<string, unknown>;
+function fields(value: unknown): Fields {
+    return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Fields) : {};
+}
+
+function transport(ctx: Context, op: ExactOperation) {
+    const host = new URL(op.server).hostname;
+    const service =
+        host === "reports.api.clockify.me"
+            ? "reports"
+            : host === "auditlog-api.api.clockify.me"
+              ? "audit"
+              : "regular";
+    return ctx.operationTransport?.(service, op.server) ?? { baseUrl: op.server, client: ctx.client };
+}
+
+function fileBytes(value: unknown): Uint8Array<ArrayBuffer> {
+    if (typeof value !== "string" || value.length > 4 * Math.ceil(DEFAULT_BODY_LIMIT / 3)) {
+        throw new Error(`invalid input: base64 file exceeds ${DEFAULT_BODY_LIMIT} bytes`);
+    }
+    const bytes = Buffer.from(value, "base64");
+    if (bytes.length > DEFAULT_BODY_LIMIT || bytes.toString("base64") !== value) {
+        throw new Error(`invalid input: invalid base64 or file exceeds ${DEFAULT_BODY_LIMIT} bytes`);
+    }
+    return new Uint8Array(bytes);
+}
+
+function imageData(value: unknown) {
+    const { filename, contentType, dataBase64 } = fields(value);
+    if (typeof filename !== "string" || !filename || typeof contentType !== "string" || !contentType) {
+        throw new Error("invalid input: supply a filename and content type");
+    }
+    return { filename, blob: new Blob([fileBytes(dataBase64)], { type: contentType }) };
+}
+
+async function requestPreview(ctx: Context, op: ExactOperation, args: Fields) {
+    const base = new URL(transport(ctx, op).baseUrl);
+    const path = op.path.replace(/\{([^}]+)\}/g, (_, name: string) => {
+        const value = String(name === "workspaceId" ? ctx.workspaceId : fields(args.path)[name]);
+        if (!value || value === "." || value === "..")
+            throw new Error("invalid input: invalid path segment " + name);
+        return encodeURIComponent(value);
+    });
+    if (args.body !== undefined) {
+        if (op.media === "multipart/form-data") {
+            // Encoding the same FormData on dispatch produces an equal-length boundary.
+            const reader = new Response(multipart(op, args.body)).body!.getReader();
+            let size = 0;
+            try {
+                for (;;) {
+                    const chunk = await reader.read();
+                    if (chunk.done) break;
+                    size += chunk.value.byteLength;
+                    if (size > DEFAULT_BODY_LIMIT) {
+                        cancelReaderWithoutWaiting(reader);
+                        throw new Error(`invalid input: multipart body exceeds ${DEFAULT_BODY_LIMIT} bytes`);
+                    }
+                }
+            } finally {
+                releaseReaderLock(reader);
+            }
+        } else if (Buffer.byteLength(JSON.stringify(args.body)) > DEFAULT_BODY_LIMIT) {
+            throw new Error(`invalid input: request body exceeds ${DEFAULT_BODY_LIMIT} bytes`);
+        }
+    }
+    if (["createWebhook", "updateWebhook"].includes(op.operationId)) {
+        const url = fields(args.body).webhookUrl ?? fields(args.body).url;
+        if (typeof url === "string") assertSafeWebhookUrl(url);
+    }
+    return {
+        method: op.method,
+        host: base.host,
+        path: base.pathname.replace(/\/$/, "") + path,
+        query: fields(args.query),
+        ...(args.header ? { header: fields(args.header) } : {}),
+        ...(args.body !== undefined ? { body: args.body } : {}),
+    };
+}
+
+function multipart(op: ExactOperation, body: unknown) {
+    const form = new FormData();
+    if (op.operationId === "uploadImage") {
+        const { filename, blob } = imageData(body);
+        form.append("file", blob, filename);
+    } else {
+        for (const [name, value] of Object.entries(fields(body))) {
+            for (const item of Array.isArray(value) ? value : [value]) {
+                if (name === "file")
+                    form.append(name, new Blob([fileBytes(item)], { type: "application/octet-stream" }));
+                else form.append(name, String(item));
+            }
+        }
+    }
+    return form;
+}
+
+async function boundedBytes(response: Response) {
+    const reader = response.body?.getReader();
+    if (!reader) return Buffer.alloc(0);
+    const chunks: Uint8Array[] = [];
+    const signal = currentRequestSignal();
+    let size = 0;
+    try {
+        for (;;) {
+            const chunk = signal ? await readStreamChunk(reader, signal) : await reader.read();
+            if (chunk.done) break;
+            size += chunk.value.byteLength;
+            if (size > DEFAULT_BODY_LIMIT) {
+                cancelReaderWithoutWaiting(reader);
+                throw new Error(`Response exceeded ${DEFAULT_BODY_LIMIT} bytes (received ${size} bytes)`);
+            }
+            chunks.push(chunk.value);
+        }
+        return Buffer.concat(chunks, size);
+    } finally {
+        releaseReaderLock(reader);
+    }
+}
+
+async function execute(ctx: Context, op: ExactOperation, preview: Awaited<ReturnType<typeof requestPreview>>) {
+    const { client, baseUrl } = transport(ctx, op);
+    const url = new URL(baseUrl);
+    if (preview.host !== url.host || !preview.path.startsWith(url.pathname.replace(/\/$/, "") + "/")) {
+        throw new Error("invalid input: the preview belongs to a different service route");
+    }
+    url.pathname = preview.path;
+    for (const [key, value] of Object.entries(preview.query)) {
+        for (const item of Array.isArray(value) ? value : [value]) url.searchParams.append(key, String(item));
+    }
+    const headers = new Headers();
+    for (const [key, value] of Object.entries(preview.header ?? {})) headers.set(key, String(value));
+    let body;
+    if (preview.body !== undefined) {
+        if (op.media === "multipart/form-data") body = multipart(op, preview.body);
+        else {
+            headers.set("content-type", op.media ?? "application/json");
+            body = JSON.stringify(preview.body);
+        }
+    }
+    const response = await client
+        .fetch(url, {
+            method: preview.method,
+            headers,
+            body: body ?? null,
+            signal: currentRequestSignal() ?? null,
+        })
+        .catch(async (cause: unknown) => {
+            // Mirror the generated SDK methods: timeouts, SDK errors and blocked
+            // redirects pass through; any other transport failure becomes a
+            // status-less ClockifyApiError, which classifies as connection_error.
+            throwIfRequestAborted();
+            const { ClockifyApiError, ClockifyApiTimeoutError } = await sdk();
+            if (cause instanceof ClockifyApiError || cause instanceof ClockifyApiTimeoutError) throw cause;
+            if ((cause as { name?: unknown } | null)?.name === "RedirectNotAllowedError") throw cause;
+            throw new ClockifyApiError({ message: cause instanceof Error ? cause.message : "Request failed", cause });
+        });
+    let bytes: Buffer;
+    try {
+        bytes = await boundedBytes(response);
+    } catch (cause) {
+        throwIfRequestAborted();
+        if (response.ok) throw cause;
+        const { ClockifyApiError } = await sdk();
+        throw new ClockifyApiError({
+            statusCode: response.status,
+            message: cause instanceof Error ? cause.message : "Response body unavailable",
+            rawResponse: response,
+            cause,
+        });
+    }
+    const meta = {
+        operationId: op.operationId,
+        method: preview.method,
+        path: preview.path,
+        status: response.status,
+    };
+    if (!response.ok) {
+        let detail: unknown = bytes.toString("utf8");
+        try {
+            detail = JSON.parse(String(detail));
+        } catch {
+            /* Preserve plaintext upstream errors. */
+        }
+        const { ClockifyApiError } = await sdk();
+        // The Response itself, not a copy: after an ambiguous retry the SDK marks
+        // it, and classifyWriteOutcome reads the mark from rawResponse.
+        throw new ClockifyApiError({ statusCode: response.status, body: detail, rawResponse: response });
+    }
+    // The response's Content-Type decides between JSON and a file. Without one,
+    // an empty body is no data and the declared success media decide the rest.
+    const header = response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() || undefined;
+    const json = (media: string) => /(?:\/|\+)json$/.test(media);
+    if (header ? json(header) : !bytes.length || op.responseMedia?.some(json)) {
+        return successResult(op.name, bytes.length ? JSON.parse(bytes.toString("utf8")) : null, meta);
+    }
+    const mimeType = header ?? op.responseMedia?.find((media) => !media.includes("*")) ?? "application/octet-stream";
+    const result = successResult(op.name, { mimeType, size: bytes.length }, meta);
+    result.content.push({
+        type: "resource",
+        resource: { uri: url.href, mimeType, blob: bytes.toString("base64") },
+    });
+    return result;
+}
+
+export function registerExactOperation(server: McpServer, ctx: Context, op: ExactOperation): void {
+    const {
+        name,
+        media: _media,
+        responseMedia: _responseMedia,
+        risk,
+        schema,
+        destructiveHint: _destructive,
+        openWorldHint: _external,
+        curatedTool,
+        ...metadata
+    } = op;
+    const config = {
+        title: op.summary ?? "",
+        description: op.description ?? "",
+        operationSchema: schema,
+        _meta: { ...metadata, ...(curatedTool ? { curatedTool } : {}) },
+    };
+    if (risk === "read") {
+        defineTool(server, name, config, async (args) => execute(ctx, op, await requestPreview(ctx, op, args)));
+    } else {
+        defineGuardedTool(server, ctx, name, config, {
+            preview: (args) => requestPreview(ctx, op, args),
+            execute: (stored) => dispatchedWrite(execute(ctx, op, stored)),
+        });
+    }
+}

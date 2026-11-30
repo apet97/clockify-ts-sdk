@@ -18,6 +18,7 @@ stale number reds `make operation-coverage`:
 | Generated SDK operations | exact | 175 | 175 |
 | Explicitly named SDK operations | exact | 149 | 149 |
 | OperationId-derived SDK operations | exact | 26 | 26 |
+| MCP operation tools | exact | 175 | 175 |
 | TS MCP exact operation/tool matches | floor | 97 | 141 |
 | GOCLMCP exact operation/tool matches | floor | 80 | 84 |
 | CLI exact command/operation matches | exact | 61 | 61 |
@@ -50,7 +51,11 @@ rationale, risk-register note, and migration/support wording.
   sets fails closed.
 - `docs/operation-parity.json` remains the cross-surface parity truth and keeps
   generated SDK reachability distinct from TS MCP and GOCLMCP coverage.
-- `docs/operation-parity-overrides.json` is where non-mechanical mappings and intentional absences are explained.
+- The generated MCP operation tool covers the corrected route and its complete
+  request schema. The parity gate compares official routes and exercises every
+  corrected route against the synthetic upstream.
+- `docs/operation-parity-overrides.json` records non-mechanical mappings.
+  Curated absences identify their exact alternative or explain the workflow difference.
 - The generated SDK split is exact: 175 reachable operations = 149 explicitly
   named + 26 operationId-derived. Any change requires an explicit
   generator/source and classification decision.

@@ -1,8 +1,9 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 
+import type { ExactName } from "./exact/catalog.js";
 import { riskForTool, type TOOL_RISK_BY_NAME, type ToolRisk } from "./tool-risk.js";
 
-export type ToolName = keyof typeof TOOL_RISK_BY_NAME;
+export type ToolName = ExactName | keyof typeof TOOL_RISK_BY_NAME;
 
 interface ToolAuthorizationRequest {
     toolName: ToolName;

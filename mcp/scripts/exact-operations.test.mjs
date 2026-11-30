@@ -1,0 +1,666 @@
+// Read the two frozen documents independently of the listing generator. Only
+// the synthetic server receives HTTP traffic, including reports and audit.
+import assert from "node:assert/strict";
+import { createHash, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
+import { after, before, test } from "node:test";
+import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
+import { parse } from "yaml";
+import { createContext } from "../src/client.ts";
+import { buildServer } from "../src/server.ts";
+import { createUpstream } from "./host-upstream.mjs";
+
+function document(kind) {
+    return parse(
+        readFileSync(new URL(`../../spec/${kind}/clockify.${kind}.openapi.yaml`, import.meta.url), "utf8"),
+    );
+}
+const spec = document("corrected");
+function routes(doc) {
+    return Object.entries(doc.paths).flatMap(([path, item]) =>
+        Object.entries(item)
+            .filter(([, operation]) => operation.responses)
+            .map(([method, op]) => ({
+                method: method.toUpperCase(),
+                path,
+                op,
+                parameters: [...(item.parameters ?? []), ...(op.parameters ?? [])],
+            })),
+    );
+}
+const corrected = routes(spec);
+const key = ({ method, path }) => method + " " + path.replace(/\{[^}]+\}/g, "{}");
+function resolve(x) {
+    if (x?.$ref)
+        return resolve(
+            x.$ref
+                .slice(2)
+                .split("/")
+                .reduce((v, k) => v[k], spec),
+        );
+    return x;
+}
+function inline(x) {
+    if (Array.isArray(x)) return x.map(inline);
+    if (!x || typeof x !== "object") return x;
+    const result = {};
+    for (const [k, v] of Object.entries(x)) {
+        if (k === "$ref") Object.assign(result, inline(resolve(x)));
+        else if (k !== "example" && k !== "nullable") result[k] = inline(v);
+    }
+    if (x.nullable && result.type) result.type = [result.type, "null"];
+    else if (x.nullable && result.oneOf) result.oneOf.push({ type: "null" });
+    return result;
+}
+function sample(schema, all, field = "") {
+    if (Array.isArray(schema.type)) return sample({ ...schema, type: schema.type[0] }, all, field);
+    if (schema.oneOf) return sample(schema.oneOf[0], all, field);
+    if (schema.allOf) {
+        const parts = schema.allOf.map((child) => sample(child, all, field));
+        if (!schema.properties && parts.length === 1) return parts[0];
+        return Object.assign({}, ...parts, sample({ ...schema, allOf: undefined, type: "object" }, all));
+    }
+    if (schema.enum) return schema.enum[0];
+    if (schema.type === "object" || schema.properties)
+        return Object.fromEntries(
+            Object.entries(schema.properties ?? {})
+                .filter(([k]) => all || schema.required?.includes(k))
+                .map(([k, v]) => [k, sample(v, all, k)]),
+        );
+    if (schema.type === "array")
+        return Array.from({ length: Math.max(schema.minItems ?? 0, all ? 1 : 0) }, () =>
+            sample(schema.items, all, field),
+        );
+    if (schema.type === "boolean") return false;
+    if (["number", "integer"].includes(schema.type)) return schema.minimum ?? 1;
+    if (schema.format === "date") return "2026-01-01";
+    if (schema.format === "date-time") return "2026-01-01T00:00:00Z";
+    if (schema.format === "binary") return "AP8=";
+    if (schema.format === "email") return "example@example.invalid";
+    if (schema.format === "uri" || /url/i.test(field)) return "https://example.com/events";
+    if (schema.pattern?.includes("#")) return "#aabbcc";
+    return "fixture".padEnd(schema.minLength ?? 0, "x");
+}
+function businessArgs(tool, all) {
+    const args = sample(tool.inputSchema, all);
+    delete args.confirm_token;
+    delete args.dry_run;
+    if (tool._meta.operationId === "uploadImage") {
+        args.body = { filename: "image.png", contentType: "image/png", dataBase64: "AP8=" };
+    }
+    return args;
+}
+
+// Use another *valid* set of business arguments. This exercises the token
+// binding itself, independently of invalid-input rejection by the validator.
+function changedArgs(tool, args, all) {
+    const other = businessArgs(tool, !all);
+    if (!isDeepStrictEqual(other, args)) return other;
+    for (const group of ["path", "body", "query"]) {
+        const bag = other[group];
+        if (!bag || typeof bag !== "object") continue;
+        const schemas = tool.inputSchema.properties[group].properties ?? {};
+        for (const [name, value] of Object.entries(bag)) {
+            const field = schemas[name] ?? {};
+            if (field.enum?.length > 1) bag[name] = field.enum.find((v) => v !== value);
+            else if (field.enum) continue;
+            else if (typeof value === "boolean") bag[name] = !value;
+            else if (typeof value === "number") bag[name] = value + 1;
+            else if (typeof value === "string") {
+                const alternate = { "date-time": "2026-02-01T00:00:00Z", email: "another@example.invalid" };
+                bag[name] = alternate[field.format] ?? "another";
+            } else continue;
+            return other;
+        }
+    }
+    assert.fail("Need a second valid request for " + tool.name);
+}
+const postReads = new Set([
+    "filterInvoices",
+    "filterWorkspaceUsers",
+    "searchAuditLogs",
+    "getWebhookLogs",
+    "getScheduledAssignmentsPerProject",
+    "getUsersCapacityTotals",
+    "getMultipleTimeEntries",
+    "getAllTimeOffRequestsOnWorkspace",
+    "generateAttendanceReport",
+    "generateDetailedReport",
+    "generateDetailedReportV1",
+    "generateSummaryReport",
+    "generateWeeklyReport",
+]);
+const ws = randomUUID();
+let client, server, upstream, tools;
+const seen = [];
+let respond;
+before(async () => {
+    upstream = await createUpstream();
+    const ctx = createContext({
+        apiKey: randomUUID(),
+        workspaceId: ws,
+        fetch: async (input, init) => {
+            const req = new Request(input, init);
+            const url = new URL(req.url);
+            let body;
+            if (req.headers.get("content-type")?.includes("multipart")) {
+                body = {};
+                for (const [k, v] of await req.clone().formData()) {
+                    const value =
+                        typeof v === "string"
+                            ? v
+                            : {
+                                  filename: v.name,
+                                  contentType: v.type,
+                                  dataBase64: Buffer.from(await v.arrayBuffer()).toString("base64"),
+                              };
+                    body[k] = k in body ? [body[k], value].flat() : value;
+                }
+            } else if (req.body) body = await req.clone().json();
+            seen.push({
+                method: req.method,
+                host: url.host,
+                pathname: url.pathname,
+                query: [...url.searchParams],
+                body,
+                auth: req.headers.has("x-api-key"),
+            });
+            if (respond) return respond();
+            const target = upstream.url + url.pathname.replace(/^\/(?:api\/)?v1/, "") + url.search;
+            const response = await fetch(target, {
+                method: req.method,
+                headers: req.headers,
+                body: req.body ? await req.arrayBuffer() : null,
+            });
+            if (response.headers.get("content-type")?.includes("application/json")) {
+                const json = await response.clone().text();
+                seen.at(-1).expectedData = json ? JSON.parse(json) : null;
+            }
+            return response;
+        },
+    });
+    server = buildServer(ctx, { discoveryEnv: { CLOCKIFY_MCP_TOOLS: "full,group:api" } });
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await server.connect(b);
+    client = new Client({ name: "contract", version: "1" });
+    await client.connect(a);
+    tools = (await client.listTools()).tools.filter((t) => t.name.startsWith("clockify_api_"));
+});
+after(async () => {
+    await client?.close();
+    await server?.close();
+    await upstream?.close();
+});
+function lookup(id) {
+    const tool = tools.find((t) => t._meta.operationId === id);
+    assert.ok(tool, id);
+    return tool;
+}
+async function call(name, args, read) {
+    return client.callTool({
+        name: read ? "clockify_tools_read" : "clockify_tools_write",
+        arguments: { tool: name, arguments: args },
+    });
+}
+test("exactly one listed definition per official and corrected operation", () => {
+    assert.deepEqual(
+        routes(document("official"))
+            .map((row) => key({ ...row, path: row.path.replace(/^\/v1(?=\/)/, "") }))
+            .sort(),
+        corrected.map(key).sort(),
+    );
+    assert.equal(tools.length, 175);
+    assert.equal(new Set(tools.map((t) => t.name)).size, 175);
+    assert.ok(tools.every((t) => /^clockify_api_[a-z0-9_]+$/.test(t.name) && t.name.length <= 60));
+    const parity = JSON.parse(readFileSync(new URL("../../docs/operation-parity.json", import.meta.url)));
+    assert.equal(parity.summary.mcpOperationTools, tools.length);
+    for (const row of parity.operations) assert.equal(lookup(row.operationId).name, row.exactOperation);
+    assert.equal(tools.filter((tool) => tool._meta.deprecated === true).length, 9);
+    for (const { op, path, method } of corrected) {
+        const tool = lookup(op.operationId);
+        assert.equal(tool._meta.path, path);
+        assert.equal(tool._meta.method, method);
+        assert.equal(tool._meta.server, (op.servers ?? spec.servers)[0].url);
+        assert.deepEqual(tool._meta.tags, op.tags);
+        assert.equal(tool.title, op.summary);
+        assert.equal(tool.description, op.description);
+        for (const field of ["summary", "description", "deprecated"]) assert.equal(tool._meta[field], op[field]);
+    }
+});
+for (const row of corrected) {
+    const { op, path, method } = row;
+    const read = method === "GET" || (method === "POST" && postReads.has(op.operationId));
+    test(op.operationId + " independent schema and wire contract", async () => {
+        const tool = lookup(op.operationId),
+            schema = tool.inputSchema;
+        assert.equal(tool.annotations.readOnlyHint, read);
+        const body = resolve(op.requestBody),
+            media = Object.keys(body?.content ?? {})[0];
+        const required = [],
+            groups = {};
+        for (const param of row.parameters.map(resolve).filter((p) => p.name !== "workspaceId")) {
+            (groups[param.in] ??= []).push(param);
+        }
+        for (const [group, params] of Object.entries(groups)) {
+            assert.deepEqual(
+                Object.keys(schema.properties[group].properties).sort(),
+                params.map((p) => p.name).sort(),
+            );
+            assert.deepEqual(
+                (schema.properties[group].required ?? []).toSorted(),
+                params
+                    .filter((p) => p.required)
+                    .map((p) => p.name)
+                    .sort(),
+            );
+            if (params.some((p) => p.required)) required.push(group);
+            for (const p of params) {
+                const { description, ...actual } = schema.properties[group].properties[p.name];
+                const { description: schemaDescription, ...expected } = inline(p.schema);
+                assert.equal(description, p.description ?? schemaDescription);
+                assert.deepEqual(actual, expected);
+            }
+        }
+        const keys = [
+            ...Object.keys(groups),
+            ...(body ? ["body"] : []),
+            ...(read ? [] : ["dry_run", "confirm_token"]),
+        ];
+        assert.deepEqual(Object.keys(schema.properties).sort(), keys.sort());
+        if (body?.required) required.push("body");
+        assert.deepEqual((schema.required ?? []).toSorted(), required.sort());
+        if (op.operationId === "uploadImage") {
+            const form = inline(body.content[media].schema);
+            assert.deepEqual(Object.keys(form.properties), ["file"]);
+            assert.deepEqual(form.required, ["file"]);
+            assert.equal(form.properties.file.format, "binary");
+            assert.deepEqual(schema.properties.body.required.toSorted(), [
+                "contentType",
+                "dataBase64",
+                "filename",
+            ]);
+        }
+        if (body && op.operationId !== "uploadImage")
+            assert.deepEqual(schema.properties.body, inline(body.content[media].schema));
+        for (const all of [false, true]) {
+            const args = businessArgs(tool, all);
+            const host = new URL((op.servers ?? spec.servers)[0].url);
+            const expectedPath =
+                host.pathname +
+                path.replace(/\{(.*?)\}/g, (_, k) => encodeURIComponent(k === "workspaceId" ? ws : args.path[k]));
+            const start = seen.length;
+            let token;
+            if (!read) {
+                const preview = (await call(tool.name, { ...args, dry_run: true }, false)).structuredContent;
+                assert.equal(preview.ok, true, JSON.stringify(preview.error));
+                assert.equal(seen.length, start);
+                assert.equal(preview.data.preview.host, host.host);
+                assert.equal(preview.data.preview.path, expectedPath);
+                assert.equal(preview.data.preview.method, method);
+                assert.deepEqual(preview.data.preview.query, args.query ?? {});
+                assert.deepEqual(preview.data.preview.body, args.body);
+                token = preview.data.confirm_token;
+                const changed = changedArgs(tool, args, all);
+                const other = (await call(tool.name, { ...args, dry_run: true }, false)).structuredContent.data
+                    .confirm_token;
+                const mismatch = await call(tool.name, { ...changed, confirm_token: other }, false);
+                assert.match(mismatch.structuredContent.error.message, /does not match this tool call/);
+                assert.equal(seen.length, start);
+            }
+            const receipt = await call(tool.name, token ? { ...args, confirm_token: token } : args, read);
+            assert.equal(receipt.structuredContent.ok, true, JSON.stringify(receipt.structuredContent.error));
+            assert.equal(seen.length, start + 1);
+            const wire = seen.at(-1);
+            assert.deepEqual(
+                [wire.method, wire.host, wire.pathname, wire.auth],
+                [method, host.host, expectedPath, true],
+            );
+            assert.deepEqual(
+                wire.query.toSorted(),
+                Object.entries(args.query ?? {})
+                    .flatMap(([k, v]) => [v].flat().map((item) => [k, String(item)]))
+                    .sort(),
+            );
+            if (media === "multipart/form-data") {
+                const expected =
+                    op.operationId === "uploadImage"
+                        ? { file: args.body }
+                        : Object.fromEntries(
+                              Object.entries(args.body).flatMap(([k, v]) =>
+                                  Array.isArray(v) && !v.length
+                                      ? []
+                                      : [
+                                            [
+                                                k,
+                                                k === "file"
+                                                    ? {
+                                                          filename: "blob",
+                                                          contentType: "application/octet-stream",
+                                                          dataBase64: v,
+                                                      }
+                                                    : Array.isArray(v)
+                                                      ? v.length === 1
+                                                          ? v[0]
+                                                          : v
+                                                      : String(v),
+                                            ],
+                                        ],
+                              ),
+                          );
+                assert.deepEqual(wire.body, expected);
+            } else assert.deepEqual(wire.body, args.body);
+            if ("expectedData" in wire) assert.deepEqual(receipt.structuredContent.data, wire.expectedData);
+            assert.equal(upstream.requests.at(-1).route, path);
+            assert.deepEqual(receipt.structuredContent.meta, {
+                operationId: op.operationId,
+                method,
+                path: expectedPath,
+                status: upstream.requests.at(-1).status,
+            });
+            if (token)
+                assert.equal((await call(tool.name, { ...args, confirm_token: token }, false)).isError, true);
+            assert.equal(seen.length, start + 1);
+        }
+    });
+}
+test("rejects invalid input and executor mismatches before dispatch", async () => {
+    const start = seen.length;
+    const projectId = randomUUID();
+    for (const [id, args, read] of [
+        ["getWorkspaceInfo", { extra: 1 }, true],
+        ["getWorkspaceInfo", { path: { workspaceId: ws } }, true],
+        ["getProjectById", { path: { projectId, workspaceId: randomUUID() } }, true],
+        ["getProjectById", { path: { projectId }, query: { unknown: true } }, true],
+        ["getAllMyWorkspaces", { query: { roles: ["UNKNOWN"] } }, true],
+        ["getProjectById", {}, true],
+        ["getProjectById", { path: { projectId: "." } }, true],
+        ["generateDetailedReport", { body: { dateRangeStart: 1 } }, true],
+        ["duplicateInvoice", { path: { invoiceId: randomUUID() } }, true],
+    ])
+        assert.equal(
+            (await call(lookup(id).name, args, read)).structuredContent.error.code,
+            "invalid_request",
+            `${id} ${JSON.stringify(args)}`,
+        );
+    assert.equal(seen.length, start);
+});
+
+test("the read executor refuses every write, including each non-GET outside the read table", async () => {
+    const start = seen.length;
+    const writes = corrected.filter(({ method, op }) => method !== "GET" && !postReads.has(op.operationId));
+    assert.equal(writes.length, 175 - corrected.filter(({ method }) => method === "GET").length - postReads.size);
+    for (const { op } of writes) {
+        const tool = lookup(op.operationId);
+        assert.equal(tool.annotations.readOnlyHint, false, op.operationId);
+        const args = businessArgs(tool, false);
+        for (const controls of [{}, { dry_run: true }]) {
+            const refused = (await call(tool.name, { ...args, ...controls }, true)).structuredContent;
+            assert.equal(refused.ok, false, op.operationId);
+            assert.equal(refused.error.code, "invalid_request", op.operationId);
+        }
+    }
+    assert.equal(seen.length, start);
+});
+
+test("a webhook target on a private network is refused before the preview", async () => {
+    const start = seen.length;
+    for (const id of ["createWebhook", "updateWebhook"]) {
+        const tool = lookup(id);
+        const args = businessArgs(tool, false);
+        args.body.url = "http://127.0.0.1:8080/hook";
+        const refused = (await call(tool.name, { ...args, dry_run: true }, false)).structuredContent;
+        assert.equal(refused.ok, false, id);
+        assert.equal(refused.data?.confirm_token, undefined, id);
+    }
+    assert.equal(seen.length, start);
+});
+
+test("an empty or untyped success follows the declared success media", async () => {
+    const workspace = lookup("getWorkspaceInfo").name;
+    const receipt = lookup("downloadExpenseReceipt").name;
+    const receiptArgs = { path: { expenseId: randomUUID(), fileId: randomUUID() } };
+    try {
+        respond = () => new Response(new Uint8Array(), { status: 200 });
+        const empty = await call(workspace, {}, true);
+        assert.equal(empty.structuredContent.ok, true);
+        assert.equal(empty.structuredContent.data, null);
+        assert.equal(empty.content.some((c) => c.type === "resource"), false);
+        respond = () => new Response(new TextEncoder().encode('{"id":"w"}'), { status: 200 });
+        assert.deepEqual((await call(workspace, {}, true)).structuredContent.data, { id: "w" });
+        respond = () => new Response(Uint8Array.of(1, 2), { status: 200 });
+        const file = await call(receipt, receiptArgs, true);
+        assert.deepEqual(file.structuredContent.data, { mimeType: "application/octet-stream", size: 2 });
+        assert.equal(file.content.find((c) => c.type === "resource").resource.blob, "AQI=");
+    } finally {
+        respond = undefined;
+    }
+});
+
+test("transport failures classify like generated SDK methods and redirects are never followed", async () => {
+    const tool = lookup("duplicateInvoice"),
+        args = { path: { invoiceId: randomUUID() } };
+    try {
+        respond = () => {
+            throw new RangeError("stream ended unexpectedly");
+        };
+        const preview = (await call(tool.name, { ...args, dry_run: true }, false)).structuredContent;
+        const failure = (await call(tool.name, { ...args, confirm_token: preview.data.confirm_token }, false))
+            .structuredContent;
+        assert.equal(failure.error.code, "connection_error");
+        const start = seen.length;
+        respond = () => new Response(null, { status: 302, headers: { location: "https://example.com/elsewhere" } });
+        const redirect = (await call(lookup("getWorkspaceInfo").name, {}, true)).structuredContent;
+        assert.equal(redirect.ok, false);
+        assert.notEqual(redirect.error.code, "connection_error");
+        assert.equal(seen.length, start + 1);
+    } finally {
+        respond = undefined;
+    }
+});
+test("binary resources retain bytes; oversized upload and download fail closed", async () => {
+    const start = seen.length,
+        n = 1024 * 1024;
+    const upload = await call(
+        lookup("uploadImage").name,
+        {
+            body: { filename: "a", contentType: "image/png", dataBase64: Buffer.alloc(n + 1).toString("base64") },
+            dry_run: true,
+        },
+        false,
+    );
+    assert.equal(upload.structuredContent.ok, false);
+    assert.equal(seen.length, start);
+    const download = () =>
+        call(
+            lookup("downloadExpenseReceipt").name,
+            { path: { expenseId: randomUUID(), fileId: randomUUID() } },
+            true,
+        );
+    try {
+        respond = () => new Response(Uint8Array.of(0, 255), { headers: { "content-type": "image/png" } });
+        const result = await download();
+        assert.deepEqual(result.content.find((c) => c.type === "resource").resource.blob, "AP8=");
+        respond = () =>
+            new Response(new Uint8Array(n + 1), { headers: { "content-type": "application/octet-stream" } });
+        assert.match((await download()).structuredContent.error.message, /1048577/);
+    } finally {
+        respond = undefined;
+    }
+});
+
+test("empty binary download is a zero-byte file and size failures preserve HTTP status", async () => {
+    const args = { path: { expenseId: randomUUID(), fileId: randomUUID() } };
+    const download = () => call(lookup("downloadExpenseReceipt").name, args, true);
+    try {
+        respond = () => new Response(new Uint8Array(), { headers: { "content-type": "image/png" } });
+        const empty = await download();
+        assert.equal(empty.content.find((c) => c.type === "resource")?.resource.blob, "");
+        respond = () => new Response(new Uint8Array(1024 * 1024 + 1), { status: 400 });
+        assert.equal((await download()).structuredContent.error.status, 400);
+        respond = () => Response.json({ message: "Rejected", code: 501 }, { status: 400 });
+        const rejected = await download();
+        assert.deepEqual(
+            [rejected.structuredContent.error.status, rejected.structuredContent.error.serverCode],
+            [400, 501],
+        );
+    } finally {
+        respond = undefined;
+    }
+});
+
+test("mirrors the trusted routing profile on a confirmed write and classifies an ambiguous response", async () => {
+    const urls = [];
+    const ctx = createContext({
+        apiKey: randomUUID(),
+        workspaceId: ws,
+        routing: { profile: "eu", acknowledgeUnconfirmedRegion: true },
+        fetch: async (input, init) => {
+            const request = new Request(input, init);
+            urls.push(request.url);
+            return Response.json({ message: "try later", code: 77 }, { status: 503 });
+        },
+    });
+    const local = buildServer(ctx);
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    const caller = new Client({ name: "routing", version: "1" });
+    try {
+        await local.connect(b);
+        await caller.connect(a);
+        const tool = lookup("deleteWorkspacesWorkspaceIdClientsClientId").name;
+        const path = { clientId: randomUUID() };
+        const write = async (controls) =>
+            (
+                await caller.callTool({
+                    name: "clockify_tools_write",
+                    arguments: { tool, arguments: { path, ...controls } },
+                })
+            ).structuredContent;
+        const preview = await write({ dry_run: true });
+        assert.equal(preview.data.preview.host, "euc1.clockify.me");
+        assert.equal(urls.length, 0);
+        const failure = await write({ confirm_token: preview.data.confirm_token });
+        assert.deepEqual(urls, ["https://euc1.clockify.me" + preview.data.preview.path]);
+        assert.equal(failure.error.status, 503);
+        assert.equal(failure.error.serverCode, 77);
+        assert.equal(failure.recovery.retryable, false);
+        assert.match(failure.recovery.hint, /may already/);
+    } finally {
+        await caller.close();
+        await local.close();
+    }
+});
+
+test("scope-changing inputs and all deletes require admin authorization", () => {
+    for (const tool of tools) {
+        const { method, path, operationId } = tool._meta;
+        const risk = tool._meta["io.github.apet97.clockify115/risk"];
+        if (method === "DELETE") assert.equal(risk, "destructive", operationId);
+        if (tool.annotations.readOnlyHint) continue;
+        const body = tool.inputSchema.properties.body?.properties ?? {};
+        if (
+            path.includes("{userId}") ||
+            path.endsWith("/cost-rate") ||
+            path.endsWith("/hourly-rate") ||
+            path.endsWith("/memberships") ||
+            path.endsWith("/token") ||
+            path.endsWith("/invoices/settings") ||
+            path === "/workspaces" ||
+            body.assigneeIds ||
+            body.costRate ||
+            body.memberships ||
+            body.automaticTimeEntryCreation
+        )
+            assert.ok(["privileged", "destructive"].includes(risk), operationId);
+        assert.equal(tool._meta["io.github.apet97.clockify115/confirmation"], "preview_token");
+    }
+});
+
+test("multipart expense file can carry arbitrary octets using the declared string field", async () => {
+    const op = lookup("createExpense");
+    const args = sample(op.inputSchema, false);
+    args.body.file = "AP8=";
+    const preview = (await call(op.name, { ...args, dry_run: true }, false)).structuredContent;
+    assert.ok(preview.ok);
+    const commit = await call(op.name, { ...args, confirm_token: preview.data.confirm_token }, false);
+    assert.equal(commit.structuredContent.ok, true);
+    assert.equal(seen.at(-1).body.file.dataBase64, "AP8=");
+});
+
+test("the bare group selector adds exact operations to lean", async () => {
+    const selected = buildServer(
+        createContext({
+            apiKey: randomUUID(),
+            workspaceId: ws,
+            fetch: async () => assert.fail("listing dispatched"),
+        }),
+        { discoveryEnv: { CLOCKIFY_MCP_TOOLS: "group:api" } },
+    );
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    const caller = new Client({ name: "selector", version: "1" });
+    try {
+        await selected.connect(b);
+        await caller.connect(a);
+        assert.equal((await caller.listTools()).tools.length, 200);
+    } finally {
+        await caller.close();
+        await selected.close();
+    }
+});
+
+test("a lost write response is a classified connection error with verification recovery", async () => {
+    const op = lookup("duplicateInvoice"),
+        args = { path: { invoiceId: randomUUID() } };
+    const preview = (await call(op.name, { ...args, dry_run: true }, false)).structuredContent;
+    const start = seen.length;
+    try {
+        respond = () => {
+            throw new TypeError("socket closed");
+        };
+        const failure = (await call(op.name, { ...args, confirm_token: preview.data.confirm_token }, false))
+            .structuredContent;
+        assert.equal(seen.length, start + 1);
+        assert.equal(failure.error.code, "connection_error");
+        assert.match(failure.recovery.hint, /may already/);
+        assert.equal(failure.recovery.retryable, false);
+    } finally {
+        respond = undefined;
+    }
+});
+
+test("the upload bound includes multipart headers and delimiters", async () => {
+    const start = seen.length;
+    const body = {
+        filename: "image.png",
+        contentType: "image/png",
+        dataBase64: Buffer.alloc(1024 * 1024).toString("base64"),
+    };
+    const answer = await call(lookup("uploadImage").name, { body, dry_run: true }, false);
+    assert.equal(answer.structuredContent.error?.code, "invalid_request");
+    assert.equal(seen.length, start);
+});
+
+test("the exact tier preserves the legacy lean and full tool listings byte for byte", async () => {
+    const { stdio, rpc, initialize, legacy } = await import("./benchmark-transport.mjs");
+    const snapshots = {
+        lean: "b8ef4618e14a5c4f4d74a6854896812ada0d19e1d8400d42deb1ed4d45774907",
+        full: "8adc7be3469f2d1b51f873b57388b94385ccbb50975f3128580c18606410723d",
+    };
+    for (const [selector, digest] of Object.entries(snapshots)) {
+        const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));
+        const transport = stdio({ CLOCKIFY_MCP_TOOLS: selector }, undefined, ["--import", "tsx", entry]);
+        try {
+            const call = rpc(transport, legacy);
+            await initialize(call, transport, legacy);
+            const { result } = await call("tools/list");
+            assert.equal(
+                createHash("sha256").update(JSON.stringify(result.tools)).digest("hex"),
+                digest,
+                selector,
+            );
+        } finally {
+            await transport.close();
+        }
+    }
+});
