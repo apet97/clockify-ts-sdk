@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it, vi } from "vitest";
 
 import {
@@ -2759,3 +2761,16 @@ describe("composedFetch — hook-failure warning prefix (mutant 422)", () => {
 //   stays green, while the sibling mutants 299/300/301 on the same guard now
 //   fail against the callable-AbortError test above.
 // ---------------------------------------------------------------------------
+
+it("documents how a hook and its caller can both read the JSON body", async () => {
+    const docs = readFileSync(new URL("../composed-fetch.ts", import.meta.url), "utf8");
+    expect(docs).toContain("await response.clone().json()");
+    let observed: unknown;
+    const dispatch = composedFetch({
+        fetch: async () => Response.json(["example"]),
+        hooks: { afterResponse: async ({ response }) => { observed = await response.clone().json(); } },
+    });
+    const response = await dispatch("http://localhost/example");
+    expect(await response.json()).toEqual(["example"]);
+    expect(observed).toEqual(["example"]);
+});

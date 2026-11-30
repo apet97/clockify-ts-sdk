@@ -30,6 +30,7 @@ import type {
     ErrorContext,
     ResponseContext,
 } from "./composed-fetch.js";
+import { redactUrl } from "./internal/redact-url.js";
 
 /** Minimal Span surface compatible with `@opentelemetry/api`'s
  *  `Span`. The user's tracer constructs the actual span; we just
@@ -148,31 +149,6 @@ export function otelHooks(options: OtelHooksOptions): ComposedFetchHooks {
         // beforeRequest opens its own span. The previous attempt's
         // span was already ended in afterResponse / onError.
     };
-}
-
-/** Query keys whose values are credentials (case-insensitive substring). */
-const SECRET_QUERY_KEY = /token|key|secret|password|passwd|signature|sig$|auth|credential|session/i;
-
-/**
- * `url.full` per OTel semconv: userinfo becomes `REDACTED:REDACTED`, and the
- * values of credential-looking query parameters become `REDACTED`. Unparseable
- * input is returned as-is (it never reached a socket either).
- */
-function redactUrl(raw: string): string {
-    let url: URL;
-    try {
-        url = new URL(raw);
-    } catch {
-        return raw;
-    }
-    if (url.username || url.password) {
-        url.username = "REDACTED";
-        url.password = "REDACTED";
-    }
-    for (const key of [...url.searchParams.keys()]) {
-        if (SECRET_QUERY_KEY.test(key)) url.searchParams.set(key, "REDACTED");
-    }
-    return url.toString();
 }
 
 /** The error itself when it does not embed the raw URL; otherwise a copy

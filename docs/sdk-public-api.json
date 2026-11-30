@@ -121,6 +121,7 @@
       "warnOnce"
     ],
     "./errors": [
+      "ClockifyResponseDecodeError",
       "RateLimitError",
       "promoteApiError",
       "classifyClockifyError",
@@ -133,6 +134,7 @@
       "clockifyHealth"
     ],
     "./iter": [
+      "RepeatedPageError",
       "iterAll"
     ],
     "./expense-list": [

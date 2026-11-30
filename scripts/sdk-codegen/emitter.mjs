@@ -98,6 +98,8 @@ export type BaseClientCommonOptions = {
 export type BaseClientOptions = BaseClientCommonOptions & HeaderAuthProvider.AuthOptions;
 
 export interface BaseRequestOptions {
+    /** Reject malformed JSON success bodies with their HTTP context. Defaults to tolerant. */
+    jsonDecoding?: "strict" | "tolerant";
     timeoutInSeconds?: number;
     maxRetries?: number;
     /** Retry PUT/DELETE too (RETRY-001). Off by default: a network failure or
@@ -144,11 +146,22 @@ async function writeCore(outDir) {
     await write(outDir, "core/fetcher/HttpResponsePromise.ts", `${GENERATED_BANNER}import type { WithRawResponse } from "./RawResponse.js";\n\nexport class HttpResponsePromise<T> extends Promise<T> {\n    private unwrappedPromise: Promise<T> | undefined;\n    private constructor(private readonly innerPromise: Promise<WithRawResponse<T>>) { super((resolve) => resolve(undefined as T)); }\n    public static fromPromise<T>(promise: Promise<WithRawResponse<T>>): HttpResponsePromise<T> { return new HttpResponsePromise<T>(promise); }\n    public static fromResult<T>(result: WithRawResponse<T>): HttpResponsePromise<T> { return new HttpResponsePromise<T>(Promise.resolve(result)); }\n    private unwrap(): Promise<T> { return (this.unwrappedPromise ??= this.innerPromise.then(({ data }) => data)); }\n    public override then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | null, onrejected?: ((reason: unknown) => TResult2 | PromiseLike<TResult2>) | null): Promise<TResult1 | TResult2> { return this.unwrap().then(onfulfilled, onrejected); }\n    public override catch<TResult = never>(onrejected?: ((reason: unknown) => TResult | PromiseLike<TResult>) | null): Promise<T | TResult> { return this.unwrap().catch(onrejected); }\n    public override finally(onfinally?: (() => void) | null): Promise<T> { return this.unwrap().finally(onfinally); }\n    public async withRawResponse(): Promise<WithRawResponse<T>> { return await this.innerPromise; }\n}\n`);
     await write(outDir, "core/fetcher/BinaryResponse.ts", `${GENERATED_BANNER}export type BinaryResponse<TJson = unknown> = {\n    bodyUsed: Response["bodyUsed"];\n    stream: () => Response["body"];\n    arrayBuffer: () => ReturnType<Response["arrayBuffer"]>;\n    blob: () => ReturnType<Response["blob"]>;\n    text: () => ReturnType<Response["text"]>;\n    json<T = TJson>(): Promise<T>;\n    bytes?(): Promise<Uint8Array>;\n};\n\nexport function getBinaryResponse<TJson = unknown>(response: Response): BinaryResponse<TJson> {\n    const binaryResponse: BinaryResponse<TJson> = {\n        get bodyUsed() { return response.bodyUsed; },\n        stream: () => response.body,\n        arrayBuffer: response.arrayBuffer.bind(response),\n        blob: response.blob.bind(response),\n        text: response.text.bind(response),\n        json: response.json.bind(response),\n    };\n    if ("bytes" in response && typeof response.bytes === "function") binaryResponse.bytes = response.bytes.bind(response);\n    return binaryResponse;\n}\n`);
     await write(outDir, "core/fetcher/Supplier.ts", `${GENERATED_BANNER}export type Supplier<T> = T | Promise<T> | (() => T | Promise<T>);\nexport const Supplier = { get: async <T>(supplier: Supplier<T> | undefined): Promise<T | undefined> => typeof supplier === "function" ? await (supplier as () => T | Promise<T>)() : await supplier };\n`);
-    await write(outDir, "core/headers.ts", `${GENERATED_BANNER}import { Supplier } from "./fetcher/Supplier.js";\n\nexport function mergeHeaders(...headersArray: (Record<string, unknown> | null | undefined)[]): Record<string, unknown> {\n    const result: Record<string, unknown> = {};\n    for (const [key, value] of headersArray.filter((headers) => headers != null).flatMap((headers) => Object.entries(headers!))) {\n        const insensitiveKey = key.toLowerCase();\n        if (value != null) result[insensitiveKey] = value;\n        else if (insensitiveKey in result) delete result[insensitiveKey];\n    }\n    return result;\n}\n\nexport function mergeOnlyDefinedHeaders(...headersArray: (Record<string, unknown> | null | undefined)[]): Record<string, unknown> {\n    const result: Record<string, unknown> = {};\n    for (const [key, value] of headersArray.filter((headers) => headers != null).flatMap((headers) => Object.entries(headers!))) {\n        if (value != null) result[key.toLowerCase()] = value;\n    }\n    return result;\n}\n\nexport async function resolveHeaders(headers: Record<string, unknown> | undefined): Promise<Record<string, string>> {\n    const resolved: Record<string, string> = {};\n    for (const [key, value] of Object.entries(headers ?? {})) {\n        const actual = await Supplier.get(value as never);\n        if (actual != null) resolved[key] = String(actual);\n    }\n    return resolved;\n}\n`);
+    await write(outDir, "core/headers.ts", `${GENERATED_BANNER}import { Supplier } from "./fetcher/Supplier.js";\n\nexport function mergeHeaders(...headersArray: (Record<string, unknown> | null | undefined)[]): Record<string, unknown> {\n    const result: Record<string, unknown> = {};\n    for (const [key, value] of headersArray.filter((headers) => headers != null).flatMap((headers) => Object.entries(headers!))) {\n        const insensitiveKey = key.toLowerCase();\n        if (value != null) result[insensitiveKey] = value;\n        else if (insensitiveKey in result) delete result[insensitiveKey];\n    }\n    return result;\n}\n\nexport function mergeOnlyDefinedHeaders(...headersArray: (Record<string, unknown> | null | undefined)[]): Record<string, unknown> {\n    const result: Record<string, unknown> = {};\n    for (const [key, value] of headersArray.filter((headers) => headers != null).flatMap((headers) => Object.entries(headers!))) {\n        if (value != null) result[key.toLowerCase()] = value;\n    }\n    return result;\n}\n
+/** Retry-After accepts integral delay seconds or an absolute date. */
+export function retryAfterDelayMs(value: string): number | undefined {
+    const token = value.trim();
+    if (/^-?[0-9]+$/.test(token)) {
+        const seconds = Number(token);
+        return Number.isFinite(seconds) && seconds >= 0 ? seconds * 1000 : undefined;
+    }
+    const delay = Date.parse(token) - Date.now();
+    return delay > 0 ? delay : undefined;
+}
+\nexport async function resolveHeaders(headers: Record<string, unknown> | undefined): Promise<Record<string, string>> {\n    const resolved: Record<string, string> = {};\n    for (const [key, value] of Object.entries(headers ?? {})) {\n        const actual = await Supplier.get(value as never);\n        if (actual != null) resolved[key] = String(actual);\n    }\n    return resolved;\n}\n`);
     await write(outDir, "core/logging/index.ts", `${GENERATED_BANNER}export interface Logger { debug(message: string, ...args: unknown[]): void; info(message: string, ...args: unknown[]): void; warn(message: string, ...args: unknown[]): void; error(message: string, ...args: unknown[]): void; }\nexport type LogConfig = (Partial<Logger> & { level?: string; logger?: Partial<Logger> }) | boolean;\nconst noop = () => undefined;\nexport function createLogger(config?: LogConfig | Logger): Logger {\n    if (config && typeof config === "object") {\n        const source = "logger" in config && config.logger != null ? config.logger : config;\n        return { debug: source.debug ?? noop, info: source.info ?? noop, warn: source.warn ?? noop, error: source.error ?? noop };\n    }\n    return { debug: noop, info: noop, warn: noop, error: noop };\n}\n`);
     await write(outDir, "core/url/index.ts", `${GENERATED_BANNER}export function encodePathParam(value: string): string { return encodeURIComponent(value); }\nexport function join(base: string, pathname: string): string {\n    return base.replace(/\\/+$/, "") + "/" + pathname.replace(/^\\/+/, "");\n}\nexport function queryBuilder(): QueryBuilder { return new QueryBuilder(); }\nclass QueryBuilder {\n    private readonly params = new URLSearchParams();\n    addMany(values: Record<string, unknown>): this { for (const [key, value] of Object.entries(values)) this.add(key, value); return this; }\n    mergeAdditional(values?: Record<string, unknown>): this { if (values) this.addMany(values); return this; }\n    add(key: string, value: unknown): this {\n        if (value == null) return this;\n        if (Array.isArray(value)) {\n            for (const item of value) if (item != null) this.params.append(key, String(item));\n        } else {\n            this.params.set(key, String(value));\n        }\n        return this;\n    }\n    build(): string { return this.params.toString(); }\n}\n`);
     await write(outDir, "core/json.ts", `${GENERATED_BANNER}export function toJson(value: unknown, replacer?: Parameters<typeof JSON.stringify>[1], space?: Parameters<typeof JSON.stringify>[2]): string { return JSON.stringify(value, replacer, space); }\n`);
-    await write(outDir, "core/index.ts", `${GENERATED_BANNER}export * from "./fetcher/Headers.js";\nexport * from "./fetcher/RawResponse.js";\nexport * from "./fetcher/HttpResponsePromise.js";\nexport * from "./fetcher/BinaryResponse.js";\nexport * from "./fetcher/Supplier.js";\nexport * from "./headers.js";\nexport * as logging from "./logging/index.js";\nexport * as url from "./url/index.js";\nexport * from "./request.js";\nexport type AuthRequest = { headers: Record<string, string> };\nexport interface AuthProvider { getAuthRequest(options?: { endpointMetadata?: EndpointMetadata }): Promise<AuthRequest>; }\nexport function isAuthProvider(value: unknown): value is AuthProvider { return value != null && typeof value === "object" && typeof (value as AuthProvider).getAuthRequest === "function"; }\nexport class NoOpAuthProvider implements AuthProvider { async getAuthRequest(): Promise<AuthRequest> { return { headers: {} }; } }\nexport interface EndpointMetadata { readonly method?: string; readonly path?: string; }\nexport const RUNTIME = { type: "node", version: process.versions.node } as const;\n`);
+    await write(outDir, "core/index.ts", `${GENERATED_BANNER}export * from "./fetcher/Headers.js";\nexport * from "./fetcher/RawResponse.js";\nexport * from "./fetcher/HttpResponsePromise.js";\nexport * from "./fetcher/BinaryResponse.js";\nexport * from "./fetcher/Supplier.js";\nexport { mergeHeaders, mergeOnlyDefinedHeaders, resolveHeaders } from "./headers.js";\nexport * as logging from "./logging/index.js";\nexport * as url from "./url/index.js";\nexport * from "./request.js";\nexport type AuthRequest = { headers: Record<string, string> };\nexport interface AuthProvider { getAuthRequest(options?: { endpointMetadata?: EndpointMetadata }): Promise<AuthRequest>; }\nexport function isAuthProvider(value: unknown): value is AuthProvider { return value != null && typeof value === "object" && typeof (value as AuthProvider).getAuthRequest === "function"; }\nexport class NoOpAuthProvider implements AuthProvider { async getAuthRequest(): Promise<AuthRequest> { return { headers: {} }; } }\nexport interface EndpointMetadata { readonly method?: string; readonly path?: string; }\nexport const RUNTIME = { type: "node", version: process.versions.node } as const;\n`);
     await write(outDir, "core/exports.ts", `${GENERATED_BANNER}export * from "./index.js";\n`);
     await write(outDir, "core/request.ts", requestRuntimeSourceWithTimeoutAndRetry());
     await write(outDir, "core/fetcher/index.ts", `${GENERATED_BANNER}export * from "./Headers.js";\nexport * from "./RawResponse.js";\nexport * from "./HttpResponsePromise.js";\nexport * from "./BinaryResponse.js";\nexport * from "./Supplier.js";\n`);
@@ -165,12 +178,13 @@ async function writeCore(outDir) {
 
 function requestRuntimeSourceWithTimeoutAndRetry() {
     return `${GENERATED_BANNER}${String.raw`import * as apiErrors from "../api/errors/index.js";
+import { ClockifyResponseDecodeError } from "../errors/ClockifyApiError.js";
 import { ClockifyApiError, ClockifyApiTimeoutError } from "../errors/index.js";
 import { ClockifyApiEnvironment } from "../environments.js";
 import { getBinaryResponse, type BinaryResponse } from "./fetcher/BinaryResponse.js";
 import { toRawResponse, type RawResponse, type WithRawResponse } from "./fetcher/RawResponse.js";
 import { Supplier } from "./fetcher/Supplier.js";
-import { resolveHeaders } from "./headers.js";
+import { resolveHeaders, retryAfterDelayMs } from "./headers.js";
 import * as url from "./url/index.js";
 
 export interface OperationSpec {
@@ -191,6 +205,8 @@ export interface OperationSpec {
 
 export namespace PassthroughRequest { export type RequestOptions = RequestOptionsShape; }
 export interface RequestOptionsShape {
+    /** Reject malformed JSON success bodies with their HTTP context. Defaults to tolerant. */
+    jsonDecoding?: "strict" | "tolerant";
     timeoutInSeconds?: number;
     maxRetries?: number;
     /** Retry PUT/DELETE too (RETRY-001). Off by default: a network failure or
@@ -281,7 +297,7 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
                     }
                     throw errorForResponse(response.status, body, rawResponse);
                 }
-                const data = await parseBody(response, operation.responseType);
+                const data = await parseBody(response, operation.responseType, requestOptions?.jsonDecoding);
                 return { data: data as T, rawResponse };
             },
         );
@@ -298,7 +314,7 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
     }
 }
 
-async function parseBody(response: Response, responseType: OperationSpec["responseType"]): Promise<unknown> {
+async function parseBody(response: Response, responseType: OperationSpec["responseType"], jsonDecoding: "strict" | "tolerant" = "tolerant"): Promise<unknown> {
     if (responseType === "binary" || responseType === "mixed") {
         return getBinaryResponse(response) satisfies BinaryResponse;
     }
@@ -309,12 +325,19 @@ async function parseBody(response: Response, responseType: OperationSpec["respon
         return undefined;
     }
     const text = await response.text();
-    if (text === "") return undefined;
+    if (text === "" && jsonDecoding === "tolerant") return undefined;
     const mediaType = response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
     if (mediaType === "application/json" || mediaType?.endsWith("+json")) {
-        try { return JSON.parse(text); } catch { return text; }
+        try {
+            return JSON.parse(text);
+        } catch (cause) {
+            if (jsonDecoding === "strict") {
+                throw new ClockifyResponseDecodeError({ message: "Invalid JSON response", statusCode: response.status, rawResponse: toRawResponse(response), cause });
+            }
+            return text;
+        }
     }
-    return text;
+    return text === "" ? undefined : text;
 }
 
 /**
@@ -523,6 +546,7 @@ async function executeRequest<T>(
                         return { kind: "retry", response };
                     }
                     try {
+                        if (ambiguous) latch(response, AMBIGUOUS_WRITE, true);
                         return { kind: "complete", value: await consume(response) };
                     } catch (error) {
                         // HTTP and ordinary parser errors were never retryable.
@@ -704,13 +728,8 @@ function retryDelayMs(response: Response | undefined, attempt: number): number {
     // "Retry-After: 0" is the one explicit "retry now".
     const retryAfter = response?.headers.get("Retry-After");
     if (retryAfter != null) {
-        const seconds = Number.parseInt(retryAfter, 10);
-        if (Number.isFinite(seconds)) {
-            if (seconds >= 0) return Math.min(RETRY_MAX_DELAY_MS, seconds * 1000);
-        } else {
-            const dateMs = Date.parse(retryAfter) - Date.now();
-            if (dateMs > 0) return Math.min(RETRY_MAX_DELAY_MS, dateMs);
-        }
+        const delay = retryAfterDelayMs(retryAfter);
+        if (delay !== undefined) return Math.min(RETRY_MAX_DELAY_MS, delay);
     }
     const reset = response?.headers.get("X-RateLimit-Reset");
     if (reset != null) {
@@ -936,7 +955,7 @@ export function brandErrorClass(type: abstract new (...args: never[]) => Error, 
     });
 }
 `);
-    await write(outDir, "errors/ClockifyApiError.ts", `${GENERATED_BANNER}import { brandErrorClass } from "./brand.js";\nimport type * as core from "../core/index.js";\n\n/**\n * A non-2xx response from the Clockify API.\n *\n * \`message\` is deliberately body-free. Clockify echoes submitted values back\n * in its error text, so a message carrying the response body turns the routine\n * \`log(err.message)\` into a way to leak whatever the caller sent. The full body\n * stays on \`body\`, and \`clockifyErrorDetail\` (clockify-sdk-ts-115/errors) is the\n * opt-in combined string for a surface whose reader is the submitter. Do not put\n * the body back here.\n */\nexport class ClockifyApiError extends Error {\n    public readonly statusCode?: number | undefined;\n    public readonly body?: unknown;\n    public readonly rawResponse?: core.RawResponse | undefined;\n    public override readonly cause?: unknown;\n    constructor({ message, statusCode, body, rawResponse, cause }: { message?: string | undefined; statusCode?: number | undefined; body?: unknown; rawResponse?: core.RawResponse | undefined; cause?: unknown }) {\n        super(buildMessage({ message, statusCode }));\n        Object.setPrototypeOf(this, new.target.prototype);\n        this.name = this.constructor.name;\n        this.statusCode = statusCode;\n        this.body = body;\n        this.rawResponse = rawResponse;\n        if (cause != null) this.cause = cause;\n    }\n}\nfunction buildMessage({ message, statusCode }: { message?: string | undefined; statusCode?: number | undefined }): string {\n    const lines: string[] = [];\n    if (message != null) lines.push(message);\n    if (statusCode != null) lines.push("Status code: " + statusCode);\n    return lines.join("\\n");\n}\nbrandErrorClass(ClockifyApiError, "ClockifyApiError");\n`);
+    await write(outDir, "errors/ClockifyApiError.ts", `${GENERATED_BANNER}import { brandErrorClass } from "./brand.js";\nimport type * as core from "../core/index.js";\n\n/**\n * A non-2xx response from the Clockify API.\n *\n * \`message\` is deliberately body-free. Clockify echoes submitted values back\n * in its error text, so a message carrying the response body turns the routine\n * \`log(err.message)\` into a way to leak whatever the caller sent. The full body\n * stays on \`body\`, and \`clockifyErrorDetail\` (clockify-sdk-ts-115/errors) is the\n * opt-in combined string for a surface whose reader is the submitter. Do not put\n * the body back here.\n */\nexport class ClockifyApiError extends Error {\n    public readonly statusCode?: number | undefined;\n    public readonly body?: unknown;\n    public readonly rawResponse?: core.RawResponse | undefined;\n    public override readonly cause?: unknown;\n    constructor({ message, statusCode, body, rawResponse, cause }: { message?: string | undefined; statusCode?: number | undefined; body?: unknown; rawResponse?: core.RawResponse | undefined; cause?: unknown }) {\n        super(buildMessage({ message, statusCode }));\n        Object.setPrototypeOf(this, new.target.prototype);\n        this.name = this.constructor.name;\n        this.statusCode = statusCode;\n        this.body = body;\n        this.rawResponse = rawResponse;\n        if (cause != null) this.cause = cause;\n    }\n}\nfunction buildMessage({ message, statusCode }: { message?: string | undefined; statusCode?: number | undefined }): string {\n    const lines: string[] = [];\n    if (message != null) lines.push(message);\n    if (statusCode != null) lines.push("Status code: " + statusCode);\n    return lines.join("\\n");\n}\nbrandErrorClass(ClockifyApiError, "ClockifyApiError");\n\n/** A successful JSON response could not be decoded in strict mode. */\nexport class ClockifyResponseDecodeError extends ClockifyApiError {}\nbrandErrorClass(ClockifyResponseDecodeError, "ClockifyResponseDecodeError");\n`);
     await write(outDir, "errors/ClockifyApiTimeoutError.ts", `${GENERATED_BANNER}import { brandErrorClass } from "./brand.js";\nexport class ClockifyApiTimeoutError extends Error {\n    public override readonly cause?: unknown;\n    constructor(message: string, opts?: { cause?: unknown }) {\n        super(message);\n        Object.setPrototypeOf(this, new.target.prototype);\n        this.name = this.constructor.name;\n        if (opts?.cause != null) this.cause = opts.cause;\n    }\n}\nbrandErrorClass(ClockifyApiTimeoutError, "ClockifyApiTimeoutError");\n`);
     await write(outDir, "errors/index.ts", `${GENERATED_BANNER}export { ClockifyApiError } from "./ClockifyApiError.js";\nexport { ClockifyApiTimeoutError } from "./ClockifyApiTimeoutError.js";\n`);
     await write(outDir, "errors/handleNonStatusCodeError.ts", `${GENERATED_BANNER}import * as errors from "./index.js";\nexport function handleNonStatusCodeError(error: unknown): never { throw new errors.ClockifyApiError({ message: error instanceof Error ? error.message : "Unknown error", cause: error }); }\n`);

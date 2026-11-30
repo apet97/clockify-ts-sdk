@@ -15,7 +15,8 @@ Pick your surface:
 
 All examples are safe to read offline and never contain secrets. Live runs use a
 **sacrificial** sandbox workspace only (set `CLOCKIFY_API_KEY` +
-`CLOCKIFY_WORKSPACE_ID`), or point at the mock server via `CLOCKIFY_BASE_URL`.
+`CLOCKIFY_WORKSPACE_ID`). The SDK examples `quickstart.ts`, `first-health-check.ts`,
+`list-all-projects.ts` and `bulk-archive.ts` accept `CLOCKIFY_BASE_URL` for a mock server.
 
 New here? Start with
 [`wrapper/examples/quickstart.ts`](https://github.com/apet97/clockify-ts-sdk/blob/main/wrapper/examples/quickstart.ts)
@@ -37,10 +38,13 @@ mock-safe example) against a real mock server on every `perfect-full` run.
 | **observability** — structured logging | `wrapper/examples/structured-logging.ts`, `middleware-datadog.ts` | `--output ndjson` | `structuredContent` envelopes |
 | **demo-cleanup** — seed then clean up | `wrapper/examples/bulk-archive.ts` | — | `clockify_demo_seed` → `clockify_demo_cleanup` |
 
+For automation, run `bulk-archive.ts --apply --fail-on-error` to return a nonzero
+exit status if any archive fails.
+
 ## Shared helpers (any surface)
 
-Names resolve to ids and dates resolve server-side via the SDK's
-`clockify-sdk-ts-115/resolve` and `clockify-sdk-ts-115/dates` subpaths — the CLI
-and MCP both use them, so `clk115 start --project "Acme"` (case-insensitive) and
-`--date "yesterday"` work without you holding ids or computing dates. See
+The CLI and MCP use the SDK's `clockify-sdk-ts-115/resolve` and
+`clockify-sdk-ts-115/dates` helpers. Use `clk115 start --project "Acme"` to
+resolve a project by name. For an expense, pass `--date "2026-06-10"`.
+For a relative report range, use `clk115 reports summary --from yesterday --to today`. See
 `wrapper/examples/auth.ts` for the client setup every example shares.

@@ -28,6 +28,8 @@
  * `paginate<T>`.
  */
 
+import { brandErrorClass } from "./src/errors/brand.js";
+
 /** A request shape that supports offset pagination via `page` +
  *  `"page-size"`. Every Clockify list-method request type matches
  *  this. */
@@ -238,6 +240,15 @@ function parseLastPageHeader(value: string | null | undefined): boolean | undefi
  *  `expense-list.ts` so the two entry points reject the same inputs. */
 const MAX_PAGE_SIZE = 200;
 
+/** The non-empty page at `page` repeated its predecessor and was withheld. */
+export class RepeatedPageError extends Error {
+    constructor(public readonly page: number, public readonly itemCount: number) {
+        super(`iterPages: the server returned the identical non-empty page twice in a row (page ${page - 1} and ${page}, ${itemCount} items) — aborting before yielding duplicate items.`);
+        this.name = "RepeatedPageError";
+    }
+}
+brandErrorClass(RepeatedPageError, "RepeatedPageError");
+
 /** Stable fingerprint of a page for the repeated-page guard. Prefers the
  *  `id` field every Clockify DTO carries; falls back to JSON. Returns
  *  undefined when the page cannot be serialized (never blocks the walk). */
@@ -382,12 +393,10 @@ export async function* iterPages<TRequest, TItem>(
         // id-less duplicate page is indistinguishable from the caller's
         // point of view — re-yielding it could only double-count).
         let nextFingerprint: string | undefined;
-        if (hasNextPage) {
+        if (hasNextPage || (previousFingerprint !== undefined && items.length > 0)) {
             nextFingerprint = pageFingerprint(items);
             if (nextFingerprint != null && nextFingerprint === previousFingerprint) {
-                throw new Error(
-                    `iterPages: the server returned the identical non-empty page twice in a row (page ${page - 1} and ${page}, ${items.length} items) while signalling more pages — aborting instead of looping forever.`,
-                );
+                throw new RepeatedPageError(page, items.length);
             }
         }
         options.onPage?.({ page, count: items.length });

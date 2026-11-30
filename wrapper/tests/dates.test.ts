@@ -431,3 +431,21 @@ describe("resolveRelativeDay refuses impossible times and offsets (L4)", () => {
         expect(resolveRelativeDay(now, { date: raw })).toBe(day);
     });
 });
+
+it("preserves four-digit historical years in month and week bounds", () => {
+    const now = new Date("0099-03-10T12:00:00Z");
+    expect(resolvePeriod(now, "this_month")).toEqual({
+        dateRangeStart: "0099-03-01T00:00:00.000Z", dateRangeEnd: now.toISOString(),
+    });
+    expect(resolvePeriod(now, "this_week").dateRangeStart).toBe("0099-03-09T00:00:00.000Z");
+    expect(resolvePeriod(new Date("0000-03-01T00:00:00Z"), "last_month").dateRangeEnd)
+        .toBe("0000-02-29T23:59:59.999Z");
+});
+
+it("offers the day parser's clock grammar for strict instants", () => {
+    const midnight = "2026-06-10T24:00:00Z";
+    expect(resolveInstant(NOW, midnight, "start", "strict")).toBeUndefined();
+    expect(resolveInstant(NOW, midnight, "start")).toBe("2026-06-11T00:00:00.000Z");
+    expect(resolveInstant(NOW, "2026-06-10T23:30:00-05:00", "start", "strict"))
+        .toBe("2026-06-11T04:30:00.000Z");
+});

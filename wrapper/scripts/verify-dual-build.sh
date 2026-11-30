@@ -99,6 +99,7 @@ const er = require('./dist/cjs/errors.js');
 const dp = require('./dist/cjs/deprecation.js');
 if (typeof cf.composedFetch !== 'function') { console.error('CJS subpath composed-fetch broken'); process.exit(1); }
 if (typeof cc.createClockifyClient !== 'function') { console.error('CJS subpath create-client broken'); process.exit(1); }
+if (typeof it.RepeatedPageError !== 'function') { console.error('CJS subpath iter.RepeatedPageError missing'); process.exit(1); }
 if (typeof it.iterAll !== 'function') { console.error('CJS subpath iter broken'); process.exit(1); }
 if (typeof ex.listExpensesFiltered !== 'function') { console.error('CJS subpath expense-list broken'); process.exit(1); }
 if (typeof wh.verifyClockifyWebhook !== 'function') { console.error('CJS subpath webhooks broken'); process.exit(1); }
@@ -107,6 +108,7 @@ const pl = require('./dist/cjs/paginated-list.js');
 if (typeof pl.paginatedList !== 'function') { console.error('CJS subpath paginated-list.paginatedList broken'); process.exit(1); }
 if (typeof pl.PaginatedList !== 'function') { console.error('CJS subpath paginated-list.PaginatedList broken'); process.exit(1); }
 if (typeof wr.withResponse !== 'function') { console.error('CJS subpath with-response broken'); process.exit(1); }
+if (typeof er.ClockifyResponseDecodeError !== 'function') { console.error('CJS subpath errors.ClockifyResponseDecodeError missing'); process.exit(1); }
 if (typeof er.RateLimitError !== 'function') { console.error('CJS subpath errors broken'); process.exit(1); }
 if (typeof er.promoteApiError !== 'function') { console.error('CJS subpath errors.promoteApiError broken'); process.exit(1); }
 if (typeof er.classifyClockifyError !== 'function') { console.error('CJS subpath errors.classifyClockifyError missing'); process.exit(1); }

@@ -10,6 +10,9 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Diagnostics report the chosen regular-service URL and its source in `checks.effectiveRegularRoute`.
+- Pass `{ jsonDecoding: "strict" }` on a typed call to reject malformed JSON with `ClockifyResponseDecodeError` (from `clockify-sdk-ts-115/errors`), the HTTP status, headers and parse cause.
+- `resolveInstant` accepts a fourth argument, `"strict"`, to apply the day resolver’s clock grammar.
 - `feature_unavailable` also covers rates switched off (403 code 501 on a rate
   write), an export type the plan does not include, and the plan quotas
   identified by numeric body code alone (`4000`, `4033`, `40999`), so a
@@ -88,6 +91,13 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Raw write responses preserve retry ambiguity when used to construct a `ClockifyApiError`.
+- Both retry schedulers honor an ISO date in `Retry-After` and retain their delay caps.
+- Report periods preserve years 0000–0099 in UTC calendar arithmetic.
+- Debug output redacts credential-shaped query values using the tracing URL policy.
+- Archive-then-delete skips the archive PUT when the fetched entity has `archived: true`.
+- Pagination throws `RepeatedPageError` (from `clockify-sdk-ts-115/iter`) with the page number and item count before yielding an identical terminal page.
+- The bulk archive example honors `CLOCKIFY_BASE_URL`; pass `--fail-on-error` to signal per-item failures to a shell.
 - Mapping an add-on restriction after a retried write preserves an earlier ambiguous outcome.
 - Typed calls resolve a rotating add-on credential once per logical request.
 - JSON media types and structured `+json` suffixes decode case-insensitively.

@@ -32,10 +32,12 @@ import {
     retryableForCode,
     type ClockifyErrorCode,
 } from "./error-codes.js";
+import { retryAfterDelayMs } from "./src/core/headers.js";
 import type { RawResponse } from "./src/core/index.js";
 import { brandErrorClass } from "./src/errors/brand.js";
 import { ClockifyApiError, ClockifyApiTimeoutError } from "./src/errors/index.js";
 
+export { ClockifyResponseDecodeError } from "./src/errors/ClockifyApiError.js";
 export {
     BadRequestError,
     ForbiddenError,
@@ -325,7 +327,9 @@ function preserveAmbiguousAttempt(err: unknown, promoted: unknown): unknown {
 const AMBIGUOUS_WRITE = Symbol.for("clockify-sdk-ts-115.ambiguousWrite");
 
 function hadAmbiguousAttempt(err: unknown): boolean {
-    return typeof err === "object" && err !== null && (err as Record<symbol, unknown>)[AMBIGUOUS_WRITE] === true;
+    const marked = (value: unknown) => typeof value === "object" && value !== null &&
+        (value as Record<symbol, unknown>)[AMBIGUOUS_WRITE] === true;
+    return marked(err) || (err instanceof ClockifyApiError && marked(err.rawResponse));
 }
 
 function promoteUnlatched(err: unknown): unknown {
@@ -684,11 +688,8 @@ function parseRetryAfterMs(headers: HeaderReader | undefined): number | undefine
     if (headers == null) return undefined;
     const retryAfter = headers.get("Retry-After") ?? headers.get("retry-after");
     if (retryAfter != null) {
-        const seconds = strictInt(retryAfter);
-        // Retry-After: 0 (RFC 9110 delay-seconds=0) means retry immediately → 0ms.
-        if (seconds !== undefined && seconds >= 0) return seconds * 1000;
-        const dateMs = new Date(retryAfter).getTime() - Date.now();
-        if (Number.isFinite(dateMs) && dateMs > 0) return dateMs;
+        const delay = retryAfterDelayMs(retryAfter);
+        if (delay !== undefined) return delay;
     }
     const reset = headers.get("X-RateLimit-Reset") ?? headers.get("x-ratelimit-reset");
     if (reset != null) {

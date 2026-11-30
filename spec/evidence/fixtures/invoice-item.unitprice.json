@@ -8,7 +8,7 @@
     "description": "Example line item",
     "quantity": 1,
     "unitPrice": 10000000,
-    "amount": 10000000
+    "amount": 100000
   },
   "assert": {
     "helper": "invoiceItemUnitPriceFromWire",

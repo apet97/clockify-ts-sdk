@@ -832,15 +832,21 @@ describe("createClockifyClient", () => {
         expect(client).toBeInstanceOf(ClockifyApiClient);
     });
 
-    it("prefers CLOCKIFY_API_KEY over CLOCKIFY_ADDON_TOKEN when both env vars set", () => {
-        vi.stubEnv("CLOCKIFY_API_KEY", "env-api-key");
-        vi.stubEnv("CLOCKIFY_ADDON_TOKEN", "env-addon-token");
-        // No assertion of which was used (the SDK's BaseClientOptions
-        // hides the choice once constructed) — but the call must not
-        // throw, and both env vars being set is allowed at the env layer
-        // (only explicit options enforce XOR).
-        const client = createClockifyClient();
+    it("prefers CLOCKIFY_API_KEY over CLOCKIFY_ADDON_TOKEN when both env vars set", async () => {
+        vi.stubEnv("CLOCKIFY_API_KEY", String(Math.random()));
+        vi.stubEnv("CLOCKIFY_ADDON_TOKEN", String(Math.random()));
+        const observed = { apiKey: false, addonToken: false };
+        const client = createClockifyClient({
+            fetch: async (input) => {
+                const headers = new Request(input).headers;
+                observed.apiKey = headers.has("X-Api-Key");
+                observed.addonToken = headers.has("X-Addon-Token");
+                return Response.json({});
+            },
+        });
         expect(client).toBeInstanceOf(ClockifyApiClient);
+        await client.users.getCurrentUser();
+        expect(observed).toEqual({ apiKey: true, addonToken: false });
     });
 
     it("explicit apiKey beats CLOCKIFY_ADDON_TOKEN env", () => {
@@ -1912,4 +1918,18 @@ describe("createClockifyClient retryPolicy nested-loop prevention (RETRY-001/P02
         await expect(client.tags.list({ workspaceId: "workspace" })).rejects.toBeDefined();
         expect(dispatch).toHaveBeenCalledOnce();
     });
+});
+
+it("redacts credential query values in debug output", async () => {
+    const marker = crypto.randomUUID();
+    const log = vi.spyOn(console, "debug").mockImplementation(() => {});
+    try {
+        const client = createClockifyClient({ apiKey: crypto.randomUUID(), debug: true, fetch: async () => Response.json({}) });
+        await client.fetch("/example?page=2&access_token=" + marker);
+        const lines = log.mock.calls.flat().join("\n");
+        expect(lines).toContain("page=2");
+        expect(lines).not.toContain(marker);
+    } finally {
+        log.mockRestore();
+    }
 });

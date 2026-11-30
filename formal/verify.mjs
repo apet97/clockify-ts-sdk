@@ -106,6 +106,10 @@ const MUTANT_RUNS = [
     m("mut-key-expiry", API_KEY, API_KEY_CFG, { IgnoreExpiry: "TRUE" }, "ExpiryRespected", "dispatch an expired preview"),
     m("mut-key-capacity", API_KEY, API_KEY_CFG, { IgnoreCapacity: "TRUE" }, "CapacityBound", "insert without checking capacity"),
     // ---- SDK ----
+    m("mut-raw-response-latch", SDK, "sdk/sdk-full.cfg", { MUT_RawResponseDropsLatch: "TRUE" }, "WriteOutcomeSound",
+        "generated retry drops ambiguity before the caller wraps a raw response"),
+    m("mut-strict-json-success", SDK, "sdk/sdk-full.cfg", { MUT_StrictJsonReturnsText: "TRUE" }, "StrictDecodeKeepsStatus",
+        "strict decoding returns malformed JSON as a typed success"),
     m("mut-idem-post", SDK, "sdk/sdk-full.cfg", { MUT_IdemKeyRetriesPost: "TRUE" }, "NoUnsafeRedispatch",
         "request.ts methodRetryable also accepts POST carrying Idempotency-Key"),
     m("mut-composed-budget", SDK, "sdk/sdk-full.cfg", { MUT_ComposedIgnoresBudget: "TRUE" }, "RetryBudget",
@@ -269,9 +273,13 @@ const ANCHORS = [
         'const init: RequestInit = { method: operation.method, headers, redirect: "manual", signal: requestOptions?.abortSignal ?? null };',
     ]),
     ...gen("G consume: HTTP errors are remember()'d, a retry outcome latches ambiguity (GOnCResolved, GConsumeDone, FinalLatched)", [
+        'if (ambiguous) latch(response, AMBIGUOUS_WRITE, true); return { kind: "complete", value: await consume(response) };',
         'return { kind: "error", error: remember(error, response) };',
         'if (outcome.kind === "complete") return outcome.value; if (outcome.kind === "error") throw new FinalResponseError(outcome.error); ' +
             "ambiguous ||= isWrite; assertNotAborted(template.signal); await abortableDelay(retryDelayMs(outcome.response, attempt), template.signal);",
+    ]),
+    ...gen("Strict JSON success decoding retains HTTP context (GStrictDecodeFailed)", [
+        'if (jsonDecoding === "strict") { throw new ClockifyResponseDecodeError({ message: "Invalid JSON response", statusCode: response.status, rawResponse: toRawResponse(response), cause });',
     ]),
     ...gen("Interrupted final error body retains the received status and read failure (GErrorBodyReadFailed)", [
         'if (!response.ok) { let body: unknown; try { body = await parseBody(response, "json"); } catch (cause) {',
@@ -364,6 +372,7 @@ const ANCHORS = [
         "return preserveAmbiguousAttempt(err, promoteUnlatched(err));",
         "if (promoted !== err && hadAmbiguousAttempt(err)) { Object.defineProperty(promoted, AMBIGUOUS_WRITE, { value: true, configurable: true }); }",
         'const AMBIGUOUS_WRITE = Symbol.for("clockify-sdk-ts-115.ambiguousWrite");',
+        "return marked(err) || (err instanceof ClockifyApiError && marked(err.rawResponse));",
         'if (hadAmbiguousAttempt(err)) return "possibly-committed"; if (err instanceof ClockifyApiTimeoutError) return "possibly-committed";',
         'if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) { return "possibly-committed"; }',
         'const promoted = promoteApiError(err); if (!(promoted instanceof ClockifyApiError)) return "unknown"; const status = promoted.statusCode; ' +
@@ -492,7 +501,7 @@ function gen(model, fragments) {
 // Coverage describes the code-to-model correspondence. Anchors above pin the
 // fragile steps within it; git checks whole source files, including between anchors.
 const COVERAGE = [
-    [GENERATED, "request, makePassthroughRequest, executeRequest, dispatchTemplate, isBlockedRedirectError, abortable, abortableDelay, validatedBaseUrl", SDK, "GStart, GCatch, GRetry, GAbandonOnSignal, GOnCResolved, GOnCRejected, GConsumeDone, GErrorBodyReadFailed, GSettle, GSleepDone, GSleepAbort, TimerFires, Abort, BodyReadDone, BodyReadCancelled, WrapCause"],
+    [GENERATED, "request, makePassthroughRequest, executeRequest, dispatchTemplate, isBlockedRedirectError, abortable, abortableDelay, validatedBaseUrl", SDK, "GStart, GCatch, GRetry, GAbandonOnSignal, GOnCResolved, GOnCRejected, GConsumeDone, GStrictDecodeFailed, GErrorBodyReadFailed, GSettle, GSleepDone, GSleepAbort, TimerFires, Abort, BodyReadDone, BodyReadCancelled, WrapCause"],
     [EMITTER, "requestRuntimeSourceWithTimeoutAndRetry (source of generated request.ts)", SDK, "GenMayRetry, GAmbigNext, FinalLatched, BodySigAborted"],
     ["wrapper/composed-fetch.ts", "composedFetch, runSingleAttempt, runWithRetries, executeRetryableAttempt, latchBlockedRedirect, classifyErrorAttempt, classifyResponseAttempt, assertNotRedirect, mergeRetryPolicy, buildRequestTemplate, abortable, sleep", SDK, "CDispatch, CRespond, CInflightAborted, CPost, CSleep, LatchBlocked, CAmbigNext, ComposedRetryable, CSigAborted"],
     ["wrapper/internal/redirect-not-allowed-error.ts", "RedirectNotAllowedError", SDK, "LatchBlocked, WrapCause"],
