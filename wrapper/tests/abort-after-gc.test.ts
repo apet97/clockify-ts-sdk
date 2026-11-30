@@ -1,3 +1,4 @@
+import { subscribe } from "node:diagnostics_channel";
 import { createServer, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { setFlagsFromString } from "node:v8";
@@ -15,13 +16,13 @@ setFlagsFromString("--expose-gc");
 const gc = runInNewContext("gc") as () => void;
 
 const open = new Set<ServerResponse>();
-let ended = 0;
+let requests = 0;
+let headers = 0;
+subscribe("undici:request:headers", () => { headers += 1; });
 const server = createServer((request, response) => {
+    requests += 1;
     open.add(response);
-    response.on("close", () => {
-        ended += 1;
-        open.delete(response);
-    });
+    response.on("close", () => { open.delete(response); });
     if (request.url?.startsWith("/v1/silent")) return;
     response.writeHead(200, { "content-type": "application/octet-stream" });
     response.write("partial");
@@ -36,13 +37,13 @@ afterAll(() => {
     server.close();
 });
 
-async function outcome(read: Promise<unknown>): Promise<string> {
+async function outcome(read: Promise<unknown>, limit: number): Promise<string> {
     const sweep = setInterval(gc, 5);
     let timer: NodeJS.Timeout | undefined;
     try {
         return await Promise.race([
             read.then(() => "resolved", (cause: unknown) => (cause as Error).name),
-            new Promise<string>((resolve) => { timer = setTimeout(() => { resolve("pending"); }, 2_000); }),
+            new Promise<string>((resolve) => { timer = setTimeout(() => { resolve("pending"); }, limit); }),
         ]);
     } finally {
         clearInterval(sweep);
@@ -50,11 +51,31 @@ async function outcome(read: Promise<unknown>): Promise<string> {
     }
 }
 
+type Phase = "headers" | "body";
+
+/** The caller rejects, and no connection stays open: the transport was cancelled
+ * too. A starved machine can abort before the phase under test, which would prove
+ * nothing, so that attempt is repeated with a longer delay and the last must reach it. */
+async function expectCancelled(signal: string, phase: Phase, read: (signal: AbortSignal) => Promise<unknown>): Promise<void> {
+    for (const delay of [100, 1_000]) {
+        const before = { requests, headers };
+        const result = await outcome(read(signals[signal as keyof typeof signals](delay)), delay + 2_000);
+        try {
+            expect(result).toBe(signal === "AbortSignal.timeout" ? "TimeoutError" : "AbortError");
+            await expect.poll(() => open.size).toBe(0);
+        } finally {
+            for (const response of open) response.destroy();
+        }
+        if (requests > before.requests && (phase === "headers" || headers > before.headers)) return;
+    }
+    expect.unreachable(`aborted before the ${phase} under test`);
+}
+
 const signals = {
-    "AbortSignal.timeout": () => AbortSignal.timeout(100),
-    "an AbortController": () => {
+    "AbortSignal.timeout": (delay: number) => AbortSignal.timeout(delay),
+    "an AbortController": (delay: number) => {
         const controller = new AbortController();
-        setTimeout(() => { controller.abort(); }, 100);
+        setTimeout(() => { controller.abort(); }, delay);
         return controller.signal;
     },
 };
@@ -82,68 +103,51 @@ const cases = Object.keys(signals).flatMap((signal) =>
     Object.keys(clients).flatMap((client) => Object.keys(reads).map((read) => [signal, client, read] as const)));
 
 it.each(cases)("%s cancels a client.fetch() body read after a collection, with %s, through %s", async (signal, options, read) => {
-    const before = ended;
     const client = createClockifyClient({ apiKey: "k", environment, maxRetries: 0, ...clients[options] } as CreateClockifyClientOptions);
-    const name = signal === "AbortSignal.timeout" ? "TimeoutError" : "AbortError";
-    const result = await outcome((async () => reads[read]!(await client.fetch("/v1/user", { signal: signals[signal as keyof typeof signals]() })))());
-    expect(result).toBe(name);
-    // The transport was cancelled too, not only the caller's promise.
-    await expect.poll(() => ended).toBeGreaterThan(before);
-});
+    await expectCancelled(signal, "body", async (abort) => reads[read]!(await client.fetch("/v1/user", { signal: abort })));
+}, 10_000);
 
 it.each(Object.keys(signals))("%s cancels a binary body read after a collection", async (signal) => {
     const client = createClockifyClient({ apiKey: "k", environment, maxRetries: 0 });
-    const result = await outcome((async () => {
-        const body = await client.expenses.downloadReceipt(
-            { workspaceId: "w", expenseId: "e", fileId: "f" },
-            { abortSignal: signals[signal as keyof typeof signals]() },
-        );
-        return body.arrayBuffer();
-    })());
-    expect(result).toBe(signal === "AbortSignal.timeout" ? "TimeoutError" : "AbortError");
-});
+    await expectCancelled(signal, "body", async (abortSignal) =>
+        (await client.expenses.downloadReceipt({ workspaceId: "w", expenseId: "e", fileId: "f" }, { abortSignal })).arrayBuffer());
+}, 10_000);
 
 // A Request input carries its own derived signal, and one whose target differs
 // from its URL is rebuilt before dispatch: each adds a link to keep.
+const phases: Phase[] = ["headers", "body"];
 const requestInputs = Object.keys(signals).flatMap((signal) =>
     Object.keys(clients).flatMap((client) =>
         ["as given", "retargeted"].flatMap((target) =>
-            ["headers", "body"].map((phase) => [signal, target, phase, client] as const))));
+            phases.map((phase) => [signal, target, phase, client] as const))));
 
 it.each(requestInputs)("%s on a Request %s cancels a wait for its %s after a collection, with %s", async (signal, target, phase, options) => {
-    const before = ended;
     const client = createClockifyClient({ apiKey: "k", environment, maxRetries: 0, ...clients[options] } as CreateClockifyClientOptions);
-    const result = await outcome((async () => {
+    await expectCancelled(signal, phase, async (abort) => {
         const response = await client.fetch(
             new Request(`${environment}/v1/${phase === "headers" ? "silent" : "user"}`, {
                 // Not "error": Node 22.13's own fetch drops an abort there after a collection.
                 redirect: "manual",
-                signal: signals[signal as keyof typeof signals](),
+                signal: abort,
             }),
             undefined,
             target === "retargeted" ? { queryParams: { page: 1 } } : undefined,
         );
         return response.text();
-    })());
-    expect(result).toBe(signal === "AbortSignal.timeout" ? "TimeoutError" : "AbortError");
-    await expect.poll(() => ended).toBeGreaterThan(before);
-});
+    });
+}, 10_000);
 
 // A typed call rejects from its own listeners, so only the closed connection shows
 // that the abort also reached the transport.
 const typedCalls = Object.keys(signals).flatMap((signal) =>
-    Object.keys(clients).flatMap((client) => ["headers", "body"].map((phase) => [signal, phase, client] as const)));
+    Object.keys(clients).flatMap((client) => phases.map((phase) => [signal, phase, client] as const)));
 
 it.each(typedCalls)("%s closes a typed call's connection while it waits for its %s, after a collection, with %s", async (signal, phase, options) => {
-    const before = ended;
     const client = createClockifyClient({
         apiKey: "k", environment: phase === "headers" ? `${environment}/v1/silent` : environment, maxRetries: 0, ...clients[options],
     } as CreateClockifyClientOptions);
-    const result = await outcome((async () =>
-        client.users.getCurrentUser({}, { abortSignal: signals[signal as keyof typeof signals]() }))());
-    expect(result).toBe(signal === "AbortSignal.timeout" ? "TimeoutError" : "AbortError");
-    await expect.poll(() => ended).toBeGreaterThan(before);
-});
+    await expectCancelled(signal, phase, async (abortSignal) => client.users.getCurrentUser({}, { abortSignal }));
+}, 10_000);
 
 it("releases a long-lived signal once the bodies it covers are collected", async () => {
     const controller = new AbortController();
