@@ -338,7 +338,8 @@ it.each(["clients", "projects"])("reports a completed archive for %s in both out
 
 it("writes exact binary bytes only to a pipe without structured output", async () => {
     const bytes = Uint8Array.of(0, 255, 254, 10);
-    const services = offline({ fetch: async () => new Response(bytes, { headers: { "content-type": "application/pdf" } }) });
+    const fetch = vi.fn(async () => new Response(bytes, { headers: { "content-type": "application/pdf" } }));
+    const services = offline({ fetch });
     const tty = Object.getOwnPropertyDescriptor(process.stdout, "isTTY");
     const write = vi.spyOn(process.stdout, "write").mockReturnValue(true);
     try {
@@ -347,11 +348,12 @@ it("writes exact binary bytes only to a pipe without structured output", async (
         expect(await main(args, services)).toBe(0);
         expect(write).toHaveBeenCalledWith(Buffer.from(bytes));
         for (const flags of [["--json"], ["--output", "ndjson"], ["--include-headers"]]) {
-            expect(await main([...args, ...flags], services)).toBe(2);
+            expect(await main([...args, ...flags], services)).toBe(1);
         }
         Object.defineProperty(process.stdout, "isTTY", { configurable: true, value: true });
-        expect(await main(args, services)).toBe(2);
+        expect(await main(args, services)).toBe(1);
         expect(errored.join(" ")).toMatch(/redirect|pipe/i);
+        expect(fetch).toHaveBeenCalledTimes(5);
         expect(write).toHaveBeenCalledTimes(1);
     } finally {
         if (tty) Object.defineProperty(process.stdout, "isTTY", tty);

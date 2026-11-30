@@ -11,6 +11,7 @@ import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
 import { printReceipt } from "../receipt.js";
+import { dispatchedWrite } from "../write-outcome.js";
 
 import { requireRfc3339Timestamp, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
@@ -78,11 +79,11 @@ export const registerApprovalsCommand: Registrar = (program, services) => {
             };
             if (opts.period) body.period = requireEnum(opts.period, PERIODS, "period");
             const { client, workspaceId, output } = await resolveContext(this, services);
-            const created = await client.approvals.submitWithType({
+            const created = await dispatchedWrite(this, client.approvals.submitWithType({
                 workspaceId,
                 approvalRequestId: type,
                 body,
-            });
+            }));
             const data = approvalReceiptData(created);
             printReceipt(
                 {
@@ -126,12 +127,12 @@ export const registerApprovalsCommand: Registrar = (program, services) => {
             };
             if (opts.period) body.period = requireEnum(opts.period, PERIODS, "period");
             const { client, workspaceId, output } = await resolveContext(this, services);
-            const created = await client.approvals.submitForUserWithType({
+            const created = await dispatchedWrite(this, client.approvals.submitForUserWithType({
                 workspaceId,
                 userId: opts.user,
                 type,
                 body,
-            });
+            }));
             const data = approvalReceiptData(created);
             printReceipt(
                 {

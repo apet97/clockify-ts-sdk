@@ -29,7 +29,12 @@
         "ndjson": "Expense rows followed by exactly one {meta} line on every scan"
       },
       "complete": "meta.hasMore is false",
-      "incomplete": "Exit 0 and warn on stderr whether --limit was reached or --max-pages left pages unexamined. Include --page N --offset M --max-pages K when a cursor is available."
+      "incomplete": "Exit 0 and warn on stderr whether --limit was reached or --max-pages left pages unexamined. Include --page N --offset M --max-pages K when a cursor is available.",
+      "totalMinor": "Response total in minor units, or null when unavailable. Legacy amount remains numeric.",
+      "amountSource": [
+        "total",
+        "unavailable"
+      ]
     },
     "completionShells": [
       "zsh",
@@ -40,6 +45,40 @@
       "success": 0,
       "runtimeOrApiError": 1,
       "usageError": 2
+    },
+    "mutationFailure": {
+      "stage": [
+        "before_dispatch",
+        "dispatched_rejected",
+        "dispatched_unknown",
+        "partially_applied",
+        "applied_render_failed"
+      ],
+      "replaySafe": "True before the mutation or after a definitive rejection with no earlier applied write. Check retryable for automatic retry advice.",
+      "recovery": "Read back when replaySafe is false. Preserve the HTTP status when available.",
+      "renderFailure": "Exit 1 after a response. Exit 2 is reserved for input rejected before any request."
+    },
+    "nameLookupFailure": {
+      "lookupState": [
+        "not_found",
+        "capped",
+        "ambiguous"
+      ]
+    },
+    "status": {
+      "timerState": [
+        "idle",
+        "timer_running",
+        "unavailable"
+      ]
+    },
+    "schedulingPublish": {
+      "publishScope": [
+        "userId",
+        "start",
+        "end"
+      ],
+      "includes": "All drafts for the selected user in the requested window."
     }
   },
   "sourceEvidence": {

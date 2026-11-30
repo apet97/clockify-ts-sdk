@@ -8,6 +8,7 @@ import type { Command } from "commander";
 import { PartialDeleteError, UsageError } from "../failure.js";
 import { printObject, printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
+import { dispatchedWrite } from "../write-outcome.js";
 
 import { clampPageSize, parseIntArg, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
@@ -96,7 +97,7 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                     ...(opts.billable ? { billable: true } : {}),
                 },
             };
-            const created = (await client.projects.create(req)) as {
+            const created = (await dispatchedWrite(this, client.projects.create(req))) as {
                 id?: string;
                 name?: string;
                 clientId?: string;
@@ -179,7 +180,7 @@ export const registerProjectsCommand: Registrar = (program, services) => {
             if (opts.billable !== undefined) body.billable = opts.billable;
             if (opts.archived !== undefined) body.archived = opts.archived;
             const req: ClockifyApi.UpdateProjectsRequest = { workspaceId, projectId: id, body };
-            const updated = (await client.projects.update(req)) as { id?: string; name?: string };
+            const updated = (await dispatchedWrite(this, client.projects.update(req))) as { id?: string; name?: string };
             const data = { id: updated.id ?? id, name: updated.name ?? "" };
             printReceipt(
                 {
@@ -220,20 +221,20 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                         current,
                     }) => {
                         const preserved = projectUpdateCarryFields(current);
-                        await client.projects.update({
+                        await dispatchedWrite(this, client.projects.update({
                             workspaceId: currentWorkspaceId,
                             projectId,
                             name: current.name,
                             ...preserved,
                             archived: true,
-                        });
+                        }));
                     },
                     delete: async ({ workspaceId: currentWorkspaceId, id: projectId }) => {
                         try {
-                            await client.projects.delete({
+                            await dispatchedWrite(this, client.projects.delete({
                                 workspaceId: currentWorkspaceId,
                                 projectId,
-                            });
+                            }));
                         } catch (cause) {
                             throw new PartialDeleteError(cause, "archived", `clk115 projects get ${id} --json`);
                         }

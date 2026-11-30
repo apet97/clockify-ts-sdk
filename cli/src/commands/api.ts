@@ -13,6 +13,7 @@ import type { Command } from "commander";
 
 import type { ClockifyClient } from "../client.js";
 import { UsageError } from "../failure.js";
+import { resolveFlags } from "../flags.js";
 import {
     AlreadyReportedError,
     printJson,
@@ -20,8 +21,9 @@ import {
     printWarning,
     type OutputOptions,
 } from "../output.js";
+import { dispatchedWrite, writeFailure } from "../write-outcome.js";
 
-import { parseIntArg, resolveBaseContext } from "./helpers.js";
+import { parseIntArg, resolveBaseContext, rootProgram } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -94,7 +96,13 @@ export const registerApiCommand: Registrar = (program, services) => {
                 requireJson(body);
             }
 
-            const { client, config, output } = await resolveBaseContext(this, services);
+            const output = resolveFlags(rootProgram(this));
+            const binaryConflict = process.stdout.isTTY || output.mode !== "table" || options.includeHeaders || options.all;
+            const accept = new Headers(headers).get("accept");
+            if (binaryConflict && accept && accept.split(",").every(type => !type.includes("*") && isBinaryMediaType(type))) {
+                throw new UsageError("Binary Accept header: redirect or pipe stdout without JSON, NDJSON, --all, or --include-headers.");
+            }
+            const { client, config } = await resolveBaseContext(this, services, output);
             const path = resolvePath(pathArg, config.workspaceId);
 
             if (options.all) {
@@ -122,25 +130,33 @@ export const registerApiCommand: Registrar = (program, services) => {
                 return;
             }
 
-            const response = await client.fetch(buildPath(path, query), requestInit(method, headers, body));
+            const request = client.fetch(buildPath(path, query), requestInit(method, headers, body));
+            const response = method === "GET" ? await request : await dispatchedWrite(this, request);
             if (isBinaryResponse(response)) {
-                if (!response.ok) throw await rawApiError(response, undefined);
-                if (process.stdout.isTTY || output.mode !== "table" || options.includeHeaders) {
-                    throw new UsageError("Binary response: redirect or pipe stdout without JSON, NDJSON, or --include-headers.");
+                if (!response.ok || binaryConflict) {
+                    await response.body?.cancel().catch(() => undefined);
+                    if (!response.ok) throw await rawApiError(response, undefined);
+                    throw Object.assign(new Error("Binary response: redirect or pipe stdout without JSON, NDJSON, or --include-headers."), { statusCode: response.status });
                 }
                 process.stdout.write(Buffer.from(await response.arrayBuffer()));
                 return;
             }
             const data = await readResponseData(response);
-            // Fail loudly on HTTP errors so scripts can rely on the exit code,
-            // unless --include-headers asked for the raw status-bearing payload.
-            if (!response.ok && !options.includeHeaders) {
-                throw await rawApiError(response, data);
+            if (response.ok) {
+                printApiOutput(responsePayload(response, data, options.includeHeaders), output);
+                return;
             }
-            printApiOutput(responsePayload(response, data, options.includeHeaders), output);
-            if (!response.ok) {
-                throw new AlreadyReportedError();
+            const cause = await rawApiError(response, data);
+            if (!options.includeHeaders) throw cause;
+            const payload = { status: response.status, headers: Object.fromEntries(response.headers), data };
+            const write = await writeFailure(this, cause);
+            if (write) {
+                const { classifyClockifyError } = await import("clockify-sdk-ts-115/errors");
+                const classified = classifyClockifyError(cause);
+                Object.assign(payload, { retryable: classified?.retryable, recovery: classified?.recovery }, write);
             }
+            printApiOutput(payload, output);
+            throw new AlreadyReportedError();
         });
 };
 
@@ -329,8 +345,9 @@ async function fetchAllPages(
         ]);
         const response = await client.fetch(pagePath, requestInit("GET", headers));
         if (isBinaryResponse(response)) {
+            await response.body?.cancel().catch(() => undefined);
             if (!response.ok) throw await rawApiError(response, undefined, page);
-            throw new UsageError("--all expects JSON pages; pipe a binary response without --all.");
+            throw Object.assign(new Error("--all expects JSON pages; pipe a binary response without --all."), { statusCode: response.status });
         }
         const data = await readResponseData(response);
         if (!response.ok) {
@@ -381,8 +398,12 @@ async function rawApiError(response: Response, body: unknown, page?: number) {
 }
 
 function isBinaryResponse(response: Response): boolean {
-    const media = response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
-    return Boolean(response.body && media && !media.startsWith("text/") &&
+    return response.body !== null && isBinaryMediaType(response.headers.get("content-type") ?? "");
+}
+
+function isBinaryMediaType(value: string): boolean {
+    const media = value.split(";", 1)[0]?.trim().toLowerCase();
+    return Boolean(media && !media.startsWith("text/") &&
         !/(?:[+/](?:json|xml|javascript|x-www-form-urlencoded))$/.test(media));
 }
 

@@ -43,6 +43,14 @@ Install with SDK `^6.0.0`. For scripts upgrading from CLI 5.0.4:
 | Process terminal escapes in table fields or parse human-readable errors | Use `--output json` or `--output ndjson` for machine values. Table fields, errors and warnings strip control sequences. Machine error envelopes may include `status` and `serverCode`. Apply the SDK error-code mappings above. |
 | `clk115 --json expenses list` for expense rows | Keep that command for the array, even on a partial scan. Read stderr for a continuation. To obtain metadata run `clk115 --json expenses list --with-meta` and read `items` and `meta`. In NDJSON the switch appends a final metadata line. |
 | Expect `clk115 status` or `clk115 stop` to fail when only admins see all entries | Keep the commands. They now query the signed-in user's in-progress entry. |
+| Replay a mutation on a transient error code | Check `retryable` and `replaySafe`. Read back on `dispatched_unknown`, `partially_applied` or `applied_render_failed`. A failed prerequisite read is `before_dispatch` for the write. A definitive HTTP rejection is `dispatched_rejected`. |
+| Correct raw API output flags and replay after exit 2 | A binary response discovered after dispatch exits 1 with its HTTP status, including successful writes. An explicitly binary-only Accept header conflicting with the output flags exits 2 before dispatch. |
+| Share a doctor receipt containing the configured URL, or use its readiness to check routing | Diagnostic URLs hide credentials, queries, fragments and malformed values. Invalid labels and base URLs yield `configuration_incomplete`. |
+| Expect missing credentials to take precedence over an output flag conflict | An explicit table plus `--compact` or `--select` exits 2 even with no credentials. |
+| Treat `scheduling create --publish` as publishing one assignment | Inspect `publishScope.userId`, `start` and `end`. Publication covers all drafts for that user in the window. The change list identifies only the created assignment. |
+| Sum `expenses list` rows using `amount` | Sum known `totalMinor` values in the same currency. A missing total gives `null` and `amountSource: "unavailable"`. The legacy numeric field can fall back to a unit amount, quantity or zero. |
+| Infer absence or uniqueness from an unfinished name search | Check `lookupState` on failure. A capped search requires a direct ID even with one match. Two distinct exact matches establish ambiguity immediately. |
+| Interpret every configured status response as a timer lookup | Check `timerState` for `idle`, `timer_running` or `unavailable`. A missing user ID leaves the command at exit 0 and reports the skipped lookup in `runningEntry`. |
 
 Restore the older CLI validation and exit semantics by pinning CLI 5.0.4 with SDK 5.2.0.
 

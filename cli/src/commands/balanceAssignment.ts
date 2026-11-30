@@ -18,6 +18,7 @@ import type { Command } from "commander";
 import { UsageError } from "../failure.js";
 import { printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
+import { dispatchedWrite } from "../write-outcome.js";
 
 import {
     parseSignedFloatArg,
@@ -106,7 +107,7 @@ export function registerBalanceAssignmentCommands(timeoff: Command, services: Se
                 };
             if (opts.note !== undefined) body.note = opts.note;
             if (range !== undefined) body.dateRange = range;
-            await client.balanceAssignment.createBalanceAssignment({ workspaceId, body });
+            await dispatchedWrite(this, client.balanceAssignment.createBalanceAssignment({ workspaceId, body }));
             printReceipt(
                 {
                     ok: true,
@@ -157,13 +158,13 @@ export function registerBalanceAssignmentCommands(timeoff: Command, services: Se
                 { balanceChange: opts.change };
             if (opts.note !== undefined) body.note = opts.note;
             if (range !== undefined) body.dateRange = range;
-            await client.balanceAssignment.updateBalanceAssignment({
+            await dispatchedWrite(this, client.balanceAssignment.updateBalanceAssignment({
                 workspaceId,
                 userId: opts.user,
                 policyId: opts.policy,
                 balanceAssignmentId: opts.id,
                 body,
-            });
+            }));
             printReceipt(
                 {
                     ok: true,
@@ -204,13 +205,13 @@ export function registerBalanceAssignmentCommands(timeoff: Command, services: Se
                 );
             }
             const { client, workspaceId, output } = await resolveContext(this, services);
-            await client.balanceAssignment.deleteBalanceAssignment({
+            await dispatchedWrite(this, client.balanceAssignment.deleteBalanceAssignment({
                 workspaceId,
                 userId: opts.user,
                 policyId: opts.policy,
                 balanceAssignmentId: opts.id,
                 body: { note: opts.note },
-            });
+            }));
             printReceipt(
                 {
                     ok: true,

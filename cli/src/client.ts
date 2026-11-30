@@ -5,9 +5,12 @@
  */
 import type { createClockifyClient } from "clockify-sdk-ts-115";
 import type { ClockifyRegion, ClockifyRoutingOptions } from "clockify-sdk-ts-115/create-client";
+import type { Command } from "commander";
 
+import { isMutationCommand } from "./commands/leaf-command.js";
 import type { CliConfig } from "./config.js";
 import { requireApiKey } from "./config.js";
+import { observeWriteTransport } from "./write-outcome.js";
 
 export type ClockifyClient = ReturnType<typeof createClockifyClient>;
 
@@ -79,11 +82,21 @@ export function unconfirmedRegionNotice(
     return `clk115: using the unconfirmed "${host}" Clockify profile. Only the global profile is live-confirmed; drop --region/--subdomain (and CLOCKIFY_REGION/CLOCKIFY_SUBDOMAIN or the rc-file entry) to route to api.clockify.me.`;
 }
 
-export async function buildClient(config: CliConfig): Promise<ClockifyClient> {
-    const apiKey = requireApiKey(config);
-    const routing = buildRoutingOptions(config.region, config.subdomain, config.baseUrl);
+export async function buildClient(config: CliConfig, command?: Command): Promise<ClockifyClient> {
+    const transport = command && isMutationCommand(command) ? observeWriteTransport(command) : undefined;
+    const { client, routing } = await createRoutedClient(config, requireApiKey(config), transport);
     const notice = unconfirmedRegionNotice(routing);
     if (notice !== undefined) process.stderr.write(`${notice}\n`);
+    return client;
+}
+
+/** Constructing the SDK client validates the route locally, without sending a request. */
+export async function createRoutedClient(
+    config: CliConfig,
+    apiKey: string | (() => string),
+    transport?: typeof fetch,
+) {
+    const routing = buildRoutingOptions(config.region, config.subdomain, config.baseUrl);
     // Lazy-load the SDK root only for commands that actually build a client.
     // Cold paths like --version, --help, and completion do not need the SDK barrel.
     const { createClockifyClient } = await import("clockify-sdk-ts-115");
@@ -93,12 +106,9 @@ export async function buildClient(config: CliConfig): Promise<ClockifyClient> {
     // message rather than silently sending the API key off-host. `routing`
     // and `baseUrl` are mutually exclusive at the type level, so build
     // whichever arm applies rather than spreading both into one literal.
-    if (routing !== undefined) {
-        return createClockifyClient({ apiKey, allowNonClockifyHttpsHost: false, routing });
-    }
-    return createClockifyClient({
-        apiKey,
-        allowNonClockifyHttpsHost: false,
-        ...(config.baseUrl !== undefined ? { environment: config.baseUrl } : {}),
-    });
+    const options = { apiKey, allowNonClockifyHttpsHost: false, ...(transport && { fetch: transport }) };
+    const client = routing === undefined
+        ? createClockifyClient({ ...options, ...(config.baseUrl !== undefined && { environment: config.baseUrl }) })
+        : createClockifyClient({ ...options, routing });
+    return { client, routing };
 }

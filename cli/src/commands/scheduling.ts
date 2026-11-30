@@ -11,8 +11,9 @@ import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/
 import type { Command } from "commander";
 
 import type { ClockifyClient } from "../client.js";
-import { AlreadyReportedError, printRecords } from "../output.js";
+import { AlreadyReportedError, printRecords, printWarning } from "../output.js";
 import { printReceipt } from "../receipt.js";
+import { dispatchedWrite, writeFailure } from "../write-outcome.js";
 
 import {
     clampPageSize,
@@ -25,12 +26,15 @@ import {
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
+const PUBLISH_SCOPE_WARNING = "Publishing this window includes all other drafts for the same user.";
+
 type SchedulingPublicationState =
     | { readonly kind: "draft" }
     | { readonly kind: "published" }
-    | { readonly kind: "unknown"; readonly warning: string }
+    | { readonly kind: "unknown"; readonly cause: unknown; readonly warning: string }
     | {
           readonly kind: "publish_failed";
+          readonly cause: unknown;
           readonly warning: string;
           readonly publishRequest: ClockifyRequestBody<ClockifyApi.PublishSchedulingRequest>;
       };
@@ -138,7 +142,7 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
         .option("--note <text>", "Assignment note.")
         .option("--billable", "Mark assignment as billable.", false)
         .option("--include-non-working-days", "Include weekends/non-working days.", false)
-        .option("--publish", "Publish immediately (default is draft).", false)
+        .option("--publish", "Publish all drafts for this user in the start/end window, including other drafts.", false)
         .action(async function (this: Command, opts) {
             const start = requireRfc3339Timestamp(opts.start, "start");
             const end = requireRfc3339Timestamp(opts.end, "end");
@@ -160,7 +164,7 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
             if (opts.includeNonWorkingDays) body.includeNonWorkingDays = true;
             const req: ClockifyApi.CreateRecurringSchedulingRequest = { workspaceId, body };
             // createRecurring returns an ARRAY (one entry per occurrence; a one-off has one).
-            const createdList = (await client.scheduling.createRecurring(req)) as Array<{
+            const createdList = (await dispatchedWrite(this, client.scheduling.createRecurring(req))) as Array<{
                 id?: string;
                 userId?: string;
                 projectId?: string;
@@ -179,7 +183,7 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
                     userFilter: { contains: "CONTAINS", ids: [opts.user] },
                 };
                 try {
-                    await client.scheduling.publish({ workspaceId, body: publishRequest });
+                    await dispatchedWrite(this, client.scheduling.publish({ workspaceId, body: publishRequest }));
                     publication = { kind: "published" };
                 } catch (err) {
                     const detail = err instanceof Error ? err.message : String(err);
@@ -190,6 +194,7 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
                     if (published === undefined) {
                         publication = {
                             kind: "unknown",
+                            cause: err,
                             warning: `Assignment created. Publication state is unknown after the publish error: ${detail}`,
                         };
                     } else if (published) {
@@ -197,6 +202,7 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
                     } else {
                         publication = {
                             kind: "publish_failed",
+                            cause: err,
                             warning: `The assignment was created but publishing it failed: ${detail}. It remains an unpublished draft.`,
                             publishRequest,
                         };
@@ -221,6 +227,12 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
                     ? `Check assignment ${baseData.id} before retrying publication.`
                     : "Pipe the stored publishRequest JSON to stdin to publish the created draft.";
             const needsRecovery = publication.kind === "publish_failed" || publication.kind === "unknown";
+            const warnings = [];
+            if ("warning" in publication) warnings.push(`${publication.warning} ${PUBLISH_SCOPE_WARNING}`);
+            else if (publication.kind === "published") warnings.push(PUBLISH_SCOPE_WARNING);
+            if (output.mode === "table") {
+                for (const warning of warnings) printWarning(warning, output);
+            }
             printReceipt(
                 {
                     ok: true,
@@ -229,17 +241,17 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
                     ids: { assignmentId: baseData.id },
                     data: {
                         ...baseData,
-                        ...(needsRecovery && {
+                        ...(opts.publish && { publishScope: { userId: opts.user, start, end } }),
+                        ...("cause" in publication && {
+                            ...await writeFailure(this, publication.cause),
                             warningCode: publication.kind === "unknown" ? "publish_unknown" : "publish_failed",
                             recoveryCommand,
-                            recovery: recoveryReason,
+                            recovery: `Read back the assignment before repeating any write. ${recoveryReason}`,
                         }),
                         ...(publication.kind === "publish_failed" && { publishRequest: publication.publishRequest }),
                     },
                     changed: { created: [{ type: "scheduling_assignment", id: baseData.id }] },
-                    ...("warning" in publication
-                        ? { warnings: [publication.warning] }
-                        : {}),
+                    warnings,
                     next:
                         needsRecovery
                             ? [{ command: recoveryCommand, reason: recoveryReason }]
