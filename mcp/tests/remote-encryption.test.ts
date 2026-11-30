@@ -49,7 +49,7 @@ describe("remote encryption rotation bounds", () => {
                 activeKeyId: "old",
                 keys: { old: Buffer.alloc(32, 13).toString("base64") },
             });
-            const service = new PostgresEncryptionService(pool, keyring);
+            const service = PostgresEncryptionService.create(pool, keyring);
 
             pool.credentialKeyIds = ["old"];
             pool.confirmationKeyIds = ["old"];

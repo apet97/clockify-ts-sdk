@@ -214,7 +214,7 @@ export async function executeRecordExpense(
     return successResult(
         "clockify_record_expense",
         expense,
-        { workspaceId: ctx.workspaceId, ...totalUnitOf(expense) },
+        { workspaceId: ctx.workspaceId, ...totalUnitOf([expense]) },
         {
             entity: "expense",
             ids: {

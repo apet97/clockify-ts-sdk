@@ -363,7 +363,7 @@ export async function main(
         pool = databasePool;
         runtime.state = { kind: "starting", stage: "secrets", exitCode: runtime.state.exitCode };
         const keyring = await loadKeyringFile(config.keyringFile);
-        const encryption = new PostgresEncryptionService(databasePool, keyring);
+        const encryption = PostgresEncryptionService.create(databasePool, keyring);
         runtime.state = { kind: "starting", stage: "oauth", exitCode: runtime.state.exitCode };
         const verifier = await HybridClockifyTokenVerifier.create({
             issuer: config.issuer,

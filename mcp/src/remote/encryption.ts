@@ -114,6 +114,10 @@ export class PostgresEncryptionService {
         private readonly keyring: AesGcmKeyring,
     ) {}
 
+    static create(pool: SqlPool, keyring: AesGcmKeyring): PostgresEncryptionService {
+        return new PostgresEncryptionService(pool, keyring);
+    }
+
     async status(): Promise<EncryptionStatus> {
         const rows = await this.pool.query<KeyCountRow>(
             `SELECT key_id, sum(row_count)::text AS row_count

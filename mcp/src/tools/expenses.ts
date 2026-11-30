@@ -99,7 +99,7 @@ function expenseChangeFields(fields: ExpenseFields): ExpenseChangeField[] {
 }
 
 /** Names the unit of a returned total. An acknowledged write can answer without a body. */
-export function totalUnitOf(...rows: ReadonlyArray<{ total?: unknown } | null | undefined>): { totalUnit?: "minor" } {
+export function totalUnitOf(rows: ReadonlyArray<{ total?: unknown } | null | undefined>): { totalUnit?: "minor" } {
     return rows.some((row) => typeof row?.total === "number") ? { totalUnit: "minor" } : {};
 }
 
@@ -152,7 +152,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                 {
                     workspaceId: ctx.workspaceId,
                     count: result.items.length,
-                    ...totalUnitOf(...result.items),
+                    ...totalUnitOf(result.items),
                     ...result.meta,
                 },
                 {
@@ -204,7 +204,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
             return successResult("clockify_expenses_get", expense, {
                 workspaceId: ctx.workspaceId,
                 expenseId: args.expenseId,
-                ...totalUnitOf(expense),
+                ...totalUnitOf([expense]),
             });
         },
     );
@@ -288,7 +288,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                 return successResult(
                     "clockify_expenses_create",
                     created,
-                    { workspaceId: ctx.workspaceId, ...totalUnitOf(created) },
+                    { workspaceId: ctx.workspaceId, ...totalUnitOf([created]) },
                     writeReceipt("created", "expense", { id: entityId(created) }),
                 );
             },
@@ -363,7 +363,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                 return successResult(
                     "clockify_expenses_update",
                     updated,
-                    { workspaceId: ctx.workspaceId, expenseId: preview.id, ...totalUnitOf(updated) },
+                    { workspaceId: ctx.workspaceId, expenseId: preview.id, ...totalUnitOf([updated]) },
                     writeReceipt("updated", "expense", preview.id),
                 );
             },

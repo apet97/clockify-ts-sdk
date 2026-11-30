@@ -58,9 +58,8 @@ vi.mock("../src/remote/crypto.js", () => ({
 }));
 
 vi.mock("../src/remote/encryption.js", () => ({
-    PostgresEncryptionService: class {
-        assertKeyCoverage = mocks.assertKeyCoverage;
-        assertReadable = mocks.assertReadable;
+    PostgresEncryptionService: {
+        create: () => ({ assertKeyCoverage: mocks.assertKeyCoverage, assertReadable: mocks.assertReadable }),
     },
 }));
 

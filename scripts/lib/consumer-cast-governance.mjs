@@ -11,7 +11,8 @@ const MAX_STATIC_ALTERNATIVES = 64;
 // operations, which took the measured count to 257. Re-pinned to 270 (a tight
 // ~5% margin). `analysisStats.syntheticInvocations` reports the measured value
 // so the next recalibration measures rather than guesses.
-const MAX_SYNTHETIC_INVOCATIONS = 270;
+// Recalibrated 2026-11-30 from 270 to 305 (a tight ~5% margin over 290 measured).
+const MAX_SYNTHETIC_INVOCATIONS = 305;
 // Complexity canary, not the zero-cast security invariant. Recalibrated after
 // the remote MCP boundary added auth, database, and transport code: with the
 // App-only sources excluded; complete production analysis measures
@@ -25,7 +26,12 @@ const MAX_SYNTHETIC_INVOCATIONS = 270;
 // cli/src/commands/tasks.ts statically resolvable adds 33. Recalibrated
 // 2026-11-29 (W8) from 13,408 to 13,660 (~0.57% headroom over 13,583 measured):
 // --time-view-mode on six CLI commands and timeViewMode on six MCP tools.
-const MAX_ANALYSIS_WORK = 13660;
+// Recalibrated 2026-11-30 from 13,660 to 16,100 (~0.58% headroom over 16,007
+// measured; main measures 13,644): the lean and exact-operation MCP tiers and
+// API-key admission. Two constructs the analysis could not follow (a runtime
+// spread into a rest parameter and a class built from a dynamic import) were
+// rewritten rather than exempted.
+const MAX_ANALYSIS_WORK = 16100;
 const THIS_SUBSTITUTION = Symbol("this receiver substitution");
 const REST_ARGUMENTS_SUBSTITUTION = Symbol("rest arguments substitution");
 
