@@ -105,6 +105,7 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 - Span URLs and debug output redact relative URLs and replace unparseable ones with `[invalid URL]`. Absolute URLs keep their form.
 - Both retry schedulers, `RateLimitError` and `getRateLimit` read `X-RateLimit-Reset` with one parser: epoch seconds (a fraction is dropped) or a date. A number followed by other text is ignored.
 - A response that arrives after its call was abandoned, by the caller's abort or a timeout, has its body cancelled.
+- An abort survives garbage collection. Aborting a signal passed to `client.fetch()` or a binary download cancels the body read however long it lasts, including for a `Request` input, and aborting any untimed call closes its connection. Previously a collection could drop the abort: the read stayed pending, or the call rejected but left its connection open until the server ended it.
 - The README and the structured-logging example feed loggers from `hooks`. The `logging` option receives no request events.
 - The custom-delay README snippet and example accept a date in `Retry-After`.
 - Raw write responses preserve retry ambiguity when used to construct a `ClockifyApiError`.

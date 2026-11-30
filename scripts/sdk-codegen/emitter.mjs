@@ -594,6 +594,23 @@ type DispatchWinner =
     | { kind: "caller"; reason: unknown }
     | { kind: "timeout"; error: ClockifyApiTimeoutError };
 
+// A derived Request follows its source's signal weakly, so the links between the
+// caller's signal and the transport must outlive this call for as long as the
+// body can still be read. Keyed by the stream, which the transport itself holds.
+const bodyRequests = new WeakMap<object, readonly Request[]>();
+
+function keepAbortable(response: Response, ...requests: Request[]): Response {
+    const { body } = response;
+    if (body) bodyRequests.set(body, [...(bodyRequests.get(body) ?? []), ...requests]);
+    return response;
+}
+
+/** One attempt at the template. A clone alone can be collected without following its signal. */
+function attemptOf(template: Request, signal: AbortSignal): Request {
+    const copy = template.clone();
+    return new Request(copy, { ...preservedRequestInit(copy), headers: copy.headers, signal });
+}
+
 async function dispatchTemplate<T>(
     fetchFn: typeof fetch,
     template: Request,
@@ -601,11 +618,11 @@ async function dispatchTemplate<T>(
     consume: (response: Response) => T | PromiseLike<T>,
 ): Promise<T> {
     assertNotAborted(template.signal);
-    const attempt = template.clone();
     if (timeoutInSeconds === undefined) {
+        const attempt = attemptOf(template, template.signal);
         const response = await abortable(template.signal, () => fetchFn(attempt), discardBody);
         assertNotAborted(template.signal);
-        const value = await abortable(template.signal, () => consume(response));
+        const value = await abortable(template.signal, () => consume(keepAbortable(response, template, attempt)));
         assertNotAborted(template.signal);
         return value;
     }
@@ -631,18 +648,14 @@ async function dispatchTemplate<T>(
     let timedAttempt: Request | undefined;
     try {
         throwWinner();
-        timedAttempt = new Request(attempt, {
-            ...preservedRequestInit(attempt),
-            headers: attempt.headers,
-            // The timer and caller listener end with this attempt, but a
-            // client.fetch() caller reads the body later: tie the request to the
-            // caller signal directly so it still cancels that read.
-            signal: AbortSignal.any([template.signal, controller.signal]),
-        });
+        // The timer and caller listener end with this attempt, but a
+        // client.fetch() caller reads the body later: tie the request to the
+        // caller signal directly so it still cancels that read.
+        timedAttempt = attemptOf(template, AbortSignal.any([template.signal, controller.signal]));
         const sent = timedAttempt;
         const response = await abortable(controller.signal, () => fetchFn(sent), discardBody);
         throwWinner();
-        const value = await abortable(controller.signal, () => consume(response));
+        const value = await abortable(controller.signal, () => consume(keepAbortable(response, template, sent)));
         throwWinner();
         return value;
     } catch (cause) {
@@ -939,7 +952,7 @@ export async function makePassthroughRequest(input: Request | string | URL, init
         clientOptions.fetch ?? fetch,
         template,
         { maxRetries, timeoutInSeconds, retryMutationMethods },
-        (response) => response,
+        (response) => keepAbortable(response, propertyRequest, ...(input instanceof Request ? [input] : [])),
     );
 }
 

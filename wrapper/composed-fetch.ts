@@ -576,7 +576,8 @@ async function executeRetryableAttempt(
         // rethrow — the loop's error branch always throws before falling
         // out for these terminal cases.)
         assertSignalNotAborted(template.signal);
-        const response = await abortable(template.signal, () => baseFetch(template.clone()), discardBody);
+        const sent = new Request(template.clone(), preservedInit(template));
+        const response = await abortable(template.signal, () => baseFetch(sent), discardBody);
         // A non-conforming fetch that resolves nothing is a failed attempt,
         // not an "empty" one: it goes through onError, the method check and
         // backoff like any transport error. (Deliberately not `instanceof
@@ -590,6 +591,7 @@ async function executeRetryableAttempt(
         // NOT retry. Converting to the error branch routes it through the
         // existing `onError` path; classifyErrorAttempt then rethrows it.
         assertNotRedirect(response, template.redirect);
+        keepAbortable(response, template, sent);
         return { kind: "response", response, durationMs: Date.now() - start };
     } catch (error) {
         // Decided by WHERE control landed, never by the value: a fetch may
@@ -699,19 +701,31 @@ async function runWithRetries(
 
 function buildRequestTemplate(input: RequestInfo | URL, init: RequestInit): Request {
     if (!(input instanceof Request)) return new Request(input, init);
-    return new Request(input, {
-        method: input.method,
-        cache: input.cache,
-        credentials: input.credentials,
-        integrity: input.integrity,
-        keepalive: input.keepalive,
-        mode: input.mode,
-        redirect: input.redirect,
-        referrer: input.referrer,
-        referrerPolicy: input.referrerPolicy,
-        signal: input.signal,
-        ...init,
-    });
+    return new Request(input, { ...preservedInit(input), ...init });
+}
+
+function preservedInit(request: Request): RequestInit {
+    return {
+        method: request.method,
+        cache: request.cache,
+        credentials: request.credentials,
+        integrity: request.integrity,
+        keepalive: request.keepalive,
+        mode: request.mode,
+        redirect: request.redirect,
+        referrer: request.referrer,
+        referrerPolicy: request.referrerPolicy,
+        signal: request.signal,
+    };
+}
+
+// Mirrors the generated core: a derived Request follows its source's signal
+// weakly, so the links must outlive this call while the body can be read.
+const bodyRequests = new WeakMap<object, readonly Request[]>();
+
+function keepAbortable(response: Response, ...requests: Request[]): void {
+    const { body } = response;
+    if (body) bodyRequests.set(body, requests);
 }
 
 function validateRetryPolicy(policy: ReturnType<typeof mergeRetryPolicy>): void {

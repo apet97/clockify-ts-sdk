@@ -58,6 +58,7 @@ CONSTANTS
     MUT_StrictJsonReturnsText,       \* malformed or mislabelled strict JSON is treated as a success
     REVERT_StrictReadDropsStatus,    \* strict body read outside the decode handler: its bare transport error escapes
     REVERT_LateResponseLeaks,        \* runWithRetries ignores a Response that resolves after it rejected
+    REVERT_BodyLinksCollected,       \* nothing keeps the derived Requests alive once client.fetch() returns
     REVERT_GenLateResponseLeaks,     \* dispatchTemplate ignores a Response that resolves after it rejected
     MUT_IdemKeyRetriesPost,          \* G treats POST + Idempotency-Key as retryable
     MUT_ComposedAllowsPost,          \* mergeRetryPolicy stops rejecting POST in retryableMethods
@@ -144,9 +145,13 @@ CSigAborted(g) == userAborted \/ (timeoutSet /\ winner[g] # "none")
 \* controller never aborts again.  The current code still follows the caller
 \* through AbortSignal.any; before fbfa7d55 (MUT_BodySignalDetached) a timed
 \* attempt was tied to the controller alone, so a later caller abort reached nothing.
+\* A derived Request follows its source's signal weakly: keepAbortable holds each
+\* one for as long as the body can be read.  Without it (REVERT_BodyLinksCollected)
+\* a collection after the call returned cut the chain, timed or not.
 BodySigAborted ==
-    IF MUT_BodySignalDetached /\ timeoutSet THEN winner[gAttempt] # "none"
-                                            ELSE CSigAborted(gAttempt)
+    CASE REVERT_BodyLinksCollected              -> FALSE
+      [] MUT_BodySignalDetached /\ timeoutSet  -> winner[gAttempt] # "none"
+      [] OTHER                                  -> CSigAborted(gAttempt)
 
 \* `ambiguous ||= isWrite` when a loop decides to re-send (request.ts:365/371,
 \* composed-fetch.ts:640/665).

@@ -155,6 +155,8 @@ const MUTANT_RUNS = [
         "parseBody rejects before errorForResponse can retain the received status"),
     m("mut-body-signal-detached", SDK, "sdk/sdk-full.cfg", { MUT_BodySignalDetached: "TRUE" }, "AbortCancelsPassthroughBody",
         "request.ts timed attempt sent with `signal: controller.signal` only (fbfa7d55 reverted): after headers, a caller abort no longer cancels a client.fetch() body read"),
+    m("revert-body-links", SDK, "sdk/sdk-full.cfg", { REVERT_BodyLinksCollected: "TRUE" }, "AbortCancelsPassthroughBody",
+        "keepAbortable removed: the derived Requests between the caller's signal and a client.fetch() body are collected once the call returns, timed or not"),
     // ---- composition ----
     m("mut-skip-rollback", COMPOSE, "sdk/compose-current.cfg", { MUT_SkipRollback: "TRUE" }, "CleanNoteIsTruthful",
         "compose.ts rollback(undos) never runs the undos"),
@@ -306,16 +308,15 @@ const ANCHORS = [
             "await abortableDelay(retryDelayMs(undefined, attempt), template.signal); continue;",
     ]),
     ...gen("G: every attempt dispatches a fresh clone (GStart)", [
-        "assertNotAborted(template.signal); const attempt = template.clone();",
-        "const response = await abortable(template.signal, () => fetchFn(attempt), discardBody);",
+        "const copy = template.clone(); return new Request(copy, { ...preservedRequestInit(copy), headers: copy.headers, signal });",
+        "const attempt = attemptOf(template, template.signal); const response = await abortable(template.signal, () => fetchFn(attempt), discardBody);",
     ]),
     ...gen("G: a response that resolves after its attempt was abandoned is released, detached from the rejection (GAbandonOnSignal, GLateResponse)", [
         "async function discardBody(response: Response): Promise<void> { try { await response.body?.cancel(); } catch {",
         "(value) => { if (settled) { void onAbandoned?.(value); return; } finish(() => resolve(value)); },",
     ]),
     ...gen("dispatchTemplate: timed attempt follows the caller signal too; catch reads the BLOCKED_REDIRECT latch before throwWinner; finally drops timer + listener (CSigAborted, BodySigAborted, GAbandonOnSignal; F1 residual, fbfa7d55)", [
-        "timedAttempt = new Request(attempt, {",
-        "signal: AbortSignal.any([template.signal, controller.signal]),",
+        "timedAttempt = attemptOf(template, AbortSignal.any([template.signal, controller.signal]));",
         "const response = await abortable(controller.signal, () => fetchFn(sent), discardBody);",
         "const blocked = latched(timedAttempt, BLOCKED_REDIRECT); " +
             'if (blocked !== undefined && winner?.kind !== "caller") throw blocked; throwWinner(); throw cause;',
@@ -325,7 +326,12 @@ const ANCHORS = [
         'const effectiveRedirect = init.redirect ?? (input instanceof Request ? input.redirect : "manual"); if (effectiveRedirect === "follow") {',
     ]),
     ...gen("passthrough returns every HTTP status as a Response (Classify passthrough)", [
-        "{ maxRetries, timeoutInSeconds, retryMutationMethods }, (response) => response, );",
+        "{ maxRetries, timeoutInSeconds, retryMutationMethods }, (response) => keepAbortable(response, propertyRequest, ...(input instanceof Request ? [input] : [])), );",
+    ]),
+    ...gen("the links from the caller signal to the body outlive the call (BodySigAborted; REVERT_BodyLinksCollected)", [
+        "if (body) bodyRequests.set(body, [...(bodyRequests.get(body) ?? []), ...requests]); return response;",
+        "consume(keepAbortable(response, template, attempt))",
+        "consume(keepAbortable(response, template, sent))",
     ]),
     ...gen("request() rethrow mapping: RedirectNotAllowedError unwrapped (WrapCause, final blocked)", [
         "if (cause instanceof FinalResponseError) throw cause.cause; if (cause instanceof ClockifyApiTimeoutError) throw cause; " +
@@ -354,8 +360,9 @@ const ANCHORS = [
             "await safeHook(hooks?.onError, { ...ctx, error, durationMs });",
     ]),
     a("wrapper/composed-fetch.ts", "C retry path: abort pre-check + clone per attempt (CDispatch); latch in the catch", [
-        "assertSignalNotAborted(template.signal); const response = await abortable(template.signal, () => baseFetch(template.clone()), discardBody);",
-        'assertNotRedirect(response, template.redirect); return { kind: "response", response, durationMs: Date.now() - start };',
+        "assertSignalNotAborted(template.signal); const sent = new Request(template.clone(), preservedInit(template)); " +
+            "const response = await abortable(template.signal, () => baseFetch(sent), discardBody);",
+        'assertNotRedirect(response, template.redirect); keepAbortable(response, template, sent); return { kind: "response", response, durationMs: Date.now() - start };',
         'latchBlockedRedirect(input, error); return { kind: "error", error, durationMs: Date.now() - start };',
     ]),
     a("wrapper/composed-fetch.ts", "C retry path: a response that resolves after the abort rejection is released, detached from it (CInflightAborted, CLateResponse)", [
@@ -522,9 +529,9 @@ function gen(model, fragments) {
 // Coverage describes the code-to-model correspondence. Anchors above pin the
 // fragile steps within it; git checks whole source files, including between anchors.
 const COVERAGE = [
-    [GENERATED, "request, makePassthroughRequest, executeRequest, dispatchTemplate, isBlockedRedirectError, discardBody, abortable, abortableDelay, validatedBaseUrl", SDK, "GStart, GCatch, GRetry, GAbandonOnSignal, GLateResponse, GOnCResolved, GOnCRejected, GConsumeDone, GStrictDecodeFailed, GStrictBodyReadFailed, GErrorBodyReadFailed, GSettle, GSleepDone, GSleepAbort, TimerFires, Abort, BodyReadDone, BodyReadCancelled, WrapCause"],
+    [GENERATED, "request, makePassthroughRequest, executeRequest, dispatchTemplate, isBlockedRedirectError, attemptOf, keepAbortable, discardBody, abortable, abortableDelay, validatedBaseUrl", SDK, "GStart, GCatch, GRetry, GAbandonOnSignal, GLateResponse, GOnCResolved, GOnCRejected, GConsumeDone, GStrictDecodeFailed, GStrictBodyReadFailed, GErrorBodyReadFailed, GSettle, GSleepDone, GSleepAbort, TimerFires, Abort, BodyReadDone, BodyReadCancelled, WrapCause"],
     [EMITTER, "requestRuntimeSourceWithTimeoutAndRetry (source of generated request.ts)", SDK, "GenMayRetry, GAmbigNext, FinalLatched, BodySigAborted"],
-    ["wrapper/composed-fetch.ts", "composedFetch, runSingleAttempt, runWithRetries, executeRetryableAttempt, latchBlockedRedirect, classifyErrorAttempt, classifyResponseAttempt, assertNotRedirect, mergeRetryPolicy, buildRequestTemplate, abortable, discardBody, sleep", SDK, "CDispatch, CRespond, CInflightAborted, CLateResponse, CPost, CSleep, LatchBlocked, CAmbigNext, ComposedRetryable, CSigAborted"],
+    ["wrapper/composed-fetch.ts", "composedFetch, runSingleAttempt, runWithRetries, executeRetryableAttempt, latchBlockedRedirect, classifyErrorAttempt, classifyResponseAttempt, assertNotRedirect, mergeRetryPolicy, buildRequestTemplate, keepAbortable, abortable, discardBody, sleep", SDK, "CDispatch, CRespond, CInflightAborted, CLateResponse, CPost, CSleep, LatchBlocked, CAmbigNext, ComposedRetryable, CSigAborted, BodySigAborted"],
     ["wrapper/internal/redirect-not-allowed-error.ts", "RedirectNotAllowedError", SDK, "LatchBlocked, WrapCause"],
     ["wrapper/internal/authenticated-boundary-fetch.ts", "authenticatedBoundaryFetch, validateClockifyBaseUrl", SDK, "HostRejected, PassthroughRejectsFollow, CDispatch"],
     ["wrapper/create-client.ts", "createClockifyClient", SDK, "GenMayRetry, ComposedRetryable"],

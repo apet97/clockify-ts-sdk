@@ -280,7 +280,7 @@ test("emitted request runtime shares replay-safe typed and passthrough execution
         assert.equal(requestRuntime.match(/async function executeRequest<T>\(/g)?.length, 1);
         assert.equal(requestRuntime.match(/await executeRequest\(/g)?.length, 2);
         assert.match(requestRuntime, /type ExecuteOutcome<T>/);
-        assert.match(requestRuntime, /const value = await abortable\(controller\.signal, \(\) => consume\(response\)\)/);
+        assert.match(requestRuntime, /const value = await abortable\(controller\.signal, \(\) => consume\(keepAbortable\(response, template, sent\)\)\)/);
         assert.match(requestRuntime, /await response\.body\?\.cancel\(\)/);
         assert.match(requestRuntime, /template\.clone\(\)/);
         assert.match(requestRuntime, /response\.body\?\.cancel\(\)/);
@@ -312,7 +312,14 @@ test("emitted request runtime shares replay-safe typed and passthrough execution
         assert.doesNotMatch(requestRuntime, /searchParams\.(?:append|set)\(key, String\(/);
         assert.doesNotMatch(requestRuntime, /new Headers\(\{ \.\.\.optionHeaders/);
         assert.doesNotMatch(requestRuntime, /headers\.set\(key, String\(value\)\)/);
-        assert.match(requestRuntime, /if \(Number\.isFinite\(resetMs\) && resetMs > 0\)/);
+        assert.match(
+            requestRuntime,
+            /const resetAt = rateLimitResetAtMs\(reset\);\s*if \(resetAt !== undefined\) \{\s*const delay = resetAt - Date\.now\(\);\s*if \(delay > 0\) return /,
+        );
+        assert.match(
+            await readGenerated(out, "core/headers.ts"),
+            /export function rateLimitResetAtMs[\s\S]*?return Number\.isFinite\(ms\) \? ms : undefined;/,
+        );
         // The envelope arm keeps top-level body fields (iterAll's page cursor).
         assert.match(requestRuntime, /return \{ \.\.\.\(envelope as Record<string, unknown>\), \.\.\.overrides \};/);
 
