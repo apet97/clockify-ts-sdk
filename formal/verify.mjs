@@ -37,7 +37,7 @@ import { fileURLToPath } from "node:url";
 
 const FORMAL = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(FORMAL, "..");
-const SYNC_COMMIT = "0592da0a4c523a2ff860ccae32fe19c787d75b0d";
+const SYNC_COMMIT = "7f05aee98b7e0896165a2260e97c7324aa7d7813";
 const JAR_VERSION = "v1.7.4";
 const JAR_SHA256 = "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88";
 const DEFAULT_JAR = path.join(homedir(), ".cache", "tla2tools", JAR_VERSION, "tla2tools.jar");
