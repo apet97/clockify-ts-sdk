@@ -6,7 +6,12 @@
  */
 import { createClockifyClient } from "clockify-sdk-ts-115";
 import type { ComposedFetchHooks } from "clockify-sdk-ts-115/composed-fetch";
-import type { ClockifyRegion, ClockifyRoutingOptions } from "clockify-sdk-ts-115/create-client";
+import {
+    resolveServiceBaseUrl,
+    type ClockifyRegion,
+    type ClockifyRoutingOptions,
+    type ClockifyService,
+} from "clockify-sdk-ts-115/create-client";
 
 import {
     ConfirmationTokenStore,
@@ -99,6 +104,8 @@ function resolvedRoutingPosture(
 export interface Context {
     client: ClockifyClient;
     workspaceId: string;
+    /** The raw SDK fetch is same-origin; bind it to the operation's selected service. */
+    operationTransport?: (service: ClockifyService, origin: string) => { baseUrl: string; client: ClockifyClient };
     confirmationTokens?: ConfirmationStore;
     /** Optional per-request authorization closure. It must not contain raw bearer tokens. */
     authorizeTool?: ToolAuthorizer;
@@ -242,9 +249,25 @@ export function createContext(config: ClockifyContextConfig): Context {
                   ...clientOptions,
               });
 
+    const serviceClients = new Map<string, ClockifyClient>();
     return {
         client,
         workspaceId,
+        operationTransport(service, origin) {
+            const baseUrl = environment ?? resolveServiceBaseUrl(service, routing, origin);
+            if (service === "regular" || environment) return { baseUrl, client };
+            let scoped = serviceClients.get(baseUrl);
+            if (!scoped) {
+                scoped = createClockifyClient({
+                    ...clientOptions,
+                    apiKey,
+                    environment: baseUrl,
+                    allowNonClockifyHttpsHost: routing?.profile === "custom" || config.allowNonClockifyHttpsHost === true,
+                });
+                serviceClients.set(baseUrl, scoped);
+            }
+            return { baseUrl, client: scoped };
+        },
         confirmationTokens: config.confirmationStore ?? new ConfirmationTokenStore(),
         currentUserId: createCurrentUserIdMemo(client),
         routingPosture: resolvedRoutingPosture(environment, routing),

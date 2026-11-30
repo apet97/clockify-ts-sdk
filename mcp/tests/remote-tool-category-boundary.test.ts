@@ -33,9 +33,10 @@ function makeService(scopes: readonly string[]) {
             throw new ToolAuthorizationError(`this tool requires the ${required} scope`);
         }
     });
+    const fetchOperation = vi.fn(async () => Response.json({ name: "Example" }));
     const context = {
         workspaceId: "ws-boundary",
-        client: { tags: { list: tagsList, delete: tagsDelete, get: vi.fn() } },
+        client: { fetch: fetchOperation, tags: { list: tagsList, delete: tagsDelete, get: vi.fn() } },
         authorizeTool,
     } as unknown as Context;
     const service = createClockifyMcpHttpHandler({
@@ -65,7 +66,7 @@ function makeService(scopes: readonly string[]) {
     });
     service.setReady(true);
     services.push(service);
-    return { service, tagsList, tagsDelete, authorizeTool };
+    return { service, tagsList, tagsDelete, authorizeTool, fetchOperation };
 }
 
 async function callTool(
@@ -143,4 +144,21 @@ describe("stateless tool categories vs authorization", () => {
             expect(tagsDelete).not.toHaveBeenCalled();
         },
     );
+});
+
+it.each([undefined, "group:api"])("enforces OAuth scopes for exact operations with selection %s", async (categories) => {
+    const { service, authorizeTool, fetchOperation } = makeService(["clockify:read", "clockify:write"]);
+    const write = "clockify_api_workspaces_create";
+    const args = { body: { name: "Example", organizationId: crypto.randomUUID() }, dry_run: true };
+    const denied = await callTool(service, categories ? write : "clockify_tools_write",
+        categories ? args : { tool: write, arguments: args }, categories);
+    expect(denied.result?.structuredContent?.error?.code).toBe("auth_or_permission");
+    expect(authorizeTool.mock.calls).toEqual([[{ toolName: write, risk: "privileged" }]]);
+    expect(fetchOperation).not.toHaveBeenCalled();
+
+    const read = "clockify_api_workspaces_get";
+    const allowed = await callTool(service, categories ? read : "clockify_tools_read",
+        categories ? {} : { tool: read, arguments: {} }, categories);
+    expect(allowed.result?.structuredContent).toMatchObject({ ok: true, action: read, data: { name: "Example" } });
+    expect(fetchOperation).toHaveBeenCalledTimes(1);
 });

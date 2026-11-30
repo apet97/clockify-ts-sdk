@@ -64,7 +64,7 @@ const TOOL_SYNONYMS: typeof SYNONYMS = [
     ["lookup|look up|fetch|details", "get"],
     ["browse|enumerate|available", "list"],
     ["who belongs|belongs to|group members", "groups_list_members"],
-    ["project access|project member|has access", "projects_memberships_list"],
+    ["project access|project member|has access|on the project", "projects_memberships_list"],
     ["purchase order|metadata field", "custom_fields"],
     ["template", "projects_templates_list"],
     ["time off requests|pending leave", "time_off_requests_list"],

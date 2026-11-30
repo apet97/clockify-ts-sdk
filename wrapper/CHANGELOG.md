@@ -13,6 +13,9 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 - Diagnostics report the chosen regular-service URL and its source in `checks.effectiveRegularRoute`.
 - Pass `{ jsonDecoding: "strict" }` on a typed call to reject malformed JSON with `ClockifyResponseDecodeError` (from `clockify-sdk-ts-115/errors`), the HTTP status, headers and parse cause.
 - `resolveInstant` accepts a fourth argument, `"strict"`, to apply the day resolver’s clock grammar.
+- `resolveServiceBaseUrl` from `/create-client`: the base URL a routing profile
+  selects for the regular, reports or audit service. `client.fetch()` stays
+  same-origin with the regular service; use this to send it to another service.
 - `feature_unavailable` also covers rates switched off (403 code 501 on a rate
   write), an export type the plan does not include, and the plan quotas
   identified by numeric body code alone (`4000`, `4033`, `40999`), so a

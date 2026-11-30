@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "purpose": "No-regression operation coverage baseline across corrected OpenAPI operations, SDK method stamps, TS MCP exact tool matches, GOCLMCP exact tool matches, CLI exact command matches, and curated parity overrides. Every tsMcp:null parity row must carry a curated overrideReason, so an uncovered operation is always an explained decision. The goMcpExact floor is a tripwire against unnoticed sibling drift, not a coverage promise. cliExact is an exact pin, not a floor: the CLI's command surface is deliberately curated, so any change to it must be a reviewed contract edit.",
+  "purpose": "No-regression operation coverage baseline across corrected OpenAPI operations, SDK method stamps, generated MCP operation tools, curated TS MCP tool matches, GOCLMCP exact tool matches, CLI exact command matches, and curated parity overrides. Every operation has an exact MCP tool. Each tsMcp:null row explicitly identifies its exact alternative or explains the curated mapping decision. The goMcpExact floor is a tripwire against unnoticed sibling drift, not a coverage promise. cliExact is an exact pin, not a floor: the CLI's command surface is deliberately curated, so any change to it must be a reviewed contract edit.",
   "policyDocument": {
     "path": "docs/operation-coverage-policy.md",
     "contains": [
@@ -81,6 +81,12 @@
       "direction": "floor",
       "reason": "no-regression floor for curated parity overrides; every tsMcp:null row must independently carry its own overrideReason",
       "changedOn": "2026-08-10"
+    },
+    "mcpOperationTools": {
+      "direction": "exact",
+      "value": 175,
+      "reason": "One exact MCP operation tool per corrected and official OpenAPI operation.",
+      "changedOn": "2026-11-30"
     }
   },
   "requiredDocs": [

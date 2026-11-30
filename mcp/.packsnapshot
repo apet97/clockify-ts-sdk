@@ -43,6 +43,13 @@ dist/direct-invocation.d.ts
 dist/direct-invocation.js
 dist/error-codes.d.ts
 dist/error-codes.js
+dist/exact/catalog.d.ts
+dist/exact/catalog.js
+dist/exact/dispatch.d.ts
+dist/exact/dispatch.js
+dist/exact/operations.json
+dist/exact/search.d.ts
+dist/exact/search.js
 dist/generated/tool-inputs.json
 dist/generated/version.d.ts
 dist/generated/version.js

@@ -14,7 +14,7 @@ export function checkBudget(result, limits) {
     const expected = new Set();
     for (const era of ["2025-11-25", "2026-07-28"])
         for (const transport of ["stdio", "http"]) {
-            for (const surface of ["lean", "lean,reports", "lean,group:reports", "full"])
+            for (const surface of ["lean", "lean,reports", "lean,group:reports", "full", "full,group:api"])
                 expected.add([era, transport, surface].join("/"));
         }
     for (const row of result.rows) {
@@ -69,6 +69,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const { benchmark } = await import("../mcp/scripts/context-benchmark.mjs");
     checkBudget(await benchmark(false, undefined, "contract"), limits);
     console.log(
-        "MCP context budget passed: 16 transport profiles, original and expanded selection splits, 36 workflow runs.",
+        "MCP context budget passed: 20 transport profiles, original and expanded selection splits, 45 workflow runs.",
     );
 }

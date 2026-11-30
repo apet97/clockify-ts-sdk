@@ -1,0 +1,135 @@
+import { rankDocuments, type RankableDocument } from "../agent-docs/search.js";
+
+import { exactOperations, type ExactOperation } from "./catalog.js";
+
+function words(value: string) {
+    return value
+        .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+        .replace(/[^a-z0-9]+/gi, " ")
+        .trim()
+        .toLowerCase();
+}
+function entityIntent(value: string) {
+    return words(value)
+        .replace(/\brotate\b/g, "update")
+        .split(" ")
+        .map((word) => word.replace(/ies$/, "y").replace(/s$/, ""))
+        .sort()
+        .join(" ");
+}
+const indexed: RankableDocument[] = [];
+const fields = new Map<string, Set<string>>();
+const twins = new Map<string, ExactOperation[]>();
+function index() {
+    if (indexed.length) return;
+    for (const op of exactOperations().values()) {
+        const vocabulary = new Set<string>();
+        function visit(value: unknown) {
+            if (!value || typeof value !== "object") return;
+            if ("properties" in value && value.properties && typeof value.properties === "object") {
+                for (const key of Object.keys(value.properties)) vocabulary.add(key);
+            }
+            if ("enum" in value && Array.isArray(value.enum))
+                for (const item of value.enum) vocabulary.add(String(item));
+            for (const child of Object.values(value)) visit(child);
+        }
+        visit(op.schema);
+        for (const term of vocabulary) {
+            const key = term.toLowerCase();
+            if (!fields.has(key)) fields.set(key, new Set());
+            fields.get(key)!.add(op.name);
+        }
+        const title = [op.operationId, op.summary, ...op.tags, op.name].join(" ");
+        indexed.push({
+            key: op.name,
+            name: words(title),
+            text: words([title, op.method, op.path, op.description, ...vocabulary].join(" ")),
+        });
+        if (op.curatedTool) {
+            if (!twins.has(op.curatedTool)) twins.set(op.curatedTool, []);
+            twins.get(op.curatedTool)!.push(op);
+        }
+    }
+}
+export function exactLinks(name: string, matches: readonly string[]) {
+    index();
+    const operations = twins.get(name);
+    if (!operations?.length) return {};
+    const names: string[] = operations.map((operation) => operation.name);
+    const selected = matches.find((match) => names.includes(match));
+    return { exactOperation: selected ?? names[0], ...(names.length > 1 ? { exactOperations: names } : {}) };
+}
+
+export function includeExactMatches(query: string, curated: string[], mutation: boolean): string[] {
+    index();
+    const ops = exactOperations();
+    const literal = query.trim().toLowerCase();
+    if (ops.has(literal)) return [literal];
+    const raw = /\braw api\b|\bexact (?:api|operation)\b/i.test(query);
+    const identifiers = new Set(literal.match(/[a-z0-9_]+/g));
+    const route = literal.match(/(?:(get|post|put|patch|delete)\s+)?(\/[a-z0-9_{}\/-]+)/);
+    const direct = [...ops.values()].filter((op) => {
+        const id = op.operationId.toLowerCase();
+        return (
+            literal === id ||
+            (/[A-Z_]/.test(op.operationId) && identifiers.has(id)) ||
+            (route?.[2] === op.path.toLowerCase() && (!route[1] || route[1] === op.method.toLowerCase()))
+        );
+    });
+    const terms = query.replace(/\b(raw api|exact api|exact operation)\b/gi, "").trim();
+    const intent = entityIntent(terms);
+    const ranked = [
+        ...new Set([
+            ...(fields.get(literal) ?? []),
+            ...rankDocuments(indexed, direct[0]?.summary || words(terms), true).map((doc) => doc.key),
+        ]),
+    ];
+    const picks = new Set<string>();
+    for (const op of direct) picks.add(op.name);
+    if (direct.length) for (const op of direct) if (op.curatedTool) picks.add(op.curatedTool);
+    // A wire spelling in a sentence is stronger evidence than an incidental
+    // English word in an operation description. Keep common filters in the
+    // normal text ranking so that the named entity still decides the match.
+    const fieldMatches = new Set<string>();
+    const tokens = query.match(/[A-Za-z0-9_-]+/g) ?? [];
+    for (const term of tokens.filter((token) => /[a-z][A-Z]|[-_]|^[A-Z]{2,}$/.test(token))) {
+        const matches = fields.get(term.toLowerCase());
+        if (matches && matches.size <= 3) for (const name of matches) fieldMatches.add(name);
+    }
+    const preferred = curated[0];
+    if (!raw && preferred && twins.get(preferred)?.some((op) => fieldMatches.has(op.name))) {
+        picks.add(preferred);
+    }
+    for (const name of ranked) {
+        const op = ops.get(name)!;
+        const spoken = words(op.operationId);
+        const sdkWords = words(name.slice("clockify_api_".length));
+        const entityMatch =
+            entityIntent(sdkWords) === intent ||
+            (op.risk === "read" && entityIntent(sdkWords.replace(/\b(get|list|search)\b/g, "")) === intent);
+        // A twin the curated ranking missed (a workflow such as clockify_doctor
+        // for the workspace list) must not hide the operation it maps to. Eight
+        // is the largest search limit.
+        const twinShown = Boolean(op.curatedTool && curated.slice(0, 8).includes(op.curatedTool));
+        if (
+            fieldMatches.has(name) ||
+            ((raw || !twinShown) &&
+                (entityMatch || spoken === words(terms) || words(op.summary ?? "") === words(terms)))
+        ) {
+            if (op.curatedTool && !raw) picks.add(op.curatedTool);
+            picks.add(name);
+        }
+    }
+    if (raw && !direct.length) {
+        const bestTwin = curated[0] && twins.get(curated[0])?.[0]?.name;
+        if (bestTwin) picks.add(bestTwin);
+        for (const name of ranked) picks.add(name);
+    }
+    for (const name of curated) picks.add(name);
+    for (const name of ranked) {
+        const op = ops.get(name)!;
+        if (op.curatedTool && !raw && (mutation || op.risk === "read")) picks.add(op.curatedTool);
+        if (mutation || op.risk === "read" || !curated.length || raw || direct.length) picks.add(name);
+    }
+    return [...picks];
+}

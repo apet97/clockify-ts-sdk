@@ -230,8 +230,12 @@ mcp-schema-parity:
 	node scripts/check-mcp-schema-parity.mjs
 operation-parity: mcp-tool-manifest
 	node scripts/generate-operation-parity.mjs --write
+	node mcp/scripts/generate-exact-operations.mjs
+	node scripts/check-operation-coverage.mjs --write-table
 operation-parity-drift: mcp-tool-manifest-drift
 	node scripts/generate-operation-parity.mjs --check
+	node mcp/scripts/generate-exact-operations.mjs --check
+	node --import tsx --test mcp/scripts/exact-operations.test.mjs
 operation-coverage: operation-parity-drift
 	$(MAKE) --no-print-directory operation-coverage-run
 operation-coverage-run:
@@ -254,6 +258,7 @@ mock-contract:
 	node --import tsx --test scripts/behavior-parity/behavior-parity.test.mjs
 	node scripts/check-mock-clockify-contract.mjs
 replay-fixtures:
+	node --import tsx --test scripts/check-replay-fixtures.test.mjs scripts/probe-and-stamp.test.mjs
 	node --import tsx scripts/check-replay-fixtures.mjs
 cassettes: sdk-codegen-sync
 	$(MAKE) --no-print-directory cassettes-run
@@ -277,6 +282,7 @@ examples-contract:
 examples-run:
 	node --test scripts/run-mock-examples.test.mjs
 	node scripts/run-mock-examples.mjs
+	node --import tsx --test examples/expenses-date.test.mjs
 snippet-method-parity:
 	node scripts/check-snippet-method-parity.mjs
 snippet-compile:
@@ -285,7 +291,7 @@ snippet-compile:
 env-contract:
 	node scripts/check-env-contract.mjs
 dependency-boundary:
-	node --test scripts/check-dependency-boundary.test.mjs scripts/root-vitest-coverage.test.mjs
+	node --test scripts/check-dependency-boundary.test.mjs scripts/root-vitest-coverage.test.mjs scripts/check-coverage-floor.test.mjs
 	node scripts/check-dependency-boundary.mjs
 .PHONY: mcp-context-benchmark mcp-context-budget
 mcp-context-benchmark: sdk-wrapper-build

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { main } from "../cli/dist/index.js";
+import { main } from "../cli/src/index.ts";
 
 test("the documented expense date passes CLI argument validation", async t => {
     const readme = readFileSync(new URL("./README.md", import.meta.url), "utf8");

@@ -27,6 +27,13 @@
       "modelBytes": 43311,
       "wireBytes": 55900,
       "toolProxyTokens": 1637
+    },
+    "full,group:api": {
+      "tools": 340,
+      "proxyTokens": 89234,
+      "modelBytes": 383848,
+      "wireBytes": 575766,
+      "toolProxyTokens": 2774
     }
   },
   "selection": {
@@ -210,6 +217,44 @@
       "Add a user to a group": {
         "roundTrips": 2,
         "discoveryProxyTokens": 885
+      },
+      "Run a summary report": {
+        "roundTrips": 1,
+        "discoveryProxyTokens": 0
+      }
+    },
+    "full,group:api": {
+      "Log time by project name": {
+        "roundTrips": 1,
+        "discoveryProxyTokens": 0
+      },
+      "Start and stop a timer": {
+        "roundTrips": 2,
+        "discoveryProxyTokens": 0
+      },
+      "Review the week": {
+        "roundTrips": 1,
+        "discoveryProxyTokens": 0
+      },
+      "Create a client, project and task": {
+        "roundTrips": 1,
+        "discoveryProxyTokens": 0
+      },
+      "Invoice a client": {
+        "roundTrips": 2,
+        "discoveryProxyTokens": 0
+      },
+      "Record an expense": {
+        "roundTrips": 2,
+        "discoveryProxyTokens": 0
+      },
+      "Archive a project": {
+        "roundTrips": 1,
+        "discoveryProxyTokens": 0
+      },
+      "Add a user to a group": {
+        "roundTrips": 1,
+        "discoveryProxyTokens": 0
       },
       "Run a summary report": {
         "roundTrips": 1,

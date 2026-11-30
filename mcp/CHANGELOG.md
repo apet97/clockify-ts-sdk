@@ -6,9 +6,14 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 
 ## [7.0.0] — 2026-11-29
 
+- Discover and execute every corrected OpenAPI operation by ID or route with
+  workspace pinning, one-use write previews and binary resources. The optional
+  `group:api` selector advertises the exact tier. Entity searches prefer collection
+  reads and match explicit mutation verbs.
+
 - **BREAKING** Stdio and HTTP now advertise a fixed lean tool list. Set
   `CLOCKIFY_MCP_TOOLS=full` on stdio or HTTP to
-  list every tool directly. Search returns schemas and execution routes.
+  list every curated tool directly. Search returns schemas and execution routes.
   The desktop bundle selects the five Reports App tools with `lean,group:reports`.
   Bare category selectors keep their existing meaning. All listing and search schemas inline their filters for host compatibility.
 - Validation failures on direct and delegated calls include field diagnostics and schema recovery in the structured error envelope.

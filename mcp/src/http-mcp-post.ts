@@ -28,6 +28,7 @@ import {
 import { buildServer } from "./server.js";
 import type { ToolOutcome } from "./tool-observability.js";
 import {
+    mergeToolSelections,
     parseToolCategories,
     TOOL_CATEGORY_HEADER,
     type ToolCategorySelection,
@@ -283,9 +284,7 @@ async function serveAdmittedMcpPost(
         );
     }
 
-    const selection = defaultToolCategories === "all" || extraGroups === "all"
-        ? "all"
-        : new Set([...(defaultToolCategories ?? []), ...(extraGroups ?? [])]);
+    const selection = mergeToolSelections(defaultToolCategories ?? new Set(), extraGroups ?? new Set());
 
     const bodyOutcome = await readJsonBody(request, bodyLimit);
     if ("failure" in bodyOutcome) {
