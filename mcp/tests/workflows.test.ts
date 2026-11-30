@@ -721,8 +721,8 @@ describe("workflow tools", () => {
         expect(replayRes.isError).toBe(true);
         expect(parse(replayRes)).toMatchObject({
             ok: false,
-            error: { code: "invalid_request" },
-            recovery: { tool: "clockify_setup_webhook" },
+            error: { code: "invalid_request", confirmation: "unavailable" },
+            recovery: { hint: expect.stringMatching(/read back/i), retryable: false },
         });
     });
 

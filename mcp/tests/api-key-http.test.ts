@@ -222,10 +222,10 @@ describe("API-key deployment", () => {
         await expect(a.issue(scope, "hi")).rejects.toThrow(/capacity/);
         const second = await a.issue(scope, 1);
         await expect(a.issue(scope, 2)).rejects.toThrow(/capacity/);
-        await expect(b.consume(first.confirmToken, scope)).rejects.toThrow(/not issued.*dry_run/);
+        await expect(b.consume(first.confirmToken, scope)).rejects.toMatchObject({ confirmation: "unavailable", hint: expect.stringMatching(/read back/i) });
         const lighter = await b.issue(scope, "1234567");
         await expect(b.issue(scope, "hi")).rejects.toThrow(/capacity/);
-        await expect(b.consume(second.confirmToken, scope)).rejects.toThrow(/not issued.*dry_run/);
+        await expect(b.consume(second.confirmToken, scope)).rejects.toMatchObject({ confirmation: "unavailable", hint: expect.stringMatching(/read back/i) });
         await expect(a.consume(first.confirmToken, scope)).rejects.toThrow(/not issued.*expired/);
         expect(await b.consume(lighter.confirmToken, scope)).toBe("1234567");
         await expect(b.consume(lighter.confirmToken, scope)).rejects.toThrow(/already used/);

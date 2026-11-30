@@ -9,7 +9,7 @@ import {
 
 import { cancelStreamWithoutWaiting } from "./bounded-stream.js";
 import { createContext } from "./client.js";
-import { ingressRequestIdFromAuth, type AuthenticatedContextResolver } from "./http-context.js";
+import { ingressRequestIdFromAuth, type AuthenticatedContextResolver, type HttpCredentialSource } from "./http-context.js";
 import type { McpPostAuthOutcome, McpPostFailure } from "./http-mcp-post.js";
 import { ConfirmationTokenStore } from "./orchestration/confirmation.js";
 
@@ -26,6 +26,7 @@ export interface AuthAdmission {
 }
 
 export interface HttpAuthStrategy {
+    credentialSource: HttpCredentialSource;
     prepare(request: Request): Promise<
         | AuthAdmission
         | {
@@ -47,6 +48,7 @@ export function oauthStrategy(options: {
         resourceMetadataUrl: getOAuthProtectedResourceMetadataUrl(options.publicUrl),
     });
     return {
+        credentialSource: "oauth",
         async prepare(request) {
             const header = request.headers.get("authorization");
             if (header === null || !/^Bearer [A-Za-z0-9._~+/-]+=*$/iu.test(header)) {
@@ -200,6 +202,7 @@ export function apiKeyStrategy(options: ApiKeyOptions): HttpAuthStrategy {
     });
     let timer: ReturnType<typeof setInterval> | undefined;
     return {
+        credentialSource: "api-key",
         setReady(ready) {
             if (ready && !timer) {
                 timer = setInterval(() => {

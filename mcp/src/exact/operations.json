@@ -315,6 +315,7 @@
     "responseMedia": [
       "application/json"
     ],
+    "redactWebhookResponse": true,
     "schema": {
       "type": "object",
       "properties": {
@@ -16641,6 +16642,7 @@
     "responseMedia": [
       "application/json"
     ],
+    "redactWebhookResponse": true,
     "schema": {
       "type": "object",
       "properties": {
@@ -16681,6 +16683,7 @@
     "responseMedia": [
       "application/json"
     ],
+    "redactWebhookResponse": true,
     "schema": {
       "type": "object",
       "properties": {
@@ -16817,6 +16820,7 @@
     "responseMedia": [
       "application/json"
     ],
+    "redactWebhookResponse": true,
     "schema": {
       "type": "object",
       "properties": {
@@ -16858,6 +16862,7 @@
     "responseMedia": [
       "application/json"
     ],
+    "redactWebhookResponse": true,
     "schema": {
       "type": "object",
       "properties": {
@@ -17213,6 +17218,7 @@
     "responseMedia": [
       "application/json"
     ],
+    "redactWebhookResponse": true,
     "schema": {
       "type": "object",
       "properties": {

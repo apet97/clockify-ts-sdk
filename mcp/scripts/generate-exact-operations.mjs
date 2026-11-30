@@ -37,6 +37,18 @@ function inline(node) {
     else if (nullable && schema.oneOf) schema.oneOf.push({ type: "null" });
     return schema;
 }
+// Walk a success response schema, including nested collections and local references.
+function hasSigningField(schema, seen = new Set()) {
+    if (!schema || typeof schema !== "object" || seen.has(schema)) return false;
+    seen.add(schema);
+    if (schema.properties && Object.hasOwn(schema.properties, "authToken")) return true;
+    return [
+        ...(schema.$ref ? [resolve(schema)] : []),
+        ...Object.values(schema.properties ?? {}),
+        schema.items, schema.additionalProperties,
+        ...(schema.allOf ?? []), ...(schema.anyOf ?? []), ...(schema.oneOf ?? []),
+    ].some((child) => hasSigningField(child, seen));
+}
 const RISK_ORDER = ["read", "routine_write", "business_write", "external_side_effect", "privileged", "destructive"];
 function highest(risks) {
     return risks.filter(Boolean).reduce((a, b) => (RISK_ORDER.indexOf(b) > RISK_ORDER.indexOf(a) ? b : a));
@@ -107,13 +119,11 @@ for (const [path, item] of Object.entries(document.paths))
         const server = (op.servers ?? item.servers ?? document.servers)[0].url;
         if (!SERVICE_HOSTS.includes(new URL(server).hostname)) throw Error("Unrouted server for " + operationId);
         // Declared success media decide JSON or binary when a response omits Content-Type.
-        const responseMedia = [
-            ...new Set(
-                Object.entries(op.responses)
-                    .filter(([status]) => /^2/.test(status))
-                    .flatMap(([, response]) => Object.keys(resolve(response).content ?? {})),
-            ),
-        ];
+        const successMedia = Object.entries(op.responses)
+            .filter(([status]) => /^2/.test(status))
+            .flatMap(([, response]) => Object.entries(resolve(response).content ?? {}));
+        const responseMedia = [...new Set(successMedia.map(([media]) => media))];
+        const redactWebhookResponse = successMedia.some(([, content]) => hasSigningField(content.schema));
         operations.push({
             name,
             operationId,
@@ -130,6 +140,7 @@ for (const [path, item] of Object.entries(document.paths))
             openWorldHint: twin?.annotations.openWorldHint || undefined,
             media: media[0],
             responseMedia: responseMedia.length ? responseMedia : undefined,
+            redactWebhookResponse: redactWebhookResponse || undefined,
             schema,
         });
     }

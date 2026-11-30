@@ -1,4 +1,5 @@
 import { rankDocuments, type RankableDocument } from "../agent-docs/search.js";
+import { riskForTool } from "../tool-risk.js";
 
 import { exactOperations, type ExactOperation } from "./catalog.js";
 
@@ -60,7 +61,9 @@ export function exactLinks(name: string, matches: readonly string[]) {
     return { exactOperation: selected ?? names[0], ...(names.length > 1 ? { exactOperations: names } : {}) };
 }
 
-export function includeExactMatches(query: string, curated: string[], mutation: boolean): string[] {
+export type SearchIntent = "lookup" | "mutation" | "neutral";
+export function includeExactMatches(query: string, curated: string[], searchIntent: SearchIntent): string[] {
+    const mutation = searchIntent === "mutation";
     index();
     const ops = exactOperations();
     const literal = query.trim().toLowerCase();
@@ -131,5 +134,12 @@ export function includeExactMatches(query: string, curated: string[], mutation: 
         if (op.curatedTool && !raw && (mutation || op.risk === "read")) picks.add(op.curatedTool);
         if (mutation || op.risk === "read" || !curated.length || raw || direct.length) picks.add(name);
     }
-    return [...picks];
+    const matches = [...picks];
+    if (searchIntent === "lookup" && !direct.length && !raw) {
+        // A wire-field match can identify a writer even when the caller asked
+        // to inspect that field. Retain text relevance among eligible reads.
+        return [...matches.filter((name) => riskForTool(name) === "read"),
+            ...matches.filter((name) => riskForTool(name) !== "read")];
+    }
+    return matches;
 }

@@ -64,6 +64,15 @@ Install with SDK `^6.0.0`. Hosts upgrading from MCP 6.0.1 can cache the initial
 
 | Before | After or compatibility setting |
 |---|---|
+| Retry every rejected confirmation with a fresh preview | Inspect `error.confirmation` on `invalid_request`. Renew an expired preview, verify the intended call on a scope mismatch, and read back first for an unavailable token because a write may already have applied. |
+| Infer exact-list continuation from row count | Use `meta.lastPageHeader` when present. Both true and false are authoritative header values. |
+| Interpret every exact null result the same way | Inspect `meta.bodyKind`. Only an empty 200 on the user-capacity operation carries the no-capacity interpretation. |
+| A lookup question could rank a matching write first | Read questions rank matching reads first. Direct tool, operation ID, route, and affirmative write lookups keep their precedence. |
+| Call hidden tool names from a delegated receipt or pagination snippet | Follow the returned tool and arguments on the same surface. Listed targets retain direct names and hidden targets use the read or write executor. |
+| Read upstream headers to time an MCP retry | Use `recovery.retryAfterSeconds` when present. An ambiguous write still requires verification. |
+| Change local server credentials after an HTTP status failure | Check the request key and workspace access for API-key HTTP, or the service-linked credential and grant for OAuth. |
+| Treat a response-processing error as an unknown write outcome | If `error.stage` is `applied_render_failed`, Clockify acknowledged the exact write with `error.status`. Read back the record before repeating it. |
+| Read a webhook signing token through an exact tool | Exact webhook results replace `authToken` with the sentinel the curated tools use. Delivery logs are returned as the API sends them. |
 | Direct calls to every domain tool with no selector | Set `CLOCKIFY_MCP_TOOLS=full` for the old direct catalog. Use `lean,group:reports` for the desktop preset. The deprecated `CLOCKIFY_MCP_DISCOVERY=1` now selects static lean discovery. The category alias and request header only add groups. |
 | Default OAuth HTTP deployment in `deploy/mcp-remote/` | For the same issuer, grants and shared confirmations, set `CLOCKIFY_MCP_AUTH_MODE=oauth` and use `deploy/mcp-remote/oauth/compose.yaml` with the existing project name, database volume and secrets. The new default accepts a per-request API key and workspace. Admission verifies only the key via `GET /user`. Clockify authorizes workspace access on each data call. |
 | Wait for a list-changed notification from stateless HTTP | List once per selection. HTTP advertises `listChanged: false` and refuses subscriptions. Search returns schemas without changing the list. |

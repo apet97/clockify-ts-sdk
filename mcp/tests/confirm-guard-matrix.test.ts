@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Context } from "../src/client.js";
 import { buildServer } from "../src/server.js";
 
+import { withListedNext } from "./harness.js";
+
 const fakeUser = { id: "0000000000000000000000aa", email: "alice@example.com", name: "Alice" };
 const targetUser = { id: "0000000000000000000000bb", email: "bob@example.com", name: "Bob" };
 
@@ -422,7 +424,8 @@ describe.each([...guarded, ...workflows, ...businessAndPrivileged])("confirm gua
         expect(dataOf(viaWrite).ok).toBe(true);
         const sameTarget = await preview(true);
         const viaDirect = await run(c.tool, { ...c.args, confirm_token: sameTarget.confirm_token }, false);
-        expect(viaDirect).toEqual(viaWrite);
+        const listed = new Set((await lean.listTools()).tools.map(tool => tool.name));
+        expect(viaWrite).toEqual(withListedNext(viaDirect, listed));
         expect(mutation.calls).toHaveLength(2);
     });
     it("refuses bare args, previews on dry_run, executes once on a valid token, rejects a bogus token", async () => {

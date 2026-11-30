@@ -1,6 +1,27 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+
 import type { AuthInfo } from "@modelcontextprotocol/server";
 
 import type { Context } from "./client.js";
+import type { ClockifyErrorCode } from "./error-codes.js";
+
+export type HttpCredentialSource = "api-key" | "oauth";
+export const httpCredentialSource = new AsyncLocalStorage<HttpCredentialSource>();
+
+export function httpRecoveryHint(code: ClockifyErrorCode): string | undefined {
+    const source = httpCredentialSource.getStore();
+    if (!source) return undefined;
+    if (code === "auth_or_permission" || code === "setup_required") {
+        return source === "api-key"
+            ? "Check the Clockify key in the X-API-Key or Authorization header and its role and permissions in the selected workspace."
+            : "Check the authorization grant and ask the service administrator to verify your linked Clockify credential, workspace and role.";
+    }
+    if (code === "not_found") return source === "api-key"
+        ? "Check the resource ID and the workspace selected for this request."
+        : "Check the resource ID and the workspace linked to your account.";
+    if (code === "connection_error") return "The service could not reach Clockify. Retry with backoff or contact the service administrator.";
+    return undefined;
+}
 
 const INGRESS_REQUEST_META = "io.github.apet97.clockify115/request";
 const REQUEST_ID = /^[A-Za-z0-9._-]{1,64}$/u;

@@ -35,6 +35,7 @@ CONSTANTS
     AdminOps,       \* subset of {"rotate","revoke","disable"} that may run (at most once)
     MUT_SplitSelectDelete,   \* consume = SELECT row, then DELETE (check-then-act)
     MUT_DeleteOnlyOnMatch,   \* mismatched calls leave the row (no burn)
+    MUT_HideExpiry,          \* report an expired owner row as unavailable
     MUT_NoOwnerPredicate,    \* DELETE ... WHERE token_hash = $1 only
     MUT_NoPrincipalLock,     \* issue() without SELECT ... FOR UPDATE on mcp_principals
     MUT_NoExpiryCheck,       \* verifyConsumedRow ignores `unexpired`
@@ -93,7 +94,7 @@ Init ==
     /\ lockHolder = [x \in Principals |-> NoProc]
     /\ binding = [p \in Procs |-> [rev |-> 0, ws |-> "none"]]
     /\ txnStart = [p \in Procs |-> 0]
-    /\ seen = [p \in Procs |-> "none"]
+    /\ seen = [p \in Procs |-> [resident |-> FALSE, reason |-> "none"]]
     /\ tokenOut = [p \in Procs |-> FALSE]
     /\ adminPc = IF AdminOps = {} THEN "done" ELSE "idle"
     /\ adminOp = "none" /\ adminPr = "none"
@@ -216,7 +217,9 @@ ConsumeDelete(p) ==
                   fresh == r.exp > clock
                   ok == Verified(p, r, fresh)
               IN
-              /\ seen' = [seen EXCEPT ![p] = [row |-> r, fresh |-> fresh]]
+              /\ seen' = [seen EXCEPT ![p] = [resident |-> TRUE, row |-> r, fresh |-> fresh,
+                   reason |-> IF ~fresh THEN IF MUT_HideExpiry THEN "unavailable" ELSE "expired"
+                              ELSE IF ok THEN "verified" ELSE "scope_mismatch"]]
               /\ IF MUT_SplitSelectDelete
                    THEN /\ Goto(p, "delete2")                \* SELECT only; DELETE comes later
                         /\ UNCHANGED <<rows, removedBy, mismatched>>
@@ -229,8 +232,9 @@ ConsumeDelete(p) ==
                                          IF <<role[p].pr, role[p].cl>> = Owner(q) THEN "owner" ELSE "other"]
                       /\ mismatched' = [mismatched EXCEPT ![q] = @ \/ ~ok]
                       /\ Goto(p, IF ok THEN "execute" ELSE "done")  \* mismatch: thrown, row burned
-         ELSE /\ Goto(p, "done")    \* missing_or_used
-              /\ UNCHANGED <<seen, rows, removedBy, mismatched>>
+         ELSE /\ Goto(p, "done")
+              /\ seen' = [seen EXCEPT ![p] = [resident |-> FALSE, reason |-> "unavailable"]]
+              /\ UNCHANGED <<rows, removedBy, mismatched>>
     /\ UNCHANGED <<role, clock, cred, enabledP, lockHolder, binding, txnStart, tokenOut,
                    adminPc, adminOp, adminPr, dispatches>>
 
@@ -347,6 +351,14 @@ WrongCallBurnsToken == \A q \in Procs : mismatched[q] => ~\E d \in dispatches : 
 CrossPrincipalIsolation ==
     /\ \A q \in Procs : removedBy[q] \in {"none", "owner", "sweep", "admin"}
     /\ \A d \in dispatches : <<d.pr, d.cl>> = Owner(d.tok)
+
+\* Scope and expiry may be disclosed only for the row removed by this owner.
+ConfirmationRecovery == \A p \in Procs :
+    IF ~seen[p].resident THEN seen[p].reason \in {"none","unavailable"}
+    ELSE LET hit == seen[p] IN
+         /\ <<role[p].pr, role[p].cl>> = Owner(hit.row.tok)
+         /\ hit.reason = IF ~hit.fresh THEN "expired"
+                         ELSE IF Verified(p, hit.row, TRUE) THEN "verified" ELSE "scope_mismatch"
 
 \* P13. Expiry: a token is never honoured after expires_at.
 ExpiryRespected == \A d \in dispatches : d.fresh

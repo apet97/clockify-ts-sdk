@@ -91,6 +91,11 @@ const MUTANT_RUNS = [
     m("mut-key-newest", API_KEY, API_KEY_CFG, { EvictNewest: "TRUE" }, "HeaviestEviction", "evict the newest preview of the chosen holder"),
     m("mut-key-scope", API_KEY, API_KEY_CFG, { IgnoreScope: "TRUE" }, "ScopeRespected", "dispatch mismatched business scope"),
     m("mut-key-keep-mismatch", API_KEY, API_KEY_CFG, { KeepMismatch: "TRUE" }, "WrongCallBurnsToken", "keep an owner token after a mismatched call"),
+    m("mut-key-reveal-foreign", API_KEY, API_KEY_CFG, { RevealForeign: "TRUE" }, "ConfirmationRecovery", "reveal a token in another binding"),
+    m("mut-key-retry-unavailable", API_KEY, API_KEY_CFG, { RetryUnavailable: "TRUE" }, "ConfirmationRecovery", "offer a fresh preview without read-back"),
+    m("mut-confirm-hide-expiry", CONFIRM, "mcp/confirm-clients.cfg", { MUT_HideExpiry: "TRUE" }, "ConfirmationRecovery", "collapse a resident expired row into an unknown token"),
+    m("mut-write-drop-ack", RECOVERY, RECOVERY_CFG, { DropAcknowledgement: "TRUE" }, "DispatchedWriteRecovery", "drop the successful HTTP acknowledgement"),
+    m("mut-write-unsafe-delay", RECOVERY, RECOVERY_CFG, { OfferUnsafeDelay: "TRUE" }, "DispatchedWriteRecovery", "offer a retry delay on an unsafe write"),
     m("mut-write-unmarked", RECOVERY, RECOVERY_CFG, { DropMark: "TRUE" }, "DispatchedWriteRecovery", "forget an ambiguous dispatched write"),
     m("mut-write-mark-lookup", RECOVERY, RECOVERY_CFG, { MarkLookup: "TRUE" }, "DispatchedWriteRecovery", "mark a failed lookup as a dispatched write"),
     m("mut-write-shared", RECOVERY, RECOVERY_CFG, { ShareContext: "TRUE" }, "DispatchedWriteRecovery", "share the verification flag across invocations"),
@@ -169,7 +174,7 @@ const MUTANT_RUNS = [
     m("mut-no-principal-lock", CONFIRM, "mcp/confirm-race.cfg", { MUT_NoPrincipalLock: "TRUE" }, "QuotaBound",
         "confirmations.ts issue() without SELECT ... FOR UPDATE"),
     m("mut-no-expiry-check", CONFIRM, "mcp/confirm-race.cfg", { MUT_NoExpiryCheck: "TRUE" }, "ExpiryRespected",
-        "confirmations.ts `if (row.unexpired !== true) return missing_or_used` removed"),
+        "confirmations.ts `if (row.unexpired !== true) return expired` removed"),
     m("mut-no-revision-check", CONFIRM, "mcp/confirm-admin.cfg", { MUT_NoRevisionCheck: "TRUE" }, "DispatchMatchesIssue",
         "confirmations.ts revision check AND credentials.ts rotation DELETE removed"),
     m("mut-no-workspace-guards", CONFIRM, "mcp/confirm-admin.cfg", { MUT_NoRevisionCheck: "TRUE", MUT_NoWorkspaceCheck: "TRUE" }, "CrossWorkspaceIsolation",
@@ -252,8 +257,8 @@ const ANCHORS = [
     a("mcp/src/orchestration/confirmation.ts", "issueBound, transitionConsume and makeRoom: scoped consumption and fair per-key capacity", [
         "this.pruneExpired(); const previewJson = requireCanonicalJson(preview);",
         "this.makeRoom(previewBytes, owner);",
-        "this.tokens.set(confirmToken, stored); this.totalBytes += previewBytes;",
-        'if (!stored || stored.binding !== binding) return { kind: "missing_or_used" }; this.deleteStored(confirmToken, stored);',
+        "this.tokens.set(key, stored); this.totalBytes += previewBytes;",
+        'const key = storageKey(binding, confirmToken); const stored = this.tokens.get(key); if (!stored) return { kind: "missing_or_used" }; this.deleteStored(key, stored);',
         'if (this.now() >= stored.expiresAt) return { kind: "expired" };',
         "stored.toolName !== scope.toolName || stored.workspaceId !== scope.workspaceId || stored.risk !== scope.risk || stored.businessArgsHash !== hashCanonical(scope.businessArgs)",
         'return { kind: "verified", preview: stored.preview };',
@@ -410,7 +415,7 @@ const ANCHORS = [
     ]),
     a("mcp/src/remote/confirmations.ts", "verifyConsumedRow checks after the delete (Verified)", [
         'if (!row) return { kind: "missing_or_used" };',
-        'if (row.unexpired !== true) return { kind: "missing_or_used" };',
+        'if (row.unexpired !== true) return { kind: "expired" };',
         "row.credential_id !== this.binding.credentialId || revision !== this.binding.credentialRevision || " +
             "row.workspace_id !== scope.workspaceId || row.tool_name !== scope.toolName || row.risk !== scope.risk || " +
             "row.business_args_hash !== hashCanonical(scope.businessArgs)",
@@ -434,7 +439,7 @@ const ANCHORS = [
     ]),
     a("mcp/src/result.ts", "dispatchedWrite, errorResult and invokeTool: invocation-local read-back recovery", [
         "if (outcome && classifyWriteOutcome(cause) !== \"definitely-failed\") { outcome.needsVerification = true;",
-        "if (writeOutcome.getStore()?.needsVerification) { envelope.recovery = { retryable: false,",
+        "if (!acknowledged && writeOutcome.getStore()?.needsVerification) { envelope.recovery = { retryable: false,",
         'risk === "read" ? run() : writeOutcome.run({ needsVerification: false }, run)',
     ]),
     a("mcp/src/result.ts", "defineGuardedTool: same scope at issue and consume, execute the stored preview", [
