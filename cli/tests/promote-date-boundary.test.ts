@@ -49,7 +49,18 @@ describe("promoteDateBoundary", () => {
         },
     );
 
-    it.each(["2026-02-30T09:30:00Z", "2026-06-22T24:00:00Z"])(
+    it.each(["2026-06-22t09:30:00z", "2026-06-22T09:30:00-23:59"])("accepts %j unchanged", (value) => {
+        expect(requireRfc3339Timestamp(value, "start")).toBe(value);
+    });
+
+    it.each([
+        "2026-02-30T09:30:00Z",
+        "2026-06-22T24:00:00Z",
+        "2026-06-22T09:60:00Z",
+        "2026-06-22T09:30:60Z",
+        "2026-06-22T09:30:00+24:00",
+        "2026-06-22T09:30:00+02:60",
+    ])(
         "rejects impossible RFC3339 timestamp %j",
         (value) => {
             expect(() => requireRfc3339Timestamp(value, "start")).toThrow(/RFC3339/);
