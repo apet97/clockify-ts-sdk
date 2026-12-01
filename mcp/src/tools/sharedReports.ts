@@ -1,9 +1,3 @@
-/**
- * Shared (public-link) reports: list/view/create/update/delete. These are the
- * shareable report links surfaced under the reports host. The view route is
- * keyed only by the shared-report id (no workspace scope); the others are
- * workspace-scoped. Delete is destructive and confirm-guarded.
- */
 import type { McpServer } from "@modelcontextprotocol/server";
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import { z } from "zod";

@@ -50,12 +50,6 @@ type SharedReportsResource = Partial<{
     delete: (req: unknown) => Promise<unknown>;
 }>;
 
-/**
- * A sharedReports-only Context. Each SDK method records its request into
- * `captured` (keyed by method name) and returns the supplied stub. Overrides
- * replace a default so a single test can force a 4xx by throwing from one
- * method.
- */
 function sharedReportsContext(
     captured: Record<string, unknown>,
     overrides: SharedReportsResource = {},
@@ -118,12 +112,10 @@ describe("clockify_shared_reports_list", () => {
         const res = await client.callTool({ name: "clockify_shared_reports_list", arguments: {} });
 
         expect(res.isError).toBeFalsy();
-        // Workspace-scoped list: only the pinned workspace is sent.
         expect(captured.list).toEqual({ workspaceId: "ws-1" });
         const json = envelope(res);
         expect(json.ok).toBe(true);
         expect((json.meta as { workspaceId: string }).workspaceId).toBe("ws-1");
-        // Read-only tool: no changed receipt.
         expect(json.changed).toBeUndefined();
 
         const tool = (await client.listTools()).tools.find(
@@ -164,8 +156,6 @@ describe("clockify_shared_reports_view", () => {
         });
 
         expect(res.isError).toBeFalsy();
-        // View is keyed only by the shared-report id; no workspaceId. Pin a
-        // JSON default so a report configured for a binary export stays safe.
         expect(captured.view).toEqual({ sharedReportId: REPORT_ID, exportType: "JSON_V1" });
         const json = envelope(res);
         expect(json.ok).toBe(true);
@@ -280,7 +270,6 @@ describe("clockify_shared_reports_create", () => {
         });
 
         expect(res.isError).toBeFalsy();
-        // `public` omitted -> it must NOT appear in the body (the !== undefined guard).
         expect(captured.create).toEqual({
             workspaceId: "ws-1",
             body: {
@@ -292,7 +281,6 @@ describe("clockify_shared_reports_create", () => {
         const json = envelope(res);
         expect(json.ok).toBe(true);
         expect(json.entity).toBe("shared_report");
-        // writeReceipt("created", "shared_report", { id, name }) -> changed.created carries id + name.
         const changed = json.changed as {
             created: Array<{ type: string; id: string; name: string }>;
         };
@@ -315,7 +303,6 @@ describe("clockify_shared_reports_create", () => {
         });
 
         expect(res.isError).toBeFalsy();
-        // A falsy `public` must still land in the body envelope.
         expect(captured.create).toEqual({
             workspaceId: "ws-1",
             body: { name: "Private", type: "DETAILED", filter: SHARED_FILTER, isPublic: false },
@@ -326,7 +313,6 @@ describe("clockify_shared_reports_create", () => {
         const captured: Record<string, unknown> = {};
         const client = await connect(
             sharedReportsContext(captured, {
-                // No id field on the returned entity -> entityId(...) ?? "" -> "".
                 create: async (req: unknown) => {
                     captured.create = req;
                     return { name: "anon" };
@@ -352,7 +338,6 @@ describe("clockify_shared_reports_create", () => {
         });
 
         expect(res.isError).toBe(true);
-        // min(1) on the name fails validation; the handler never runs.
         expect(captured.create).toBeUndefined();
     });
 
@@ -409,7 +394,6 @@ describe("clockify_shared_reports_create", () => {
         });
 
         expect(res.isError).toBeFalsy();
-        // toEqual, not toMatchObject: a dropped sub-field must red.
         expect(captured.create).toEqual({
             workspaceId: "ws-1",
             body: { name: "Full", type: "DETAILED", filter: FULL_SHARED_FILTER },
@@ -435,7 +419,6 @@ describe("clockify_shared_reports_update", () => {
         });
 
         expect(res.isError).toBeFalsy();
-        // `public` omitted -> absent from the body envelope.
         expect(captured.update).toEqual({
             workspaceId: "ws-1",
             sharedReportId: REPORT_ID,
@@ -578,7 +561,6 @@ describe("clockify_shared_reports_delete", () => {
         });
 
         expect(res.isError).toBeFalsy();
-        // No mutation on a dry run.
         expect(captured.delete).toBeUndefined();
         const json = envelope(res);
         expect(json.ok).toBe(true);
@@ -600,7 +582,6 @@ describe("clockify_shared_reports_delete", () => {
         });
         expect(data.risk_class).toBe("destructive");
         expect(typeof data.confirm_token).toBe("string");
-        // The `next` action re-invokes the same tool with the issued token.
         const next = json.next as Array<{ tool: string; args: { confirm_token: string } }>;
         expect(next[0]?.tool).toBe("clockify_shared_reports_delete");
         expect(next[0]?.args.confirm_token).toBe(data.confirm_token);
@@ -660,7 +641,6 @@ describe("clockify_shared_reports_delete", () => {
 
         expect(res.isError).toBe(true);
         expect(captured.delete).toBeUndefined();
-        // A tampered/unissued token is classified as a local invalid_request.
         expect((envelope(res).error as { code: string }).code).toBe("invalid_request");
     });
 
@@ -668,14 +648,12 @@ describe("clockify_shared_reports_delete", () => {
         const captured: Record<string, unknown> = {};
         const client = await connect(sharedReportsContext(captured));
 
-        // Issue a token for one report...
         const preview = await client.callTool({
             name: "clockify_shared_reports_delete",
             arguments: { shared_report_id: REPORT_ID, dry_run: true },
         });
         const token = (envelope(preview).data as { confirm_token: string }).confirm_token;
 
-        // ...then try to spend it against a different report id.
         const res = await client.callTool({
             name: "clockify_shared_reports_delete",
             arguments: { shared_report_id: OTHER_REPORT_ID, confirm_token: token },
@@ -710,7 +688,6 @@ describe("clockify_shared_reports_delete", () => {
         expect(res.isError).toBe(true);
         const json = envelope(res);
         expect(json.ok).toBe(false);
-        // 403 -> auth_or_permission; the destructive write was attempted (guard passed) then failed upstream.
         expect(json.error as { code: string; message: string }).toEqual({
             code: "auth_or_permission",
             message: "Forbidden",

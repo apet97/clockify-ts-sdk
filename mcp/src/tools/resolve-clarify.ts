@@ -1,9 +1,3 @@
-/**
- * Map a resolver clarify (`{ clarify, options? }` from
- * clockify-sdk-ts-115/resolve) into the MCP `clarification` success envelope, so a
- * name in an id slot that is ambiguous/unknown returns a grounded "did you mean?"
- * receipt (real candidate ids) and NEVER reaches the write/list API.
- */
 import type { CallToolResult } from "@modelcontextprotocol/server";
 
 import { successResult } from "../result.js";

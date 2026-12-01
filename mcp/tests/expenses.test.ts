@@ -130,8 +130,6 @@ describe("expense create/update tools", () => {
             },
         });
         expect(res.isError).toBeFalsy();
-        // A bare YYYY-MM-DD 400s "invalid value for field: [date]" on the wire
-        // (live-verified); the tool promotes it to midnight UTC.
         expect((captured.create as { date: string }).date).toBe("2026-06-01T00:00:00Z");
     });
 
@@ -187,9 +185,6 @@ describe("expense create/update tools", () => {
             arguments: { amount: 5, categoryId: CATEGORY_ID, projectId: "proj-1", date: "2026-06-01" },
         });
         expect(res.isError).toBe(true);
-        // The message names the caller's own fix ("provide userId"), so the
-        // stable code an agent pattern-matches on must be invalid_request, not
-        // the maintainer-facing catch-all `error`.
         expect((envelope(res).error as { code: string }).code).toBe("invalid_request");
         expect(captured.create).toBeUndefined();
     });
@@ -754,8 +749,6 @@ describe("expense get + category create/archive reach the wire", () => {
     });
 
     it("clockify_expenses_categories_create sends every fixed-price field it advertises", async () => {
-        // Populated arm of the conditional mappers: only the omitted arm was ever
-        // exercised, so a dropped unit/priceInCents/hasUnitPrice reded nothing.
         const captured: Record<string, unknown> = {};
         const client = await connect(expensesContext(captured));
         const res = await callGuarded(client, {
@@ -787,10 +780,6 @@ describe("expense get + category create/archive reach the wire", () => {
 
 describe("expense amount unit statement", () => {
     it("states the MAJOR-unit convention on every expense amount surface", async () => {
-        // The wire unit for expense create/update `amount` is MAJOR currency
-        // units (dollars) — the exception to the SDK-wide minor-unit (cents)
-        // convention (wrapper/money.ts). An agent that guesses cents records a
-        // 100x expense, so every model-visible amount schema must say so.
         const client = await connect(expensesContext({}));
         const { tools } = await client.listTools();
         for (const name of ["clockify_expenses_create", "clockify_expenses_update", "clockify_record_expense"]) {

@@ -1,5 +1,3 @@
-// One tools/list per SDK client. The inventory is the oracle and is never sent
-// to the lean client. Each search query is the tool's human-facing task title.
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 

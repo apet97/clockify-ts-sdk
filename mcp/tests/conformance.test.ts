@@ -1,12 +1,3 @@
-/**
- * Official @modelcontextprotocol/conformance server suite, run offline against
- * the authenticated remote HTTP pipeline by scripts/run-conformance.mjs.
- *
- * The CLI already fails on an unlisted failure or a stale baseline entry. This
- * test also pins the reason each baselined scenario fails, so a protocol error
- * cannot hide behind a "fixture not shipped" entry, and requires every
- * applicable scenario to pass with at least one real check.
- */
 import { readFileSync } from "node:fs";
 
 import { beforeAll, describe, expect, it } from "vitest";
@@ -33,7 +24,6 @@ interface ConformanceRun {
     scenarios: Record<string, Check[]>;
 }
 
-/** Scenarios this server must pass outright. */
 const APPLICABLE = [
     "server-initialize",
     "ping",
@@ -48,7 +38,6 @@ const FIXTURE_NOT_SHIPPED =
 const METHOD_NOT_FOUND = /MCP error -32601: Method not found/u;
 const STATELESS_SSE = /session ID|priming event|retry field/u;
 
-/** The single reason each baselined scenario may fail for. */
 const EXPECTED_REASON: Record<string, RegExp> = {
     "tools-call-simple-text": FIXTURE_NOT_SHIPPED,
     "tools-call-image": FIXTURE_NOT_SHIPPED,

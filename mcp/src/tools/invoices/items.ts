@@ -1,11 +1,3 @@
-/**
- * Invoice line-item tools — wraps `client.invoiceItems.{create, delete}` plus
- * a focused read over `client.invoices.get` (the GET returns the line items,
- * so the list tool projects them out rather than calling a second route).
- *
- * Line items are addressed by their `order` position, not by an id, and a
- * delete renumbers the rest.
- */
 import type { McpServer } from "@modelcontextprotocol/server";
 import { invoiceItemUnitPriceToWire } from "clockify-sdk-ts-115/money";
 import { type ClockifyApi } from "clockify-sdk-ts-115/requests";
@@ -66,11 +58,6 @@ export function registerInvoiceItemTools(server: McpServer, ctx: Context): void 
             },
         },
         {
-            // The stored preview IS the request body, so the ×100 scale is applied
-            // here rather than in `execute`: an operator confirming a dry_run sees
-            // the exact bytes the write will send. `invoiceItemUnitPriceToWire`
-            // throws RangeError above the exact-integer envelope, which the guarded
-            // tool surfaces as a clean tool error instead of a silent overflow.
             preview: (args) =>
                 ({
                     workspaceId: ctx.workspaceId,

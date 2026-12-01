@@ -11,9 +11,6 @@ afterEach(async () => {
     await teardown();
 });
 
-// GET /time-off/requests/{id} is a dead 404 route (live-verified 2026-06-15);
-// the requests live behind the POST search (`timeOff.list`, an envelope
-// {count, requests}). The tool must list-and-scan, never call the dead get().
 function timeOffContext(): Context {
     return {
         workspaceId: "ws-1",
@@ -64,8 +61,6 @@ describe("clockify_time_off_requests_get scans the POST search (dead single-GET)
 
     it("errors clearly on an unknown id", async () => {
         const client = await connect(timeOffContext());
-        // NB: the unknown id must not itself contain an errorCodeForMessage
-        // token ("missing" would classify invalid_request before "not found").
         const res = await client.callTool({ name: "clockify_time_off_requests_get", arguments: { requestId: "req-absent" } });
         const env = parse(res);
         expect(env.ok).toBe(false);
@@ -81,10 +76,8 @@ describe("clockify_time_off_requests_list unwraps the search envelope", () => {
         expect(res.isError).toBeFalsy();
         const env = parse(res);
         expect(env.ok).toBe(true);
-        // data is the requests array (unwrapped), NOT the { count, requests } envelope.
         expect(Array.isArray(env.data)).toBe(true);
         expect((env.data as unknown[]).length).toBe(2);
-        // count comes from the server-side envelope count, not items.length fallback.
         expect((env.meta as { count?: number }).count).toBe(2);
     });
 });

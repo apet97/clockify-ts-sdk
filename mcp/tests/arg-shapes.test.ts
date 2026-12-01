@@ -28,10 +28,6 @@ async function connect(ctx: Context): Promise<Client> {
     return client;
 }
 
-/**
- * A minimal fake client whose methods capture the wire payload. Only the methods
- * the tested tools call are stubbed; the rest are absent (unused on these paths).
- */
 function minimalContext(captured: Record<string, unknown>): Context {
     return {
         workspaceId: "ws-1",
@@ -41,9 +37,6 @@ function minimalContext(captured: Record<string, unknown>): Context {
                 getCurrentUser: async () => ({ id: "me-1" }),
             },
             userGroups: {
-                // Two-page listing: a full page-size page 1 of filler, the real
-                // group on page 2 — pins the paged listGroupRefs walk (a
-                // single-page fetch would miss "Design").
                 list: async (req: { page?: number }) =>
                     (req.page ?? 1) === 1
                         ? Array.from({ length: 200 }, (_, i) => ({
@@ -103,19 +96,11 @@ describe("arg-shapes — pure helpers", () => {
         expect(zStringList(z.array(z.string())).parse(["a", "b"])).toEqual(["a", "b"]);
     });
 
-    // Migration tripwire (added on zod 3, ahead of the zod 4 bump). The two
-    // invariants below are the ones a coercion-library change is most likely to
-    // break SILENTLY: both would still parse, just into the wrong value.
     it('zStringList: does NOT comma-split — "a,b" -> ["a,b"]', () => {
-        // Clockify names legitimately contain commas ("Acme, Inc."), so
-        // splitting would silently address the wrong entities.
         expect(zStringList(z.array(z.string())).parse("a,b")).toEqual(["a,b"]);
     });
 
     it("zNumberLike: does NOT coerce booleans", () => {
-        // `Number(true)` is 1 and `Number(false)` is 0 — a boolean slipping
-        // through the preprocess would become a silent quantity, and `false`
-        // reaching a money field as 0 is the same class of bug as `""` -> 0.
         expect(() => zNumberLike(z.number()).parse(true)).toThrow();
         expect(() => zNumberLike(z.number()).parse(false)).toThrow();
     });
@@ -133,9 +118,6 @@ describe("arg-shapes — pure helpers", () => {
     });
 
     it('zNumberLike: hex "0x10" is NOT coerced (would silently become 16)', () => {
-        // `Number("0x10")` is 16 — an ES2015 numeric-literal form no model or
-        // API uses for a money/duration field. It must fall through to the
-        // inner schema's type error, not become a silent quantity.
         expect(() => zNumberLike(z.number()).parse("0x10")).toThrow();
     });
 
@@ -282,8 +264,6 @@ describe("arg-shapes — end-to-end coercion through the MCP server", () => {
                 name: "X",
                 startDate: "2026-01-01",
                 endDate: "2026-01-01",
-                // Bare string exercises zStringList; the name lives on page 2,
-                // exercising the paged listGroupRefs walk.
                 userGroupIds: "Design",
             },
         });
@@ -329,27 +309,17 @@ describe("arg-shapes — end-to-end coercion through the MCP server", () => {
         const client = await connect(minimalContext(captured));
         const tools = (await client.listTools()).tools;
         const holiday = tools.find((t) => t.name === "clockify_holidays_create");
-        // userIds stays a plain array-of-string in the published schema (preprocess unwrapped).
         expect((holiday?.inputSchema.properties as Record<string, unknown>).userIds).toEqual({
             type: "array",
             items: { type: "string" },
             description: "Assign to these users (sent as a CONTAINS filter).",
         });
         const expense = tools.find((t) => t.name === "clockify_expenses_create");
-        // The description rides through the preprocess wrapper untouched — it
-        // states the MAJOR-unit convention (the exception to the SDK-wide
-        // cents convention; see wrapper/money.ts) without changing the type.
         expect((expense?.inputSchema.properties as Record<string, unknown>).amount).toEqual({
             type: "number",
             description:
                 "Amount in MAJOR currency units (19.99 = $19.99). Expense amounts are NOT cents, unlike invoice and rate fields.",
         });
-        // page keeps its integer + default(1) (preprocess does not erase the default).
-        // `maximum` is zod 4's doing, not the preprocess wrapper's: zod 4 emits
-        // Number.MAX_SAFE_INTEGER as an explicit upper bound for `.int()`, where
-        // zod 3 left it implicit. It is the JS safe-integer ceiling that always
-        // held in practice, it does not reach docs/mcp-tools.json (a names and
-        // counts summary, no schemas).
         const sched = tools.find((t) => t.name === "clockify_scheduling_assignments_list");
         expect((sched?.inputSchema.properties as Record<string, unknown>).page).toEqual({
             type: "integer",
@@ -357,19 +327,17 @@ describe("arg-shapes — end-to-end coercion through the MCP server", () => {
             maximum: Number.MAX_SAFE_INTEGER,
             default: 1,
         });
-        // The workflow hours_per_day keeps its plain bounded-number schema.
         const work = tools.find((t) => t.name === "clockify_schedule_work");
         expect((work?.inputSchema.properties as Record<string, unknown>).hours_per_day).toEqual({
             type: "number",
             minimum: 0.5,
             maximum: 24,
         });
-        // Newly-wrapped fields keep their published shapes too.
         const log = tools.find((t) => t.name === "clockify_entries_log");
         expect((log?.inputSchema.properties as Record<string, unknown>).durationSeconds).toEqual({
             type: "integer",
             minimum: 1,
-            maximum: Number.MAX_SAFE_INTEGER, // zod 4 emits the safe-integer bound; see above.
+            maximum: Number.MAX_SAFE_INTEGER,
             description: "If set with `end`, computes start = end - durationSeconds.",
         });
         const docs = tools.find((t) => t.name === "clockify_docs_search");

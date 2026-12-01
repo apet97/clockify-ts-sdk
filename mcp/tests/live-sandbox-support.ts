@@ -18,7 +18,6 @@ export type LiveEnvelope =
 export type GuardedWriteCheckpoint = "bare_rejected" | "previewed";
 
 export type GuardedLiveWriteOptions = {
-    /** Count exact-name target objects after each non-executing guard stage. */
     countExactMatches: () => Promise<number>;
     checkpoint?: (stage: GuardedWriteCheckpoint) => void;
 };
@@ -91,7 +90,6 @@ function requiredName(value: Record<string, unknown>, entity: string): string {
     return value.name;
 }
 
-/** Reconstruct the client's full editable state, then overlay only archived. */
 export function buildClientArchiveBody(current: unknown): Record<string, unknown> {
     const value = recordValue(current, "client");
     const body: Record<string, unknown> = { name: requiredName(value, "client") };
@@ -121,7 +119,6 @@ function rateRequest(value: unknown, field: string): { amount: number } | undefi
     return { amount: (value as { amount: number }).amount };
 }
 
-/** Reconstruct the project's editable state, then overlay only archived. */
 export function buildProjectArchiveBody(current: unknown): Record<string, unknown> {
     const value = recordValue(current, "project");
     if (typeof value.billable !== "boolean") {
@@ -158,7 +155,6 @@ export function buildProjectArchiveBody(current: unknown): Record<string, unknow
     return body;
 }
 
-/** Reconstruct the task's editable state, then mark it DONE before deletion. */
 export function buildTaskDoneBody(current: unknown): Record<string, unknown> {
     const value = recordValue(current, "task");
     if (typeof value.billable !== "boolean") {
@@ -214,12 +210,6 @@ export type LiveSandboxDecision =
     | { readonly kind: "skip"; readonly reason: string }
     | { readonly kind: "run"; readonly prefix: string };
 
-/**
- * Decide whether the live sandbox suite runs. Only the root live orchestrator
- * opts in, with CLOCKIFY_RUN_LIVE_E2E=1. Credentials that merely happen to be
- * in the environment never start a live run, and never fail an offline
- * `npm test`. Once opted in, every governed input is mandatory.
- */
 export function liveSandboxDecision(
     env: Readonly<Record<string, string | undefined>> = process.env,
 ): LiveSandboxDecision {
@@ -241,7 +231,6 @@ export function liveSandboxDecision(
     return { kind: "run", prefix: requireLivePrefix(env) };
 }
 
-/** Require the root live orchestrator's governed, run-unique object prefix. */
 export function requireLivePrefix(
     env: Readonly<Record<string, string | undefined>> = process.env,
 ): string {
@@ -264,7 +253,6 @@ export function requireLivePrefix(
     return prefix;
 }
 
-/** Build a live object name without adding an ungoverned timestamp or identifier. */
 export function liveObjectName(prefix: string, label: string): string {
     if (!/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(label)) {
         throw new TypeError("live object label must be alphanumeric with optional _ or -");
@@ -272,7 +260,6 @@ export function liveObjectName(prefix: string, label: string): string {
     return `${prefix}${label}`;
 }
 
-/** Count an exact invoice number across every bounded UNSENT invoice page. */
 export async function countExactInvoiceNumber(
     loadPage: (page: number, pageSize: number) => Promise<unknown>,
     invoiceNumber: string,
@@ -322,11 +309,6 @@ export async function countExactInvoiceNumber(
     throw new RangeError("invoice exact-name probe exceeded its page bound");
 }
 
-/**
- * The only allowed live-suite entitlement outcomes are the stable MCP code or
- * an explicit HTTP 402 carried by an SDK-style error object. Messages alone do
- * not qualify, and 403/404 are deliberately never treated as skips.
- */
 export function entitlementMarker(value: unknown): LiveEntitlementMarker | undefined {
     if (value == null || typeof value !== "object") return undefined;
     const record = value as Record<string, unknown>;
@@ -382,11 +364,6 @@ async function assertNoExactMutation(
     }
 }
 
-/**
- * Exercise a guarded live write exactly as an MCP caller must: prove a bare
- * invocation is refused, preview once, then execute using the issued one-use
- * token and the same business arguments.
- */
 export async function exerciseGuardedLiveWrite(
     client: Pick<Client, "callTool">,
     tool: string,
@@ -431,7 +408,6 @@ export async function exerciseGuardedLiveWrite(
     return { outcome: "executed", bare, preview, executed };
 }
 
-/** Attempt all package-local cleanup steps and expose only sanitized counts. */
 export async function runCleanupSteps(steps: readonly LiveCleanupStep[]): Promise<LiveCleanupReceipt> {
     const resources: LiveCleanupResourceReceipt[] = [];
     for (const step of steps) {

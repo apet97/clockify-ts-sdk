@@ -1,4 +1,3 @@
-// Default-deny for POST reads. Each entry describes what the submitted filter retrieves.
 export const postReads = {
     searchAuditLogs: "Searches audit events.",
     filterInvoices: "Filters the invoice collection.",

@@ -112,7 +112,6 @@ describe("PostgreSQL confirmation store", () => {
         const foreign = new PostgresConfirmationStore(pool, encryption, { ...BINDING, oauthClientId: "client-two" });
         await expect(foreign.consume(confirmToken, scope())).rejects.toMatchObject({ confirmation: "unavailable" });
         await expect(owner.consume(confirmToken, scope())).rejects.toMatchObject({ confirmation: "expired" });
-        // The owner's failed attempt burned the row.
         await expect(owner.consume(confirmToken, scope())).rejects.toMatchObject({ confirmation: "unavailable" });
 
         const mismatched = await owner.issue(scope(), { action: "archive" });
@@ -170,8 +169,6 @@ describe("PostgreSQL confirmation store", () => {
 
         const expired = await store.issue(scope(), { ok: true });
         pool.confirmations[0]!.forceExpired = true;
-        // Same tool and arguments after the TTL: the caller must be told the
-        // token expired, not that its arguments are wrong. Still burned.
         await expect(store.consume(expired.confirmToken, scope())).rejects.toThrow(
             /expired/u,
         );

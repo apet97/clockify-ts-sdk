@@ -18,7 +18,6 @@ import { clarifyResult } from "../resolve-clarify.js";
 import { userRefHelpers } from "../user-refs.js";
 import { resolvePolicyId } from "../workflows/resolve.js";
 
-/** Build the optional balance-assignment `dateRange` from the window args. */
 function balanceDateRange(args: {
     start?: string | undefined;
     end?: string | undefined;

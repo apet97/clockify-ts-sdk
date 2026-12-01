@@ -55,13 +55,10 @@ export function registerTimerTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async () => {
-            // Use the per-server single-flight memo (fetched at most once) when
-            // present; fall back to a direct call for hand-built contexts.
             const userId = ctx.currentUserId
                 ? await ctx.currentUserId()
                 : (entityId(await ctx.client.users.getCurrentUser()) ?? "");
             if (!userId) {
-                // early-return (not a throw) so the defineTool catch isn't involved
                 return errorResult(
                     "clockify_timer_stop",
                     new Error("could not determine user ID from getCurrentUser response"),

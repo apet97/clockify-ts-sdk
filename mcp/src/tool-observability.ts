@@ -29,7 +29,6 @@ interface ErrorOutcome {
 const toolObservers = new WeakMap<McpServer, ToolObserver>();
 const errorOutcomes = new WeakMap<CallToolResult, ErrorOutcome>();
 
-/** Attach one request-owned observer to one request-owned MCP server. */
 export function configureToolObserver(
     server: McpServer,
     observer: ToolObserver | undefined,
@@ -41,7 +40,6 @@ export function configureToolObserver(
     }
 }
 
-/** Retain only the allowlisted classification for a canonical error result. */
 export function recordToolErrorOutcome(
     result: CallToolResult,
     code: ClockifyErrorCode,
@@ -50,7 +48,6 @@ export function recordToolErrorOutcome(
     errorOutcomes.set(result, { code, retryable });
 }
 
-/** Emit one bounded event without exposing the invocation arguments or result. */
 export function observeToolInvocation(
     server: McpServer,
     tool: string,
@@ -72,7 +69,6 @@ export function observeToolInvocation(
         });
         if (pending !== undefined) void pending.catch(() => {});
     } catch {
-        // Observability is best effort and never owns the tool outcome.
     }
 }
 

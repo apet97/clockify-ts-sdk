@@ -109,7 +109,6 @@ async function readPublication(
         if (ids.every((id) => observed.get(id) === true)) return true;
         if (ids.every((id) => observed.get(id) === false)) return false;
     } catch {
-        // The create has been acknowledged even if verification is unavailable.
     }
     return "unknown";
 }
@@ -648,8 +647,6 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                         end: preview.request.end,
                     },
                     { workspaceId: preview.request.workspaceId },
-                    // Publish changes a set selected by the date range and filters;
-                    // the void response has no stable assignment id to chain on.
                     { entity: "scheduling_assignment" },
                 );
             },

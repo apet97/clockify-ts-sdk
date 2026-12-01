@@ -1,7 +1,3 @@
-/**
- * Natural-language accuracy of `clockify_tools_search`: each realistic task
- * must surface the tool that performs it within the top three matches.
- */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -41,7 +37,6 @@ const CASES: ReadonlyArray<readonly [query: string, expected: string, topOnly?: 
     ["show the audit log", "clockify_audit_log_search", true],
 ];
 
-// Development regressions, separate from the selection benchmark splits.
 const FILTER_CASES = [
     ["approved time entries for one user on one task shorter than 2 hours", "clockify_reports_detailed", 1],
     ["unapproved billable entries for a client last month", "clockify_reports_detailed", 1],

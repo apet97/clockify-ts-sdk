@@ -71,21 +71,12 @@ async function start(): Promise<void> {
         return {};
     };
     app.addEventListener("toolinput", ({ arguments: args }) => {
-        // A host can echo the lifecycle of an app-initiated call. Keep that call's
-        // generation and busy state intact; its callServerTool promise is authoritative.
         dispatch({ type: "host_tool_input", arguments: args });
     });
     app.addEventListener("toolinputpartial", () => {
-        // Partial arguments are healed/incomplete JSON and must never become the
-        // input for a report action. Ignore same-call notifications while a direct
-        // app request is pending; otherwise clear stale model state until the
-        // complete toolinput notification arrives.
         dispatch({ type: "host_tool_input_partial" });
     });
     app.addEventListener("toolresult", (result) => {
-        // The host may also publish the result of the app-initiated request. Do
-        // not invalidate the direct request or render an uncorrelated duplicate;
-        // callServerTool below owns the authoritative result and error handling.
         dispatch({ type: "host_tool_result", result });
     });
     app.addEventListener("toolcancelled", (cancelled) => {

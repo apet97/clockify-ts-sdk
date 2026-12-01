@@ -1,6 +1,3 @@
-/**
- * User group admin: CRUDL + membership management.
- */
 import type { McpServer } from "@modelcontextprotocol/server";
 import type { ClockifyApi } from "clockify-sdk-ts-115";
 import { iterAll } from "clockify-sdk-ts-115/iter";
@@ -62,15 +59,7 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
-            // The generated userGroups.get is typed `void` — Clockify has no
-            // single-GET route that returns the group — so read it from the list
-            // and scan by id. Auto-paginate (userGroups.list is in
-            // KNOWN_PAGINATED_METHODS) so a group past row 200 is still found;
-            // iterAll honors the Last-Page header and stops on the first match.
             const listGroups = ctx.client.userGroups.list.bind(ctx.client.userGroups);
-            // maxPages caps the walk so a backend that never reports the last page
-            // can't spin forever; 1000 * 200 = 200k groups is far beyond any real
-            // workspace.
             for await (const g of iterAll(
                 listGroups,
                 { workspaceId: ctx.workspaceId },

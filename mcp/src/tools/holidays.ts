@@ -1,10 +1,3 @@
-/**
- * Workspace holidays. The Clockify create/update payload is rich
- * (assignees, automatic time entries, recurrence). The MCP exposes
- * the most common knobs; fields outside that curated set are
- * intentionally not surfaced (the curated server has no raw-API escape
- * hatch by design — see `clockify_operation_guide`).
- */
 import type { McpServer } from "@modelcontextprotocol/server";
 import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import { resolveGroupRefs, resolveUserFilter, resolveUserRefs } from "clockify-sdk-ts-115/resolve";
@@ -63,8 +56,6 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
             inputSchema: {},
         },
         async () => {
-            // The holidays list is paginated (default 50/page): walk every
-            // page so "all holidays" and the `count` receipt mean ALL.
             const items = (await collectPagedList((page) =>
                 ctx.client.holidays.list({
                     workspaceId: ctx.workspaceId,
@@ -347,7 +338,6 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                     body.color = color;
                 }
                 if (existing.color !== undefined) currentBody.color = existing.color;
-                // Scope reconstruction: flat userIds/userGroupIds -> CONTAINS filter.
                 const existingUserIds = holidayIds(existing.userIds, "userIds", args.holidayId);
                 const existingGroupIds = holidayIds(
                     existing.userGroupIds,

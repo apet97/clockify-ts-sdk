@@ -191,11 +191,10 @@ describe("API-key deployment", () => {
         const scope = { toolName: "delete", workspaceId: workspace(), risk: "destructive" as const, businessArgs: {} };
         const heavy = Array.from({ length: 16 }, () => pool.forBinding(secret()));
         const light = pool.forBinding(secret());
-        const full = "x".repeat(14); // Two JSON quotes bring each preview to its byte quota.
+        const full = "x".repeat(14);
         for (const caller of heavy) await caller.issue(scope, full);
         const preview = await light.issue(scope, 1);
         for (const caller of heavy) {
-            // A key that still owns its full-size token gets its usual quota refusal.
             await caller.issue(scope, full).catch((error: unknown) => expect(String(error)).toContain("capacity"));
         }
         await expect(light.consume(preview.confirmToken, scope)).resolves.toBe(1);

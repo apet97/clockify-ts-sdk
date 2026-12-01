@@ -81,7 +81,6 @@ test("reports the model the host emitted and counts final usage once", () => {
     assert.equal(parsed.reportedModel, "model-from-host");
     assert.equal(parsed.totalInputTokens, 11);
     assert.equal(parseHost("codex", '{"type":"thread.started"}').reportedModel, null);
-    // A host may consult a second model, such as an advisor, on the side: one label would hide it.
     const result = (models) => parseHost("claude", JSON.stringify([
         { type: "assistant", message: { id: "a", model: "main", content: [] } },
         { type: "result", modelUsage: Object.fromEntries(models.map((model) => [model, {}])) },
@@ -121,7 +120,6 @@ test("Claude adapter preserves native ToolSearch, labels overrides and passes th
     const entry = path.join(dir, "index.js");
     const previousPath = process.env.PATH;
     try {
-        // This stand-in for the previous build exposes tags directly by default.
         const current = new URL("../dist/index.js", import.meta.url);
         await writeFile(entry, `if (process.env.CLOCKIFY_MCP_TOOLS) process.exit(2);
 process.env.CLOCKIFY_MCP_TOOLS = "full";
@@ -376,7 +374,6 @@ test("separate compatible receipts can supply the paired baseline", async () => 
 test("only the assigned numeric loopback origin is accepted, including redirect policy", async () => {
     const { execFileSync } = await import("node:child_process");
     const guard = new URL("./host-loopback.mjs", import.meta.url);
-    // Stub the underlying network before loading the bridge guard, even for the negative probes.
     const probe = `
         import assert from "node:assert/strict";
         import { Socket } from "node:net";

@@ -13,7 +13,6 @@ afterEach(async () => {
     await teardown();
 });
 
-/** A policy as the GET exposes it: scope is FLAT (userIds/userGroupIds). */
 function existingPolicy(): Record<string, unknown> {
     return {
         id: "pol-1",
@@ -69,9 +68,6 @@ function policiesContext(captured: Record<string, unknown>, policy = existingPol
                     return { id: "pol-1", archived: true };
                 },
             },
-            // The scope tools now resolve a name in an id slot through the list/filter
-            // resolvers; the resolver matches a non-hex ref against listed ids first, so
-            // the short ids these fixtures use must appear in the listed users/groups.
             users: {
                 list: async () => [
                     { id: "u1", name: "User One" },
@@ -111,8 +107,6 @@ describe("clockify_time_off_policies_list — query-string page form", () => {
         expect(res.isError).toBeFalsy();
         const list = captured.list as Record<string, unknown>;
         expect(list.workspaceId).toBe("ws-1");
-        // ListTimeOffPoliciesRequest declares page:string; the wire form is the
-        // query string (live-verified 200 honoring page-size, 2026-06-18).
         expect(list.page).toBe("1");
         expect(list["page-size"]).toBe(50);
     });
@@ -129,10 +123,8 @@ describe("clockify_time_off_policies_update — replace-safe, flat body, scope r
         expect(res.isError).toBeFalsy();
         expect(captured.get).toEqual({ workspaceId: "ws-1", policyId: "pol-1" });
         const update = captured.update as Record<string, unknown>;
-        // Fields are FLAT on the request (the generated method reads them flat).
         expect(update.body).toBeUndefined();
         expect(update.name).toBe("Vacation");
-        // Carried forward from the GET (replace-safety).
         expect(update.color).toBe("#00ff00");
         expect(update.negativeBalance).toEqual({
             amount: 5,
@@ -151,7 +143,6 @@ describe("clockify_time_off_policies_update — replace-safe, flat body, scope r
         });
         expect(update.everyoneIncludingNew).toBe(false);
         expect(update.hasExpiration).toBe(false);
-        // Scope reconstructed from flat userIds/userGroupIds.
         expect(update.users).toEqual({ contains: "CONTAINS", ids: ["u1", "u2"], status: "ACTIVE" });
         expect(update.userGroups).toEqual({ contains: "CONTAINS", ids: ["g1"], status: "ACTIVE" });
         expect(update.userIds).toBeUndefined();
@@ -178,7 +169,6 @@ describe("clockify_time_off_policies_update — replace-safe, flat body, scope r
             arguments: { policyId: "pol-1", name: "Vacation" },
         });
         const update = captured.update as Record<string, unknown>;
-        // Policies diverge from holidays: the live-verified addon sends ACTIVE.
         expect((update.users as { status: string }).status).toBe("ACTIVE");
         expect((update.users as { status: string }).status).not.toBe("ALL");
         expect((update.userGroups as { status: string }).status).toBe("ACTIVE");

@@ -526,8 +526,6 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         },
     );
 
-    // ---- templates and estimates ----
-
     defineTool(
         server,
         "clockify_projects_templates_list",

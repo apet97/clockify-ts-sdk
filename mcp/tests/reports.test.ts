@@ -13,8 +13,6 @@ afterEach(async () => {
     await teardown();
 });
 
-// Capture each report request so we can assert the workspace, body, and merged
-// `extra` reach the SDK; the returned payload is echoed back as the receipt data.
 function reportsContext(
     captured: Record<string, unknown>,
     responses: Record<string, unknown> = {},
@@ -83,7 +81,6 @@ describe("reports tools", () => {
         for (const receipt of [envelope(result), record(result.structuredContent)]) {
             expect(JSON.stringify(receipt.data)).toBe(JSON.stringify(data));
             expect(receipt.meta).toMatchObject({ amountUnit: "minor", currency: "CAD", totalAmountMajor: 307.01 });
-            // The unit is metadata on a successful read, not a warning.
             expect(receipt.warnings).toBeUndefined();
         }
     });
@@ -643,13 +640,6 @@ describe("reports tools", () => {
             note: "taxi",
         });
     });
-    // --- every optional filter, forwarded ---------------------------------
-    // The report tools map 25+ optional fields through `x !== undefined ? {x}
-    // : {}` spreads. The tests above only ever exercise the `undefined` side,
-    // so a mapping that silently dropped a field would pass all of them --
-    // exactly the failure mode that made the CLI/MCP `--public` flag a no-op
-    // when SharedReport's wire field turned out to be `isPublic`. These
-    // populate EVERY optional and assert the whole body arrives intact.
 
     const archived = { contains: "CONTAINS", ids: ["id-1"], status: "ACTIVE" } as const;
     const usersF = { contains: "CONTAINS", ids: ["u-1"], status: "ACTIVE" } as const;
@@ -689,8 +679,6 @@ describe("reports tools", () => {
         zoomLevel: "MONTH",
     } as const;
 
-    // What commonReportFields() should produce from fullCommonExtra: the same
-    // values, with the nested filters normalised through their own mappers.
     const fullCommonMapped = { ...fullCommonExtra };
 
     it("clockify_reports_summary forwards every optional common field and filter", async () => {
@@ -816,9 +804,6 @@ describe("reports tools", () => {
                 dateRangeEnd: "2026-06-30T23:59:59Z",
                 dateRangeType: "LAST_MONTH",
                 exportType: "JSON_V1",
-                // attendance omits userCustomFields from its schema entirely,
-                // and the schema is .strict() -- so the key must be absent,
-                // not merely undefined.
                 extra: attendanceExtra,
                 attendanceFilter: {
                     breakFilters: compare,
@@ -837,7 +822,6 @@ describe("reports tools", () => {
 
         expect(res.isError).toBeFalsy();
         const body = captured.attendance as Record<string, unknown>;
-        // attendanceReportFields strips userCustomFields even if it arrived.
         expect(body).not.toHaveProperty("userCustomFields");
         expect(body.attendanceFilter).toEqual({
             breakFilters: compare,
@@ -908,8 +892,6 @@ describe("reports tools", () => {
     });
 
     it("an empty extra object adds no fields to the request body", async () => {
-        // Pins the `if (!extra) return {}` guard's sibling path: an extra that
-        // is present but empty must still contribute nothing.
         const captured: Record<string, unknown> = {};
         const client = await connect(reportsContext(captured));
         await client.callTool({

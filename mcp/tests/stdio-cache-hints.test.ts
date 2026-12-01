@@ -1,12 +1,3 @@
-/**
- * SEP-2549 cache hints over the REAL spawned stdio entrypoint (src/index.ts),
- * speaking raw newline-delimited JSON-RPC so no client library can strip,
- * fill, or rewrite `ttlMs` / `cacheScope` before the assertion sees them.
- * The remote HTTP half lives in cache-hints.test.ts.
- *
- * The Reports App HTML read is covered there: it needs the built bundle,
- * and CI runs `npm test` before `npm run build`.
- */
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import path from "node:path";
 

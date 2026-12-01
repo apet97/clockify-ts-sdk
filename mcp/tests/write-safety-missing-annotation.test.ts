@@ -9,8 +9,6 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "..", "..");
 const realManifestPath = path.resolve(repoRoot, "docs", "mcp-tool-manifest.json");
 
-// Repo-relative so the checker's safeRelativePath() guard accepts it; unique name
-// so it never collides with a parallel vitest worker.
 const tmpRel = path.join("mcp", "tests", ".tmp-write-safety-manifest.json");
 const tmpAbs = path.resolve(repoRoot, tmpRel);
 
@@ -20,10 +18,6 @@ function runChecker(): { code: number; stderr: string; stdout: string } {
             cwd: repoRoot,
             encoding: "utf8",
             env: { ...process.env, MCP_WRITE_SAFETY_MANIFEST: tmpRel },
-            // Capture stderr instead of inheriting it. execFileSync inherits by
-            // default, which printed this negative test's DELIBERATE failure
-            // ("MCP write-safety contract failed: ... expected 162, found 163")
-            // into the suite log, where it reads like a real gate failure.
             stdio: ["ignore", "pipe", "pipe"],
         });
         return { code: 0, stdout, stderr: "" };

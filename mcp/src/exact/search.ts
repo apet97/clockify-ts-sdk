@@ -110,9 +110,6 @@ export function includeExactMatches(query: string, curated: string[], searchInte
         const entityMatch =
             entityIntent(sdkWords) === intent ||
             (op.risk === "read" && entityIntent(sdkWords.replace(/\b(get|list|search)\b/g, "")) === intent);
-        // A twin the curated ranking missed (a workflow such as clockify_doctor
-        // for the workspace list) must not hide the operation it maps to. Eight
-        // is the largest search limit.
         const twinShown = Boolean(op.curatedTool && curated.slice(0, 8).includes(op.curatedTool));
         if (
             fieldMatches.has(name) ||

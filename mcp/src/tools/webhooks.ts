@@ -22,9 +22,6 @@ import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult
  * Accepts a single webhook object or a list; non-objects pass through unchanged.
  */
 const WEBHOOK_SECRET_FIELDS = ["authToken"] as const;
-// Exported so the workflow-first `clockify_setup_webhook` (workflows/business.ts)
-// redacts the same secret on its create path — the domain tools below are not the
-// only writer that receives Clockify's authToken-bearing create response.
 export function redactWebhook<T>(value: T): T {
     if (Array.isArray(value)) return value.map((item) => redactWebhook(item)) as unknown as T;
     if (!value || typeof value !== "object") return value;
@@ -59,10 +56,6 @@ function projectWebhookDeliveryStatus(
     };
 }
 
-// Static registry of every webhook event type a subscription can target,
-// mirrored verbatim from the generated `WebhookEventType` union
-// (components/schemas/WebhookEventType). Clockify exposes no list-events
-// endpoint, so this is offline — no API call.
 const WEBHOOK_EVENT_TYPES = [
     "NEW_PROJECT",
     "NEW_TASK",
@@ -232,7 +225,6 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
             const total = Array.isArray(response)
                 ? rawItems.length
                 : (response.workspaceWebhookCount ?? rawItems.length);
-            // Strip the shared-secret token from every webhook before it leaves the tool.
             const items = redactWebhook(rawItems);
             return successResult("clockify_webhooks_list", items, {
                 workspaceId: ctx.workspaceId,

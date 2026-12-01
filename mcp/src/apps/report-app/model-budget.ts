@@ -36,15 +36,6 @@ export function noteReportsAppBudget(budget: ReportsAppBudget, warning: string):
  */
 const RECEIPT_SLACK_BYTES = 64;
 
-/**
- * Prune in a fixed order (optional fields, totals, ancillary groups, rows)
- * until the model serializes within the byte budget. Each prune step reports
- * an UPPER bound on the bytes it removed, so `lowerBound` never exceeds the
- * true size; the whole model is re-serialized only when that bound could be
- * within budget or a new warning grew the receipt. The result is identical to
- * measuring after every step, at O(model) instead of O(steps x model) cost
- * (adversarial escape-heavy rows took ~1100 full serializations before).
- */
 export function fitReportsAppModel(
     model: ReportsAppModelV1,
     budget: ReportsAppBudget,
@@ -63,7 +54,6 @@ export function fitReportsAppModel(
     }
 }
 
-/** Apply the next prune step; returns an upper bound on the bytes it removed. */
 function pruneOneStep(model: ReportsAppModelV1, budget: ReportsAppBudget): number {
     const optional = pruneOptional(model.view);
     if (optional !== undefined) {
@@ -96,7 +86,6 @@ function jsonBytes(value: unknown): number {
     return Buffer.byteLength(JSON.stringify(value), "utf8");
 }
 
-/** Serialized size of an array element plus its separating comma. */
 function elementBytes(value: unknown): number {
     return jsonBytes(value) + 1;
 }
@@ -137,7 +126,6 @@ function pagedViewHasLaterPage(model: ReportsAppModelV1): boolean {
     return model.limits.available === null && view.paging.mayHaveNext;
 }
 
-/** Clear one optional field; returns an upper bound on the bytes removed. */
 function pruneOptional(view: ReportsAppView): number | undefined {
     switch (view.kind) {
         case "summary":
@@ -252,8 +240,6 @@ function removeAncillary(
             if (last === undefined) return undefined;
             const previous = chart.pop();
             if (!previous) return { kind: "chart", bytes: elementBytes(last) };
-            // Fold the lowest ranked remaining group(s) into Other so pruning
-            // still accounts for every known value in this cohort.
             chart.push(combineSummaryChartRows(previous, last));
             return { kind: "chart", bytes: elementBytes(last) + elementBytes(previous) };
         }

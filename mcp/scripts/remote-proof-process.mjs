@@ -31,7 +31,6 @@ export function createProofProcessRunner() {
             });
             if (stdin !== undefined) {
                 child.stdin.on("error", () => {
-                    // Process failure is settled from the close event.
                 });
                 child.stdin.end(stdin);
             }

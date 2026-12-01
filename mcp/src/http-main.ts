@@ -242,7 +242,6 @@ export async function main(
         const nodeHandler = toClockifyMcpNodeHandler(
             service,
             () => {
-                // Adapter failures are represented by its generic 500 response.
             },
             undefined,
             config.maxConcurrentMcpRequests,
@@ -272,7 +271,6 @@ export async function main(
                         });
                         response.end(JSON.stringify({ error: "internal_server_error" }));
                     } catch {
-                        // The peer may have already closed the socket.
                     }
                 }
                 request.destroy();
@@ -518,8 +516,6 @@ type CommonConfig = ReturnType<typeof commonConfig>;
 
 class ModeConfigurationError extends TypeError {}
 
-// Only normalize supported options. Forbidden credentials and libpq session
-// controls keep their presence-based rejection semantics.
 function withoutBlankOptions(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
     return Object.fromEntries(Object.entries(env).filter(([name, value]) => {
         const option = name.startsWith("CLOCKIFY_MCP_") ||
@@ -719,9 +715,7 @@ async function listen(server: Server, port: number, host: string): Promise<void>
 }
 
 interface HandlerTracker {
-    /** Count one request handed to the Node adapter; call the result when it settles. */
     enter(): () => void;
-    /** Resolves once no handler is running (immediately when none is). */
     idle(): Promise<void>;
 }
 
@@ -751,14 +745,6 @@ function createHandlerTracker(): HandlerTracker {
     };
 }
 
-/**
- * Drain the listener without cutting admitted work (F5). Stop accepting, then
- * wait for every in-flight handler -- however long its Clockify call takes --
- * and only then close the now-idle keep-alive sockets. Force-closing sockets is
- * reserved for the hard deadline; the caller ends the pool after this resolves.
- * In the signal path the SHUTDOWN_DEADLINE_MS process.exit(1) timer is armed
- * first and fires first, so this local bound only matters for startup failures.
- */
 async function closeServer(server: Server, handlers: HandlerTracker): Promise<void> {
     const closed = new Promise<void>((resolve) => {
         server.close(() => {
@@ -789,7 +775,6 @@ function writeOperational(entry: LifecycleLog | DependencyLog | MaintenanceLog):
     try {
         process.stderr.write(`${JSON.stringify(entry)}\n`);
     } catch {
-        // Lifecycle logging is best effort and never owns service state.
     }
 }
 

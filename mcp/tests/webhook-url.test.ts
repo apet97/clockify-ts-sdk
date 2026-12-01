@@ -2,10 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { assertSafeWebhookUrl, validateWebhookUrl } from "../src/orchestration/webhook-url.js";
 
-// These tests exercise the offline SSRF guard for the webhook setup path.
-// DNS-rebinding is intentionally out of scope (no network in this guard);
-// the validator works on the literal URL host only.
-
 describe("validateWebhookUrl", () => {
     it("accepts a normal public HTTPS URL", () => {
         const result = validateWebhookUrl("https://example.com/hook");
@@ -43,16 +39,16 @@ describe("validateWebhookUrl", () => {
     });
 
     const privateIpv4 = [
-        "https://127.0.0.1/hook", // loopback
-        "https://127.5.6.7/hook", // 127.0.0.0/8
-        "https://10.0.0.1/hook", // 10.0.0.0/8
+        "https://127.0.0.1/hook",
+        "https://127.5.6.7/hook",
+        "https://10.0.0.1/hook",
         "https://10.255.255.255/hook",
-        "https://172.16.0.1/hook", // 172.16.0.0/12
+        "https://172.16.0.1/hook",
         "https://172.31.255.255/hook",
-        "https://192.168.1.1/hook", // 192.168.0.0/16
-        "https://169.254.169.254/hook", // link-local / cloud metadata
-        "https://0.0.0.0/hook", // unspecified
-        "https://100.64.0.1/hook", // CGNAT 100.64.0.0/10
+        "https://192.168.1.1/hook",
+        "https://169.254.169.254/hook",
+        "https://0.0.0.0/hook",
+        "https://100.64.0.1/hook",
         "https://100.127.255.255/hook",
     ];
     for (const candidate of privateIpv4) {
@@ -66,21 +62,20 @@ describe("validateWebhookUrl", () => {
     }
 
     it("accepts a routable public IPv4 literal", () => {
-        // 172.32.x is just outside the 172.16.0.0/12 private block.
         expect(validateWebhookUrl("https://172.32.0.1/hook").ok).toBe(true);
         expect(validateWebhookUrl("https://8.8.8.8/hook").ok).toBe(true);
         expect(validateWebhookUrl("https://100.63.255.255/hook").ok).toBe(true);
     });
 
     const privateIpv6 = [
-        "https://[::1]/hook", // loopback
-        "https://[::]/hook", // unspecified
-        "https://[fc00::1]/hook", // ULA fc00::/7
-        "https://[fd12:3456::1]/hook", // ULA
-        "https://[fe80::1]/hook", // link-local fe80::/10
-        "https://[::ffff:127.0.0.1]/hook", // IPv4-mapped loopback
-        "https://[::ffff:10.0.0.1]/hook", // IPv4-mapped private
-        "https://[::ffff:169.254.169.254]/hook", // IPv4-mapped metadata
+        "https://[::1]/hook",
+        "https://[::]/hook",
+        "https://[fc00::1]/hook",
+        "https://[fd12:3456::1]/hook",
+        "https://[fe80::1]/hook",
+        "https://[::ffff:127.0.0.1]/hook",
+        "https://[::ffff:10.0.0.1]/hook",
+        "https://[::ffff:169.254.169.254]/hook",
     ];
     for (const candidate of privateIpv6) {
         it(`rejects private/loopback/link-local IPv6: ${candidate}`, () => {
@@ -102,7 +97,7 @@ describe("validateWebhookUrl", () => {
         "https://api.localhost/hook",
         "https://service.local/hook",
         "https://db.internal/hook",
-        "https://host.internal./hook", // trailing dot
+        "https://host.internal./hook",
     ];
     for (const candidate of localishNames) {
         it(`rejects localhost-ish hostname: ${candidate}`, () => {

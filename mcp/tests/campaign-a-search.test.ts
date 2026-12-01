@@ -25,7 +25,6 @@ it.each(["create tag", "delete project", "update task", "delete invoice", "appro
         expect(riskForTool(rankTools(targets, query)[0]!)).not.toBe("read");
     });
 
-// Reads first, as above, but a lookup that also names a write must show its writer by default.
 it.each([
     ["find and delete duplicate tags", "clockify_tags_delete"],
     ["find the tag Foo and delete it", "clockify_tags_delete"],

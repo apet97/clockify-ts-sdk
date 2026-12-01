@@ -35,8 +35,6 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
-            // Use the per-server single-flight memo (fetched at most once) when
-            // present; fall back to a direct call for hand-built contexts.
             const userId = ctx.currentUserId
                 ? await ctx.currentUserId()
                 : (entityId(await ctx.client.users.getCurrentUser()) ?? "");
@@ -216,8 +214,6 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
-            // A POST that only reads: the ID list is too large for a query
-            // string, so Clockify takes it in the request body.
             const entries = await ctx.client.timeEntries.getMultipleTimeEntries({
                 workspaceId: ctx.workspaceId,
                 body: {
@@ -318,9 +314,6 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
             }),
             execute: async (request) => {
                 await dispatchedWrite(ctx.client.timeEntries.markInvoiced(request));
-                // One EntityRef per id — comma-joining every id into a single ref id
-                // emitted a malformed `changed.updated[].id` that no consumer could
-                // chain on.
                 return successResult(
                     "clockify_entries_mark_invoiced",
                     { invoiced: request.invoiced, timeEntryIds: request.timeEntryIds },

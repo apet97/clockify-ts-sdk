@@ -1,5 +1,3 @@
-// Read the two frozen documents independently of the listing generator. Only
-// the synthetic server receives HTTP traffic, including reports and audit.
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -93,8 +91,6 @@ function businessArgs(tool, all) {
     return args;
 }
 
-// Use another *valid* set of business arguments. This exercises the token
-// binding itself, independently of invalid-input rejection by the validator.
 function changedArgs(tool, args, all) {
     const other = businessArgs(tool, !all);
     if (!isDeepStrictEqual(other, args)) return other;
@@ -117,7 +113,6 @@ function changedArgs(tool, args, all) {
     }
     assert.fail("Need a second valid request for " + tool.name);
 }
-// The one difference between what the API sent and what a receipt may carry.
 function withoutSigningToken(value) {
     if (Array.isArray(value)) return value.map(withoutSigningToken);
     if (!value || typeof value !== "object") return value;

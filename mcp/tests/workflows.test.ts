@@ -140,8 +140,6 @@ function fakeContext(seed?: Partial<FakeState>): Context & { state: FakeState } 
                     color?: string;
                     isPublic?: boolean;
                 }) => {
-                    // Raw capture first, so tests can pin optional-field spreads
-                    // (color/isPublic) that the projected state rows drop.
                     state.projectCreateRequests.push(body);
                     const project = {
                         id: `p${state.projects.length + 1}`,
@@ -237,10 +235,6 @@ function fakeContext(seed?: Partial<FakeState>): Context & { state: FakeState } 
             },
             timeEntries: {
                 listInProgress: async () => [],
-                // Page-aware so iterAll/iterPages terminate: a fetcher
-                // that returned the full array on every page would loop to
-                // maxPages. Returns the requested slice; a short page ends
-                // the walk via the length heuristic.
                 listForUser: async (req: ClockifyApi.ListForUserTimeEntriesRequest) => {
                     state.timeEntryListRequests.push(req);
                     const page = req.page ?? 1;
@@ -556,7 +550,6 @@ describe("workflow tools", () => {
             billable: false,
             is_public: true,
         });
-        // billable:false pins the `!== undefined` spreads over truthiness.
         expect(ctx.state.projectCreateRequests[0]).toMatchObject({
             name: "Launch",
             color: "#FF00FF",
@@ -592,8 +585,6 @@ describe("workflow tools", () => {
             changed: { created: [{ type: "entry", id: "e1", name: "Ship workflows" }] },
             next: [{ tool: "clockify_review_day" }, { tool: "clockify_fix_entry" }],
         });
-        // A populated billable must reach the created entry body — false pins
-        // the `!== undefined` spread arm against a truthiness mutant.
         expect(ctx.state.entries[0]).toMatchObject({ billable: false });
     });
 
@@ -615,8 +606,6 @@ describe("workflow tools", () => {
                 project: "Launch",
             },
         });
-        // An ambiguous name is a success envelope carrying a grounded "did you mean?"
-        // receipt with the real candidate ids — never an error, never a guessed id.
         expect(res.isError).toBeFalsy();
         const env = parse(res);
         expect(env).toMatchObject({
@@ -730,15 +719,13 @@ describe("workflow tools", () => {
         const ctx = fakeContext();
         const client = await connect(ctx);
         for (const url of [
-            "https://169.254.169.254/hook", // cloud metadata
-            "https://10.0.0.5/hook", // RFC-1918 private
-            "https://localhost/hook", // loopback name
-            "http://example.com/hook", // non-HTTPS
+            "https://169.254.169.254/hook",
+            "https://10.0.0.5/hook",
+            "https://localhost/hook",
+            "http://example.com/hook",
         ]) {
             const res = await client.callTool({
                 name: "clockify_setup_webhook",
-                // dry_run:true would normally produce a preview; the validator
-                // runs first so even the preview is refused for a bad host.
                 arguments: { name: "Audit", url, webhook_event: "NEW_TIME_ENTRY", dry_run: true },
             });
             expect(res.isError).toBe(true);
@@ -748,7 +735,6 @@ describe("workflow tools", () => {
     });
 
     it("request_time_off (DAYS policy) builds period:{start,days} and omits end", async () => {
-        // Capture what reaches timeOff.submit so we can prove the DAYS-unit shape.
         const ctx = fakeContext();
         const submits: Array<Record<string, unknown>> = [];
         (ctx.client.timeOff as { submit: unknown }).submit = async (
@@ -764,7 +750,6 @@ describe("workflow tools", () => {
             arguments: { ...args, dry_run: true },
         });
         const preview = parse(previewRes);
-        // The previewed body carries the DAYS shape: {start, days}, no end.
         expect(
             (
                 preview.data as {
@@ -788,7 +773,6 @@ describe("workflow tools", () => {
             arguments: { ...args, confirm_token: confirmToken },
         });
         expect(createRes.isError).toBeFalsy();
-        // The actual wire body has period:{start,days} with no `end` key.
         const period = (submits[0]?.body as { timeOffPeriod: { period: Record<string, unknown> } })
             .timeOffPeriod.period;
         expect((submits[0]?.body as { note?: string }).note).toBe("");
@@ -816,8 +800,6 @@ describe("workflow tools", () => {
         expect((env.error as { message: string }).message).toMatch(
             /provide either .*end.* or .*days/,
         );
-        // The period-shape rejection must still carry the tool's policy-aware
-        // recovery hint, not the generic invalid_request fallback.
         expect((env.recovery as { tool?: string }).tool).toBe("clockify_time_off_policies_list");
         expect(submitted).toBe(0);
     });
@@ -954,11 +936,6 @@ describe("workflow tools", () => {
     });
 
     it("record_expense with no date is confirmable: the default date is stable across dry_run and confirm", async () => {
-        // The defaulted expense date must be that day's midnight-UTC (a sliced
-        // YYYY-MM-DD widened by normalizeDate), not a fresh ms wall-clock — else
-        // the preview hash differs between dry_run and confirm and the token never
-        // matches, making the common "record a $10 expense" (date omitted) case
-        // un-confirmable forever.
         const ctx = fakeContext();
         const creates: Array<Record<string, unknown>> = [];
         (ctx.client.expenses as { create: unknown }).create = async (
@@ -992,7 +969,6 @@ describe("workflow tools", () => {
         });
         expect(createRes.isError).toBeFalsy();
         expect(parse(createRes)).toMatchObject({ ok: true, entity: "expense" });
-        // The mutation ran exactly once — the defaulted date survived the round-trip.
         expect(creates).toHaveLength(1);
     });
 
@@ -1039,8 +1015,6 @@ describe("workflow tools", () => {
     it.each(["2026-02-30", "2026-02-30T00:00:00Z"])(
         "record_expense rejects impossible calendar date %s before the wire",
         async (date) => {
-            // `new Date("2026-02-30T00:00:00.000Z")` rolls over to 2 March instead
-            // of failing. The workflow must reject date-only and datetime forms.
             const ctx = fakeContext();
             const creates: Array<Record<string, unknown>> = [];
             (ctx.client.expenses as { create: unknown }).create = async (
@@ -1110,7 +1084,6 @@ describe("workflow tools", () => {
 
     it("recordExpense forwards a populated billable into the request", async () => {
         const ctx = fakeContext();
-        // false pins the `!== undefined` spread arm over truthiness.
         expect(
             await recordExpense(ctx, { category_id: "cat-1", amount: 10, billable: false }),
         ).toMatchObject({ billable: false });
@@ -1171,7 +1144,6 @@ describe("workflow tools", () => {
         expect(ctx.state.entries[0]?.start).toBe("2026-01-02T09:00:00.000Z");
         expect(ctx.state.entries[0]?.end).toBe("2026-01-02T09:15:00.000Z");
 
-        // mergeChanged must keep BOTH the package refs and the logged entry ref.
         const created = (env.changed as { created?: Array<Record<string, unknown>> }).created ?? [];
         expect(created).toEqual(
             expect.arrayContaining([
@@ -1179,7 +1151,6 @@ describe("workflow tools", () => {
                 expect.objectContaining({ type: "project", id: "p1" }),
             ]),
         );
-        // A mismatched prefix would leave residue cleanup's guard refuses to touch.
         expect((env.next as Array<Record<string, unknown>>)[0]).toMatchObject({
             tool: "clockify_demo_cleanup",
             args: { prefix: "DEMO-x", start: "2026-01-02T00:00:00.000Z", end: "2026-01-03T00:00:00.000Z" },
@@ -1583,7 +1554,6 @@ describe("workflow tools", () => {
         });
         const client = await connect(ctx);
 
-        // dry_run:true issues a preview + confirm_token and performs NO deletion.
         const previewRes = await client.callTool({
             name: "clockify_demo_cleanup",
             arguments: { prefix: "DEMO-clean", dry_run: true },
@@ -1627,7 +1597,6 @@ describe("workflow tools", () => {
         expect(ctx.state.clients).toHaveLength(2);
         expect(ctx.state.entries).toHaveLength(2);
 
-        // A bare call (neither dry_run nor confirm_token) is refused with no deletion.
         const refused = await client.callTool({
             name: "clockify_demo_cleanup",
             arguments: { prefix: "DEMO-clean" },
@@ -1636,7 +1605,6 @@ describe("workflow tools", () => {
         expect(parse(refused).ok).toBe(false);
         expect(ctx.state.cleanupRequests).toEqual(previewRequests);
 
-        // The confirm_token executes the archive-then-delete cleanup.
         const res = await client.callTool({
             name: "clockify_demo_cleanup",
             arguments: { prefix: "DEMO-clean", confirm_token: confirmToken },
@@ -1715,8 +1683,6 @@ describe("workflow tools", () => {
         });
         expect(res.isError).toBe(true);
         expect((parse(res).error as { message: string }).message).toMatch(/reserved DEMO-/);
-        // Pure input validation: the stable code must be actionable, not the
-        // maintainer-facing catch-all `error`.
         expect((parse(res).error as { code: string }).code).toBe("invalid_request");
         expect(ctx.state.cleanupRequests).toEqual([]);
         expect(ctx.state.clients).toEqual([{ id: "c-prod", name: "Acme-client" }]);
@@ -1799,8 +1765,6 @@ describe("P0 correctness — pagination + validation", () => {
         expect(res.isError).toBeFalsy();
         const env = parse(res);
         expect(env.ok).toBe(true);
-        // count + totals reflect all 250 entries (2 pages of 200), proving
-        // the single-page-200 truncation is gone.
         expect((env.meta as Record<string, unknown>).count).toBe(250);
         expect((env.data as { totals: { entries: number } }).totals.entries).toBe(250);
     });
@@ -1821,8 +1785,6 @@ describe("P0 correctness — pagination + validation", () => {
     });
 
     it("fix_entry refuses an ambiguous exact_description and never updates", async () => {
-        // Two entries share the exact description: fix_entry must NOT guess one —
-        // it errors ("found at least .." / "expected exactly one") and fires no update.
         const ctx = fakeContext({
             entries: bulkEntries(2, () => ({ description: "DUP" })),
         });
@@ -1849,7 +1811,6 @@ describe("P0 correctness — pagination + validation", () => {
         expect((env.error as { message: string }).message).toMatch(
             /found at least|expected exactly one/,
         );
-        // No write fired and neither entry was mutated.
         expect(updates).toBe(0);
         expect(ctx.state.entries.map((e) => e.description)).toEqual(["DUP", "DUP"]);
     });
@@ -1904,9 +1865,6 @@ describe("P0 correctness — pagination + validation", () => {
     });
 
     it("fix_entry stops at exactly 10k entries before inspecting entry 10,001", async () => {
-        // The first entry beyond the bound is a sentry: merely reading its
-        // description throws. The workflow must report its bounded-scan error
-        // without evaluating that entry.
         const entries = bulkEntries(10_050);
         Object.defineProperty(entries[10_000]!, "description", {
             get: () => {
@@ -1999,9 +1957,6 @@ describe("P0 correctness — pagination + validation", () => {
                 },
             ],
         });
-        // The live wire is a PUT-replace: model update as DROPPING every key the
-        // caller omits (the opposite of the default merge fake), so any field
-        // fix_entry forgets to forward is provably wiped.
         let updateBody: Record<string, unknown> | undefined;
         let updates = 0;
         (ctx.client.timeEntries as { update: unknown }).update = async (
@@ -2045,10 +2000,6 @@ describe("P0 correctness — pagination + validation", () => {
         expect(updates).toBe(1);
     });
 
-    // `tag_ids: []` and an omitted `tag_ids` are different requests on a
-    // PUT-replace path: the empty array says "keep no tags", omission says
-    // "carry the tags the entry already has". Until 2026-08-09 both fell back to
-    // the existing tags, so an explicit clear was a silent no-op.
     describe("fix_entry tag clearing", () => {
         function taggedEntry() {
             return fakeContext({
@@ -2238,9 +2189,6 @@ describe("P0 correctness — pagination + validation", () => {
     });
 
     it("review's running-entry next-action carries no args clockify_stop_work would drop", async () => {
-        // clockify_stop_work's inputSchema is `{ end? }`, and the MCP SDK's
-        // z.object strips unknown keys — so an `entry_id` attached here would be
-        // silently discarded, handing the model a parameter the tool rejects.
         const ctx = fakeContext({
             entries: [
                 {
@@ -2260,13 +2208,10 @@ describe("P0 correctness — pagination + validation", () => {
         const running = next.find((action) => action.tool === "clockify_stop_work");
         expect(running).toBeDefined();
         expect(Object.keys(running!)).toEqual(["tool", "reason"]);
-        // The id is not lost — it moves into the human-readable reason.
         expect(running!.reason).toContain("e-running");
     });
 
     it("review honours max_rows: 0 as 'totals only' instead of falling back to 15", async () => {
-        // `.int().min(0)` advertises 0, so it must truncate to zero rows rather
-        // than emit 15 issues and 15 unrequested next-actions.
         const ctx = fakeContext({
             entries: Array.from({ length: 20 }, (_, i) => ({
                 id: `e-${i}`,
@@ -2294,7 +2239,6 @@ describe("P0 correctness — pagination + validation", () => {
         expect(data.issues).toEqual([]);
         expect(data.suggestedActions).toEqual([]);
         expect(data.totals.entries).toBe(20);
-        // Hidden issues now point to the same window with an expanded row budget.
         expect((env.next as Array<Record<string, unknown>>).map((n) => n.tool)).toEqual([
             "clockify_review_day",
         ]);
@@ -2330,8 +2274,6 @@ describe("P0 correctness — pagination + validation", () => {
         expect((env.error as { message: string }).message).toMatch(
             /not a valid ISO 8601 timestamp/,
         );
-        // The message leads with the `invalid` token so the envelope carries the
-        // actionable code rather than the catch-all developer-taxonomy one.
         expect((env.error as { code: string }).code).toBe("invalid_request");
     });
 
@@ -2447,7 +2389,6 @@ describe("create_work_package — transactional rollback (P1-2 compose)", () => 
 
     it("rolls back the created client + project when the required task step fails", async () => {
         const ctx = fakeContext();
-        // Force task creation to fail after client + project were created.
         (ctx.client.tasks as { create: unknown }).create = async () => {
             Object.assign(ctx.state.clients[0]!, {
                 address: "",
@@ -2469,7 +2410,6 @@ describe("create_work_package — transactional rollback (P1-2 compose)", () => 
         expect((env.error as { message: string }).message).toMatch(
             /Nothing partial was left behind/,
         );
-        // created project rolled back via archive-then-delete (active delete 400s)
         expect(ctx.state.cleanupRequests).toEqual(
             expect.arrayContaining([
                 { type: "project.update", body: expect.objectContaining({ archived: true }) },
@@ -2499,14 +2439,10 @@ describe("create_work_package — transactional rollback (P1-2 compose)", () => 
             deleted: [{type: "project", id: "p1"}, {type: "client", id: "c1"}],
             updated: [{type: "project", state: "archived"}, {type: "client", state: "archived"}],
         });
-        // no orphans left behind
         expect(ctx.state.projects).toHaveLength(0);
         expect(ctx.state.clients).toHaveLength(0);
     });
 
-    // F3 (formal/sdk WorkPackageComposition CleanNoteIsTruthful): a create whose
-    // outcome is ambiguous (timeout / 5xx) may exist on Clockify even though it
-    // returned no id, so the failure must never say "Nothing partial was left behind."
     it("never reports a clean workspace after a best-effort client create timed out", async () => {
         const ctx = fakeContext();
         (ctx.client.clients as { create: unknown }).create = async () => {
@@ -2530,7 +2466,6 @@ describe("create_work_package — transactional rollback (P1-2 compose)", () => 
 
     it("surfaces possibly_committed on a successful package when the best-effort client create answered 502", async () => {
         const ctx = fakeContext();
-        // The client LIST succeeds (no match); only the create itself is ambiguous.
         (ctx.client.clients as { create: unknown }).create = async () => {
             throw new ClockifyApiError({ message: "Bad Gateway", statusCode: 502 });
         };
@@ -2590,10 +2525,9 @@ describe("create_work_package — transactional rollback (P1-2 compose)", () => 
         const client = await connect(ctx);
         const res = await client.callTool({
             name: "clockify_create_work_package",
-            arguments: { project: "Launch", task: "Build" }, // project reused, not created
+            arguments: { project: "Launch", task: "Build" },
         });
         expect(res.isError).toBe(true);
-        // the reused project must survive — never roll back what we didn't create
         expect(ctx.state.projects).toEqual([{ id: "p9", name: "Launch" }]);
         expect(ctx.state.cleanupRequests).not.toContainEqual(
             expect.objectContaining({ type: "project.delete" }),

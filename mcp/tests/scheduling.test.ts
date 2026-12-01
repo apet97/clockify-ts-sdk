@@ -26,9 +26,6 @@ function schedulingContext(captured: Record<string, unknown>): Context {
                     captured.capacity = req;
                     return [{ userId: "u-1", capacityPerDay: 28800 }];
                 },
-                // The live edit/delete routes are the recurring PATCH/DELETE;
-                // the bare /assignments/{id} PUT+DELETE 404. Record which SDK
-                // method the tool actually invokes.
                 updateRecurring: async (req: unknown) => {
                     captured.updateRecurring = req;
                     return [{ id: "assign-1" }];
@@ -231,7 +228,6 @@ describe("scheduling edit/delete re-point to the live recurring routes", () => {
             },
         });
         expect(res.isError).toBeFalsy();
-        // The bare PUT /assignments/{id} 404s live — it must not be called.
         expect(captured.update).toBeUndefined();
         expect(captured.updateRecurring).toEqual({
             workspaceId: "ws-1",
@@ -316,7 +312,6 @@ describe("scheduling edit/delete re-point to the live recurring routes", () => {
             },
         });
         expect(res.isError).toBeFalsy();
-        // The bare DELETE /assignments/{id} 404s live — it must not be called.
         expect(captured.delete).toBeUndefined();
         expect(captured.deleteRecurring).toEqual({
             workspaceId: "ws-1",

@@ -150,8 +150,6 @@ it.each([true, false])("delete rejected=%s: demo cleanup GETs full task/client s
             name: "DEMO-safe-client",
             archived: true,
             address: "",
-            // currencyCode left the request schema in 4.0.0: Clockify ignored it
-            // on both verbs, and the currency survives omission.
             email: "",
             note: "",
         },

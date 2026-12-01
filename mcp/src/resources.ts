@@ -2,11 +2,8 @@ import type { McpServer } from "@modelcontextprotocol/server";
 
 import { registerReportsAppResource } from "./apps/report-app/resource.js";
 
-// Every guide below is a compile-time constant with no tenant, credential, or
-// environment input, so 2026-07-28 shared caches may hold its read result.
 const GUIDE_RESOURCE_CACHE_HINT = { ttlMs: 300_000, cacheScope: "public" } as const;
 
-// Central App resource: ui://clockify115/reports-dashboard
 const GUIDE_RESOURCES = [
     {
         name: "clockify-axioms",

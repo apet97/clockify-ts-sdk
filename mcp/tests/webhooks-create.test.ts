@@ -1,14 +1,3 @@
-/**
- * clockify_webhooks_create body shaping. `name` (2-30 chars) is required on the
- * API-key path this SDK uses — requiredness is auth-scheme-dependent (addon-token
- * creates don't require it; see discrepancies.md
- * webhook.create.name-required-on-api-key-not-addon), matching the corrected
- * WebhookRequest (minLength:2/maxLength:30, in required[]) and the primary
- * clockify_setup_webhook surface. The tool's schema makes `name` required, so it is
- * always sent. These tests capture the request the SDK client receives and assert the
- * body envelope shape, plus that a missing or too-short name is rejected at the schema
- * boundary.
- */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, describe, expect, it } from "vitest";
@@ -89,7 +78,6 @@ describe("clockify_webhooks_create — name is required (matches setup_webhook +
             arguments: { url: "https://example.com/hook", webhookEvent: "NEW_PROJECT" },
         });
 
-        // name is required (matches clockify_setup_webhook + spec required[]); the handler never runs.
         expect(res.isError).toBe(true);
         expect(captured.create).toBeUndefined();
     });
@@ -146,8 +134,6 @@ describe("clockify_webhooks_create — name is required (matches setup_webhook +
     });
 
     it("refuses a non-WORKSPACE_ID triggerSourceType with no triggerSource", async () => {
-        // Without this the guard is dead and a PROJECT_ID create would silently
-        // default its scope to the whole workspace.
         const captured: Record<string, unknown> = {};
         const client = await connect(webhooksContext(captured));
         const res = await callGuarded(client, {
@@ -303,7 +289,6 @@ describe("clockify_webhooks_create — name is required (matches setup_webhook +
             arguments: { name: "x", url: "https://example.com/hook", webhookEvent: "NEW_PROJECT" },
         });
 
-        // name must be 2-30 chars; a 1-char name is rejected and the handler never runs.
         expect(res.isError).toBe(true);
         expect(captured.create).toBeUndefined();
     });
@@ -370,8 +355,6 @@ describe("clockify_webhooks_update — full replacement", () => {
                 arguments: { webhookId: "wh-1", webhookEvent: "NEW_TASK" },
             });
             expect(res.isError).toBe(true);
-            // The legacy-name rejection is input validation, so it must classify
-            // invalid_request rather than falling through to the catch-all code.
             expect((envelope(res).error as { code: string }).code).toBe("invalid_request");
             expect(captured.get).toEqual({ workspaceId: "ws-1", webhookId: "wh-1" });
             expect(captured.update).toBeUndefined();
@@ -393,8 +376,6 @@ describe("clockify_webhooks_update — full replacement", () => {
             },
         });
         expect(res.isError).toBeFalsy();
-        // Every GET fixture value must be overwritten — toEqual, so a dropped
-        // assignment that leaves the GET'd value in place reds.
         expect(captured.update).toEqual({
             workspaceId: "ws-1",
             webhookId: "wh-1",
@@ -476,7 +457,6 @@ describe("clockify_setup_webhook — full WebhookEventType set (MCP-01)", () => 
                 dry_run: true,
             },
         });
-        // Was hard-rejected at the 12-event enum; now the dry_run preview builds.
         expect(res.isError).toBeFalsy();
         expect(envelope(res).ok).toBe(true);
         expect(captured.create).toBeUndefined();

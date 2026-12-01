@@ -9,7 +9,6 @@ import { createContext } from "../src/client.js";
 import { exactOperations } from "../src/exact/catalog.js";
 import { buildServer } from "../src/server.js";
 
-// Discover the covered operations independently from the frozen response contracts.
 const spec = parse(readFileSync(new URL("../../spec/corrected/clockify.corrected.openapi.yaml", import.meta.url), "utf8"));
 function containsSigningField(node: unknown, visited = new Set<unknown>()): boolean {
     if (!node || typeof node !== "object" || visited.has(node)) return false;

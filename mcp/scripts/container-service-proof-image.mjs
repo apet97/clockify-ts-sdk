@@ -19,7 +19,6 @@ const RUNTIME_PACKAGES = {
 
 const EXPECTED_ENTRYPOINT = ["node", "/srv/clockify-mcp/mcp/dist/http-main.js"];
 
-/** Require a registry/path reference bound to one exact manifest digest. */
 export function requireDigestImageReference(value, label) {
     if (typeof value !== "string" || !/^[^\s@]+@sha256:[0-9a-f]{64}$/u.test(value)) {
         throw new Error(`${label} must be an image reference qualified by one sha256 digest`);
@@ -117,9 +116,6 @@ export async function verifyRemoteImage(options) {
     }
 }
 
-/** Exercise the shipped binary against loopback mocks inside the candidate.
- * Only the four proof sources are mounted. The runtime and all dependencies
- * come from the image and the isolated network has no external egress. */
 export async function proveApiKeyImage({ run, imageId, containerName, label, root }) {
     const proof = "mcp/scripts/api-key-proof.mjs";
     const mounts = [proof, "mcp/scripts/api-key-proof-preload.mjs",
@@ -128,8 +124,6 @@ export async function proveApiKeyImage({ run, imageId, containerName, label, roo
     const isolation = ["--name", containerName, "--label", label, "--network", "none",
         "--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true",
         "--tmpfs", "/tmp:size=16m,mode=1777"];
-    // Run the actual image entrypoint as PID 1 first. Docker executes the
-    // image's own HEALTHCHECK here, independently of the HTTP proof driver.
     await run("docker", ["run", "--detach", ...isolation, "--health-interval", "1s", imageId],
         { containerName, timeoutMs: 30_000 });
     try {

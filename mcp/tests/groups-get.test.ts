@@ -16,8 +16,6 @@ function groupsContext(): Context {
         workspaceId: "ws-1",
         client: {
             userGroups: {
-                // The generated get() is typed `void` — if the tool used it, it
-                // would return nothing. Throw so the test fails loudly if it does.
                 get: async () => {
                     throw new Error("userGroups.get must not be called (it returns void)");
                 },
@@ -60,8 +58,6 @@ describe("clockify_groups_get reads from the list (generated get is void)", () =
 
     it("errors clearly on an unknown id (never silently returns void)", async () => {
         const client = await connect(groupsContext());
-        // NB: the unknown id must not itself contain an errorCodeForMessage
-        // token ("missing" would classify invalid_request before "not found").
         const res = await client.callTool({ name: "clockify_groups_get", arguments: { groupId: "g-absent" } });
         const env = parse(res);
         expect(env.ok).toBe(false);

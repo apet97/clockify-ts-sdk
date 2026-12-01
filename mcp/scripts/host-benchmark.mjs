@@ -198,8 +198,6 @@ async function realHost({ host, model, config, dir, toolSearch, timeoutMs, promp
             failure: err.killed ? "timeout" : String(err.code ?? err.name) };
     }
 }
-// Hosts may leave subdirectories in their isolated cwd. Unlink files individually,
-// including symlinks, then remove each empty directory.
 async function removeHostDirectory(dir) {
     for (const item of await readdir(dir, { withFileTypes: true })) {
         const file = path.join(dir, item.name);
@@ -274,8 +272,6 @@ export async function benchmarkHost({ host, surface, model, tasks, baselineDist,
     return { host, hostVersion: version, ...run };
 }
 
-// Gate every remaining surface/task before the first model request. Claude's
-// two search settings share one preflight but keep independent measurements.
 async function executeRuns(opts, runs, tasks, checkpoint) {
     const checks = new Map();
     for (const run of runs) {
@@ -340,8 +336,6 @@ export async function runBenchmark(options) {
         throw new Error("Incompatible resume configurations");
     const receipt = prior ?? { ...metadata, date, concurrency, reportedModels: [], runs };
     const order = new Map(tasks.map(({ task }, i) => [task, i]));
-    // Serialize checkpoints across workers. Rename within the destination directory
-    // leaves either the previous receipt or the entire new receipt after interruption.
     let pending = Promise.resolve();
     function checkpoint() {
         pending = pending.then(async () => {

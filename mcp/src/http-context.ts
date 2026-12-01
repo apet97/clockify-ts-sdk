@@ -28,7 +28,6 @@ const REQUEST_ID = /^[A-Za-z0-9._-]{1,64}$/u;
 
 export type AuthenticatedContextResolver = (authInfo: AuthInfo) => Promise<Context>;
 
-/** Signal that authentication succeeded but this principal has no active Clockify link. */
 export class PrincipalNotProvisionedError extends Error {
     constructor() {
         super("authenticated principal is not provisioned for this service");
@@ -49,7 +48,6 @@ export function withIngressRequestId(authInfo: AuthInfo, requestId: string): Aut
     };
 }
 
-/** Read the namespaced per-request correlation metadata at the resolver boundary. */
 export function ingressRequestIdFromAuth(authInfo: AuthInfo): string {
     const metadata = isRecord(authInfo.extra)
         ? authInfo.extra[INGRESS_REQUEST_META]

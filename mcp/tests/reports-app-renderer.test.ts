@@ -271,7 +271,6 @@ describe("Reports ledger DOM renderer", () => {
     });
 
     it("does not draw an unknown (null) Other total as zero time", () => {
-        // >2048 groups: the Other row's duration is deliberately null (unknown).
         const groupOne = Array.from({ length: 3_000 }, (_, index) => ({
             id: `g${index}`,
             name: `G${index}`,

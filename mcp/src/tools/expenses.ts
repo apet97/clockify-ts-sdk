@@ -29,7 +29,6 @@ type ExpenseCategoryUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateExpenseCa
 function expenseCategoryItems(
     data: ClockifyApi.ExpenseCategoriesDtoV1,
 ): readonly ClockifyApi.ExpenseCategoryDtoV1[] {
-    // Retain compatibility with older/fake clients that returned the pre-envelope array.
     if (Array.isArray(data)) return data;
     if (data == null || typeof data !== "object") {
         throw new TypeError("Cannot read expense categories: category list is invalid.");
@@ -98,7 +97,6 @@ function expenseChangeFields(fields: ExpenseFields): ExpenseChangeField[] {
     return changes;
 }
 
-/** Names the unit of a returned total. An acknowledged write can answer without a body. */
 export function totalUnitOf(rows: ReadonlyArray<{ total?: unknown } | null | undefined>): { totalUnit?: "minor" } {
     return rows.some((row) => typeof row?.total === "number") ? { totalUnit: "minor" } : {};
 }
@@ -108,9 +106,6 @@ async function currentUserId(ctx: Context): Promise<string> {
         return await userRefHelpers(ctx).selfUserId();
     } catch (cause) {
         if (!(cause instanceof UnresolvedCurrentUserError)) throw cause;
-        // "provide" is an errorCodeForMessage token: the receipt then carries
-        // invalid_request (and its actionable recovery) rather than the catch-all
-        // `error` code, because supplying `userId` really is the caller's fix.
         throw new Error("Could not determine the current user ID; provide userId explicitly.", { cause });
     }
 }

@@ -65,7 +65,6 @@ export { CONFIRMATION_META_KEY, RISK_META_KEY } from "./tool-risk.js";
 
 type JsonRecord = Record<string, unknown>;
 
-// One envelope schema serves every tool, so its listing is converted once.
 const envelopeListing = {
     type: "object",
     properties: { ok: { type: "boolean" }, action: { type: "string" } },
@@ -110,9 +109,7 @@ type SuccessCallToolResult = CallToolResult & {
 export interface Clarification {
     /** The grounded question to put to the caller. */
     question: string;
-    /** The input field that was ambiguous (e.g. "project", "client"). */
     field?: string;
-    /** Grounded "did you mean?" candidates (real id + name) to choose from. */
     candidates?: EntityRef[];
 }
 
@@ -224,8 +221,6 @@ export function writeReceipt(
     return { entity, changed: { [kind]: [entityRef] }, ...extra };
 }
 
-// Attribute failures to the SDK call that dispatched the mutation. Reads, lookups and
-// previews can throw the same SDK error classes before a tool performs any write.
 const writeOutcome = new AsyncLocalStorage<{ needsVerification: boolean }>();
 
 export async function dispatchedWrite<T>(request: PromiseLike<T>): Promise<T> {
@@ -240,27 +235,23 @@ export async function dispatchedWrite<T>(request: PromiseLike<T>): Promise<T> {
     }
 }
 
-/** Exact dispatch received a successful HTTP response before reading or decoding it failed. */
 export class AcknowledgedWriteError extends Error {
     constructor(readonly status: number, cause: unknown) {
         super("Clockify acknowledged the write, but its response could not be processed.", { cause });
     }
 }
 
-/** A recurring create or copy can return several occurrences, including duplicate IDs. */
 export function createdRefs(type: string, rows: unknown): EntityRef[] {
     const ids = new Set((Array.isArray(rows) ? rows : [rows]).map(entityId));
     return [...ids].flatMap((id) => id?.trim() ? [{ type, id }] : []);
 }
 
-/** Keep completed changes together with the original failure and its SDK classification. */
 export class PartialWorkflowError extends Error {
     constructor(message: string, cause: unknown, readonly changed: ChangeSet | undefined) {
         super(message, { cause });
     }
 }
 
-/** A delete following an acknowledged archive/DONE update must preserve that step. */
 export function deleteAfterUpdateError(action: string, err: unknown, update: EntityRef) {
     const partial = new PartialWorkflowError(
         `${update.type} ${update.id} was marked ${update.state}. Delete was not confirmed: ${clockifyErrorDetail(err)}`,
@@ -270,15 +261,6 @@ export function deleteAfterUpdateError(action: string, err: unknown, update: Ent
     return errorResult(action, partial, { hint: `Read back ${update.type} ${update.id} to verify its current state before another deletion.`, retryable: false });
 }
 
-/**
- * Derive the stable cross-surface error code from any thrown value, using the
- * SAME precedence errorResult applies: the SDK's cause-aware classifier first
- * (so a connection/abort error with statusCode null is never mislabeled by the
- * message-regex fallback — e.g. a network failure whose message contains
- * "workspace" stays connection_error, not auth_or_permission), then HTTP-status
- * mapping, then the message matcher. Exported so failure-class hint mappers
- * (mcp/src/diagnose.ts) classify identically to the error envelope.
- */
 export function errorCodeForError(err: unknown): ClockifyErrorCode {
     const message = clockifyErrorDetail(err);
     const status = (err as { statusCode?: number } | null)?.statusCode;
@@ -320,11 +302,6 @@ export function errorResult(
     const acknowledged = err instanceof AcknowledgedWriteError ? err : undefined;
     if (acknowledged) err = acknowledged.cause;
     const message = partial?.message ?? acknowledged?.message ?? clockifyErrorDetail(err);
-    // MissingCredentialsError is the lazy "server started without creds" signal:
-    // map it to the friendly setup_required code so every tool explains the fix
-    // instead of crashing at startup. The recovery still flows through the shared
-    // dispatch below (a tool's RecoveryResolver such as failureHint, else the
-    // registry recoveryForCode) — no bespoke envelope/recovery duplication here.
     let code: ClockifyErrorCode;
     if (err instanceof MissingCredentialsError) {
         code = "setup_required";
@@ -342,7 +319,6 @@ export function errorResult(
     } else if (recovery) {
         const resolved = typeof recovery === "function" ? recovery(err, code) : recovery;
         const supplied = typeof resolved === "string" ? { hint: resolved } : resolved;
-        // Spread AFTER the default so an explicitly supplied retryable (true or false) wins.
         envelope.recovery = { retryable: retryableForCode(code), ...supplied };
     } else {
         envelope.recovery = { hint: httpRecoveryHint(code) ?? recoveryForCode(code), retryable: retryableForCode(code) };
@@ -376,7 +352,6 @@ export function errorResult(
     return result;
 }
 
-/** The HTTP status and Clockify's numeric body code, each only when present. */
 function httpErrorFields(err: unknown): { status?: number; serverCode?: number } {
     const classified = classifyClockifyError(err);
     const raw = (err as { statusCode?: unknown } | null)?.statusCode;
@@ -417,34 +392,20 @@ function hasChangeSet(changed: ChangeSet | undefined): changed is ChangeSet {
     });
 }
 
-/** Registration config keeps annotations governed here and accepts canonical extension metadata. */
 export interface ToolConfig<InputArgs extends ZodRawShape = ZodRawShape> {
     title: string;
     description: string;
     inputSchema?: InputArgs;
-    /** Complete generated schema, including guard controls, for exact API operations. */
     operationSchema?: JsonSchemaType;
-    /** Controlled source for idempotentHint. Destructive/open-world hints come from the
-     *  risk class, raised only by TOOL_HINT_ESCALATIONS in tool-risk.ts. */
     idempotent?: boolean;
-    /** Extension metadata. `ui` must use the canonical nested MCP Apps shape. */
     _meta?: JsonRecord;
 }
 
-/** A tool handler: receives the (schema-validated, per-tool-inferred) args and returns an envelope. */
 export type ToolHandler<InputArgs extends ZodRawShape = ZodRawShape> = (
     args: ShapeOutput<InputArgs>,
     extra: ServerContext,
 ) => CallToolResult | Promise<CallToolResult>;
 
-/**
- * Register a tool whose uniform `try { … } catch (err) { return errorResult(name, err) }`
- * envelope is owned here, so individual tools carry only their happy path. The optional
- * `recovery` is forwarded to `errorResult` for tools that want a tailored recovery hint.
- *
- * The `InputArgs` generic is forwarded so the handler receives the parsed output of the
- * strict Zod object advertised to clients. A zero-argument tool receives an empty object.
- */
 export function defineTool<InputArgs extends ZodRawShape = ZodRawShape>(
     server: McpServer,
     name: UnguardedToolName,
@@ -471,8 +432,6 @@ function routeDelegatedAction(action: NextAction): NextAction {
     return { ...action, tool, args: { tool: action.tool, arguments: action.args ?? {} } };
 }
 
-/** Dispatch only to pre-existing registrations. The SDK applies its normal
- * output validation and era projection to the target's unmodified result. */
 export function defineDelegatingTool(
     server: McpServer,
     name: ExecutorName,
@@ -489,8 +448,6 @@ export function defineDelegatingTool(
             description: read
                 ? "Call a read-only target returned by search."
                 : "Call a write target returned by search. Pass guard controls inside arguments.",
-            // z.record reconstructs the map and can discard JSON keys. Only the
-            // target schema gets to strip, coerce or reject a business argument.
             inputSchema: {
                 tool: z.string(),
                 arguments: z
@@ -524,11 +481,6 @@ export function defineDelegatingTool(
     recordRegisteredTool(server, name, registered);
 }
 
-// Named directly rather than derived via `ReturnType<ReturnType<typeof
-// z.boolean>["optional"]>`: under zod 4 `ReturnType<typeof z.boolean>` resolves
-// to the internal `$ZodType`, which carries no `.optional`, so the derived form
-// no longer type-checks. These two are the guard control args every guarded
-// tool gains, and naming them is also what they meant.
 type GuardControlShape = {
     dry_run: z.ZodOptional<z.ZodBoolean>;
     confirm_token: z.ZodOptional<z.ZodString>;
@@ -573,11 +525,6 @@ function classifyGuardedCall<Args>(controls: Record<string, unknown>): GuardedCa
     return { kind: "unconfirmed", businessArgs };
 }
 
-/**
- * Register a guarded write around one preview and one execution callback.
- * The dry-run result is canonically cloned into the confirmation store. Token
- * calls never recompute the preview; execution receives only the stored clone.
- */
 export function defineGuardedTool<InputArgs extends ZodRawShape = ZodRawShape, Preview = unknown>(
     server: McpServer,
     ctx: Context,
@@ -715,8 +662,6 @@ async function invokeTool(
     return withRequestSignal(extra, () => risk === "read" ? run() : writeOutcome.run({ needsVerification: false }, run));
 }
 
-/** Keep the strict listing, but run validation inside our result boundary so both
- * protocol revisions and both entry points receive the same field diagnostics. */
 function registerValidatedTool<Args>(
     server: McpServer,
     name: string,
@@ -725,8 +670,6 @@ function registerValidatedTool<Args>(
 ): RegisteredTool {
     let schema = config.inputSchema;
     let callback = handler;
-    // The SDK owns listing, result projection and transport limits. Business validation
-    // runs below, where a rejection can carry both structuredContent and text.
     const wireSchema = (): StandardSchemaWithJSON => ({
         "~standard": {
             version: 1,
@@ -755,7 +698,6 @@ function registerValidatedTool<Args>(
     const update: RegisteredTool["update"] = ({ callback: replacement, paramsSchema, ...rest }) => {
         if (replacement) callback = async (args, extra) => replacement(args, extra);
         if (paramsSchema) {
-            // The SDK erases the input type on mutable registrations.
             schema = paramsSchema as StandardSchemaWithJSON<unknown, Args>;
         }
         if (typeof rest.name === "string") name = rest.name;
@@ -770,7 +712,6 @@ function registerValidatedTool<Args>(
     });
 }
 
-/** Input the server refused locally, before any request. Always `invalid_request`. */
 export class InvalidToolArguments extends Error {}
 
 const alwaysLoad = new Set(["clockify_status", "clockify_tools_search", "clockify_tools_read", "clockify_tools_write"]);
@@ -852,7 +793,6 @@ function confirmationStore(ctx: Context) {
 
 export function isCallToolResult(value: unknown): value is CallToolResult {
     if (!value || typeof value !== "object") return false;
-    // `structuredContent` arrives over the protocol and can be an explicit null.
     const v = value as { content?: unknown; structuredContent?: { ok?: unknown } | null };
     return (
         Array.isArray(v.content) &&

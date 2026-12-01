@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-// Generate docs/mcp-tool-schemas.json from the public MCP tools/list surface.
-// The in-memory transport exercises the same protocol conversion a real host
-// sees, so this artifact cannot drift from model-visible JSON Schema because a
-// private SDK registration field or a different Zod serializer behaves
-// differently.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,8 +27,6 @@ async function listPublicTools() {
     try {
         const tools = (await client.listTools()).tools;
         if (!args.has("--build-cache")) return tools;
-        // The client validator reorders schema keys. Cache the converter's
-        // original output so warm and cold servers serialize identically.
         const registry = registeredToolsFor(server);
         return tools.map(({ name }) => ({
             name,

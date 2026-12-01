@@ -1,9 +1,3 @@
-/**
- * Reports domain. Each report POSTs a date range plus a required filter and
- * returns aggregated totals or rows. The generated request types carry 25+
- * optional filter fields. The tools expose the always-required core and accept
- * only operation-specific, schema-validated optional fields.
- */
 import type { McpServer, ServerContext } from "@modelcontextprotocol/server";
 import { isExactWeeklyRange, parseWeeklyDateTime } from "clockify-sdk-ts-115/dates";
 import { toMajor } from "clockify-sdk-ts-115/money";
@@ -37,9 +31,6 @@ const DATE_RANGE_TYPES = [
     "THIS_YEAR",
     "LAST_YEAR",
 ] as const;
-// These tools return MCP JSON/text receipts. Non-JSON exports need a separate,
-// bounded file-safe tool; binary formats passed through this path are
-// irreversibly decoded as text.
 const REPORT_EXPORT_TYPES = ["JSON", "JSON_V1"] as const;
 const REPORT_PAGE_SIZE_MAX = 1_000;
 const CONTAINS_TYPES = ["CONTAINS", "DOES_NOT_CONTAIN", "CONTAINS_ONLY"] as const;
@@ -537,8 +528,6 @@ async function reportsAppPage<T>(
         return { data: await load(paging), paging };
     } catch {
         throwIfRequestAborted();
-        // The App is additive; preserve the completed MCP receipt if its
-        // canonical 50-row window cannot be fetched.
         return undefined;
     }
 }

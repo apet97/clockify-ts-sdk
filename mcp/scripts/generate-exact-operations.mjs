@@ -17,8 +17,6 @@ function resolve(node) {
         .split("/")
         .reduce((part, key) => part[key], document);
 }
-// Examples can contain account identifiers. Retain every validation keyword
-// and annotation on the schema itself, including siblings of local references.
 function inline(node) {
     if (typeof node !== "object" || node === null) return node;
     const { $ref, example, nullable, ...own } = node;
@@ -37,7 +35,6 @@ function inline(node) {
     else if (nullable && schema.oneOf) schema.oneOf.push({ type: "null" });
     return schema;
 }
-// Walk a success response schema, including nested collections and local references.
 function hasSigningField(schema, seen = new Set()) {
     if (!schema || typeof schema !== "object" || seen.has(schema)) return false;
     seen.add(schema);
@@ -72,7 +69,6 @@ for (const [path, item] of Object.entries(document.paths))
         const name = exactOperationName(sdk);
         const method = verb.toUpperCase();
         const twin = manifest.get(curatedTool);
-        // Every exact write is guarded. It never ranks below its curated twin.
         const risk =
             method === "GET" || (method === "POST" && Object.hasOwn(postReads, operationId))
                 ? "read"
@@ -118,7 +114,6 @@ for (const [path, item] of Object.entries(document.paths))
         }
         const server = (op.servers ?? item.servers ?? document.servers)[0].url;
         if (!SERVICE_HOSTS.includes(new URL(server).hostname)) throw Error("Unrouted server for " + operationId);
-        // Declared success media decide JSON or binary when a response omits Content-Type.
         const successMedia = Object.entries(op.responses)
             .filter(([status]) => /^2/.test(status))
             .flatMap(([, response]) => Object.entries(resolve(response).content ?? {}));

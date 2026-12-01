@@ -1,5 +1,3 @@
-// Server tests exercise the canonical envelope: every tool returns content[0].text
-// plus structuredContent matching the advertised output schema.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { ClockifyApiError } from "clockify-sdk-ts-115";
@@ -26,17 +24,10 @@ function fakeContext(overrides?: {
         client: {
             users: { getCurrentUser: async () => fakeUser },
             timeEntries: {
-                // The live 403 code 501 a non-admin gets from the workspace-wide
-                // in-progress list when onlyAdminsSeeAllTimeEntries=true: the
-                // self-timer tools (status, timer_stop) must never depend on it.
                 listInProgress: async () => {
                     throw new ClockifyApiError({ statusCode: 403, body: { message: "Access Denied", code: 501 } });
                 },
                 listForUser: overrides?.listForUser ?? (async () => []),
-                // Default double is intentionally NOT a realistic TimeEntry (no
-                // nested timeInterval) -- most tests below only need SOME object
-                // back. Tests that assert on the entries_log response shape pass
-                // timeEntriesCreate to get a wire-realistic double instead.
                 create: overrides?.timeEntriesCreate ?? (async (body: Record<string, unknown>) => ({ id: "te-1", ...body })),
                 updateForUser: async (req: Record<string, unknown>) => ({
                     id: "te-1",
@@ -115,11 +106,9 @@ describe("@apet97/clockify-mcp-115", () => {
                 "clockify_tools_search",
                 "clockify_tools_read",
                 "clockify_tools_write",
-                // Agent discovery
                 "clockify_docs_search",
                 "clockify_operation_guide",
                 "clockify_sdk_snippet",
-                // Status
                 "clockify_status",
                 "clockify_doctor",
                 "clockify_tools_guide",
@@ -139,13 +128,11 @@ describe("@apet97/clockify-mcp-115", () => {
                 "clockify_setup_webhook",
                 "clockify_demo_seed",
                 "clockify_demo_cleanup",
-                // Clients
                 "clockify_clients_list",
                 "clockify_clients_get",
                 "clockify_clients_create",
                 "clockify_clients_update",
                 "clockify_clients_delete",
-                // Projects
                 "clockify_projects_list",
                 "clockify_projects_get",
                 "clockify_projects_create",
@@ -157,20 +144,17 @@ describe("@apet97/clockify-mcp-115", () => {
                 "clockify_projects_templates_mark",
                 "clockify_projects_memberships_list",
                 "clockify_projects_memberships_update",
-                // Tasks
                 "clockify_tasks_list",
                 "clockify_tasks_get",
                 "clockify_tasks_create",
                 "clockify_tasks_update",
                 "clockify_tasks_delete",
                 "clockify_tasks_set_rate",
-                // Tags
                 "clockify_tags_list",
                 "clockify_tags_get",
                 "clockify_tags_create",
                 "clockify_tags_update",
                 "clockify_tags_delete",
-                // Entries
                 "clockify_entries_list",
                 "clockify_entries_get",
                 "clockify_entries_get_many",
@@ -178,10 +162,8 @@ describe("@apet97/clockify-mcp-115", () => {
                 "clockify_entries_update",
                 "clockify_entries_delete",
                 "clockify_entries_mark_invoiced",
-                // Timer
                 "clockify_timer_start",
                 "clockify_timer_stop",
-                // Invoices
                 "clockify_invoices_list",
                 "clockify_invoices_get",
                 "clockify_invoices_create",
@@ -196,7 +178,6 @@ describe("@apet97/clockify-mcp-115", () => {
                 "clockify_invoices_info",
                 "clockify_invoices_items_list",
                 "clockify_invoices_payments_list",
-                // Expenses + categories
                 "clockify_expenses_list",
                 "clockify_expenses_get",
                 "clockify_expenses_create",
@@ -207,7 +188,6 @@ describe("@apet97/clockify-mcp-115", () => {
                 "clockify_expenses_categories_update",
                 "clockify_expenses_categories_delete",
                 "clockify_expenses_categories_archive",
-                // Webhooks
                 "clockify_webhooks_list",
                 "clockify_webhooks_get",
                 "clockify_webhooks_delivery_diagnose",
@@ -215,7 +195,6 @@ describe("@apet97/clockify-mcp-115", () => {
                 "clockify_webhooks_update",
                 "clockify_webhooks_delete",
                 "clockify_webhooks_events",
-                // Custom fields
                 "clockify_custom_fields_list",
                 "clockify_custom_fields_create",
                 "clockify_custom_fields_update",
@@ -223,7 +202,6 @@ describe("@apet97/clockify-mcp-115", () => {
                 "clockify_project_custom_fields_list",
                 "clockify_project_custom_fields_update",
                 "clockify_project_custom_fields_remove",
-                // Time off
                 "clockify_time_off_requests_list",
                 "clockify_time_off_requests_get",
                 "clockify_time_off_requests_submit",
@@ -242,7 +220,6 @@ describe("@apet97/clockify-mcp-115", () => {
                 "clockify_time_off_balance_assignments_create",
                 "clockify_time_off_balance_assignments_update",
                 "clockify_time_off_balance_assignments_delete",
-                // Users + roles
                 "clockify_users_list",
                 "clockify_member_profile_get",
                 "clockify_users_grant_role",
@@ -251,7 +228,6 @@ describe("@apet97/clockify-mcp-115", () => {
                 "clockify_users_set_member_rate",
                 "clockify_users_invite",
                 "clockify_member_profile_update",
-                // Scheduling
                 "clockify_scheduling_assignments_list",
                 "clockify_scheduling_assignments_list_per_project",
                 "clockify_scheduling_assignments_create",
@@ -260,19 +236,16 @@ describe("@apet97/clockify-mcp-115", () => {
                 "clockify_scheduling_copy",
                 "clockify_scheduling_publish",
                 "clockify_scheduling_capacity",
-                // Reports
                 "clockify_reports_summary",
                 "clockify_reports_detailed",
                 "clockify_reports_weekly",
                 "clockify_reports_attendance",
                 "clockify_reports_expense",
-                // Shared reports
                 "clockify_shared_reports_list",
                 "clockify_shared_reports_view",
                 "clockify_shared_reports_create",
                 "clockify_shared_reports_update",
                 "clockify_shared_reports_delete",
-                // Groups
                 "clockify_groups_list",
                 "clockify_groups_get",
                 "clockify_groups_create",
@@ -281,22 +254,18 @@ describe("@apet97/clockify-mcp-115", () => {
                 "clockify_groups_list_members",
                 "clockify_groups_add_member",
                 "clockify_groups_remove_member",
-                // Holidays
                 "clockify_holidays_list",
                 "clockify_holidays_list_in_period",
                 "clockify_holidays_create",
                 "clockify_holidays_update",
                 "clockify_holidays_delete",
-                // Approvals
                 "clockify_approvals_list",
                 "clockify_approvals_submit",
                 "clockify_approvals_update_state",
                 "clockify_approvals_resubmit",
                 "clockify_approvals_submit_with_type",
                 "clockify_approvals_submit_for_user_with_type",
-                // Audit log
                 "clockify_audit_log_search",
-                // Experimental entity changes
                 "clockify_entity_changes_list",
                 "clockify_workspace_settings",
             ].sort(),
@@ -313,8 +282,6 @@ describe("@apet97/clockify-mcp-115", () => {
     });
 
     it("clockify_timer_start creates a running entry and emits a created receipt", async () => {
-        // Coverage gap: the handler body was never invoked by any test (only its
-        // registration was asserted). Drive it end-to-end.
         const client = await connect(fakeContext());
         const res = await client.callTool({
             name: "clockify_timer_start",
@@ -323,7 +290,6 @@ describe("@apet97/clockify-mcp-115", () => {
         expect(res.isError).toBeFalsy();
         const parsed = JSON.parse((res.content as Array<{ text: string }>)[0]?.text ?? "{}");
         expect(parsed.ok).toBe(true);
-        // The fake `create` echoes the request, so the assembled body is observable.
         expect(parsed.data.body.description).toBe("writing tests");
         expect(parsed.data.body.projectId).toBe("p-9");
         expect(parsed.data.body.billable).toBe(true);
@@ -468,8 +434,6 @@ describe("@apet97/clockify-mcp-115", () => {
     });
 
     it("clockify_status surfaces the CURRENT user's running timer via the self-scoped lookup", async () => {
-        // Regression: the workspace-wide in-progress list 403s for non-admins when
-        // onlyAdminsSeeAllTimeEntries=true (the fakeContext double throws it).
         const requests: Array<Record<string, unknown>> = [];
         const client = await connect(
             fakeContext({
@@ -488,7 +452,6 @@ describe("@apet97/clockify-mcp-115", () => {
     });
 
     it("clockify_status ignores a returned entry that is not the caller's running timer", async () => {
-        // The load-bearing negatives: they kill a flipped or dropped predicate.
         for (const entry of [
             { id: "te-9", userId: "user-2" },
             { id: "te-9", userId: "user-1", timeInterval: { end: "2026-06-01T09:00:00Z" } },
@@ -519,7 +482,6 @@ describe("@apet97/clockify-mcp-115", () => {
         const parsed = JSON.parse((res.content as Array<{ text: string }>)[0]!.text);
         expect(parsed.error.code).toBe("auth_or_permission");
         expect(parsed.recovery.hint).toContain("Profile");
-        // First-timer friction (invalid key) points at the getting-started prompt.
         expect(parsed.recovery.hint).toContain("clockify-getting-started");
         expect(parsed.recovery.retryable).toBe(false);
     });
@@ -817,7 +779,6 @@ describe("@apet97/clockify-mcp-115", () => {
             fakeContext({
                 timeEntriesCreate: async (req: unknown) => {
                     sentBody = (req as { body: Record<string, unknown> }).body;
-                    // A realistic wire response: timeInterval, not flat start/end.
                     return {
                         id: "te-1",
                         description: sentBody.description,
@@ -835,11 +796,8 @@ describe("@apet97/clockify-mcp-115", () => {
             },
         });
         expect(res.isError).toBeFalsy();
-        // The computed start reached the create call...
         expect(sentBody?.start).toBe("2026-05-26T09:30:00.000Z");
         expect(sentBody?.end).toBe("2026-05-26T10:00:00.000Z");
-        // ...and the response is the wire entity, not a body-shadowed merge
-        // (no flat data.start/data.end — only the nested timeInterval).
         const parsed = JSON.parse((res.content as Array<{ text: string }>)[0]?.text ?? "");
         expect(parsed.data.start).toBeUndefined();
         expect(parsed.data.end).toBeUndefined();
@@ -851,7 +809,7 @@ describe("@apet97/clockify-mcp-115", () => {
     });
 
     it("clockify_timer_stop returns a friendly ok when no timer is in progress", async () => {
-        const ctx = fakeContext(); // listForUser defaults to []
+        const ctx = fakeContext();
         const client = await connect(ctx);
         const res = await client.callTool({ name: "clockify_timer_stop", arguments: {} });
         expect(res.isError).toBeFalsy();
@@ -871,12 +829,10 @@ describe("@apet97/clockify-mcp-115", () => {
         const client = await connect(ctx);
         const res = await client.callTool({ name: "clockify_timer_stop", arguments: {} });
         expect(res.isError).toBeFalsy();
-        // Self-scoped lookup, so a non-admin whose workspace-wide list 403s still stops.
         expect(requests).toEqual([{ workspaceId: "ws-1", userId: "user-1", "in-progress": true, "page-size": 1 }]);
         const parsed = JSON.parse((res.content as Array<{ text: string }>)[0]?.text ?? "");
         expect(parsed.ok).toBe(true);
         expect(parsed.data.stopped).toBe(true);
-        // Routine-write receipt: the stopped entry is chainable via changed.updated.
         expect(parsed.changed.updated).toEqual([{ type: "time_entry", id: "te-1" }]);
     });
 
@@ -894,15 +850,9 @@ describe("@apet97/clockify-mcp-115", () => {
         expect(parsed.error.message).toMatch(/invalid week_start "garbage"/);
     });
 
-    // The unparseable case above only proves the guard fires when `new Date`
-    // NaNs. An impossible-but-parseable day is the dangerous half: `new Date`
-    // ROLLS it forward, so the review silently reported a different, real day
-    // under the requested date. Go's Clockify MCP rejects these; this one
-    // returned ok:true. Probed 2026-08-08.
     it.each([
         ["2026-02-30", "2026-03-02"],
         ["2026-04-31", "2026-05-01"],
-        // 2026 is not a leap year, so Feb 29 does not exist either.
         ["2026-02-29", "2026-03-01"],
     ])("clockify_review_day rejects impossible date %s instead of rolling it to %s", async (date) => {
         const ctx = fakeContext();
@@ -932,9 +882,6 @@ describe("@apet97/clockify-mcp-115", () => {
 });
 
 describe("destructive domain delete confirmation gating", () => {
-    // A delete-spy harness: the spy records each SDK delete call so we can
-    // assert the delete only fires after a valid confirm_token. We reuse the
-    // existing fakeContext surface and overwrite the delete fns we observe.
     function deleteSpy() {
         const calls: unknown[] = [];
         const fn = async (req: unknown) => {
@@ -1039,7 +986,6 @@ describe("destructive domain delete confirmation gating", () => {
             arguments: { projectId: "p-1", dry_run: true },
         });
         const token = (dataOf(preview).data as { confirm_token?: string }).confirm_token;
-        // Same token, different project id → payload hash differs → rejected.
         const res = await client.callTool({
             name: "clockify_projects_delete",
             arguments: { projectId: "p-2", confirm_token: token },

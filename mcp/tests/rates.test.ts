@@ -78,8 +78,6 @@ describe("rate-setting tools convert MAJOR → integer minor and route by kind",
     });
 
     it("clockify_projects_set_member_rate coerces a numeric-string amount (\"75\" → 75 → 7500 minor)", async () => {
-        // zNumberLike unwraps "75" to 75 before the number schema, so a model
-        // that emits the amount as a string still routes the right minor units.
         const captured: Record<string, unknown> = {};
         const client = await connect(ratesContext(captured));
         const res = await callGuarded(client, {
@@ -149,8 +147,6 @@ describe("rate-setting tools convert MAJOR → integer minor and route by kind",
             entity?: string;
             changed?: { updated?: Array<{ type: string; id: string }> };
         };
-        // Was the only rate-write tool with no receipt — agents could not chain on
-        // changed.updated. Now it matches the projects/tasks rate siblings.
         expect(json.ok).toBe(true);
         expect(json.entity).toBe("workspace_member");
         expect(json.changed?.updated).toEqual([{ type: "workspace_member", id: "u1" }]);

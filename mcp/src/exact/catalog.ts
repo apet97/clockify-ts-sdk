@@ -31,7 +31,6 @@ const require = createRequire(import.meta.url);
 let catalog: Map<string, ExactOperation> | undefined;
 export function exactOperations(): ReadonlyMap<string, ExactOperation> {
     if (!catalog) {
-        // Type import also makes tsc copy the generated data into the package.
         const rows: typeof catalogFile = require("./operations.json");
         catalog = new Map(rows.map((row) => [row.name, row as ExactOperation]));
     }

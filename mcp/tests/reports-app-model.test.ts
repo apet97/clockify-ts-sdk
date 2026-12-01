@@ -671,9 +671,6 @@ describe("Reports App model normalization", () => {
 
 describe("Reports App budget fitting cost (security-deep-audit)", () => {
     it("does not re-serialize the whole model once per pruned field on adversarial input", () => {
-        // 50 rows x 20 tags of quote-heavy text: JSON escaping doubles every
-        // byte, so ~1100 single-field prune steps run before the model fits.
-        // One full JSON.stringify per step blocked the event loop for ~2 s.
         const quotes = '"'.repeat(256);
         const entries = Array.from({ length: 50 }, (_, index) => ({
             id: `entry-${index}`,
@@ -713,7 +710,6 @@ describe("Reports App budget fitting cost (security-deep-audit)", () => {
 
 describe("Reports App paged limits (security-deep-audit)", () => {
     it("measures omitted rows against this page, not the whole multi-page report", () => {
-        // Page 3 of a 150-entry detailed report shows all 50 of its rows.
         const entries = Array.from({ length: 50 }, (_, index) => ({ id: `e${index}`, description: `d${index}`, tags: [] }));
         const detailed = normalizeDetailedReport(
             { timeEntries: entries, totals: [{ entriesCount: 150 }] },
@@ -722,15 +718,12 @@ describe("Reports App paged limits (security-deep-audit)", () => {
         expect(detailed.limits).toMatchObject({ shown: 50, available: 50, omitted: 0, truncated: false });
         expect(detailed.totals.entriesCount).toBe(150);
 
-        // Page 1 of the same report: nothing omitted from this page, but later
-        // pages exist, so the view is still truncated relative to the report.
         const first = normalizeDetailedReport(
             { timeEntries: entries, totals: [{ entriesCount: 150 }] },
             { ...RANGE, page: 1, pageSize: 50 },
         );
         expect(first.limits).toMatchObject({ shown: 50, available: 50, omitted: 0, truncated: true });
 
-        // Last page (3) of 120 expenses: 20 rows, all shown.
         const expenses = Array.from({ length: 20 }, (_, index) => ({ id: `x${index}`, amount: 1 }));
         const expense = normalizeExpenseReport(
             { expenses, totals: { expensesCount: 120 } },
@@ -753,7 +746,6 @@ describe("Reports App paged limits (security-deep-audit)", () => {
 
 describe("Reports App overflowed sums (security-deep-audit)", () => {
     it("never emits an aggregate that JSON turns into null (Infinity) and the client validator rejects", () => {
-        // Two finite 1e308 values sum to Infinity; JSON serializes it as null.
         const attendance = normalizeAttendanceReport(
             {
                 entities: [

@@ -12,11 +12,6 @@ afterEach(async () => {
     await teardown();
 });
 
-/**
- * A context whose audit-log search records the outgoing request and replays a
- * canned page of rows. Pass a `search` override to model a feature-gated /
- * not-found host instead of the happy path.
- */
 function auditContext(
     captured: Record<string, unknown>,
     search?: (req: unknown) => Promise<unknown>,
@@ -56,8 +51,6 @@ function envelope(res: unknown): Record<string, unknown> {
 
 describe("clockify_audit_log_search", () => {
     it("rejects a window wider than 31 days locally, before any client call (MCP-3)", async () => {
-        // The description always claimed the 31-day cap; the handler never
-        // enforced it, so the claim was checked only by the remote 400.
         const captured: Record<string, unknown> = {};
         const client = await connect(auditContext(captured));
         const res = await client.callTool({
@@ -115,9 +108,6 @@ describe("clockify_audit_log_search", () => {
             },
         });
         expect(res.isError).toBeFalsy();
-        // Every `?? default` branch fires here: authorIds -> [], authorsMode ->
-        // CONTAINS, page -> 1, pageSize -> 50. (default("CONTAINS") makes the
-        // value present, so the runtime `?? "CONTAINS"` is the belt-and-braces arm.)
         expect(captured.search).toEqual({
             workspaceId: "ws-1",
             start: "2026-06-01T00:00:00Z",
@@ -131,7 +121,6 @@ describe("clockify_audit_log_search", () => {
         expect(json.ok).toBe(true);
         expect(json.action).toBe("clockify_audit_log_search");
         expect(json.data).toEqual({ entries: [{ id: "audit-1" }], count: 1 });
-        // Read-only tool: no write receipt (entity/changed) and no meta beyond workspace.
         expect(json.changed).toBeUndefined();
         expect(json.entity).toBeUndefined();
         expect((json.meta as { workspaceId?: string }).workspaceId).toBe("ws-1");
@@ -171,13 +160,6 @@ describe("clockify_audit_log_search", () => {
         const client = await connect(
             auditContext(captured, async () => {
                 calls += 1;
-                // Reproduce the PRODUCTION error shape: the generated client throws a
-                // real ClockifyApiError (not a plain Error) for a 402. A plain
-                // Error+statusCode would skip the SDK classifier and take the
-                // HTTP-status fallback in errorCodeForError -- the OPPOSITE path from
-                // production, masking the bug. 402 is not in the subclass-promotion
-                // table, so a ConflictError carrying statusCode 402 classifies
-                // identically to the base ClockifyApiError(402) the runtime throws.
                 throw new ConflictError({
                     statusCode: 402,
                     body: { message: "This feature is not available on your plan" },
@@ -253,7 +235,6 @@ describe("clockify_audit_log_search", () => {
             },
         });
         expect(res.isError).toBe(true);
-        // Schema validation fires before the handler body, so nothing reaches the client.
         expect(captured.search).toBeUndefined();
     });
 

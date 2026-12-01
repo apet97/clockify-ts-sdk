@@ -157,10 +157,8 @@ describe("time-off policies resolve NAME -> id", () => {
             userGroups?: { ids?: string[] };
         };
         expect(update.users?.ids).toEqual([ALICE]);
-        // Group not supplied -> carried-forward ENG untouched (not re-resolved).
         expect(update.userGroups?.ids).toEqual([ENG]);
 
-        // No explicit user arg -> carried-forward BOB preserved.
         const captured2: Record<string, unknown> = {};
         const client2 = await connect(timeOffContext(captured2));
         const res2 = await callGuarded(client2, {

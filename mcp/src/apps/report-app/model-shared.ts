@@ -96,7 +96,6 @@ function record(value: unknown): Record<string, unknown> | undefined {
         : undefined;
 }
 
-/** The reports host adds currency breakdowns beyond the declared SDK shapes. */
 export function reportMoney(totals: unknown, rows: readonly unknown[] = []) {
     const records = (Array.isArray(totals) ? totals : [totals]).map(record).filter(total => total !== undefined);
     const codes = new Set<string>();
@@ -142,7 +141,6 @@ export function reportMoney(totals: unknown, rows: readonly unknown[] = []) {
                 !hasDirect,
             );
         }
-        // Some responses carry one total record per currency instead of a breakdown array.
         if (records.length > 1 && !multipleCurrencies && !hasDirect && !amounts.length && isCurrencyCode(code)) {
             readBreakdown([{ currency: code, amount: total.totalAmount }], "TOTAL", true);
         }
@@ -218,9 +216,6 @@ export function pageAvailable(total: number | null, page: number, pageSize: numb
     return Math.min(Math.max(total - (page - 1) * pageSize, 0), pageSize);
 }
 
-/** `total + value`, saturated at ±Number.MAX_VALUE: two finite upstream
- *  numbers can overflow to Infinity, which JSON serializes as `null` and the
- *  widget's model validator then rejects. */
 export function addFinite(total: number, value: number): number {
     const sum = total + value;
     return Number.isFinite(sum) ? sum : Math.sign(sum) * Number.MAX_VALUE;

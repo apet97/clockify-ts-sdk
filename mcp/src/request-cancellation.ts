@@ -2,31 +2,19 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 const requestSignal = new AsyncLocalStorage<AbortSignal | undefined>();
 
-/**
- * Run one MCP handler with the transport's cancellation signal attached to
- * its asynchronous call chain. The SDK does not pass handler metadata into
- * individual tools, so this keeps cancellation request-local without adding
- * a signal argument to every tool.
- */
 export function withRequestSignal<T>(extra: unknown, run: () => T): T {
     return requestSignal.run(signalFromExtra(extra), run);
 }
 
-/** Current request signal for request-local helpers such as in-flight memos. */
 export function currentRequestSignal(): AbortSignal | undefined {
     return requestSignal.getStore();
 }
 
-/** Stop before entering a tool whose transport request was already cancelled. */
 export function throwIfRequestAborted(): void {
     const signal = currentRequestSignal();
     if (signal?.aborted) throw normalizedAbortError(signal);
 }
 
-/**
- * Add the current MCP request signal at the final fetch boundary. A signal
- * already supplied by the SDK or a custom caller remains active as well.
- */
 export function requestSignalFetch(dispatch: typeof fetch): typeof fetch {
     return async (input, init) => {
         const scopedSignal = currentRequestSignal();

@@ -34,7 +34,6 @@ export interface SummaryView {
     topLevelAvailable: number | null;
     rows: SummaryRow[];
     chart: SummaryChartRow[];
-    /** Absent on saved v1 reports produced before per-metric ranking. */
     amountChart?: SummaryChartRow[];
 }
 

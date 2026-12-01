@@ -2,13 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { collectPagedList } from "../src/tools/paging.js";
 
-/**
- * `collectPagedList` termination contract. The empty-page arm mirrors
- * wrapper/iter.ts: an empty page ends the walk on EVERY branch, including
- * `Last-Page: false` — an empty page can never contain the target, and a
- * backend stuck on `Last-Page: false` must not spin to the maxPages cap.
- */
-
 function pagedResponse<T>(items: readonly T[], lastPage?: boolean): PromiseLike<readonly T[]> {
     const promise = Promise.resolve(items);
     return {

@@ -40,8 +40,6 @@ export function entryRateMeta(entries: readonly ClockifyApi.TimeEntry[] | undefi
 
 export async function reviewPeriod(ctx: Context, action: string, args: AnyRecord) {
     const range = dateRange(action, args);
-    // Use the per-server single-flight memo (fetched at most once) when present;
-    // fall back to a direct call for hand-built contexts.
     const userId = ctx.currentUserId
         ? await ctx.currentUserId()
         : idOf(await ctx.client.users.getCurrentUser());
@@ -62,9 +60,6 @@ export async function reviewPeriod(ctx: Context, action: string, args: AnyRecord
     >(
         (pageRequest) => ctx.client.timeEntries.listForUser(pageRequest),
         request,
-        // maxPages caps the walk so a backend that keeps returning Last-Page:false
-        // (or full pages) can't spin forever — 1000 * 200 = 200k entries is far
-        // beyond any real review window.
         { pageSize: 200, maxPages: 1000, onTruncated: () => { coverage.scan = "page_limit"; } },
     )) {
         entries.push(entry);

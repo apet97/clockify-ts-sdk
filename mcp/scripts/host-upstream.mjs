@@ -1,4 +1,3 @@
-// Offline benchmark data. Never use examples from the spec: many contain real-looking IDs.
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -9,7 +8,6 @@ const operations = Object.entries(spec.paths).flatMap(([route, methods]) =>
     Object.entries(methods).filter(([, op]) => op.responses).map(([method, op]) => ({
         route, method: method.toUpperCase(), op, segments: route.split("/"),
     })),
-// Prefer /expenses/categories over /expenses/{expenseId}, even when both match.
 ).sort((a, b) => (a.route.match(/\{/g)?.length ?? 0) - (b.route.match(/\{/g)?.length ?? 0));
 
 const canonical = new Map();
@@ -68,7 +66,6 @@ export function synthesize(schema, id, field = "", ancestors = []) {
     return schema.type === "string" ? "Sandbox " + (field || "value") : {};
 }
 
-// Non-CRUD routes and collection envelopes whose entity key is not their last segment.
 const entityKeys = {
     user: "userId", users: "userId", workspaces: "workspaceId", categories: "categoryId",
     requests: "requestId", policies: "policyId", "time-entries": "timeEntryId", batch: "timeEntryId",
@@ -146,7 +143,7 @@ export async function createUpstream(task = {}) {
             let raw = "";
             for await (const chunk of req) raw += chunk;
             let input;
-            try { input = JSON.parse(raw); } catch { /* Missing request body on schema-only probes. */ }
+            try { input = JSON.parse(raw); } catch { }
             if (rename && typeof input?.name === "string") body.name = categoryName = input.name;
             if (changeStatus && ["APPROVED", "REJECTED"].includes(input?.status)) {
                 timeOffStatus = input.status;

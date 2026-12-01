@@ -1,8 +1,3 @@
-/**
- * Workspace user listing, member profiles, and manager-role grants. The
- * role writes are privileged — they change a user's workspace permissions —
- * so their descriptions say so plainly.
- */
 import type { McpServer } from "@modelcontextprotocol/server";
 import { toMinor } from "clockify-sdk-ts-115/money";
 import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
@@ -226,7 +221,6 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
         {
             preview: async (args) => {
                 const userQuery = args.userId.trim().toLowerCase();
-                // The self check below must know who that is, whatever the reference says.
                 const currentUserId = args.status === "INACTIVE" ? await selfUserId() : await meUserId(args.userId);
                 const user = await resolveUserRef(
                     { id: args.userId },

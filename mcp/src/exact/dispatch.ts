@@ -10,9 +10,6 @@ import { redactWebhook } from "../tools/webhooks.js";
 
 import type { ExactOperation } from "./catalog.js";
 
-// The tool surface must import without the generated SDK client (see
-// listed-schema.test.ts). A dispatch already holds a client, so this resolves
-// from the module cache.
 const sdk = () => import("clockify-sdk-ts-115");
 
 type Fields = Record<string, unknown>;
@@ -60,7 +57,6 @@ async function requestPreview(ctx: Context, op: ExactOperation, args: Fields) {
     });
     if (args.body !== undefined) {
         if (op.media === "multipart/form-data") {
-            // Encoding the same FormData on dispatch produces an equal-length boundary.
             const reader = new Response(multipart(op, args.body)).body!.getReader();
             let size = 0;
             try {
@@ -162,9 +158,6 @@ async function execute(ctx: Context, op: ExactOperation, preview: Awaited<Return
             signal: currentRequestSignal() ?? null,
         })
         .catch(async (cause: unknown) => {
-            // Mirror the generated SDK methods: timeouts, SDK errors and blocked
-            // redirects pass through; any other transport failure becomes a
-            // status-less ClockifyApiError, which classifies as connection_error.
             throwIfRequestAborted();
             const { ClockifyApiError, ClockifyApiTimeoutError } = await sdk();
             if (cause instanceof ClockifyApiError || cause instanceof ClockifyApiTimeoutError) throw cause;
@@ -187,7 +180,6 @@ function decodeWebhookResponse(bytes: Buffer): unknown {
             value !== null && typeof value === "object" && !Array.isArray(value) ? redactWebhook(value) : value,
         ) as unknown;
     } catch {
-        // JSON parser diagnostics can include excerpts from the unredacted body.
         throw new Error("Could not decode the webhook response.");
     }
 }
@@ -221,15 +213,10 @@ async function responseResult(op: ExactOperation, preview: Awaited<ReturnType<ty
         try {
             detail = JSON.parse(String(detail));
         } catch {
-            /* Preserve plaintext upstream errors. */
         }
         const { ClockifyApiError } = await sdk();
-        // The Response itself, not a copy: after an ambiguous retry the SDK marks
-        // it, and classifyWriteOutcome reads the mark from rawResponse.
         throw new ClockifyApiError({ statusCode: response.status, body: detail, rawResponse: response });
     }
-    // The response's Content-Type decides between JSON and a file. Without one,
-    // an empty body is no data and the declared success media decide the rest.
     const header = response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() || undefined;
     const json = (media: string) => /(?:\/|\+)json$/.test(media);
     if (op.redactWebhookResponse || (header ? json(header) : !bytes.length || op.responseMedia?.some(json))) {
@@ -238,8 +225,6 @@ async function responseResult(op: ExactOperation, preview: Awaited<ReturnType<ty
                 ? [{ message: "The user has no capacity in the requested range." }] : [];
             return successResult(op.name, null, meta("empty"), { warnings });
         }
-        // Webhook DTOs are JSON even when the upstream mislabels the media.
-        // Redact each object before either MCP projection sees it.
         const data: unknown = op.redactWebhookResponse
             ? decodeWebhookResponse(bytes)
             : JSON.parse(bytes.toString("utf8"));

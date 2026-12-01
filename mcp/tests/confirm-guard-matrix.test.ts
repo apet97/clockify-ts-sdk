@@ -448,8 +448,6 @@ describe.each([...guarded, ...workflows, ...businessAndPrivileged])("confirm gua
         expect(token).toBeTruthy();
         expect(mutation.calls).toHaveLength(0);
 
-        // The preview must ground its workspace and hand back an executable
-        // `next` step: same tool, the issued confirm_token, and a reason.
         const workspaceId = id(900);
         const meta = previewJson.meta as { workspaceId?: string } | undefined;
         const ids = previewJson.ids as { workspaceId?: string } | undefined;

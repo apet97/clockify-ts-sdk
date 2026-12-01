@@ -100,7 +100,6 @@ describe("MCP tool risk registry", () => {
                 visibility: expect.arrayContaining(["model"]),
             });
             expect(registration?.annotations?.readOnlyHint, name).toBe(risk === "read");
-            // Risk-derived, raised only by TOOL_HINT_ESCALATIONS (pinned per tool below).
             expect(registration?.annotations?.destructiveHint, name).toBe(
                 hintsForTool(name, risk).destructiveHint,
             );
@@ -116,19 +115,14 @@ describe("MCP tool risk registry", () => {
 
     it("pins the five audited tools' risk, scope-relevant class and protocol hints", () => {
         const hints = (name: string) => liveRegistrations().get(name)?.annotations;
-        // Full-list replace and role removal are destructive; both keep the admin scope.
         expect(riskForTool("clockify_projects_memberships_update")).toBe("destructive");
         expect(hints("clockify_projects_memberships_update")).toMatchObject({ destructiveHint: true });
         expect(riskForTool("clockify_users_revoke_role")).toBe("destructive");
         expect(hints("clockify_users_revoke_role")).toMatchObject({ destructiveHint: true });
-        // The invitation email is an outside side effect, but the tool stays privileged
-        // (admin scope) -- the hint is raised, the risk class is not lowered.
         expect(riskForTool("clockify_users_invite")).toBe("privileged");
         expect(hints("clockify_users_invite")).toMatchObject({ openWorldHint: true, destructiveHint: false });
-        // A PUT full replace clears omitted fields: destructive, still write-scoped and idempotent.
         expect(riskForTool("clockify_entries_update")).toBe("business_write");
         expect(hints("clockify_entries_update")).toMatchObject({ destructiveHint: true, idempotentHint: true });
-        // upsert:false creates duplicates on repeat.
         expect(hints("clockify_create_work_package")).toMatchObject({ idempotentHint: false });
     });
 

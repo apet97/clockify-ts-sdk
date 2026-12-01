@@ -1,8 +1,3 @@
-/**
- * Invoice payment tools — wraps `client.invoicePayments.{list, create,
- * delete}`. Payments are additive and the API does not deduplicate, so a
- * repeated create records a second payment.
- */
 import type { McpServer } from "@modelcontextprotocol/server";
 import { type ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { z } from "zod";
@@ -12,7 +7,6 @@ import type { Context } from "../../client.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, successResult, writeReceipt } from "../../result.js";
 import { collectPagedList, pageMeta, readPage } from "../paging.js";
 
-/** One page big enough that a normal invoice's payments fit in a single read. */
 const PAYMENT_PAGE_SIZE = 200;
 /** Backstop so a server that ignores paging cannot spin the id recovery forever. */
 const MAX_PAYMENT_PAGES = 25;
@@ -26,8 +20,6 @@ function listPayments(ctx: Context, invoiceId: string) {
     );
 }
 
-// The POST returns the invoice. Only a single compatible new row can supply
-// the payment id; equal-valued concurrent rows remain indistinguishable.
 function recoverCreatedPaymentId(
     before: ReadonlySet<string | undefined>,
     after: readonly ClockifyApi.InvoicePaymentDto[],
@@ -105,9 +97,6 @@ export function registerInvoicePaymentTools(server: McpServer, ctx: Context): vo
                         ...(args.note !== undefined ? { note: args.note } : {}),
                     },
                 }) satisfies ClockifyApi.AddInvoicePaymentRequest,
-            // The two list reads are execution-time observation around the POST,
-            // not name resolution, so the stored preview stays byte-identical and
-            // the confirm_token keeps its integrity payload.
             execute: async (request) => {
                 const before = new Set((await listPayments(ctx, request.invoiceId)).map(row => row.id));
                 const invoice = await dispatchedWrite(ctx.client.invoicePayments.create(request));
@@ -117,9 +106,6 @@ export function registerInvoicePaymentTools(server: McpServer, ctx: Context): vo
                 try {
                     after = await listPayments(ctx, request.invoiceId);
                 } catch {
-                    // The POST completed and returned the updated invoice. A failed
-                    // read-back must not turn that non-idempotent write into a false
-                    // failure that invites a duplicate payment.
                     unrecoveredMessage =
                         "The payment was recorded, but its id could not be recovered because the follow-up payments read failed. List the payments to identify it before any reconcile or delete.";
                 }

@@ -1,9 +1,3 @@
-/**
- * Configured Clockify SDK client + the workspace pin every tool
- * operates against. Both come from environment variables so the
- * stdio MCP entrypoint can be launched without arguments by an MCP
- * client (Claude Desktop, etc.).
- */
 import { createClockifyClient } from "clockify-sdk-ts-115";
 import type { ComposedFetchHooks } from "clockify-sdk-ts-115/composed-fetch";
 import {
@@ -28,12 +22,6 @@ export const REGIONAL_PREFIXES = ["eu", "us", "uk", "au"] as const;
 export const KNOWN_REGIONS = ["global", ...REGIONAL_PREFIXES, "developer"] as const;
 const REQUEST_ID = /^[A-Za-z0-9._-]{1,64}$/u;
 
-/**
- * Build a `ClockifyRoutingOptions` from `CLOCKIFY_REGION`/`CLOCKIFY_SUBDOMAIN`.
- * Explicitly setting a non-global region in the server's env block is itself
- * the deliberate act ROUTE-002's `acknowledgeUnconfirmedRegion` flag exists to
- * require -- this loads it automatically rather than needing a third env var.
- */
 export function buildRoutingOptions(
     region: string | undefined,
     subdomain: string | undefined,
@@ -69,7 +57,6 @@ export function buildRoutingOptions(
 
 export type ClockifyClient = ReturnType<typeof createClockifyClient>;
 
-/** Sanitized routing configuration retained for diagnostics. */
 export interface RoutingPosture {
     mode: "default" | "base-url" | "region" | "subdomain" | "custom";
     host?: string;
@@ -105,32 +92,12 @@ function resolvedRoutingPosture(
 export interface Context {
     client: ClockifyClient;
     workspaceId: string;
-    /** The raw SDK fetch is same-origin; bind it to the operation's selected service. */
     operationTransport?: (service: ClockifyService, origin: string) => { baseUrl: string; client: ClockifyClient };
     confirmationTokens?: ConfirmationStore;
-    /** Optional per-request authorization closure. It must not contain raw bearer tokens. */
     authorizeTool?: ToolAuthorizer;
-    /**
-     * Memo for the current user's id. Successful results are cached for the
-     * server lifetime; in-flight lookups are shared only within one request (or
-     * among unscoped callers), so cancellation cannot poison another request.
-     * OPTIONAL so hand-built test contexts still fall back to a direct lookup.
-     * Rejects when the user id cannot be determined.
-     */
     currentUserId?: () => Promise<string>;
-    /**
-     * Present only when the server started without required credentials. The
-     * server still runs; every tool returns a `setup_required` receipt because
-     * `client` / `workspaceId` throw `MissingCredentialsError` on access.
-     */
     setupError?: MissingCredentialsError;
-    /**
-     * Non-fatal startup diagnostics. stdout carries JSON-RPC, so these are
-     * written to stderr by {@link warnStartupDiagnostics} and never returned
-     * to the model.
-     */
     startupNotices?: readonly string[];
-    /** Actual route selected when this Context was constructed; contains no credentials. */
     routingPosture?: RoutingPosture;
 }
 
@@ -145,13 +112,6 @@ type CurrentUserIdMemoState =
           readonly userId: string;
       };
 
-/**
- * Build a `currentUserId` memo over a Clockify client. The resolved id is cached
- * for the process lifetime. In-flight work is shared within one MCP request
- * (and among callers outside a request), but not across request signals: one
- * caller cancelling its lookup must not reject another caller's lookup.
- * A failed fetch is not cached (the next call retries).
- */
 export function createCurrentUserIdMemo(client: ClockifyClient): () => Promise<string> {
     let state: CurrentUserIdMemoState = {
         kind: "unresolved",
@@ -193,26 +153,15 @@ export function createCurrentUserIdMemo(client: ClockifyClient): () => Promise<s
 export interface LoadContextOptions {
     hooks?: ComposedFetchHooks;
     fetch?: typeof fetch;
-    /** Optional SDK request deadline. Remote service construction always sets one. */
     timeoutInSeconds?: number;
-    /**
-     * Allow a non-Clockify `CLOCKIFY_BASE_URL` override. Off by default:
-     * the host allowlist (official Clockify API hosts + loopback) rejects
-     * a tampered env var that would otherwise redirect authenticated MCP
-     * traffic — and its `X-Api-Key` header — to an arbitrary host. Set
-     * `true` only for a trusted Clockify-compatible proxy.
-     */
     allowNonClockifyHttpsHost?: boolean;
-    /** Override the local in-memory store, primarily for durable remote deployments. */
     confirmationStore?: ConfirmationStore;
-    /** Optional per-request authorization closure used by every registered tool. */
     authorizeTool?: ToolAuthorizer;
 }
 
 interface ClockifyContextBaseConfig extends LoadContextOptions {
     apiKey: string;
     workspaceId: string;
-    /** Fixed correlation ID for every Clockify call made by this request context. */
     requestId?: string;
 }
 
@@ -222,7 +171,6 @@ export type ClockifyContextConfig = ClockifyContextBaseConfig &
         | { environment?: never; routing: ClockifyRoutingOptions }
     );
 
-/** Construct one explicit Clockify context without reading ambient process state. */
 export function createContext(config: ClockifyContextConfig): Context {
     const apiKey = requiredConfigValue(config.apiKey, "apiKey");
     const workspaceId = requiredConfigValue(config.workspaceId, "workspaceId");
@@ -280,11 +228,6 @@ export function loadContext(
     env: NodeJS.ProcessEnv = process.env,
     options: LoadContextOptions = {},
 ): Context {
-    // Trim like every other env var below: a whitespace-only value is an
-    // absent credential, not a real one. Without the trim, `"   "` is truthy,
-    // skips the deferred setup_required path, and reaches
-    // `createClockifyClient`, which rejects it with a bare TypeError that
-    // kills the process before it ever speaks MCP.
     const apiKey = env.CLOCKIFY_API_KEY?.trim() || undefined;
     const workspaceId = env.CLOCKIFY_WORKSPACE_ID?.trim() || undefined;
     const environment = env.CLOCKIFY_BASE_URL?.trim() || undefined;
@@ -292,8 +235,6 @@ export function loadContext(
     const subdomain = env.CLOCKIFY_SUBDOMAIN?.trim() || undefined;
 
     if (!apiKey || !workspaceId) {
-        // Deferred: the server still starts; each tool throws on first
-        // client/workspace access, which errorResult maps to setup_required.
         const missing: string[] = [];
         if (!apiKey) missing.push("CLOCKIFY_API_KEY");
         if (!workspaceId) missing.push("CLOCKIFY_WORKSPACE_ID");
@@ -382,13 +323,6 @@ function makeSetupRequiredContext(error: MissingCredentialsError): Context {
     };
 }
 
-/**
- * Emit the server's startup diagnostics to stderr: a setup hint when it
- * started without required credentials, plus any `startupNotices`. stdout is
- * reserved for JSON-RPC, so these go to stderr only; the model still gets the
- * full credential remediation via each tool's `setup_required` receipt. No-op
- * when there is nothing to report.
- */
 export function warnStartupDiagnostics(ctx: Context): void {
     if (ctx.setupError) {
         process.stderr.write(`setup: ${ctx.setupError.message}\n`);

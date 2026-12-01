@@ -9,7 +9,6 @@ export interface IssuedConfirmation {
     expiresAt: string;
 }
 
-/** Async storage boundary for local memory and durable remote confirmations. */
 export interface ConfirmationStore {
     issue(scope: ConfirmationScope, preview: unknown): Promise<IssuedConfirmation>;
     consume(confirmToken: string, scope: ConfirmationScope): Promise<unknown>;
@@ -61,7 +60,6 @@ export class ConfirmationError extends Error {
 const DEFAULT_MAX_ENTRIES = 256;
 const DEFAULT_MAX_TOTAL_BYTES = 4 * 1024 * 1024;
 
-/** The scope a guarded execution must match before its stored preview is released. */
 export interface ConfirmationScope {
     toolName: string;
     workspaceId: string;
@@ -105,7 +103,6 @@ export class ConfirmationTokenStore implements ConfirmationStore {
         this.now = options.now ?? (() => Date.now());
     }
 
-    /** A request owns only this view. A foreign lookup never removes a token. */
     forBinding(binding: string, validatePreview?: (json: string) => void, owner = binding): ConfirmationStore {
         return {
             issue: (scope, preview) => this.issueBound(scope, preview, binding, validatePreview, owner),
@@ -162,11 +159,6 @@ export class ConfirmationTokenStore implements ConfirmationStore {
         };
     }
 
-    /**
-     * Consume a one-use guarded token and return the canonical preview clone
-     * captured during dry-run. The token is deleted before validation and can
-     * never be restored by a mismatched call or a later execution failure.
-     */
     async consume(confirmToken: string, scope: ConfirmationScope, binding?: string): Promise<unknown> {
         const outcome = this.transitionConsume(confirmToken, scope, binding);
         switch (outcome.kind) {
@@ -222,8 +214,6 @@ export class ConfirmationTokenStore implements ConfirmationStore {
         if (entries >= this.bindingEntries || (holder?.bytes ?? 0) + previewBytes > this.bindingBytes) {
             throw atCapacity();
         }
-        // Decide eligibility once, before eviction. A large preview may require
-        // several victims. Re-select the heaviest holder after every deletion.
         let evicted = false;
         while (this.tokens.size >= this.maxEntries || this.totalBytes + previewBytes > this.maxTotalBytes) {
             let heaviest: typeof holder;
@@ -262,13 +252,10 @@ export function hashCanonical(value: unknown): string {
     return createHash("sha256").update(requireCanonicalJson(value)).digest("hex");
 }
 
-// `JSON.stringify` is declared to return `string`, but it returns `undefined`
-// for `undefined`, a function or a symbol. The return type states that.
 export function canonicalJson(value: unknown): string | undefined {
     return JSON.stringify(sortValue(value));
 }
 
-/** Canonical JSON, or a clear error when the value cannot be serialized. */
 function requireCanonicalJson(value: unknown): string {
     const json = canonicalJson(value);
     if (json === undefined) {

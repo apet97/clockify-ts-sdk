@@ -1,14 +1,3 @@
-/**
- * SEP-2549 cache hints on the 2026-07-28 revision, asserted on the raw
- * JSON-RPC wire of the remote HTTP surface (the spawned-stdio half lives in
- * stdio-cache-hints.test.ts). Expected values are literals on purpose:
- * importing the server's own hint table would make these tests tautological.
- *
- * Security invariant: `tools/list` must stay `private` because the listed
- * tools vary per caller with the request's x-clockify-tool-categories
- * selection (OAuth scopes gate tools/call, not the listing); the results
- * marked `public` must be byte-identical for every caller.
- */
 import type * as FsPromises from "node:fs/promises";
 
 import {
@@ -23,8 +12,6 @@ import { createClockifyMcpHttpHandler } from "../src/http.js";
 import { buildServer } from "../src/server.js";
 import { TOOL_CATEGORY_HEADER } from "../src/tools/discovery.js";
 
-// CI runs `npm test` before `npm run build`, so the built App bundle may be
-// absent. Serve a fixture for that one file; every other read is real.
 const APP_FIXTURE_HTML = "<!doctype html><title>cache-hint fixture</title>";
 vi.mock("node:fs/promises", async (importOriginal) => {
     const actual = await importOriginal<typeof FsPromises>();
@@ -160,8 +147,6 @@ describe("2026-07-28 cache hints over remote HTTP", () => {
         const reply = await modern(service, "server/discover");
         expect(cacheFields(reply)).toEqual({ ttlMs: 300_000, cacheScope: "public" });
         expect(reply.body.result?.supportedVersions).toContain(MODERN);
-        // The MCP-level hint is for MCP clients; the authenticated HTTP
-        // response itself is still never stored by HTTP intermediaries.
         expect(reply.cacheControl).toBe("no-store");
         await service.close();
     });
@@ -194,8 +179,6 @@ describe("2026-07-28 cache hints over remote HTTP", () => {
         const listed = (await modern(service, "resources/list")).body.result?.resources as
             | Array<{ uri: string }>
             | undefined;
-        // A new resource must be classified here (static -> public hint,
-        // tenant data -> the private default) before this test passes again.
         expect(listed?.map((resource) => resource.uri).sort()).toEqual(
             [...STATIC_RESOURCE_URIS].sort(),
         );
@@ -226,7 +209,6 @@ describe("2026-07-28 cache hints over remote HTTP", () => {
         }
         const billingTools = await modern(service, "tools/list", {}, { [TOOL_CATEGORY_HEADER]: "billing" });
         const allTools = await modern(service, "tools/list", {}, { [TOOL_CATEGORY_HEADER]: "all" });
-        // The premise of the private scope: per-caller tool lists really differ.
         const names = (reply: RpcReply) =>
             (reply.body.result?.tools as Array<{ name: string }>).map((tool) => tool.name);
         expect(names(billingTools).length).toBeLessThan(names(allTools).length);
@@ -284,9 +266,6 @@ describe("2026-07-28 cache hints over remote HTTP", () => {
 
 describe("2026-07-28 resources/read default for unhinted resources", () => {
     it("emits the conservative uncached private default for a resource with no hint", async () => {
-        // No tenant-data resource exists today. Prove that one added later
-        // without an explicit cacheHint inherits ttlMs 0 / private rather
-        // than any public hint.
         const handler = createMcpHandler(
             () => {
                 const server = buildServer(loadContext({}), { statelessToolGroups: "all" });

@@ -43,29 +43,12 @@ import { registerWorkflowTools } from "./tools/workflows.js";
 
 export { registeredToolsFor } from "./tool-registry.js";
 
-// SERVER_INSTRUCTIONS is the MCP serverInstructions string. Receipts return structuredContent envelopes per the MCP output schema contract.
 const SERVER_INSTRUCTIONS =
     "Call clockify_status for the pinned workspace and timer. Prefer workflows. " +
     "Otherwise use clockify_tools_search with the task and call its entryPoint. Executors take {tool,arguments}. " +
     "For preview_token writes, inspect dry_run:true then repeat the same target and arguments with confirm_token. " +
     "Reuse receipt IDs, next actions and recovery hints.";
 
-/**
- * SEP-2549 cache hints (`ttlMs` / `cacheScope`) for the cacheable results of
- * the 2026-07-28 revision. The SDK emits them only on 2026-era responses;
- * 2025-era responses never carry cache fields.
- *
- * - `tools/list` is `private`: each remote request's list is filtered by its
- *   `x-clockify-tool-categories` selection, so a shared cache could serve one
- *   caller's tool surface to another. (OAuth scopes gate tools/call, not the
- *   listing; private also keeps any future per-principal listing safe.)
- * - discover, prompts, and the resource catalog are identical for every
- *   caller of a deployment (no tenant-specific prompt, resource, or
- *   template is registered), so shared caches may hold them.
- * - `resources/read` defaults to uncached `private`; static resources opt in
- *   per registration (`cacheHint`), so any future tenant-data resource stays
- *   uncached unless it explicitly declares otherwise.
- */
 const CACHE_HINTS = {
     "server/discover": { ttlMs: 300_000, cacheScope: "public" },
     "tools/list": { ttlMs: 300_000, cacheScope: "private" },
@@ -75,8 +58,6 @@ const CACHE_HINTS = {
     "resources/read": { ttlMs: 0, cacheScope: "private" },
 } as const satisfies NonNullable<McpServerOptions["cacheHints"]>;
 
-// buildServer registers the same tool schemas on every call, so their JSON
-// Schema listings are converted once per process, not once per server.
 const TOOL_LISTINGS = initialListedSchemaCache();
 
 export interface BuildServerOptions {
@@ -84,15 +65,7 @@ export interface BuildServerOptions {
     discoveryEnv?: NodeJS.ProcessEnv;
     /** Request-owned, sanitized tool outcome observer. Omit for local stdio. */
     toolObserver?: ToolObserver;
-    /** Stateless remote surface selection: resource groups to advertise in addition to workflows, or "all". */
     statelessToolGroups?: ToolCategorySelection;
-    /**
-     * Advertise `listChanged` on tools/resources/prompts (default `false`).
-     * The SDK fills `true` whenever the bit is unset, and on 2026-07-28
-     * `server/discover` clients use it to pick `subscriptions/listen`
-     * filters. A per-request stateless server can never emit a change, so
-     * the remote surface passes `false`.
-     */
     advertiseListChanged?: boolean;
 }
 
@@ -148,8 +121,6 @@ export function buildServer(ctx: Context, options: BuildServerOptions = {}): Mcp
         const operation = exactOperations().get(name);
         if (!operation) return undefined;
         if (!exactServer) {
-            // Hidden targets need the same request context, scope and observer.
-            // Register them away from the public server so tools/list stays fixed.
             exactServer = new McpServer({ name: "exact-operations", version: PACKAGE_VERSION });
             configureToolAuthorization(exactServer, ctx.authorizeTool);
             configureToolObserver(exactServer, options.toolObserver);

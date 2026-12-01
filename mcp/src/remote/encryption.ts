@@ -107,7 +107,6 @@ interface EncryptionStatus {
     retireableKeyIds: readonly string[];
 }
 
-/** Coordinates dual-read/single-write re-encryption across every sealed row. */
 export class PostgresEncryptionService {
     constructor(
         private readonly pool: SqlPool,
@@ -165,7 +164,6 @@ export class PostgresEncryptionService {
         }
     }
 
-    /** Fail closed before serving when persisted ciphertext needs an absent key. */
     async assertReadable(): Promise<void> {
         const status = await this.status();
         const missingRows = Object.entries(status.rowsByKeyId).filter(
@@ -263,7 +261,6 @@ export class PostgresEncryptionService {
                 batchSize,
             );
             while ((await this.rotateBatch(batchSize)) > 0) {
-                // Each bounded transaction releases row locks between batches.
             }
             const status = await this.status();
             for (const [keyId, rows] of Object.entries(status.rowsByKeyId)) {
@@ -308,7 +305,6 @@ async function assertAllActiveCiphertextReadable(
         try {
             await connection.query("ROLLBACK");
         } catch {
-            // Preserve the unreadable-ciphertext or owning database failure.
         }
         throw new Error(
             "configured keyring cannot decrypt every persisted credential or confirmation",

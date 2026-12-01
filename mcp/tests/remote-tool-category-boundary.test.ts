@@ -1,8 +1,3 @@
-/**
- * Stateless tool-category selection is a context-window optimization only.
- * It must never make a tool callable that authorization would deny, and a
- * tool it filters out must not run.
- */
 import type { AuthInfo } from "@modelcontextprotocol/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 

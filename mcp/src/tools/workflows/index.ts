@@ -181,7 +181,6 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
                 is_public: z.boolean().optional(),
                 upsert: z.boolean().optional(),
             },
-            // Not idempotent: upsert:false creates a fresh entity on every call.
             idempotent: false,
         },
         async (args) =>

@@ -1,19 +1,8 @@
-/**
- * Wire-shape regression (MCP layer). Locks the pure `scopeFilter` helper that
- * encodes the holiday/time-off-policy assignment quirk: the GET echoes the
- * assignment back FLAT as `userIds`/`userGroupIds`, but the POST/PUT body wants
- * it as a `{contains:"CONTAINS", ids, status:"ALL"}` filter under `users`/
- * `userGroups`. Sending the flat arrays silently drops the assignment.
- *
- * The tool-level round-trips for these findings live in holidays.test.ts /
- * time-off-policies.test.ts; this pins the shared shape they both reconstruct.
- */
 import { describe, expect, it } from "vitest";
 
 import { scopeFilter } from "../src/scope-filter.js";
 import { resolveProjectId, resolveUserId } from "../src/tools/workflows/resolve.js";
 
-// A minimal context whose project list contains one project named "Website".
 type ListCall = Record<string, unknown>;
 
 function pagedRows<T>(rows: T[], calls: ListCall[] = []): (req: ListCall) => Promise<T[]> {
@@ -104,7 +93,6 @@ describe("workflow name→id resolution never ships a name as an id", () => {
             workspaceId: "ws1",
             client: { users: { list: async () => [{ id: "u-7", name: "Bob Smith", email: "bob@x.com" }] } },
         } as unknown as Parameters<typeof resolveUserId>[0];
-        // resolveUserId -> resolveByName -> findOneByName(["name","email"]) -> SDK matchByName
         expect(await resolveUserId(ctx, "bob@x.com")).toBe("u-7");
     });
 

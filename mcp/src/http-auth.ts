@@ -90,7 +90,6 @@ export interface ApiKeyOptions {
     timeoutInSeconds?: number;
     maxConcurrentPerCaller?: number;
     verificationTtlSeconds?: number;
-    /** Positive and negative admission verdicts kept per replica (each cache separately). Default 4096. */
     verdictCacheEntries?: number;
 }
 
@@ -111,7 +110,6 @@ function boundedRetryAfter(value: string | null): string {
     return String(Math.min(60, Math.max(1, Math.ceil(seconds) || 1)));
 }
 
-// GET /user authenticates the key independently of workspace permissions.
 async function probeKey(key: string): Promise<Verdict> {
     const url = "https://api.clockify.me/api/v1/user";
     try {
@@ -291,8 +289,6 @@ export function apiKeyStrategy(options: ApiKeyOptions): HttpAuthStrategy {
                                 requestId: ingressRequestIdFromAuth(info),
                                 fetch: (input, init) => {
                                     const url = input instanceof Request ? input.url : input.toString();
-                                    // Keys are ASCII. Decode individual octets so a stray
-                                    // percent sign cannot mask an encoded credential elsewhere.
                                     const decoded = url.replace(/%([0-9a-f]{2})/giu,
                                         (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
                                     if (url.includes(key) || decoded.includes(key)) {
@@ -330,8 +326,6 @@ function invalid(status: number, error: string) {
     } as const;
 }
 
-// Receipts can contain upstream error details or echoed tool arguments. Work
-// on serialized frames only when they actually contain the private value.
 async function redactCredential(response: Response, key: string): Promise<Response> {
     if (response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase() === "text/event-stream") {
         if (response.body) cancelStreamWithoutWaiting(response.body);
@@ -344,8 +338,6 @@ async function redactCredential(response: Response, key: string): Promise<Respon
     let body = response.body ? await response.text() : null;
     if (body?.includes(key)) {
         const sanitizeJson = (frame: string): string => {
-            // A syntactically valid key can also be a JSON number (including
-            // the RPC id). Text substitution alone would corrupt that frame.
             const parsed: unknown = JSON.parse(frame);
             const safe = JSON.stringify(parsed, (_name, value: unknown) =>
                 typeof value === "number" && String(value).includes(key) ? null : value);

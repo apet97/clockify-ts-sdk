@@ -103,8 +103,6 @@ export function registerTagsTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
-            // Truthiness on `name` deliberately matches the body-build below,
-            // so name:"" alone cannot still send an empty body.
             if (!args.name && args.archived === undefined) {
                 throw new Error("at least one tag update field is required");
             }

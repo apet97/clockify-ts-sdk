@@ -399,15 +399,9 @@ function exactDemoEntity<T extends { id: string; name: string }>(
 
 export async function demoCleanup(ctx: Context, args: AnyRecord) {
     const prefix = str(args.prefix) || `DEMO-${str(args.run_id) || "phase1"}`;
-    // Defense in depth: this bulk archive+delete is irreversible, so it may only
-    // ever touch objects under the reserved demo namespace. An arbitrary prefix
-    // cannot mass-delete production data even with a valid confirm_token.
     if (!/^(DEMO-|sdk-demo-)/.test(prefix)) {
         return errorResult(
             "clockify_demo_cleanup",
-            // Leading "invalid" is an errorCodeForMessage token: this is pure
-            // input validation, so the receipt must carry invalid_request, not
-            // the catch-all `error` code an agent cannot act on.
             new Error(
                 "invalid prefix: demo cleanup only deletes objects under the reserved DEMO-/sdk-demo- prefix",
             ),
@@ -416,16 +410,10 @@ export async function demoCleanup(ctx: Context, args: AnyRecord) {
             },
         );
     }
-    // Use the per-server single-flight memo (fetched at most once) when present;
-    // fall back to a direct call for hand-built contexts.
     const userId = ctx.currentUserId
         ? await ctx.currentUserId()
         : idOf(await ctx.client.users.getCurrentUser());
 
-    // Phase 1: read-only discovery of everything the cleanup would touch. No
-    // mutation happens before the dry_run -> confirm_token handshake below.
-    // Every sweep walks ALL pages: the default entry window spans 30 UTC days, and a page-1-only read would under-report the preview a human
-    // approves before issuing the confirm_token.
     const today = new Date().toISOString().slice(0, 10);
     const end = str(args.end) || (str(args.start)
         ? new Date(Date.parse(str(args.start)) + 30 * DAY_MS).toISOString()

@@ -28,10 +28,7 @@ const MAX_REPORTED_POOL_COUNT = 10_000;
 type ServiceOwnedPoolConfig = PoolConfig & { replication: string };
 
 interface PostgresPoolOptions {
-    /** Sanitized notification for an idle or checked-out client error; raw
-     *  driver errors never cross this boundary. */
     onIdleClientError?: () => void;
-    /** Bounded pool counts only; queries, connection data, and errors are excluded. */
     onPoolPressure?: (pressure: PostgresPoolPressure) => void | Promise<void>;
 }
 
@@ -65,14 +62,6 @@ class PostgresConnection extends PostgresQueryable implements SqlConnection {
         notifyClientError: () => void,
     ) {
         super(client);
-        // pg-pool drops its idle-client listener on checkout, and pg emits
-        // 'error' on the client when the backend disconnects (failover,
-        // pg_terminate_backend, idle-in-transaction FATAL) even mid-query.
-        // Without a listener Node throws "Unhandled 'error' event" and the whole
-        // service exits. Contain it: poison this connection, hand the broken
-        // client back for destruction, and emit only the sanitized notification.
-        // The listener stays attached after poisoning so the discarded client's
-        // own teardown errors stay contained too.
         this.onClientError = (error) => {
             if (this.state === "open") {
                 this.state = "poisoned";
@@ -122,7 +111,6 @@ export class PostgresPool extends PostgresQueryable implements SqlPool {
             try {
                 options.onIdleClientError?.();
             } catch {
-                // An observability callback never owns database availability.
             }
         };
         this.pool.on("error", this.notifyClientError);
@@ -274,7 +262,6 @@ export class PostgresPool extends PostgresQueryable implements SqlPool {
             const pending = this.onPoolPressure(pressure);
             if (pending !== undefined) void pending.catch(() => {});
         } catch {
-            // An observability callback never owns database availability.
         }
     }
 }

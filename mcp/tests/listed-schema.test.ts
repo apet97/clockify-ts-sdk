@@ -1,8 +1,3 @@
-/**
- * `tools/list` cost: JSON Schema listings are converted once per process and
- * shared by every server `buildServer` creates, and the tool surface loads
- * without the generated Clockify SDK.
- */
 import { execFile } from "node:child_process";
 import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -40,7 +35,6 @@ afterEach(async () => {
     vi.resetModules();
 });
 
-/** List tools over a raw in-memory transport, so listed objects arrive by reference. */
 async function listTools(server: McpServer): Promise<ListedTool[]> {
     servers.push(server);
     const [client, serverSide] = InMemoryTransport.createLinkedPair();
@@ -186,10 +180,6 @@ describe("tool listings shared by buildServer", () => {
         );
     });
 
-    // A name is only a sound cache key if buildServer registers the same
-    // schema for it whatever the caller, mode, or selection. Each surface is
-    // built in a fresh module graph so its listing is a first, uncached
-    // conversion, then every tool is compared by name.
     it("registers schemas that do not depend on context, discovery mode, or selection", async () => {
         const surfaces: Array<[string, Context, BuildServerOptions]> = [
             ["full surface", CONTEXT, {}],
@@ -230,8 +220,6 @@ describe("tool listings shared by buildServer", () => {
 });
 
 describe("tool surface import graph", () => {
-    // The generated SDK is ~500 modules and is only needed to build a client.
-    // V8 coverage records every script a process loads, on every Node version.
     it("loads src/server.ts without the generated Clockify SDK client", async () => {
         const packageRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
         const coverageDir = await mkdtemp(path.join(tmpdir(), "clockify-mcp-import-graph-"));

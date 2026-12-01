@@ -1,7 +1,5 @@
 import { z } from "zod";
 
-// Validates every successful structuredContent envelope. tools/list projects its common fields.
-
 const entityRefSchema = z
     .object({
         type: z.string(),

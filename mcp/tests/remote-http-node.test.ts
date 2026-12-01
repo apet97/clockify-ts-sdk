@@ -448,7 +448,6 @@ describe("Clockify MCP Node HTTP adapter", () => {
                 received += chunk;
             });
             socket.on("error", () => {
-                // The server intentionally tears down a body-bearing rejected peer.
             });
 
             try {

@@ -4,22 +4,6 @@ import { describe, expect, it } from "vitest";
 import { startWork, stopWork, switchWork } from "../src/tools/workflows/time-tracking.js";
 import type { WorkflowContext } from "../src/tools/workflows/types.js";
 
-/**
- * Behavioral coverage for the start/stop/switch_work workflow tools, pinning the
- * SDK calls they make, the request shapes, and the success receipts with a mocked
- * client (no network). stop_work/switch_work detect the caller's running timer via
- * the self-scoped `timeEntries.listForUser` (`in-progress=true`, `page-size=1`) and
- * stop it through the bound bare route `timeEntries.updateForUser`
- * (PATCH /workspaces/{ws}/user/{userId}/time-entries, `{ end }`). The dead `/stop`
- * suffix route (`stopTimer`) is gone: "no timer running" comes from an empty
- * in-progress list, NOT from swallowing a 404 — see spec/evidence/discrepancies.md
- * `entries.stoptimer.route-404...`.
- *
- * The workspace-wide `listInProgress` double throws the live 403 code 501
- * "Access Denied" a non-admin gets when `onlyAdminsSeeAllTimeEntries=true`, so
- * every test also proves the self-timer lookup never depends on it.
- */
-
 interface Calls {
     create: Record<string, unknown>[];
     listForUser: Record<string, unknown>[];
@@ -88,7 +72,7 @@ describe("clockify_start_work", () => {
         expect(env.action).toBe("clockify_start_work");
         expect(calls.create).toHaveLength(1);
         expect(calls.create[0]).toMatchObject({ workspaceId: "ws-1", start: "2026-06-01T08:00:00.000Z", description: "writing" });
-        expect(calls.create[0]!.end).toBeUndefined(); // a running timer has no end
+        expect(calls.create[0]!.end).toBeUndefined();
         expect((env.changed as { created?: unknown[] }).created).toHaveLength(1);
         expect((env.next as Array<{ tool: string }>).map((n) => n.tool)).toEqual([
             "clockify_stop_work",
@@ -113,11 +97,8 @@ describe("clockify_stop_work", () => {
         const { ctx, calls } = makeCtx({ inProgress: runningForUser });
         const env = envelopeOf(await stopWork(ctx, { end: "2026-06-01T10:00:00.000Z" }));
         expect(calls.getCurrentUser).toBe(1);
-        // Regression (onlyAdminsSeeAllTimeEntries=true): the workspace-wide list
-        // 403s for PM/TM/REGULAR, so the lookup is self-scoped and never touches it.
         expect(calls.listForUser).toEqual([SELF_IN_PROGRESS]);
         expect(calls.listInProgress).toBe(0);
-        // PIN: the stop goes through the bound bare route, with the minimal { end } body.
         expect(calls.updateForUser).toHaveLength(1);
         expect(calls.updateForUser[0]).toEqual({ workspaceId: "ws-1", userId: "user-1", end: "2026-06-01T10:00:00.000Z" });
         expect(env.ok).toBe(true);
@@ -129,7 +110,7 @@ describe("clockify_stop_work", () => {
         const { ctx, calls } = makeCtx({ inProgress: async () => [] });
         const env = envelopeOf(await stopWork(ctx, {}));
         expect(calls.listForUser).toEqual([SELF_IN_PROGRESS]);
-        expect(calls.updateForUser).toHaveLength(0); // no write when no timer is running
+        expect(calls.updateForUser).toHaveLength(0);
         expect(env.ok).toBe(true);
         const data = env.data as { stopped?: boolean; reason?: string };
         expect(data.stopped).toBe(false);
@@ -165,17 +146,15 @@ describe("clockify_switch_work", () => {
         const env = envelopeOf(await switchWork(ctx, { description: "new task", start: "2026-06-01T09:00:00.000Z" }));
         expect(env.ok).toBe(true);
         expect(env.action).toBe("clockify_switch_work");
-        expect(calls.getCurrentUser).toBe(1); // stop attempt
+        expect(calls.getCurrentUser).toBe(1);
         expect(calls.listForUser).toEqual([SELF_IN_PROGRESS]);
         expect(calls.listInProgress).toBe(0);
-        expect(calls.updateForUser).toHaveLength(1); // old timer stopped via the bound route
-        expect(calls.create).toHaveLength(1); // new timer started
+        expect(calls.updateForUser).toHaveLength(1);
+        expect(calls.create).toHaveLength(1);
         expect(calls.create[0]).toMatchObject({ description: "new task" });
         const data = env.data as { status?: string; started?: unknown };
         expect(data.status).toBe("ok");
         expect(data.started).toBeTruthy();
-        // Both halves mutated, so both buckets must survive into the changeset —
-        // an agent chains on `changed.updated[].id` to fix the entry it stopped.
         const changed = env.changed as { updated?: unknown[]; created?: unknown[] };
         expect(changed.updated).toHaveLength(1);
         expect(changed.created).toHaveLength(1);
@@ -210,10 +189,6 @@ describe("clockify_switch_work", () => {
     });
 
     it("when starting fails AFTER stopWork found no running timer, the error reports NO timer was running (not 'was stopped')", async () => {
-        // Regression: stopWork's structuredContent is {ok, action, data: {stopped:false,...}, ...}
-        // — the note-selection read `stopped.stopped` (the ENVELOPE, no such field) instead of
-        // `stopped.data.stopped`, so this branch always fell through to "was stopped", even though
-        // no timer ran and nothing was ever stopped.
         const { ctx } = makeCtx({
             inProgress: async () => [],
             create: async () => {

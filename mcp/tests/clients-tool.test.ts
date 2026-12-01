@@ -1,20 +1,3 @@
-/**
- * Behavioral coverage for the clients MCP domain tools
- * (`mcp/src/tools/clients.ts`). The happy-path archive-then-delete
- * sequence and the no-name guard already live in
- * `archive-then-delete.test.ts`; this file targets the previously
- * uncovered branches of every other handler:
- *   - list: name/archived filter slots, pagination defaults vs explicit
- *     values, the `hasMore` page-boundary calculation, and 4xx mapping
- *   - create: note-present vs note-absent body branch, the
- *     `changed.created` write receipt + id, and 4xx mapping
- *   - get: pin-through plus 4xx mapping
- *   - update: full-replacement preservation, no-op rejection, the typed body
- *     envelope, the `changed.updated` receipt, and 4xx mapping
- *   - delete: the confirm-guard "no dry_run / no token" rejection, the
- *     dry_run preview shape (token/expiry/hash/risk-class/next), and a
- *     tampered confirm_token rejection
- */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, describe, expect, it } from "vitest";
@@ -40,12 +23,6 @@ interface ClientsStubOptions {
     updateError?: Error;
 }
 
-/**
- * A Context whose `clients` resource records the request it received under
- * `captured.<method>` and returns the configured result (or throws the
- * configured error). Mirrors the `as never` client idiom used by the
- * sibling domain-tool tests.
- */
 function clientsContext(
     captured: Record<string, unknown>,
     options: ClientsStubOptions = {},
@@ -109,7 +86,6 @@ function responseAware<T>(data: T, headers: Record<string, string>) {
     return promise;
 }
 
-/** An Error carrying a Clockify-style HTTP status, used to drive the status->code mapping. */
 function httpError(status: number, message: string): Error {
     return Object.assign(new Error(message), { statusCode: status });
 }
@@ -122,7 +98,6 @@ describe("clockify_clients_list", () => {
         );
         const res = await client.callTool({ name: "clockify_clients_list", arguments: {} });
         expect(res.isError).toBeFalsy();
-        // Defaults: page 1, page-size 50. No name/archived keys when not supplied.
         expect(captured.list).toEqual({ workspaceId: "ws-1", page: 1, "page-size": 50 });
         const json = envelope(res);
         expect(json.ok).toBe(true);
@@ -135,7 +110,6 @@ describe("clockify_clients_list", () => {
         expect(meta.count).toBe(2);
         expect(meta.page).toBe(1);
         expect(meta.pageSize).toBe(50);
-        // 2 rows < page size 50 -> not a full page -> no more pages.
         expect(meta.hasMore).toBe(false);
     });
 
@@ -225,7 +199,6 @@ describe("clockify_clients_create", () => {
             json.changed as { created?: Array<{ id?: string; name?: string; type?: string }> }
         ).created;
         expect(created?.[0]).toEqual({ type: "client", id: "c-99", name: "Acme" });
-        // Chain-to-next hint: create a project for the new client, carrying its id.
         const next = json.next as Array<{ tool?: string; args?: { clientId?: string } }>;
         expect(next[0]?.tool).toBe("clockify_projects_create");
         expect(next[0]?.args?.clientId).toBe("c-99");
@@ -310,7 +283,6 @@ describe("clockify_clients_update", () => {
             arguments: { clientId: "c-1", name: "Renamed", archived: true },
         });
         expect(res.isError).toBeFalsy();
-        // note + address were absent -> dropped; name + archived -> present, body envelope.
         expect(captured.update).toEqual({
             workspaceId: "ws-1",
             clientId: "c-1",
@@ -321,9 +293,6 @@ describe("clockify_clients_update", () => {
         expect(updated?.[0]?.id).toBe("c-1");
     });
 
-    // Live-probed 2026-08-08: a client update is a replacing PUT, so an omitted
-    // ccEmails clears the stored list. The request schema carries the field as
-    // of 4.0.0, so the builder must re-send what it read.
     it("carries the client's CC emails across the replacing update", async () => {
         const captured: Record<string, unknown> = {};
         const client = await connect(
@@ -345,13 +314,9 @@ describe("clockify_clients_update", () => {
             ccEmails: ["cc1@example.com", "cc2@example.com"],
             note: "changed",
         });
-        // Nothing to warn about any more: the field survives the round trip.
         expect(envelope(res).warnings).toBeUndefined();
     });
 
-    // An absent or null list has nothing to carry, so the field is left off. An
-    // empty list round-trips as itself, which is a no-op on a client that
-    // already has none.
     it.each([
         ["absent", { id: "c-1", name: "Acme" }, false],
         ["null", { id: "c-1", name: "Acme", ccEmails: null }, false],
@@ -424,8 +389,6 @@ describe("clockify_clients_update", () => {
             body: {
                 name: "Acme",
                 address: "",
-                // currencyCode is gone from the request schema: Clockify ignored
-                // it on both verbs, and the currency survives omission anyway.
                 email: "",
                 note: "",
                 archived: false,
@@ -469,7 +432,6 @@ describe("clockify_clients_delete confirm-guard", () => {
             arguments: { clientId: "c-1" },
         });
         expect(res.isError).toBe(true);
-        // The guard short-circuits before touching the resource.
         expect(captured.get).toBeUndefined();
         expect(captured.update).toBeUndefined();
         const json = envelope(res);
@@ -492,7 +454,6 @@ describe("clockify_clients_delete confirm-guard", () => {
             arguments: { clientId: "c-1", dry_run: true },
         });
         expect(res.isError).toBeFalsy();
-        // Dry-run reconstructs the exact archive request, but performs no mutation.
         expect(captured.get).toEqual({ workspaceId: "ws-1", clientId: "c-1" });
         expect(captured.update).toBeUndefined();
         const json = envelope(res);
@@ -538,7 +499,6 @@ describe("clockify_clients_delete confirm-guard", () => {
             arguments: { clientId: "c-1", confirm_token: "not-a-real-token" },
         });
         expect(res.isError).toBe(true);
-        // A bad token must stop before any GET/archive/delete.
         expect(captured.get).toBeUndefined();
         expect(captured.update).toBeUndefined();
         const json = envelope(res);
@@ -557,7 +517,6 @@ describe("clockify_clients_delete confirm-guard", () => {
         );
         const token = (dry.data as { confirm_token?: string }).confirm_token;
         expect(token).toBeTruthy();
-        // Replay the token against a DIFFERENT client id -> payload mismatch.
         const res = await client.callTool({
             name: "clockify_clients_delete",
             arguments: { clientId: "c-2", confirm_token: token },

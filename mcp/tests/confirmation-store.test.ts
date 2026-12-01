@@ -58,8 +58,6 @@ describe("ConfirmationTokenStore TTL / expiry", () => {
         const store = new ConfirmationTokenStore({ ttlMs: -5, now });
         const issued = await store.issue(scope, preview);
 
-        // With ttlMs honored verbatim the token would already be expired; the
-        // guard falls back to the 5-minute default, so 1ms later it still validates.
         clock.t += 1;
 
         await expect(store.consume(issued.confirmToken, scope)).resolves.toEqual(preview);

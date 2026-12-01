@@ -1,9 +1,3 @@
-/**
- * Time-off tool surface. The four sibling modules follow the four SDK
- * resource groups that share one workflow: policies define the rules,
- * balances expose what is available, balance assignments hold the
- * per-(user, policy) record, and requests are the actual time-off events.
- */
 import type { McpServer } from "@modelcontextprotocol/server";
 
 import type { Context } from "../../client.js";

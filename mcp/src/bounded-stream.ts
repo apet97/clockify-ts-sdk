@@ -1,4 +1,3 @@
-/** Stop consuming a hostile or oversized stream without delaying its response. */
 export function cancelReaderWithoutWaiting<T>(
     reader: ReadableStreamDefaultReader<T>,
 ): void {
@@ -9,7 +8,6 @@ export function cancelReaderWithoutWaiting<T>(
     }
 }
 
-/** Cancel an unread body without waiting for a hostile source's cleanup hook. */
 export function cancelStreamWithoutWaiting<T>(stream: ReadableStream<T>): void {
     try {
         void stream.cancel().catch(() => {});
@@ -18,21 +16,17 @@ export function cancelStreamWithoutWaiting<T>(stream: ReadableStream<T>): void {
     }
 }
 
-/** Release a reader when possible; an unresolved underlying read can retain it. */
 export function releaseReaderLock<T>(reader: ReadableStreamDefaultReader<T>): void {
     try {
         reader.releaseLock();
     } catch {
-        // The discarded response owns any unresolved read from this point onward.
     }
 }
 
-/** Decode protocol JSON without merging distinct malformed byte sequences. */
 export function decodeUtf8Strict(bytes: Uint8Array): string {
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
 }
 
-/** Race one stream read against its owning request deadline or disconnect. */
 export function readStreamChunk<T>(
     reader: ReadableStreamDefaultReader<T>,
     signal: AbortSignal,

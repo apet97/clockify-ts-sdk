@@ -13,7 +13,6 @@ afterEach(async () => {
     await teardown();
 });
 
-/** A holiday as the LIST read-back exposes it: assignment is FLAT (userIds). */
 function existingHoliday(): Record<string, unknown> {
     return {
         id: "hol-1",
@@ -39,10 +38,6 @@ function holidaysContext(captured: Record<string, unknown>, holiday = existingHo
                     return { id: "hol-1", name: (req as { name?: string }).name };
                 },
             },
-            // holidays_update now resolves EXPLICIT replacement userIds through the
-            // resolver (carried-forward existing ids pass through untouched). The
-            // resolver matches a non-hex ref against listed ids first, so the short
-            // ids these fixtures use must be listed.
             users: {
                 list: async () => [
                     { id: "u1", name: "User One" },
@@ -115,16 +110,12 @@ describe("clockify_holidays_update — replace-safe (list-scan, full body, scope
             arguments: { holidayId: "hol-1", name: "Xmas Day" },
         });
         expect(res.isError).toBeFalsy();
-        // It must list (no single-GET route) to read the current holiday —
-        // paged, so a holiday past row 50 is not a false "not found".
         expect(captured.list).toEqual({ workspaceId: "ws-1", page: 1, "page-size": 200 });
         const update = captured.update as Record<string, unknown>;
         expect(update.name).toBe("Xmas Day");
-        // Untouched fields survive the full-replace PUT…
         expect(update.datePeriod).toEqual({ startDate: "2026-12-25", endDate: "2026-12-25" });
         expect(update.occursAnnually).toBe(true);
         expect(update.color).toBe("#ff0000");
-        // …and the FLAT userIds are re-sent as a {contains,ids,status} filter.
         expect(update.users).toEqual({ contains: "CONTAINS", ids: ["u1", "u2"], status: "ALL" });
         expect(update.userIds).toBeUndefined();
         expect(envelope(res).ok).toBe(true);
@@ -164,14 +155,12 @@ describe("clockify_holidays_update — replace-safe (list-scan, full body, scope
             arguments: { holidayId: "hol-1", name: "Xmas Day" },
         });
         const update = captured.update as Record<string, unknown>;
-        // Holidays diverge from time-off policies: holidays send ALL.
         expect((update.users as { status: string }).status).toBe("ALL");
         expect((update.users as { status: string }).status).not.toBe("ACTIVE");
     });
 
     it("errors clearly instead of dropping a required assignment to nothing", async () => {
         const captured: Record<string, unknown> = {};
-        // A holiday with no users/groups and not everyone-assigned.
         const noScope = {
             id: "hol-1",
             name: "Orphan",
@@ -187,16 +176,11 @@ describe("clockify_holidays_update — replace-safe (list-scan, full body, scope
         expect(captured.update).toBeUndefined();
         const env = envelope(res);
         expect(JSON.stringify(env)).toContain("no resolvable user/group assignment");
-        // "provide" is an invalid_request matcher token — the caller-input
-        // problem must not fall through to the generic catch-all code.
         expect((env.error as { code?: string }).code).toBe("invalid_request");
     });
 
     it("preserves the existing endDate when only startDate moves on a multi-day holiday", async () => {
         const captured: Record<string, unknown> = {};
-        // A 3-day holiday (Dec 24–26). Moving only the start must NOT collapse it
-        // to a single day — regression for the `?? args.startDate` fallback that
-        // discarded the existing endDate on a start-only edit.
         const multiDay = {
             id: "hol-1",
             name: "Winter break",

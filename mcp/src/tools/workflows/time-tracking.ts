@@ -22,7 +22,6 @@ import {
 import type { AnyRecord, Warning } from "./types.js";
 import type { WorkflowContext as Context } from "./types.js";
 
-// The flattened (non-envelope) arm of the generated request union.
 type CreateTimeEntryRequest = Exclude<ClockifyApi.CreateTimeEntryRequest, { body: unknown }> & { start: string };
 type UpdateTimeEntryBody = ClockifyRequestBody<ClockifyApi.UpdateTimeEntriesRequest>;
 type WritableCustomField = NonNullable<UpdateTimeEntryBody["customFields"]>[number];
@@ -206,8 +205,6 @@ export async function switchWork(ctx: Context, args: AnyRecord) {
         {
             entity: "entry",
             ids: started.ids ?? { workspaceId: ctx.workspaceId },
-            // Both halves mutated: keep the stop's `updated` ref alongside the
-            // start's `created` one so an agent can chain on the entry it stopped.
             changed: mergeChanged(
                 stopped?.changed,
                 started.changed,

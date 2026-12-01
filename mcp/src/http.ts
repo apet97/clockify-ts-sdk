@@ -63,25 +63,19 @@ export interface OAuthOptions {
     mode?: "oauth";
     verifier: OAuthTokenVerifier;
     resolveContext: AuthenticatedContextResolver;
-    /** Exact externally visible HTTPS URL, including the `/mcp` path. */
     publicUrl: URL;
     oauthMetadata: AuthMetadataOptions["oauthMetadata"];
     trustedIssuer: string;
 }
 
 interface HttpOptions {
-    /** Exact HTTP Host values, including a non-default port when one is used. */
     hostAllowlist: readonly string[];
-    /** Exact serialized origins. Missing Origin is accepted; every present Origin is checked. */
     originAllowlist?: readonly string[];
     readiness?: () => boolean | Promise<boolean>;
     logger?: RemoteLogger;
     bodyLimitBytes?: number;
-    /** Process-local admission bound for authenticated and opaque-token work. */
     maxConcurrentMcpRequests?: number;
-    /** Deployment default tool-category selection. A per-request header may add groups. */
     defaultToolCategories?: ToolCategorySelection;
-    /** Short single-flight cache for the anonymous readiness endpoint. */
     readinessCacheMs?: number;
 }
 
@@ -89,9 +83,7 @@ export type CreateClockifyMcpHttpHandlerOptions = HttpOptions & (OAuthOptions | 
 
 export interface ClockifyMcpHttpHandler {
     fetch(request: Request): Promise<Response>;
-    /** Node can defer reading the body until API-key verification completes. */
     fetchMcpPostBeforeBody?(request: Request, ingressBodyLimit: number): Promise<Response>;
-    /** Validate Node metadata and optionally complete a pre-body rejection. */
     preflightIngress(
         request: Request,
         failure?:
@@ -103,7 +95,6 @@ export interface ClockifyMcpHttpHandler {
     setReady(ready: boolean): void;
 }
 
-/** Build the transport-portable authenticated HTTP service. */
 export function createClockifyMcpHttpHandler(
     options: CreateClockifyMcpHttpHandlerOptions,
 ): ClockifyMcpHttpHandler {
@@ -141,15 +132,11 @@ export function createClockifyMcpHttpHandler(
     });
     let lifecycleState: HttpHandlerLifecycleState = "not_ready";
 
-    // A function, not an inline comparison, so the post-await re-read is not
-    // narrowed away: the state can change while the probe is pending.
     const isReady = (): boolean => lifecycleState === "ready";
 
     async function currentReadiness(): Promise<boolean> {
         if (!isReady()) return false;
         const probed = await readiness();
-        // Re-read after the await (F4): SIGTERM's setReady(false) may have run
-        // while the probe was pending, and a drain must admit nothing new.
         return probed && isReady();
     }
 
@@ -408,7 +395,6 @@ function emitRemoteLog(logger: RemoteLogger, entry: RemoteLogEntry): void {
         const pending = logger(entry);
         if (pending !== undefined) void pending.catch(() => {});
     } catch {
-        // Observability is best effort and never owns the HTTP outcome.
     }
 }
 
@@ -458,7 +444,6 @@ function configureMetadata(oauth: OAuthOptions, publicUrl: URL): AuthMetadataOpt
         scopesSupported: [...REMOTE_SCOPES],
         resourceName: "Clockify 115 MCP",
     };
-    // Build once at startup so issuer/resource metadata errors fail closed.
     const metadataProbe = new Request(
         getOAuthProtectedResourceMetadataUrl(publicUrl),
     );

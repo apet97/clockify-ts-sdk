@@ -1,9 +1,3 @@
-/**
- * Time-off request tools — the actual time-off events. Wraps
- * `client.timeOff.{list, submit, submitForUser, changeTimeOffRequestStatus,
- * withdraw}`. Requests are policy-scoped on every write path, so each write
- * resolves a policy id first.
- */
 import type { McpServer } from "@modelcontextprotocol/server";
 import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import { resolveUserRefs } from "clockify-sdk-ts-115/resolve";
@@ -56,7 +50,7 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
                     verb: "filter time-off requests by",
                     meUserId: await meUserId(args.users),
                     listUsers,
-                    verifyIds: false, // read filter — a 24-hex id is trusted, no list call
+                    verifyIds: false,
                 });
                 if (!r.ok)
                     return clarifyResult(
@@ -74,8 +68,6 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
             };
             if (args.start) req.start = args.start;
             if (args.end) req.end = args.end;
-            // Input was validated against REQUEST_SEARCH_STATUSES: the exact set
-            // the search filter accepts.
             if (args.statuses) req.statuses = args.statuses;
             if (users) req.users = users;
             // timeOff.list returns the TimeOffRequestsResponse envelope
@@ -312,8 +304,6 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
                 };
             },
             execute: async (preview) => {
-                // The working delete route is policy-scoped; token execution uses
-                // the exact policy id resolved during preview.
                 await dispatchedWrite(ctx.client.timeOff.withdraw(preview.request));
                 return successResult(
                     "clockify_time_off_requests_delete",

@@ -7,13 +7,6 @@ import { buildServer } from "../src/server.js";
 
 import { callGuarded } from "./guarded-call.js";
 
-/**
- * Behavior tests for the four `clockify_time_off_balance_assignments_*`
- * tools. Mirrors `time-off-balances-update.test.ts`: an in-memory MCP
- * client over a fake SDK context, asserting the exact request envelope the
- * guarded execute path sends after a dry_run/confirm_token handshake.
- */
-
 const ALICE = "aaaaaaaaaaaaaaaaaaaaaaaa";
 const POLICY_ID = "cccccccccccccccccccccccc";
 const ASSIGNMENT_ID = "ffffffffffffffffffffffff";

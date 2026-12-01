@@ -22,13 +22,6 @@ import {
 import type { AnyRecord } from "./types.js";
 import type { WorkflowContext as Context } from "./types.js";
 
-// The full webhook event set the Clockify API accepts, mirroring the generated
-// `ClockifyApi.WebhookEventType` union. `clockify_setup_webhook` binds its
-// `event`/`webhook_event` enum to this, so the workflow tool now accepts every
-// event the low-level `clockify_webhooks_create` tool already takes as a free
-// string — it previously listed only 12 and hard-rejected the other 39 valid
-// events at schema validation. `satisfies` rejects any typo/removed event; the
-// exhaustiveness guard below fails the build if the generated union gains one.
 export const WEBHOOK_EVENTS = [
     "NEW_TIME_ENTRY",
     "TIME_ENTRY_UPDATED",
@@ -83,10 +76,6 @@ export const WEBHOOK_EVENTS = [
     "BILLABLE_RATE_UPDATED",
 ] as const satisfies readonly ClockifyApi.WebhookEventType[];
 
-// Compile-time drift guard: if the generated WebhookEventType union gains a
-// member missing from WEBHOOK_EVENTS, `_MissingWebhookEvent` becomes that member
-// (not `never`), the assertion type collapses to `false`, and `const … = true`
-// fails type-check — forcing this list back in sync with the regenerated SDK.
 type _MissingWebhookEvent = Exclude<ClockifyApi.WebhookEventType, (typeof WEBHOOK_EVENTS)[number]>;
 const _webhookEventsExhaustive: _MissingWebhookEvent extends never ? true : false = true;
 void _webhookEventsExhaustive;
@@ -247,9 +236,6 @@ export async function requestTimeOff(
     // `time-off.submit.period-shape-is-policy-type-dependent`.
     const end = str(args.end);
     const days = typeof args.days === "number" ? args.days : undefined;
-    // Throw rather than early-return an errorResult: prepareWorkflow's catch adds
-    // this tool's policy-aware recovery hint, which a bare errorResult would drop
-    // in favour of the generic invalid_request text.
     if (end && days !== undefined) {
         throw new Error("provide exactly one of `end` or `days`, not both");
     }
@@ -376,11 +362,6 @@ export async function executeScheduleWork(
 }
 
 export async function setupWebhook(ctx: Context, args: AnyRecord) {
-    // assertSafeWebhookUrl enforces HTTPS and rejects SSRF targets
-    // (loopback / private / link-local / unique-local / cloud-metadata
-    // hosts and localhost-ish names) before the preview is built, so even a
-    // dry_run refuses a bad host. DNS-rebinding is out of scope (offline
-    // guard); see orchestration/webhook-url.ts.
     const url = assertSafeWebhookUrl(str(args.url));
     const eventValue = str(args.webhook_event) || str(args.event);
     if (!eventValue) throw new Error("webhook_event is required");

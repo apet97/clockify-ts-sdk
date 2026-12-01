@@ -70,8 +70,6 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
-                // Accept a single status (back-compat) or several; both fold into the
-                // typed `statuses` array the GET route honours.
                 status: z.enum(INVOICE_STATUSES).optional(),
                 statuses: zStringList(z.array(z.enum(INVOICE_STATUSES))).optional(),
                 sortColumn: z
@@ -344,8 +342,6 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 },
             }),
             execute: async (preview) => {
-                // The status route answers with no body, so there is nothing to
-                // return as data; the receipt carries the outcome.
                 await dispatchedWrite(ctx.client.invoices.updateStatus(preview.request));
                 return successResult(
                     "clockify_invoices_update_status",

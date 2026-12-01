@@ -75,7 +75,6 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                     kind: "done",
                     created: [r],
                     undo: async () => {
-                        // active client delete 400s — archive (body envelope) then delete
                         const current = await ctx.client.clients.get({
                             workspaceId: ctx.workspaceId,
                             clientId: cid,
@@ -115,7 +114,7 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
         classifyFailure: projectWrite.classify,
         required: true,
         run: async () => {
-            if (projectId) return { kind: "done" }; // supplied by id — neither created nor reused
+            if (projectId) return { kind: "done" };
             if (upsert) {
                 const listed = await collectPagedList((page) =>
                     ctx.client.projects.list({
@@ -153,7 +152,6 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                 kind: "done",
                 created: [r],
                 undo: async () => {
-                    // active project delete 400s — archive then delete
                     await dispatchedWrite(ctx.client.projects.update({
                         workspaceId: ctx.workspaceId,
                         projectId: pid,
@@ -174,8 +172,6 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
 
     if (!taskId && str(args.task)) {
         const taskName = str(args.task);
-        // required: an explicitly-requested task that can't be created rolls back the
-        // created client/project rather than leaving a half-built package behind.
         const taskWrite = createTracker();
         steps.push({
             label: "task",
@@ -216,7 +212,6 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                     kind: "done",
                     created: [r],
                     undo: async () => {
-                        // active task delete 400s — mark DONE then delete
                         const current = await ctx.client.tasks.get({
                             workspaceId: ctx.workspaceId,
                             projectId: pid,
@@ -295,7 +290,6 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
 
     const tagNames = [...arrayOfStrings(args.tags), ...(str(args.tag) ? [str(args.tag)] : [])];
     for (const name of tagNames) {
-        // best-effort: a tag is decorative — a tag failure warns, it never nukes the package.
         const tagWrite = createTracker();
         steps.push({
             label: `tag:${name}`,
@@ -461,7 +455,6 @@ function packageNext(projectId: string, taskId: string, tagIds: string[]): NextA
     ];
 }
 
-// Account wall clock can be UTC+14. Include one more second for the exclusive whole-second bound.
 const LATEST_STARTED_ENTRY_OFFSET_MS = (14 * 60 * 60 + 1) * 1000;
 
 export async function findEntryForFix(
@@ -479,8 +472,6 @@ export async function findEntryForFix(
     if (!exact && !contains && !str(args.start_after) && !str(args.start_before)) {
         throw new Error("Provide entry_id, exact_description, description_contains, start_after or start_before to select an entry.");
     }
-    // Use the per-server single-flight memo (fetched at most once) when present;
-    // fall back to a direct call for hand-built contexts.
     const userId = ctx.currentUserId
         ? await ctx.currentUserId()
         : idOf(await ctx.client.users.getCurrentUser());
@@ -490,10 +481,6 @@ export async function findEntryForFix(
         if (contains && !description.includes(contains)) return false;
         return true;
     };
-    // Stream the user's entries instead of buffering ALL of them: keep only the
-    // matches, throw the moment a SECOND match appears (ambiguous), and bound the
-    // scan so a huge history can't drain unbounded into memory. A real entry past
-    // row 200 is still findable; iterAll honors the Last-Page header.
     const MAX_FIX_ENTRIES = 10_000;
     const request: Omit<ClockifyApi.ListForUserTimeEntriesRequest, "page" | "page-size"> = {
         workspaceId: ctx.workspaceId,
@@ -617,8 +604,6 @@ export function dateRange(action: string, args: AnyRecord): { start: string; end
     // passing silently.
     const raw = resolveRelativeDay(new Date(), rawInput ? { date: rawInput } : {});
     if (raw === undefined) {
-        // Reject with a clear, field-named message. The "invalid" wording keeps
-        // the receipt's stable error code at invalid_request.
         const field = str(args.date) ? "date" : "week_start";
         throw new Error(
             `invalid ${field} ${JSON.stringify(rawInput)}; use YYYY-MM-DD or a relative day like "yesterday" or "last monday"`,
@@ -651,12 +636,6 @@ function notFound(noun: string, value: string): Error {
     );
 }
 
-/**
- * Shared body for the per-entity name→id resolvers: id-passthrough → list →
- * match-by-name → throw. `keys` defaults to `["name"]`; an ambiguous match throws
- * AmbiguousNameError (→ clarification receipt) and a miss throws notFound. The
- * `list` thunk is only invoked for a name (a 24-hex id short-circuits first).
- */
 async function resolveByName(
     value: string,
     label: string,
@@ -747,8 +726,6 @@ export function resolveExpenseCategoryId(ctx: Context, value: string): Promise<s
                 }),
             {
                 pageSize: 200,
-                // Preserve the response-aware promise until the pager reads Last-Page;
-                // awaiting before unwrapping would discard the authoritative header.
                 getItems: expenseCategoryEnvelopeItems,
             },
         ),
@@ -758,8 +735,6 @@ export function resolveExpenseCategoryId(ctx: Context, value: string): Promise<s
 export function resolvePolicyId(ctx: Context, value: string): Promise<string> {
     return resolveByName(value, "time-off policy", () =>
         collectPagedList((page) =>
-            // The generated request types `page` as a string (the winning source declares
-            // it so); send strings to match, keeping a typed call without a cast.
             ctx.client.timeOffPolicies.list({
                 workspaceId: ctx.workspaceId,
                 page: String(page),
@@ -787,12 +762,6 @@ export function resolveUserId(ctx: Context, value: string): Promise<string> {
     );
 }
 
-/**
- * Thrown when a name matches more than one entity. Carries the real candidate
- * ids so `runWorkflow` can surface a grounded `clarification` receipt (a "did you
- * mean?" success envelope) instead of a dead-end error. The caller re-invokes with
- * the chosen id rather than guessing a name.
- */
 export class AmbiguousNameError extends Error {
     readonly field: string;
     readonly value: string;
@@ -808,13 +777,6 @@ export class AmbiguousNameError extends Error {
     }
 }
 
-/**
- * Judges a work-package step's failure by its create: a throw before the create
- * was sent (a lookup, an ambiguous name, a missing argument) left nothing on
- * Clockify; once it was sent, `classifyWriteOutcome` decides whether the entity
- * may exist anyway (timeout, connection error, 5xx), so the failure note never
- * claims a clean workspace it cannot vouch for.
- */
 function createTracker(): {
     sending: () => void;
     classify: (err: unknown) => WriteOutcomeClassification;

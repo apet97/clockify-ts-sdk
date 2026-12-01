@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/** MCP stdio entrypoint; importing it does not start the server. */
 
 import { serveStdio, type StdioServerHandle } from "@modelcontextprotocol/server/stdio";
 

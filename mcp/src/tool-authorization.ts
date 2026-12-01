@@ -12,7 +12,6 @@ interface ToolAuthorizationRequest {
 
 export type ToolAuthorizer = (request: ToolAuthorizationRequest) => void | Promise<void>;
 
-/** A stable authorization failure that maps to an `auth_or_permission` receipt. */
 export class ToolAuthorizationError extends Error {
     constructor(message = "permission denied for this tool call") {
         super(message);

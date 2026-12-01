@@ -1,6 +1,3 @@
-/**
- * Timesheet approval workflow tools.
- */
 import type { McpServer } from "@modelcontextprotocol/server";
 import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { z } from "zod";
@@ -29,8 +26,6 @@ const APPROVAL_UPDATE_STATES = [
     "WITHDRAWN_APPROVAL",
     "REJECTED",
 ] as const satisfies readonly ClockifyApi.ApprovalRequestState[];
-// The two typed-submit variants accept different type sets: only the
-// for-user route accepts the combined TIMESHEET_AND_EXPENSE value.
 const APPROVAL_SELF_TYPES = ["TIMESHEET", "EXPENSE"] as const;
 const APPROVAL_OTHER_TYPES = ["TIMESHEET", "EXPENSE", "TIMESHEET_AND_EXPENSE"] as const;
 const APPROVAL_LIST_STATES = [

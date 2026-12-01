@@ -1,23 +1,3 @@
-/**
- * Live sandbox tests for @apet97/clockify-mcp-115. Connects to a real
- * Clockify workspace via the same `loadContext()` + `buildServer()`
- * path that the stdio bin uses, but pipes the MCP transport through
- * `InMemoryTransport.createLinkedPair()` so the assertions can run
- * inside vitest without spawning a child process.
- *
- * Gated on the root live orchestrator's `CLOCKIFY_RUN_LIVE_E2E=1`
- * opt-in (see `liveSandboxDecision`). Without it the suite skips, even
- * when credentials are ambient in the shell. With it, credentials, the
- * workspace confirmation, and the governed `CLOCKIFY_LIVE_PREFIX` are all
- * mandatory so every created object belongs to one discoverable cleanup run. Mirrors
- * `wrapper/tests/sandbox.test.ts` and `cli/tests/sandbox.test.ts` so
- * GitHub-hosted CI runners (which intentionally don't get production
- * credentials) keep passing.
- *
- * Coverage includes read-only list/status smoke plus workflow live
- * paths that create and clean up sandbox clients, projects, tasks,
- * tags, time entries, and one guarded business resource in the same test.
- */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, describe, expect, it } from "vitest";
@@ -43,8 +23,6 @@ import {
 } from "./live-sandbox-support.js";
 
 const workspaceId = process.env.CLOCKIFY_WORKSPACE_ID;
-// Throws (fails the file) when the live run is requested but any governed
-// input is missing; a missing prefix must never create unowned sandbox objects.
 const liveDecision = liveSandboxDecision();
 const livePrefix = liveDecision.kind === "run" ? liveDecision.prefix : undefined;
 
@@ -63,9 +41,6 @@ describeLive("@apet97/clockify-mcp-115 live sandbox", () => {
     });
 
     async function connect(): Promise<Client> {
-        // loadContext reads CLOCKIFY_API_KEY + CLOCKIFY_WORKSPACE_ID
-        // from process.env, the exact path the stdio bin uses, so any
-        // env-loading regression surfaces in this test.
         const ctx = loadContext();
         const server = buildServer(ctx, { statelessToolGroups: "all" });
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
@@ -187,7 +162,7 @@ describeLive("@apet97/clockify-mcp-115 live sandbox", () => {
         expect(res.isError).toBeFalsy();
         const env = parse(res);
         expect(env.ok).toBe(true);
-        if (!env.ok) return; // narrow
+        if (!env.ok) return;
         const data = env.data as { workspaceId?: string; user?: { id?: string; email?: string } };
         expect(data.workspaceId).toBe(workspaceId);
         expect(typeof data.user?.id).toBe("string");
@@ -262,8 +237,6 @@ describeLive("@apet97/clockify-mcp-115 live sandbox", () => {
             tagId = (created.data as { id?: string }).id ?? "";
             expect(tagId).toBeTruthy();
 
-            // Listing should surface the just-created tag (within the
-            // first page; the sandbox workspace has bounded tag count).
             const listRes = await client.callTool({
                 name: "clockify_tags_list",
                 arguments: { page: 1, pageSize: 200, name: slug },
@@ -391,8 +364,6 @@ describeLive("@apet97/clockify-mcp-115 live sandbox", () => {
                 return;
             }
             if (result.outcome === "entitlement_limited") {
-                // The helper admits only feature_unavailable / HTTP 402. A 403
-                // or 404 throws and fails this test instead of being mislabeled.
                 console.warn(result.marker);
                 testContext.skip();
                 return;

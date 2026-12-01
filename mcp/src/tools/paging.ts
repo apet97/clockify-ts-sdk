@@ -113,7 +113,6 @@ export async function collectPagedList<TPage, T>(
     return rows;
 }
 
-// Project wrapped collections without discarding the HTTP headers iterPages uses.
 function mapPage<TPage, T>(
     response: PromiseLike<TPage>, getItems: (data: TPage) => readonly T[],
 ): PromiseLike<readonly T[]> {
