@@ -17,7 +17,7 @@ Then:
 
 - [`install-personas.md`](./install-personas.md) — which install path fits you, and the mock vs. live boundary.
 - [`quickstart-receipt.md`](./quickstart-receipt.md) — a diagnostics-first first run with no live calls.
-- [`workflow-cookbook.md`](./workflow-cookbook.md) — cross-surface recipes (set up work, log it, invoice a client, review a timesheet).
+- [`../examples/README.md`](../examples/README.md) — every user job with its SDK script, CLI command and MCP tool.
 - [`cookbook.md`](./cookbook.md) — compile-checked SDK helper snippets (ensure, resolve, money, dates, reports, bulk).
 - [`migration-guide.md`](./migration-guide.md) — package naming, import, auth, CLI, and MCP migration notes.
 - [`troubleshooting.md`](./troubleshooting.md) and [`error-codes.md`](./error-codes.md) — every stable error code with recovery steps (generated).
@@ -58,7 +58,7 @@ Then:
 | [`snippet-compile-policy.md`](./snippet-compile-policy.md) | README snippets pinned to compiled examples. |
 | [`operation-coverage-policy.md`](./operation-coverage-policy.md) | Operation coverage thresholds. |
 | [`openapi-source-lock-policy.md`](./openapi-source-lock-policy.md) | How the corrected OpenAPI is pinned to an exact public commit of this repository. |
-| [`acceptance-scenarios.md`](./acceptance-scenarios.md) / [`examples-matrix.md`](./examples-matrix.md) | User journeys and the cross-surface examples matrix. |
+| [`acceptance-scenarios.md`](./acceptance-scenarios.md) | User journeys and the proof behind each of them. |
 
 ## Generated truth surfaces
 

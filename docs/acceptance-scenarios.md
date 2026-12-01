@@ -30,7 +30,7 @@ Each row names the user-facing path per surface and the proof that backs it.
 | First-run diagnostics and support handoff | `clockifyDiagnostics()` and quickstart receipt template | `clk115 doctor --json`, `clk115 status --json` | `clockify://mcp/doctor` | `make repo-doctor`, `node scripts/create-support-bundle.mjs`, and its `safeCommandHints`. |
 | Paginated list traversal | `paginate`, `iterAll`, `iterPages`, and `PaginatedList` | list commands such as `clk115 projects list --json` | domain list tools such as `clockify_projects_list` | Mock proof for the Last-Page header plus live sandbox coverage for real Clockify pagination. |
 | Time-entry mutation and cleanup | time-entry create/list/update/delete resource clients | `clk115 log`, `clk115 entries list`, `clk115 entries delete <id>` | `clockify_log_work`, `clockify_review_day`, `clockify_fix_entry` | Live sandbox flow with returned IDs, cleanup prefix, `changed`, and final leftover count. |
-| Work-package setup | clients, projects, tasks, and tags resource clients | `clients create`, `projects create`, `tasks list`, and `tags create` | `clockify_create_work_package` | Reuse/created receipts, explicit IDs, and workflow-cookbook parity. |
+| Work-package setup | clients, projects, tasks, and tags resource clients | `clients create`, `projects create`, `tasks list`, and `tags create` | `clockify_create_work_package` | Reuse/created receipts and explicit IDs. |
 | Business/admin guarded write | invoices, expenses, time off, scheduling, and webhook clients | explicit non-interactive create/delete commands | `clockify_invoice_client_work`, `clockify_record_expense`, `clockify_request_time_off`, `clockify_schedule_work`, `clockify_setup_webhook` | MCP `dry_run:true` plus `confirm_token`; CLI write-safety; SDK no blind retry for non-idempotent creates. |
 | Recovery and observability | typed errors, stable codes, rate-limit helpers, OTel hooks, and `withResponse()` | `--json` error receipts with `code`, `retryable`, and `recovery` | `structuredContent` error envelope with `recovery` and `next` | [`receipt-examples.md`](./receipt-examples.md), the support bundle's redaction guarantees, and `make secret-hygiene`. |
 | OpenAPI truth and generated core | 175 receipt-derived generated SDK methods behind durable wrapper seams (149 explicit + 26 governed operationId-derived) | CLI uses wrapper semantics instead of inventing API truth | MCP uses wrapper semantics and parity metadata | Spec provenance, local codegen drift and local codegen receipt, all-operation dispositions, operation coverage, generator comparison, and generated-edit guard. |
@@ -58,7 +58,7 @@ Use the narrowest proof that matches the claim:
 ## Change rule
 
 When a scenario gains, loses, or renames a public path, update this file, the
-workflow cookbook, and the relevant README or contract surface in the same change. A scenario is incomplete if it only has a
+[examples index](../examples/README.md), and the relevant README or contract surface in the same change. A scenario is incomplete if it only has a
 unit test and no user-facing path, or if it has a README example with no receipt
 or safety boundary. A first-run or support-handoff scenario is incomplete if it
 lacks a no-network diagnostic receipt and support-bundle context.
