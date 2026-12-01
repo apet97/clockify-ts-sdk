@@ -97,6 +97,28 @@ export function findTimeOffRequest(
     );
 }
 
+export async function listGroupMembers(
+    client: Client<"users">,
+    { workspaceId, userGroupId }: { workspaceId: string; userGroupId: string },
+    { maxPages = MAX_PAGES, ...options }: LookupOptions = {},
+): Promise<ClockifyApi.UserDtoV1[]> {
+    const members: ClockifyApi.UserDtoV1[] = [];
+    const pages = iterAll(
+        ({ page, "page-size": pageSize }: { page: number; "page-size": number }) =>
+            client.users.filterWorkspaceUsers({ workspaceId, userGroups: [userGroupId], page, pageSize }, options),
+        {},
+        {
+            pageSize: PAGE_SIZE,
+            maxPages,
+            onTruncated() {
+                throw new Error(`Group ${userGroupId} has more members than ${maxPages} pages hold.`);
+            },
+        },
+    );
+    for await (const member of pages) members.push(member);
+    return members;
+}
+
 export function expenseCategoriesOf(
     response: ClockifyApi.ExpenseCategoriesDtoV1 | readonly ClockifyApi.ExpenseCategoryDtoV1[],
 ): readonly ClockifyApi.ExpenseCategoryDtoV1[] {

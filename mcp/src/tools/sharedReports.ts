@@ -1,32 +1,15 @@
 import type { McpServer } from "@modelcontextprotocol/server";
-import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import {
+    defined,
+    SHARED_REPORT_TYPES,
+    type ClockifyApi,
+    type ClockifyRequestBody,
+} from "clockify-sdk-ts-115/requests";
 import { z } from "zod";
 
 import { zNumberLike, zTimeViewMode } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
-
-const SHARED_REPORT_TYPES = [
-    "SUMMARY",
-    "DETAILED",
-    "WEEKLY",
-    "EXPENSE_DETAILED",
-    "INVOICE_TIME",
-    "KIOSK_PIN_LIST",
-    "ATTENDANCE_DETAILED",
-    "ATTENDANCE_SUMMARY",
-    "ASSIGNMENT_LIST",
-    "ASSIGNMENT_SCHEDULE",
-    "APPROVAL_DETAILED",
-    "APPROVAL_SUMMARY",
-    "BALANCE_LIST",
-    "INVOICE_AMOUNT_LIST",
-    "INVOICE_DETAILED",
-    "TIMEOFF_DETAILED",
-    "TIMEOFF_HOLIDAY",
-    "TIMEOFF_BALANCE",
-    "EXPENSE_SUMMARY",
-] as const;
 
 const containsSchema = z.enum(["CONTAINS", "DOES_NOT_CONTAIN", "CONTAINS_ONLY"]);
 const sharedUsersFilterSchema = z
@@ -91,90 +74,6 @@ const sharedReportFilterSchema = z
         weeklyFilter: sharedWeeklyFilterSchema.optional(),
     })
     .strict();
-
-/**
- * Rebuild the users sub-filter key by key. The generated filter type declares
- * its members optional, which under `exactOptionalPropertyTypes` means absent
- * rather than present-and-`undefined`, so the parsed value cannot be forwarded
- * wholesale. The wire bytes are unchanged either way — `JSON.stringify` already
- * drops an `undefined` property — this keeps the declared type honest.
- */
-function sharedUsersFilter(
-    value: z.infer<typeof sharedUsersFilterSchema>,
-): NonNullable<NonNullable<ClockifyApi.SharedReportFilter["attendanceFilter"]>["users"]> {
-    return {
-        ...(value.contains !== undefined ? { contains: value.contains } : {}),
-        ...(value.ids !== undefined ? { ids: value.ids } : {}),
-        ...(value.status !== undefined ? { status: value.status } : {}),
-    };
-}
-
-function sharedReportFilter(
-    value: z.infer<typeof sharedReportFilterSchema>,
-): ClockifyApi.SharedReportFilter {
-    return {
-        dateRangeEnd: value.dateRangeEnd,
-        dateRangeStart: value.dateRangeStart,
-        exportType: value.exportType,
-        ...(value.attendanceFilter !== undefined
-            ? {
-                  attendanceFilter: {
-                      ...(value.attendanceFilter.page !== undefined
-                          ? { page: value.attendanceFilter.page }
-                          : {}),
-                      ...(value.attendanceFilter.pageSize !== undefined
-                          ? { pageSize: value.attendanceFilter.pageSize }
-                          : {}),
-                      ...(value.attendanceFilter.users !== undefined
-                          ? { users: sharedUsersFilter(value.attendanceFilter.users) }
-                          : {}),
-                  },
-              }
-            : {}),
-        ...(value.detailedFilter !== undefined
-            ? {
-                  detailedFilter: {
-                      ...(value.detailedFilter.auditFilter !== undefined
-                          ? { auditFilter: value.detailedFilter.auditFilter }
-                          : {}),
-                      ...(value.detailedFilter.options !== undefined
-                          ? { options: value.detailedFilter.options }
-                          : {}),
-                      ...(value.detailedFilter.page !== undefined
-                          ? { page: value.detailedFilter.page }
-                          : {}),
-                      ...(value.detailedFilter.pageSize !== undefined
-                          ? { pageSize: value.detailedFilter.pageSize }
-                          : {}),
-                      ...(value.detailedFilter.sortColumn !== undefined
-                          ? { sortColumn: value.detailedFilter.sortColumn }
-                          : {}),
-                      ...(value.detailedFilter.sortOrder !== undefined
-                          ? { sortOrder: value.detailedFilter.sortOrder }
-                          : {}),
-                  },
-              }
-            : {}),
-        ...(value.summaryFilter !== undefined
-            ? {
-                  summaryFilter: {
-                      groups: value.summaryFilter.groups,
-                      ...(value.summaryFilter.sortColumn !== undefined
-                          ? { sortColumn: value.summaryFilter.sortColumn }
-                          : {}),
-                  },
-              }
-            : {}),
-        ...(value.weeklyFilter !== undefined
-            ? {
-                  weeklyFilter: {
-                      group: value.weeklyFilter.group,
-                      subgroup: value.weeklyFilter.subgroup,
-                  },
-              }
-            : {}),
-    };
-}
 
 export function registerSharedReportsTools(server: McpServer, ctx: Context): void {
     defineTool(
@@ -243,12 +142,8 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
         },
         {
             preview: (args) => {
-                const body: ClockifyRequestBody<ClockifyApi.SharedReportCreate> = {
-                    name: args.name,
-                    type: args.type,
-                    filter: sharedReportFilter(args.filter),
-                    ...(args.public !== undefined ? { isPublic: args.public } : {}),
-                };
+                const { public: isPublic, ...fields } = args;
+                const body: ClockifyRequestBody<ClockifyApi.SharedReportCreate> = defined({ ...fields, isPublic });
                 return {
                     action: "create",
                     entity: "shared_report",
@@ -293,20 +188,16 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
         },
         {
             preview: (args) => {
-                const body: ClockifyRequestBody<ClockifyApi.UpdateSharedReportsRequest> = {
-                    name: args.name,
-                    type: args.type,
-                    filter: sharedReportFilter(args.filter),
-                    ...(args.public !== undefined ? { isPublic: args.public } : {}),
-                };
+                const { shared_report_id: sharedReportId, public: isPublic, ...fields } = args;
+                const body: ClockifyRequestBody<ClockifyApi.UpdateSharedReportsRequest> = defined({ ...fields, isPublic });
                 return {
                     action: "update",
                     entity: "shared_report",
-                    id: args.shared_report_id,
+                    id: sharedReportId,
                     name: args.name,
                     request: {
                         workspaceId: ctx.workspaceId,
-                        sharedReportId: args.shared_report_id,
+                        sharedReportId,
                         body,
                     } satisfies ClockifyApi.UpdateSharedReportsRequest,
                 };

@@ -1,4 +1,4 @@
-import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { DAYS_OF_WEEK, type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
@@ -10,22 +10,9 @@ import { clampPageSize, parseIntArg, resolveBaseContext, resolveContext } from "
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
-const USER_DAYS = [
-    "MONDAY",
-    "TUESDAY",
-    "WEDNESDAY",
-    "THURSDAY",
-    "FRIDAY",
-    "SATURDAY",
-    "SUNDAY",
-] as const satisfies readonly ClockifyApi.UsersDayOfWeek[];
-type MissingUserDay = Exclude<ClockifyApi.UsersDayOfWeek, (typeof USER_DAYS)[number]>;
-const userDaysExhaustive: MissingUserDay extends never ? true : false = true;
-void userDaysExhaustive;
-
 function requireUserDay(value: unknown, message: string): ClockifyApi.UsersDayOfWeek {
     const day = String(value).toUpperCase();
-    if (!(USER_DAYS as readonly string[]).includes(day)) {
+    if (!(DAYS_OF_WEEK as readonly string[]).includes(day)) {
         throw new UsageError(message);
     }
     return day as ClockifyApi.UsersDayOfWeek;
@@ -153,7 +140,7 @@ export const registerUsersCommand: Registrar = (program, services) => {
             if (opts.weekStart !== undefined) {
                 body.weekStart = requireUserDay(
                     opts.weekStart,
-                    `--week-start must be one of: ${USER_DAYS.join(", ")}.`,
+                    `--week-start must be one of: ${DAYS_OF_WEEK.join(", ")}.`,
                 );
             }
             if (opts.workCapacity !== undefined) body.workCapacity = opts.workCapacity;
@@ -163,7 +150,7 @@ export const registerUsersCommand: Registrar = (program, services) => {
                     days.push(
                         requireUserDay(
                             raw,
-                            `--working-days entries must be one of: ${USER_DAYS.join(", ")}.`,
+                            `--working-days entries must be one of: ${DAYS_OF_WEEK.join(", ")}.`,
                         ),
                     );
                 }

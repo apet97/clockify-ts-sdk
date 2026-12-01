@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { toMinor } from "clockify-sdk-ts-115/money";
-import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { DAYS_OF_WEEK, defined, type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import { resolveUserRef } from "clockify-sdk-ts-115/resolve";
 import { z } from "zod";
 
@@ -12,19 +12,6 @@ import { clarifyResult } from "./resolve-clarify.js";
 import { userRefHelpers } from "./user-refs.js";
 
 const WORKSPACE_ROLES = ["WORKSPACE_ADMIN", "TEAM_MANAGER", "PROJECT_MANAGER"] as const;
-const USER_DAYS = [
-    "MONDAY",
-    "TUESDAY",
-    "WEDNESDAY",
-    "THURSDAY",
-    "FRIDAY",
-    "SATURDAY",
-    "SUNDAY",
-] as const satisfies readonly ClockifyApi.UsersDayOfWeek[];
-type MissingUserDay = Exclude<ClockifyApi.UsersDayOfWeek, (typeof USER_DAYS)[number]>;
-const userDaysExhaustive: MissingUserDay extends never ? true : false = true;
-void userDaysExhaustive;
-
 const roleInput = {
     userId: z.string().min(1),
     role: z.enum(WORKSPACE_ROLES),
@@ -395,37 +382,31 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
                 name: z.string().optional(),
                 imageUrl: z.string().optional(),
                 removeProfileImage: z.boolean().optional(),
-                weekStart: z.enum(USER_DAYS).optional().describe("Week start day, e.g. MONDAY."),
+                weekStart: z.enum(DAYS_OF_WEEK).optional().describe("Week start day, e.g. MONDAY."),
                 workCapacity: z.string().optional().describe("ISO-8601 duration, e.g. PT8H."),
                 workingDays: z
-                    .array(z.enum(USER_DAYS))
+                    .array(z.enum(DAYS_OF_WEEK))
                     .optional()
                     .describe("Day enum strings, e.g. [MONDAY, TUESDAY]."),
             },
             idempotent: true,
         },
         async (args) => {
-            const body: ClockifyRequestBody<ClockifyApi.UpdateMemberProfilesRequest> = {};
-            if (args.name !== undefined) body.name = args.name;
-            if (args.imageUrl !== undefined) body.imageUrl = args.imageUrl;
-            if (args.removeProfileImage !== undefined)
-                body.removeProfileImage = args.removeProfileImage;
-            if (args.weekStart !== undefined) body.weekStart = args.weekStart;
-            if (args.workCapacity !== undefined) body.workCapacity = args.workCapacity;
-            if (args.workingDays !== undefined) body.workingDays = args.workingDays;
+            const { userId, ...fields } = args;
+            const body: ClockifyRequestBody<ClockifyApi.UpdateMemberProfilesRequest> = defined(fields);
             if (Object.keys(body).length === 0) {
                 throw new Error("at least one member profile field is required");
             }
             const updated = await dispatchedWrite(ctx.client.memberProfiles.update({
                 workspaceId: ctx.workspaceId,
-                userId: args.userId,
+                userId,
                 body,
             }));
             return successResult(
                 "clockify_member_profile_update",
                 updated,
-                { workspaceId: ctx.workspaceId, userId: args.userId },
-                writeReceipt("updated", "member_profile", args.userId),
+                { workspaceId: ctx.workspaceId, userId },
+                writeReceipt("updated", "member_profile", userId),
             );
         },
     );

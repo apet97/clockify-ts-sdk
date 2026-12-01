@@ -1,0 +1,227 @@
+import { readFileSync } from "node:fs";
+
+import { describe, expect, expectTypeOf, it } from "vitest";
+
+import { createClockifyClient } from "../create-client.js";
+import {
+    callOperation,
+    findOperation,
+    operationInputProblems,
+    OperationInputError,
+    operations,
+    searchOperations,
+    type Operation,
+    type OperationCall,
+    type OperationInput,
+    type OperationName,
+    type OperationSchema,
+} from "../operations.js";
+import type { ClockifyApi } from "../requests.js";
+import * as updates from "../updates.js";
+
+const all = [...operations().values()];
+const parity = JSON.parse(readFileSync(new URL("../../docs/operation-parity.json", import.meta.url), "utf8")) as {
+    operations: { operationId: string; sdk: string; method: string; path: string }[];
+};
+
+function sample(schema: OperationSchema, full: boolean): unknown {
+    const type = typeof schema.type === "string" ? schema.type : schema.type?.[0];
+    if (schema.format === "binary") return new Blob(["bytes"]);
+    if (schema.oneOf) return sample(schema.oneOf[0]!, full);
+    if (schema.enum) return schema.enum[0];
+    if (type === "object" || schema.properties || schema.allOf) {
+        const parts = (schema.allOf ?? []).map((part) => sample(part, full));
+        if (parts.length === 1 && !schema.properties) return parts[0];
+        const own = Object.entries(schema.properties ?? {}).filter(
+            ([name]) => full || schema.required?.includes(name),
+        );
+        return Object.assign({}, ...parts, Object.fromEntries(own.map(([name, child]) => [name, sample(child, full)])));
+    }
+    if (type === "array") {
+        const length = Math.max(schema.minItems ?? 0, full ? 1 : 0);
+        return Array.from({ length }, () => sample(schema.items ?? {}, full));
+    }
+    if (type === "boolean") return false;
+    if (type === "integer" || type === "number") return schema.minimum ?? 1;
+    if (schema.pattern?.includes("#")) return "#aabbcc";
+    return "value".padEnd(schema.minLength ?? 0, "x");
+}
+
+function inputFor(operation: Operation, full: boolean): OperationInput {
+    const built = sample(operation.input, full) as OperationInput;
+    return operation.path.includes("{workspaceId}") ? { workspaceId: "w", ...built } : built;
+}
+
+function recordingClient() {
+    const sent: Request[] = [];
+    const client = createClockifyClient({
+        apiKey: "k",
+        fetch: async (input, init) => {
+            sent.push(new Request(input, init));
+            return Response.json({});
+        },
+    });
+    return { client, sent };
+}
+
+function expectedPath(operation: Operation, input: OperationInput): string {
+    const given: Record<string, unknown> = { workspaceId: input.workspaceId, ...input.path };
+    return operation.path.replace(/\{([^}]+)\}/g, (_match, name: string) => encodeURIComponent(String(given[name])));
+}
+
+const queryPairs = (query: OperationInput["query"]) =>
+    Object.entries(query ?? {})
+        .flatMap(([name, value]) => (Array.isArray(value) ? value : [value]).map((item) => `${name}=${String(item)}`))
+        .sort();
+
+describe("the operation catalog", () => {
+    it("lists each generated method once, under its SDK name", () => {
+        expect(all.map(({ name, operationId, method, path }) => [`client.${name}`, operationId, method, path]).sort()).toEqual(
+            parity.operations.map(({ sdk, operationId, method, path }) => [sdk, operationId, method, path]).sort(),
+        );
+    });
+
+    it.each(["minimal", "full"])("sends every operation exactly as declared (%s input)", async (kind) => {
+        for (const operation of all) {
+            const { client, sent } = recordingClient();
+            const input = inputFor(operation, kind === "full");
+            expect(operationInputProblems(operation, input), operation.name).toEqual([]);
+            await callOperation(client, operation.name, input);
+            expect(sent, operation.name).toHaveLength(1);
+            const url = new URL(sent[0]!.url);
+            expect(sent[0]!.method, operation.name).toBe(operation.method);
+            expect(`${url.origin}${url.pathname}`, operation.name).toBe(
+                operation.server + expectedPath(operation, input),
+            );
+            expect([...url.searchParams].map((pair) => pair.join("=")).sort(), operation.name).toEqual(
+                queryPairs(input.query),
+            );
+            const type = sent[0]!.headers.get("content-type")?.split(";")[0];
+            expect(type, operation.name).toBe(operation.media);
+            if (type === "application/json")
+                expect(await sent[0]!.json(), operation.name).toEqual(JSON.parse(JSON.stringify(input.body ?? {})));
+        }
+    });
+
+    it("has one risk order: only reads are free of effects", () => {
+        for (const { name, method, effect } of all) {
+            if (method === "GET") expect(effect, name).toBe("read");
+            if (method === "DELETE") expect(effect, name).toBe("destructive");
+            if (method === "PUT" || method === "PATCH") expect(effect, name).not.toBe("read");
+        }
+    });
+
+    it("names an update helper for exactly the PUTs that have one", () => {
+        const helpers = Object.keys(updates).filter((name) => name.endsWith("Update"));
+        const named = all.flatMap(({ replacedBy }) => (replacedBy === undefined ? [] : [replacedBy]));
+        expect(named.sort()).toEqual(helpers.sort());
+    });
+
+    it("types a call by its operation name", () => {
+        expectTypeOf<Awaited<OperationCall<"tags.get">>>().toEqualTypeOf<ClockifyApi.Tag>();
+        expectTypeOf<"tags.get" extends OperationName ? true : false>().toEqualTypeOf<true>();
+        expectTypeOf<"tags.fetch" extends OperationName ? true : false>().toEqualTypeOf<false>();
+    });
+});
+
+describe("findOperation and searchOperations", () => {
+    it.each(["tags.get", "getWorkspacesWorkspaceIdTagsTagId", "clockify_api_tags_get"])("knows an operation as %s", (reference) => {
+        expect(findOperation(reference)?.name).toBe("tags.get");
+        expect(searchOperations(reference).map(({ name }) => name)).toEqual(["tags.get"]);
+    });
+
+    it("does not guess", () => {
+        expect(findOperation("tags.fetch")).toBeUndefined();
+        expect(searchOperations("zebra quasar")).toEqual([]);
+    });
+
+    it("finds every operation by its own words and by its summary", () => {
+        const rank = ({ name }: Operation, query: string) =>
+            searchOperations(query).findIndex((operation) => operation.name === name);
+        for (const operation of all) {
+            expect(rank(operation, operation.name.replace(".", " ")), operation.name).toBeOneOf([0, 1]);
+            expect(rank(operation, operation.summary ?? operation.name), operation.name).toBeOneOf([0, 1, 2, 3, 4]);
+        }
+    });
+
+    it.each([
+        ["create a project", "projects.create"],
+        ["list all the tags", "tags.list"],
+        ["delete client", "clients.delete"],
+        ["detailed report", "reports.detailed"],
+        ["approve a timesheet", "approvals.submit"],
+        ["mark entries as invoiced", "timeEntries.markInvoiced"],
+        ["who is logged in", "users.getCurrentUser"],
+        ["start timer", "timeEntries.startTimer"],
+    ])("answers %j with %s among the first five", (query, name) => {
+        expect(searchOperations(query).slice(0, 5).map((operation) => operation.name)).toContain(name);
+    });
+});
+
+describe("operationInputProblems", () => {
+    const problems = (name: OperationName, input: OperationInput) =>
+        operationInputProblems(operations().get(name)!, input);
+    const project = { workspaceId: "w", path: { projectId: "p" } };
+
+    it("names everything that is missing", () => {
+        expect(problems("tasks.create", {})).toEqual([
+            "workspaceId is missing",
+            "path.projectId is missing",
+            "body.name is missing",
+        ]);
+        expect(problems("workspaces.list", {})).toEqual([]);
+    });
+
+    it.each([
+        [{ ...project, body: { name: "Name", nme: "x" } }, "body.nme is not a field of this operation"],
+        [{ ...project, body: { name: "Name", billable: "yes" } }, "body.billable must be boolean"],
+        [{ ...project, body: { name: "Name", color: "red" } }, "body.color must match ^#(?:[0-9a-fA-F]{6}){1}$"],
+        [{ ...project, body: { name: "Name", costRate: { amount: -1 } } }, "body.costRate.amount must be at least 0"],
+        [{ ...project, body: { name: "Name", costRate: { amount: 1.5 } } }, "body.costRate.amount must be integer"],
+        [{ ...project, body: { name: "Name", costRate: {} } }, "body.costRate.amount is missing"],
+        [{ ...project, body: [] }, "body must be object"],
+        [{ ...project, query: { archived: true }, body: { name: "Name" } }, "query is not an input of this operation"],
+        [{ workspaceId: "w", path: { projectId: 7 }, body: { name: "Name" } }, "path.projectId must be string"],
+    ] as [OperationInput, string][])("refuses %j", (input, problem) => {
+        expect(problems("projects.update", input)).toEqual([problem]);
+    });
+
+    it("checks enums, array items and alternatives", () => {
+        const request = { workspaceId: "w", path: { userId: "u" } };
+        expect(problems("timeEntries.listForUser", { ...request, query: { "timeViewMode": "X" } })[0]).toMatch(
+            /^query\.timeViewMode must be one of /,
+        );
+        const invoice = operations().get("invoices.update")!.input.properties!.body!;
+        const body = sample(invoice, false) as Record<string, unknown>;
+        const given = (visibleZeroFields: unknown) =>
+            problems("invoices.update", { workspaceId: "w", path: { invoiceId: "i" }, body: { ...body, visibleZeroFields } });
+        expect(given(["TAX"])).toEqual([]);
+        expect(given(["VAT"])).toEqual(["body.visibleZeroFields has none of the accepted forms"]);
+    });
+
+    it("accepts an empty group the operation does not declare, and an undefined field", () => {
+        expect(problems("workspaces.list", { path: {}, query: {} })).toEqual([]);
+        expect(problems("projects.update", { ...project, body: { name: "Name", note: undefined } })).toEqual([]);
+    });
+
+    it("wants a file for a binary field", () => {
+        const upload = (body: unknown) => problems("files.uploadImage", { body });
+        expect(upload({ file: new Blob(["x"]) })).toEqual([]);
+        expect(upload({ file: null })).toEqual(["body.file must hold a file"]);
+    });
+
+    it("stops a call before anything is sent", () => {
+        const { client, sent } = recordingClient();
+        expect(() => callOperation(client, "tags.get", { workspaceId: "w" })).toThrow(OperationInputError);
+        expect(() => callOperation(client, "tags.get", { workspaceId: "w" })).toThrow(
+            "tags.get: path.tagId is missing",
+        );
+        expect(sent).toEqual([]);
+    });
+
+    it("passes request options to the generated method", async () => {
+        const { client, sent } = recordingClient();
+        await callOperation(client, "workspaces.list", {}, { headers: { "X-Trace": "t" } });
+        expect(sent[0]!.headers.get("x-trace")).toBe("t");
+    });
+});

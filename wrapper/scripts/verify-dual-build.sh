@@ -108,8 +108,11 @@ const named = (subpath, exported, names) => {
   if (missing.length) { console.error('CJS subpath', subpath, 'missing:', missing); process.exit(1); }
 };
 named('updates', require('./dist/cjs/updates.js'), 'UnsafeUpdateError clientUpdate taskUpdate tagUpdate projectUpdate timeEntryUpdate customFieldUpdate expenseCategoryUpdate timeOffPolicyUpdate holidayUpdate webhookUpdate invoiceUpdate webhookTriggerSource expenseChangeFields');
-named('lookup', require('./dist/cjs/lookup.js'), 'findHoliday findCustomField findUserGroup findExpenseCategory findTimeOffRequest expenseCategoriesOf webhooksOf');
-named('timer', require('./dist/cjs/timer.js'), 'findRunningEntry stopRunningEntry');
+named('lookup', require('./dist/cjs/lookup.js'), 'findHoliday findCustomField findUserGroup findExpenseCategory findTimeOffRequest listGroupMembers expenseCategoriesOf webhooksOf');
+named('timer', require('./dist/cjs/timer.js'), 'findRunningEntry runningEntryOf stopRunningEntry');
+named('requests', require('./dist/cjs/requests.js'), 'defined typedApprovalRequest');
+named('operations', require('./dist/cjs/operations.js'), 'OperationInputError operations findOperation searchOperations operationInputProblems callOperation');
+if (require('./dist/cjs/operations.js').operations().size !== 175) { console.error('CJS subpath operations: expected 175 operations'); process.exit(1); }
 if (typeof wh.createWebhookReceiver !== 'function') { console.error('CJS subpath webhooks.createWebhookReceiver broken'); process.exit(1); }
 if (typeof pg.paginate !== 'function') { console.error('CJS subpath pagination broken'); process.exit(1); }
 const pl = require('./dist/cjs/paginated-list.js');

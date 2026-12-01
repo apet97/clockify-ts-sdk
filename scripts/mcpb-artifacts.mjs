@@ -56,7 +56,6 @@ export const MCPB_REQUIRED_DIST_FILES = Object.freeze([
     "client.js",
     "exact/catalog.js",
     "exact/dispatch.js",
-    "exact/operations.json",
     "exact/search.js",
     "generated/tool-inputs.json",
     "index.js",

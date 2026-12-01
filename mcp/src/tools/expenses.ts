@@ -6,7 +6,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { listExpensesFiltered } from "clockify-sdk-ts-115/expense-list";
 import { expenseCategoriesOf, findExpenseCategory } from "clockify-sdk-ts-115/lookup";
-import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { defined, type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import { expenseCategoryUpdate, expenseChangeFields } from "clockify-sdk-ts-115/updates";
 import { z } from "zod";
 
@@ -19,10 +19,6 @@ import { UnresolvedCurrentUserError, userRefHelpers } from "./user-refs.js";
 import { resolveExpenseCategoryId, validateDatePrefix } from "./workflows/resolve.js";
 
 type ExpenseUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateExpensesRequest>;
-type ExpenseFields = Pick<ExpenseUpdateBody, "amount" | "categoryId" | "date"> &
-    Partial<
-        Pick<ExpenseUpdateBody, "billable" | "file" | "notes" | "projectId" | "taskId" | "userId">
-    >;
 
 // The expense create/update wire requires `date` as RFC3339 (yyyy-MM-ddThh:mm:ssZ)
 // and 400s "invalid value for field: [date]" on a bare YYYY-MM-DD (live-verified).
@@ -205,18 +201,13 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: async (args) => {
-                const request: ClockifyApi.ExpenseCreateRequest = {
-                    amount: args.amount,
-                    projectId: args.projectId,
+                const request: ClockifyApi.ExpenseCreateRequest = defined({
+                    ...args,
                     date: normaliseExpenseDate(args.date),
                     categoryId: await resolveExpenseCategoryId(ctx, args.categoryId),
                     userId: args.userId ?? (await currentUserId(ctx)),
                     workspaceId: ctx.workspaceId,
-                };
-                if (args.taskId !== undefined) request.taskId = args.taskId;
-                if (args.notes !== undefined) request.notes = args.notes;
-                if (args.billable !== undefined) request.billable = args.billable;
-                if (args.file !== undefined) request.file = args.file;
+                });
                 return { action: "create", entity: "expense", request };
             },
             execute: async (preview) => {
@@ -264,34 +255,19 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: async (args) => {
-                const fields: ExpenseFields = {
-                    amount: args.amount,
+                const { expenseId, ...fields } = args;
+                const body: ExpenseUpdateBody = defined({
+                    ...fields,
                     categoryId: await resolveExpenseCategoryId(ctx, args.categoryId),
                     date: normaliseExpenseDate(args.date),
-                };
-                if (args.file !== undefined) fields.file = args.file;
-                if (args.projectId !== undefined) fields.projectId = args.projectId;
-                if (args.taskId !== undefined) fields.taskId = args.taskId;
-                if (args.notes !== undefined) fields.notes = args.notes;
-                if (args.billable !== undefined) fields.billable = args.billable;
-                if (args.userId !== undefined) fields.userId = args.userId;
-                const body: ExpenseUpdateBody = {
-                    amount: fields.amount,
-                    categoryId: fields.categoryId,
                     changeFields: expenseChangeFields(fields),
-                    date: fields.date,
                     userId: args.userId ?? (await currentUserId(ctx)),
-                };
-                if (fields.projectId !== undefined) body.projectId = fields.projectId;
-                if (fields.taskId !== undefined) body.taskId = fields.taskId;
-                if (fields.notes !== undefined) body.notes = fields.notes;
-                if (fields.billable !== undefined) body.billable = fields.billable;
-                if (fields.file !== undefined) body.file = fields.file;
+                });
                 return {
                     action: "update",
                     entity: "expense",
-                    id: args.expenseId,
-                    request: { body, workspaceId: ctx.workspaceId, expenseId: args.expenseId },
+                    id: expenseId,
+                    request: { body, workspaceId: ctx.workspaceId, expenseId },
                 };
             },
             execute: async (preview) => {

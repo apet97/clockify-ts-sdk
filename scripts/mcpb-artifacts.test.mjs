@@ -59,7 +59,7 @@ test("ships every module that the stdio entry point imports", () => {
 });
 
 test("requires the exact operation catalog that the stdio server imports", () => {
-    for (const file of ["exact/catalog.js", "exact/dispatch.js", "exact/operations.json", "exact/search.js"]) {
+    for (const file of ["exact/catalog.js", "exact/dispatch.js", "exact/search.js"]) {
         assert.ok(MCPB_REQUIRED_DIST_FILES.includes(file), file);
         assert.throws(
             () => validateMcpbLocalDistFiles(MCPB_REQUIRED_DIST_FILES.filter((entry) => entry !== file)),

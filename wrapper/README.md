@@ -67,6 +67,7 @@ See the [MCP host compatibility guide](../docs/mcp-host-compatibility.md) for cl
 - [Operation receipts](#operation-receipts)
 - [Safe updates](#safe-updates)
 - [Lookups and the running timer](#lookups-and-the-running-timer)
+- [Operation catalog](#operation-catalog)
 - [Logging](#logging)
 - [Custom fetch and proxies](#custom-fetch-and-proxies)
 - [Webhooks](#webhooks)
@@ -1045,7 +1046,8 @@ conditional writes.
 Some records have no route of their own. `clockify-sdk-ts-115/lookup` finds
 them in their list: `findCustomField`, `findExpenseCategory`, `findHoliday`,
 `findTimeOffRequest` and `findUserGroup`. `undefined` means that every page was
-read.
+read. `listGroupMembers` reads every member of a user group; the route of that
+name, `userGroups.listMembers`, answers 405.
 
 `clockify-sdk-ts-115/timer` finds and stops the running timer of one user. The
 generated `timeEntries.stopTimer` route answers 404 even while a timer runs.
@@ -1056,6 +1058,32 @@ import { stopRunningEntry } from "clockify-sdk-ts-115/timer";
 const stopped = await stopRunningEntry(client, { workspaceId, userId });
 console.log(stopped.running ? `stopped ${stopped.entry.id}` : "no timer was running");
 ```
+
+## Operation catalog
+
+`clockify-sdk-ts-115/operations` describes every operation of the API as data:
+method, path, host, effect, JSON schema of the input, and the MCP tool and CLI
+command that cover it. Use it to find an operation, check input before sending
+it, and call an operation chosen at run time. Importing `/operations` is the
+only way to load the catalog; nothing else in the SDK pulls it in.
+
+```typescript
+import { callOperation, findOperation, operationInputProblems, searchOperations } from "clockify-sdk-ts-115/operations";
+
+const [operation] = searchOperations("archive a client");
+console.log(operation.name, operation.effect, operation.replacedBy); // clients.update business_write clientUpdate
+
+operationInputProblems(operation, { workspaceId, path: { clientId } }); // ['body.name is missing']
+
+const tags = await callOperation(client, "tags.list", { workspaceId, query: { archived: false } });
+```
+
+`findOperation` accepts the SDK name (`tags.list`), the operationId or the exact
+MCP name. `callOperation` is typed by the name, goes through the same client as
+a generated method, and throws `OperationInputError` before any request when the
+input does not match the schema. `effect` is `read`, `business_write`,
+`external_side_effect`, `privileged` or `destructive`. `replacedBy` names the
+merge-safe function on `/updates` for an operation that replaces the record.
 
 ## Logging
 
@@ -1436,7 +1464,7 @@ matches what Speakeasy / Stainless SDKs ship:
 | Lint            | ESLint 10 flat config (typescript-eslint recommended-type-checked + import-x order + no-floating-promises + consistent-type-imports) | Workspace CI `packages` job             |
 | Format          | Prettier 3 (4-space, semi, LF, 100-col)                                                                                             | `npm run format:check`                  |
 | Bundle ceiling  | `size-limit` per-entrypoint file-size ceilings (no bundling)                                                                        | `make size` (standalone; not in CI)     |
-| Dual build      | `tsc` ESM + `tsc` CJS + per-format smoke verifying 101 governed root names + 33 subpaths                                            | `build:smoke`                           |
+| Dual build      | `tsc` ESM + `tsc` CJS + per-format smoke verifying 101 governed root names + 34 subpaths                                            | `build:smoke`                           |
 | Tarball gate    | Golden-file snapshot (`.packsnapshot`) of every file that ships in `npm pack`                                                       | Workspace CI (Node 22.13)               |
 | Provenance      | Tag-gated npm publish with OIDC provenance on a pushed `wrapper-v*` tag                                                             | CI `release.yml`                        |
 | Static analysis | CodeQL (security-and-quality) on hand-written modules + workflows                                                                   | CI `codeql`                             |

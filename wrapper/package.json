@@ -346,6 +346,16 @@
         "types": "./dist/cjs/updates.d.ts",
         "default": "./dist/cjs/updates.js"
       }
+    },
+    "./operations": {
+      "import": {
+        "types": "./dist/esm/operations.d.ts",
+        "default": "./dist/esm/operations.js"
+      },
+      "require": {
+        "types": "./dist/cjs/operations.d.ts",
+        "default": "./dist/cjs/operations.js"
+      }
     }
   },
   "files": [

@@ -1,4 +1,4 @@
-import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { SHARED_REPORT_TYPES, type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
@@ -26,28 +26,6 @@ async function readReportBody(response: {
         return { body: text };
     }
 }
-
-export const SHARED_REPORT_TYPES = [
-    "SUMMARY",
-    "DETAILED",
-    "WEEKLY",
-    "EXPENSE_DETAILED",
-    "INVOICE_TIME",
-    "KIOSK_PIN_LIST",
-    "ATTENDANCE_DETAILED",
-    "ATTENDANCE_SUMMARY",
-    "ASSIGNMENT_LIST",
-    "ASSIGNMENT_SCHEDULE",
-    "APPROVAL_DETAILED",
-    "APPROVAL_SUMMARY",
-    "BALANCE_LIST",
-    "INVOICE_AMOUNT_LIST",
-    "INVOICE_DETAILED",
-    "TIMEOFF_DETAILED",
-    "TIMEOFF_HOLIDAY",
-    "TIMEOFF_BALANCE",
-    "EXPENSE_SUMMARY",
-] as const;
 
 export const SHARED_REPORT_FILTER_EXPORT_TYPES = ["JSON_V1", "JSON", "CSV", "XLSX", "PDF"] as const;
 const SHARED_REPORT_VIEW_EXPORT_TYPES = ["JSON_V1", "JSON", "CSV"] as const;

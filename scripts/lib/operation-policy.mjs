@@ -66,3 +66,17 @@ export const privileged = {
     changeRecurringPeriod: "Changes a member's assignment series.",
     publishAssignments: "Publishes members' schedules.",
 };
+
+export const replacingUpdates = {
+    putWorkspacesWorkspaceIdClientsClientId: "clientUpdate",
+    updateWorkspaceCustomField: "customFieldUpdate",
+    updateExpenseCategory: "expenseCategoryUpdate",
+    updateHoliday: "holidayUpdate",
+    updateInvoice: "invoiceUpdate",
+    updateProject: "projectUpdate",
+    putWorkspacesWorkspaceIdTagsTagId: "tagUpdate",
+    updateTaskOnProject: "taskUpdate",
+    putWorkspacesWorkspaceIdTimeEntriesTimeEntryId: "timeEntryUpdate",
+    updateTimeOffPolicy: "timeOffPolicyUpdate",
+    updateWebhook: "webhookUpdate",
+};

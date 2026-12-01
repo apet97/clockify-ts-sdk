@@ -6,7 +6,7 @@
  */
 import type { McpServer } from "@modelcontextprotocol/server";
 import { invoiceUpdateBodyFromExisting } from "clockify-sdk-ts-115/invoice-body";
-import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { defined, type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../../arg-shapes.js";
@@ -242,19 +242,12 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                     workspaceId: ctx.workspaceId,
                     invoiceId: args.invoiceId,
                 })) as InvoiceObject;
-                const patch: InvoicePatch = {};
-                if (args.clientId !== undefined) patch.clientId = args.clientId;
-                if (args.number !== undefined) patch.number = args.number;
-                if (args.currency !== undefined) patch.currency = args.currency;
-                if (args.issuedDate !== undefined)
-                    patch.issuedDate = normaliseInvoiceDate(args.issuedDate);
-                if (args.dueDate !== undefined) patch.dueDate = normaliseInvoiceDate(args.dueDate);
-                if (args.note !== undefined) patch.note = args.note;
-                if (args.subject !== undefined) patch.subject = args.subject;
-                if (args.taxPercent !== undefined) patch.taxPercent = args.taxPercent;
-                if (args.tax2Percent !== undefined) patch.tax2Percent = args.tax2Percent;
-                if (args.discountPercent !== undefined)
-                    patch.discountPercent = args.discountPercent;
+                const { invoiceId: _invoiceId, issuedDate, dueDate, ...fields } = args;
+                const patch: InvoicePatch = defined({
+                    ...fields,
+                    issuedDate: issuedDate === undefined ? undefined : normaliseInvoiceDate(issuedDate),
+                    dueDate: dueDate === undefined ? undefined : normaliseInvoiceDate(dueDate),
+                });
                 if (Object.keys(patch).length === 0) {
                     throw new TypeError(
                         "Invoice update is a no-op; provide at least one changed field.",
@@ -398,39 +391,13 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         },
         {
             preview: async (args) => {
-                const { invoiceId, projectFilter } = args;
-                const typedProjectFilter: ClockifyApi.ContainsArchivedFilterRequest = {
-                    status: projectFilter?.status ?? "ACTIVE",
-                };
-                if (projectFilter?.contains !== undefined) {
-                    typedProjectFilter.contains = projectFilter.contains;
-                }
-                if (projectFilter?.ids !== undefined) typedProjectFilter.ids = projectFilter.ids;
-                const body: ClockifyRequestBody<ClockifyApi.ImportInvoiceItemsRequest> = {
-                    from: args.from,
-                    to: args.to,
-                    importExpenses: args.importExpenses ?? false,
-                    timeEntryGroupType: args.timeEntryGroupType ?? "GROUPED",
-                    projectFilter: typedProjectFilter,
-                };
-                if (args.expenseFieldsForDetailedGroup !== undefined) {
-                    body.expenseFieldsForDetailedGroup = args.expenseFieldsForDetailedGroup;
-                }
-                if (args.expensesGroupBy !== undefined) body.expensesGroupBy = args.expensesGroupBy;
-                if (args.expensesGroupType !== undefined)
-                    body.expensesGroupType = args.expensesGroupType;
-                if (args.roundTimeEntryDuration !== undefined) {
-                    body.roundTimeEntryDuration = args.roundTimeEntryDuration;
-                }
-                if (args.timeEntryFieldsForDetailedGroup !== undefined) {
-                    body.timeEntryFieldsForDetailedGroup = args.timeEntryFieldsForDetailedGroup;
-                }
-                if (args.timeEntryPrimaryGroupBy !== undefined) {
-                    body.timeEntryPrimaryGroupBy = args.timeEntryPrimaryGroupBy;
-                }
-                if (args.timeEntrySecondaryGroupBy !== undefined) {
-                    body.timeEntrySecondaryGroupBy = args.timeEntrySecondaryGroupBy;
-                }
+                const { invoiceId, projectFilter, importExpenses = false, timeEntryGroupType = "GROUPED", ...fields } = args;
+                const body: ClockifyRequestBody<ClockifyApi.ImportInvoiceItemsRequest> = defined({
+                    ...fields,
+                    importExpenses,
+                    timeEntryGroupType,
+                    projectFilter: { ...projectFilter, status: projectFilter?.status ?? "ACTIVE" },
+                });
                 const request: ClockifyApi.ImportInvoiceItemsRequest = {
                     workspaceId: ctx.workspaceId,
                     invoiceId,

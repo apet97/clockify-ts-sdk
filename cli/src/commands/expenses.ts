@@ -114,8 +114,6 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             const rows = result.items.map((raw) => {
                 const e = raw as {
                     id?: string;
-                    // The live API can answer `category: null`; the generated
-                    // type does not model that, so widen it here.
                     category?: { name?: string } | string | null;
                     project?: { id?: string } | null;
                     quantity?: number;

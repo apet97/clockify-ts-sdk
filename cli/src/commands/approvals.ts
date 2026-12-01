@@ -1,4 +1,4 @@
-import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { typedApprovalRequest, type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
@@ -51,9 +51,6 @@ export const registerApprovalsCommand: Registrar = (program, services) => {
     const approvals = program.command("approvals").description("Approval requests.");
 
     leafCommand(approvals, "submit-with-type", "write")
-        // The path position is named approvalRequestId in the generated SDK
-        // because Clockify routes it against PATCH .../{approvalRequestId};
-        // it carries the request TYPE, so the CLI flag is --type.
         .description("Submit the current user's approval request with an explicit type.")
         .addHelpText(
             "after",
@@ -71,11 +68,10 @@ export const registerApprovalsCommand: Registrar = (program, services) => {
             };
             if (opts.period) body.period = requireEnum(opts.period, PERIODS, "period");
             const { client, workspaceId, output } = await resolveContext(this, services);
-            const created = await dispatchedWrite(this, client.approvals.submitWithType({
-                workspaceId,
-                approvalRequestId: type,
-                body,
-            }));
+            const created = await dispatchedWrite(
+                this,
+                client.approvals.submitWithType(typedApprovalRequest({ workspaceId, type, body })),
+            );
             const data = approvalReceiptData(created);
             printReceipt(
                 {

@@ -287,6 +287,14 @@
       "invoiceUpdate",
       "webhookTriggerSource",
       "expenseChangeFields"
+    ],
+    "./operations": [
+      "callOperation",
+      "findOperation",
+      "operationInputProblems",
+      "operations",
+      "OperationInputError",
+      "searchOperations"
     ]
   },
   "tsconfigAliases": {
@@ -385,6 +393,9 @@
     ],
     "clockify-sdk-ts-115/updates": [
       "./updates.ts"
+    ],
+    "clockify-sdk-ts-115/operations": [
+      "./operations.ts"
     ]
   },
   "packageMarkerScan": {
@@ -420,7 +431,8 @@
       "wrapper/error-codes.ts",
       "wrapper/lookup.ts",
       "wrapper/timer.ts",
-      "wrapper/updates.ts"
+      "wrapper/updates.ts",
+      "wrapper/operations.ts"
     ]
   }
 }

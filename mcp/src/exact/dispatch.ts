@@ -18,14 +18,7 @@ function fields(value: unknown): Fields {
 }
 
 function transport(ctx: Context, op: ExactOperation) {
-    const host = new URL(op.server).hostname;
-    const service =
-        host === "reports.api.clockify.me"
-            ? "reports"
-            : host === "auditlog-api.api.clockify.me"
-              ? "audit"
-              : "regular";
-    return ctx.operationTransport?.(service, op.server) ?? { baseUrl: op.server, client: ctx.client };
+    return ctx.operationTransport?.(op.service, op.server) ?? { baseUrl: op.server, client: ctx.client };
 }
 
 function fileBytes(value: unknown): Uint8Array<ArrayBuffer> {
@@ -219,13 +212,13 @@ async function responseResult(op: ExactOperation, preview: Awaited<ReturnType<ty
     }
     const header = response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() || undefined;
     const json = (media: string) => /(?:\/|\+)json$/.test(media);
-    if (op.redactWebhookResponse || (header ? json(header) : !bytes.length || op.responseMedia?.some(json))) {
+    if (op.returnsSigningToken || (header ? json(header) : !bytes.length || op.responseMedia?.some(json))) {
         if (!bytes.length) {
             const warnings = op.operationId === "getUserCapacityTotal" && response.status === 200
                 ? [{ message: "The user has no capacity in the requested range." }] : [];
             return successResult(op.name, null, meta("empty"), { warnings });
         }
-        const data: unknown = op.redactWebhookResponse
+        const data: unknown = op.returnsSigningToken
             ? decodeWebhookResponse(bytes)
             : JSON.parse(bytes.toString("utf8"));
         return successResult(op.name, data, meta(data === null ? "json_null" : "json"));
@@ -240,23 +233,22 @@ async function responseResult(op: ExactOperation, preview: Awaited<ReturnType<ty
 }
 
 export function registerExactOperation(server: McpServer, ctx: Context, op: ExactOperation): void {
-    const {
-        name,
-        media: _media,
-        responseMedia: _responseMedia,
-        redactWebhookResponse: _redactWebhookResponse,
-        risk,
-        schema,
-        destructiveHint: _destructive,
-        openWorldHint: _external,
-        curatedTool,
-        ...metadata
-    } = op;
+    const { name, operationId, method, path, server: origin, tags, summary, description, deprecated, risk, curatedTool } = op;
     const config = {
-        title: op.summary ?? "",
-        description: op.description ?? "",
-        operationSchema: schema,
-        _meta: { ...metadata, ...(curatedTool ? { curatedTool } : {}) },
+        title: summary ?? "",
+        description: description ?? "",
+        operationSchema: op.schema,
+        _meta: {
+            operationId,
+            method,
+            path,
+            server: origin,
+            tags,
+            summary,
+            description,
+            deprecated,
+            ...(curatedTool ? { curatedTool } : {}),
+        },
     };
     if (risk === "read") {
         defineTool(server, name, config, async (args) => execute(ctx, op, await requestPreview(ctx, op, args)));

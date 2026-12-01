@@ -1,5 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/server";
-import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
+import { defined, typedApprovalRequest, type ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { z } from "zod";
 
 import { zNumberLike } from "../arg-shapes.js";
@@ -192,17 +192,11 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: (args) =>
-                ({
+                typedApprovalRequest({
                     workspaceId: ctx.workspaceId,
-                    // The generated path parameter is named approvalRequestId
-                    // because Clockify routes this position against PATCH
-                    // .../{approvalRequestId}; it carries the request type.
-                    approvalRequestId: args.type,
-                    body: {
-                        periodStart: args.periodStart,
-                        ...(args.period !== undefined ? { period: args.period } : {}),
-                    },
-                }) satisfies ClockifyApi.SubmitWithTypeApprovalsRequest,
+                    type: args.type,
+                    body: defined({ periodStart: args.periodStart, period: args.period }),
+                }),
             execute: async (request) => {
                 const submitted = await dispatchedWrite(ctx.client.approvals.submitWithType(request));
                 return successResult(
@@ -239,10 +233,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                     workspaceId: ctx.workspaceId,
                     userId: args.userId,
                     type: args.type,
-                    body: {
-                        periodStart: args.periodStart,
-                        ...(args.period !== undefined ? { period: args.period } : {}),
-                    },
+                    body: defined({ periodStart: args.periodStart, period: args.period }),
                 }) satisfies ClockifyApi.SubmitForUserWithTypeApprovalsRequest,
             execute: async (request) => {
                 const submitted = await dispatchedWrite(ctx.client.approvals.submitForUserWithType(request));

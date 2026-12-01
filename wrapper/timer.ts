@@ -19,10 +19,14 @@ export async function findRunningEntry(
         { workspaceId, userId, "in-progress": true, "page-size": 1 },
         options,
     );
-    return entries.find(
-        (entry: Partial<ClockifyApi.TimeEntry>) =>
-            entry.id && entry.userId === userId && entry.timeInterval?.end == null,
-    );
+    return runningEntryOf(entries, userId);
+}
+
+export function runningEntryOf<Entry extends Partial<ClockifyApi.TimeEntry>>(
+    entries: readonly Entry[],
+    userId: string,
+): Entry | undefined {
+    return entries.find((entry) => entry.id && entry.userId === userId && entry.timeInterval?.end == null);
 }
 
 export async function stopRunningEntry(

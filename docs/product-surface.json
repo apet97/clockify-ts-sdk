@@ -38,6 +38,7 @@
         "./lookup",
         "./money",
         "./operation-receipt",
+        "./operations",
         "./otel-hooks",
         "./paginated-list",
         "./pagination",

@@ -1,13 +1,14 @@
-import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import {
+    defined,
+    SHARED_REPORT_TYPES,
+    type ClockifyApi,
+    type ClockifyRequestBody,
+} from "clockify-sdk-ts-115/requests";
 import { z } from "zod";
 
 import { UsageError } from "../failure.js";
 
-import {
-    SHARED_REPORT_FILTER_EXPORT_TYPES,
-    SHARED_REPORT_TYPES,
-    SUMMARY_GROUPS,
-} from "./sharedReports.js";
+import { SHARED_REPORT_FILTER_EXPORT_TYPES, SUMMARY_GROUPS } from "./sharedReports.js";
 
 const nonEmptyStringSchema = z
     .string()
@@ -84,101 +85,7 @@ const sharedReportBodySchema = z
     })
     .strict();
 
-type ValidatedSharedReportBody = z.infer<typeof sharedReportBodySchema>;
 type SharedReportBody = ClockifyRequestBody<ClockifyApi.SharedReportCreate>;
-
-/**
- * Rebuild the users sub-filter key by key. The generated filter type declares
- * its members optional, which under `exactOptionalPropertyTypes` means absent
- * rather than present-and-`undefined`, so the parsed value cannot be forwarded
- * wholesale. The wire bytes are unchanged either way — `JSON.stringify` already
- * drops an `undefined` property — this keeps the declared type honest.
- */
-function toSharedUsersFilter(
-    value: z.infer<typeof sharedUsersFilterSchema>,
-): NonNullable<NonNullable<ClockifyApi.SharedReportFilter["attendanceFilter"]>["users"]> {
-    return {
-        ...(value.contains !== undefined ? { contains: value.contains } : {}),
-        ...(value.ids !== undefined ? { ids: value.ids } : {}),
-        ...(value.status !== undefined ? { status: value.status } : {}),
-    };
-}
-
-function toSharedReportFilter(
-    value: z.infer<typeof sharedReportFilterSchema>,
-): ClockifyApi.SharedReportFilter {
-    return {
-        dateRangeEnd: value.dateRangeEnd,
-        dateRangeStart: value.dateRangeStart,
-        exportType: value.exportType,
-        ...(value.attendanceFilter !== undefined
-            ? {
-                  attendanceFilter: {
-                      ...(value.attendanceFilter.page !== undefined
-                          ? { page: value.attendanceFilter.page }
-                          : {}),
-                      ...(value.attendanceFilter.pageSize !== undefined
-                          ? { pageSize: value.attendanceFilter.pageSize }
-                          : {}),
-                      ...(value.attendanceFilter.users !== undefined
-                          ? { users: toSharedUsersFilter(value.attendanceFilter.users) }
-                          : {}),
-                  },
-              }
-            : {}),
-        ...(value.detailedFilter !== undefined
-            ? {
-                  detailedFilter: {
-                      ...(value.detailedFilter.auditFilter !== undefined
-                          ? { auditFilter: value.detailedFilter.auditFilter }
-                          : {}),
-                      ...(value.detailedFilter.options !== undefined
-                          ? { options: value.detailedFilter.options }
-                          : {}),
-                      ...(value.detailedFilter.page !== undefined
-                          ? { page: value.detailedFilter.page }
-                          : {}),
-                      ...(value.detailedFilter.pageSize !== undefined
-                          ? { pageSize: value.detailedFilter.pageSize }
-                          : {}),
-                      ...(value.detailedFilter.sortColumn !== undefined
-                          ? { sortColumn: value.detailedFilter.sortColumn }
-                          : {}),
-                      ...(value.detailedFilter.sortOrder !== undefined
-                          ? { sortOrder: value.detailedFilter.sortOrder }
-                          : {}),
-                  },
-              }
-            : {}),
-        ...(value.summaryFilter !== undefined
-            ? {
-                  summaryFilter: {
-                      groups: value.summaryFilter.groups,
-                      ...(value.summaryFilter.sortColumn !== undefined
-                          ? { sortColumn: value.summaryFilter.sortColumn }
-                          : {}),
-                  },
-              }
-            : {}),
-        ...(value.weeklyFilter !== undefined
-            ? {
-                  weeklyFilter: {
-                      group: value.weeklyFilter.group,
-                      subgroup: value.weeklyFilter.subgroup,
-                  },
-              }
-            : {}),
-    };
-}
-
-function toSharedReportBody(value: ValidatedSharedReportBody): SharedReportBody {
-    return {
-        filter: toSharedReportFilter(value.filter),
-        name: value.name,
-        type: value.type,
-        ...(value.isPublic !== undefined ? { isPublic: value.isPublic } : {}),
-    };
-}
 
 function parseFilterJson(raw: unknown): unknown {
     if (typeof raw !== "string") {
@@ -256,5 +163,5 @@ export function parseSharedReportBody(
     if (!result.success) {
         throw sharedReportValidationError(result.error, operation, opts.type);
     }
-    return toSharedReportBody(result.data);
+    return defined(result.data);
 }

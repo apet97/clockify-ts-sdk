@@ -6,7 +6,7 @@
  */
 import type { McpServer } from "@modelcontextprotocol/server";
 import { classifyWriteOutcome, clockifyErrorDetail } from "clockify-sdk-ts-115/errors";
-import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { defined, type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import { resolveEntityRef, resolveUserRef } from "clockify-sdk-ts-115/resolve";
 import { z } from "zod";
 
@@ -65,28 +65,6 @@ const schedulingCapacityExtraSchema = z
         userGroupFilter: schedulingUserGroupFilterSchema.optional(),
     })
     .strict();
-
-function schedulingUserFilter(
-    value: z.infer<typeof schedulingUserFilterSchema>,
-): ClockifyApi.ContainsUsersFilterRequestV1 {
-    return {
-        ...(value.contains !== undefined ? { contains: value.contains } : {}),
-        ...(value.ids !== undefined ? { ids: value.ids } : {}),
-        ...(value.sourceType !== undefined ? { sourceType: value.sourceType } : {}),
-        ...(value.status !== undefined ? { status: value.status } : {}),
-        ...(value.statuses !== undefined ? { statuses: value.statuses } : {}),
-    };
-}
-
-function schedulingUserGroupFilter(
-    value: z.infer<typeof schedulingUserGroupFilterSchema>,
-): ClockifyApi.ContainsUserGroupFilterRequestV1 {
-    return {
-        ...(value.contains !== undefined ? { contains: value.contains } : {}),
-        ...(value.ids !== undefined ? { ids: value.ids } : {}),
-        ...(value.status !== undefined ? { status: value.status } : {}),
-    };
-}
 
 async function readPublication(
     ctx: Context,
@@ -621,20 +599,12 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: (args) => {
-                const request = {
+                const { extra, ...fields } = args;
+                const request = defined({
+                    ...extra,
+                    ...fields,
                     workspaceId: ctx.workspaceId,
-                    start: args.start,
-                    end: args.end,
-                    ...(args.notifyUsers !== undefined ? { notifyUsers: args.notifyUsers } : {}),
-                    ...(args.search !== undefined ? { search: args.search } : {}),
-                    ...(args.extra?.userFilter !== undefined
-                        ? { userFilter: schedulingUserFilter(args.extra.userFilter) }
-                        : {}),
-                    ...(args.extra?.userGroupFilter !== undefined
-                        ? { userGroupFilter: schedulingUserGroupFilter(args.extra.userGroupFilter) }
-                        : {}),
-                    ...(args.extra?.viewType !== undefined ? { viewType: args.extra.viewType } : {}),
-                } satisfies ClockifyApi.PublishSchedulingRequest;
+                }) satisfies ClockifyApi.PublishSchedulingRequest;
                 return { action: "publish", entity: "scheduling_assignment", request };
             },
             execute: async (preview) => {
@@ -675,24 +645,14 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
-            const { page, pageSize } = args;
-            const request = {
+            const { extra, page = 1, pageSize = 50, ...fields } = args;
+            const request = defined({
+                ...extra,
+                ...fields,
+                page,
+                pageSize,
                 workspaceId: ctx.workspaceId,
-                start: args.start,
-                end: args.end,
-                ...(args.search !== undefined ? { search: args.search } : {}),
-                page: page ?? 1,
-                pageSize: pageSize ?? 50,
-                ...(args.extra?.statusFilter !== undefined
-                    ? { statusFilter: args.extra.statusFilter }
-                    : {}),
-                ...(args.extra?.userFilter !== undefined
-                    ? { userFilter: schedulingUserFilter(args.extra.userFilter) }
-                    : {}),
-                ...(args.extra?.userGroupFilter !== undefined
-                    ? { userGroupFilter: schedulingUserGroupFilter(args.extra.userGroupFilter) }
-                    : {}),
-            } satisfies ClockifyApi.GetUsersCapacityFilteredSchedulingRequest;
+            }) satisfies ClockifyApi.GetUsersCapacityFilteredSchedulingRequest;
             const items = await ctx.client.scheduling.getUsersCapacityFiltered(request);
             return successResult(
                 "clockify_scheduling_capacity",

@@ -103,5 +103,20 @@
     "name": "Subpath: timer (ESM)",
     "path": "dist/esm/timer.js",
     "limit": "600 B"
+  },
+  {
+    "name": "Subpath: operations (ESM)",
+    "path": "dist/esm/operations.js",
+    "limit": "4 kB"
+  },
+  {
+    "name": "Operation catalog data (ESM)",
+    "path": "dist/esm/operations-data.js",
+    "limit": "40 kB"
+  },
+  {
+    "name": "Subpath: requests (ESM)",
+    "path": "dist/esm/requests.js",
+    "limit": "1 kB"
   }
 ]

@@ -1,6 +1,7 @@
 import { entityId } from "clockify-sdk-ts-115/operation-receipt";
+import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
+import { runningEntryOf } from "clockify-sdk-ts-115/timer";
 import type { Command } from "commander";
-
 
 import { formatIsoDuration } from "../duration.js";
 import { printObject } from "../output.js";
@@ -72,7 +73,7 @@ export const registerStatusCommand: Registrar = (program, services) => {
                             "page-size": 1,
                         }),
                     );
-                    const entry = entries?.find((candidate) => isOwn(candidate, user) && isRunning(candidate));
+                    const entry = entries && runningEntryOf(entries as Array<Partial<ClockifyApi.TimeEntry>>, userId);
                     if (entries === undefined) {
                         statusState = { kind: "unavailable", workspaceId, reason: "response_unrecognized" };
                     } else {
@@ -133,16 +134,6 @@ function normaliseEntries(resp: unknown): unknown[] | undefined {
         if (Array.isArray(candidate)) return candidate;
     }
     return undefined;
-}
-
-function isOwn(entry: unknown, user: unknown): boolean {
-    const entryUserId = (entry as { userId?: string }).userId;
-    const userId = entityId(user);
-    return entryUserId !== undefined && userId !== undefined && entryUserId === userId;
-}
-
-function isRunning(entry: unknown): boolean {
-    return (entry as { timeInterval?: { end?: string | null } }).timeInterval?.end == null;
 }
 
 function extractStart(entry: unknown): string {

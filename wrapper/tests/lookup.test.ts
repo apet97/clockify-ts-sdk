@@ -8,6 +8,7 @@ import {
     findHoliday,
     findTimeOffRequest,
     findUserGroup,
+    listGroupMembers,
     webhooksOf,
 } from "../lookup.js";
 import { findRunningEntry, stopRunningEntry } from "../timer.js";
@@ -108,6 +109,31 @@ describe.each([
 it("reads a webhook envelope without its list as empty, and refuses one for categories", () => {
     expect(webhooksOf({ workspaceWebhookCount: 0 })).toEqual([]);
     expect(() => expenseCategoriesOf({ count: 0 })).toThrow("response is not a list.");
+});
+
+describe("listGroupMembers", () => {
+    const ref = { workspaceId: "w", userGroupId: "g" };
+
+    it("reads every page of the users filter", async () => {
+        const { client, sent } = clientFor(({ body }) => {
+            const { page: number } = body as { page: number };
+            return number === 1 ? page(0, 200) : page(200, 3);
+        });
+        await expect(listGroupMembers(client, ref)).resolves.toHaveLength(203);
+        expect(sent).toEqual(
+            [1, 2].map((number) => ({
+                method: "POST",
+                path: "/api/v1/workspaces/w/users/info",
+                query: {},
+                body: { userGroups: ["g"], page: number, pageSize: 200 },
+            })),
+        );
+    });
+
+    it("refuses to return part of a group", async () => {
+        const { client } = clientFor(({ body }) => page((body as { page: number }).page * 200, 200));
+        await expect(listGroupMembers(client, ref, { maxPages: 2 })).rejects.toThrow("more members than 2 pages");
+    });
 });
 
 describe("the running timer", () => {

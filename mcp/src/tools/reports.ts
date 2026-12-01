@@ -1,7 +1,7 @@
 import type { McpServer, ServerContext } from "@modelcontextprotocol/server";
 import { isExactWeeklyRange, parseWeeklyDateTime } from "clockify-sdk-ts-115/dates";
 import { toMajor } from "clockify-sdk-ts-115/money";
-import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { DAYS_OF_WEEK, defined, type ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { z } from "zod";
 
 import { REPORTS_APP_MIME_TYPE, REPORTS_APP_RESOURCE_URI } from "../apps/report-app/constants.js";
@@ -81,6 +81,11 @@ const customFieldFilterSchema = z
     })
     .strict();
 
+const wallClockZone = z
+    .string()
+    .optional()
+    .describe("IANA zone for wall-clock bounds and results (default: account zone). Use UTC for literal Z times.");
+
 const commonReportExtraSchema = z
     .object({
         amountShown: z.enum(["EARNED", "COST", "PROFIT", "HIDE_AMOUNT", "EXPORT"]).optional(),
@@ -100,24 +105,12 @@ const commonReportExtraSchema = z
         tags: tagFilterSchema.optional(),
         tasks: archivedFilterSchema.optional(),
         timeFormat: z.string().optional(),
-        // Live-probed 2026-08-08: the reports host reads dateRangeStart/dateRangeEnd
-        // as WALL CLOCK in this timezone and ignores their Z/offset suffix, and it
-        // renders every returned timeInterval in it too. Pass "UTC" to make the Z
-        // suffix mean what it says. See spec/evidence/discrepancies.md
-        // `reports.date-range.evaluated-as-wall-clock-in-request-timezone`.
-        timeZone: z
-            .string()
-            .optional()
-            .describe(
-                'IANA zone for wall-clock bounds and results (default: account zone). Use UTC for literal Z times.',
-            ),
+        timeZone: wallClockZone,
         userCustomFields: z.array(customFieldFilterSchema).optional(),
         userGroups: usersFilterSchema.optional(),
         userLocale: z.string().optional(),
         users: usersFilterSchema.optional(),
-        weekStart: z
-            .enum(["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"])
-            .optional(),
+        weekStart: z.enum(DAYS_OF_WEEK).optional(),
         withoutDescription: z.boolean().optional(),
         zoomLevel: z.enum(["WEEK", "MONTH", "YEAR"]).optional(),
     })
@@ -137,23 +130,11 @@ const expenseReportExtraSchema = z
         sortColumn: z.enum(["ID", "PROJECT", "USER", "CATEGORY", "DATE", "AMOUNT"]).optional(),
         sortOrder: z.enum(["ASCENDING", "DESCENDING"]).optional(),
         tasks: archivedFilterSchema.optional(),
-        // Live-probed 2026-08-08: the reports host reads dateRangeStart/dateRangeEnd
-        // as WALL CLOCK in this timezone and ignores their Z/offset suffix, and it
-        // renders every returned timeInterval in it too. Pass "UTC" to make the Z
-        // suffix mean what it says. See spec/evidence/discrepancies.md
-        // `reports.date-range.evaluated-as-wall-clock-in-request-timezone`.
-        timeZone: z
-            .string()
-            .optional()
-            .describe(
-                'IANA zone for wall-clock bounds and results (default: account zone). Use UTC for literal Z times.',
-            ),
+        timeZone: wallClockZone,
         userGroups: usersFilterSchema.optional(),
         userLocale: z.string().optional(),
         users: usersFilterSchema.optional(),
-        weekStart: z
-            .enum(["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY"])
-            .optional(),
+        weekStart: z.enum(DAYS_OF_WEEK).optional(),
         withoutNote: z.boolean().optional(),
         zoomLevel: z.enum(["WEEK", "MONTH", "YEAR"]).optional(),
     })
@@ -315,188 +296,15 @@ const attendanceFilterSchema = z
     })
     .strict();
 
-type CommonReportExtraInput = z.infer<typeof commonReportExtraSchema>;
-type ExpenseReportExtraInput = z.infer<typeof expenseReportExtraSchema>;
-type CommonReportFields = Omit<
-    ClockifyRequestBody<ClockifyApi.SummaryReportsRequest>,
-    "dateRangeEnd" | "dateRangeStart" | "summaryFilter"
->;
-type ExpenseReportFields = Omit<
-    ClockifyRequestBody<ClockifyApi.GenerateDetailedReportV1ExpenseReportRequest>,
-    "dateRangeEnd" | "dateRangeStart"
->;
-type AttendanceReportFields = Omit<
-    ClockifyRequestBody<ClockifyApi.AttendanceReportsRequest>,
-    "attendanceFilter" | "dateRangeEnd" | "dateRangeStart"
->;
-
-function archivedFilter(
-    value: z.infer<typeof archivedFilterSchema>,
-): ClockifyApi.ContainsArchivedFilter {
-    return {
-        ...(value.contains !== undefined ? { contains: value.contains } : {}),
-        ...(value.ids !== undefined ? { ids: value.ids } : {}),
-        ...(value.status !== undefined ? { status: value.status } : {}),
-    };
+interface ReportWindowArgs {
+    dateRangeStart: string;
+    dateRangeEnd: string;
+    dateRangeType?: (typeof DATE_RANGE_TYPES)[number] | undefined;
+    extra?: { timeZone?: string | undefined } | undefined;
 }
 
-function usersFilter(value: z.infer<typeof usersFilterSchema>): ClockifyApi.ContainsUsersFilter {
-    return {
-        ...(value.contains !== undefined ? { contains: value.contains } : {}),
-        ...(value.ids !== undefined ? { ids: value.ids } : {}),
-        ...(value.status !== undefined ? { status: value.status } : {}),
-    };
-}
-
-function tagFilter(value: z.infer<typeof tagFilterSchema>): ClockifyApi.ContainsTagFilter {
-    return {
-        ...archivedFilter(value),
-        ...(value.containedInTimeentry !== undefined
-            ? { containedInTimeentry: value.containedInTimeentry }
-            : {}),
-    };
-}
-
-function customFieldFilter(
-    value: z.infer<typeof customFieldFilterSchema>,
-): ClockifyApi.CustomFieldFilter {
-    return {
-        ...(value.id !== undefined ? { id: value.id } : {}),
-        ...(value.isEmpty !== undefined ? { isEmpty: value.isEmpty } : {}),
-        ...(value.numberCondition !== undefined ? { numberCondition: value.numberCondition } : {}),
-        ...(value.type !== undefined ? { type: value.type } : {}),
-        ...(value.value !== undefined ? { value: value.value } : {}),
-    };
-}
-
-function commonReportFields(extra: CommonReportExtraInput | undefined): CommonReportFields {
-    if (!extra) return {};
-    return {
-        ...(extra.amountShown !== undefined ? { amountShown: extra.amountShown } : {}),
-        ...(extra.amounts !== undefined ? { amounts: extra.amounts } : {}),
-        ...(extra.approvalState !== undefined ? { approvalState: extra.approvalState } : {}),
-        ...(extra.archived !== undefined ? { archived: extra.archived } : {}),
-        ...(extra.billable !== undefined ? { billable: extra.billable } : {}),
-        ...(extra.clients !== undefined ? { clients: archivedFilter(extra.clients) } : {}),
-        ...(extra.currency !== undefined ? { currency: archivedFilter(extra.currency) } : {}),
-        ...(extra.customFields !== undefined
-            ? { customFields: extra.customFields.map(customFieldFilter) }
-            : {}),
-        ...(extra.dateFormat !== undefined ? { dateFormat: extra.dateFormat } : {}),
-        ...(extra.description !== undefined ? { description: extra.description } : {}),
-        ...(extra.invoicingState !== undefined ? { invoicingState: extra.invoicingState } : {}),
-        ...(extra.projects !== undefined ? { projects: archivedFilter(extra.projects) } : {}),
-        ...(extra.rounding !== undefined ? { rounding: extra.rounding } : {}),
-        ...(extra.sortOrder !== undefined ? { sortOrder: extra.sortOrder } : {}),
-        ...(extra.tags !== undefined ? { tags: tagFilter(extra.tags) } : {}),
-        ...(extra.tasks !== undefined ? { tasks: archivedFilter(extra.tasks) } : {}),
-        ...(extra.timeFormat !== undefined ? { timeFormat: extra.timeFormat } : {}),
-        ...(extra.timeZone !== undefined ? { timeZone: extra.timeZone } : {}),
-        ...(extra.userCustomFields !== undefined
-            ? { userCustomFields: extra.userCustomFields.map(customFieldFilter) }
-            : {}),
-        ...(extra.userGroups !== undefined ? { userGroups: usersFilter(extra.userGroups) } : {}),
-        ...(extra.userLocale !== undefined ? { userLocale: extra.userLocale } : {}),
-        ...(extra.users !== undefined ? { users: usersFilter(extra.users) } : {}),
-        ...(extra.weekStart !== undefined ? { weekStart: extra.weekStart } : {}),
-        ...(extra.withoutDescription !== undefined
-            ? { withoutDescription: extra.withoutDescription }
-            : {}),
-        ...(extra.zoomLevel !== undefined ? { zoomLevel: extra.zoomLevel } : {}),
-    };
-}
-
-function expenseReportFields(extra: ExpenseReportExtraInput | undefined): ExpenseReportFields {
-    if (!extra) return {};
-    return {
-        ...(extra.approvalState !== undefined ? { approvalState: extra.approvalState } : {}),
-        ...(extra.billable !== undefined ? { billable: extra.billable } : {}),
-        ...(extra.categories !== undefined ? { categories: archivedFilter(extra.categories) } : {}),
-        ...(extra.clients !== undefined ? { clients: archivedFilter(extra.clients) } : {}),
-        ...(extra.currency !== undefined ? { currency: archivedFilter(extra.currency) } : {}),
-        ...(extra.invoicingState !== undefined ? { invoicingState: extra.invoicingState } : {}),
-        ...(extra.note !== undefined ? { note: extra.note } : {}),
-        ...(extra.projects !== undefined ? { projects: archivedFilter(extra.projects) } : {}),
-        ...(extra.sortColumn !== undefined ? { sortColumn: extra.sortColumn } : {}),
-        ...(extra.sortOrder !== undefined ? { sortOrder: extra.sortOrder } : {}),
-        ...(extra.tasks !== undefined ? { tasks: archivedFilter(extra.tasks) } : {}),
-        ...(extra.timeZone !== undefined ? { timeZone: extra.timeZone } : {}),
-        ...(extra.userGroups !== undefined ? { userGroups: usersFilter(extra.userGroups) } : {}),
-        ...(extra.userLocale !== undefined ? { userLocale: extra.userLocale } : {}),
-        ...(extra.users !== undefined ? { users: usersFilter(extra.users) } : {}),
-        ...(extra.weekStart !== undefined ? { weekStart: extra.weekStart } : {}),
-        ...(extra.withoutNote !== undefined ? { withoutNote: extra.withoutNote } : {}),
-        ...(extra.zoomLevel !== undefined ? { zoomLevel: extra.zoomLevel } : {}),
-    };
-}
-
-function attendanceReportFields(
-    extra: z.infer<typeof attendanceReportExtraSchema> | undefined,
-): AttendanceReportFields {
-    const { userCustomFields: _unsupported, ...fields } = commonReportFields(extra);
-    return fields;
-}
-
-function summaryFilter(value: z.infer<typeof summaryFilterSchema>): ClockifyApi.SummaryFilter {
-    return {
-        groups: value.groups,
-        ...(value.sortColumn !== undefined ? { sortColumn: value.sortColumn } : {}),
-        ...(value.summaryChartType !== undefined
-            ? { summaryChartType: value.summaryChartType }
-            : {}),
-    };
-}
-
-function detailedFilter(value: z.infer<typeof detailedFilterSchema>): ClockifyApi.DetailedFilter {
-    return {
-        ...(value.auditFilter !== undefined
-            ? {
-                  auditFilter: {
-                      ...(value.auditFilter.duration !== undefined
-                          ? { duration: value.auditFilter.duration }
-                          : {}),
-                      ...(value.auditFilter.durationShorter !== undefined
-                          ? { durationShorter: value.auditFilter.durationShorter }
-                          : {}),
-                      ...(value.auditFilter.withoutProject !== undefined
-                          ? { withoutProject: value.auditFilter.withoutProject }
-                          : {}),
-                      ...(value.auditFilter.withoutTask !== undefined
-                          ? { withoutTask: value.auditFilter.withoutTask }
-                          : {}),
-                  },
-              }
-            : {}),
-        ...(value.options !== undefined
-            ? {
-                  options: {
-                      ...(value.options.totals !== undefined
-                          ? { totals: value.options.totals }
-                          : {}),
-                  },
-              }
-            : {}),
-        ...(value.page !== undefined ? { page: value.page } : {}),
-        ...(value.pageSize !== undefined ? { pageSize: value.pageSize } : {}),
-        ...(value.sortColumn !== undefined ? { sortColumn: value.sortColumn } : {}),
-    };
-}
-
-function attendanceFilter(
-    value: z.infer<typeof attendanceFilterSchema>,
-): ClockifyApi.AttendanceFilter {
-    return {
-        ...(value.breakFilters !== undefined ? { breakFilters: value.breakFilters } : {}),
-        ...(value.capacityFilters !== undefined ? { capacityFilters: value.capacityFilters } : {}),
-        ...(value.endFilters !== undefined ? { endFilters: value.endFilters } : {}),
-        ...(value.hasTimeOff !== undefined ? { hasTimeOff: value.hasTimeOff } : {}),
-        ...(value.overtimeFilters !== undefined ? { overtimeFilters: value.overtimeFilters } : {}),
-        ...(value.page !== undefined ? { page: value.page } : {}),
-        ...(value.pageSize !== undefined ? { pageSize: value.pageSize } : {}),
-        ...(value.sortColumn !== undefined ? { sortColumn: value.sortColumn } : {}),
-        ...(value.startFilters !== undefined ? { startFilters: value.startFilters } : {}),
-        ...(value.workFilters !== undefined ? { workFilters: value.workFilters } : {}),
-    };
+function reportWindow({ dateRangeStart, dateRangeEnd, dateRangeType, extra }: ReportWindowArgs) {
+    return defined({ dateRangeStart, dateRangeEnd, dateRangeType, timeZone: extra?.timeZone });
 }
 
 function canRenderReportsApp(server: McpServer, extra: ServerContext): boolean {
@@ -560,16 +368,12 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
             _meta: REPORTS_APP_TOOL_META,
         },
         async (args) => {
-            const request: ClockifyApi.SummaryReportsRequest = {
-                ...commonReportFields(args.extra),
-                ...(args.dateRangeType !== undefined ? { dateRangeType: args.dateRangeType } : {}),
-                ...(args.exportType !== undefined ? { exportType: args.exportType } : {}),
+            const { extra, ...fields } = args;
+            const request: ClockifyApi.SummaryReportsRequest = defined({
+                ...extra,
+                ...fields,
                 workspaceId: ctx.workspaceId,
-                dateRangeStart: args.dateRangeStart,
-                dateRangeEnd: args.dateRangeEnd,
-                summaryFilter: summaryFilter(args.summaryFilter),
-                ...(args.timeViewMode !== undefined ? { timeViewMode: args.timeViewMode } : {}),
-            };
+            });
             const data = await ctx.client.reports.summary(request);
             const result = moneyReportResult("clockify_reports_summary", data, [
                 {
@@ -580,17 +384,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
             return withReportsAppModel(
                 result,
                 () =>
-                    normalizeSummaryReport(data, {
-                        dateRangeStart: args.dateRangeStart,
-                        dateRangeEnd: args.dateRangeEnd,
-                        groups: args.summaryFilter.groups,
-                        ...(args.dateRangeType !== undefined
-                            ? { dateRangeType: args.dateRangeType }
-                            : {}),
-                        ...(args.extra?.timeZone !== undefined
-                            ? { timeZone: args.extra.timeZone }
-                            : {}),
-                    }),
+                    normalizeSummaryReport(data, { ...reportWindow(args), groups: args.summaryFilter.groups }),
             );
         },
         "Confirm the date range and that summaryFilter.groups is set.",
@@ -610,20 +404,16 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
             idempotent: true,
             _meta: REPORTS_APP_TOOL_META,
         },
-        async (args, extra) => {
-            const request: ClockifyApi.DetailedReportsRequest = {
-                ...commonReportFields(args.extra),
-                ...(args.dateRangeType !== undefined ? { dateRangeType: args.dateRangeType } : {}),
-                ...(args.exportType !== undefined ? { exportType: args.exportType } : {}),
+        async (args, call) => {
+            const { extra, ...fields } = args;
+            const request: ClockifyApi.DetailedReportsRequest = defined({
+                ...extra,
+                ...fields,
                 workspaceId: ctx.workspaceId,
-                dateRangeStart: args.dateRangeStart,
-                dateRangeEnd: args.dateRangeEnd,
-                detailedFilter: detailedFilter(args.detailedFilter),
-                ...(args.timeViewMode !== undefined ? { timeViewMode: args.timeViewMode } : {}),
-            };
+            });
             const data = await ctx.client.reports.detailed(request);
             const result = moneyReportResult("clockify_reports_detailed", data);
-            if (!canRenderReportsApp(server, extra)) return result;
+            if (!canRenderReportsApp(server, call)) return result;
             const appPage = await reportsAppPage(
                 data,
                 args.detailedFilter.page,
@@ -631,27 +421,14 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 (paging) =>
                     ctx.client.reports.detailed({
                         ...request,
-                        detailedFilter: detailedFilter({
-                            ...args.detailedFilter,
-                            ...paging,
-                        }),
+                        detailedFilter: { ...request.detailedFilter, ...paging },
                     }),
             );
             if (appPage === undefined) return result;
             return withReportsAppModel(
                 result,
                 () =>
-                    normalizeDetailedReport(appPage.data, {
-                        dateRangeStart: args.dateRangeStart,
-                        dateRangeEnd: args.dateRangeEnd,
-                        ...(args.dateRangeType !== undefined
-                            ? { dateRangeType: args.dateRangeType }
-                            : {}),
-                        ...(args.extra?.timeZone !== undefined
-                            ? { timeZone: args.extra.timeZone }
-                            : {}),
-                        ...appPage.paging,
-                    }),
+                    normalizeDetailedReport(appPage.data, { ...reportWindow(args), ...appPage.paging }),
             );
         },
         "Confirm the date range and that detailedFilter is set.",
@@ -674,31 +451,21 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
         },
         async (args) => {
             const weeklyRange = resolveWeeklyRange(args.dateRangeStart, args.dateRangeEnd);
-            const request: ClockifyApi.WeeklyReportsRequest = {
-                ...commonReportFields(args.extra),
-                ...(args.dateRangeType !== undefined ? { dateRangeType: args.dateRangeType } : {}),
-                ...(args.exportType !== undefined ? { exportType: args.exportType } : {}),
+            const { extra, ...fields } = args;
+            const request: ClockifyApi.WeeklyReportsRequest = defined({
+                ...extra,
+                ...fields,
+                ...weeklyRange,
                 workspaceId: ctx.workspaceId,
-                dateRangeStart: weeklyRange.dateRangeStart,
-                dateRangeEnd: weeklyRange.dateRangeEnd,
-                weeklyFilter: args.weeklyFilter,
-                ...(args.timeViewMode !== undefined ? { timeViewMode: args.timeViewMode } : {}),
-            };
+            });
             const data = await ctx.client.reports.weekly(request);
             const result = moneyReportResult("clockify_reports_weekly", data);
             return withReportsAppModel(
                 result,
                 () =>
                     normalizeWeeklyReport(data, {
-                        dateRangeStart: weeklyRange.dateRangeStart,
-                        dateRangeEnd: weeklyRange.dateRangeEnd,
+                        ...reportWindow({ ...args, ...weeklyRange }),
                         group: args.weeklyFilter.group,
-                        ...(args.dateRangeType !== undefined
-                            ? { dateRangeType: args.dateRangeType }
-                            : {}),
-                        ...(args.extra?.timeZone !== undefined
-                            ? { timeZone: args.extra.timeZone }
-                            : {}),
                     }),
             );
         },
@@ -720,22 +487,18 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
             idempotent: true,
             _meta: REPORTS_APP_TOOL_META,
         },
-        async (args, extra) => {
-            const request: ClockifyApi.AttendanceReportsRequest = {
-                ...attendanceReportFields(args.extra),
-                ...(args.dateRangeType !== undefined ? { dateRangeType: args.dateRangeType } : {}),
-                ...(args.exportType !== undefined ? { exportType: args.exportType } : {}),
+        async (args, call) => {
+            const { extra, ...fields } = args;
+            const request: ClockifyApi.AttendanceReportsRequest = defined({
+                ...extra,
+                ...fields,
                 workspaceId: ctx.workspaceId,
-                dateRangeStart: args.dateRangeStart,
-                dateRangeEnd: args.dateRangeEnd,
-                attendanceFilter: attendanceFilter(args.attendanceFilter),
-                ...(args.timeViewMode !== undefined ? { timeViewMode: args.timeViewMode } : {}),
-            };
+            });
             const data = await ctx.client.reports.attendance(request);
             const result = successResult("clockify_reports_attendance", data, undefined, {
                 entity: "report",
             });
-            if (!canRenderReportsApp(server, extra)) return result;
+            if (!canRenderReportsApp(server, call)) return result;
             const appPage = await reportsAppPage(
                 data,
                 args.attendanceFilter.page,
@@ -743,27 +506,14 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 (paging) =>
                     ctx.client.reports.attendance({
                         ...request,
-                        attendanceFilter: attendanceFilter({
-                            ...args.attendanceFilter,
-                            ...paging,
-                        }),
+                        attendanceFilter: { ...request.attendanceFilter, ...paging },
                     }),
             );
             if (appPage === undefined) return result;
             return withReportsAppModel(
                 result,
                 () =>
-                    normalizeAttendanceReport(appPage.data, {
-                        dateRangeStart: args.dateRangeStart,
-                        dateRangeEnd: args.dateRangeEnd,
-                        ...(args.dateRangeType !== undefined
-                            ? { dateRangeType: args.dateRangeType }
-                            : {}),
-                        ...(args.extra?.timeZone !== undefined
-                            ? { timeZone: args.extra.timeZone }
-                            : {}),
-                        ...appPage.paging,
-                    }),
+                    normalizeAttendanceReport(appPage.data, { ...reportWindow(args), ...appPage.paging }),
             );
         },
         "Confirm the date range and that attendanceFilter is set.",
@@ -784,20 +534,16 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
             idempotent: true,
             _meta: REPORTS_APP_TOOL_META,
         },
-        async (args, extra) => {
-            const request: ClockifyApi.GenerateDetailedReportV1ExpenseReportRequest = {
-                ...expenseReportFields(args.extra),
-                ...(args.dateRangeType !== undefined ? { dateRangeType: args.dateRangeType } : {}),
-                ...(args.exportType !== undefined ? { exportType: args.exportType } : {}),
-                ...(args.page !== undefined ? { page: args.page } : {}),
-                ...(args.pageSize !== undefined ? { pageSize: args.pageSize } : {}),
+        async (args, call) => {
+            const { extra, ...fields } = args;
+            const request: ClockifyApi.GenerateDetailedReportV1ExpenseReportRequest = defined({
+                ...extra,
+                ...fields,
                 workspaceId: ctx.workspaceId,
-                dateRangeStart: args.dateRangeStart,
-                dateRangeEnd: args.dateRangeEnd,
-            };
+            });
             const data = await ctx.client.expenseReport.generateDetailedReportV1(request);
             const result = moneyReportResult("clockify_reports_expense", data);
-            if (!canRenderReportsApp(server, extra)) return result;
+            if (!canRenderReportsApp(server, call)) return result;
             const appPage = await reportsAppPage(
                 data,
                 args.page,
@@ -812,17 +558,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
             return withReportsAppModel(
                 result,
                 () =>
-                    normalizeExpenseReport(appPage.data, {
-                        dateRangeStart: args.dateRangeStart,
-                        dateRangeEnd: args.dateRangeEnd,
-                        ...(args.dateRangeType !== undefined
-                            ? { dateRangeType: args.dateRangeType }
-                            : {}),
-                        ...(args.extra?.timeZone !== undefined
-                            ? { timeZone: args.extra.timeZone }
-                            : {}),
-                        ...appPage.paging,
-                    }),
+                    normalizeExpenseReport(appPage.data, { ...reportWindow(args), ...appPage.paging }),
             );
         },
         "Confirm the date range; the expenses report uses the reports host.",

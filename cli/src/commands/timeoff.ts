@@ -86,8 +86,6 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
                     id?: string;
                     userId?: string;
                     policyId?: string;
-                    // The live API can answer `status: null`; the generated
-                    // type does not model that, so widen it here.
                     status?: { statusType?: string } | string | null;
                     timeOffPeriod?: { period?: { start?: string; end?: string } };
                     note?: string;

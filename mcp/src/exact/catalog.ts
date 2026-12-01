@@ -1,38 +1,47 @@
-import { createRequire } from "node:module";
-
 import type { JsonSchemaType } from "@modelcontextprotocol/server";
+import { operations, type Operation, type OperationSchema } from "clockify-sdk-ts-115/operations";
 
-import type { ToolRisk } from "../tool-risk.js";
-
-import type catalogFile from "./operations.json";
-
-export type ExactName = `clockify_api_${string}`;
-export interface ExactOperation {
-    name: ExactName;
-    operationId: string;
-    method: string;
-    path: string;
-    server: string;
-    tags: string[];
-    summary?: string;
-    description?: string;
-    deprecated?: boolean;
-    curatedTool: string | null;
-    risk: Exclude<ToolRisk, "routine_write">;
-    destructiveHint?: boolean;
-    openWorldHint?: boolean;
-    media?: string;
-    redactWebhookResponse?: boolean;
-    responseMedia?: string[];
-    schema: JsonSchemaType;
+export type ExactName = Operation["mcp"]["exact"];
+export interface ExactOperation extends Omit<Operation, "name" | "effect" | "input" | "mcp"> {
+    readonly name: ExactName;
+    readonly curatedTool: string | null;
+    readonly risk: Operation["effect"];
+    readonly schema: JsonSchemaType;
 }
 
-const require = createRequire(import.meta.url);
-let catalog: Map<string, ExactOperation> | undefined;
+const UPLOADED_FILE: OperationSchema = {
+    type: "object",
+    properties: {
+        filename: { type: "string" },
+        contentType: { type: "string" },
+        dataBase64: { type: "string" },
+    },
+    additionalProperties: false,
+    required: ["filename", "contentType", "dataBase64"],
+};
+
+function toolSchema({ operationId, effect, input }: Operation): JsonSchemaType {
+    return {
+        ...input,
+        properties: {
+            ...input.properties,
+            ...(operationId === "uploadImage" && { body: UPLOADED_FILE }),
+            ...(effect !== "read" && {
+                dry_run: { type: "boolean" },
+                confirm_token: { type: "string", minLength: 1 },
+            }),
+        },
+    };
+}
+
+let catalog: ReadonlyMap<string, ExactOperation> | undefined;
 export function exactOperations(): ReadonlyMap<string, ExactOperation> {
-    if (!catalog) {
-        const rows: typeof catalogFile = require("./operations.json");
-        catalog = new Map(rows.map((row) => [row.name, row as ExactOperation]));
-    }
+    catalog ??= new Map(
+        Array.from(operations().values(), (operation): [ExactName, ExactOperation] => {
+            const { mcp, effect: risk, input: _input, ...rest } = operation;
+            const { exact: name, curated: curatedTool = null } = mcp;
+            return [name, { ...rest, name, curatedTool, risk, schema: toolSchema(operation) }];
+        }),
+    );
     return catalog;
 }

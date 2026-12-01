@@ -5,7 +5,7 @@
  */
 import type { McpServer } from "@modelcontextprotocol/server";
 import { webhooksOf } from "clockify-sdk-ts-115/lookup";
-import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { defined, type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import { WEBHOOK_TRIGGER_SOURCE_TYPES, webhookTriggerSource, webhookUpdate } from "clockify-sdk-ts-115/updates";
 import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "clockify-sdk-ts-115/webhook-events";
 import { assertSafeWebhookUrl } from "clockify-sdk-ts-115/webhooks";
@@ -35,28 +35,16 @@ export function redactWebhook<T>(value: T): T {
     return out as unknown as T;
 }
 
-interface WebhookDeliveryStatus {
-    id?: string;
-    webhookId?: string;
-    webhookLogId?: string;
-    status?: string;
-    statusCode?: number;
-    respondedAt?: string;
-    retryCount?: number;
-}
-
-function projectWebhookDeliveryStatus(
-    value: ClockifyApi.WebhookEventStatusWithLatestLogDtoV1,
-): WebhookDeliveryStatus {
-    return {
-        ...(value.id !== undefined ? { id: value.id } : {}),
-        ...(value.webhookId !== undefined ? { webhookId: value.webhookId } : {}),
-        ...(value.webhookLogId !== undefined ? { webhookLogId: value.webhookLogId } : {}),
-        ...(value.status !== undefined ? { status: value.status } : {}),
-        ...(value.statusCode !== undefined ? { statusCode: value.statusCode } : {}),
-        ...(value.respondedAt !== undefined ? { respondedAt: value.respondedAt } : {}),
-        ...(value.retryCount !== undefined ? { retryCount: value.retryCount } : {}),
-    };
+function projectWebhookDeliveryStatus({
+    id,
+    webhookId,
+    webhookLogId,
+    status,
+    statusCode,
+    respondedAt,
+    retryCount,
+}: ClockifyApi.WebhookEventStatusWithLatestLogDtoV1) {
+    return defined({ id, webhookId, webhookLogId, status, statusCode, respondedAt, retryCount });
 }
 
 export function registerWebhooksTools(server: McpServer, ctx: Context): void {

@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import type { ClockifyApi } from "clockify-sdk-ts-115";
-import { findUserGroup } from "clockify-sdk-ts-115/lookup";
+import { findUserGroup, listGroupMembers } from "clockify-sdk-ts-115/lookup";
 import { resolveUserRef } from "clockify-sdk-ts-115/resolve";
 import { z } from "zod";
 
@@ -171,16 +171,9 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
-            // `userGroups.listMembers` (GET /user-groups/{id}/users) is a dead
-            // 405 route — the corrected spec names it "DOES NOT EXIST" and the
-            // generated method is typed `void`. The documented path is the
-            // workspace-users filter (POST /users/info, operationId
-            // `filterUsersOfWorkspace`): its `userGroups` body filter is
-            // whitelisted in the official GetUsersRequestV1 and returns the
-            // users belonging to the given group id(s).
-            const members = await ctx.client.users.filterWorkspaceUsers({
+            const members = await listGroupMembers(ctx.client, {
                 workspaceId: ctx.workspaceId,
-                userGroups: [args.groupId],
+                userGroupId: args.groupId,
             });
             return successResult("clockify_groups_list_members", members, {
                 workspaceId: ctx.workspaceId,

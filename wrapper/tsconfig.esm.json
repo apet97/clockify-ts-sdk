@@ -35,6 +35,7 @@
     "request-options.ts",
     "operation-receipt.ts",
     "money.ts",
+    "operations.ts",
     "invoice-body.ts",
     "dates.ts",
     "resolve.ts",

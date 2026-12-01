@@ -47,7 +47,6 @@ dist/exact/catalog.d.ts
 dist/exact/catalog.js
 dist/exact/dispatch.d.ts
 dist/exact/dispatch.js
-dist/exact/operations.json
 dist/exact/search.d.ts
 dist/exact/search.js
 dist/generated/tool-inputs.json

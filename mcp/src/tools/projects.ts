@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { toMinor } from "clockify-sdk-ts-115/money";
-import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { defined, type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import { resolveGroupRefs, resolveUserRef } from "clockify-sdk-ts-115/resolve";
 import { projectUpdate } from "clockify-sdk-ts-115/updates";
 import { z } from "zod";
@@ -97,14 +97,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         async (args) => {
             const req: ClockifyApi.CreateProjectRequest = {
                 workspaceId: ctx.workspaceId,
-                body: {
-                    name: args.name,
-                    ...(args.clientId ? { clientId: args.clientId } : {}),
-                    ...(args.color ? { color: args.color } : {}),
-                    ...(args.billable !== undefined ? { billable: args.billable } : {}),
-                    ...(args.isPublic !== undefined ? { isPublic: args.isPublic } : {}),
-                    ...(args.note !== undefined ? { note: args.note } : {}),
-                },
+                body: defined(args),
             };
             const project = await dispatchedWrite(ctx.client.projects.create(req));
             const projectId = entityId(project);
@@ -234,29 +227,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                         );
                     }
                     seenUserIds.add(user.userId);
-                    const hourlyRate =
-                        membership.hourlyRate === undefined
-                            ? undefined
-                            : {
-                                  amount: membership.hourlyRate.amount,
-                                  ...(membership.hourlyRate.since !== undefined
-                                      ? { since: membership.hourlyRate.since }
-                                      : {}),
-                              } satisfies ClockifyApi.RateRequest;
-                    const costRate =
-                        membership.costRate === undefined
-                            ? undefined
-                            : {
-                                  amount: membership.costRate.amount,
-                                  ...(membership.costRate.since !== undefined
-                                      ? { since: membership.costRate.since }
-                                      : {}),
-                              } satisfies ClockifyApi.RateRequest;
-                    resolvedMemberships.push({
-                        userId: user.userId,
-                        ...(hourlyRate !== undefined ? { hourlyRate } : {}),
-                        ...(costRate !== undefined ? { costRate } : {}),
-                    });
+                    resolvedMemberships.push(defined({ ...membership, userId: user.userId }));
                 }
 
                 let resolvedUserGroups: ClockifyApi.ProjectsUserGroupIdsSchema | undefined;
@@ -277,15 +248,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                         }
                         groupIds = groups.groupIds;
                     }
-                    resolvedUserGroups = {
-                        ...(args.userGroups.contains !== undefined
-                            ? { contains: args.userGroups.contains }
-                            : {}),
-                        ...(groupIds !== undefined ? { ids: groupIds } : {}),
-                        ...(args.userGroups.status !== undefined
-                            ? { status: args.userGroups.status }
-                            : {}),
-                    };
+                    resolvedUserGroups = defined({ ...args.userGroups, ids: groupIds });
                 }
 
                 const request = {
@@ -613,19 +576,11 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                     throw new Error("provide budgetEstimate, timeEstimate, or both");
                 }
                 const projectId = await resolveProjectId(ctx, args.projectId);
-                const body: ClockifyRequestBody<ClockifyApi.UpdateEstimateProjectsRequest> = {};
-                if (args.budgetEstimate !== undefined) {
-                    body.budgetEstimate = {
-                        estimate: args.budgetEstimate,
-                        ...(args.active !== undefined ? { active: args.active } : {}),
-                    };
-                }
-                if (args.timeEstimate !== undefined) {
-                    body.timeEstimate = {
-                        estimate: args.timeEstimate,
-                        ...(args.active !== undefined ? { active: args.active } : {}),
-                    };
-                }
+                const { active, budgetEstimate, timeEstimate } = args;
+                const body: ClockifyRequestBody<ClockifyApi.UpdateEstimateProjectsRequest> = defined({
+                    budgetEstimate: budgetEstimate === undefined ? undefined : { estimate: budgetEstimate, active },
+                    timeEstimate: timeEstimate === undefined ? undefined : { estimate: timeEstimate, active },
+                });
                 return {
                     action: "update",
                     entity: "project_estimate",

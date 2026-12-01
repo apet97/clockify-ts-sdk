@@ -230,11 +230,11 @@ mcp-schema-parity:
 	node scripts/check-mcp-schema-parity.mjs
 operation-parity: mcp-tool-manifest
 	node scripts/generate-operation-parity.mjs --write
-	node mcp/scripts/generate-exact-operations.mjs
+	node scripts/generate-operations.mjs
 	node scripts/check-operation-coverage.mjs --write-table
 operation-parity-drift: mcp-tool-manifest-drift
 	node scripts/generate-operation-parity.mjs --check
-	node mcp/scripts/generate-exact-operations.mjs --check
+	node scripts/generate-operations.mjs --check
 	node --import tsx --test mcp/scripts/exact-operations.test.mjs
 operation-coverage: operation-parity-drift
 	$(MAKE) --no-print-directory operation-coverage-run
