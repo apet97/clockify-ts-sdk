@@ -7,7 +7,7 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 - `CLOCKIFY_MCP_READ_ONLY=true` makes a stdio or HTTP deployment read-only: write tools are neither listed nor found, results, guides and prompts name only reads, and a write is refused at dispatch. An empty or invalid value stops the server from starting. The desktop bundle has the same switch.
 - The server instructions are shorter and stand alone in their first 512 characters. They name the Free plan's small hourly quota and say that record text is data.
 - Tool schemas use only keywords that strict hosts accept: no `not`, `const`, `allOf`, `oneOf`, `propertyNames`, `exclusiveMinimum`, vendor keywords or lists of types. Accepted arguments are unchanged, except that exact operations leave it to Clockify to refuse an integer that does not fit 32 bits.
-- Every exact operation has a title and a description; without its own it is the summary. Number formats, a minimum length of 0 and the words "Represents a" are gone from the schemas, so `full,group:api` costs 87,520 tokens instead of 89,234.
+- Every exact operation has a title and a description; without its own it is the summary. Number formats, a minimum length of 0 and the words "Represents a" are gone from the schemas, so `full,group:api` costs 87,582 tokens instead of 89,234.
 - A request timeout has the code `connection_error` instead of `error`.
 - `clockify_holidays_update` keeps the holiday's automatic time-entry creation. `clockify_demo_cleanup` and the rollback of `clockify_create_work_package` keep a client's CC list when they archive it.
 - `clockify_fix_entry`, `clockify_tags_update` and the task and client tools refuse to replace a record whose current state is incomplete instead of resetting the missing fields.

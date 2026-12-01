@@ -10,7 +10,7 @@ import { loadConfig } from "../src/config.js";
 import { credentialAccount, type CredentialStore } from "../src/credentials.js";
 import { main } from "../src/index.js";
 
-const KEY = "YWJjZGVmZ2hpamtsbW5vcA==";
+const KEY = Buffer.from("made up for this test").toString("base64");
 const WORKSPACES = [
     { id: "ws-a", name: "Alpha" },
     { id: "ws-b", name: "Beta" },

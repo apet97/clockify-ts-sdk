@@ -19,7 +19,7 @@ import {
     type CredentialStore,
 } from "../src/credentials.js";
 
-const KEY = "YWJjZGVmZ2hpamtsbW5vcA==";
+const KEY = Buffer.from("made up for this test").toString("base64");
 let dir: string;
 
 beforeEach(() => {

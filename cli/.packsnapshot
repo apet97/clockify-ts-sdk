@@ -44,6 +44,7 @@ dist/failure.js
 dist/flags.js
 dist/generated/version.js
 dist/index.js
+dist/interrupts.js
 dist/output.js
 dist/receipt.js
 dist/write-outcome.js

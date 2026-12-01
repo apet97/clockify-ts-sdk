@@ -199,6 +199,31 @@ describe("CLI process entrypoint", () => {
         expect(stderr).toMatch(/^fatal: the output could not be written: EFBIG[^\n]*\n$/);
     });
 
+    it("fails when the output breaks while the command still runs, although the command succeeds", async () => {
+        const server = createServer((_request, response) => {
+            setTimeout(() => {
+                response.writeHead(200, { "content-type": "application/json" });
+                response.end("[]");
+            }, 200);
+        });
+        servers.push(server);
+        const port = await new Promise<number>((resolve) => {
+            server.listen(0, "127.0.0.1", () => {
+                resolve((server.address() as AddressInfo).port);
+            });
+        });
+        const breakOutput = `globalThis.fetch = ((fetch) => (...args) => {
+            setTimeout(() => process.stdout.emit("error", new Error("broken")), 0);
+            return fetch(...args);
+        })(globalThis.fetch);`;
+        const { code, stderr } = await runNode(
+            ["--import", "tsx", "--import", `data:text/javascript,${encodeURIComponent(breakOutput)}`, CLI_ENTRY, "api", "GET", "/workspaces"],
+            { ...process.env, CLOCKIFY_API_KEY: "test-key", CLOCKIFY_WORKSPACE_ID: "", CLOCKIFY_BASE_URL: `http://127.0.0.1:${port}/api/v1` },
+        );
+        expect(stderr).toBe("fatal: the output could not be written: broken\n");
+        expect(code).toBe(1);
+    });
+
     it.skipIf(process.platform === "win32")("names every row of a batch whose output file cannot grow", async () => {
         const server = createServer((_request, response) => {
             response.writeHead(200, { "content-type": "application/json" });

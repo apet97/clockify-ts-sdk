@@ -53,10 +53,6 @@ export function findContiguousRange(configArray, needle) {
     return null;
 }
 
-export function containsContiguousReferences(configArray, needle) {
-    return findContiguousRange(configArray, needle) !== null;
-}
-
 const BLOCK_BOILERPLATE = /^\s*(\{|\}|\},?|files:\s*\[.*\],?|rules:\s*\{)\s*$/;
 
 export function findOffRuleLines(sourceText, ruleName) {
