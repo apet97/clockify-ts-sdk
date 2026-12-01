@@ -21,6 +21,7 @@ import {
     releaseReaderLock,
 } from "../bounded-stream.js";
 import { requireExactHttpsUrl, requireIssuerUrl } from "../http-url.js";
+import { isRecord } from "../is-record.js";
 
 import { readMode600Secret } from "./crypto.js";
 import { isValidPrincipalSubject } from "./principal-subject.js";
@@ -396,10 +397,6 @@ function verificationUnavailable(): OAuthError {
         OAuthErrorCode.ServerError,
         "Access token verification is unavailable",
     );
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 async function readBoundedBody(

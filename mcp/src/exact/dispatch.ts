@@ -4,6 +4,7 @@ import { assertSafeWebhookUrl } from "clockify-sdk-ts-115/webhooks";
 import { cancelReaderWithoutWaiting, readStreamChunk, releaseReaderLock } from "../bounded-stream.js";
 import type { Context } from "../client.js";
 import { DEFAULT_BODY_LIMIT } from "../http-limits.js";
+import { isRecord } from "../is-record.js";
 import { currentRequestSignal, throwIfRequestAborted } from "../request-cancellation.js";
 import { AcknowledgedWriteError, defineGuardedTool, defineTool, dispatchedWrite, successResult } from "../result.js";
 import { redactWebhook } from "../tools/webhooks.js";
@@ -14,7 +15,7 @@ const sdk = () => import("clockify-sdk-ts-115");
 
 type Fields = Record<string, unknown>;
 function fields(value: unknown): Fields {
-    return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Fields) : {};
+    return isRecord(value) ? value : {};
 }
 
 function transport(ctx: Context, op: ExactOperation) {
@@ -170,7 +171,7 @@ type BodyKind = "empty" | "json_null" | "json" | "binary";
 function decodeWebhookResponse(bytes: Buffer): unknown {
     try {
         return JSON.parse(bytes.toString("utf8"), (_key, value: unknown) =>
-            value !== null && typeof value === "object" && !Array.isArray(value) ? redactWebhook(value) : value,
+            isRecord(value) ? redactWebhook(value) : value,
         ) as unknown;
     } catch {
         throw new Error("Could not decode the webhook response.");

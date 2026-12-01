@@ -2,7 +2,7 @@ import { Buffer } from "node:buffer";
 
 import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
 
-import { isCurrencyCode, REPORTS_APP_MODEL_BYTE_LIMIT } from "./constants.js";
+import { isCurrencyCode, isRecord, REPORTS_APP_MODEL_BYTE_LIMIT } from "./constants.js";
 import {
     BUDGET_WARNINGS,
     noteReportsAppBudget,
@@ -91,9 +91,7 @@ export function reportTotals(
 }
 
 function record(value: unknown): Record<string, unknown> | undefined {
-    return value !== null && typeof value === "object" && !Array.isArray(value)
-        ? value as Record<string, unknown>
-        : undefined;
+    return isRecord(value) ? value : undefined;
 }
 
 export function reportMoney(totals: unknown, rows: readonly unknown[] = []) {

@@ -1,5 +1,6 @@
 import {
     isCurrencyCode,
+    isRecord,
     REPORTS_APP_MODEL_BYTE_LIMIT,
     REPORTS_APP_MODEL_VERSION,
 } from "./constants.js";
@@ -308,10 +309,6 @@ function isProject(value: unknown): boolean {
 
 function record(value: unknown): Record<string, unknown> | undefined {
     return isRecord(value) ? value : undefined;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function arrayOf(value: unknown, predicate: (item: unknown) => boolean): value is unknown[] {

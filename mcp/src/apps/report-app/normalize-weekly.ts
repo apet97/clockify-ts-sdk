@@ -1,7 +1,7 @@
 import { parseWeeklyDateTime } from "clockify-sdk-ts-115/dates";
 import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
 
-import { REPORTS_APP_MODEL_VERSION } from "./constants.js";
+import { isRecord, REPORTS_APP_MODEL_VERSION } from "./constants.js";
 import {
     BUDGET_WARNINGS,
     createReportsAppBudget,
@@ -234,8 +234,4 @@ function assertDailyTotal(value: unknown): asserts value is ClockifyApi.DailyTot
     if (!isRecord(value)) {
         throw new TypeError("Weekly report totalsByDay entries must be objects.");
     }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
 }

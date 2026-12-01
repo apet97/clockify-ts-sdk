@@ -68,6 +68,8 @@ dist/http.d.ts
 dist/http.js
 dist/index.d.ts
 dist/index.js
+dist/is-record.d.ts
+dist/is-record.js
 dist/listed-schema.d.ts
 dist/listed-schema.js
 dist/orchestration/confirmation.d.ts

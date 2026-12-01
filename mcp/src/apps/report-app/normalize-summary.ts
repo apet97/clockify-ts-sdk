@@ -1,6 +1,6 @@
 import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
 
-import { REPORTS_APP_MODEL_VERSION } from "./constants.js";
+import { isRecord, REPORTS_APP_MODEL_VERSION } from "./constants.js";
 import {
     BUDGET_WARNINGS,
     combineSummaryChartRows,
@@ -153,10 +153,6 @@ function assertGroup(value: unknown): asserts value is ClockifyApi.GroupOneDto {
     if (value.children !== undefined && !Array.isArray(value.children)) {
         throw new TypeError("Summary report group children must be an array.");
     }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function summaryCharts(groups: ClockifyApi.GroupOneDto[], budget: ReportsAppBudget) {

@@ -1,4 +1,4 @@
-import { REPORTS_APP_MODEL_META_KEY } from "./constants.js";
+import { isRecord, REPORTS_APP_MODEL_META_KEY } from "./constants.js";
 import type { ReportsAppModelV1 } from "./model-types.js";
 import { isReportsAppModel } from "./model-validation.js";
 import { canonicalReportsAppPaging } from "./paging.js";
@@ -278,8 +278,4 @@ export function reportsMessagePrompt(
 
 function record(value: unknown): Record<string, unknown> {
     return isRecord(value) ? value : {};
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
 }
