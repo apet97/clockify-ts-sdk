@@ -53,7 +53,7 @@ directory.
   external-side-effect, privileged, and destructive writes use the
   exact-stored-preview `dry_run` → `confirm_token` path in `mcp/src/result.ts`
   and `mcp/src/orchestration/confirmation.ts`. `clockify_setup_webhook`
-  validates callback URLs through `mcp/src/orchestration/webhook-url.ts`
+  validates callback URLs through the SDK's `assertSafeWebhookUrl`
   before preview or creation; that guard is offline and covers literal
   URL/host/IP risks, not DNS rebinding. Build artifact: `mcp/dist/`.
 

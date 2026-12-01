@@ -476,7 +476,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         {
             title: "List project templates",
             description:
-                "List the workspace's project templates — the same projects endpoint filtered to `is-template`. Use a template id with clockify_projects_create to seed a new project's structure.",
+                "List the workspace's project templates — the same projects endpoint filtered to `is-template`. A new project can be created from a template id.",
             inputSchema: {
                 name: z.string().optional().describe("Filter templates by name substring."),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),

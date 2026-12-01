@@ -204,11 +204,11 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
                     taskId: args.taskId,
                 };
                 const current = await ctx.client.tasks.get(deleteRequest);
-                const body = taskUpdate.body(current, { status: "DONE" });
+                const done = { status: "DONE" } as const;
                 const archiveRequest =
-                    taskUpdate.changed(current, { status: "DONE" }).length === 0
+                    taskUpdate.changed(current, done).length === 0
                         ? undefined
-                        : ({ ...deleteRequest, body } satisfies ClockifyApi.UpdateTasksRequest);
+                        : ({ ...deleteRequest, body: taskUpdate.body(current, done) } satisfies ClockifyApi.UpdateTasksRequest);
                 return {
                     action: "delete",
                     entity: "task",

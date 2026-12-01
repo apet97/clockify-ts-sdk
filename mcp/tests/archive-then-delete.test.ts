@@ -93,6 +93,17 @@ describe("destructive deletes archive/DONE before deleting", () => {
         expect(receipt).toMatchObject({ok: false, changed: {updated: [{type, id, state}]}, recovery: {hint: expect.stringMatching(/verify|read back/i)}});
     });
 
+    it.each([
+        ["clients", { id: "c1", archived: true }, { clientId: "c1" }, "client.delete"],
+        ["tasks", { id: "t1", status: "DONE" }, { projectId: "p1", taskId: "t1" }, "task.delete"],
+    ] as const)("only deletes %s that are archived or DONE, whatever else the record lacks", async (resource, record, args, sent) => {
+        const calls: string[] = [];
+        const ctx = capturingContext(calls);
+        Object.assign(ctx.client[resource], { get: async () => record });
+        expect(await confirmAndExecute(await connect(ctx), `clockify_${resource}_delete`, args)).toMatchObject({ ok: true });
+        expect(calls).toEqual([sent]);
+    });
+
     it("clockify_projects_delete archives (archived:true) BEFORE deleting", async () => {
         const calls: string[] = [];
         const client = await connect(capturingContext(calls));

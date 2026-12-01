@@ -50,7 +50,8 @@ export function registerInvoiceItemTools(server: McpServer, ctx: Context): void 
                     .describe(
                         "Name of an EXISTING workspace invoice item type. Item types are created in the Clockify UI and there is no API route that lists them; the API rejects an unknown name with 404 \"Invoice item type with name X not found\". Read an existing invoice with clockify_invoices_items_list to see the names this workspace uses.",
                     ),
-                quantity: zNumberLike(z.number().min(0).refine((value) => value > 0, "must be greater than 0")),
+                quantity: zNumberLike(z.number().min(0).refine((value) => value > 0, "must be greater than 0"))
+                    .describe("Greater than 0."),
                 unitPrice: zNumberLike(z.number().int()).describe(
                     "Unit price in minor units (cents), for example 100000 for 1,000.00.",
                 ),

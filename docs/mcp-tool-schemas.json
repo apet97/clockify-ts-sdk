@@ -761,6 +761,7 @@
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
           },
           "upsert": {
+            "description": "Only true.",
             "type": "boolean"
           }
         },
@@ -1934,7 +1935,7 @@
     },
     {
       "name": "clockify_holidays_update",
-      "paramCount": 10,
+      "paramCount": 11,
       "required": [
         "holidayId"
       ],
@@ -1976,6 +1977,9 @@
           "color": {
             "type": "string",
             "pattern": "^#[0-9A-Fa-f]{6}$"
+          },
+          "everyoneIncludingNew": {
+            "type": "boolean"
           },
           "dry_run": {
             "type": "boolean"
@@ -2395,6 +2399,7 @@
             "description": "Name of an EXISTING workspace invoice item type. Item types are created in the Clockify UI and there is no API route that lists them; the API rejects an unknown name with 404 \"Invoice item type with name X not found\". Read an existing invoice with clockify_invoices_items_list to see the names this workspace uses."
           },
           "quantity": {
+            "description": "Greater than 0.",
             "type": "number",
             "minimum": 0
           },
@@ -8501,8 +8506,9 @@
     },
     {
       "name": "clockify_time_off_policies_update",
-      "paramCount": 7,
+      "paramCount": 8,
       "required": [
+        "hasExpiration",
         "policyId"
       ],
       "inputSchema": {
@@ -8511,6 +8517,10 @@
           "policyId": {
             "type": "string",
             "minLength": 1
+          },
+          "hasExpiration": {
+            "type": "boolean",
+            "description": "Whether the policy's balance expires. Replaced and never returned: ask the user if you do not know."
           },
           "name": {
             "type": "string",
@@ -8542,7 +8552,8 @@
           }
         },
         "required": [
-          "policyId"
+          "policyId",
+          "hasExpiration"
         ],
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false

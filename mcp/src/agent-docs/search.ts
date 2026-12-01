@@ -1,3 +1,5 @@
+import { isOfferedText } from "../read-only.js";
+
 import { AGENT_DOC_CHUNKS, type AgentDocChunk } from "./catalog.js";
 
 export interface RankableDocument {
@@ -174,7 +176,7 @@ export function rankDocuments(
 export function searchAgentDocs(query: string, maxResults = 5): AgentDocSearchResult[] {
     const chunksById = new Map<string, AgentDocChunk>();
     const documents: RankableDocument[] = [];
-    for (const chunk of AGENT_DOC_CHUNKS) {
+    for (const chunk of AGENT_DOC_CHUNKS.filter(({ text }) => isOfferedText(text))) {
         chunksById.set(chunk.id, chunk);
         const text = [
             chunk.id,

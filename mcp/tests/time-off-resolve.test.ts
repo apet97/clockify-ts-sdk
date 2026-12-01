@@ -31,7 +31,6 @@ function existingPolicy(): Record<string, unknown> {
         approve: { requiresApproval: false },
         archived: false,
         everyoneIncludingNew: false,
-        hasExpiration: false,
         userIds: [BOB],
         userGroupIds: [ENG],
     };
@@ -149,7 +148,7 @@ describe("time-off policies resolve NAME -> id", () => {
         const client = await connect(timeOffContext(captured));
         const res = await callGuarded(client, {
             name: "clockify_time_off_policies_update",
-            arguments: { policyId: "pol-1", userIds: ["Alice"] },
+            arguments: { policyId: "pol-1", hasExpiration: false, userIds: ["Alice"] },
         });
         expect(res.isError).toBeFalsy();
         const update = captured.update as {
@@ -163,7 +162,7 @@ describe("time-off policies resolve NAME -> id", () => {
         const client2 = await connect(timeOffContext(captured2));
         const res2 = await callGuarded(client2, {
             name: "clockify_time_off_policies_update",
-            arguments: { policyId: "pol-1", name: "Vacation" },
+            arguments: { policyId: "pol-1", hasExpiration: false, name: "Vacation" },
         });
         expect(res2.isError).toBeFalsy();
         const update2 = captured2.update as { users?: { ids?: string[] } };

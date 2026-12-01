@@ -203,6 +203,7 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                     .optional()
                     .describe("Replace the assignment with these user groups."),
                 color: HOLIDAY_COLOR_SCHEMA.optional(),
+                everyoneIncludingNew: z.boolean().optional(),
             },
             idempotent: true,
         },
@@ -245,10 +246,11 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                 if (existing === undefined) {
                     throw new TypeError(`Holiday ${args.holidayId} was not found.`);
                 }
-                const scope = (ids: string[] | undefined) =>
-                    ids === undefined ? undefined : ids.length > 0 ? scopeFilter(ids) : null;
-                const users = scope(resolvedUserIds);
-                const userGroups = scope(resolvedGroupIds);
+                const target = {
+                    ...existing,
+                    ...(resolvedUserIds && { userIds: resolvedUserIds }),
+                    ...(resolvedGroupIds && { userGroupIds: resolvedGroupIds }),
+                };
                 const patch = {
                     name: args.name,
                     datePeriod:
@@ -256,13 +258,10 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                             ? undefined
                             : { startDate: args.startDate, endDate: args.endDate },
                     occursAnnually: args.occursAnnually,
+                    everyoneIncludingNew: args.everyoneIncludingNew,
                     color: args.color,
-                    users: users ?? undefined,
-                    userGroups: userGroups ?? undefined,
                 };
-                const body = holidayUpdate.body(existing, patch);
-                if (users === null) delete body.users;
-                if (userGroups === null) delete body.userGroups;
+                const body = holidayUpdate.body(target, patch);
                 if (body.name.length > HOLIDAY_UPDATE_NAME_MAX_LENGTH) {
                     throw new TypeError(
                         `Holiday update name must contain at most ${HOLIDAY_UPDATE_NAME_MAX_LENGTH} characters; provide a shorter name.`,
@@ -276,7 +275,12 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                         ),
                     );
                 }
-                if (canonicalJson(holidayUpdate.body(existing)) === canonicalJson(body)) {
+                const reassigned = (["userIds", "userGroupIds"] as const).some(
+                    (key) =>
+                        existing[key] === undefined ||
+                        canonicalJson(target[key] ?? []) !== canonicalJson(existing[key] ?? []),
+                );
+                if (!reassigned && holidayUpdate.changed(existing, patch).length === 0) {
                     throw new TypeError(
                         "Holiday update is a no-op: the supplied fields match current state; provide a changed field.",
                     );

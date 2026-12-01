@@ -305,7 +305,7 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
         {
             title: "List webhook event types",
             description:
-                "List every valid webhook event type you can subscribe to (static registry; no API call). Use one as `webhookEvent` in clockify_webhooks_create.",
+                "List every valid webhook event type you can subscribe to (static registry; no API call). A webhook's `webhookEvent` is one of them.",
             inputSchema: {},
             idempotent: true,
         },

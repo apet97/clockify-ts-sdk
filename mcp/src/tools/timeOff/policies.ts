@@ -166,6 +166,9 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
                 "Update one time-off policy by ID. Reads the policy then replaces it (PUT semantics), preserving untouched fields and the user/group scope.",
             inputSchema: {
                 policyId: z.string().min(1),
+                hasExpiration: z
+                    .boolean()
+                    .describe("Whether the policy's balance expires. Replaced and never returned: ask the user if you do not know."),
                 name: z.string().min(1).optional(),
                 negativeBalanceAllowed: z.boolean().optional(),
                 userIds: zStringList(z.array(z.string()))
@@ -217,15 +220,13 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
                 } satisfies ClockifyApi.GetTimeOffPoliciesRequest;
                 const existing = await ctx.client.timeOffPolicies.get(getRequest);
                 const patch = {
+                    hasExpiration: args.hasExpiration,
                     name: args.name,
                     allowNegativeBalance: args.negativeBalanceAllowed,
                     users: resolvedUserIds === undefined ? undefined : policyScope(resolvedUserIds),
                     userGroups: resolvedGroupIds === undefined ? undefined : policyScope(resolvedGroupIds),
                 };
                 const body = timeOffPolicyUpdate.body(existing, patch);
-                if (timeOffPolicyUpdate.changed(existing, patch).length === 0) {
-                    throw new Error("time-off policy update has no changes; provide a changed field.");
-                }
                 return {
                     action: "update",
                     entity: "time_off_policy",

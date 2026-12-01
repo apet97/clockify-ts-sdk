@@ -6,14 +6,16 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import type { ServerContext } from "@modelcontextprotocol/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 
+import { AGENT_DOC_CHUNKS } from "../src/agent-docs/catalog.js";
 import { createContext, loadContext } from "../src/client.js";
 import { exactOperations } from "../src/exact/catalog.js";
 import { registerExactOperation } from "../src/exact/dispatch.js";
 import { main } from "../src/http-main.js";
 import { createClockifyMcpHttpHandler } from "../src/http.js";
 import { buildServer, registeredToolsFor } from "../src/server.js";
-import { riskForTool } from "../src/tool-risk.js";
+import { riskForTool, TOOL_RISK_BY_NAME } from "../src/tool-risk.js";
 import { rankTools, selectReadOnly, selectToolSurface } from "../src/tools/discovery.js";
 
 const ENTRY = fileURLToPath(new URL("../src/index.ts", import.meta.url));
@@ -36,8 +38,7 @@ function upstream() {
         Response.json(answer(new URL(input instanceof Request ? input.url : input).pathname)));
 }
 
-async function connectLocal(surface: string, readOnly = true) {
-    const fetch = upstream();
+async function connectLocal(surface: string, readOnly = true, fetch = upstream()) {
     const context = createContext({ apiKey: "key", workspaceId: WORKSPACE, fetch });
     const server = buildServer(context, { statelessToolGroups: selectToolSurface({ CLOCKIFY_MCP_TOOLS: surface }), readOnly });
     const client = new Client({ name: "read-only-test", version: "1" });
@@ -95,9 +96,10 @@ const names = async (client: Client) => (await client.listTools()).tools.map(({ 
 
 interface Envelope {
     ok: boolean;
-    data?: { matches?: Array<{ tool: string; risk: string }> };
+    data?: { matches?: Array<{ tool: string; risk: string }>; plan?: Array<{ step: number; tool: string }> };
     error?: { code: string; message: string };
     next?: Array<{ tool: string }>;
+    warnings?: Array<{ code: string; message: string }>;
 }
 
 async function call(client: Client, name: string, args: Record<string, unknown>): Promise<Envelope & { isError: boolean }> {
@@ -112,15 +114,67 @@ async function call(client: Client, name: string, args: Record<string, unknown>)
 const writes = (server: Parameters<typeof registeredToolsFor>[0]) =>
     [...registeredToolsFor(server).keys()].filter((name) => riskForTool(name) !== "read");
 
+const WRITE_TOOLS = new Set([...Object.keys(TOOL_RISK_BY_NAME), ...exactOperations().keys()].filter((name) => riskForTool(name) !== "read"));
+
+const writesNamedIn = (value: unknown) =>
+    [...new Set(JSON.stringify(value).match(/clockify_[a-z0-9_]+/g))].filter((name) => WRITE_TOOLS.has(name));
+
+const GOALS = [
+    "review my week", "delete demo objects", "delete a tag", "start a timer", "switch to another task", "stop the timer",
+    "invoice a client", "request time off", "schedule Ada", "record an expense", "set up a webhook", "log 2 hours",
+    "create a project", "something else",
+];
+
+const OPEN_ENTRY = { id: "entry-1", description: "", timeInterval: { start: "2026-01-05T09:00:00Z" } };
+
+const withOpenEntry = () =>
+    vi.fn<typeof globalThis.fetch>(async (input) => {
+        const { pathname } = new URL(input instanceof Request ? input.url : input);
+        return Response.json(pathname.endsWith("/time-entries") ? [OPEN_ENTRY] : answer(pathname));
+    });
+
+const REPORTS: ReadonlyArray<readonly [string, Record<string, unknown>]> = [
+    ["clockify_status", {}],
+    ["clockify_doctor", {}],
+    ["clockify_tools_guide", {}],
+    ["clockify_review_day", { date: "2026-01-05" }],
+    ["clockify_review_week", { week_start: "2026-01-05", include_entries: true }],
+    ["clockify_docs_search", { query: "status safe write pagination webhook raw api", max_results: 10 }],
+    ["clockify_tools_search", { query: "set up a webhook", limit: 8 }],
+    ...GOALS.map((goal) => ["clockify_plan_change", { goal }] as const),
+    ...AGENT_DOC_CHUNKS.map(({ title }) => ["clockify_operation_guide", { task: title }] as const),
+    ...["status", "pagination", "safe-write", "raw-api", "webhook"].flatMap((topic) =>
+        ["sdk", "cli", "mcp"].map((surface) => ["clockify_sdk_snippet", { topic, surface }] as const)),
+];
+
+async function report(client: Client, name: string, args: Record<string, unknown>): Promise<Envelope & { isError: boolean }> {
+    const listed = await names(client);
+    return listed.includes(name) ? call(client, name, args) : call(client, "clockify_tools_read", { tool: name, arguments: args });
+}
+
+async function guidance(client: Client) {
+    const { resources } = await client.listResources();
+    const { prompts } = await client.listPrompts();
+    return {
+        uris: resources.map(({ uri }) => uri),
+        prompts: prompts.map(({ name }) => name),
+        texts: [
+            resources, prompts,
+            ...await Promise.all(resources.filter(({ uri }) => !uri.startsWith("ui:")).map(({ uri }) => client.readResource({ uri }))),
+            ...await Promise.all(prompts.map(({ name }) => client.getPrompt({ name, arguments: {} }))),
+        ],
+    };
+}
+
 describe("CLOCKIFY_MCP_READ_ONLY", () => {
     it.each([
-        [undefined, false], ["", false], ["  ", false], ["0", false], ["false", false], ["no", false], ["OFF", false],
+        [undefined, false], ["0", false], ["false", false], ["no", false], ["OFF", false],
         ["1", true], ["true", true], ["yes", true], [" ON ", true],
     ])("%j selects %s", (value, expected) => {
         expect(selectReadOnly(value === undefined ? {} : { CLOCKIFY_MCP_READ_ONLY: value })).toBe(expected);
     });
 
-    it.each(["readonly", "2", "tru", "${user_config.read_only}"])("%j is refused, not read as false", (value) => {
+    it.each(["", "  ", "readonly", "2", "tru", "${user_config.read_only}"])("%j is refused, not read as false", (value) => {
         expect(() => selectReadOnly({ CLOCKIFY_MCP_READ_ONLY: value })).toThrow(/Invalid CLOCKIFY_MCP_READ_ONLY/);
     });
 
@@ -166,6 +220,102 @@ describe.each(SURFACES)("a read-only server on %s", (surface) => {
     });
 });
 
+describe.each(SURFACES)("on %s a read-only server names no write", (surface) => {
+    it("in its listing", async () => {
+        const { client } = await connectLocal(surface);
+        for (const tool of (await client.listTools()).tools) expect([tool.name, writesNamedIn(tool)]).toEqual([tool.name, []]);
+    });
+
+    it("in its instructions, resources and prompts", async () => {
+        const { client } = await connectLocal(surface);
+        const { texts } = await guidance(client);
+        expect(writesNamedIn([client.getInstructions(), texts])).toEqual([]);
+    });
+
+    it("in its results", async () => {
+        const { client } = await connectLocal(surface, true, withOpenEntry());
+        for (const [name, args] of REPORTS) {
+            const result = await report(client, name, args);
+            expect([name, args, result.isError, writesNamedIn(result)]).toEqual([name, args, false, []]);
+        }
+    });
+});
+
+describe("what a read-only server leaves out", () => {
+    it("is what a normal server says", async () => {
+        const normal = await connectLocal("lean", false, withOpenEntry());
+        const naming = [];
+        for (const [name, args] of REPORTS) {
+            if (writesNamedIn(await report(normal.client, name, args)).length > 0) naming.push(name);
+        }
+        expect(new Set(naming)).toEqual(new Set([
+            "clockify_status", "clockify_tools_guide", "clockify_review_day", "clockify_review_week",
+            "clockify_docs_search", "clockify_tools_search", "clockify_plan_change", "clockify_operation_guide", "clockify_sdk_snippet",
+        ]));
+    });
+
+    it("is the guides and the prompt that are about writing, and nothing else", async () => {
+        const all = await guidance((await connectLocal("lean", false)).client);
+        const offered = await guidance((await connectLocal("lean")).client);
+        expect(all.uris.filter((uri) => !offered.uris.includes(uri))).toEqual(["clockify://guide/workflows", "clockify://guide/which-tool"]);
+        expect(all.prompts.filter((name) => !offered.prompts.includes(name))).toEqual(["clockify-getting-started"]);
+        expect(offered.uris).toEqual(expect.arrayContaining(["clockify://guide/axioms", "clockify://guide/safety"]));
+        expect(offered.prompts).toEqual(["clockify-workflow-plan"]);
+    });
+
+    it.each(GOALS)("is the writing steps of the plan to %s", async (goal) => {
+        const plan = async (readOnly: boolean) => call((await connectLocal("lean", readOnly)).client, "clockify_plan_change", { goal });
+        const [all, offered] = [await plan(false), await plan(true)];
+        const tools = all.data!.plan!.map(({ tool }) => tool);
+        const reads = tools.filter((tool) => riskForTool(tool) === "read");
+        expect(offered.data!.plan!.map(({ step, tool }) => [step, tool])).toEqual(reads.map((tool, index) => [index + 1, tool]));
+        expect(all.warnings).toBeUndefined();
+        expect(offered.warnings).toEqual(reads.length === tools.length ? undefined : [{
+            code: "read_only",
+            message: `This server is read-only. The plan leaves out what changes data (${tools.length - reads.length} of ${tools.length} steps).`,
+        }]);
+    });
+
+    it("is the groups and tasks without a read", async () => {
+        const guide = async (readOnly: boolean) =>
+            (await call((await connectLocal("lean", readOnly)).client, "clockify_tools_guide", {})).data as unknown as
+                Record<"workflows" | "commonTasks", Array<{ group?: string; task?: string; tools?: string[] }>>;
+        const [all, offered] = [await guide(false), await guide(true)];
+        expect(all.workflows.map(({ group }) => group)).toEqual(["orientation", "work tracking", "review", "business workflows"]);
+        expect(offered.workflows).toEqual(all.workflows.filter(({ group }) => group === "orientation" || group === "review"));
+        expect(offered.commonTasks.map(({ task }) => task)).toEqual(["Start using the MCP", "Review a week and decide what to fix"]);
+    });
+
+    it("is the suggested fixes of a review, not its findings", async () => {
+        const review = async (readOnly: boolean) =>
+            (await call((await connectLocal("lean", readOnly, withOpenEntry())).client, "clockify_review_day", { date: "2026-01-05" }))
+                .data as unknown as { issues: unknown[]; suggestedActions: unknown[] };
+        const [all, offered] = [await review(false), await review(true)];
+        expect(all.suggestedActions).toHaveLength(3);
+        expect(offered.suggestedActions).toEqual([]);
+        expect(offered.issues).toEqual(all.issues);
+    });
+
+    it("is the MCP snippet for a webhook, and the answer says why", async () => {
+        const snippet = async (readOnly: boolean, surface: string) =>
+            (await report((await connectLocal("lean", readOnly)).client, "clockify_sdk_snippet", { topic: "webhook", surface }))
+                .data as unknown as { snippet: string };
+        expect((await snippet(true, "mcp")).snippet).toMatch(/^This server is read-only/);
+        expect(await snippet(true, "sdk")).toEqual(await snippet(false, "sdk"));
+    });
+
+    it("is the tool of a recovery hint", async () => {
+        const { server } = await connectLocal("full");
+        const extra = { mcpReq: { signal: new AbortController().signal } } as unknown as ServerContext;
+        const setup = registeredToolsFor(server).get("clockify_setup_webhook")!;
+        setup.update({ paramsSchema: z.looseObject({}) });
+        const refused = await setup.executor({}, extra) as { structuredContent: { recovery: Record<string, unknown> } };
+        expect(refused.structuredContent).toMatchObject({ error: { code: "auth_or_permission" } });
+        expect(refused.structuredContent.recovery).not.toHaveProperty("tool");
+        expect(refused.structuredContent.recovery).not.toHaveProperty("args");
+    });
+});
+
 describe("a read-only server", () => {
     it("still reads", async () => {
         const { client, fetch } = await connectLocal("lean");
@@ -180,11 +330,9 @@ describe("a read-only server", () => {
         const handlers = writes(server).map((name) => [name, registeredToolsFor(server).get(name)!] as const);
         expect(handlers.length).toBeGreaterThan(60);
         for (const [name, handle] of handlers) {
-            if (name === "clockify_tools_write") continue;
-            const args = name === "clockify_tags_create" ? { name: "focus" } : {};
-            const result = (await handle.executor(args, extra)) as { structuredContent: Envelope };
+            handle.update({ paramsSchema: z.looseObject({}) });
+            const result = (await handle.executor({ tool: "clockify_tags_create", arguments: { name: "focus" } }, extra)) as { structuredContent: Envelope };
             const { code, message } = result.structuredContent.error ?? {};
-            if (/Input validation error/.test(message ?? "")) continue;
             expect([name, code, message]).toEqual([name, "auth_or_permission", expect.stringContaining("read-only")]);
         }
         const create = registeredToolsFor(server).get("clockify_tags_create")!;
@@ -262,7 +410,8 @@ describe("over HTTP", () => {
         ] as const) {
             expect((await call(client, name, args)).isError, name).toBe(true);
         }
-        expect(fetch.mock.calls.filter(([, init]) => (init?.method ?? "GET") !== "GET")).toEqual([]);
+        const sent = fetch.mock.calls.map(([input, init]) => new Request(input, init).method);
+        expect(sent.filter((method) => method !== "GET")).toEqual([]);
     });
 });
 

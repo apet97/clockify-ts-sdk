@@ -177,11 +177,11 @@ export function registerClientsTools(server: McpServer, ctx: Context): void {
                     clientId: args.clientId,
                 };
                 const current = await ctx.client.clients.get(deleteRequest);
-                const body = clientUpdate.body(current, { archived: true });
+                const archived = { archived: true };
                 const archiveRequest =
-                    clientUpdate.changed(current, { archived: true }).length === 0
+                    clientUpdate.changed(current, archived).length === 0
                         ? undefined
-                        : ({ ...deleteRequest, body } satisfies ClockifyApi.UpdateClientsRequest);
+                        : ({ ...deleteRequest, body: clientUpdate.body(current, archived) } satisfies ClockifyApi.UpdateClientsRequest);
                 return {
                     action: "delete",
                     entity: "client",

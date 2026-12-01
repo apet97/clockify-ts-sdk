@@ -21,6 +21,8 @@ function existingHoliday(): Record<string, unknown> {
         occursAnnually: true,
         color: "#ff0000",
         userIds: ["u1", "u2"],
+        userGroupIds: [],
+        everyoneIncludingNew: false,
     };
 }
 
@@ -166,6 +168,9 @@ describe("clockify_holidays_update — replace-safe (list-scan, full body, scope
             name: "Orphan",
             datePeriod: { startDate: "2026-01-01", endDate: "2026-01-01" },
             occursAnnually: false,
+            userIds: [],
+            userGroupIds: null,
+            everyoneIncludingNew: false,
         };
         const client = await connect(holidaysContext(captured, noScope));
         const res = await callGuarded(client, {
@@ -179,6 +184,59 @@ describe("clockify_holidays_update — replace-safe (list-scan, full body, scope
         expect((env.error as { code?: string }).code).toBe("invalid_request");
     });
 
+    it.each([
+        [{ userIds: undefined }, { userIds: ["u9"] }, "users", { users: { contains: "CONTAINS", ids: ["u9"], status: "ALL" } }],
+        [{ userGroupIds: undefined }, { userGroupIds: [] }, "userGroups", { users: { contains: "CONTAINS", ids: ["u1", "u2"], status: "ALL" } }],
+        [{ everyoneIncludingNew: undefined }, { everyoneIncludingNew: true }, "everyoneIncludingNew", { everyoneIncludingNew: true }],
+        [{ occursAnnually: undefined }, { occursAnnually: true }, "occursAnnually", { occursAnnually: true }],
+    ])("needs the value from the call when the record is %o (given %j, field %s)", async (missing, given, field, sent) => {
+        const holiday = { ...existingHoliday(), ...missing };
+        const refusals: Record<string, unknown> = {};
+        const refused = await callGuarded(await connect(holidaysContext(refusals, holiday)), {
+            name: "clockify_holidays_update",
+            arguments: { holidayId: "hol-1", name: "Xmas Day" },
+        });
+        expect(refused.isError).toBe(true);
+        expect(JSON.stringify(envelope(refused))).toContain(`Cannot update the holiday safely: ${field}`);
+        expect(refusals.update).toBeUndefined();
+        await teardown();
+        const captured: Record<string, unknown> = {};
+        const updated = await callGuarded(await connect(holidaysContext(captured, holiday)), {
+            name: "clockify_holidays_update",
+            arguments: { holidayId: "hol-1", ...given },
+        });
+        expect(updated.isError).toBeFalsy();
+        expect(captured.update).toMatchObject(sent);
+    });
+
+    it("clears one list and keeps the other", async () => {
+        const captured: Record<string, unknown> = {};
+        const client = await connect(holidaysContext(captured, { ...existingHoliday(), userGroupIds: ["g1"] }));
+        const res = await callGuarded(client, {
+            name: "clockify_holidays_update",
+            arguments: { holidayId: "hol-1", userIds: [] },
+        });
+        expect(res.isError).toBeFalsy();
+        expect(captured.update).not.toHaveProperty("users");
+        expect(captured.update).toMatchObject({ userGroups: { contains: "CONTAINS", ids: ["g1"], status: "ALL" } });
+    });
+
+    it.each([
+        [{ userIds: ["u1", "u2"] }, existingHoliday()],
+        [{ userGroupIds: [] }, { ...existingHoliday(), userGroupIds: null }],
+        [{ everyoneIncludingNew: false, occursAnnually: true, color: "#ff0000", startDate: "2026-12-25" }, existingHoliday()],
+    ])("rejects %j as a no-op", async (given, holiday) => {
+        const captured: Record<string, unknown> = {};
+        const client = await connect(holidaysContext(captured, holiday));
+        const res = await callGuarded(client, {
+            name: "clockify_holidays_update",
+            arguments: { holidayId: "hol-1", ...given },
+        });
+        expect(res.isError).toBe(true);
+        expect(JSON.stringify(envelope(res))).toMatch(/no-op/i);
+        expect(captured.update).toBeUndefined();
+    });
+
     it("preserves the existing endDate when only startDate moves on a multi-day holiday", async () => {
         const captured: Record<string, unknown> = {};
         const multiDay = {
@@ -187,6 +245,8 @@ describe("clockify_holidays_update — replace-safe (list-scan, full body, scope
             datePeriod: { startDate: "2026-12-24", endDate: "2026-12-26" },
             occursAnnually: false,
             userIds: ["u1"],
+            userGroupIds: [],
+            everyoneIncludingNew: false,
         };
         const client = await connect(holidaysContext(captured, multiDay));
         const res = await callGuarded(client, {
@@ -205,6 +265,8 @@ describe("clockify_holidays_update — replace-safe (list-scan, full body, scope
             name: "All-staff",
             datePeriod: { startDate: "2026-01-01", endDate: "2026-01-01" },
             occursAnnually: false,
+            userIds: [],
+            userGroupIds: [],
             everyoneIncludingNew: true,
         };
         const client = await connect(holidaysContext(captured, everyone));
@@ -304,6 +366,8 @@ describe("holidays pagination (list scan walks every page)", () => {
             datePeriod: { startDate: "2026-01-01", endDate: "2026-01-01" },
             occursAnnually: false,
             userIds: ["u1"],
+            userGroupIds: [],
+            everyoneIncludingNew: false,
         }));
         return {
             workspaceId: "ws-1",

@@ -4,9 +4,9 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 
 ## [Unreleased]
 
-- `CLOCKIFY_MCP_READ_ONLY=true` makes a stdio or HTTP deployment read-only: write tools are neither listed nor found, next actions name only reads, and a write is refused at dispatch. An invalid value stops the server from starting. The desktop bundle has the same switch.
+- `CLOCKIFY_MCP_READ_ONLY=true` makes a stdio or HTTP deployment read-only: write tools are neither listed nor found, results, guides and prompts name only reads, and a write is refused at dispatch. An empty or invalid value stops the server from starting. The desktop bundle has the same switch.
 - The server instructions are shorter and stand alone in their first 512 characters. They name the Free plan's small hourly quota and say that record text is data.
-- Tool schemas use only keywords that strict hosts accept: no `not`, `const`, `allOf`, `oneOf`, `propertyNames`, `exclusiveMinimum`, vendor keywords or lists of types. Accepted arguments are unchanged.
+- Tool schemas use only keywords that strict hosts accept: no `not`, `const`, `allOf`, `oneOf`, `propertyNames`, `exclusiveMinimum`, vendor keywords or lists of types. Accepted arguments are unchanged, except that exact operations leave it to Clockify to refuse an integer that does not fit 32 bits.
 - Every exact operation has a title and a description; without its own it is the summary. Number formats, a minimum length of 0 and the words "Represents a" are gone from the schemas, so `full,group:api` costs 87,520 tokens instead of 89,234.
 - A request timeout has the code `connection_error` instead of `error`.
 - `clockify_holidays_update` keeps the holiday's automatic time-entry creation. `clockify_demo_cleanup` and the rollback of `clockify_create_work_package` keep a client's CC list when they archive it.
@@ -14,7 +14,9 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 - The exact-operation catalog comes from `clockify-sdk-ts-115/operations`; the package no longer ships its own copy.
 - `clockify_webhooks_delivery_diagnose` reads the delivery log from its first page. Clockify numbers these pages from 0, so page 1 used to leave out 50 deliveries. The `page` of `clockify_entity_changes_list` is described as zero-based.
 - `clockify_groups_list_members` reads every page. It used to return the first 50 members.
-- Webhook tools accept every event the specification lists, including the two time-off request events, and no longer accept `TIME_ENTRY_BATCH_DELETED`.
+- `clockify_time_off_policies_update` has the required argument `hasExpiration`. Clockify replaces it with every update and never returns it, so the tool refused every policy.
+- `clockify_holidays_update` has the argument `everyoneIncludingNew`. It accepts a value for a field that the holiday lacks instead of refusing the call.
+- This version needs the next SDK release: it imports `clockify-sdk-ts-115/error-codes`, `/lookup`, `/operations`, `/timer` and `/updates`, which 6.0.0 does not have. The peer range has to follow when the SDK version is set.
 
 ## [7.0.0] — 2026-11-29
 

@@ -147,8 +147,8 @@ export function selectToolSurface(env: NodeJS.ProcessEnv): ToolCategorySelection
 }
 
 export function selectReadOnly(env: NodeJS.ProcessEnv): boolean {
-    const value = env.CLOCKIFY_MCP_READ_ONLY?.trim().toLowerCase() ?? "";
-    if (["", "0", "false", "no", "off"].includes(value)) return false;
+    const value = env.CLOCKIFY_MCP_READ_ONLY?.trim().toLowerCase() ?? "false";
+    if (["0", "false", "no", "off"].includes(value)) return false;
     if (["1", "true", "yes", "on"].includes(value)) return true;
     throw new Error("Invalid CLOCKIFY_MCP_READ_ONLY. Use true or false.");
 }

@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
+import { offeredActions, offeredTools } from "../../read-only.js";
 import { defineGuardedTool, defineTool, successResult } from "../../result.js";
 
 import {
@@ -96,8 +97,11 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
                                 "webhook setup",
                             ],
                         },
-                    ],
-                    commonTasks: [
+                    ].flatMap((group) => {
+                        const tools = offeredTools(group.tools);
+                        return tools.length > 0 ? [{ ...group, tools }] : [];
+                    }),
+                    commonTasks: offeredActions([
                         { task: "Start using the MCP", tool: "clockify_status" },
                         {
                             task: "Create a project/task/tag bundle",
@@ -108,7 +112,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
                             task: "Review a week and decide what to fix",
                             tool: "clockify_review_week",
                         },
-                    ],
+                    ]),
                     rulesOfThumb: [
                         "Use workflow tools first.",
                         "Use IDs returned by previous calls when available.",
@@ -459,7 +463,11 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
                 run_id: z.string().min(1).max(48).regex(/^[A-Za-z0-9._-]+$/).optional(),
                 prefix: z.string().min(5).max(64).regex(/^(DEMO-|sdk-demo-)/).optional(),
                 date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-                upsert: z.boolean().refine((value) => value, "demo seeding always reuses what exists").optional(),
+                upsert: z
+                    .boolean()
+                    .refine((value) => value, "demo seeding always reuses what exists")
+                    .optional()
+                    .describe("Only true."),
             },
             idempotent: true,
         },

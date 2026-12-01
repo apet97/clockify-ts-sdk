@@ -3,6 +3,7 @@ import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { z } from "zod";
 
 import { zNumberLike } from "../../arg-shapes.js";
+import { offeredActions } from "../../read-only.js";
 import { successResult, type NextAction } from "../../result.js";
 
 import { dateRange, idOf, summarizeEntries } from "./resolve.js";
@@ -52,7 +53,8 @@ export async function reviewPeriod(ctx: Context, action: string, args: AnyRecord
     )) {
         entries.push(entry);
     }
-    const { issueCounts, ...review } = summarizeEntries(entries, args);
+    const { issueCounts, ...summary } = summarizeEntries(entries, args);
+    const review = { ...summary, suggestedActions: offeredActions(summary.suggestedActions) };
     const next: NextAction[] = [...review.suggestedActions];
     if (issueCounts.returnedIssues < issueCounts.totalIssues) {
         next.push({

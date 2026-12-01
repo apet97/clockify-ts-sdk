@@ -150,10 +150,11 @@ Search returns three matches by default and accepts an explicit limit up to eigh
 If a match contains `describe`, search that exact name for its complete schema.
 
 Set `CLOCKIFY_MCP_READ_ONLY=true` for a deployment that must not change
-anything. Write tools are then absent from the listing and from search, next
-actions name only reads, and a call that reaches a write by any other route is
-refused before a request is sent. Any value other than `true` or `false` (or
-`1`, `yes`, `on`, `0`, `no`, `off`) stops the server from starting. The setting
+anything. Write tools are then absent from the listing and from search, results,
+guides and prompts name only reads, and a call that reaches a write by any other
+route is refused before a request is sent. Any value other than `true` or `false`
+(or `1`, `yes`, `on`, `0`, `no`, `off`), an empty one included, stops the server
+from starting. The setting
 applies to every caller of an HTTP deployment. It limits this server, not the
 API key, so use a key whose Clockify role matches what the agent may do.
 

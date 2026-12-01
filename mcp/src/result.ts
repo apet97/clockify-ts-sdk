@@ -18,6 +18,7 @@ import { httpRecoveryHint } from "./http-context.js";
 import { listedInputSchema, memoizeListedSchema } from "./listed-schema.js";
 import { ConfirmationError, ConfirmationTokenStore, type ConfirmationScope } from "./orchestration/confirmation.js";
 import { MCP_RESULT_OUTPUT_SCHEMA } from "./output-schema.js";
+import { offeredActions, readOnlyCall } from "./read-only.js";
 import { throwIfRequestAborted, withRequestSignal } from "./request-cancellation.js";
 import { MissingCredentialsError } from "./setup-error.js";
 import { authorizeToolRequest, isReadOnly, ToolAuthorizationError } from "./tool-authorization.js";
@@ -160,7 +161,7 @@ export function successResult(
     if (changed) envelope.changed = changed;
     if (options.warnings && options.warnings.length > 0) envelope.warnings = options.warnings;
     if (options.clarification) envelope.clarification = options.clarification;
-    const next = offeredActions(options.next);
+    const next = offeredActions(options.next ?? []);
     if (next.length > 0) envelope.next = next.map(routeDelegatedAction);
     return {
         content: [{ type: "text", text: JSON.stringify(envelope) }],
@@ -279,9 +280,9 @@ export function errorResult(
         }
     }
     if (envelope.recovery.tool) {
-        envelope.recovery = { ...envelope.recovery, ...routeDelegatedAction({
-            tool: envelope.recovery.tool, ...(envelope.recovery.args && { args: envelope.recovery.args }),
-        }) };
+        const { tool, args, ...recovery } = envelope.recovery;
+        const [offered] = offeredActions([{ tool, ...(args && { args }) }]);
+        envelope.recovery = { ...recovery, ...(offered && routeDelegatedAction(offered)) };
     }
     const result: CallToolResult = {
         content: [{ type: "text", text: JSON.stringify(envelope) }],
@@ -356,12 +357,6 @@ export function defineTool<InputArgs extends ZodRawShape = ZodRawShape>(
 }
 
 const delegatingSurface = new AsyncLocalStorage<McpServer>();
-const readOnlyCall = new AsyncLocalStorage<boolean>();
-
-function offeredActions(next: readonly NextAction[] = []): readonly NextAction[] {
-    return readOnlyCall.getStore() ? next.filter(({ tool }) => riskForTool(tool) === "read") : next;
-}
-
 function routeDelegatedAction(action: NextAction): NextAction {
     const server = delegatingSurface.getStore();
     if (!server || registeredToolsFor(server).get(action.tool)?.enabled) return action;

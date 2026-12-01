@@ -1,6 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 
 import { registerReportsAppResource } from "./apps/report-app/resource.js";
+import { namesWriteTool } from "./read-only.js";
+import { isReadOnly } from "./tool-authorization.js";
 
 const GUIDE_RESOURCE_CACHE_HINT = { ttlMs: 300_000, cacheScope: "public" } as const;
 
@@ -144,6 +146,7 @@ If clockify_status fails, report the stable error code, recovery hint, and wheth
 export function registerClockifyResources(server: McpServer): void {
     registerReportsAppResource(server);
     for (const resource of GUIDE_RESOURCES) {
+        if (isReadOnly(server) && namesWriteTool(resource.text)) continue;
         server.registerResource(
             resource.name,
             resource.uri,

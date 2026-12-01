@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { MAX_SEARCH_QUERY_LENGTH, searchAgentDocs } from "../agent-docs/search.js";
 import { zNumberLike } from "../arg-shapes.js";
+import { isOfferedText, offeredTools } from "../read-only.js";
 import { defineTool, errorResult, successResult } from "../result.js";
 import { registeredToolsFor } from "../tool-registry.js";
 
@@ -58,7 +59,7 @@ export function registerAgentDocsTools(server: McpServer): void {
                 surface: result.chunk.surface,
                 score: result.score,
                 excerpt: result.excerpt,
-                tools: result.chunk.tools,
+                tools: offeredTools(result.chunk.tools),
                 sdk_imports: result.chunk.sdkImports,
                 cli_examples: result.chunk.cliExamples,
                 next: result.chunk.next,
@@ -105,7 +106,7 @@ export function registerAgentDocsTools(server: McpServer): void {
                 id: result.chunk.id,
                 title: result.chunk.title,
                 surface: result.chunk.surface,
-                recommended_tools: result.chunk.tools,
+                recommended_tools: offeredTools(result.chunk.tools),
                 sdk_imports: result.chunk.sdkImports,
                 cli_examples: result.chunk.cliExamples,
                 next: result.chunk.next,
@@ -140,9 +141,12 @@ export function registerAgentDocsTools(server: McpServer): void {
         },
         async (args) => {
             const surface: SnippetSurface = args.surface ?? "sdk";
-            const snippet = surface === "mcp" && args.topic === "pagination" && !registeredToolsFor(server).get("clockify_tags_list")?.enabled
+            const listed = SNIPPETS[args.topic][surface];
+            const snippet = !isOfferedText(listed)
+                ? "This server is read-only and has no tool for it. Use the sdk or the cli surface."
+                : surface === "mcp" && args.topic === "pagination" && !registeredToolsFor(server).get("clockify_tags_list")?.enabled
                 ? 'Call clockify_tools_read with {"tool":"clockify_tags_list","arguments":{"page":1,"pageSize":50}}. Increment page while more pages are needed.'
-                : SNIPPETS[args.topic][surface];
+                : listed;
             return successResult(
                 "clockify_sdk_snippet",
                 { topic: args.topic, surface, snippet },
