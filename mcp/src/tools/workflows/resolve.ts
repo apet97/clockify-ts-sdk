@@ -793,7 +793,7 @@ export function str(value: unknown): string {
     return typeof value === "string" ? value.trim() : "";
 }
 
-function strictOptionalBoolean(value: unknown, field: string): boolean | undefined {
+export function strictOptionalBoolean(value: unknown, field: string): boolean | undefined {
     if (value === undefined) return undefined;
     if (typeof value !== "boolean") throw new TypeError(`${field} must be a boolean`);
     return value;

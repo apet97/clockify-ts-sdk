@@ -19,6 +19,7 @@ import {
     resolveTaskId,
     reviewArgsFromEntry,
     str,
+    strictOptionalBoolean,
 } from "./resolve.js";
 import type { AnyRecord, Warning } from "./types.js";
 import type { WorkflowContext as Context } from "./types.js";
@@ -220,7 +221,7 @@ export async function switchWork(ctx: Context, args: AnyRecord) {
 }
 
 export async function fixEntry(ctx: Context, args: AnyRecord) {
-    const requestedBillable = optionalBoolean(args.billable, "billable");
+    const requestedBillable = strictOptionalBoolean(args.billable, "billable");
     const entry = await findEntryForFix(ctx, args);
     const entryId = idOf(entry);
     const projectId =
@@ -276,7 +277,7 @@ async function prepareEntryBody(
     args: AnyRecord,
     requireEnd: boolean,
 ): Promise<CreateTimeEntryRequest> {
-    const billable = optionalBoolean(args.billable, "billable");
+    const billable = strictOptionalBoolean(args.billable, "billable");
     let start = str(args.start);
     const end = str(args.end) || (requireEnd ? "" : undefined);
     const durationSeconds =
@@ -317,10 +318,4 @@ async function prepareEntryBody(
         ...(billable !== undefined ? { billable } : {}),
     };
     return request;
-}
-
-function optionalBoolean(value: unknown, field: string): boolean | undefined {
-    if (value === undefined) return undefined;
-    if (typeof value !== "boolean") throw new TypeError(`${field} must be a boolean`);
-    return value;
 }
