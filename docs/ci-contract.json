@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "purpose": "Every workflow, with the safety rails of each one. The steps of the mutation workflow are in scripts/lib/mutation-ci-workflow-contract.mjs.",
+  "purpose": "Every workflow, with the safety rails of each one. The steps of the release workflows are in scripts/check-release-workflows.mjs and those of the mutation workflow in scripts/lib/mutation-ci-workflow-contract.mjs.",
   "workflows": [
     {
       "path": ".github/workflows/ci.yml",
@@ -90,112 +90,13 @@
       ]
     },
     {
-      "path": ".github/workflows/release.yml",
-      "mustContain": [
-        "name: Release clockify-sdk-ts-115 to npm",
-        "tags:",
-        "fetch-depth: 0",
-        "Verify release source is on origin/main",
-        "git merge-base --is-ancestor \"$GITHUB_SHA\" refs/remotes/origin/main",
-        "make contract-gates",
-        "make release-proof",
-        "make sdk-codegen-drift sdk-codegen-test",
-        "Verify tag matches package version",
-        "id-token: write",
-        "make sdk-codegen",
-        "scripts/release-publish.mjs",
-        "scripts/release-attestation.mjs",
-        "npm sbom",
-        "Post-publish smoke install",
-        "Initialize release receipt",
-        "Pack exact artifact",
-        "PACKAGE_TARBALL",
-        "LOCAL_INTEGRITY",
-        "scripts/release-state.mjs",
-        "scripts/registry-smoke.mjs",
-        "Generate required SBOM (SPDX JSON)",
-        "Create or update GitHub release (+ attach required SBOM)",
-        "Upload release receipt",
-        "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
-        "$GITHUB_STEP_SUMMARY"
-      ],
-      "forbiddenMarkers": [
-        "workflow_dispatch"
-      ]
+      "path": ".github/workflows/release.yml"
     },
     {
-      "path": ".github/workflows/ci-cli-release.yml",
-      "mustContain": [
-        "Release @apet97/clockify-cli-115 to npm",
-        "cli-v*.*.*",
-        "fetch-depth: 0",
-        "Verify release source is on origin/main",
-        "git merge-base --is-ancestor \"$GITHUB_SHA\" refs/remotes/origin/main",
-        "make contract-gates",
-        "make release-proof",
-        "make sdk-codegen-drift sdk-codegen-test",
-        "node-version: \"22.13.0\"",
-        "working-directory: .",
-        "npm run build -w clockify-sdk-ts-115",
-        "Verify tag matches package version",
-        "github.ref_type == 'tag'",
-        "scripts/release-publish.mjs",
-        "scripts/release-attestation.mjs",
-        "Initialize release receipt",
-        "Pack exact artifact",
-        "PACKAGE_TARBALL",
-        "LOCAL_INTEGRITY",
-        "scripts/release-state.mjs",
-        "scripts/registry-smoke.mjs",
-        "Upload release receipt",
-        "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
-        "$GITHUB_STEP_SUMMARY",
-        "persist-credentials: false"
-      ],
-      "forbiddenMarkers": [
-        "workflow_dispatch"
-      ]
+      "path": ".github/workflows/ci-cli-release.yml"
     },
     {
-      "path": ".github/workflows/ci-mcp-release.yml",
-      "mustContain": [
-        "Release @apet97/clockify-mcp-115 to npm",
-        "mcp-v*.*.*",
-        "fetch-depth: 0",
-        "Verify release source is on origin/main",
-        "git merge-base --is-ancestor \"$GITHUB_SHA\" refs/remotes/origin/main",
-        "make contract-gates",
-        "make release-proof",
-        "node-version: \"22.13.0\"",
-        "Verify package, manifest, tag, and SDK peer",
-        "npm view \"clockify-sdk-ts-115@${SDK_VERSION}\" version",
-        "make sdk-codegen-drift sdk-codegen-test",
-        "npm run lint -w @apet97/clockify-mcp-115",
-        "make mcp-tool-manifest-drift mcp-write-safety mcp-contract",
-        "node scripts/check-npm-audit.mjs",
-        "make mcpb-validate",
-        "make mcpb-smoke",
-        "make secret-hygiene",
-        "mcp/clockify115-mcp-${MCP_VERSION}.mcpb",
-        "mcp/clockify115-mcp-${MCP_VERSION}.spdx.json",
-        "Create or update GitHub release",
-        "Initialize release receipt",
-        "Pack exact artifact",
-        "PACKAGE_TARBALL",
-        "LOCAL_INTEGRITY",
-        "scripts/release-publish.mjs",
-        "scripts/release-attestation.mjs",
-        "scripts/release-state.mjs",
-        "scripts/registry-smoke.mjs",
-        "Upload release receipt",
-        "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
-        "$GITHUB_STEP_SUMMARY",
-        "if: github.event_name == 'push' && github.ref_type == 'tag'",
-        "persist-credentials: false"
-      ],
-      "forbiddenMarkers": [
-        "workflow_dispatch"
-      ]
+      "path": ".github/workflows/ci-mcp-release.yml"
     },
     {
       "path": ".github/workflows/sandbox-key-health.yml",

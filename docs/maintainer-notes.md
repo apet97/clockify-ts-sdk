@@ -161,3 +161,5 @@ and a human approved its exact hashes.
   (`workflows[]`, `supportingDocs[]`, `retiredWorkflows[]`, `crossWorkflowNodeVersion`).
   `workflows[]` must name every file in `.github/workflows`, and every action in those
   files must be pinned; the pin regex matches both `uses:` and `- uses:`.
+- A release workflow has the steps that `scripts/check-release-workflows.mjs` lists. Change
+  the workflow and the list together.

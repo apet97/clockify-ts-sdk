@@ -319,12 +319,9 @@ changelog-drift:
 	node scripts/check-changelog-entry.mjs
 
 ci-contract:
-	node --test scripts/check-ci-contract.test.mjs scripts/check-wrapper-release-workflow.test.mjs \
-		scripts/check-cli-release-workflow.test.mjs scripts/check-mcp-release-workflow.test.mjs \
-		scripts/lib/verify-plan.test.mjs
+	node --test scripts/check-ci-contract.test.mjs scripts/check-release-workflows.test.mjs scripts/lib/verify-plan.test.mjs
 	node scripts/check-ci-contract.mjs
-	node scripts/check-release-dispatch-guard.mjs
-	node scripts/test-release-workflow-sha-pins.mjs
+	node scripts/check-release-workflows.mjs
 	node scripts/check-mutation-ci-workflow.mjs
 
 release-scripts:
