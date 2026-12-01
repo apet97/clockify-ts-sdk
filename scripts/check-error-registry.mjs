@@ -1,212 +1,82 @@
 #!/usr/bin/env node
+// The error codes are public. Their names and fields are complete, the SDK has a copy of each, and every code that a
+// response can have is asserted by a test and, when no HTTP status maps to it, returned by a classifier.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+// The test that asserts the code. No response has the codes without a test.
+const TESTS = {
+    invalid_request: "wrapper/tests/error-code-wiring.test.ts",
+    auth_or_permission: "wrapper/tests/error-code-wiring.test.ts",
+    feature_unavailable: "wrapper/tests/errors.test.ts",
+    not_found: "wrapper/tests/error-code-wiring.test.ts",
+    conflict: "mcp/tests/tasks-tool.test.ts",
+    rate_limited: "wrapper/tests/error-code-wiring.test.ts",
+    clockify_upstream_error: "wrapper/tests/errors.test.ts",
+    connection_error: "wrapper/tests/errors.test.ts",
+    aborted: "wrapper/tests/errors.test.ts",
+    rate_limited_retry_after: "wrapper/tests/error-code-wiring.test.ts",
+    addon_token_restricted: "wrapper/tests/error-code-wiring.test.ts",
+    host_routing_required: null,
+    active_resource_delete_blocked: "wrapper/tests/error-code-wiring.test.ts",
+    manual_time_tracking_disabled: "wrapper/tests/error-code-wiring.test.ts",
+    entry_locked: "wrapper/tests/error-code-wiring.test.ts",
+    dead_route: null,
+    name_reserved_after_delete: null,
+    error: "wrapper/tests/errors.test.ts",
+    setup_required: "mcp/tests/setup-required.test.ts",
+};
+const CLASSIFIERS = ["wrapper/error-codes.ts", "wrapper/errors.ts", "mcp/src/result.ts"];
+
+const isText = (value) => typeof value === "string" && value.trim() !== "";
+const FIELDS = {
+    httpStatus: Array.isArray,
+    retry: (value) => typeof value === "boolean",
+    surfaces: (value) => Array.isArray(value) && value.length > 0,
+    meaning: isText,
+    recovery: isText,
+    reachable: (value) => typeof value === "boolean",
+};
+// A mention in a comment or in the title of a test is not enough.
+const producesOrAsserts = (code, text) =>
+    new RegExp(`(?:return\\s*|code\\s*=\\s*|code:\\s*|(?:toBe|toEqual)\\(\\s*)"${code}"`).test(text);
+
+export function checkErrorRegistry(codes, read) {
+    const failures = [];
+    const classifiers = CLASSIFIERS.map(read).join("\n");
+    const copy = read("wrapper/error-codes.ts");
+    for (const name of Object.keys(TESTS)) {
+        if (codes.filter((entry) => entry.code === name).length !== 1) failures.push(`the registry must have ${name} once`);
+    }
+    for (const entry of codes) {
+        const { code, httpStatus, reachable } = entry;
+        if (!Object.hasOwn(TESTS, code)) {
+            failures.push(`the registry has the unknown code ${code}`);
+            continue;
+        }
+        for (const [field, isValid] of Object.entries(FIELDS)) {
+            if (!isValid(entry[field])) failures.push(`${code}: ${field} is missing or invalid`);
+        }
+        if (!copy.includes(`"code": "${code}"`)) failures.push(`${code}: wrapper/error-codes.ts has no copy (run make error-docs)`);
+        const testFile = TESTS[code];
+        if (reachable !== (testFile !== null)) failures.push(`${code}: a reachable code needs a test and an unreachable one has none`);
+        if (testFile === null) continue;
+        if (!producesOrAsserts(code, read(testFile))) failures.push(`${code}: ${testFile} does not assert it`);
+        if (httpStatus?.length === 0 && !producesOrAsserts(code, classifiers)) failures.push(`${code}: no classifier returns it`);
+    }
+    return failures;
+}
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const failures = [];
-
-function fail(message) {
-    failures.push(message);
-}
-
-function readJson(relativePath) {
-    const absolutePath = path.join(root, relativePath);
-    if (!fs.existsSync(absolutePath)) {
-        fail(`${relativePath}: missing`);
-        return null;
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+    const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
+    const { codes } = JSON.parse(read("docs/error-codes.json"));
+    const failures = checkErrorRegistry(codes, read);
+    if (failures.length > 0) {
+        console.error("error registry integrity failed:");
+        for (const failure of failures) console.error(`- ${failure}`);
+        process.exit(1);
     }
-    try {
-        return JSON.parse(fs.readFileSync(absolutePath, "utf8"));
-    } catch (error) {
-        fail(`${relativePath}: invalid JSON (${error.message})`);
-        return null;
-    }
+    console.log(`error registry integrity passed (${codes.length} codes, ${Object.values(TESTS).filter(Boolean).length} with a test)`);
 }
-
-function readText(relativePath) {
-    const absolutePath = path.join(root, relativePath);
-    if (!fs.existsSync(absolutePath)) {
-        fail(`${relativePath}: missing`);
-        return "";
-    }
-    return fs.readFileSync(absolutePath, "utf8");
-}
-
-function isPlainRecord(value) {
-    return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
-function sameSet(actual, expected) {
-    return (
-        actual.length === expected.length &&
-        actual.every((value) => expected.includes(value)) &&
-        expected.every((value) => actual.includes(value))
-    );
-}
-
-function validateRequiredField(entry, field) {
-    if (!(field in entry)) {
-        fail(`${entry.code}: missing required field "${field}"`);
-        return;
-    }
-    const value = entry[field];
-    if (field === "httpStatus" || field === "surfaces") {
-        if (!Array.isArray(value)) fail(`${entry.code}: ${field} must be an array`);
-        if (field === "surfaces" && Array.isArray(value) && value.length === 0) {
-            fail(`${entry.code}: surfaces must be non-empty`);
-        }
-        return;
-    }
-    if (field === "retry" || field === "reachable") {
-        if (typeof value !== "boolean") fail(`${entry.code}: ${field} must be boolean`);
-        return;
-    }
-    if (typeof value !== "string" || value.trim() === "") {
-        fail(`${entry.code}: ${field} must be a non-empty string`);
-    }
-}
-
-function groundedBySource(code, haystack) {
-    const escaped = code.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const needles = [
-        String.raw`return\s*"${escaped}"`,
-        String.raw`code\s*=\s*"${escaped}"`,
-        String.raw`code:\s*"${escaped}"`,
-        String.raw`toBe\(\s*"${escaped}"`,
-        String.raw`toEqual\(\s*"${escaped}"`,
-    ];
-    return needles.some((needle) => new RegExp(needle).test(haystack));
-}
-
-const contract = readJson("docs/error-registry-contract.json") ?? {};
-const registry = readJson(contract.registry ?? "docs/error-codes.json") ?? {};
-
-if (contract.schemaVersion !== 1) fail("contract.schemaVersion must be 1");
-if (typeof contract.purpose !== "string" || contract.purpose.trim() === "") {
-    fail("contract.purpose must be non-empty");
-}
-if (typeof contract.registry !== "string" || contract.registry.trim() === "") {
-    fail("contract.registry must be non-empty");
-}
-
-const codes = Array.isArray(registry.codes) ? registry.codes : [];
-const expectedCount = contract.expectedCodeCount;
-const expectedIds = Array.isArray(contract.expectedCodeIds) ? contract.expectedCodeIds : [];
-const requiredFields = Array.isArray(contract.requiredFields) ? contract.requiredFields : [];
-const packageCopies = Array.isArray(contract.packageCopies) ? contract.packageCopies : [];
-const reachableCodes = Array.isArray(contract.reachableCodes) ? contract.reachableCodes : [];
-const reachabilitySources = Array.isArray(contract.reachabilitySources)
-    ? contract.reachabilitySources
-    : [];
-
-if (!Number.isInteger(expectedCount) || expectedCount < 1) {
-    fail("contract.expectedCodeCount must be a positive integer");
-} else if (codes.length !== expectedCount) {
-    fail(`${contract.registry}: expected ${expectedCount} codes, found ${codes.length}`);
-}
-
-const ids = [];
-const seen = new Set();
-for (const entry of codes) {
-    if (typeof entry?.code !== "string" || entry.code.trim() === "") {
-        fail(`${contract.registry}: a code entry has no string code`);
-        continue;
-    }
-    ids.push(entry.code);
-    if (seen.has(entry.code)) fail(`${contract.registry}: duplicate code id "${entry.code}"`);
-    seen.add(entry.code);
-}
-
-if (!sameSet(ids, expectedIds)) {
-    for (const id of expectedIds) {
-        if (!seen.has(id)) fail(`${contract.registry}: missing expected code id "${id}"`);
-    }
-    for (const id of ids) {
-        if (!expectedIds.includes(id)) fail(`${contract.registry}: unexpected code id "${id}"`);
-    }
-}
-
-for (const entry of codes) {
-    if (typeof entry?.code !== "string" || entry.code.trim() === "") continue;
-    for (const field of requiredFields) validateRequiredField(entry, field);
-}
-
-for (const relativePath of packageCopies) {
-    const text = readText(relativePath);
-    for (const id of expectedIds) {
-        if (!text.includes(`"code": "${id}"`)) {
-            fail(`${relativePath}: package copy is missing code id "${id}" (run make error-docs)`);
-        }
-    }
-}
-
-const registryReachableCodes = codes
-    .filter((entry) => entry?.reachable !== false)
-    .map((entry) => entry.code);
-if (!sameSet(reachableCodes, registryReachableCodes)) {
-    for (const id of registryReachableCodes) {
-        if (!reachableCodes.includes(id)) fail(`contract.reachableCodes missing registry-reachable id "${id}"`);
-    }
-    for (const id of reachableCodes) {
-        if (!registryReachableCodes.includes(id)) fail(`contract.reachableCodes has non-reachable id "${id}"`);
-    }
-}
-
-const reachabilityHaystack = reachabilitySources.map(readText).join("\n");
-for (const id of reachableCodes) {
-    const entry = codes.find((candidate) => candidate.code === id);
-    if (!entry) {
-        fail(`contract.reachableCodes id "${id}" is not in ${contract.registry}`);
-        continue;
-    }
-    if (Array.isArray(entry.httpStatus) && entry.httpStatus.length > 0) continue;
-    if (!groundedBySource(id, reachabilityHaystack)) {
-        fail(
-            `reachable code "${id}" is not grounded by classifier/test sources: ` +
-                reachabilitySources.join(", "),
-        );
-    }
-}
-
-const testReferences = contract.testReferences && typeof contract.testReferences === "object"
-    ? contract.testReferences
-    : {};
-for (const id of reachableCodes) {
-    const refs = testReferences[id];
-    if (!Array.isArray(refs) || refs.length === 0) {
-        fail(`reachable code "${id}" has no contract.testReferences entry`);
-        continue;
-    }
-    for (const ref of refs) {
-        if (!isPlainRecord(ref) || typeof ref.file !== "string" || ref.file.trim() === "") {
-            fail(`contract.testReferences.${id}: each entry needs a non-empty "file"`);
-            continue;
-        }
-        if (ref.codeLiteral !== id) {
-            fail(`contract.testReferences.${id}: codeLiteral must equal "${id}" (found ${JSON.stringify(ref.codeLiteral)})`);
-        }
-        if (!fs.existsSync(path.join(root, ref.file))) {
-            fail(`contract.testReferences.${id}: file "${ref.file}" does not exist`);
-            continue;
-        }
-        if (!groundedBySource(id, readText(ref.file))) {
-            fail(
-                `contract.testReferences.${id}: "${ref.file}" does not contain a grounding assertion ` +
-                    `for "${id}" (a test-title mention is not sufficient -- the file must contain the ` +
-                    `actual code-literal assertion)`,
-            );
-        }
-    }
-}
-
-if (failures.length > 0) {
-    console.error("error registry integrity failed:");
-    for (const failure of failures) console.error(`- ${failure}`);
-    process.exit(1);
-}
-
-console.log(
-    `error registry integrity passed (${codes.length} codes, ${packageCopies.length} package copies, ` +
-        `${reachableCodes.length} reachable codes grounded, ${reachableCodes.length} with per-code test references)`,
-);
