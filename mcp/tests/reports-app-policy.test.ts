@@ -170,4 +170,39 @@ describe("Reports App call policy", () => {
             effect: { kind: "clear_busy" },
         });
     });
+
+    describe("fallback", () => {
+        const range = { dateRangeStart: "2026-08-01T00:00:00Z", dateRangeEnd: "2026-08-31T23:59:59Z" };
+        const model = normalizeSummaryReport({ groupOne: [] }, { ...range, groups: ["PROJECT"] });
+        const callToken = Symbol("refresh");
+        const refreshing = { kind: "refreshing", generation: 4, callToken, model, toolInput: { a: 1 } } as const;
+        const call = { callToken, generation: 4 };
+        const text = [{ type: "image" }, { type: "text", text: "why" }];
+        const failure = { isError: true, content: text, _meta: { [REPORTS_APP_MODEL_META_KEY]: model } };
+        const resolved = { type: "direct_call_resolved", ...call, arguments: { a: 1 } } as const;
+
+        it.each([
+            [{ type: "connect_failed", message: "why" }, 4, true, "why"],
+            [{ type: "render_failed", message: "why" }, 4, true, "why"],
+            [{ type: "host_tool_cancelled", reason: "why" }, 5, true, "Report request was cancelled: why"],
+            [{ type: "host_tool_cancelled", reason: 1 }, 5, true, "Report request was cancelled."],
+            [{ type: "direct_call_rejected", ...call, message: "why" }, 4, true, "why"],
+            [{ ...resolved, result: failure }, 4, true, "why"],
+            [{ ...resolved, result: { content: text } }, 4, false, "why"],
+            [{ ...resolved, result: null }, 4, false, undefined],
+        ] as const)("shows why after %o", (event, generation, isError, message) => {
+            expect(transitionReportsWidgetState(refreshing, event)).toEqual({
+                state: { kind: "fallback", generation, isError, message, toolInput: { a: 1 } },
+                effect: { kind: "show_fallback", isError, message },
+            });
+        });
+
+        it.each([{ callToken: Symbol("other") }, { generation: 3 }])("ignores a stale rejection %o", (stale) => {
+            const event = { type: "direct_call_rejected", ...call, ...stale, message: "why" } as const;
+            expect(transitionReportsWidgetState(refreshing, event)).toEqual({
+                state: refreshing,
+                effect: { kind: "none" },
+            });
+        });
+    });
 });
