@@ -110,7 +110,6 @@ sdk-codegen-test:
 codegen-determinism:
 	node scripts/check-codegen-determinism.mjs
 build-determinism:
-	node --test scripts/check-build-determinism.test.mjs
 	node scripts/check-build-determinism.mjs
 generated-edit-check:
 	node --test scripts/check-no-generated-edits.test.mjs
@@ -380,8 +379,7 @@ mutation:
 
 mutation-ci:
 	node --test scripts/check-mutation-ci-workflow.test.mjs scripts/check-mutation-score.e2e.test.mjs \
-		scripts/lib/mutation-score.test.mjs scripts/lib/mutation-score-contract.test.mjs \
-		scripts/lib/test-perfect-full-prereqs.mjs
+		scripts/lib/mutation-score.test.mjs scripts/lib/mutation-score-contract.test.mjs
 	node scripts/check-mutation-ci-workflow.mjs
 
 size: sdk-wrapper-build

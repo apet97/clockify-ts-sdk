@@ -1,7 +1,5 @@
 import YAML from "yaml";
 
-import { perfectFullRunsLocalMutation } from "./perfect-full-prereqs.mjs";
-
 const ACTIONS = Object.freeze({
     checkout: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
     setupNode: "actions/setup-node@820762786026740c76f36085b0efc47a31fe5020",
@@ -453,7 +451,7 @@ export function validateMutationCiContract({
             `verify full plan must include mutation-ci exactly once; got ${mutationCiCount}`,
         );
     }
-    if (perfectFullRunsLocalMutation(perfectFullLine)) {
+    if (perfectFullLine.split(/[:\s]+/).includes("mutation")) {
         failures.push("perfect-full must not run local mutation");
     }
     if (fullPlanTargets.includes("mutation")) {
