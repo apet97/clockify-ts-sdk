@@ -45,15 +45,7 @@ if (policy == null || typeof policy !== "object" || Array.isArray(policy)) {
 if (!Array.isArray(policy.packages) || policy.packages.length === 0) {
     fail("version-policy", "versionConsistency.packages must be non-empty");
 }
-if (typeof policy.releasePleaseManifest !== "string") {
-    fail("version-policy", "versionConsistency.releasePleaseManifest must be set");
-}
-if (typeof policy.releasePleaseConfig !== "string") {
-    fail("version-policy", "versionConsistency.releasePleaseConfig must be set");
-}
-
 const versions = {};
-const packageContracts = [];
 for (const pkg of policy.packages ?? []) {
     if (
         typeof pkg?.id !== "string" ||
@@ -152,50 +144,13 @@ for (const pkg of policy.packages ?? []) {
             if (!changelog.includes("## [Unreleased]")) {
                 fail(`${pkg.id}-changelog`, `${pkg.changelog} is missing the ## [Unreleased] heading`);
             }
-            const escaped = manifest.version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-            if (!new RegExp(`^## \\[${escaped}\\](?:[\\s(]|$)`, "m").test(changelog)) {
-                fail(`${pkg.id}-changelog`, `${pkg.changelog} has no ## [${manifest.version}] heading for the manifest version`);
+            const newest = /^## \[(?!Unreleased\])([^\]]+)\]/m.exec(changelog)?.[1];
+            if (newest !== manifest.version) {
+                fail(
+                    `${pkg.id}-changelog`,
+                    `${pkg.changelog}: the newest heading must be ## [${manifest.version}] for the manifest version, got ${newest === undefined ? "none" : `## [${newest}]`}`,
+                );
             }
-        }
-    }
-
-    packageContracts.push({ pkg, manifest });
-}
-
-const releaseManifest = readJson(
-    policy.releasePleaseManifest ?? ".release-please-manifest.json",
-    "release-please-manifest",
-);
-const releaseConfig = readJson(
-    policy.releasePleaseConfig ?? "release-please-config.json",
-    "release-please-config",
-);
-for (const { pkg, manifest } of packageContracts) {
-    if (releaseManifest) {
-        const tracked = releaseManifest[pkg.id];
-        if (typeof tracked !== "string") {
-            fail("release-please-manifest", `missing tracked key ${JSON.stringify(pkg.id)}`);
-        } else if (tracked !== manifest.version) {
-            fail(
-                "release-please-manifest",
-                `${policy.releasePleaseManifest} tracks ${pkg.id}=${tracked} ` +
-                    `but ${pkg.manifest} is ${manifest.version}`,
-            );
-        }
-    }
-
-    if (releaseConfig) {
-        const releasePackageName = releaseConfig.packages?.[pkg.id]?.["package-name"];
-        if (typeof releasePackageName !== "string") {
-            fail(
-                "release-please-config",
-                `release-please package ${pkg.id} package-name is missing; expected ${pkg.packageName}`,
-            );
-        } else if (releasePackageName !== pkg.packageName) {
-            fail(
-                "release-please-config",
-                `release-please package ${pkg.id} package-name ${releasePackageName} does not match ${pkg.packageName}`,
-            );
         }
     }
 }
@@ -212,13 +167,11 @@ if (failures.length > 0) {
 const summary = Object.entries(versions)
     .map(([id, version]) => `${id}=${version}`)
     .join(", ");
-console.log(
-    `version-consistency passed (${summary}; release-please manifest and config in sync)`,
-);
+console.log(`version-consistency passed (${summary})`);
 
 const checksExecuted =
-    3 +
-    packageContracts.length * 5 +
+    1 +
+    Object.keys(versions).length * 3 +
     (policy.packages ?? []).reduce(
         (total, pkg) =>
             total +

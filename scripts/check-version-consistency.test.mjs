@@ -54,8 +54,6 @@ const packages = [
 
 const versionPolicy = {
     versionConsistency: {
-        releasePleaseManifest: ".release-please-manifest.json",
-        releasePleaseConfig: "release-please-config.json",
         packages,
     },
 };
@@ -131,16 +129,6 @@ async function stageRoot() {
         path.join(stagedRoot, "scripts/lib/gate-failure-footer.mjs"),
     );
     await writeJson(stagedRoot, "docs/version-policy.json", versionPolicy);
-    await writeJson(stagedRoot, ".release-please-manifest.json", packageVersions);
-    await writeJson(stagedRoot, "release-please-config.json", {
-        packages: Object.fromEntries(
-            Object.entries(packageNames).map(([id, packageName]) => [
-                id,
-                { "package-name": packageName },
-            ]),
-        ),
-    });
-
     for (const id of Object.keys(packageVersions)) {
         const manifest = {
             name: packageNames[id],
@@ -173,7 +161,7 @@ test("passes when every package, release, peer, manifest, and runtime version ag
     try {
         const result = await runStagedScript(stagedRoot);
         assert.equal(result.code, 0, result.stderr);
-        assert.match(result.stdout, /release-please manifest and config in sync/);
+        assert.match(result.stdout, /version-consistency passed \(wrapper=0\.12\.0, cli=0\.3\.0, mcp=0\.6\.0\)/);
     } finally {
         await rm(stagedRoot, { recursive: true, force: true });
     }
@@ -204,35 +192,6 @@ test("prints the shared failure footer with a re-run hint and contract path (R2)
         await rm(stagedRoot, { recursive: true, force: true });
     }
 });
-
-for (const id of Object.keys(packageVersions)) {
-    test(`fails when the ${id} release-manifest version is missing`, async () => {
-        const stagedRoot = await stageRoot();
-        try {
-            await mutateJson(stagedRoot, ".release-please-manifest.json", (manifest) => {
-                delete manifest[id];
-            });
-            await expectFailure(stagedRoot, new RegExp(`missing tracked key "${id}"`));
-        } finally {
-            await rm(stagedRoot, { recursive: true, force: true });
-        }
-    });
-
-    test(`fails when the ${id} release-manifest version is stale`, async () => {
-        const stagedRoot = await stageRoot();
-        try {
-            await mutateJson(stagedRoot, ".release-please-manifest.json", (manifest) => {
-                manifest[id] = "9.9.9";
-            });
-            await expectFailure(
-                stagedRoot,
-                new RegExp(`tracks ${id}=9\\.9\\.9 .* ${id}/package\\.json is ${packageVersions[id].replaceAll(".", "\\.")}`),
-            );
-        } finally {
-            await rm(stagedRoot, { recursive: true, force: true });
-        }
-    });
-}
 
 for (const id of ["cli", "mcp"]) {
     test(`fails when the ${id} SDK peer range is missing`, async () => {
@@ -271,7 +230,8 @@ async function stageRootWithChangelog(text) {
 
 const realPolicy = JSON.parse(await readFile(path.join(root, "docs/version-policy.json"), "utf8")).versionConsistency;
 for (const { id, manifest, runtimeVersionFile, changelog, additionalVersionManifests = [] } of realPolicy.packages) {
-    test(`a new version of ${id} needs its heading in the changelog`, async () => {
+    test(`the version of ${id} must be the newest heading of its changelog`, async () => {
+        assert.equal(typeof changelog, "string", `${id} declares no changelog`);
         const stagedRoot = await stageRoot();
         try {
             await mutateJson(stagedRoot, "docs/version-policy.json", (policy) => {
@@ -282,7 +242,6 @@ for (const { id, manifest, runtimeVersionFile, changelog, additionalVersionManif
                 for (const file of [manifest, ...additionalVersionManifests]) {
                     await mutateJson(stagedRoot, file, (json) => { json.version = version; });
                 }
-                await mutateJson(stagedRoot, ".release-please-manifest.json", (json) => { json[id] = version; });
                 await writeFile(path.join(stagedRoot, runtimeVersionFile), `export const PACKAGE_VERSION = "${version}" as const;\n`);
             };
             const current = JSON.parse(await readFile(path.join(root, manifest), "utf8")).version;
@@ -290,7 +249,11 @@ for (const { id, manifest, runtimeVersionFile, changelog, additionalVersionManif
             const unchanged = await runStagedScript(stagedRoot);
             assert.equal(unchanged.code, 0, unchanged.stderr);
             await setVersion("99.0.0");
-            await expectFailure(stagedRoot, new RegExp(`${id}-changelog: .* no ## \\[99\\.0\\.0\\] heading`));
+            await expectFailure(stagedRoot, new RegExp(`${id}-changelog: .*newest heading must be ## \\[99\\.0\\.0\\]`));
+            const released = [...(await readFile(path.join(root, changelog), "utf8")).matchAll(/^## \[(\d[^\]]*)\]/gm)];
+            const older = released[1][1];
+            await setVersion(older);
+            await expectFailure(stagedRoot, new RegExp(`${id}-changelog: .*newest heading must be ## \\[${older.replaceAll(".", "\\.")}\\]`));
         } finally {
             await rm(stagedRoot, { recursive: true, force: true });
         }
@@ -312,7 +275,7 @@ test("passes when a declared changelog has Unreleased and the manifest-version h
 test("fails when a declared changelog lacks the manifest-version heading", async () => {
     const stagedRoot = await stageRootWithChangelog("# Changelog\n\n## [Unreleased]\n\n## [0.0.1] - 2026-01-01\n");
     try {
-        await expectFailure(stagedRoot, /wrapper-changelog: .*no ## \[.*\] heading for the manifest version/);
+        await expectFailure(stagedRoot, /wrapper-changelog: .*newest heading must be ## \[.*\] for the manifest version/);
     } finally {
         await rm(stagedRoot, { recursive: true, force: true });
     }
@@ -372,38 +335,6 @@ for (const id of Object.keys(packageVersions)) {
             await expectFailure(
                 stagedRoot,
                 new RegExp(`${runtimeVersionFiles[id]}.*9\\.9\\.9.*${packageVersions[id].replaceAll(".", "\\.")}`),
-            );
-        } finally {
-            await rm(stagedRoot, { recursive: true, force: true });
-        }
-    });
-}
-
-for (const id of Object.keys(packageVersions)) {
-    test(`fails when the ${id} release-please package identity is missing`, async () => {
-        const stagedRoot = await stageRoot();
-        try {
-            await mutateJson(stagedRoot, "release-please-config.json", (config) => {
-                delete config.packages[id]["package-name"];
-            });
-            await expectFailure(
-                stagedRoot,
-                new RegExp(`release-please.*${id}.*package-name.*missing`, "i"),
-            );
-        } finally {
-            await rm(stagedRoot, { recursive: true, force: true });
-        }
-    });
-
-    test(`fails when the ${id} release-please package identity is stale`, async () => {
-        const stagedRoot = await stageRoot();
-        try {
-            await mutateJson(stagedRoot, "release-please-config.json", (config) => {
-                config.packages[id]["package-name"] = "stale-package-name";
-            });
-            await expectFailure(
-                stagedRoot,
-                new RegExp(`release-please.*${id}.*stale-package-name.*${packageNames[id].replaceAll("/", "\\/")}`),
             );
         } finally {
             await rm(stagedRoot, { recursive: true, force: true });

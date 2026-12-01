@@ -15,10 +15,10 @@ it writes anything. If Clockify adopts the project, follow the
 2. **Version.** A new public name is a minor. A removed name or a changed default is a major,
    and the [migration guide](./migration-guide.md) says what replaces it
    ([breaking changes](./breaking-change-review-policy.md)).
-3. **Manifests.** Change `version` in the `package.json` of the package and the same number in
-   `.release-please-manifest.json`. MCP has a third copy in `mcp/manifest.json`. A new SDK
-   major also moves the peer range of the CLI and MCP. `make version-consistency` names a file
-   that was forgotten. Do not edit `generated/version.ts`, which is derived.
+3. **Manifests.** Change `version` in the `package.json` of the package. MCP has a second copy
+   in `mcp/manifest.json`. A new SDK major also moves the peer range of the CLI and MCP.
+   `make version-consistency` names a file that was forgotten. Do not edit
+   `generated/version.ts`, which is derived.
 4. **Live evidence.** A bump of `wrapper/package.json` makes the live evidence stale. Run the
    [campaign](./maintenance-playbook.md#live-evidence-campaign-approval-and-import) after the
    last edit of a governed file, and get its approval.
@@ -85,6 +85,4 @@ A tarball is the default way to hand over a package that should not be published
 tarball with the output. A GitHub release without npm, or a change of a release workflow, needs the approval
 of a maintainer and proof that the tag does not publish by accident.
 
-release-please is retired. `.release-please-manifest.json` and `release-please-config.json`
-stay because `make version-consistency` compares them with the manifests. Never merge a
-release-please pull request.
+release-please is retired. Never merge a release-please pull request.
