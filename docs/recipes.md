@@ -76,7 +76,8 @@ for (let page = 1; ; page += 1) {
 
 ## Import in bulk
 
-One JSON object per line. Every line is checked before the first request, and no line is sent twice.
+One JSON object per line. Every line is checked before the first request. A line is sent again only when a rate limit
+refused it, which changed nothing.
 
 ```sh
 echo '{"id":"row-1","operation":"timeEntries.create","body":{"start":"2026-01-05T09:00:00Z","end":"2026-01-05T10:00:00Z","description":"Planning"}}' > rows.ndjson

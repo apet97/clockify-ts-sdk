@@ -62,6 +62,7 @@ clk115 batch @rows.ndjson --on-error continue > results.ndjson
 
 A row is `{"operation":"tags.create","body":{"name":"focus"},"id":"row-1"}`. A result has an `outcome`:
 `ok`, `rejected` (nothing changed), `unknown` (it may have applied), `failed` (a read) or `skipped` (not sent).
+The batch waits out a rate limit of up to a minute. A longer one stops it, and `skipped` rows are safe to send later.
 
 ## When it fails
 

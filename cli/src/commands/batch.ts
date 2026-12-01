@@ -1,3 +1,5 @@
+import { setTimeout as delay } from "node:timers/promises";
+
 import type { Operation, OperationInput } from "clockify-sdk-ts-115/operations";
 import { Option, type Command } from "commander";
 
@@ -23,6 +25,9 @@ type Outcome = "ok" | "rejected" | "unknown" | "failed" | "skipped";
 
 const ROW_KEYS = new Set(["operation", "path", "query", "body", "id"]);
 const SHOWN_PROBLEMS = 20;
+const RATE_LIMIT_WAITS = 3;
+const LONGEST_WAIT_MS = 60_000;
+const EXIT_CODES = { SIGINT: 130, SIGTERM: 143 } as const;
 
 async function parseRows(text: string, workspaceId: () => string): Promise<Row[]> {
     const { operationInputProblems } = await import("clockify-sdk-ts-115/operations");
@@ -71,27 +76,43 @@ function described({ index, id, operation }: Row) {
     return { index, ...(id !== undefined && { id }), operation: operation.name };
 }
 
-async function attempt(client: ClockifyClient, row: Row) {
-    const { callOperation } = await import("clockify-sdk-ts-115/operations");
-    const { classifyClockifyError, classifyWriteOutcome, clockifyErrorDetail } = await import("clockify-sdk-ts-115/errors");
-    try {
-        const data = (await callOperation(client, row.operation.name, row.input));
-        return { ...described(row), outcome: "ok" as Outcome, data: data ?? null };
-    } catch (err) {
-        const outcome: Outcome =
-            row.operation.effect === "read"
-                ? "failed"
-                : classifyWriteOutcome(err) === "definitely-failed" ? "rejected" : "unknown";
-        const classified = classifyClockifyError(err);
-        return {
-            ...described(row),
-            outcome,
-            error: clockifyErrorDetail(err),
-            code: classified?.code ?? "error",
-            ...(outcome === "unknown"
-                ? { recovery: "Read the record back before sending this row again. The write may have applied." }
-                : classified && { recovery: classified.recovery }),
-        };
+async function loadSdk() {
+    const operations = await import("clockify-sdk-ts-115/operations");
+    return { ...operations, ...(await import("clockify-sdk-ts-115/errors")) };
+}
+
+async function attempt(sdk: Awaited<ReturnType<typeof loadSdk>>, client: ClockifyClient, row: Row, stop: AbortController) {
+    for (let waits = 0; ; waits += 1) {
+        try {
+            const data = await sdk.callOperation(client, row.operation.name, row.input);
+            return { ...described(row), outcome: "ok" as Outcome, data: data ?? null };
+        } catch (err) {
+            const promoted = sdk.promoteApiError(err);
+            if (promoted instanceof sdk.RateLimitError) {
+                const wait = promoted.retryAfterMs ?? 1000 * 2 ** waits;
+                if (waits < RATE_LIMIT_WAITS && wait <= LONGEST_WAIT_MS) {
+                    await delay(wait, undefined, { signal: stop.signal }).catch(() => undefined);
+                    if (!stop.signal.aborted) continue;
+                }
+                stop.abort();
+            }
+            const outcome: Outcome =
+                row.operation.effect === "read"
+                    ? "failed"
+                    : sdk.classifyWriteOutcome(err) === "definitely-failed" ? "rejected" : "unknown";
+            const classified = sdk.classifyClockifyError(err);
+            return {
+                ...described(row),
+                outcome,
+                error: sdk.clockifyErrorDetail(err),
+                code: classified?.code ?? "error",
+                ...(promoted instanceof sdk.RateLimitError &&
+                    promoted.retryAfterMs !== undefined && { retryAfterSeconds: Math.ceil(promoted.retryAfterMs / 1000) }),
+                ...(outcome === "unknown"
+                    ? { recovery: "Read the record back before sending this row again. The write may have applied." }
+                    : classified && { recovery: classified.recovery }),
+            };
+        }
     }
 }
 
@@ -121,7 +142,9 @@ export const registerBatchCommand: Registrar = (program, services) => {
                 "  $ clk115 batch @rows.ndjson --on-error continue > results.ndjson\n" +
                 "\nA row is {operation, path?, query?, body?, id?}. A result is {index, id?, operation, outcome, data | error}.\n" +
                 "Outcomes: ok, rejected (nothing changed), unknown (read back first), failed (a read), skipped (not sent).\n" +
-                "Rows are never retried. Exit code 1 means that at least one row is not ok; 2 means that nothing was sent.\n",
+                "A row is sent again only after a 429, up to three times, when the wait is at most a minute. Interrupting the\n" +
+                "batch lets the requests in flight finish and reports every row. Exit code 1 means that at least one row is\n" +
+                "not ok; 2 means that nothing was sent.\n",
         )
         .action(async function (this: Command, source: string, opts: BatchOptions) {
             declareMutation(this, false);
@@ -147,30 +170,44 @@ export const registerBatchCommand: Registrar = (program, services) => {
             }
 
             const client = await services.buildClient(config, this);
+            const sdk = await loadSdk();
             const counts: Record<Outcome, number> = { ok: 0, rejected: 0, unknown: 0, failed: 0, skipped: 0 };
+            const stop = new AbortController();
+            let exitCode = 1;
             let next = 0;
-            let stopped = false;
             const worker = async (): Promise<void> => {
                 while (next < rows.length) {
                     const row = rows[next++]!;
-                    if (stopped) {
-                        counts.skipped += 1;
-                        emit({ ...described(row), outcome: "skipped" });
-                        continue;
-                    }
-                    const result = await attempt(client, row);
+                    const result = stop.signal.aborted
+                        ? { ...described(row), outcome: "skipped" as Outcome }
+                        : await attempt(sdk, client, row, stop);
                     counts[result.outcome] += 1;
-                    if (result.outcome === "unknown" || (result.outcome !== "ok" && opts.onError === "stop")) stopped = true;
+                    if (result.outcome === "unknown" || (result.outcome !== "ok" && opts.onError === "stop")) stop.abort();
                     emit(result);
                 }
             };
-            await Promise.all(Array.from({ length: Math.min(opts.concurrency, rows.length) }, worker));
+            const interrupt = (signal: keyof typeof EXIT_CODES) => {
+                exitCode = EXIT_CODES[signal];
+                printWarning("Waiting for the requests in flight. Interrupt again to quit without their results.", output);
+                stop.abort();
+            };
+            const closed = () => {
+                stop.abort();
+            };
+            process.once("SIGINT", interrupt).once("SIGTERM", interrupt);
+            process.stdout.once("error", closed);
+            try {
+                await Promise.all(Array.from({ length: Math.min(opts.concurrency, rows.length) }, worker));
+            } finally {
+                process.off("SIGINT", interrupt).off("SIGTERM", interrupt);
+                process.stdout.off("error", closed);
+            }
             if (!lines) printData(results, output);
             if (counts.ok === rows.length) return;
             printWarning(
                 Object.entries(counts).filter(([, count]) => count > 0).map(([outcome, count]) => `${count} ${outcome}`).join(", "),
                 output,
             );
-            throw new AlreadyReportedError();
+            throw new AlreadyReportedError(exitCode);
         });
 };

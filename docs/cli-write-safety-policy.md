@@ -62,10 +62,13 @@ codes, and receipts that can be logged by automation.
    keychain account contains the host, so a stored key is not found for
    another one.
 
-9. A batch reports every row and repeats none.
+9. A batch reports every row and applies none twice.
 
-   All rows are checked before the first request. A write whose outcome is
-   unknown stops the batch, and its result says to read the record back.
+   All rows are checked before the first request. A row is sent again only
+   after a 429, which changed nothing. A write whose outcome is unknown
+   stops the batch, and its result says to read the record back. An
+   interrupt lets the requests in flight finish and reports the rest as
+   skipped. `formal/cli/BatchRun.tla` states these rules and checks them.
 
 ## Required proof
 

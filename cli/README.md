@@ -341,8 +341,11 @@ Each row gets one result line with its `index`, `id`, `operation`, `outcome` and
 | `failed` | A read failed. |
 | `skipped` | The row was not sent. |
 
-Rows are never retried. A write with an unknown outcome stops the batch, also with `--on-error continue`. Requests run
-one at a time unless `--concurrency` says otherwise (8 at most). `--max-requests` (1000) guards against a wrong file.
+A row is sent again only after a 429, which changed nothing: up to three times, after the wait that Clockify asks for,
+when that is at most a minute. A rate limit that outlasts this stops the batch. So does a write with an unknown outcome.
+Both do so with `--on-error continue` too. Interrupting the batch lets the requests in flight finish and reports every
+row. Requests run one at a time unless `--concurrency` says otherwise (8 at most). `--max-requests` (1000) guards
+against a wrong file.
 
 ## Webhooks on this machine
 
@@ -421,7 +424,8 @@ scripts.
 - `1` — runtime or API failure (missing credentials, HTTP errors, network failures)
 - `2` — usage or local input validation error (unknown flag, missing required argument, invalid enum/date/filter rejected before any request is sent)
 
-`auth exec` exits as the program it ran, with `128` plus the signal number when a signal ended it.
+`auth exec` exits as the program it ran, with `128` plus the signal number when a signal ended it. `batch` exits with
+`130` (SIGINT) or `143` (SIGTERM) when an interrupt left rows unsent.
 
 ## Development
 

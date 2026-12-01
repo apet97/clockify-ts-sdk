@@ -6,7 +6,7 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 
 - `auth login|status|list|use|logout|exec` keep API keys in the OS keychain, one per named profile. `--profile` and `CLOCKIFY_PROFILE` select one. A stored key belongs to one host and is never sent to another. `CLOCKIFY_API_KEY` still wins over the current profile.
 - `operations list|show|call` search, describe and call every public API operation from the SDK's catalog. The input is checked before anything is sent.
-- `batch` runs NDJSON rows. Every row is checked before the first request, and each gets one result with an `outcome`. A write with an unknown outcome stops the batch and is never retried.
+- `batch` runs NDJSON rows. Every row is checked before the first request, and each gets one result with an `outcome`. A row is sent again only after a 429, after a wait of at most a minute. A write with an unknown outcome stops the batch and is never retried. An interrupt lets the requests in flight finish and reports every row.
 - `commands --json` describes every command with its options, defaults and risk.
 - `webhooks events|listen|trigger|recover` receive, send and recover deliveries on this machine.
 - `skill list|show|install` bring agent skills. The package also contains them as a Claude Code plugin.
