@@ -9,7 +9,7 @@ import { requireWorkspaceId } from "../config.js";
 import type { CliConfig } from "../config.js";
 import { UsageError } from "../failure.js";
 import { globalFlags, resolveFlags } from "../flags.js";
-import type { OutputOptions } from "../output.js";
+import { printWarning, type OutputOptions } from "../output.js";
 
 import type { Services } from "./types.js";
 
@@ -204,6 +204,12 @@ export interface ResolvedContext {
     client: ClockifyClient;
     workspaceId: string;
     output: OutputOptions;
+}
+
+export function printScan(print: () => void, gap: string | undefined, requireComplete: boolean, output: OutputOptions): void {
+    if (gap !== undefined && !requireComplete) printWarning(gap, output);
+    print();
+    if (gap !== undefined && requireComplete) throw new Error(gap);
 }
 
 export function rootProgram(cmd: Command): Command {

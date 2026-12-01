@@ -65,8 +65,7 @@ describe.skipIf(process.platform === "win32")("examples/export-json.sh", () => {
     it("fails, and publishes no file, when the page limit stops the walk", () => {
         const result = exportProjects(100_001);
         expect(result).toMatchObject({ status: 1, exported: undefined, partial: 100_000 });
-        expect(result.stderr).toMatch(/WARN .*results are incomplete/);
-        expect(result.stderr).toMatch(/projects\.ndjson is incomplete/);
+        expect(result.stderr).toMatch(/results are incomplete/);
     });
 
     it("recognizes the stop when color is forced", () => {

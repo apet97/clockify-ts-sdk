@@ -12,6 +12,7 @@ import {
     clampPageSize,
     parseFloatArg,
     parseIntArg,
+    printScan,
     promoteDateBoundary,
     requireCurrentUserId,
     resolveContext,
@@ -72,6 +73,7 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             0,
         )
         .option("--page <n>", "Page number.", parseIntArg, 1)
+        .option("--require-complete", "Print the rows, then exit 1 when more may be available.", false)
         .option(
             "--start <date>",
             "Inclusive start bound (YYYY-MM-DD or RFC3339 with explicit Z/offset).",
@@ -136,6 +138,7 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             });
             for (const warning of result.warnings) printWarning(warning, output);
             const { meta } = result;
+            let gap: string | undefined;
             if (meta.hasMore) {
                 const continuation = meta.nextPage === undefined
                     ? "Reached the last supported page."
@@ -143,14 +146,16 @@ export const registerExpensesCommand: Registrar = (program, services) => {
                 const reason = rows.length === meta.limit
                     ? `Returned the requested --limit of ${meta.limit} expenses. More rows may be available.`
                     : "The --max-pages cap stopped the scan before all pages were examined. Matches may be missing.";
-                printWarning(`${reason} ${continuation}`, output);
+                gap = `${reason} ${continuation}`;
             }
-            if (opts.withMeta && output.mode === "json") {
-                printObject({ items: rows, meta }, output);
-                return;
-            }
-            printRecords(rows, output);
-            if (opts.withMeta && output.mode === "ndjson") printNdjson({ meta });
+            printScan(() => {
+                if (opts.withMeta && output.mode === "json") {
+                    printObject({ items: rows, meta }, output);
+                    return;
+                }
+                printRecords(rows, output);
+                if (opts.withMeta && output.mode === "ndjson") printNdjson({ meta });
+            }, gap, opts.requireComplete as boolean, output);
         });
 
     leafCommand(expenses, "create", "write")

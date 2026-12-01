@@ -31,7 +31,7 @@
         "ndjson": "Expense rows followed by exactly one {meta} line on every scan"
       },
       "complete": "meta.hasMore is false",
-      "incomplete": "Exit 0 and warn on stderr whether --limit was reached or --max-pages left pages unexamined. Include --page N --offset M --max-pages K when a cursor is available.",
+      "incomplete": "Exit 0 and warn on stderr whether --limit was reached or --max-pages left pages unexamined. Include --page N --offset M --max-pages K when a cursor is available. With --require-complete, exit 1 after the rows and report the same text as the error.",
       "totalMinor": "Response total in minor units, or null when unavailable. Legacy amount remains numeric.",
       "amountSource": [
         "total",

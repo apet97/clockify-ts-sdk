@@ -206,7 +206,7 @@
       "description": "Create an invoice draft."
     },
     {
-      "command": "clk115 expenses list [--limit N] [--page-size N] [--max-pages N] [--page N] [--offset N] [--with-meta] [--start date] [--end date]",
+      "command": "clk115 expenses list [--limit N] [--page-size N] [--max-pages N] [--page N] [--offset N] [--with-meta] [--require-complete] [--start date] [--end date]",
       "description": "List workspace expenses; date bounds are applied client-side across bounded pages."
     },
     {
@@ -314,7 +314,7 @@
       "description": "Update one user's member profile."
     },
     {
-      "command": "clk115 api <method> <path> [-q key=value…] [-H key=value…] [--body json|@file|-] [--all] [--page-size N] [--max-pages N] [--include-headers]",
+      "command": "clk115 api <method> <path> [-q key=value…] [-H key=value…] [--body json|@file|-] [--all] [--page-size N] [--max-pages N] [--require-complete] [--include-headers]",
       "description": "Call a Clockify API path directly through the SDK client. Fills {workspaceId} from --workspace or CLOCKIFY_WORKSPACE_ID."
     },
     {

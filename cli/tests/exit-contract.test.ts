@@ -398,6 +398,27 @@ it("keeps the default expense JSON array past 25 matches and resumes from stderr
     expect(errored).toEqual([]);
 });
 
+it.each([
+    ["the limit", [[{ id: "a" }, { id: "b" }]], ["--limit", "1"], /--limit of 1 expenses/],
+    ["the page cap", [[{ id: "a" }], [{ id: "b" }]], ["--page-size", "1", "--max-pages", "1"], /--max-pages cap/],
+])("--require-complete prints the rows and exits 1 at %s", async (_name, pages, flags, message) => {
+    const services = expensePages(...pages);
+    const args = ["node", "clk115", "expenses", "list", "--json", "--require-complete"];
+    expect(await main([...args, ...flags], services)).toBe(1);
+    expect(JSON.parse(logged.join(""))).toMatchObject([{ id: "a" }]);
+    expect(JSON.parse(errored.join(""))).toMatchObject({ ok: false, error: expect.stringMatching(message) as string });
+    logged = [];
+    errored = [];
+    expect(await main([...args, ...flags, "--with-meta"], services)).toBe(1);
+    expect(JSON.parse(logged.join(""))).toMatchObject({ items: [{ id: "a" }], meta: { hasMore: true } });
+});
+
+it("--require-complete succeeds when every page was read", async () => {
+    const args = ["node", "clk115", "expenses", "list", "--json", "--require-complete"];
+    expect(await main(args, expensePages([{ id: "a" }]))).toBe(0);
+    expect(errored).toEqual([]);
+});
+
 it("warns when the page cap leaves matches unexamined and resumes on the next page", async () => {
     const services = expensePages([{ id: "old", date: "2026-05-01" }], [{ id: "match", date: "2026-06-01" }]);
     const args = ["node", "clk115", "expenses", "list", "--json", "--start", "2026-06-01", "--page-size", "1"];

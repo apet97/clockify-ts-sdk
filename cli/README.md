@@ -153,9 +153,10 @@ command to run before retrying.
 `expenses list` prints a JSON array, one expense per NDJSON line, or a table.
 Reaching `--limit` returns the requested prefix. Reaching `--max-pages` first
 can leave matching expenses unexamined. In either case the command exits 0
-and warns on stderr. To continue, keep the same filters and page size and
-append the printed `--page N --offset M --max-pages K` flags. At the last
-supported page the warning says when there is no further cursor.
+and warns on stderr, or exits 1 with `--require-complete`. To continue, keep
+the same filters and page size and append the printed
+`--page N --offset M --max-pages K` flags. At the last supported page the
+warning says when there is no further cursor.
 
 Add `--with-meta` for machine-readable scan metadata. JSON then returns
 `{"items":[…],"meta":{…}}`. NDJSON appends one final `{"meta":{…}}` line,
@@ -244,7 +245,7 @@ without unit conversion.
 | `clk115 webhooks recover <id> [--status FAILED\|RETRYING] [--forward url] [--limit N]` | List the deliveries of a webhook that Clockify could not complete, and optionally hand them to a local handler. |
 | `clk115 invoices list [--limit N] [--page N]` | List invoices in the workspace. |
 | `clk115 invoices create --client id --number N --currency USD --issued YYYY-MM-DD --due YYYY-MM-DD [--time-view-mode mode]` | Create an invoice draft. |
-| `clk115 expenses list [--limit N] [--page-size N] [--max-pages N] [--page N] [--offset N] [--with-meta] [--start date] [--end date]` | List workspace expenses; date bounds are applied client-side across bounded pages. |
+| `clk115 expenses list [--limit N] [--page-size N] [--max-pages N] [--page N] [--offset N] [--with-meta] [--require-complete] [--start date] [--end date]` | List workspace expenses; date bounds are applied client-side across bounded pages. |
 | `clk115 expenses get <id>` | Get one expense by ID. |
 | `clk115 expenses create --amount N --category id --date YYYY-MM-DD [--user id] [--project id] [--task id] [--notes text] [--billable\|--no-billable]` | Create an expense (scalar body; --user defaults to the API-key owner). |
 | `clk115 expenses update <id> --amount N --category id --date YYYY-MM-DD --user id [--project id] [--task id] [--notes text] [--billable\|--no-billable]` | Update an expense (full replace of amount, category, date). |
@@ -271,7 +272,7 @@ without unit conversion.
 | `clk115 users list [--limit N] [--page N] [--name text]` | List members of the workspace. Read-only. |
 | `clk115 users invite <email> [--no-send-email]` | Invite (add) a user to the workspace by email. |
 | `clk115 users update-profile <userId> [--name text] [--image-url url] [--remove-image] [--week-start day] [--work-capacity iso] [--working-days days…]` | Update one user's member profile. |
-| `clk115 api <method> <path> [-q key=value…] [-H key=value…] [--body json\|@file\|-] [--all] [--page-size N] [--max-pages N] [--include-headers]` | Call a Clockify API path directly through the SDK client. Fills {workspaceId} from --workspace or CLOCKIFY_WORKSPACE_ID. |
+| `clk115 api <method> <path> [-q key=value…] [-H key=value…] [--body json\|@file\|-] [--all] [--page-size N] [--max-pages N] [--require-complete] [--include-headers]` | Call a Clockify API path directly through the SDK client. Fills {workspaceId} from --workspace or CLOCKIFY_WORKSPACE_ID. |
 | `clk115 approvals submit-with-type --type TIMESHEET\|EXPENSE --period-start date [--period WEEKLY\|SEMI_MONTHLY\|MONTHLY]` | Submit the current user's approval request with an explicit type. |
 | `clk115 approvals submit-for-user-with-type --user id --type TIMESHEET\|EXPENSE\|TIMESHEET_AND_EXPENSE --period-start date [--period WEEKLY\|SEMI_MONTHLY\|MONTHLY]` | Submit another user's approval request with an explicit type. |
 | `clk115 completion [zsh\|bash\|fish]` | Print a shell completion script for zsh, bash, or fish. |
@@ -305,6 +306,11 @@ List the 50 most recent entries, filtered by description:
 ```sh
 clk115 entries list --limit 50 --description deploy
 ```
+
+The scripts in [`examples/`](./examples) are ready to run with `CLOCKIFY_API_KEY` and `CLOCKIFY_WORKSPACE_ID` set:
+`status.sh`, `list-projects.sh`, `log-time.sh [project]`, `daily-timesheet.sh [day]`, and `export-json.sh [directory]`,
+which never leaves a partial export behind its final name. `mock-run.sh` needs no key: start `make mock-clockify` in the
+repository first.
 
 ## Every operation
 
@@ -374,8 +380,9 @@ clk115 api POST '/workspaces/{workspaceId}/tags' --body '{"name":"billable"}' --
 `--all` walks `page`/`page-size` until a short or empty page (bounded by
 `--max-pages`), and `--body` also accepts `@file` or `-` for stdin. If the walk
 stops because it hit `--max-pages`, the collection is incomplete and a `WARN`
-line goes to **stderr**; stdout stays byte-identical either way, so pipelines
-are unaffected and a script can detect truncation without parsing output.
+line goes to **stderr**; stdout stays byte-identical either way. A script that
+must not continue with a partial collection adds `--require-complete`: the rows
+are printed and the command exits 1.
 
 An exact duplicate of the previous page stops the walk before adding its rows.
 The warning identifies an endpoint that ignores pagination. Raw HTTP errors
@@ -415,8 +422,7 @@ clk115 completion fish > ~/.config/fish/completions/clk115.fish
 With `--json` or `--output ndjson`, the completion script is one JSON string.
 
 For a one-off in the current shell: `source <(clk115 completion bash)`. The
-`clockify115` binary accepts the same subcommand. See `examples/` for runnable
-scripts.
+`clockify115` binary accepts the same subcommand.
 
 ## Exit codes
 

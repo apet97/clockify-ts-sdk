@@ -3,10 +3,10 @@ import type { Command } from "commander";
 import type { ClockifyClient } from "../client.js";
 import { UsageError } from "../failure.js";
 import { resolveFlags } from "../flags.js";
-import { AlreadyReportedError, printData, printWarning } from "../output.js";
+import { AlreadyReportedError, printData } from "../output.js";
 import { dispatchedWrite, writeFailure } from "../write-outcome.js";
 
-import { collect, parseIntArg, parseJson, parsePair, readTextInput, resolveBaseContext, rootProgram, type QueryPair } from "./helpers.js";
+import { collect, parseIntArg, parseJson, parsePair, printScan, readTextInput, resolveBaseContext, rootProgram, type QueryPair } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -22,6 +22,7 @@ interface ApiOptions {
     all: boolean;
     pageSize: number;
     maxPages: number;
+    requireComplete: boolean;
     includeHeaders: boolean;
 }
 
@@ -51,6 +52,7 @@ export const registerApiCommand: Registrar = (program, services) => {
         .option("--all", "Walk page/page-size pagination, honoring Last-Page when present.", false)
         .option("--page-size <n>", "Page size for --all.", parseIntArg, 50)
         .option("--max-pages <n>", "Maximum pages for --all.", parseIntArg, 20)
+        .option("--require-complete", "Print the rows, then exit 1 unless --all is known to have read every page.", false)
         .option("--include-headers", "Include status and response headers in output.", false)
         .action(async function (this: Command, methodArg: string, pathArg: string, options: ApiOptions) {
             const method = methodArg.toUpperCase();
@@ -89,15 +91,12 @@ export const registerApiCommand: Registrar = (program, services) => {
                     options.pageSize,
                     options.maxPages,
                 );
-                if (stop === "repeated") {
-                    printWarning("The endpoint ignores pagination (repeated page); returning the preceding pages.", output);
-                } else if (stop === "truncated") {
-                    printWarning(
-                        `--all stopped at the --max-pages limit (${options.maxPages}); the results are incomplete. Re-run with a larger --max-pages.`,
-                        output,
-                    );
-                }
-                printData(items, output);
+                const gap = {
+                    complete: undefined,
+                    repeated: "The endpoint ignores pagination (repeated page); returning the preceding pages.",
+                    truncated: `--all stopped at the --max-pages limit (${options.maxPages}); the results are incomplete. Re-run with a larger --max-pages.`,
+                }[stop];
+                printScan(() => { printData(items, output); }, gap, options.requireComplete, output);
                 return;
             }
 
@@ -179,6 +178,7 @@ function validatePagingFlags(command: Command, method: string, options: ApiOptio
         for (const [option, flag] of [
             ["pageSize", "--page-size"],
             ["maxPages", "--max-pages"],
+            ["requireComplete", "--require-complete"],
         ] as const) {
             if (command.getOptionValueSource(option) === "cli") {
                 throw new UsageError(

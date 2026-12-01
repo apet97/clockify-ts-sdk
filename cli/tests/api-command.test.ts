@@ -268,6 +268,29 @@ describe("api command", () => {
         expect(JSON.parse(logged[0] ?? "")).toHaveLength(4);
     });
 
+    it("fails after the rows with --require-complete when --all is cut off", async () => {
+        const { client } = makeClient([[{ id: "a" }, { id: "b" }], [{ id: "c" }, { id: "d" }]]);
+        const args = ["GET", "/x", "--all", "--page-size", "2", "--max-pages", "1", "--require-complete"];
+        await expect(run(client, args)).rejects.toThrow(/--max-pages limit \(1\).*incomplete/);
+        expect(JSON.parse(logged[0] ?? "")).toHaveLength(2);
+        expect(errored).toEqual([]);
+    });
+
+    it("fails with --require-complete when the endpoint ignores pagination", async () => {
+        const page = [{ id: "a" }, { id: "b" }];
+        const { client } = makeClient([page, page]);
+        const args = ["GET", "/x", "--all", "--page-size", "2", "--require-complete"];
+        await expect(run(client, args)).rejects.toThrow(/ignores pagination/);
+        expect(JSON.parse(logged[0] ?? "")).toEqual(page);
+    });
+
+    it("succeeds with --require-complete when the walk reaches the end", async () => {
+        const { client } = makeClient([[{ id: "a" }, { id: "b" }], [{ id: "c" }]]);
+        await run(client, ["GET", "/x", "--all", "--page-size", "2", "--require-complete"]);
+        expect(JSON.parse(logged[0] ?? "")).toHaveLength(3);
+        expect(errored).toEqual([]);
+    });
+
     it("emits nothing on stderr when the --all walk completes on a short page", async () => {
         const { client } = makeClient([
             [{ id: "a" }, { id: "b" }],
@@ -382,13 +405,16 @@ describe("api command", () => {
         expect(calls).toHaveLength(0);
     });
 
-    it("rejects --page-size and --max-pages without --all instead of ignoring them", async () => {
+    it("rejects the paging flags without --all instead of ignoring them", async () => {
         const { client, calls } = makeClient();
         await expect(run(client, ["GET", "/x", "--page-size", "10"])).rejects.toThrow(
             /--page-size only applies with --all/,
         );
         await expect(run(client, ["GET", "/x", "--max-pages", "3"])).rejects.toThrow(
             /--max-pages only applies with --all/,
+        );
+        await expect(run(client, ["GET", "/x", "--require-complete"])).rejects.toThrow(
+            /--require-complete only applies with --all/,
         );
         expect(calls).toHaveLength(0);
     });
