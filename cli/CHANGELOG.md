@@ -23,6 +23,7 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 - `doctor` names the profile as the source of the key, and no longer reports environment variables that an explicit `--profile` ignores.
 - `tags update` and `tasks delete` refuse to replace a record whose current state is incomplete. A tag read without `archived` was silently un-archived.
 - `webhooks create` refuses a trigger source that contains the workspace ID when its type is not `WORKSPACE_ID`.
+- A build starts from an empty `dist`, as in the SDK and the MCP server, so the package cannot carry a module that was removed.
 - This version needs the next SDK release: it imports `clockify-sdk-ts-115/error-codes`, `/lookup`, `/operations`, `/timer` and `/updates`, which 6.0.0 does not have. The peer range has to follow when the SDK version is set.
 
 ## [6.0.0] — 2026-11-29

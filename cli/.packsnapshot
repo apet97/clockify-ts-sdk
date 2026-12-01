@@ -39,7 +39,6 @@ dist/completions.js
 dist/config.js
 dist/credentials.js
 dist/duration.js
-dist/error-codes.js
 dist/failure.js
 dist/flags.js
 dist/generated/version.js
@@ -47,6 +46,8 @@ dist/index.js
 dist/interrupts.js
 dist/output.js
 dist/receipt.js
+dist/stdin.js
+dist/stdout.js
 dist/write-outcome.js
 package.json
 plugin/.claude-plugin/plugin.json
