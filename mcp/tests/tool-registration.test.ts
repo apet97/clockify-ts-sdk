@@ -321,7 +321,7 @@ describe("central MCP tool registration", () => {
         ["workspaces.addLimitedUsersWithInfo", {
             title: "addLimitedUsersWithInfo", description: "POST /workspaces/{workspaceId}/limited-users",
         }],
-        ["tags.list", { title: "List tags", description: "GET /workspaces/{workspaceId}/tags" }],
+        ["tags.list", { title: "List tags", description: "List tags" }],
         ["reports.attendance", {
             title: "Generate an attendance report",
             description: "Generates an attendance report. The request accepts attendanceFilter as the only report-specific filter.",
