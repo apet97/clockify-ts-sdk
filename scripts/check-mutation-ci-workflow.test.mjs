@@ -207,6 +207,13 @@ test("the checker retains the laptop-safe Stryker concurrency cap", () => {
     );
 });
 
+test("the checker pins the mutation job timeout", () => {
+    expectFailure(
+        { workflow: workflow.replace("timeout-minutes: 180", "timeout-minutes: 90") },
+        /timeout must remain 180/i,
+    );
+});
+
 test("the checker pins every dedicated MCP mutation test file", () => {
     expectFailure(
         {
@@ -227,10 +234,39 @@ test("the checker pins the exact CLI mutation scope and test inventory", () => {
         "cli/src/receipt.ts",
     ]);
     assert.deepEqual(config.testFiles, [
+        "cli/tests/api-command.test.ts",
+        "cli/tests/approvals.test.ts",
+        "cli/tests/archived-flag-help.test.ts",
+        "cli/tests/auditlog.test.ts",
+        "cli/tests/balance-assignment.test.ts",
+        "cli/tests/campaign-cli.test.ts",
         "cli/tests/command-risk.test.ts",
+        "cli/tests/crud-create-get.test.ts",
+        "cli/tests/crud.test.ts",
+        "cli/tests/doctor.test.ts",
+        "cli/tests/entries.test.ts",
+        "cli/tests/exit-contract.test.ts",
+        "cli/tests/help-examples.test.ts",
+        "cli/tests/index.test.ts",
+        "cli/tests/invoices.test.ts",
+        "cli/tests/log.test.ts",
         "cli/tests/mutation-leaves.test.ts",
+        "cli/tests/numeric-flags.test.ts",
+        "cli/tests/read-commands-expenses.test.ts",
+        "cli/tests/read-commands-paging-validation.test.ts",
+        "cli/tests/read-commands-projects-tasks.test.ts",
+        "cli/tests/read-commands-scheduling.test.ts",
+        "cli/tests/read-commands-users-tags-shared-reports.test.ts",
+        "cli/tests/read-commands-webhooks.test.ts",
         "cli/tests/receipt.test.ts",
+        "cli/tests/reports.test.ts",
         "cli/tests/resolve-refs.test.ts",
+        "cli/tests/start.test.ts",
+        "cli/tests/status.test.ts",
+        "cli/tests/stop.test.ts",
+        "cli/tests/timeoff.test.ts",
+        "cli/tests/webhooks.test.ts",
+        "cli/tests/wire-body-migration.test.ts",
     ]);
 });
 

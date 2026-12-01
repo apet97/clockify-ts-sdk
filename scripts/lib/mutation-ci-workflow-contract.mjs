@@ -9,19 +9,76 @@ const ACTIONS = Object.freeze({
 });
 
 const MCP_MUTATION_TEST_FILES = Object.freeze([
+    "mcp/tests/api-key-http.test.ts",
+    "mcp/tests/archive-then-delete.test.ts",
     "mcp/tests/arg-shapes.test.ts",
+    "mcp/tests/campaign-a-protocol.test.ts",
+    "mcp/tests/campaign-a-search.test.ts",
+    "mcp/tests/campaign-a-webhook.test.ts",
+    "mcp/tests/campaign-b-domain.test.ts",
+    "mcp/tests/campaign-b-workflows.test.ts",
+    "mcp/tests/clients-tool.test.ts",
+    "mcp/tests/confirm-guard-matrix.test.ts",
     "mcp/tests/confirmation-store.test.ts",
+    "mcp/tests/demo-cleanup-replacement.test.ts",
+    "mcp/tests/entityChanges.test.ts",
+    "mcp/tests/lean-surface.test.ts",
+    "mcp/tests/project-memberships.test.ts",
+    "mcp/tests/rates.test.ts",
+    "mcp/tests/remote-confirmations-store.test.ts",
+    "mcp/tests/reports-app-paging.test.ts",
+    "mcp/tests/request-cancellation.test.ts",
     "mcp/tests/result.test.ts",
+    "mcp/tests/scheduling-copy.test.ts",
+    "mcp/tests/scheduling-resolve.test.ts",
     "mcp/tests/scope-filter.test.ts",
+    "mcp/tests/setup-required.test.ts",
+    "mcp/tests/tasks-tool.test.ts",
+    "mcp/tests/time-off-balances-update.test.ts",
+    "mcp/tests/tool-manifest.test.ts",
+    "mcp/tests/tool-observability.test.ts",
     "mcp/tests/tool-registration.test.ts",
     "mcp/tests/tool-risk.test.ts",
+    "mcp/tests/webhooks-delivery-diagnose.test.ts",
+    "mcp/tests/wire-shape.test.ts",
+    "mcp/tests/work-time-tracking.test.ts",
+    "mcp/tests/workflows.test.ts",
 ]);
 
 const CLI_MUTATION_TEST_FILES = Object.freeze([
+    "cli/tests/api-command.test.ts",
+    "cli/tests/approvals.test.ts",
+    "cli/tests/archived-flag-help.test.ts",
+    "cli/tests/auditlog.test.ts",
+    "cli/tests/balance-assignment.test.ts",
+    "cli/tests/campaign-cli.test.ts",
     "cli/tests/command-risk.test.ts",
+    "cli/tests/crud-create-get.test.ts",
+    "cli/tests/crud.test.ts",
+    "cli/tests/doctor.test.ts",
+    "cli/tests/entries.test.ts",
+    "cli/tests/exit-contract.test.ts",
+    "cli/tests/help-examples.test.ts",
+    "cli/tests/index.test.ts",
+    "cli/tests/invoices.test.ts",
+    "cli/tests/log.test.ts",
     "cli/tests/mutation-leaves.test.ts",
+    "cli/tests/numeric-flags.test.ts",
+    "cli/tests/read-commands-expenses.test.ts",
+    "cli/tests/read-commands-paging-validation.test.ts",
+    "cli/tests/read-commands-projects-tasks.test.ts",
+    "cli/tests/read-commands-scheduling.test.ts",
+    "cli/tests/read-commands-users-tags-shared-reports.test.ts",
+    "cli/tests/read-commands-webhooks.test.ts",
     "cli/tests/receipt.test.ts",
+    "cli/tests/reports.test.ts",
     "cli/tests/resolve-refs.test.ts",
+    "cli/tests/start.test.ts",
+    "cli/tests/status.test.ts",
+    "cli/tests/stop.test.ts",
+    "cli/tests/timeoff.test.ts",
+    "cli/tests/webhooks.test.ts",
+    "cli/tests/wire-body-migration.test.ts",
 ]);
 
 const CLI_MUTATION_SOURCES = Object.freeze([
@@ -215,7 +272,7 @@ export function validateMutationCiContract({
         return failures;
     }
     if (job["runs-on"] !== "ubuntu-latest") failures.push("mutation job must run on ubuntu-latest");
-    if (job["timeout-minutes"] !== 90) failures.push("mutation job timeout must remain 90 minutes");
+    if (job["timeout-minutes"] !== 180) failures.push("mutation job timeout must remain 180 minutes");
     if (
         job.permissions?.contents !== "read" ||
         Object.keys(job.permissions ?? {}).some((permission) => permission !== "contents")

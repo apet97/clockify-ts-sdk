@@ -127,6 +127,7 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
   `CLOCKIFY_WORKSPACE_ID` in the shell skips it instead of failing collection.
   Once armed, missing credentials, prefix, or workspace confirmation still fail
   closed.
+- The Mutation run also executes the existing tests that reach the mutated modules (33 files, was 4).
 
 ## [5.0.4](https://github.com/apet97/clockify-ts-sdk/compare/cli-v5.0.3...cli-v5.0.4) - 2026-09-05
 

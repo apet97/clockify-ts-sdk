@@ -223,6 +223,7 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
   `CLOCKIFY_WORKSPACE_ID` are set in the shell. The live sandbox suite now
   runs only when the root orchestrator sets `CLOCKIFY_RUN_LIVE_E2E=1`, and
   still fails closed if any governed input is then missing.
+- The Mutation run also executes the existing tests that reach the mutated modules (34 files, was 6).
 
 ## [6.0.1](https://github.com/apet97/clockify-ts-sdk/compare/mcp-v6.0.0...mcp-v6.0.1) - 2026-09-05
 
