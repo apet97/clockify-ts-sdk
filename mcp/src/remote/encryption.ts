@@ -385,16 +385,7 @@ async function rotateCredentials(
         [keyring.activeId, limit],
     );
     for (const row of result.rows) {
-        const revision = BigInt(row.revision);
-        const aad = credentialAssociatedData({
-            credentialId: row.id,
-            principalId: row.principal_id,
-            workspaceId: row.workspace_id,
-            revision,
-            region: row.region,
-            ...(row.subdomain === null ? {} : { subdomain: row.subdomain }),
-        });
-        const sealed = keyring.reseal(credentialSealed(row), aad);
+        const sealed = keyring.reseal(credentialSealed(row), credentialAad(row));
         await connection.query(
             `UPDATE mcp_credentials
                 SET api_key_ciphertext = $2, api_key_iv = $3,
@@ -426,21 +417,7 @@ async function rotateConfirmations(
         [keyring.activeId, boundedLimit],
     );
     for (const row of result.rows) {
-        const aad = confirmationAssociatedData({
-            tokenHash: row.token_hash,
-            principalId: row.principal_id,
-            oauthClientId: row.oauth_client_id,
-            credentialId: row.credential_id,
-            credentialRevision: BigInt(row.credential_revision),
-            toolName: row.tool_name,
-            risk: row.risk,
-            businessArgsHash: row.business_args_hash,
-            workspaceId: row.workspace_id,
-            previewHash: row.preview_hash,
-            previewBytes: row.preview_bytes,
-            expiresAt: requireDate(row.expires_at).toISOString(),
-        });
-        const sealed = keyring.reseal(confirmationSealed(row), aad);
+        const sealed = keyring.reseal(confirmationSealed(row), confirmationAad(row));
         await connection.query(
             `UPDATE mcp_confirmations
                 SET preview_ciphertext = $2, preview_iv = $3,
@@ -476,41 +453,40 @@ function confirmationSealed(row: ConfirmationRotationRow): SealedValue {
     };
 }
 
-function openCredential(keyring: AesGcmKeyring, row: CredentialRotationRow): void {
-    keyring.open(
-        credentialSealed(row),
-        credentialAssociatedData({
-            credentialId: row.id,
-            principalId: row.principal_id,
-            workspaceId: row.workspace_id,
-            revision: BigInt(row.revision),
-            region: row.region,
-            ...(row.subdomain === null ? {} : { subdomain: row.subdomain }),
-        }),
-    );
+function credentialAad(row: CredentialRotationRow) {
+    return credentialAssociatedData({
+        credentialId: row.id,
+        principalId: row.principal_id,
+        workspaceId: row.workspace_id,
+        revision: BigInt(row.revision),
+        region: row.region,
+        ...(row.subdomain === null ? {} : { subdomain: row.subdomain }),
+    });
 }
 
-function openConfirmation(
-    keyring: AesGcmKeyring,
-    row: ConfirmationRotationRow,
-): void {
-    keyring.open(
-        confirmationSealed(row),
-        confirmationAssociatedData({
-            tokenHash: row.token_hash,
-            principalId: row.principal_id,
-            oauthClientId: row.oauth_client_id,
-            credentialId: row.credential_id,
-            credentialRevision: BigInt(row.credential_revision),
-            toolName: row.tool_name,
-            risk: row.risk,
-            businessArgsHash: row.business_args_hash,
-            workspaceId: row.workspace_id,
-            previewHash: row.preview_hash,
-            previewBytes: row.preview_bytes,
-            expiresAt: requireDate(row.expires_at).toISOString(),
-        }),
-    );
+function confirmationAad(row: ConfirmationRotationRow) {
+    return confirmationAssociatedData({
+        tokenHash: row.token_hash,
+        principalId: row.principal_id,
+        oauthClientId: row.oauth_client_id,
+        credentialId: row.credential_id,
+        credentialRevision: BigInt(row.credential_revision),
+        toolName: row.tool_name,
+        risk: row.risk,
+        businessArgsHash: row.business_args_hash,
+        workspaceId: row.workspace_id,
+        previewHash: row.preview_hash,
+        previewBytes: row.preview_bytes,
+        expiresAt: requireDate(row.expires_at).toISOString(),
+    });
+}
+
+function openCredential(keyring: AesGcmKeyring, row: CredentialRotationRow): void {
+    keyring.open(credentialSealed(row), credentialAad(row));
+}
+
+function openConfirmation(keyring: AesGcmKeyring, row: ConfirmationRotationRow): void {
+    keyring.open(confirmationSealed(row), confirmationAad(row));
 }
 
 function requireDate(value: Date): Date {
