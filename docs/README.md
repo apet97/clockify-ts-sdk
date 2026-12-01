@@ -82,7 +82,7 @@ alongside the behavior they pin.
 | File | Read by |
 |---|---|
 | [`package-contract.json`](./package-contract.json) | `check-package-contract`, `repo-doctor` |
-| [`sdk-public-api.json`](./sdk-public-api.json) | `check-sdk-public-api`, `wrapper/tests/dual-build.test.ts` |
+| [`sdk-public-api.json`](./sdk-public-api.json) | `check-sdk-public-api`, `wrapper/scripts/verify-dual-build.mjs` |
 | [`cli-commands.json`](./cli-commands.json), [`cli-write-safety-contract.json`](./cli-write-safety-contract.json) | CLI completions/exit-code tests, `check-cli-contract`, `check-cli-write-safety` |
 | [`mcp-tools.json`](./mcp-tools.json), [`mcp-write-safety-contract.json`](./mcp-write-safety-contract.json) | MCP discovery, `check-mcp-contract`, `check-mcp-write-safety` |
 | [`env-contract.json`](./env-contract.json) | `check-env-contract`, support bundle |
