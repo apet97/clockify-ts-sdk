@@ -101,6 +101,16 @@ This proof does not rotate a Clockify API key. If a key was exposed outside the
 secret boundary, rotate it in Clockify and verify revocation independently
 before claiming final acceptance.
 
+## Adding a live flow
+
+The suites are `sandbox.test.ts` in `wrapper/tests`, `cli/tests` and `mcp/tests`. Only
+`scripts/run-live-proof.mjs` runs them live.
+
+- Create and delete in the same `it`.
+- Derive every name from `CLOCKIFY_LIVE_PREFIX`, and keep the entity in reach of the
+  dependency-ordered cleanup in `scripts/live/cleanup.mjs`.
+- Treat a 401 or a 5xx as a bug of the test until proven otherwise.
+
 ## Deferring live proof
 
 If sandbox credentials are unavailable, record an explicit deferral in the

@@ -71,8 +71,7 @@
     "totalSource": "docs/openapi-operations.json",
     "totalPointer": "operationCount",
     "mustAppearIn": [
-      "CONTRIBUTING.md",
-      "docs/maintainer-notes.md"
+      "CONTRIBUTING.md"
     ]
   },
   "derivedClaims": [

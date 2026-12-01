@@ -30,12 +30,12 @@ Then:
 |---|---|
 | [`quality-gates.md`](./quality-gates.md) | What `contract-gates`, `release-proof`, `perfect-fast`, `perfect-full`, and the live targets run. |
 | [`../formal/README.md`](../formal/README.md) | TLA+ models and pinned TLC runner (`make formal-verify`) for SDK request lifecycle, composition, CLI batch, remote key admission, confirmations, read-only deployments, write recovery, and HTTP drain. |
-| [`maintainer-notes.md`](./maintainer-notes.md) | Running gates cleanly, generated-path boundaries, live-evidence re-attestation, release ordering. |
-| [`maintenance-playbook.md`](./maintenance-playbook.md) | Routine upkeep: dependency and generator bumps, Clockify API drift, release rehearsal, rollback. |
+| [`maintainer-notes.md`](./maintainer-notes.md) | Traps: gates, counts, live evidence, mutation floors, write safety, API behavior, pack snapshots. |
+| [`maintenance-playbook.md`](./maintenance-playbook.md) | Procedures: key rotation, dependency and spec bumps, Clockify API drift, the live-evidence campaign, rollback. |
 | [`live-tests.md`](./live-tests.md) | Sandbox-only live proof: env vars, workspace confirmation, cleanup. |
 | [`mcp-remote-operations.md`](./mcp-remote-operations.md) | Remote MCP deployment with caller API keys, plus advanced OAuth and PostgreSQL operations. |
 | [`support-runbook.md`](./support-runbook.md) | Triage path and the redacted support bundle (`node scripts/create-support-bundle.mjs`). |
-| [`release-readiness-checklist.md`](./release-readiness-checklist.md) | Evidence to collect before a tag. |
+| [`releasing.md`](./releasing.md) | Prepare, prove, tag and check a release. |
 | [`risk-register.md`](./risk-register.md) | Known limitations and open risks. |
 | [`security-threat-model.md`](./security-threat-model.md) | SDK/CLI/MCP threats and their mitigations. |
 | [`decisions/`](./decisions/) | Architecture decision records (corrected-spec source, generated-core boundary, no default publish, sandbox-only live proof, local generator, MCP tool scope). |

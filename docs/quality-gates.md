@@ -56,7 +56,7 @@ Never part of an offline aggregate. Live targets require
 |---|---|
 | `make perfect-live` | Sandbox live proof with cleanup receipt ([`live-tests.md`](./live-tests.md)). |
 | `make live-differential` | Live read-only responses vs corrected OpenAPI schemas; no-ops on blank credentials. |
-| `make live-evidence-campaign` | Content-snapshotted 175-operation campaign producing candidates for human approval and import ([`maintainer-notes.md`](./maintainer-notes.md)). |
+| `make live-evidence-campaign` | Content-snapshotted 175-operation campaign producing candidates for human approval and import ([procedure](./maintenance-playbook.md#live-evidence-campaign-approval-and-import)). |
 | `make sandbox-key-health` | Offline key-shape check; probes live only when a key is present. |
 | `make mcp-remote-proof` / `make mcp-remote-live-proof` | Remote API-key loopback proof and advanced ephemeral PostgreSQL/OAuth proof. The live variant uses the sandbox. |
 | `make mcp-container-smoke` / `make mcp-container-service-proof` | Build and run the non-root remote-service image. |

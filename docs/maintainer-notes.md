@@ -1,30 +1,15 @@
 # Maintainer notes
 
-Situational detail that does not fit the contributor guide but bites
-maintainers regularly. Read the section that matches what you are touching.
-The engineering contract is [`CONTRIBUTING.md`](../CONTRIBUTING.md); the gate
-catalogue is [`quality-gates.md`](./quality-gates.md).
+Details that bite maintainers. Read the section that matches what you are touching.
+[`CONTRIBUTING.md`](../CONTRIBUTING.md) has the rules and the checks per change,
+[`quality-gates.md`](./quality-gates.md) lists the gates, [`releasing.md`](./releasing.md)
+has the release, and [`maintenance-playbook.md`](./maintenance-playbook.md) has the procedures.
 
-## Running `perfect-fast` cleanly
+## Running gates
 
-- **Blank the credentials:**
-  `CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' make perfect-fast`. The live
-  `sandbox.test.ts` suites skip unless `CLOCKIFY_RUN_LIVE_E2E=1` is set, and
-  blank credentials keep every other test offline too.
-- **Run it solo, without `-j`.** The `performance-budgets` sub-gate measures
-  CLI/MCP startup time (`cli-version` ≤600ms, `mcp-tools-list` ≤1200ms). Under
-  CPU contention it reports false reds 6–10× over budget. These checks live
-  only in `make perfect-fast` / `make performance-budgets`, not in the focused
-  gates. Budgets are recorded in `docs/performance-budgets.json`; recalibrate
-  with `make performance-receipt` after material runtime changes. A budget
-  flake is still a red gate: re-validate it alone once the machine is idle.
-- **The fast inner loop is the focused gates** (per-package `type-check`,
-  `test`, `build`); they skip the startup budgets. Note that `perfect-fast`
-  also runs `lint` (including the MCP eslint config), which the per-package
-  scripts do not. Run `npm run lint -w <pkg>` before claiming a package green.
-- `make perfect-full` adds the whole `contract-gates` suite, `release-proof`,
-  `make codegen-determinism`, `make build-determinism`, packed-consumer smoke, coverage, and `make mutation-ci` workflow wiring. It
-  does not run Stryker.
+- `performance-budgets` measures startup time. Under CPU contention it reports 6 to 10 times
+  the budget. Run it alone, and rerun it on an idle machine before you believe a red. After a
+  material runtime change, recalibrate with `make performance-receipt`.
 - The canonical verify plan (`scripts/lib/verify-plan.mjs`, consumed by
   `scripts/verify.mjs`) owns aggregate order, keeping `performance-budgets`
   fatal, exactly once, and last. Make prerequisites only provide setup; never
@@ -34,81 +19,30 @@ catalogue is [`quality-gates.md`](./quality-gates.md).
 - Transient tsserver diagnostics during or after `npm install` or
   `make sdk-codegen` are not real. Rebuild the wrapper
   (`npm run build -w clockify-sdk-ts-115`) and run `npm run type-check -w <pkg>`;
-  a clean type-check is the source of truth. `cli`/`mcp` `type-check` scopes
-  `src/` only; tests are checked at runtime.
-
-## Generated versus hand-written paths
-
-- Never hand-edit `output/ts-sdk/**` or `wrapper/src/**`. API-truth changes
-  start in `spec/corrected/clockify.corrected.openapi.yaml`, with the evidence
-  in `spec/evidence/discrepancies.md`, then flow through the generator and sync
-  gates.
-- `make openapi-lint` fails when the corrected or the official spec differs from
-  the `sha256` and `bytes` in `spec/corrected/local-spec-provenance.json`. Its
-  message holds the new values; refresh the record in the commit that edits the
-  spec.
-- A thin hand-authored schema can shadow a richer one and silently drop live
-  fields. When adding or auditing a schema, chase the `$ref` chain from the
-  operation's `200` response and diff the generated type against the live wire.
-  A schema whose body is a bare `allOf: [Other]` is a shadowing stub.
-- Hand-written modules live at the `wrapper/` root and in `wrapper/internal/`.
-  Adding one means updating `tsconfig.{json,esm.json,cjs.json}` `include`, the
-  `package.json` `exports` entry (both `import` and `require` conditions, each
-  with `types` + `default`), `wrapper/index.ts`, and the names in
-  `docs/sdk-public-api.json`. `npm run build:smoke` compares both builds with
-  that list exactly; `make sdk-public-api` compares the entry points.
+  a clean type-check is the source of truth.
 
 ## Counts are generated
 
-- Tool counts, command counts, public SDK names, and README tables are
-  generated: `make product-surface`, `make readme-tables`, `make error-docs`,
-  `make troubleshooting`, `make openapi-operations`, `make operation-parity`.
-  Each has a matching `*-drift` gate that reds when the checked-in copy is
-  stale. Never hand-bump a count in prose; regenerate it and let
-  `make docs-counts` prove it.
-- The corrected spec marks 161/175 operations
-  `x-clockify-live-status: live-success`, each promoted only by a real sandbox
-  probe that finished with zero leftovers. `make docs-counts` derives that
-  headline from the spec itself, so a spec change that moves it reds the gate
-  until the prose is updated.
 - Look-alike counts are different metrics. The live-evidence manifest's row
   count, the spec's live-success count, and the operation total each answer a
   different question; never copy one into another's slot.
-- `docs/README.md` lists both kinds of files. *Generated truth surfaces* are
-  written by the target in the `Regenerate` column, so never hand-edit them.
-  *Machine-read contracts* are edited by hand with the checker and the test
-  that read them.
 - When the operation total moves, re-pin `docs/operation-coverage-contract.json`,
   `docs/openapi-source-lock.json`, and `scripts/operation-evidence-semantics.test.mjs`.
 
 ## A spec change invalidates live evidence
 
-`live-evidence-currentness` is in `release-proof`, so every release workflow
-runs it and stale evidence blocks a release; it is kept out of `contract-gates`
-so its by-design red never hides the other offline gates in PR CI (its offline
-unit suites run there as `live-evidence-tests`). It binds
-the imported manifest, the sanitized receipt, and the operator approval to the
-content hashes of every governed input listed in
-`docs/live-evidence-currentness-contract.json`. Those inputs include
-`spec/corrected/**`, the source lock and operation inventory, the sandbox
-fingerprint, the wrapper package manifest, tsconfigs and wire-transport files,
-and the codegen and live scripts. Root build files (`Makefile`, `package.json`,
-`package-lock.json`) are deliberately not inputs, so a devDependency bump or a
-Makefile edit does not invalidate live wire evidence.
-Changing any of them reds the gate until you re-run the sandbox evidence run
-and a human approves the exact artifact hashes.
+`live-evidence-currentness` binds the imported manifest, the sanitized receipt and the
+approval to the hashes of every file in `docs/live-evidence-currentness-contract.json`: the
+spec, the source lock, the operation inventory, the sandbox fingerprint, the wrapper manifest,
+tsconfigs and transport, and the codegen and live scripts. `Makefile`, the root
+`package.json` and the lockfile are deliberately not in it. A change makes `release-proof` red
+until a [campaign](./maintenance-playbook.md#live-evidence-campaign-approval-and-import) ran
+and a human approved its exact hashes.
 
-- Batch every governed edit — spec, wrapper manifest, codegen, live harness —
-  before the run, or you pay for it twice.
-- Follow the exact approval, import, and currentness steps in
-  [`maintenance-playbook.md`](./maintenance-playbook.md#live-evidence-campaign-approval-and-import).
-  `make live-evidence-campaign` writes both candidates to
-  `scripts/live/.manifest-work/` (gitignored) and prints their SHA-256 values.
-  `approvedAt` must fall between run completion and now.
-- Staleness is fixed only by a fresh run and exact artifact approval, never by
-  editing `docs/live-evidence-currentness.json` to match.
-- `docs/openapi-source-lock.json` needs its own approval only when its content
-  moves (a new locked commit or `sourceSha256`).
+- Batch every edit of these files before the run, or you pay for it twice.
+- Only a run and its approval fix staleness. Never edit `docs/live-evidence-currentness.json`.
+- `docs/openapi-source-lock.json` needs its own approval only when its content changes, which
+  is a new locked commit or `sourceSha256`.
 
 ## Mutation score is GitHub-only
 
@@ -223,25 +157,6 @@ and a human approves the exact artifact hashes.
   `make docs-counts`, which keeps headline counts derived from generated sources.
 - `docs/troubleshooting.md` is generated from `docs/error-codes.json`; run
   `make troubleshooting` after error-registry changes.
-
-## Release ordering
-
-- Tags are package-prefixed (`wrapper-v*` / `cli-v*` / `mcp-v*`); a bare
-  `vX.Y.Z` tag is rejected by `make tag-hygiene`. `release.yml` publishes only
-  on a tag whose version matches `wrapper/package.json`.
-- Tag the SDK first. Both consumers declare a `clockify-sdk-ts-115` peer floor
-  matching the SDK surface they import (`^7.0.0`), so `cli-v*` and `mcp-v*`
-  must follow `wrapper-v*` on the registry.
-- A red release run usually means the publish worked: the workflow's
-  registry-propagation check can 404 before npm catches up. Query
-  `npm view <pkg> dist.integrity` before reacting; never re-tag on that signal.
-- Releasing mid-stream and then merging more work files later commits under
-  the released changelog heading. Check
-  `git merge-base --is-ancestor <commit> <tag>` before filing anything under a
-  released version.
-- release-please is retired. `.release-please-manifest.json` and
-  `release-please-config.json` stay because `version-consistency` reconciles
-  them with the package manifests; never merge a release-please PR.
 - `docs/ci-contract.json` is enforced by `check-ci-contract.mjs`
   (`workflows[]`, `supportingDocs[]`, `retiredWorkflows[]`,
   `actionPinning`, `crossWorkflowNodeVersion`). `actionPinning.enforcedFor` ∪ `knownUnpinned` must name

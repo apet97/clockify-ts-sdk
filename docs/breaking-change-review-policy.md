@@ -16,8 +16,8 @@ these surfaces:
 | CLI | Binary, command, argument, global flag, exit code, JSON field, config precedence, or write semantics change. | `docs/cli-commands.json`, CLI README, CLI changelog, migration note, alias or compatibility window. |
 | MCP | Tool name, prompt/resource URI, output schema, envelope field, confirmation token flow, destructive hint, or recovery shape change. | `docs/mcp-contract.json`, MCP README, MCP changelog, migration note, replacement tool or compatibility window. |
 | OpenAPI/generator | Operation ID, SDK method stamp, pagination stamp, Last-Page stamp, corrected snapshot, local generator (`scripts/generate-sdk-from-openapi.mjs`) behavior, or generated output location changes. | Corrected-spec or generator change, discrepancy evidence, generator comparison, operation coverage, and drift gates. |
-| Package/install | Package name, binary name, `exports`, packed files, engine floor, dependency boundary, or publish posture change. | Package contract, dependency boundary, release readiness checklist, and pack smoke. |
-| Version/package identity | Manifest version, changelog anchor, product-surface package/version metadata, or README install example changes. | Version consistency, package contract, changelog drift, release readiness checklist, and pack smoke. |
+| Package/install | Package name, binary name, `exports`, packed files, engine floor, dependency boundary, or publish posture change. | Package contract, dependency boundary, release evidence, and pack smoke. |
+| Version/package identity | Manifest version, changelog anchor, product-surface package/version metadata, or README install example changes. | Version consistency, package contract, changelog drift, release evidence, and pack smoke. |
 
 ## Replacement-first rule
 
