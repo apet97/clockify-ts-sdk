@@ -2434,7 +2434,7 @@ describe("composedFetch — hook-failure warning prefix (mutant 422)", () => {
 });
 
 it("documents how a hook and its caller can both read the JSON body", async () => {
-    const docs = readFileSync(new URL("../composed-fetch.ts", import.meta.url), "utf8");
+    const docs = readFileSync(new URL("../README.md", import.meta.url), "utf8");
     expect(docs).toContain("await response.clone().json()");
     let observed: unknown;
     const dispatch = composedFetch({

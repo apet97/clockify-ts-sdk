@@ -1,0 +1,17 @@
+{
+    "source": "recorded from a live delivery on 2026-12-01, identifiers and token replaced",
+    "expectedToken": "fixture-token-eeeeeeeeeeeeeeeeee",
+    "headers": {
+        "Clockify-Signature": "fixture-token-eeeeeeeeeeeeeeeeee",
+        "Clockify-Webhook-Event-Type": "NEW_TAG",
+        "Content-Type": "application/json",
+        "Idempotency-Key": "MDAwMDAwMDAtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAw",
+        "Action-Url": "https://app.clockify.me/tags"
+    },
+    "payload": {
+        "id": "65f7c3a4b8e8a31234567894",
+        "name": "fixture-tag",
+        "workspaceId": "0123456789abcdef01234567",
+        "archived": false
+    }
+}

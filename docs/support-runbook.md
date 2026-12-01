@@ -89,7 +89,7 @@ handoff files:
 4. If pagination is involved, include page size, stopping condition, and whether
    the `Last-Page` header was observed.
 5. If webhook verification is involved, include only whether the
-   `Clockify-Signature-Token` matched; never include the shared secret.
+   `Clockify-Signature` matched; never include the shared secret.
 
 ## CLI support checklist
 

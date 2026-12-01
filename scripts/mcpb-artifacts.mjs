@@ -12,7 +12,6 @@ const LOCAL_DIST_MODULES = [
     "client",
     "diagnose",
     "direct-invocation",
-    "error-codes",
     "http-context",
     "http-limits",
     "index",

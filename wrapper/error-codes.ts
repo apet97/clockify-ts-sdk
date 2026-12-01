@@ -281,11 +281,6 @@ export function errorCodeForStatus(status: number | undefined): ClockifyErrorCod
 
 export function errorCodeForMessage(message: string): ClockifyErrorCode {
     if (/does(?:n'?t| not) (?:belong to|exist)/i.test(message)) return "not_found";
-    // Clockify returns HTTP 401 {"message":"Wrong subscription plan"} on
-    // Enterprise-only endpoints (e.g. audit-log) called against Free/Pro/Trial
-    // workspaces; classify as feature_unavailable before the auth matcher claims it.
-    // Only a STANDALONE line matches: a message that merely quotes the phrase
-    // (e.g. no project named "Wrong subscription plan") keeps its own code.
     if (/(?:^|\n)\s*wrong subscription plan\s*(?:$|\n)/i.test(message)) return "feature_unavailable";
     if (/(unauthorized|forbidden|permission|api[\s_-]?key|addon[\s_-]?token|CLOCKIFY_API_KEY|CLOCKIFY_ADDON_TOKEN|workspace id not set)/i.test(message)) return "auth_or_permission";
     if (/(upstream|gateway|bad gateway|service unavailable|internal server error)/i.test(message)) {

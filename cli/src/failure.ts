@@ -1,6 +1,6 @@
+import { recoveryForCode } from "clockify-sdk-ts-115/error-codes";
 import type { Command } from "commander";
 
-import { recoveryForCode } from "./error-codes.js";
 import {
     AlreadyReportedError,
     printError,

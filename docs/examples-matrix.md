@@ -36,7 +36,7 @@ before a reader hits it.
 | Business/admin write preview | SDK resource clients plus `withResponse()` | `clk115 invoices create`, `clk115 scheduling create`, `clk115 webhooks create` | `clockify_invoice_client_work`, `clockify_schedule_work`, `clockify_setup_webhook` | MCP uses `dry_run:true` plus `confirm_token`; CLI remains explicit and non-interactive. |
 | Retry and idempotency | `wrapper/examples/retry-custom.ts`, `wrapper/examples/idempotency.ts`, `wrapper/examples/pass-idempotency-key.ts` | retry at caller shell level only after checking receipts | MCP recovery hints instead of blind retries | Non-idempotent creates are not auto-retried by default. |
 | Observability and support | `wrapper/examples/structured-logging.ts`, `wrapper/examples/middleware-datadog.ts` | `--json` receipts and exit codes | `structuredContent`, `changed`, `warnings`, `next`, `recovery` | Preserve request IDs and stable error codes. |
-| Webhook handling | `wrapper/examples/verify-webhook.ts` | `clk115 webhooks list/create/delete` | `clockify_setup_webhook` | Never expose webhook secrets; use sanitized payloads. |
+| Webhook handling | `wrapper/examples/webhook-express.ts`, `wrapper/examples/verify-webhook.ts` | `clk115 webhooks list/create/delete` | `clockify_setup_webhook` | Never expose webhook secrets; use sanitized payloads. |
 | Demo and cleanup | SDK clients with timestamped slugs | normal create/list/delete commands in sandbox | `clockify_demo_seed`, `clockify_demo_cleanup` | Cleanup receipt and leftover count are proof. |
 
 ## Mock versus live

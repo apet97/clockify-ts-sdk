@@ -1,4 +1,5 @@
-import { recoveryForCode, retryableForCode, type ClockifyErrorCode } from "./error-codes.js";
+import { recoveryForCode, retryableForCode, type ClockifyErrorCode } from "clockify-sdk-ts-115/error-codes";
+
 import { httpRecoveryHint } from "./http-context.js";
 import { errorCodeForError, type RecoveryHint } from "./result.js";
 

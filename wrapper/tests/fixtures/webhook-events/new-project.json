@@ -1,24 +1,21 @@
 {
-    "comment": "Synthesized fixture (not a live probe) representing the shape Clockify sends for NEW_PROJECT. See WEBHOOKDOC.md PayloadType enum.",
+    "source": "constructed in the observed flat shape",
     "expectedToken": "fixture-token-aaaaaaaaaaaaaaaaaa",
     "headers": {
-        "Clockify-Signature-Token": "fixture-token-aaaaaaaaaaaaaaaaaa",
+        "Clockify-Signature": "fixture-token-aaaaaaaaaaaaaaaaaa",
+        "Clockify-Webhook-Event-Type": "NEW_PROJECT",
         "Content-Type": "application/json"
     },
     "payload": {
-        "webhookEvent": "NEW_PROJECT",
-        "payloadType": "PROJECT",
-        "payload": {
-            "id": "65f7c3a4b8e8a31234567890",
-            "name": "Migration: Q3 timesheet review",
-            "workspaceId": "0123456789abcdef01234567",
-            "clientId": null,
-            "color": "#3498DB",
-            "billable": false,
-            "estimate": null,
-            "duration": null,
-            "archived": false,
-            "memberships": []
-        }
+        "id": "65f7c3a4b8e8a31234567890",
+        "name": "Migration: Q3 timesheet review",
+        "workspaceId": "0123456789abcdef01234567",
+        "clientId": null,
+        "color": "#3498DB",
+        "billable": false,
+        "estimate": null,
+        "duration": null,
+        "archived": false,
+        "memberships": []
     }
 }

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import type {
@@ -12,21 +14,29 @@ import { constructEvent } from "../webhooks.js";
 const TEST_TOKEN = "x".repeat(32);
 
 describe("ClockifyWebhookEvent", () => {
-    it("CLOCKIFY_WEBHOOK_EVENT_NAMES contains all 50 events", () => {
-        expect(CLOCKIFY_WEBHOOK_EVENT_NAMES.length).toBe(50);
-        expect(new Set(CLOCKIFY_WEBHOOK_EVENT_NAMES).size).toBe(50);
+    it("CLOCKIFY_WEBHOOK_EVENT_NAMES lists every event of the specification once", () => {
+        const spec = readFileSync(
+            new URL("../../spec/corrected/clockify.corrected.openapi.yaml", import.meta.url),
+            "utf8",
+        );
+        const schema = /\n    WebhookEventType:\n((?: {6,}.*\n)+)/.exec(spec)?.[1] ?? "";
+        const documented = [...schema.matchAll(/^ +- ([A-Z_]+)$/gm)].map(([, name]) => name);
+        expect([...CLOCKIFY_WEBHOOK_EVENT_NAMES].sort()).toEqual([...documented].sort());
+        expect(documented).toContain("TIME_OFF_REQUEST_STARTED");
     });
 
     it("constructEvent returns typed union by default", () => {
         const payload = JSON.stringify({
-            event: "TAG_DELETED",
             id: "tag-1",
             name: "x",
             workspaceId: "ws-1",
             archived: false,
         });
         const event = constructEvent({
-            headers: { "Clockify-Signature-Token": TEST_TOKEN },
+            headers: {
+                "Clockify-Signature": TEST_TOKEN,
+                "Clockify-Webhook-Event-Type": "TAG_DELETED",
+            },
             payload,
             expectedToken: TEST_TOKEN,
         });
@@ -41,7 +51,7 @@ describe("ClockifyWebhookEvent", () => {
         }
     });
 
-    it("union has 50 variants (event-name extraction)", () => {
+    it("names an event of every family", () => {
         const names = new Set<WebhookEventName>(CLOCKIFY_WEBHOOK_EVENT_NAMES);
         expect(names.has("NEW_TIMER_STARTED")).toBe(true);
         expect(names.has("NEW_PROJECT")).toBe(true);

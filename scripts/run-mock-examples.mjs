@@ -68,7 +68,7 @@ export const ALLOWLIST = [
     {
         id: "webhook-express",
         file: "wrapper/examples/webhook-express.ts",
-        expectedStdoutIncludes: ["valid: 200 ok", "missing token: 401 invalid signature"],
+        expectedStdoutIncludes: ["new entry: 65f7c3a4b8e8a31234567891", "signed: 200", "unsigned: 401"],
         expectExitCode: 0,
     },
 ];

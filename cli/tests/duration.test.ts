@@ -1,7 +1,7 @@
+import { errorCodeForMessage } from "clockify-sdk-ts-115/error-codes";
 import { describe, expect, it } from "vitest";
 
 import { formatIsoDuration, parseDuration } from "../src/duration.js";
-import { errorCodeForMessage } from "../src/error-codes.js";
 
 describe("parseDuration", () => {
     it("parses bare numbers as minutes", () => {

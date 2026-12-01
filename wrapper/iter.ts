@@ -203,7 +203,7 @@ export async function* iterPages<TRequest, TItem>(
             : lastPageFromHeader === false ? items.length > 0
             : items.length === pageSize;
         let nextFingerprint: string | undefined;
-        if (hasNextPage || (previousFingerprint !== undefined && items.length > 0)) {
+        if (hasNextPage || previousFingerprint !== undefined) {
             nextFingerprint = pageFingerprint(items);
             if (nextFingerprint != null && nextFingerprint === previousFingerprint) {
                 throw new RepeatedPageError(page, items.length);

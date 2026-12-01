@@ -1,6 +1,6 @@
+import { errorCodeForMessage } from "clockify-sdk-ts-115/error-codes";
 import { describe, expect, it } from "vitest";
 
-import { errorCodeForMessage } from "../src/error-codes.js";
 
 describe("errorCodeForMessage message-only classification", () => {
     it("classifies a 'doesn't exist' wrong-id message as not_found", () => {

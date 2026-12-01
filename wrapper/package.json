@@ -306,6 +306,16 @@
         "types": "./dist/cjs/compose.d.ts",
         "default": "./dist/cjs/compose.js"
       }
+    },
+    "./error-codes": {
+      "import": {
+        "types": "./dist/esm/error-codes.d.ts",
+        "default": "./dist/esm/error-codes.js"
+      },
+      "require": {
+        "types": "./dist/cjs/error-codes.d.ts",
+        "default": "./dist/cjs/error-codes.js"
+      }
     }
   },
   "files": [

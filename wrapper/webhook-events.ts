@@ -1,51 +1,4 @@
-/**
- * Typed discriminated union of all 50 Clockify webhook event payloads.
- *
- * Categories (13) and event counts:
- *   TimeEntry   (8)  NEW_TIMER_STARTED, TIMER_STOPPED, NEW_TIME_ENTRY,
- *                    TIME_ENTRY_UPDATED, TIME_ENTRY_DELETED, TIME_ENTRY_RESTORED,
- *                    TIME_ENTRY_SPLIT, TIME_ENTRY_BATCH_DELETED
- *   Project     (3)  NEW_PROJECT, PROJECT_UPDATED, PROJECT_DELETED
- *   Task        (3)  NEW_TASK, TASK_UPDATED, TASK_DELETED
- *   Client      (3)  NEW_CLIENT, CLIENT_UPDATED, CLIENT_DELETED
- *   Tag         (3)  NEW_TAG, TAG_UPDATED, TAG_DELETED
- *   Invoice     (2)  NEW_INVOICE, INVOICE_UPDATED
- *   User        (8)  USER_JOINED_WORKSPACE, USER_DELETED_FROM_WORKSPACE,
- *                    USER_DEACTIVATED_ON_WORKSPACE, USER_ACTIVATED_ON_WORKSPACE,
- *                    USER_EMAIL_CHANGED, USER_UPDATED,
- *                    USERS_INVITED_TO_WORKSPACE, LIMITED_USERS_ADDED_TO_WORKSPACE
- *   Approval    (2)  NEW_APPROVAL_REQUEST, APPROVAL_REQUEST_STATUS_UPDATED
- *   TimeOff     (5)  TIME_OFF_REQUESTED, TIME_OFF_REQUEST_APPROVED,
- *                    TIME_OFF_REQUEST_REJECTED, TIME_OFF_REQUEST_WITHDRAWN,
- *                    BALANCE_UPDATED
- *   Expense     (4)  EXPENSE_CREATED, EXPENSE_RESTORED, EXPENSE_UPDATED,
- *                    EXPENSE_DELETED
- *   Assignment  (4)  ASSIGNMENT_CREATED, ASSIGNMENT_PUBLISHED,
- *                    ASSIGNMENT_UPDATED, ASSIGNMENT_DELETED
- *   UserGroup   (3)  USER_GROUP_CREATED, USER_GROUP_UPDATED, USER_GROUP_DELETED
- *   Rate        (2)  BILLABLE_RATE_UPDATED, COST_RATE_UPDATED
- *
- * Total: 50 events.
- *
- * Ported from the reference catalog at
- * `clockify-typescript-sdk/src/webhook-payloads.ts`, adapted to use
- * locally generated types from `./src/api/types/`. Types not cleanly emitted
- * by the generator (e.g., approval/time-off status shapes, invoice line items,
- * rate-change payloads) are inline-defined here.
- *
- * UNVERIFIED SHAPE (no live probe): this flat, `event`-discriminated model
- * and `wrapper/tests/fixtures/webhook-events/*.json`'s synthesized envelope
- * shape (`{webhookEvent, payloadType, payload}`) come from two different
- * unverified sources and disagree — including the discriminant field name
- * itself (`event` here vs. `webhookEvent` in the fixtures). Neither has been
- * confirmed against a real Clockify delivery. `constructEvent`'s tests
- * already work around this by passing an explicit `TPayload` type argument
- * for every fixture rather than relying on this default. See
- * `spec/evidence/discrepancies.md` ("webhook.payload-shape.flat-vs-envelope")
- * before depending on either shape, and pass an explicit `TPayload` to
- * `constructEvent` rather than trusting this default until a live probe
- * resolves it.
- */
+import type { ClockifyApi } from "./src/index.js";
 
 export interface ClockifyWebhookTimeInterval {
     start: string;
@@ -168,6 +121,7 @@ export interface WebhookEventTimeEntrySplit extends WebhookPayloadTimeEntry {
     event: "TIME_ENTRY_SPLIT";
 }
 
+/** @deprecated Clockify offers no such event. */
 export interface WebhookEventTimeEntryBatchDeleted {
     event: "TIME_ENTRY_BATCH_DELETED";
     [key: string]: unknown;
@@ -384,6 +338,14 @@ export interface WebhookEventTimeOffRequested extends WebhookPayloadTimeOff {
     event: "TIME_OFF_REQUESTED";
 }
 
+export interface WebhookEventTimeOffRequestStarted extends WebhookPayloadTimeOff {
+    event: "TIME_OFF_REQUEST_STARTED";
+}
+
+export interface WebhookEventTimeOffRequestUpdated extends WebhookPayloadTimeOff {
+    event: "TIME_OFF_REQUEST_UPDATED";
+}
+
 export interface WebhookEventTimeOffRequestApproved extends WebhookPayloadTimeOff {
     event: "TIME_OFF_REQUEST_APPROVED";
 }
@@ -527,7 +489,6 @@ export type ClockifyWebhookEvent =
     | WebhookEventTimeEntryDeleted
     | WebhookEventTimeEntryRestored
     | WebhookEventTimeEntrySplit
-    | WebhookEventTimeEntryBatchDeleted
     | WebhookEventNewProject
     | WebhookEventProjectUpdated
     | WebhookEventProjectDeleted
@@ -553,6 +514,8 @@ export type ClockifyWebhookEvent =
     | WebhookEventNewApprovalRequest
     | WebhookEventApprovalRequestStatusUpdated
     | WebhookEventTimeOffRequested
+    | WebhookEventTimeOffRequestStarted
+    | WebhookEventTimeOffRequestUpdated
     | WebhookEventTimeOffRequestApproved
     | WebhookEventTimeOffRequestRejected
     | WebhookEventTimeOffRequestWithdrawn
@@ -571,7 +534,12 @@ export type ClockifyWebhookEvent =
     | WebhookEventBillableRateUpdated
     | WebhookEventCostRateUpdated;
 
-export type WebhookEventName = ClockifyWebhookEvent["event"];
+export type WebhookEventName = ClockifyApi.WebhookEventType;
+
+export type WebhookEventOf<Name extends WebhookEventName> = Extract<
+    ClockifyWebhookEvent,
+    { event: Name }
+>;
 
 export const CLOCKIFY_WEBHOOK_EVENT_NAMES = [
     "NEW_TIMER_STARTED",
@@ -581,7 +549,6 @@ export const CLOCKIFY_WEBHOOK_EVENT_NAMES = [
     "TIME_ENTRY_DELETED",
     "TIME_ENTRY_RESTORED",
     "TIME_ENTRY_SPLIT",
-    "TIME_ENTRY_BATCH_DELETED",
     "NEW_PROJECT",
     "PROJECT_UPDATED",
     "PROJECT_DELETED",
@@ -607,6 +574,8 @@ export const CLOCKIFY_WEBHOOK_EVENT_NAMES = [
     "NEW_APPROVAL_REQUEST",
     "APPROVAL_REQUEST_STATUS_UPDATED",
     "TIME_OFF_REQUESTED",
+    "TIME_OFF_REQUEST_STARTED",
+    "TIME_OFF_REQUEST_UPDATED",
     "TIME_OFF_REQUEST_APPROVED",
     "TIME_OFF_REQUEST_REJECTED",
     "TIME_OFF_REQUEST_WITHDRAWN",
@@ -624,4 +593,4 @@ export const CLOCKIFY_WEBHOOK_EVENT_NAMES = [
     "USER_GROUP_DELETED",
     "BILLABLE_RATE_UPDATED",
     "COST_RATE_UPDATED",
-] as const satisfies WebhookEventName[];
+] as const satisfies readonly WebhookEventName[];

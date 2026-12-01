@@ -1,5 +1,6 @@
 import { requestOptions } from "clockify-sdk-ts-115/request-options";
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "clockify-sdk-ts-115/webhook-events";
 import { assertSafeWebhookUrl } from "clockify-sdk-ts-115/webhooks";
 import type { Command } from "commander";
 
@@ -24,71 +25,10 @@ const WEBHOOK_TRIGGER_SOURCE_TYPES = [
     "EXPENSE_ID",
 ] as const satisfies readonly ClockifyApi.WebhookEventTriggerSourceType[];
 
-const WEBHOOK_EVENT_TYPES = [
-    "NEW_TIME_ENTRY",
-    "TIME_ENTRY_UPDATED",
-    "TIME_ENTRY_DELETED",
-    "TIME_ENTRY_SPLIT",
-    "TIME_ENTRY_RESTORED",
-    "NEW_TIMER_STARTED",
-    "TIMER_STOPPED",
-    "NEW_PROJECT",
-    "PROJECT_UPDATED",
-    "PROJECT_DELETED",
-    "NEW_TASK",
-    "TASK_UPDATED",
-    "TASK_DELETED",
-    "NEW_CLIENT",
-    "CLIENT_UPDATED",
-    "CLIENT_DELETED",
-    "NEW_TAG",
-    "TAG_UPDATED",
-    "TAG_DELETED",
-    "USER_JOINED_WORKSPACE",
-    "USER_DELETED_FROM_WORKSPACE",
-    "USER_DEACTIVATED_ON_WORKSPACE",
-    "USER_ACTIVATED_ON_WORKSPACE",
-    "USER_EMAIL_CHANGED",
-    "USER_UPDATED",
-    "USERS_INVITED_TO_WORKSPACE",
-    "LIMITED_USERS_ADDED_TO_WORKSPACE",
-    "NEW_INVOICE",
-    "INVOICE_UPDATED",
-    "NEW_APPROVAL_REQUEST",
-    "APPROVAL_REQUEST_STATUS_UPDATED",
-    "TIME_OFF_REQUESTED",
-    "TIME_OFF_REQUEST_UPDATED",
-    "TIME_OFF_REQUEST_APPROVED",
-    "TIME_OFF_REQUEST_REJECTED",
-    "TIME_OFF_REQUEST_STARTED",
-    "TIME_OFF_REQUEST_WITHDRAWN",
-    "BALANCE_UPDATED",
-    "EXPENSE_CREATED",
-    "EXPENSE_UPDATED",
-    "EXPENSE_DELETED",
-    "EXPENSE_RESTORED",
-    "ASSIGNMENT_CREATED",
-    "ASSIGNMENT_UPDATED",
-    "ASSIGNMENT_DELETED",
-    "ASSIGNMENT_PUBLISHED",
-    "USER_GROUP_CREATED",
-    "USER_GROUP_UPDATED",
-    "USER_GROUP_DELETED",
-    "COST_RATE_UPDATED",
-    "BILLABLE_RATE_UPDATED",
-] as const satisfies readonly ClockifyApi.WebhookEventType[];
-
 const USER_ID_TRIGGER_EVENTS = new Set<ClockifyApi.WebhookEventType>([
     "USER_EMAIL_CHANGED",
     "USER_UPDATED",
 ]);
-
-type MissingWebhookEvent = Exclude<
-    ClockifyApi.WebhookEventType,
-    (typeof WEBHOOK_EVENT_TYPES)[number]
->;
-const webhookEventsExhaustive: MissingWebhookEvent extends never ? true : false = true;
-void webhookEventsExhaustive;
 
 function nonEmptyString(value: unknown, field: string): string {
     if (typeof value !== "string" || value.trim() === "") {
@@ -99,10 +39,11 @@ function nonEmptyString(value: unknown, field: string): string {
 
 function webhookEvent(value: unknown): ClockifyApi.WebhookEventType {
     const event = String(value).toUpperCase();
-    if (!WEBHOOK_EVENT_TYPES.includes(event as ClockifyApi.WebhookEventType)) {
+    const match = CLOCKIFY_WEBHOOK_EVENT_NAMES.find((name) => name === event);
+    if (match === undefined) {
         throw new UsageError(`Unknown webhook event: ${String(value)}. Provide a Clockify webhook event type such as NEW_PROJECT or NEW_TIME_ENTRY.`);
     }
-    return event as ClockifyApi.WebhookEventType;
+    return match;
 }
 
 function webhookTriggerSourceType(value: unknown): ClockifyApi.WebhookEventTriggerSourceType {

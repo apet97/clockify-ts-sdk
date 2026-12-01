@@ -180,8 +180,8 @@ and a human approves the exact artifact hashes.
   `scripts/check-mcp-write-safety.mjs` checks their risk, confirmation and
   annotations, and enforces the registration boundary. `operation-parity-drift` runs in
   `contract-gates` after `mcp-tool-manifest-drift` re-checks the manifest.
-- `clockify_setup_webhook` validates callback URLs through
-  `mcp/src/orchestration/webhook-url.ts`. The guard is offline: it rejects
+- CLI and MCP validate callback URLs through `assertSafeWebhookUrl`
+  (`clockify-sdk-ts-115/webhook-url`). The guard is offline: it rejects
   non-HTTPS, embedded credentials, private/loopback/link-local/CGNAT/metadata
   IPs (including IPv4-mapped and NAT64 `64:ff9b::/96` embeddings), and
   localhost-ish hostnames, but not DNS rebinding.

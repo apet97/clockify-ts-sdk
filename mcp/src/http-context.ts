@@ -1,9 +1,9 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
 import type { AuthInfo } from "@modelcontextprotocol/server";
+import type { ClockifyErrorCode } from "clockify-sdk-ts-115/error-codes";
 
 import type { Context } from "./client.js";
-import type { ClockifyErrorCode } from "./error-codes.js";
 
 export type HttpCredentialSource = "api-key" | "oauth";
 export const httpCredentialSource = new AsyncLocalStorage<HttpCredentialSource>();

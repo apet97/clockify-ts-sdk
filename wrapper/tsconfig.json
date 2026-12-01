@@ -103,6 +103,9 @@
       "clockify-sdk-ts-115/bulk": [
         "./bulk.ts"
       ],
+      "clockify-sdk-ts-115/error-codes": [
+        "./error-codes.ts"
+      ],
       "clockify-sdk-ts-115/compose": [
         "./compose.ts"
       ],

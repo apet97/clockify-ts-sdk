@@ -1247,6 +1247,12 @@ describe("security-deep-audit classification fixes", () => {
             expect(make({ "Retry-After": iso }).retryAfterMs).toBe(30_000);
             expect(make({ "Retry-After": "5abc" }).retryAfterMs).toBeUndefined();
             expect(make({ "Retry-After": " 7 " }).retryAfterMs).toBe(7_000);
+            for (const [value, delay] of [["1.5", 1_500], ["0.0001", 1], ["0.0", 0]] as const) {
+                const error = make({ "Retry-After": value });
+                expect(error.retryAfterMs).toBe(delay);
+                expect(error.rateLimitResetAt?.getTime()).toBe(now + delay);
+            }
+            expect(make({ "Retry-After": "-1.5" }).rateLimitResetAt).toBeUndefined();
             expect(make({ "X-RateLimit-Reset": iso }).rateLimitResetAt?.getTime()).toBe(now + 30_000);
             expect(make({ "X-RateLimit-Reset": http }).rateLimitResetAt?.getTime()).toBe(now + 30_000);
             expect(make({ "X-RateLimit-Reset": iso }).retryAfterMs).toBe(30_000);

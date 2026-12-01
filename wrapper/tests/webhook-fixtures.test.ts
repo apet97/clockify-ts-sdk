@@ -1,65 +1,75 @@
 import { readFileSync, readdirSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { constructEvent, WebhookSignatureMismatchError } from "../webhooks.js";
+import { CLOCKIFY_WEBHOOK_EVENT_NAMES, type WebhookEventName } from "../webhook-events.js";
+import { constructEvent, createWebhookReceiver, WebhookSignatureMismatchError } from "../webhooks.js";
 
 const FIXTURES_DIR = join(dirname(fileURLToPath(import.meta.url)), "fixtures/webhook-events");
 
 interface WebhookFixture {
-    comment?: string;
+    source: string;
     expectedToken: string;
-    headers: Record<string, string>;
-    payload: { webhookEvent: string; payloadType?: string; payload: unknown };
+    headers: Record<string, string> & { "Clockify-Webhook-Event-Type": WebhookEventName };
+    payload: Record<string, unknown>;
 }
 
 const fixtures = readdirSync(FIXTURES_DIR)
-    .filter((f) => f.endsWith(".json"))
-    .map((f) => {
-        const json = JSON.parse(readFileSync(join(FIXTURES_DIR, f), "utf8")) as WebhookFixture;
-        return { file: f, ...json };
+    .filter((file) => file.endsWith(".json"))
+    .map((file) => ({
+        file,
+        ...(JSON.parse(readFileSync(join(FIXTURES_DIR, file), "utf8")) as WebhookFixture),
+    }));
+
+describe("webhook fixtures", () => {
+    it("include a recorded delivery", () => {
+        expect(fixtures).toHaveLength(5);
+        expect(fixtures.filter(({ source }) => source.startsWith("recorded"))).toHaveLength(1);
     });
 
-describe("constructEvent — golden webhook fixtures", () => {
-    it("loaded the expected number of fixtures", () => {
-        expect(fixtures.length).toBe(4);
+    it.each(fixtures)("$file parses with the matching token", (fixture) => {
+        const name = fixture.headers["Clockify-Webhook-Event-Type"];
+        expect(CLOCKIFY_WEBHOOK_EVENT_NAMES).toContain(name);
+        expect(
+            constructEvent({
+                headers: fixture.headers,
+                payload: JSON.stringify(fixture.payload),
+                expectedToken: fixture.expectedToken,
+            }),
+        ).toEqual({ ...fixture.payload, event: name });
     });
 
-    for (const { file, headers, payload, expectedToken } of fixtures) {
-        it(`parses ${file} with the matching token`, () => {
-            const event = constructEvent<typeof payload>({
+    it.each(fixtures)("$file reaches its handler", async (fixture) => {
+        const name = fixture.headers["Clockify-Webhook-Event-Type"];
+        const handler = vi.fn();
+        const receipt = await createWebhookReceiver({
+            expectedToken: fixture.expectedToken,
+            handlers: { [name]: handler },
+        }).receive({ headers: fixture.headers, payload: JSON.stringify(fixture.payload) });
+        expect(receipt).toEqual({ status: 200, event: name });
+        expect(handler.mock.calls[0]?.[0]).toEqual({ ...fixture.payload, event: name });
+    });
+
+    it.each(fixtures)("$file is rejected with a wrong token", ({ headers, payload }) => {
+        expect(() =>
+            constructEvent({
                 headers,
                 payload: JSON.stringify(payload),
-                expectedToken,
-            });
-            expect(event.webhookEvent).toBe(payload.webhookEvent);
-            expect(event.payload).toEqual(payload.payload);
-        });
+                expectedToken: "wrong-token-".padEnd(32, "x"),
+            }),
+        ).toThrow(WebhookSignatureMismatchError);
+    });
 
-        it(`rejects ${file} with a wrong token`, () => {
-            expect(() =>
-                constructEvent({
-                    headers,
-                    payload: JSON.stringify(payload),
-                    expectedToken: "wrong-token-".padEnd(32, "x"),
-                }),
-            ).toThrow(WebhookSignatureMismatchError);
-        });
-
-        it(`rejects ${file} with the header stripped`, () => {
-            const stripped: Record<string, string> = {};
-            for (const [k, v] of Object.entries(headers)) {
-                if (k.toLowerCase() !== "clockify-signature-token") stripped[k] = v;
-            }
-            expect(() =>
-                constructEvent({
-                    headers: stripped,
-                    payload: JSON.stringify(payload),
-                    expectedToken,
-                }),
-            ).toThrow(WebhookSignatureMismatchError);
-        });
-    }
+    it.each(fixtures)("$file is rejected without its signature", (fixture) => {
+        const { "Clockify-Signature": _signature, ...headers } = fixture.headers;
+        expect(() =>
+            constructEvent({
+                headers,
+                payload: JSON.stringify(fixture.payload),
+                expectedToken: fixture.expectedToken,
+            }),
+        ).toThrow(WebhookSignatureMismatchError);
+    });
 });

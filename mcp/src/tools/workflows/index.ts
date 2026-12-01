@@ -1,4 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/server";
+import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "clockify-sdk-ts-115/webhook-events";
 import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../../arg-shapes.js";
@@ -11,7 +12,6 @@ import {
     executeRequestTimeOff,
     executeScheduleWork,
     executeSetupWebhook,
-    WEBHOOK_EVENTS,
     invoiceClientWork,
     recordExpense,
     requestTimeOff,
@@ -445,8 +445,8 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
             inputSchema: {
                 name: z.string().min(2).max(30),
                 url: z.url(),
-                event: z.enum(WEBHOOK_EVENTS).optional(),
-                webhook_event: z.enum(WEBHOOK_EVENTS).optional(),
+                event: z.enum(CLOCKIFY_WEBHOOK_EVENT_NAMES).optional(),
+                webhook_event: z.enum(CLOCKIFY_WEBHOOK_EVENT_NAMES).optional(),
             },
         },
         {

@@ -577,10 +577,7 @@ function parseRetryAfterMs(headers: HeaderReader | undefined): number | undefine
     return undefined;
 }
 
-function strictInt(value: string): number | undefined {
-    const trimmed = value.trim();
-    return /^-?\d+$/.test(trimmed) ? Number(trimmed) : undefined;
-}
+const DELAY_SECONDS = /^\s*-?\d+(?:\.\d+)?\s*$/;
 
 function parseRateLimitResetAt(headers: HeaderReader | undefined): Date | undefined {
     if (headers == null) return undefined;
@@ -591,9 +588,9 @@ function parseRateLimitResetAt(headers: HeaderReader | undefined): Date | undefi
     }
     const retryAfter = headers.get("Retry-After") ?? headers.get("retry-after");
     if (retryAfter != null) {
-        const seconds = strictInt(retryAfter);
-        if (seconds !== undefined) {
-            if (seconds >= 0) return new Date(Date.now() + seconds * 1000);
+        if (DELAY_SECONDS.test(retryAfter)) {
+            const delay = retryAfterDelayMs(retryAfter);
+            if (delay !== undefined) return new Date(Date.now() + delay);
         } else {
             const date = new Date(retryAfter);
             if (Number.isFinite(date.getTime())) return date;

@@ -34,7 +34,7 @@ describe("clockify-sdk-ts-115 on Cloudflare Workers (nodejs_compat)", () => {
   });
 
   it("verifies webhook signature tokens with node:crypto timingSafeEqual", () => {
-    const headers = new Headers({ "Clockify-Signature-Token": "expected-token" });
+    const headers = new Headers({ "Clockify-Signature": "expected-token" });
     expect(verifyClockifyWebhook({ headers, expectedToken: "expected-token" })).toBe(true);
     expect(verifyClockifyWebhook({ headers, expectedToken: "expected-tokeX" })).toBe(false);
     expect(verifyClockifyWebhook({ headers, expectedToken: "short" })).toBe(false);

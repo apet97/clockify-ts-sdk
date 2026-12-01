@@ -22,18 +22,18 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 import { fromJsonSchema, type JsonSchemaType } from "@modelcontextprotocol/server";
 import type { CallToolResult, McpServer, RegisteredTool, ServerContext, StandardSchemaWithJSON } from "@modelcontextprotocol/server";
-import { classifyWriteOutcome, classifyClockifyError, clockifyErrorDetail, promoteApiError, RateLimitError } from "clockify-sdk-ts-115/errors";
-import { entityId } from "clockify-sdk-ts-115/operation-receipt";
-import { z } from "zod";
-
-import type { Context } from "./client.js";
 import {
     errorCodeForMessage,
     errorCodeForStatus,
     recoveryForCode,
     retryableForCode,
     type ClockifyErrorCode,
-} from "./error-codes.js";
+} from "clockify-sdk-ts-115/error-codes";
+import { classifyWriteOutcome, classifyClockifyError, clockifyErrorDetail, promoteApiError, RateLimitError } from "clockify-sdk-ts-115/errors";
+import { entityId } from "clockify-sdk-ts-115/operation-receipt";
+import { z } from "zod";
+
+import type { Context } from "./client.js";
 import { httpRecoveryHint } from "./http-context.js";
 import { listedInputSchema, memoizeListedSchema } from "./listed-schema.js";
 import { ConfirmationError, ConfirmationTokenStore, type ConfirmationScope } from "./orchestration/confirmation.js";

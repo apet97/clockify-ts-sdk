@@ -1,14 +1,14 @@
 import { createRequire } from "node:module";
 
 import type Table from "cli-table3";
-import pc from "picocolors";
-
 import {
     errorCodeForMessage,
     errorCodeForStatus,
     recoveryForCode,
     retryableForCode,
-} from "./error-codes.js";
+} from "clockify-sdk-ts-115/error-codes";
+import pc from "picocolors";
+
 import type { WriteStage } from "./write-outcome.js";
 
 const paint = pc.createColors(true);

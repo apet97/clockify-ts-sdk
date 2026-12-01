@@ -6,6 +6,22 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- `createWebhookReceiver`: one typed handler per event, for Fetch and Node servers. It checks the secret before it reads the body, limits the body size and accepts several secrets during a rotation.
+- `createTestDelivery` signs a delivery for tests. `undeliveredWebhookEvents` reads the deliveries Clockify could not complete.
+- `constructEvent` sets `event` from the `Clockify-Webhook-Event-Type` header, so the typed event union can be narrowed.
+- `clockify-sdk-ts-115/error-codes`: the error-code registry without the error classes.
+
+### Changed
+
+- `WebhookEventName` is the specification's list of 51 events: it gains `TIME_OFF_REQUEST_STARTED` and `TIME_OFF_REQUEST_UPDATED` and loses `TIME_ENTRY_BATCH_DELETED`, which Clockify does not offer.
+
+### Fixed
+
+- Webhook verification rejected every real delivery. Clockify sends `Clockify-Signature`; the SDK read only `Clockify-Signature-Token`, which is still accepted.
+- `Retry-After` values with a decimal fraction are honoured.
+
 ## [6.0.0] — 2026-11-29
 
 ### Added

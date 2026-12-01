@@ -1,8 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/server";
+import type { ClockifyErrorCode } from "clockify-sdk-ts-115/error-codes";
 
 import type { Context } from "../client.js";
 import { failureHint } from "../diagnose.js";
-import type { ClockifyErrorCode } from "../error-codes.js";
 import { httpCredentialSource } from "../http-context.js";
 import { defineTool, entityId, successResult, type RecoveryHint } from "../result.js";
 

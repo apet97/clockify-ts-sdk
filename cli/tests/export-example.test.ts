@@ -29,10 +29,9 @@ function exportProjects(total: number, failure: "none" | "repeats" | "http" = "n
             loadConfig,
             buildClient: () => ({
                 projects: { list }, clients: { list }, tags: { list },
-                fetch: async (url) => {
-                    const query = new URL(url, "http://localhost").searchParams;
-                    const size = Number(query.get("page-size"));
-                    const page = Number(query.get("page"));
+                fetch: async (_url, _init, { queryParams }) => {
+                    const size = Number(queryParams["page-size"]);
+                    const page = Number(queryParams.page);
                     if (${failure === "http"} && page === 2) return Response.json({ message: "refused" }, { status: 403 });
                     const from = ${failure === "repeats"} ? 0 : (page - 1) * size;
                     const rows = Array.from({ length: Math.min(size, total - from) }, (_, i) => ({ id: String(from + i) }));

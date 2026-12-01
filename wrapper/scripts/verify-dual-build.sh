@@ -14,11 +14,11 @@ if [[ ! -d "dist/esm" || ! -d "dist/cjs" ]]; then
   exit 1
 fi
 
-SURFACE="ClockifyApiClient,createClockifyClient,composedFetch,iterAll,iterPages,listExpensesFiltered,paginate,paginatedList,PaginatedList,verifyClockifyWebhook,constructEvent,WebhookSignatureMismatchError,CLOCKIFY_WEBHOOK_EVENT_NAMES,ClockifyApiError,ClockifyApiTimeoutError,getRequestIdFromError,BadRequestError,UnauthorizedError,ForbiddenError,NotFoundError,MethodNotAllowedError,withResponse,RateLimitError,ConflictError,InternalServerError,ServiceUnavailableError,AddonTokenRestrictionError,promoteApiError,classifyClockifyError,classifyWriteOutcome,clockifyErrorDetail,getStableErrorCode,isClockifyApiError,isRateLimitError,isConflictError,isInternalServerError,isServiceUnavailableError,mapAddonTokenRestriction,CLOCKIFY_ERROR_CODES,errorCodeEntry,errorCodeForMessage,errorCodeForStatus,recoveryForCode,retryableForCode,warnOnce,Workspace,wrapResource,otelHooks,clockifyHealth,clockifyDiagnostics,getRateLimit,getRateLimitFromError,requestOptions,withHeaders,withIdempotencyKey,withRequestTimeout,toOperationReceipt,toOperationErrorReceipt,toMinor,toMajor,expenseAmountToWire,invoiceItemUnitPriceToWire,invoiceItemUnitPriceFromWire,CLOCKIFY_AMOUNT_UNITS,invoiceUpdateBodyFromExisting,INVOICE_EDITABLE_FIELDS,INVOICE_PERCENT_FIELD_MAP,resolveRelativeDay,resolveInstant,resolvePeriod,REPORT_PERIODS,parseWeeklyDateTime,isExactWeeklyRange,looksLikeClockifyId,matchByName,suggestOptions,resolveEntityRef,resolveProjectTaskRefs,resolveUserRef,resolveUserRefs,resolveGroupRefs,resolveTagRefs,resolveUserFilter,ensureTag,ensureProject,ensureClient,archiveThenDeleteProject,archiveThenDeleteClient,summaryFilter,detailedFilter,weeklyFilter,detailedEntries,summaryGroups,reportTotals,mapBounded,runComposition,leftBehindNote"
-EXPECTED_ROOT_SURFACE_COUNT=97
+SURFACE="ClockifyApiClient,createClockifyClient,composedFetch,iterAll,iterPages,listExpensesFiltered,paginate,paginatedList,PaginatedList,verifyClockifyWebhook,constructEvent,createWebhookReceiver,createTestDelivery,undeliveredWebhookEvents,getClockifyWebhookEvent,WebhookSignatureMismatchError,CLOCKIFY_WEBHOOK_EVENT_NAMES,ClockifyApiError,ClockifyApiTimeoutError,getRequestIdFromError,BadRequestError,UnauthorizedError,ForbiddenError,NotFoundError,MethodNotAllowedError,withResponse,RateLimitError,ConflictError,InternalServerError,ServiceUnavailableError,AddonTokenRestrictionError,promoteApiError,classifyClockifyError,classifyWriteOutcome,clockifyErrorDetail,getStableErrorCode,isClockifyApiError,isRateLimitError,isConflictError,isInternalServerError,isServiceUnavailableError,mapAddonTokenRestriction,CLOCKIFY_ERROR_CODES,errorCodeEntry,errorCodeForMessage,errorCodeForStatus,recoveryForCode,retryableForCode,warnOnce,Workspace,wrapResource,otelHooks,clockifyHealth,clockifyDiagnostics,getRateLimit,getRateLimitFromError,requestOptions,withHeaders,withIdempotencyKey,withRequestTimeout,toOperationReceipt,toOperationErrorReceipt,toMinor,toMajor,expenseAmountToWire,invoiceItemUnitPriceToWire,invoiceItemUnitPriceFromWire,CLOCKIFY_AMOUNT_UNITS,invoiceUpdateBodyFromExisting,INVOICE_EDITABLE_FIELDS,INVOICE_PERCENT_FIELD_MAP,resolveRelativeDay,resolveInstant,resolvePeriod,REPORT_PERIODS,parseWeeklyDateTime,isExactWeeklyRange,looksLikeClockifyId,matchByName,suggestOptions,resolveEntityRef,resolveProjectTaskRefs,resolveUserRef,resolveUserRefs,resolveGroupRefs,resolveTagRefs,resolveUserFilter,ensureTag,ensureProject,ensureClient,archiveThenDeleteProject,archiveThenDeleteClient,summaryFilter,detailedFilter,weeklyFilter,detailedEntries,summaryGroups,reportTotals,mapBounded,runComposition,leftBehindNote"
+EXPECTED_ROOT_SURFACE_COUNT=101
 
 # Generated-core names the root barrel ALSO re-exports transitively through
-# `export * from "./src/index.js"` (index.ts), on top of the 97 curated names above.
+# `export * from "./src/index.js"` (index.ts), on top of the curated names above.
 # They are NOT part of the curated public API (docs/sdk-public-api.json rootSymbols):
 # mostly SDK plumbing (RUNTIME, Supplier, request, bodyFromRequest, mergeHeaders, ...)
 # plus a few generated types consumers do use (ClockifyApi, ClockifyApiEnvironment,
@@ -27,7 +27,7 @@ EXPECTED_ROOT_SURFACE_COUNT=97
 # (semver fragility). Narrowing the barrel to drop the pure-plumbing entries is a
 # deliberate public-API decision tracked in wrapper/CHANGELOG.md; until then the root
 # surface is frozen + gated rather than implicit + unchecked.
-GENERATED_CORE="CLOCKIFY_SIGNATURE_HEADER,ClockifyAbortError,ClockifyApi,ClockifyApiEnvironment,ClockifyConnectionError,Headers,HttpResponsePromise,INVOICE_ITEM_UNIT_PRICE_WIRE_SCALE,KNOWN_PAGINATED_METHODS,NoOpAuthProvider,REQUEST_ID_HEADER,RUNTIME,Supplier,USER_AGENT_HEADER,abortRawResponse,bodyFromRequest,defaultUserAgent,generateRequestId,getBinaryResponse,getClockifySignatureToken,getErrorCode,isAbortError,isAuthProvider,isConnectionError,logging,makePassthroughRequest,mergeHeaders,mergeOnlyDefinedHeaders,pickDefined,request,resolveHeaders,toRawResponse,unknownRawResponse,url"
+GENERATED_CORE="CLOCKIFY_SIGNATURE_HEADER,CLOCKIFY_LEGACY_SIGNATURE_HEADER,CLOCKIFY_WEBHOOK_EVENT_HEADER,ClockifyAbortError,ClockifyApi,ClockifyApiEnvironment,ClockifyConnectionError,Headers,HttpResponsePromise,INVOICE_ITEM_UNIT_PRICE_WIRE_SCALE,KNOWN_PAGINATED_METHODS,NoOpAuthProvider,REQUEST_ID_HEADER,RUNTIME,Supplier,USER_AGENT_HEADER,abortRawResponse,bodyFromRequest,defaultUserAgent,generateRequestId,getBinaryResponse,getClockifySignatureToken,getErrorCode,isAbortError,isAuthProvider,isConnectionError,logging,makePassthroughRequest,mergeHeaders,mergeOnlyDefinedHeaders,pickDefined,request,resolveHeaders,toRawResponse,unknownRawResponse,url"
 
 echo "==> ESM import smoke"
 SURFACE="$SURFACE" GENERATED_CORE="$GENERATED_CORE" EXPECTED_ROOT_SURFACE_COUNT="$EXPECTED_ROOT_SURFACE_COUNT" node --input-type=module -e "
@@ -103,6 +103,7 @@ if (typeof it.RepeatedPageError !== 'function') { console.error('CJS subpath ite
 if (typeof it.iterAll !== 'function') { console.error('CJS subpath iter broken'); process.exit(1); }
 if (typeof ex.listExpensesFiltered !== 'function') { console.error('CJS subpath expense-list broken'); process.exit(1); }
 if (typeof wh.verifyClockifyWebhook !== 'function') { console.error('CJS subpath webhooks broken'); process.exit(1); }
+if (typeof wh.createWebhookReceiver !== 'function') { console.error('CJS subpath webhooks.createWebhookReceiver broken'); process.exit(1); }
 if (typeof pg.paginate !== 'function') { console.error('CJS subpath pagination broken'); process.exit(1); }
 const pl = require('./dist/cjs/paginated-list.js');
 if (typeof pl.paginatedList !== 'function') { console.error('CJS subpath paginated-list.paginatedList broken'); process.exit(1); }
@@ -119,7 +120,7 @@ if (typeof er.errorCodeForStatus !== 'function') { console.error('CJS subpath er
 if (typeof dp.warnOnce !== 'function') { console.error('CJS subpath deprecation.warnOnce broken'); process.exit(1); }
 const we = require('./dist/cjs/webhook-events.js');
 if (!Array.isArray(we.CLOCKIFY_WEBHOOK_EVENT_NAMES)) { console.error('CJS subpath webhook-events.CLOCKIFY_WEBHOOK_EVENT_NAMES missing'); process.exit(1); }
-if (we.CLOCKIFY_WEBHOOK_EVENT_NAMES.length !== 50) { console.error('CJS subpath webhook-events: expected 50 events, got', we.CLOCKIFY_WEBHOOK_EVENT_NAMES.length); process.exit(1); }
+if (we.CLOCKIFY_WEBHOOK_EVENT_NAMES.length !== 51) { console.error('CJS subpath webhook-events: expected 51 events, got', we.CLOCKIFY_WEBHOOK_EVENT_NAMES.length); process.exit(1); }
 const sc = require('./dist/cjs/scoped-client.js');
 if (typeof sc.Workspace !== 'function') { console.error('CJS subpath scoped-client.Workspace broken'); process.exit(1); }
 if (typeof sc.wrapResource !== 'function') { console.error('CJS subpath scoped-client.wrapResource broken'); process.exit(1); }
@@ -168,6 +169,8 @@ if (typeof rep.summaryFilter !== 'function') { console.error('CJS subpath report
 if (typeof rep.detailedEntries !== 'function') { console.error('CJS subpath reports.detailedEntries broken'); process.exit(1); }
 const bk = require('./dist/cjs/bulk.js');
 if (typeof bk.mapBounded !== 'function') { console.error('CJS subpath bulk.mapBounded broken'); process.exit(1); }
+const ec = require('./dist/cjs/error-codes.js');
+if (typeof ec.recoveryForCode !== 'function') { console.error('CJS subpath error-codes.recoveryForCode broken'); process.exit(1); }
 const cmp = require('./dist/cjs/compose.js');
 if (typeof cmp.runComposition !== 'function') { console.error('CJS subpath compose.runComposition broken'); process.exit(1); }
 if (typeof cmp.leftBehindNote !== 'function') { console.error('CJS subpath compose.leftBehindNote broken'); process.exit(1); }

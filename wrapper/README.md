@@ -37,8 +37,9 @@ Version in this checkout: `6.0.0`. Requires Node.js `>=22.13.0`.
       server emits it (live-audited 2026-05-25; see
       `spec/evidence/discrepancies.md` →
       `pagination.last-page-header.live-audit-2026-05-25`)
-- Webhook signature verification
-  (`Clockify-Signature-Token` header)
+- Webhooks — signature verification (`Clockify-Signature` header), a typed
+  receiver for Fetch and Node servers, signed test deliveries, and a reader
+  for deliveries Clockify could not complete
 - Observability — `User-Agent` + `X-Request-Id` auto-injection,
   lifecycle hooks (`beforeRequest` / `afterResponse` / `onError`
   / `onRetry`), configurable retry policy (`Retry-After` and
@@ -201,6 +202,28 @@ import { createClockifyClient, type ClockifyRoutingOptions } from "clockify-sdk-
 const routing: ClockifyRoutingOptions = { profile: "global" };
 const client = createClockifyClient({ routing }); // auth from env
 ```
+
+### Allowed hosts
+
+A client sends its credential only over HTTPS and only to these hosts, so a
+changed environment variable or config file cannot redirect it:
+
+- `api.clockify.me`, `reports.api.clockify.me`, `auditlog-api.api.clockify.me`
+  and `developer.clockify.me`;
+- the regional hosts `euc1.clockify.me`, `use2.clockify.me`,
+  `euw2.clockify.me` and `apse2.clockify.me`;
+- a workspace subdomain with one label;
+- loopback addresses, also over plain HTTP, for tests.
+
+Pass `allowNonClockifyHttpsHost: true` only for a proxy you trust with the
+credential. Plain HTTP stays rejected.
+
+### Timeouts
+
+`timeoutInSeconds` has no default: without it a request waits until the socket
+gives up, because detailed reports and exports can run for minutes. Set it on
+the client, or use `withRequestTimeout(seconds)` for one call, wherever your
+recovery depends on a timeout.
 
 ### Advanced (custom auth, no auth)
 
@@ -482,16 +505,13 @@ async function main(): Promise<void> {
         { pageSize: 50 },
     );
 
-    // 1. Async-iterate over every project across pages
     for await (const project of allProjects) {
         console.log(project.name);
     }
 
-    // 2. Or collect the first 100 only
     const first100 = await allProjects.toArray({ limit: 100 });
     console.log(`first ${first100.length} projects`);
 
-    // 3. Or walk page-by-page with metadata
     for await (const page of allProjects.pages()) {
         console.log(`page ${page.page}: ${page.items.length} items (more: ${page.hasNextPage})`);
         if (!page.hasNextPage) break;
@@ -1052,55 +1072,77 @@ already does that.
 
 ## Webhooks
 
-Clockify delivery includes a per-webhook 32-char shared-secret in
-the `Clockify-Signature-Token` header. Verify with constant-time
-compare:
+Clockify sends a webhook's 32-character signing secret in the
+`Clockify-Signature` header and the event name in
+`Clockify-Webhook-Event-Type`. The body is the entity itself, without an
+envelope. `createWebhookReceiver` checks the secret before it reads the body,
+limits the body size and calls one typed handler per event:
 
 ```typescript sdk-include=webhook-express.ts
-import { WebhookSignatureMismatchError, constructEvent } from "clockify-sdk-ts-115";
+import { createTestDelivery, createWebhookReceiver } from "clockify-sdk-ts-115/webhooks";
 
-interface ExpressLikeRequest {
-    headers: Record<string, string>;
-    rawBody: string;
-}
-interface ExpressLikeResponse {
-    status: (code: number) => { send: (body: string) => void };
-}
+const token = process.env.CLOCKIFY_WEBHOOK_TOKEN ?? "demo-token-32-chars-aaaaaaaaaaaa";
 
-// Placeholder used only when CLOCKIFY_WEBHOOK_TOKEN is unset, so the handler
-// and the smoke block below always agree on what "valid" means.
-const DEFAULT_TOKEN = "demo-token-32-chars-aaaaaaaaaaaa";
+export const receiver = createWebhookReceiver({
+    expectedToken: token,
+    handlers: {
+        NEW_TIME_ENTRY: (entry) => console.log("new entry:", entry.id, entry.timeInterval.start),
+        TIMER_STOPPED: (entry) => console.log("timer stopped:", entry.id),
+    },
+    onUnhandled: ({ event }) => console.log("no handler for", event),
+    onError: (error) => console.error("delivery failed:", error),
+});
 
-// app.post("/clockify", express.raw({ type: "application/json" }), handler)
-export function handler(req: ExpressLikeRequest, res: ExpressLikeResponse): void {
-    try {
-        const event = constructEvent<{ webhookEvent: string }>({
-            headers: req.headers,
-            payload: req.rawBody,
-            expectedToken: process.env.CLOCKIFY_WEBHOOK_TOKEN ?? DEFAULT_TOKEN,
-        });
-        console.log("received event:", event.webhookEvent);
-        res.status(200).send("ok");
-    } catch (err) {
-        if (err instanceof WebhookSignatureMismatchError) {
-            res.status(401).send("invalid signature");
-            return;
-        }
-        res.status(400).send("invalid payload");
-    }
-}
+const { headers, body } = createTestDelivery({
+    event: "NEW_TIME_ENTRY",
+    payload: {
+        id: "65f7c3a4b8e8a31234567891",
+        description: "Support",
+        tagIds: [],
+        userId: "65a3a1c8e8a31234567890ab",
+        billable: true,
+        taskId: null,
+        projectId: null,
+        timeInterval: {
+            start: "2026-05-24T10:00:00Z",
+            end: "2026-05-24T11:00:00Z",
+            duration: "PT1H",
+        },
+        workspaceId: "0123456789abcdef01234567",
+        isLocked: false,
+        hourlyRate: null,
+        costRate: null,
+        customFieldValues: [],
+    },
+    token,
+});
+const post = (init: RequestInit) =>
+    receiver.fetch(new Request("http://localhost/clockify", { method: "POST", ...init }));
+
+console.log("signed:", (await post({ headers, body })).status);
+console.log("unsigned:", (await post({ body })).status);
 ```
 
-The package exports `ClockifyWebhookEvent` as the default payload type for
-`constructEvent`, but that flat, `event`-discriminated union is **unverified**
-against a live Clockify delivery. It also conflicts with the synthesized
-envelope fixtures, which use `webhookEvent` and `payload`. Until a live probe
-resolves this discrepancy, pass an explicit payload type for the delivery
-shape that your integration validates. The example above types only the
-`webhookEvent` field. `constructEvent` verifies the token and parses JSON; its
-type parameter does not validate the payload at runtime.
+`receiver.fetch` takes a web `Request` and returns a `Response`.
+`receiver.node` is a Node request listener:
 
-Boolean variant:
+```typescript
+import { createServer } from "node:http";
+
+createServer(receiver.node).listen(8080);
+```
+
+| Status | Meaning |
+| ------ | ------- |
+| `200`  | Accepted, with or without a handler for the event |
+| `400`  | The body is not JSON or the event header is missing |
+| `401`  | The secret is missing or wrong |
+| `405`  | The method is not `POST` |
+| `413`  | The body is larger than `maxBodyBytes` (1 MiB by default) |
+| `500`  | A handler failed; Clockify delivers the event again |
+
+To verify a delivery yourself, use `verifyClockifyWebhook` (boolean) or
+`constructEvent` (throws, returns the typed payload):
 
 ```typescript
 import { verifyClockifyWebhook } from "clockify-sdk-ts-115";
@@ -1110,12 +1152,27 @@ if (!verifyClockifyWebhook({ headers: req.headers, expectedToken: secret })) {
 }
 ```
 
-Helpers accept headers as `Headers`, `Map<string,string>`,
-`Record<string, string|string[]>`, or `Array<[name, value]>`.
+Both accept headers as `Headers`, `Map<string,string>`,
+`Record<string, string|string[]>`, or `Array<[name, value]>`, and accept several
+secrets so a secret can be rotated without rejecting deliveries. They also accept
+the older header name `Clockify-Signature-Token`. The scheme is a **shared
+secret**, not an HMAC over the body: treat it as a credential, and use HTTPS.
 
-The scheme is a **shared-secret token compare**, not HMAC over the
-payload. The token rotates via the webhook `/token` endpoint;
-treat it as a credential.
+Deliveries are at least once and can repeat: a retry carries the same body and a
+different `Idempotency-Key`, so deduplicate by the entity in the body, not by
+that header. Find the deliveries your endpoint missed with
+`undeliveredWebhookEvents`:
+
+```typescript
+import { undeliveredWebhookEvents } from "clockify-sdk-ts-115/webhooks";
+
+for await (const missed of undeliveredWebhookEvents(client, { workspaceId, webhookId })) {
+    console.log(missed);
+}
+```
+
+The payload types describe what Clockify documents and what was recorded from
+live deliveries. `constructEvent` does not validate the payload at runtime.
 
 ## Hooks and middleware
 
@@ -1143,6 +1200,19 @@ const client = createClockifyClient({
 Hooks are best-effort: a hook that throws is logged via
 `console.warn` but never blocks the request. Hooks may be sync or
 return a Promise.
+
+A response body can be read once. A hook that needs it must read a clone, so
+the caller can still read the original:
+
+```typescript
+const client = createClockifyClient({
+    hooks: {
+        afterResponse: async ({ response }) => {
+            console.log(await response.clone().json());
+        },
+    },
+});
+```
 
 To reuse the composed fetch outside the SDK (e.g. wrap another SDK
 with the same observability layer):

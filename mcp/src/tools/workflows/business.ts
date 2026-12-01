@@ -1,7 +1,8 @@
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "clockify-sdk-ts-115/webhook-events";
+import { assertSafeWebhookUrl } from "clockify-sdk-ts-115/webhooks";
 
-import { assertSafeWebhookUrl } from "../../orchestration/webhook-url.js";
 import { dispatchedWrite, createdRefs, successResult } from "../../result.js";
 import { totalUnitOf } from "../expenses.js";
 import { redactWebhook } from "../webhooks.js";
@@ -21,66 +22,6 @@ import {
 } from "./resolve.js";
 import type { AnyRecord } from "./types.js";
 import type { WorkflowContext as Context } from "./types.js";
-
-export const WEBHOOK_EVENTS = [
-    "NEW_TIME_ENTRY",
-    "TIME_ENTRY_UPDATED",
-    "TIME_ENTRY_DELETED",
-    "TIME_ENTRY_SPLIT",
-    "TIME_ENTRY_RESTORED",
-    "NEW_TIMER_STARTED",
-    "TIMER_STOPPED",
-    "NEW_PROJECT",
-    "PROJECT_UPDATED",
-    "PROJECT_DELETED",
-    "NEW_TASK",
-    "TASK_UPDATED",
-    "TASK_DELETED",
-    "NEW_CLIENT",
-    "CLIENT_UPDATED",
-    "CLIENT_DELETED",
-    "NEW_TAG",
-    "TAG_UPDATED",
-    "TAG_DELETED",
-    "USER_JOINED_WORKSPACE",
-    "USER_DELETED_FROM_WORKSPACE",
-    "USER_DEACTIVATED_ON_WORKSPACE",
-    "USER_ACTIVATED_ON_WORKSPACE",
-    "USER_EMAIL_CHANGED",
-    "USER_UPDATED",
-    "USERS_INVITED_TO_WORKSPACE",
-    "LIMITED_USERS_ADDED_TO_WORKSPACE",
-    "NEW_INVOICE",
-    "INVOICE_UPDATED",
-    "NEW_APPROVAL_REQUEST",
-    "APPROVAL_REQUEST_STATUS_UPDATED",
-    "TIME_OFF_REQUESTED",
-    "TIME_OFF_REQUEST_UPDATED",
-    "TIME_OFF_REQUEST_APPROVED",
-    "TIME_OFF_REQUEST_REJECTED",
-    "TIME_OFF_REQUEST_STARTED",
-    "TIME_OFF_REQUEST_WITHDRAWN",
-    "BALANCE_UPDATED",
-    "EXPENSE_CREATED",
-    "EXPENSE_UPDATED",
-    "EXPENSE_DELETED",
-    "EXPENSE_RESTORED",
-    "ASSIGNMENT_CREATED",
-    "ASSIGNMENT_UPDATED",
-    "ASSIGNMENT_DELETED",
-    "ASSIGNMENT_PUBLISHED",
-    "USER_GROUP_CREATED",
-    "USER_GROUP_UPDATED",
-    "USER_GROUP_DELETED",
-    "COST_RATE_UPDATED",
-    "BILLABLE_RATE_UPDATED",
-] as const satisfies readonly ClockifyApi.WebhookEventType[];
-
-type _MissingWebhookEvent = Exclude<ClockifyApi.WebhookEventType, (typeof WEBHOOK_EVENTS)[number]>;
-const _webhookEventsExhaustive: _MissingWebhookEvent extends never ? true : false = true;
-void _webhookEventsExhaustive;
-
-const WEBHOOK_EVENT_SET: ReadonlySet<string> = new Set(WEBHOOK_EVENTS);
 
 interface TimeOffRequestPreview {
     workspaceId: string;
@@ -102,8 +43,7 @@ function optionalBoolean(value: unknown, name: string): boolean | undefined {
 }
 
 function webhookEvent(value: string): ClockifyApi.WebhookEventType {
-    if (!WEBHOOK_EVENT_SET.has(value)) throw new TypeError("webhook_event is invalid");
-    const matched = WEBHOOK_EVENTS.find((candidate) => candidate === value);
+    const matched = CLOCKIFY_WEBHOOK_EVENT_NAMES.find((candidate) => candidate === value);
     if (matched === undefined) throw new TypeError("webhook_event is invalid");
     return matched;
 }

@@ -101,19 +101,38 @@ export {
     type WithResponseResult,
 } from "./with-response.js";
 export {
+    CLOCKIFY_LEGACY_SIGNATURE_HEADER,
     CLOCKIFY_SIGNATURE_HEADER,
+    CLOCKIFY_WEBHOOK_EVENT_HEADER,
     constructEvent,
+    createTestDelivery,
+    createWebhookReceiver,
     getClockifySignatureToken,
+    getClockifyWebhookEvent,
+    undeliveredWebhookEvents,
     verifyClockifyWebhook,
     WebhookSignatureMismatchError,
     type ConstructEventInput,
+    type TestDeliveryInput,
+    type UndeliveredStatus,
+    type UndeliveredWebhookEvent,
+    type UndeliveredWebhookEventsOptions,
     type VerifyClockifyWebhookInput,
+    type WebhookDelivery,
+    type WebhookHandlers,
     type WebhookHeadersInput,
+    type WebhookNodeRequest,
+    type WebhookNodeResponse,
+    type WebhookReceipt,
+    type WebhookReceiver,
+    type WebhookReceiverOptions,
+    type WebhookToken,
 } from "./webhooks.js";
 export {
     CLOCKIFY_WEBHOOK_EVENT_NAMES,
     type ClockifyWebhookEvent,
     type WebhookEventName,
+    type WebhookEventOf,
 } from "./webhook-events.js";
 export { otelHooks, type OtelHooksOptions, type OtelLikeSpan } from "./otel-hooks.js";
 export { clockifyHealth, type HealthCheckResult } from "./health.js";

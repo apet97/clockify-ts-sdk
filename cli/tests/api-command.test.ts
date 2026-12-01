@@ -2,6 +2,7 @@ import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { createClockifyClient } from "clockify-sdk-ts-115/create-client";
 import { Command } from "commander";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,7 +12,8 @@ import type { Services } from "../src/commands/types.js";
 
 interface FetchCall {
     input: string;
-    init?: RequestInit;
+    headers: Headers;
+    body: string;
 }
 
 type PageFixture =
@@ -30,9 +32,17 @@ function makeClient(
 } {
     const calls: FetchCall[] = [];
     let index = 0;
-    const client = {
-        fetch: async (input: string | URL | Request, init?: RequestInit) => {
-            calls.push({ input: String(input), ...(init !== undefined ? { init } : {}) });
+    const client = createClockifyClient({
+        apiKey: "k",
+        maxRetries: 0,
+        fetch: async (input, init) => {
+            const request = new Request(input, init);
+            const { pathname, search } = new URL(request.url);
+            calls.push({
+                input: `${pathname.replace(/^\/api\/v1/, "")}${search}`,
+                headers: request.headers,
+                body: await request.text(),
+            });
             const page = pages[index] ?? [];
             const body = Array.isArray(page) ? page : page.body;
             const headers = Array.isArray(page) ? {} : (page.headers ?? {});
@@ -42,8 +52,8 @@ function makeClient(
                 headers: { "content-type": "application/json", "x-test": "yes", ...headers },
             });
         },
-    };
-    return { client: client as unknown as ClockifyClient, calls };
+    });
+    return { client, calls };
 }
 
 function makeProgram(client: ClockifyClient): Command {
@@ -134,7 +144,7 @@ describe("api command", () => {
             "X-Test=second",
         ]);
 
-        expect(new Headers(calls[0]!.init?.headers).get("X-Test")).toBe("second");
+        expect(new Headers(calls[0]?.headers).get("X-Test")).toBe("second");
     });
 
     it("merges a query already on the path with --query instead of emitting a double-?", async () => {
@@ -146,7 +156,8 @@ describe("api command", () => {
     it("passes repeated --header to the request", async () => {
         const { client, calls } = makeClient();
         await run(client, ["GET", "/x", "-H", "X-A=1", "-H", "X-B=2"]);
-        expect(calls[0]?.init?.headers).toMatchObject({ "X-A": "1", "X-B": "2" });
+        const headers = new Headers(calls[0]?.headers);
+        expect([headers.get("X-A"), headers.get("X-B")]).toEqual(["1", "2"]);
     });
 
     it("rejects malformed key=value pairs", async () => {
@@ -157,8 +168,8 @@ describe("api command", () => {
     it("sends an inline --body and defaults Content-Type", async () => {
         const { client, calls } = makeClient();
         await run(client, ["POST", "/x", "--body", '{"name":"t"}']);
-        expect(calls[0]?.init?.body).toBe('{"name":"t"}');
-        expect(calls[0]?.init?.headers).toMatchObject({ "Content-Type": "application/json" });
+        expect(calls[0]?.body).toBe('{"name":"t"}');
+        expect(new Headers(calls[0]?.headers).get("Content-Type")).toBe("application/json");
     });
 
     it("reads --body from a @file", async () => {
@@ -166,7 +177,7 @@ describe("api command", () => {
         writeFileSync(path, '{"from":"file"}');
         const { client, calls } = makeClient();
         await run(client, ["POST", "/x", "--body", `@${path}`]);
-        expect(calls[0]?.init?.body).toBe('{"from":"file"}');
+        expect(calls[0]?.body).toBe('{"from":"file"}');
     });
 
     it("names the flag when a @file body cannot be read", async () => {
@@ -349,7 +360,7 @@ describe("api command", () => {
     it("accepts curl-style 'Key: value' headers and keeps = inside the value", async () => {
         const { client, calls } = makeClient();
         await run(client, ["GET", "/x", "-H", "Prefer: return=minimal", "-H", "X-B=c=d"]);
-        const headers = new Headers(calls[0]!.init?.headers);
+        const headers = new Headers(calls[0]?.headers);
         expect(headers.get("Prefer")).toBe("return=minimal");
         expect(headers.get("X-B")).toBe("c=d");
     });
@@ -361,7 +372,7 @@ describe("api command", () => {
         );
         expect(calls).toHaveLength(0);
         await run(client, ["POST", "/x", "-H", "Content-Type: text/plain", "--body", "{oops"]);
-        expect(calls[0]?.init?.body).toBe("{oops");
+        expect(calls[0]?.body).toBe("{oops");
     });
 
     it("rejects a body on GET, including with --all, instead of dropping it", async () => {

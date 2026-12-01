@@ -108,7 +108,7 @@ describe("authenticated-host equality", () => {
 
     it.each([
         ["docs/config-precedence-policy.md", policyPath],
-        ["wrapper/create-client.ts factory TSDoc", path.join(repoRoot, "wrapper", "create-client.ts")],
+        ["wrapper/README.md", path.join(repoRoot, "wrapper", "README.md")],
     ])("keeps the prose host list equal to the allowlist: %s", (label, filePath) => {
         const prose = readFileSync(filePath, "utf8");
         for (const host of handWrittenHosts) {

@@ -34,9 +34,7 @@
     "reachable"
   ],
   "packageCopies": [
-    "wrapper/error-codes.ts",
-    "cli/src/error-codes.ts",
-    "mcp/src/error-codes.ts"
+    "wrapper/error-codes.ts"
   ],
   "reachableCodes": [
     "invalid_request",

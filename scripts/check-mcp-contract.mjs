@@ -170,7 +170,7 @@ for (const [label, relativePath] of Object.entries(contract.sourceEvidence ?? {}
     readRelative(relativePath, `sourceEvidence.${label}`);
 }
 
-const resourcesText = readEvidence("resources");
+const resourcesText = readEvidence("resources") + readEvidence("reportsApp");
 const promptsText = readEvidence("prompts");
 const outputSchemaText = readEvidence("outputSchema");
 const serverTestText = readEvidence("serverTest");

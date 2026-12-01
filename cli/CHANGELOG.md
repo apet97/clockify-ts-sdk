@@ -4,6 +4,8 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 
 ## [Unreleased]
 
+- `webhooks create` and `webhooks update` accept every event the specification lists, including the two time-off request events, and no longer accept `TIME_ENTRY_BATCH_DELETED`.
+
 ## [6.0.0] — 2026-11-29
 
 - **BREAKING** The published SDK peer floor is now `^6.0.0`.

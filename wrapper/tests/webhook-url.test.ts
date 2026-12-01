@@ -32,9 +32,11 @@ describe("validateWebhookUrl", () => {
     const blockedIpv4 = [
         "https://0.0.0.0/hook",
         "https://10.0.0.1/hook",
+        "https://10.255.255.255/hook",
         "https://100.64.0.1/hook",
         "https://100.127.255.255/hook",
         "https://127.0.0.1/hook",
+        "https://127.5.6.7/hook",
         "https://169.254.169.254/hook",
         "https://172.16.0.1/hook",
         "https://172.31.255.255/hook",
@@ -83,6 +85,12 @@ describe("validateWebhookUrl", () => {
             }
         });
     }
+
+    it("names the rejected host in the reason", () => {
+        const result = validateWebhookUrl("https://169.254.169.254/latest/meta-data");
+        expect(result.ok).toBe(false);
+        if (!result.ok) expect(result.reason).toContain("169.254.169.254");
+    });
 
     it("accepts routable public IPv4 literals", () => {
         expect(validateWebhookUrl("https://8.8.8.8/hook").ok).toBe(true);
@@ -185,6 +193,7 @@ describe("validateWebhookUrl", () => {
 
     const internalNames = [
         "https://localhost/hook",
+        "https://LOCALHOST/hook",
         "https://api.localhost/hook",
         "https://local/hook",
         "https://service.local/hook",

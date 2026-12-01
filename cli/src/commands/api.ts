@@ -116,7 +116,7 @@ export const registerApiCommand: Registrar = (program, services) => {
                 return;
             }
 
-            const request = client.fetch(buildPath(path, query), requestInit(method, headers, body));
+            const request = client.fetch(path, requestInit(method, headers, body), queryParams(query));
             const response = method === "GET" ? await request : await dispatchedWrite(this, request);
             if (isBinaryResponse(response)) {
                 if (!response.ok || binaryConflict) {
@@ -251,19 +251,10 @@ function resolvePath(path: string, workspaceId?: string): string {
     return path;
 }
 
-// makePassthroughRequest ignores requestOptions.queryParams, so the query
-// string must be folded into the path before it reaches client.fetch. If the
-// caller already put a query on the path, merge both sides into one search
-// string (the -q params win on a key clash) instead of emitting a malformed
-// double-`?`.
-function buildPath(path: string, query: readonly QueryPair[]): string {
-    const qIndex = path.indexOf("?");
-    const base = qIndex === -1 ? path : path.slice(0, qIndex);
-    const params = new URLSearchParams(qIndex === -1 ? "" : path.slice(qIndex + 1));
-    for (const key of new Set(query.map(([name]) => name))) params.delete(key);
-    for (const [key, value] of query) params.append(key, value);
-    const search = params.toString();
-    return search ? `${base}?${search}` : base;
+function queryParams(query: readonly QueryPair[]): { queryParams: Record<string, string[]> } {
+    const params: Record<string, string[]> = {};
+    for (const [key, value] of query) (params[key] ??= []).push(value);
+    return { queryParams: params };
 }
 
 function requestInit(method: string, headers: Record<string, string>, body?: string): RequestInit {
@@ -314,12 +305,12 @@ async function fetchAllPages(
     let previousPage: string | undefined;
     while (state.kind === "walking") {
         const page: number = state.page;
-        const pagePath = buildPath(path, [
+        const paged = queryParams([
             ...callerQuery,
             ["page", String(page)],
             ["page-size", String(pageSize)],
         ]);
-        const response = await client.fetch(pagePath, requestInit("GET", headers));
+        const response = await client.fetch(path, requestInit("GET", headers), paged);
         if (isBinaryResponse(response)) {
             await response.body?.cancel().catch(() => undefined);
             if (!response.ok) throw await rawApiError(response, undefined, page);

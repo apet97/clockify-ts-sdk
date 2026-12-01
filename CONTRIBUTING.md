@@ -296,7 +296,7 @@ wrapper/
 ├── composed-fetch.ts         ← User-Agent + X-Request-Id injection, lifecycle hooks,
 │                                retry policy (Retry-After / X-RateLimit-Reset aware)
 ├── iter.ts                   ← iterAll + iterPages (Last-Page aware)
-├── webhooks.ts               ← verifyClockifyWebhook + constructEvent (Clockify-Signature-Token)
+├── webhooks.ts               ← verify, parse, route and recover webhook deliveries (Clockify-Signature)
 ├── pagination.ts             ← low-level paginate<T>
 ├── with-response.ts          ← { data, response, headers, requestId, status } shim
 ├── internal/                 ← routing.ts, subdomain-label.ts, authenticated-boundary-fetch.ts

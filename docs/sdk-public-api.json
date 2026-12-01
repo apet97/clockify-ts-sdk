@@ -19,6 +19,10 @@
     "PaginatedList",
     "verifyClockifyWebhook",
     "constructEvent",
+    "createWebhookReceiver",
+    "createTestDelivery",
+    "undeliveredWebhookEvents",
+    "getClockifyWebhookEvent",
     "WebhookSignatureMismatchError",
     "CLOCKIFY_WEBHOOK_EVENT_NAMES",
     "ClockifyApiError",
@@ -163,7 +167,10 @@
       "CLOCKIFY_WEBHOOK_EVENT_NAMES"
     ],
     "./webhooks": [
-      "verifyClockifyWebhook"
+      "verifyClockifyWebhook",
+      "createWebhookReceiver",
+      "createTestDelivery",
+      "undeliveredWebhookEvents"
     ],
     "./with-response": [
       "withResponse"
@@ -243,6 +250,14 @@
     "./compose": [
       "runComposition",
       "leftBehindNote"
+    ],
+    "./error-codes": [
+      "CLOCKIFY_ERROR_CODES",
+      "errorCodeEntry",
+      "errorCodeForMessage",
+      "errorCodeForStatus",
+      "recoveryForCode",
+      "retryableForCode"
     ]
   },
   "tsconfigAliases": {
@@ -329,6 +344,9 @@
     ],
     "clockify-sdk-ts-115/compose": [
       "./compose.ts"
+    ],
+    "clockify-sdk-ts-115/error-codes": [
+      "./error-codes.ts"
     ]
   },
   "packageMarkerScan": {
@@ -360,7 +378,8 @@
       "wrapper/ensure.ts",
       "wrapper/requests.ts",
       "wrapper/tests/ensure.test.ts",
-      "wrapper/tests/requests.test.ts"
+      "wrapper/tests/requests.test.ts",
+      "wrapper/error-codes.ts"
     ]
   }
 }

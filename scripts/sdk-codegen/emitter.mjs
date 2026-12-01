@@ -136,12 +136,12 @@ export function rateLimitResetAtMs(value: string): number | undefined {
     return Number.isFinite(ms) ? ms : undefined;
 }
 
-/** Retry-After accepts integral delay seconds or an absolute date. */
+/** Retry-After accepts delay seconds or an absolute date. */
 export function retryAfterDelayMs(value: string): number | undefined {
     const token = value.trim();
-    if (/^-?[0-9]+$/.test(token)) {
+    if (/^-?[0-9]+(?:[.][0-9]+)?$/.test(token)) {
         const seconds = Number(token);
-        return Number.isFinite(seconds) && seconds >= 0 ? seconds * 1000 : undefined;
+        return Number.isFinite(seconds) && seconds >= 0 ? Math.ceil(seconds * 1000) : undefined;
     }
     const delay = Date.parse(token) - Date.now();
     return delay > 0 ? delay : undefined;

@@ -29,6 +29,7 @@
         "./deprecation",
         "./diagnostics",
         "./ensure",
+        "./error-codes",
         "./errors",
         "./expense-list",
         "./health",
