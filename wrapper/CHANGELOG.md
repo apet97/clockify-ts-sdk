@@ -6,6 +6,8 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Tests for the mutants that survived in `money`, `ensure`, `errors`, `iter` and `composed-fetch`. No source change.
+
 ## [6.0.0] — 2026-11-29
 
 ### Added

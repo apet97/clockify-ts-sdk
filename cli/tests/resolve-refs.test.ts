@@ -202,6 +202,40 @@ describe("resolve-refs direct entry points", () => {
         ]);
     });
 
+    it.each([
+        ["project", resolveProjectId, "projects"],
+        ["client", resolveClientId, "clients"],
+    ] as const)("reports a missing and a repeated %s name in full", async (noun, resolve, key) => {
+        await expect(resolve(clientWith({ [key]: [] }), "ws-1", "Acme")).rejects.toMatchObject({
+            lookupState: "not_found",
+            message: `${noun} "Acme" not found in workspace`,
+        });
+        const repeated = clientWith({ [key]: [{ id: "a", name: "Acme" }, { id: "b", name: "Acme" }] });
+        await expect(resolve(repeated, "ws-1", "Acme")).rejects.toMatchObject({
+            lookupState: "ambiguous",
+            message: `multiple ${noun}s named "Acme"; provide the 24-character id instead`,
+        });
+    });
+
+    it("reports a missing and a repeated tag name in full", async () => {
+        await expect(resolveTagIds(clientWith({ tags: [] }), "ws-1", ["Deep"])).rejects.toMatchObject({
+            lookupState: "not_found",
+            message: 'tag "Deep" not found in workspace',
+        });
+        const repeated = clientWith({ tags: [{ id: "a", name: "Deep" }, { id: "b", name: "Deep" }] });
+        await expect(resolveTagIds(repeated, "ws-1", ["Deep"])).rejects.toMatchObject({
+            lookupState: "ambiguous",
+            message: 'multiple tags named "Deep"; provide the 24-character id instead',
+        });
+    });
+
+    it("ignores a row that has no id or no name", async () => {
+        const client = clientWith({
+            clients: [{ id: "c-1", name: "Acme" }, { name: "Acme" }, { id: "c-2" }],
+        });
+        await expect(resolveClientId(client, "ws-1", "Acme")).resolves.toBe("c-1");
+    });
+
     it("returns no tag ids for an empty input without calling the API", async () => {
         const calls: ListCall[] = [];
         const client = clientWith({

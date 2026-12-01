@@ -531,6 +531,37 @@ describe("ensure* created flag and server-side name conflicts (security-deep-aud
         ).rejects.toBe(conflict);
     });
 
+    it("reuses the winner when create loses a cross-process race with a 409", async () => {
+        let lists = 0;
+        const winner = { id: "t-other", name: "Focus" };
+        const result = await ensureTag({
+            name: "Focus",
+            list: async () => (lists++ === 0 ? [] : [winner]),
+            create: async () => {
+                throw Object.assign(new Error("Conflict"), { statusCode: 409 });
+            },
+        });
+        expect(result).toEqual({ entity: winner, id: "t-other", created: false });
+        expect(lists).toBe(2);
+    });
+
+    it.each([null, undefined])("rethrows a create that rejected with %s", async (reason) => {
+        let lists = 0;
+        await expect(
+            ensureTag({
+                name: "Focus",
+                list: async () => {
+                    lists += 1;
+                    return [];
+                },
+                create: async () => {
+                    throw reason as unknown as Error;
+                },
+            }),
+        ).rejects.toBe(reason);
+        expect(lists).toBe(1);
+    });
+
     it("does not re-list after a create failure that is not a 400/409 conflict", async () => {
         let lists = 0;
         const outage = Object.assign(new Error("Service Unavailable"), { statusCode: 503 });

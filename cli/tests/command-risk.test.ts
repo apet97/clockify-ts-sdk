@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ClockifyClient } from "../src/client.js";
 import {
     collectClassifiedLeaves,
+    isMutationCommand,
     leafCommand,
     type CliCommandRisk,
 } from "../src/commands/leaf-command.js";
@@ -98,6 +99,70 @@ describe("CLI command risk registry", () => {
         expect(() => collectClassifiedLeaves(unclassifiedTree)).toThrow(
             "Unclassified CLI leaf: group child",
         );
+    });
+
+    it("names every segment of a nested classified grouping node", () => {
+        const program = new Command();
+        leafCommand(program.command("group"), "leaf", "read").command("child");
+
+        expect(() => collectClassifiedLeaves(program)).toThrow(
+            "Classified command group leaf is a grouping node",
+        );
+    });
+
+    it("refuses a parent whose factory hands back an already classified command", () => {
+        const shared = leafCommand(new Command(), "shared", "read");
+        class ReusingParent extends Command {
+            override createCommand(): Command {
+                return shared;
+            }
+        }
+
+        expect(() => leafCommand(new ReusingParent(), "fresh", "write")).toThrow(
+            "Command fresh is already classified",
+        );
+    });
+});
+
+describe("isMutationCommand", () => {
+    function apiCommand(...args: string[]): Command {
+        const command = new Command("api");
+        command.args = args;
+        return command;
+    }
+
+    it.each(["POST", "PUT", "PATCH", "DELETE", "post", "put", "patch", "delete"])(
+        "treats a raw api %s as a mutation",
+        (method) => {
+            expect(isMutationCommand(apiCommand(method, "/path"))).toBe(true);
+        },
+    );
+
+    it.each(["GET", "get", "HEAD", ""])("treats a raw api %j as a read", (method) => {
+        expect(isMutationCommand(apiCommand(method, "/path"))).toBe(false);
+    });
+
+    it("treats a raw api call with no method as a read", () => {
+        expect(isMutationCommand(apiCommand())).toBe(false);
+    });
+
+    it("follows the registered risk of any other command, whatever its arguments", () => {
+        for (const [risk, mutation] of [["read", false], ["write", true], ["destructive", true]] as const) {
+            const command = leafCommand(new Command(), "leaf", risk);
+            expect(isMutationCommand(command)).toBe(mutation);
+            command.args = ["POST"];
+            expect(isMutationCommand(command)).toBe(mutation);
+        }
+    });
+
+    it("does not let a registered risk override a raw api method", () => {
+        const command = leafCommand(new Command(), "api", "destructive");
+        command.args = ["GET"];
+        expect(isMutationCommand(command)).toBe(false);
+    });
+
+    it("treats an unregistered command as a read", () => {
+        expect(isMutationCommand(new Command("unregistered"))).toBe(false);
     });
 });
 

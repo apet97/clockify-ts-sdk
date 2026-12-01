@@ -1,5 +1,5 @@
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
     canonicalJson,
@@ -376,5 +376,220 @@ describe("hashCanonical order independence", () => {
                 },
             ),
         );
+    });
+});
+
+describe("ConfirmationError", () => {
+    it.each([
+        [
+            "unavailable",
+            "confirmation token was not issued, expired, or was already used",
+            "Read back the affected records before starting a fresh preview. A previous write may have applied.",
+        ],
+        [
+            "expired",
+            "confirmation token expired",
+            "Start a fresh dry_run preview and review it before confirming.",
+        ],
+        [
+            "scope_mismatch",
+            "confirmation token does not match this tool call",
+            "Check the tool and arguments, then start a fresh dry_run preview and review it before confirming.",
+        ],
+    ] as const)("states what happened and the safe next step for %s", async (reason, message, hint) => {
+        vi.resetModules();
+        const { ConfirmationError } = await import("../src/orchestration/confirmation.js");
+
+        expect(new ConfirmationError(reason)).toMatchObject({ confirmation: reason, message, hint });
+    });
+});
+
+describe("ConfirmationTokenStore limits", () => {
+    const json = (bytes: number) => "x".repeat(bytes - 2);
+
+    it("accepts a four-mebibyte preview by default and nothing larger", async () => {
+        vi.resetModules();
+        const fresh = await import("../src/orchestration/confirmation.js");
+        const limit = 4 * 1024 * 1024;
+
+        await expect(new fresh.ConfirmationTokenStore().issue(scope, json(limit))).resolves.toBeDefined();
+        await expect(new fresh.ConfirmationTokenStore().issue(scope, json(limit + 1))).rejects.toThrow(
+            "confirmation preview exceeds the storage limit",
+        );
+    });
+
+    it.each([undefined, 0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY])(
+        "holds 256 entries when maxEntries is %s",
+        async (maxEntries) => {
+            const store = new ConfirmationTokenStore(maxEntries === undefined ? {} : { maxEntries });
+            for (let index = 0; index < 256; index += 1) await store.issue(scope, preview);
+
+            await expect(store.issue(scope, preview)).rejects.toThrow("at capacity");
+        },
+    );
+
+    it("reports a full store with an Error", async () => {
+        const store = new ConfirmationTokenStore({ maxEntries: 1 });
+        await store.issue(scope, preview);
+
+        const failure: unknown = await store.issue(scope, preview).catch((error: unknown) => error);
+
+        expect(failure).toBeInstanceOf(Error);
+        expect((failure as Error).message).toBe(
+            "confirmation preview storage is at capacity; consume or wait for an existing token to expire",
+        );
+    });
+
+    it("returns the bytes of a consumed preview to the total", async () => {
+        const store = new ConfirmationTokenStore({ maxTotalBytes: 30 });
+        const first = await store.issue(scope, json(10));
+        await store.issue(scope, json(10));
+        await store.consume(first.confirmToken, scope);
+
+        await expect(store.issue(scope, json(21))).rejects.toThrow("at capacity");
+        await expect(store.issue(scope, json(20))).resolves.toBeDefined();
+    });
+
+    it.each([undefined, () => 1, Symbol("preview")])("refuses a preview with no JSON form", async (value) => {
+        await expect(new ConfirmationTokenStore().issue(scope, value)).rejects.toThrow(
+            "confirmation preview must be JSON serializable",
+        );
+    });
+
+    it("refuses a stored preview that no longer matches its digest, and spends the token", async () => {
+        const store = new ConfirmationTokenStore();
+        const issued = await store.issue(scope, { action: "delete", projectId: "p-1" });
+        for (const stored of store["tokens"].values()) stored.preview = { action: "delete", projectId: "p-2" };
+
+        await expect(store.consume(issued.confirmToken, scope)).rejects.toThrow(
+            "confirmation token preview integrity check failed",
+        );
+        await expect(store.consume(issued.confirmToken, scope)).rejects.toMatchObject({
+            confirmation: "unavailable",
+        });
+    });
+});
+
+describe("ConfirmationTokenStore bindings share one store", () => {
+    const json = (bytes: number) => "x".repeat(bytes - 2);
+    const held = async (view: { consume: ConfirmationTokenStore["consume"] }, token: string) =>
+        view.consume(token, scope).then(
+            () => true,
+            () => false,
+        );
+
+    it("never displaces an unbound token for a bound one", async () => {
+        const store = new ConfirmationTokenStore({ maxEntries: 1 });
+        const unbound = await store.issue(scope, preview);
+
+        await expect(store.forBinding("a").issue(scope, preview)).rejects.toMatchObject({
+            message: expect.stringContaining("at capacity") as string,
+        });
+        await expect(store.consume(unbound.confirmToken, scope)).resolves.toEqual(preview);
+    });
+
+    it("never displaces a bound token for an unbound one", async () => {
+        const store = new ConfirmationTokenStore({ maxEntries: 1 });
+        const a = store.forBinding("a");
+        const bound = await a.issue(scope, preview);
+
+        await expect(store.issue(scope, preview)).rejects.toMatchObject({
+            message: expect.stringContaining("at capacity") as string,
+        });
+        await expect(a.consume(bound.confirmToken, scope)).resolves.toEqual(preview);
+    });
+
+    it("does not let the heaviest holder displace an equal one", async () => {
+        const store = new ConfirmationTokenStore({ maxEntries: 2 });
+        const [a, b] = [store.forBinding("a"), store.forBinding("b")];
+        const first = await a.issue(scope, preview);
+        const second = await b.issue(scope, preview);
+
+        await expect(b.issue(scope, preview)).rejects.toMatchObject({
+            message: expect.stringContaining("at capacity") as string,
+        });
+        expect(await held(a, first.confirmToken)).toBe(true);
+        expect(await held(b, second.confirmToken)).toBe(true);
+    });
+
+    it("takes room from the holder with the most tokens, whatever their size", async () => {
+        const store = new ConfirmationTokenStore({ maxEntries: 4 });
+        const [a, b, c] = [store.forBinding("a"), store.forBinding("b"), store.forBinding("c")];
+        const large = await a.issue(scope, json(400));
+        const oldest = await b.issue(scope, json(10));
+        const newer = [await b.issue(scope, json(10)), await b.issue(scope, json(10))];
+
+        await c.issue(scope, preview);
+
+        expect(await held(a, large.confirmToken)).toBe(true);
+        expect(await held(b, oldest.confirmToken)).toBe(false);
+        for (const { confirmToken } of newer) expect(await held(b, confirmToken)).toBe(true);
+    });
+
+    it("keeps the first heaviest holder when a later one only stores more bytes", async () => {
+        const store = new ConfirmationTokenStore({ maxEntries: 3 });
+        const [a, b, c] = [store.forBinding("a"), store.forBinding("b"), store.forBinding("c")];
+        const oldest = await a.issue(scope, json(10));
+        await a.issue(scope, json(10));
+        const large = await b.issue(scope, json(400));
+
+        await c.issue(scope, preview);
+
+        expect(await held(a, oldest.confirmToken)).toBe(false);
+        expect(await held(b, large.confirmToken)).toBe(true);
+    });
+
+    it.each([
+        ["the larger holder", 10, 20, "b"],
+        ["the earlier holder on a tie", 10, 10, "a"],
+    ] as const)("breaks an equal token count by taking from %s", async (_label, bytesA, bytesB, loser) => {
+        const store = new ConfirmationTokenStore({ maxEntries: 2 });
+        const views = { a: store.forBinding("a"), b: store.forBinding("b") };
+        const tokens = {
+            a: (await views.a.issue(scope, json(bytesA))).confirmToken,
+            b: (await views.b.issue(scope, json(bytesB))).confirmToken,
+        };
+
+        await store.forBinding("c").issue(scope, preview);
+
+        expect(await held(views.a, tokens.a)).toBe(loser !== "a");
+        expect(await held(views.b, tokens.b)).toBe(loser !== "b");
+    });
+
+    it("takes several tokens for one large preview once the request is eligible", async () => {
+        const store = new ConfirmationTokenStore({ maxTotalBytes: 40 });
+        const [a, b] = [store.forBinding("a"), store.forBinding("b")];
+        const taken = [await a.issue(scope, json(10)), await a.issue(scope, json(10))];
+        await b.issue(scope, json(10));
+
+        const issued = await b.issue(scope, json(25));
+
+        for (const { confirmToken } of taken) expect(await held(a, confirmToken)).toBe(false);
+        expect(await held(b, issued.confirmToken)).toBe(true);
+    });
+
+    it("returns a consumed preview's bytes to its binding's quota", async () => {
+        const store = new ConfirmationTokenStore({ bindingBytes: 30 });
+        const a = store.forBinding("a");
+        const first = await a.issue(scope, json(10));
+        await a.issue(scope, json(10));
+        await a.consume(first.confirmToken, scope);
+
+        await expect(a.issue(scope, json(10))).resolves.toBeDefined();
+        await expect(a.issue(scope, json(10))).resolves.toBeDefined();
+        await expect(a.issue(scope, json(3))).rejects.toMatchObject({
+            message: expect.stringContaining("at capacity") as string,
+        });
+    });
+
+    it("forgets a binding once its last token is consumed", async () => {
+        const store = new ConfirmationTokenStore();
+        const a = store.forBinding("a");
+        const issued = await a.issue(scope, preview);
+        expect(store["holders"].size).toBe(1);
+
+        await a.consume(issued.confirmToken, scope);
+
+        expect(store["holders"].size).toBe(0);
     });
 });

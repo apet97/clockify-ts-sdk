@@ -1382,3 +1382,140 @@ describe("security-deep-audit classification fixes", () => {
         }
     });
 });
+
+describe("error identity across package copies", () => {
+    it.each([
+        ["RateLimitError", RateLimitError],
+        ["ConflictError", ConflictError],
+        ["InternalServerError", InternalServerError],
+        ["ServiceUnavailableError", ServiceUnavailableError],
+        ["ClockifyConnectionError", ClockifyConnectionError],
+        ["ClockifyAbortError", ClockifyAbortError],
+        ["AddonTokenRestrictionError", AddonTokenRestrictionError],
+    ])("recognises a branded %s from another copy", (name, type) => {
+        const brand = Symbol.for(`clockify-sdk-ts-115.errors.${name}`);
+        expect(Object.assign(new Error("foreign"), { [brand]: true })).toBeInstanceOf(type);
+        expect(new Error("unbranded")).not.toBeInstanceOf(type);
+    });
+});
+
+describe("promoteApiError keeps what the original error carried", () => {
+    const AMBIGUOUS_WRITE = Symbol.for("clockify-sdk-ts-115.ambiguousWrite");
+
+    it("keeps a latch that only the error itself carries", () => {
+        const err = Object.assign(new ClockifyApiError({ message: "conflict", statusCode: 409 }), {
+            [AMBIGUOUS_WRITE]: true,
+        });
+        const promoted = promoteApiError(err) as ClockifyApiError;
+        expect(promoted).toBeInstanceOf(ConflictError);
+        expect(promoted).not.toBe(err);
+        expect(classifyWriteOutcome(promoted)).toBe("possibly-committed");
+        // An outer retry layer latches the same error again.
+        Object.defineProperty(promoted, AMBIGUOUS_WRITE, { value: true, configurable: true });
+    });
+
+    it("returns a frozen error that needs no promotion untouched", () => {
+        const err = Object.freeze(
+            Object.assign(new ConflictError({ message: "conflict", statusCode: 409 }), {
+                [AMBIGUOUS_WRITE]: true,
+            }),
+        );
+        expect(promoteApiError(err)).toBe(err);
+        expect(classifyWriteOutcome(err)).toBe("possibly-committed");
+    });
+
+    it("classifies a thrown null as an unknown outcome", () => {
+        expect(classifyWriteOutcome(null)).toBe("unknown");
+    });
+
+    it("says the status once when the status line is the whole message", () => {
+        const promoted = promoteApiError(new ClockifyApiError({ statusCode: 409 })) as Error;
+        expect(promoted.message).toBe("ConflictError\nStatus code: 409");
+    });
+
+    it("keeps a message that does not end in the status line", () => {
+        const err = new ClockifyApiError({ message: "original", statusCode: 409 });
+        err.message = "rewritten by a caller";
+        expect((promoteApiError(err) as Error).message).toBe("rewritten by a caller\nStatus code: 409");
+    });
+});
+
+describe("classification stays exact at the edges of each rule", () => {
+    function code(statusCode: number, body?: unknown, message = "request failed"): string | undefined {
+        return getStableErrorCode(new ClockifyApiError({ message, statusCode, body }));
+    }
+
+    it("reads the plan gate on 401 and 403 only", () => {
+        const body = { message: "Wrong subscription plan" };
+        expect(code(401, body)).toBe("feature_unavailable");
+        expect(code(403, body)).toBe("feature_unavailable");
+        expect(code(400, body)).toBe("invalid_request");
+        expect(code(404, body)).toBe("not_found");
+    });
+
+    it("does not read the plan gate inside a longer body text", () => {
+        expect(code(403, { message: "Not the wrong subscription plan" })).not.toBe("feature_unavailable");
+        expect(code(403, { message: "Wrong subscription plan today" })).not.toBe("feature_unavailable");
+    });
+
+    it.each([
+        ["  Wrong subscription plan", true],
+        ["Wrong subscription plan  ", true],
+        ["first line\n\tWrong subscription plan\t\nlast line", true],
+        ["Not the wrong subscription plan", false],
+        ["xwrong subscription plan", false],
+        ["Wrong subscription plan for this project", false],
+        ["Wrong subscription planx", false],
+    ])("reads the plan gate from the message line %j: %s", (message, gated) => {
+        expect(code(403, undefined, message) === "feature_unavailable").toBe(gated);
+    });
+
+    it("needs the whole numeric code for a quota refusal", () => {
+        for (const value of ["4000", "4033", "40999"]) {
+            expect(code(400, { code: value })).toBe("feature_unavailable");
+            expect(code(400, { code: `1${value}` })).not.toBe("feature_unavailable");
+            expect(code(400, { code: `${value}1` })).not.toBe("feature_unavailable");
+        }
+    });
+
+    it("ignores a nested message that is not text", () => {
+        expect(code(401, { error: { message: 42 } })).toBe(code(401));
+        expect(code(403, { error: { message: { text: "Wrong subscription plan" } } })).toBe(code(403));
+    });
+});
+
+describe("Retry-After that is not a whole number", () => {
+    const now = new Date("2026-06-01T00:00:00.000Z");
+
+    function limited(retryAfter: string, reset?: string): RateLimitError {
+        return new RateLimitError({
+            statusCode: 429,
+            rawResponse: H({
+                "Retry-After": retryAfter,
+                ...(reset === undefined ? {} : { "X-RateLimit-Reset": reset }),
+            }) as never,
+        });
+    }
+
+    it("falls back to the reset header when the delay is unreadable", () => {
+        vi.useFakeTimers({ now });
+        try {
+            const reset = String(now.getTime() / 1000 + 30);
+            expect(limited("soon", reset).retryAfterMs).toBe(30_000);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it.each([
+        [" 5 ", "2026-06-01T00:00:05.000Z"],
+        ["2026-06-02", "2026-06-02T00:00:00.000Z"],
+    ])("reads %j as a reset time of %s", (retryAfter, resetAt) => {
+        vi.useFakeTimers({ now });
+        try {
+            expect(limited(retryAfter).rateLimitResetAt?.toISOString()).toBe(resetAt);
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+});

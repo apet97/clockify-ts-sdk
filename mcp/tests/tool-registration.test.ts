@@ -42,6 +42,12 @@ function captureServer(): { server: McpServer; registrations: CapturedRegistrati
     return { server, registrations };
 }
 
+/** Module constants are read while the module loads, so a test of them loads it itself. */
+async function freshResult() {
+    vi.resetModules();
+    return import("../src/result.js");
+}
+
 function context(store = new ConfirmationTokenStore()): Context {
     return {
         workspaceId: "000000000000000000000900",
@@ -267,6 +273,191 @@ describe("central MCP tool registration", () => {
         expect(handler).toHaveBeenCalledOnce();
     });
 
+    it("lists one envelope schema for every tool's result", async () => {
+        const { server, registrations } = captureServer();
+        const fresh = await freshResult();
+        fresh.defineTool(
+            server,
+            "clockify_tags_list",
+            { title: "List tags", description: "List tags." },
+            async () => fresh.successResult("clockify_tags_list", []),
+        );
+        const published = (registrations[0]?.config.outputSchema as StandardSchemaWithJSON)["~standard"];
+        const listed = published.jsonSchema;
+        const envelopeSchema = {
+            type: "object",
+            properties: { ok: { type: "boolean" }, action: { type: "string" } },
+            required: ["ok", "action"],
+        };
+
+        expect(listed.output({ target: "draft-2020-12" })).toEqual(envelopeSchema);
+        expect(listed.input({ target: "draft-2020-12" })).toEqual(envelopeSchema);
+        expect(await published.validate({ ok: true, action: "clockify_tags_list" })).not.toHaveProperty("issues");
+        expect(await published.validate({ ok: true })).toHaveProperty("issues");
+    });
+
+    it("always loads the four entry points and nothing else", async () => {
+        const { server, registrations } = captureServer();
+        const fresh = await freshResult();
+        const config = { title: "Fixture", description: "Registration test." };
+        const handler = vi.fn();
+        fresh.defineTool(server, "clockify_status", config, handler);
+        fresh.defineTool(server, "clockify_tools_search", config, handler);
+        fresh.defineTool(server, "clockify_tags_list", config, handler);
+        fresh.defineDelegatingTool(server, "clockify_tools_read", new Map());
+        fresh.defineDelegatingTool(server, "clockify_tools_write", new Map());
+
+        expect(
+            registrations
+                .filter(({ config: { _meta } }) => _meta?.["anthropic/alwaysLoad"] === true)
+                .map(({ name }) => name)
+                .sort(),
+        ).toEqual(["clockify_status", "clockify_tools_read", "clockify_tools_search", "clockify_tools_write"]);
+    });
+
+    it.each([
+        ["both texts", "Title", "Description.", { title: "Title", description: "Description." }],
+        ["neither text", "", "", {}],
+    ])("lists a generated operation with %s", (_label, title, description, texts) => {
+        const { server, registrations } = captureServer();
+        defineTool(
+            server,
+            "clockify_tags_list",
+            { title, description, operationSchema: { type: "object", properties: {} } },
+            vi.fn(),
+        );
+        const { config } = registrations[0]!;
+
+        expect(
+            Object.fromEntries(Object.entries(config).filter(([key]) => key === "title" || key === "description")),
+        ).toStrictEqual(texts);
+    });
+
+    it("lists a curated tool's texts even when they are empty", () => {
+        const { server, registrations } = captureServer();
+        defineTool(server, "clockify_tags_list", { title: "", description: "" }, vi.fn());
+
+        expect(registrations[0]?.config).toMatchObject({ title: "", description: "" });
+    });
+
+    it("names every rejected field and where to read the schema", async () => {
+        const { server, registrations } = captureServer();
+        const handler = vi.fn();
+        defineTool(
+            server,
+            "clockify_tags_list",
+            { title: "List tags", description: "List tags.", inputSchema: { filter: z.strictObject({ page: z.number() }) } },
+            handler,
+        );
+
+        const result = await registrations[0]!.handler({ filter: { page: "x" }, extra: 1 }, {});
+
+        expect(envelope(result)).toMatchObject({
+            error: {
+                code: "invalid_request",
+                message:
+                    "Input validation error: Invalid arguments for tool clockify_tags_list: " +
+                    'filter.page: Invalid input: expected number, received string, Unrecognized key: "extra"',
+            },
+            recovery: {
+                hint: "Check the input schema for clockify_tags_list with clockify_tools_search.",
+                tool: "clockify_tools_search",
+                args: { query: "clockify_tags_list" },
+            },
+        });
+        expect(handler).not.toHaveBeenCalled();
+    });
+
+    describe("the registered handle", () => {
+        function registerTags() {
+            const registrations: CapturedRegistration[] = [];
+            const update = vi.fn();
+            const server = {
+                registerTool: (name: string, config: CapturedRegistration["config"], handler: Handler) => {
+                    registrations.push({ name, config, handler });
+                    return { enabled: true, update } as unknown as RegisteredTool;
+                },
+            } as unknown as McpServer;
+            const handler = vi.fn(async () => successResult("clockify_tags_list", "first"));
+            defineTool(
+                server,
+                "clockify_tags_list",
+                { title: "List tags", description: "List tags.", inputSchema: { page: z.number() } },
+                handler,
+            );
+            return {
+                handle: registeredToolsFor(server).get("clockify_tags_list")!,
+                call: registrations[0]!.handler,
+                handler,
+                update,
+                wire: registrations[0]!.config.inputSchema!,
+            };
+        }
+        const page = { page: 1 };
+
+        it("exposes the strict schema while the protocol layer sees one that accepts anything", async () => {
+            const { handle, wire } = registerTags();
+            const strict = handle.inputSchema as StandardSchemaWithJSON;
+
+            expect(await strict["~standard"].validate({ page: "x" })).toHaveProperty("issues");
+            expect(await wire["~standard"].validate({ page: "x" })).toEqual({ value: { page: "x" } });
+            expect(wire["~standard"].jsonSchema.input({ target: "draft-2020-12" })).toEqual(
+                strict["~standard"].jsonSchema.input({ target: "draft-2020-12" }),
+            );
+            expect(handle.enabled).toBe(true);
+        });
+
+        it("forwards metadata and keeps the callback, schema and name it was not given", async () => {
+            const { handle, call, handler, update } = registerTags();
+
+            handle.update({ title: "Tags" });
+
+            expect(update).toHaveBeenCalledExactlyOnceWith({ title: "Tags" });
+            expect(envelope(await call(page, {}))).toMatchObject({ data: "first" });
+            expect(handler).toHaveBeenCalledOnce();
+            expect(envelope(await call({}, {}))).toMatchObject({
+                error: { message: expect.stringContaining("Invalid arguments for tool clockify_tags_list: ") as string },
+            });
+        });
+
+        it("parses with a replacement schema and reports any standard issue path", async () => {
+            const { handle, call, update } = registerTags();
+            const issues = [
+                { message: "must be lower case", path: ["filter", { key: "name" }] },
+                { message: "must not be empty" },
+            ];
+            const paramsSchema = {
+                "~standard": { version: 1, vendor: "test", validate: () => ({ issues }), jsonSchema: {} },
+            };
+
+            handle.update({ paramsSchema: paramsSchema as never });
+
+            expect(handle.inputSchema).toBe(paramsSchema);
+            expect(update.mock.calls[0]?.[0]).toMatchObject({
+                paramsSchema: { "~standard": { version: 1, vendor: "test" } },
+            });
+            expect(envelope(await call(page, {}))).toMatchObject({
+                error: {
+                    message:
+                        "Input validation error: Invalid arguments for tool clockify_tags_list: " +
+                        "filter.name: must be lower case, must not be empty",
+                },
+            });
+        });
+
+        it("reports rejected input under a new name", async () => {
+            const { handle, call, update } = registerTags();
+
+            handle.update({ name: "clockify_tags_find" });
+
+            expect(update).toHaveBeenCalledExactlyOnceWith({ name: "clockify_tags_find" });
+            expect(envelope(await call({}, {}))).toMatchObject({
+                action: "clockify_tags_find",
+                recovery: { args: { query: "clockify_tags_find" } },
+            });
+        });
+    });
+
     it("maps a central authorization denial to the existing permission receipt", async () => {
         const { server, registrations } = captureServer();
         const handler = vi.fn(async () => successResult("clockify_status", {}));
@@ -468,6 +659,53 @@ describe("defineGuardedTool", () => {
         expect(execute).not.toHaveBeenCalled();
     });
 
+    it("treats a blank token as no token", async () => {
+        const { registration, execute } = registerGuarded();
+
+        const result = await registration.handler({ tagId: "tag-1", confirm_token: "   " }, {});
+
+        expect(envelope(result)).toMatchObject({
+            error: { message: "dry_run confirmation required before executing this tool" },
+        });
+        expect(execute).not.toHaveBeenCalled();
+    });
+
+    it("names the pinned workspace in a preview and accepts its token with surrounding space", async () => {
+        const { registration, execute } = registerGuarded();
+        const previewed = envelope(await registration.handler({ tagId: "tag-1", dry_run: true }, {}));
+
+        expect(previewed).toMatchObject({
+            entity: "confirmation",
+            ids: { workspaceId: "000000000000000000000900" },
+            meta: { workspaceId: "000000000000000000000900" },
+        });
+
+        const { confirm_token: token } = previewed.data as { confirm_token: string };
+        await registration.handler({ tagId: "tag-1", confirm_token: ` ${token}\n` }, {});
+
+        expect(execute).toHaveBeenCalledOnce();
+    });
+
+    it("previews without members the caller left undefined", async () => {
+        const { server, registrations } = captureServer();
+        const preview = vi.fn(async () => ({ id: "tag-1" }));
+        defineGuardedTool(
+            server,
+            context(),
+            "clockify_tags_delete",
+            {
+                title: "Delete tag",
+                description: "Permanently delete one tag.",
+                inputSchema: { tagId: z.string(), note: z.string().optional() },
+            },
+            { preview, execute: vi.fn() },
+        );
+
+        await registrations[0]!.handler({ tagId: "tag-1", note: undefined, dry_run: true }, {});
+
+        expect((preview.mock.calls as unknown[][])[0]?.[0]).toStrictEqual({ tagId: "tag-1" });
+    });
+
     it("previews once on dry-run, stores a canonical clone, and executes that exact stored value", async () => {
         const { registration, preview, execute } = registerGuarded();
         const first = await registration.handler({ tagId: "tag-1", dry_run: true }, {});
@@ -614,5 +852,95 @@ describe("defineGuardedTool", () => {
         expect(failed.isError).toBe(true);
         expect(replay.isError).toBe(true);
         expect(execute).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe("defineDelegatingTool", () => {
+    function executor(
+        name: "clockify_tools_read" | "clockify_tools_write",
+        targets: Record<string, CallToolResult> = {},
+    ) {
+        const { server, registrations } = captureServer();
+        const calls: unknown[] = [];
+        defineDelegatingTool(
+            server,
+            name,
+            new Map(
+                Object.entries(targets).map(([tool, result]) => [
+                    tool,
+                    {
+                        inputSchema: {},
+                        executor: async (args: unknown) => {
+                            calls.push(args);
+                            return result;
+                        },
+                    } as unknown as RegisteredTool,
+                ]),
+            ),
+        );
+        return { registration: registrations[0]!, calls };
+    }
+
+    it.each([
+        ["clockify_tools_read", "Call a read-only target returned by search."],
+        [
+            "clockify_tools_write",
+            "Call a write target returned by search. Pass guard controls inside arguments.",
+        ],
+    ] as const)("describes %s and lists open arguments", (name, description) => {
+        const { registration } = executor(name);
+
+        expect(registration.config).toMatchObject({ description });
+        expect(
+            registration.config.inputSchema!["~standard"].jsonSchema.input({ target: "draft-2020-12" }).properties,
+        ).toMatchObject({ arguments: { type: "object", additionalProperties: true } });
+    });
+
+    it("points an unknown target at search", async () => {
+        const { registration } = executor("clockify_tools_read");
+
+        expect(envelope(await registration.handler({ tool: "clockify_unknown" }, {}))).toMatchObject({
+            error: { code: "invalid_request", message: "Unknown tool clockify_unknown" },
+            recovery: { tool: "clockify_tools_search", hint: "Search for a target tool." },
+        });
+    });
+
+    it.each([
+        ["clockify_tools_read", "clockify_tags_delete", "clockify_tools_write"],
+        ["clockify_tools_write", "clockify_tags_list", "clockify_tools_read"],
+    ] as const)("sends a %s call for %s to %s", async (name, tool, entryPoint) => {
+        const { registration, calls } = executor(name, { [tool]: successResult(tool, {}) });
+        const rejected = async (args: Record<string, unknown>) =>
+            envelope(await registration.handler({ tool, ...args }, {}));
+
+        expect(await rejected({ arguments: { tagId: "tag-1" } })).toMatchObject({
+            error: { code: "invalid_request", message: `${tool} must be called through ${entryPoint}` },
+            recovery: {
+                tool: entryPoint,
+                args: { tool, arguments: { tagId: "tag-1" } },
+                hint: `Use ${entryPoint} for this target.`,
+            },
+        });
+        expect((await rejected({})).recovery).toMatchObject({ args: { tool, arguments: {} } });
+        expect(calls).toEqual([]);
+    });
+
+    it.each([
+        ["clockify_tags_list", "clockify_tools_read"],
+        ["clockify_tags_create", "clockify_tools_write"],
+    ] as const)("routes a suggested %s call through %s", async (suggested, entryPoint) => {
+        const { server, registrations } = captureServer();
+        const target = {
+            inputSchema: {},
+            executor: async () =>
+                successResult("clockify_status", {}, undefined, {
+                    next: [{ tool: suggested, reason: "Continue." }],
+                }),
+        } as unknown as RegisteredTool;
+        defineDelegatingTool(server, "clockify_tools_read", new Map([["clockify_status", target]]));
+
+        expect(envelope(await registrations[0]!.handler({ tool: "clockify_status" }, {})).next).toEqual([
+            { tool: entryPoint, args: { tool: suggested, arguments: {} }, reason: "Continue." },
+        ]);
     });
 });

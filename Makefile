@@ -359,6 +359,7 @@ mcpb: mcpb-validate
 	node scripts/build-mcpb.mjs
 
 mcpb-validate:
+	node scripts/generate-package-versions.mjs
 	node scripts/check-mcpb-manifest.mjs
 	node --test scripts/mcpb-artifacts.test.mjs scripts/build-mcpb-audit.test.mjs
 mcpb-smoke: mcpb

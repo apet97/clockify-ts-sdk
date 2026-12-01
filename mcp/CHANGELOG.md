@@ -4,6 +4,8 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 
 ## [Unreleased]
 
+- Tests for the mutants that survived in the confirmation store, results, argument shapes and tool classification. No source change.
+
 ## [7.0.0] — 2026-11-29
 
 - **BREAKING** The published SDK peer floor is now `^6.0.0`.

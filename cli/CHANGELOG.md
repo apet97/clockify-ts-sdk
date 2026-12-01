@@ -4,6 +4,8 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 
 ## [Unreleased]
 
+- Tests for the mutants that survived in command classification and name lookups. No source change.
+
 ## [6.0.0] — 2026-11-29
 
 - **BREAKING** The published SDK peer floor is now `^6.0.0`.
