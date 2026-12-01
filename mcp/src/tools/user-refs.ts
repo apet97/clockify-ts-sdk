@@ -1,8 +1,11 @@
+import type { CallToolResult } from "@modelcontextprotocol/server";
 import { entityId } from "clockify-sdk-ts-115/operation-receipt";
+import { resolveGroupRefs, resolveUserRefs } from "clockify-sdk-ts-115/resolve";
 
 import type { Context } from "../client.js";
 
 import { collectPagedList } from "./paging.js";
+import { clarifyResult } from "./resolve-clarify.js";
 
 export class UnresolvedCurrentUserError extends Error {}
 
@@ -58,4 +61,36 @@ export function listGroupRefs(ctx: Context): Promise<Array<{ id: string; name: s
             }),
         { pageSize: 200 },
     ).then((rows) => rows.map((r) => ({ id: r.id ?? "", name: r.name ?? "" })));
+}
+
+interface Assignees {
+    userIds?: string[] | undefined;
+    userGroupIds?: string[] | undefined;
+}
+
+export async function resolveAssignees(
+    ctx: Context,
+    action: string,
+    verb: string,
+    { userIds, userGroupIds }: Assignees,
+): Promise<(Assignees & { ok: true }) | { ok: false; result: CallToolResult }> {
+    const { listUsers, meUserId } = userRefHelpers(ctx);
+    if (userIds?.length) {
+        const r = await resolveUserRefs(userIds, {
+            verb,
+            meUserId: await meUserId(userIds),
+            listUsers,
+            verifyIds: true,
+        });
+        if (!r.ok) return { ok: false, result: clarifyResult(action, "userIds", "user", r.clarify) };
+        userIds = r.userIds;
+    }
+    if (userGroupIds?.length) {
+        const r = await resolveGroupRefs(userGroupIds, { verb, listGroups: () => listGroupRefs(ctx) });
+        if (!r.ok) {
+            return { ok: false, result: clarifyResult(action, "userGroupIds", "group", r.clarify) };
+        }
+        userGroupIds = r.groupIds;
+    }
+    return { ok: true, userIds, userGroupIds };
 }
