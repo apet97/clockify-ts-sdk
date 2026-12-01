@@ -37,7 +37,9 @@ function include(schema, { properties, required, ...rest }) {
     if (required) schema.required = [...new Set([...(schema.required ?? []), ...required])];
 }
 
-const line = (text) => text?.replace(/\s+/g, " ").trim();
+const line = (text) =>
+    text?.replace(/\s+/g, " ").trim().replace(/^Represents (?:(?:the|an?) )?(.)/, (_, first) => first.toUpperCase());
+const NUMBER_FORMATS = ["int32", "int64", "float", "double"];
 
 function inline(node) {
     if (typeof node !== "object" || node === null) return node;
@@ -45,6 +47,8 @@ function inline(node) {
     for (const key of Object.keys(own)) if (key.startsWith("x-")) delete own[key];
     const schema = { ...($ref ? inline(resolve(node)) : {}), ...own };
     if (schema.description) schema.description = line(schema.description);
+    if (NUMBER_FORMATS.includes(schema.format)) delete schema.format;
+    if (schema.minLength === 0) delete schema.minLength;
     if (schema.properties)
         schema.properties = Object.fromEntries(
             Object.entries(schema.properties).map(([name, child]) => [name, inline(child)]),

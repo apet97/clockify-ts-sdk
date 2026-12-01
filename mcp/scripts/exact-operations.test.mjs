@@ -40,26 +40,34 @@ function resolve(x) {
         );
     return x;
 }
-function inline(x) {
-    if (Array.isArray(x)) return x.map(inline);
-    if (!x || typeof x !== "object") return x;
+const collapse = (text) => text?.replace(/\s+/g, " ").trim().replace(/^Represents (the |an? )?/, "").replace(/^./, (first) => first.toUpperCase());
+function meaning(schema) {
+    if (Array.isArray(schema)) return schema.map(meaning);
+    if (!schema || typeof schema !== "object") return schema;
+    let { $ref, description, nullable, properties, allOf = [], oneOf, anyOf = oneOf, ...facets } = { ...resolve(schema), ...schema };
     const result = {};
-    for (const [k, v] of Object.entries(x)) {
-        if (k === "$ref") Object.assign(result, inline(resolve(x)));
-        else if (k !== "example" && k !== "nullable") result[k] = inline(v);
+    for (const [key, value] of Object.entries(facets)) {
+        const says = { format: !/^(int32|int64|float|double)$/.test(value), minLength: value !== 0 }[key] ?? true;
+        if (says && key !== "example" && !key.startsWith("x-")) result[key] = meaning(value);
     }
-    if (x.nullable && result.type) result.type = [result.type, "null"];
-    else if (x.nullable && result.oneOf) result.oneOf.push({ type: "null" });
+    for (const [name, child] of Object.entries(properties ?? {})) (result.properties ??= {})[name] = meaning(child);
+    for (const { properties: more, required, null: orNull, description: inherited, ...part } of allOf.map(meaning)) {
+        assert.deepEqual({ ...part, ...result }, { ...result, ...part });
+        Object.assign(result, part);
+        description ??= inherited;
+        if (more) result.properties = { ...result.properties, ...more };
+        if (required) result.required = [...new Set([...(result.required ?? []), ...required])];
+        if (orNull) result.null = true;
+    }
+    const forms = (anyOf ?? []).filter((form) => form.type !== "null").map(meaning);
+    if (forms.length === 1) Object.assign(result, forms[0]);
+    else if (forms.length) result.anyOf = forms;
+    if ((nullable && (result.type || forms.length)) || forms.length < (anyOf ?? []).length) result.null = true;
+    if (description) result.description = collapse(description);
     return result;
 }
 function sample(schema, all, field = "") {
-    if (Array.isArray(schema.type)) return sample({ ...schema, type: schema.type[0] }, all, field);
-    if (schema.oneOf) return sample(schema.oneOf[0], all, field);
-    if (schema.allOf) {
-        const parts = schema.allOf.map((child) => sample(child, all, field));
-        if (!schema.properties && parts.length === 1) return parts[0];
-        return Object.assign({}, ...parts, sample({ ...schema, allOf: undefined, type: "object" }, all));
-    }
+    if (schema.anyOf) return sample(schema.anyOf[0], all, field);
     if (schema.enum) return schema.enum[0];
     if (schema.type === "object" || schema.properties)
         return Object.fromEntries(
@@ -231,9 +239,10 @@ test("exactly one listed definition per official and corrected operation", () =>
         assert.equal(tool._meta.method, method);
         assert.equal(tool._meta.server, (op.servers ?? spec.servers)[0].url);
         assert.deepEqual(tool._meta.tags, op.tags);
-        assert.equal(tool.title, op.summary);
-        assert.equal(tool.description, op.description);
-        for (const field of ["summary", "description", "deprecated"]) assert.equal(tool._meta[field], op[field]);
+        assert.equal(tool.title, op.summary ?? op.operationId);
+        assert.equal(tool.description, collapse(op.description) ?? op.summary ?? `${method} ${path}`);
+        for (const field of ["summary", "deprecated"]) assert.equal(tool._meta[field], op[field]);
+        assert.equal(tool._meta.description, collapse(op.description));
     }
 });
 for (const row of corrected) {
@@ -264,10 +273,8 @@ for (const row of corrected) {
             );
             if (params.some((p) => p.required)) required.push(group);
             for (const p of params) {
-                const { description, ...actual } = schema.properties[group].properties[p.name];
-                const { description: schemaDescription, ...expected } = inline(p.schema);
-                assert.equal(description, p.description ?? schemaDescription);
-                assert.deepEqual(actual, expected);
+                const expected = meaning(p.description === undefined ? p.schema : { ...resolve(p.schema), description: p.description });
+                assert.deepEqual(meaning(schema.properties[group].properties[p.name]), expected);
             }
         }
         const keys = [
@@ -279,7 +286,7 @@ for (const row of corrected) {
         if (body?.required) required.push("body");
         assert.deepEqual((schema.required ?? []).toSorted(), required.sort());
         if (op.operationId === "uploadImage") {
-            const form = inline(body.content[media].schema);
+            const form = meaning(body.content[media].schema);
             assert.deepEqual(Object.keys(form.properties), ["file"]);
             assert.deepEqual(form.required, ["file"]);
             assert.equal(form.properties.file.format, "binary");
@@ -290,7 +297,7 @@ for (const row of corrected) {
             ]);
         }
         if (body && op.operationId !== "uploadImage")
-            assert.deepEqual(schema.properties.body, inline(body.content[media].schema));
+            assert.deepEqual(meaning(schema.properties.body), meaning(body.content[media].schema));
         for (const all of [false, true]) {
             const args = businessArgs(tool, all);
             const host = new URL((op.servers ?? spec.servers)[0].url);
@@ -652,8 +659,8 @@ test("the upload bound includes multipart headers and delimiters", async () => {
 test("the exact tier preserves the legacy lean and full tool listings byte for byte", async () => {
     const { stdio, rpc, initialize, legacy } = await import("./benchmark-transport.mjs");
     const snapshots = {
-        lean: "e470a400d520787ecb1a9be63322e91450c9de7f79b918f8855b8debbb3d8580",
-        full: "acc021a57433436108769961f8d62520cc91c5d09d59754324f2676366135fa7",
+        lean: "62fce61991172c1768bee397302d38a50188b8b0f6b94935c810b70f95a01075",
+        full: "47dc4b41d1f27206797bff522194d7a098aec9a7a3cdfbb937e866e73d78c8da",
     };
     for (const [selector, digest] of Object.entries(snapshots)) {
         const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));

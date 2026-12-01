@@ -236,7 +236,7 @@ export function registerExactOperation(server: McpServer, ctx: Context, op: Exac
     const { name, operationId, method, path, server: origin, tags, summary, description, deprecated, risk, curatedTool } = op;
     const config = {
         title: summary ?? operationId,
-        description: description ?? `${method} ${path}`,
+        description: description ?? summary ?? `${method} ${path}`,
         operationSchema: op.schema,
         _meta: {
             operationId,
