@@ -1,6 +1,7 @@
 import type { ClockifyService } from "./internal/routing.js";
 import { OPERATION_ROWS, type OPERATION_NAMES } from "./operations-data.js";
 import type { ClockifyRequestOptions } from "./request-options.js";
+import { brandErrorClass } from "./src/errors/brand.js";
 import type { ClockifyApiClient } from "./src/index.js";
 
 export type OperationName = (typeof OPERATION_NAMES)[number];
@@ -78,6 +79,7 @@ export class OperationInputError extends TypeError {
         this.name = "OperationInputError";
     }
 }
+brandErrorClass(OperationInputError, "OperationInputError");
 
 let catalog: ReadonlyMap<string, Operation> | undefined;
 

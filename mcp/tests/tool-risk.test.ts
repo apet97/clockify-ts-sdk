@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Context } from "../src/client.js";
 import { buildServer } from "../src/server.js";
@@ -130,5 +130,52 @@ describe("MCP tool risk registry", () => {
         for (const name of Object.keys(TOOL_HINT_ESCALATIONS)) {
             expect(GUARDED_TOOL_RISKS, name).toContain(riskForTool(name));
         }
+    });
+});
+
+describe("exact operations and the curated registry", () => {
+    afterEach(() => {
+        vi.doUnmock("../src/exact/catalog.js");
+        vi.resetModules();
+    });
+
+    it("publishes the metadata keys clients read", async () => {
+        vi.resetModules();
+        const fresh = await import("../src/tool-risk.js");
+
+        expect(fresh.RISK_META_KEY).toBe("io.github.apet97.clockify115/risk");
+        expect(fresh.CONFIRMATION_META_KEY).toBe("io.github.apet97.clockify115/confirmation");
+    });
+
+    it("takes an exact operation's risk and raised hints from the catalog", () => {
+        expect(riskForTool("clockify_api_time_entries_update")).toBe("privileged");
+        expect(hintsForTool("clockify_api_time_entries_update", "privileged")).toEqual({
+            destructiveHint: true,
+            openWorldHint: false,
+        });
+        expect(hintsForTool("clockify_api_workspaces_add_user", "privileged")).toEqual({
+            destructiveHint: false,
+            openWorldHint: true,
+        });
+    });
+
+    it("fails closed for an exact name the catalog does not hold", () => {
+        expect(() => riskForTool("clockify_api_not_an_operation")).toThrowError(
+            "Unclassified MCP tool: clockify_api_not_an_operation",
+        );
+    });
+
+    it("never loads the exact catalog to classify a curated tool", async () => {
+        const exactOperations = vi.fn(() => new Map());
+        vi.resetModules();
+        vi.doMock("../src/exact/catalog.js", () => ({ exactOperations }));
+        const fresh = await import("../src/tool-risk.js");
+
+        expect(fresh.riskForTool("clockify_status")).toBe("read");
+        expect(fresh.hintsForTool("clockify_status", "read")).toEqual({
+            destructiveHint: false,
+            openWorldHint: false,
+        });
+        expect(exactOperations).not.toHaveBeenCalled();
     });
 });

@@ -354,3 +354,15 @@ describe("arg-shapes — end-to-end coercion through the MCP server", () => {
         expect(actions?.minItems).toBe(1);
     });
 });
+
+describe("zTimeViewMode", () => {
+    it("offers the two upstream modes and says what the second one needs", async () => {
+        vi.resetModules();
+        const { zTimeViewMode } = await import("../src/arg-shapes.js");
+
+        expect(zTimeViewMode.options).toEqual(["TIME_SENSITIVE_VIEW", "AGGREGATED_TIME_VIEW"]);
+        expect(zTimeViewMode.description).toBe(
+            "Server default TIME_SENSITIVE_VIEW when omitted; AGGREGATED_TIME_VIEW needs Original time view enabled on the workspace (else 400 code 501).",
+        );
+    });
+});

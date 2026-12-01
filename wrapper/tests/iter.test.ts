@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { createClockifyClient } from "../create-client.js";
-import { iterAll, iterPages, KNOWN_PAGINATED_METHODS, type PaginatedRequest } from "../iter.js";
+import {
+    iterAll,
+    iterPages,
+    KNOWN_PAGINATED_METHODS,
+    RepeatedPageError,
+    type PaginatedRequest,
+} from "../iter.js";
 
 async function collect<T>(iter: AsyncIterable<T>): Promise<T[]> {
     const out: T[] = [];
@@ -651,4 +657,10 @@ describe("iterAll over a body-paginated operation (auditLogReport.search)", () =
         await client.auditLogReport.search({ workspaceId: "ws1", body: { ...window, page: 2, "page-size": 5 } });
         expect(bodies).toEqual([{ ...window, page: 2, "page-size": 5 }]);
     });
+});
+
+it("recognises a RepeatedPageError that another copy of the package threw", () => {
+    const brand = Symbol.for("clockify-sdk-ts-115.errors.RepeatedPageError");
+    expect(Object.assign(new Error("foreign"), { [brand]: true })).toBeInstanceOf(RepeatedPageError);
+    expect(new Error("unbranded")).not.toBeInstanceOf(RepeatedPageError);
 });

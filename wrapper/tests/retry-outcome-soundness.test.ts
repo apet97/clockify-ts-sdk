@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { composedFetch } from "../composed-fetch.js";
 import { ClockifyApiError, classifyWriteOutcome, createClockifyClient, mapAddonTokenRestriction, promoteApiError } from "../index.js";
 
 const WORKSPACE = "000000000000000000000001";
@@ -246,4 +247,123 @@ it("classifies an error built from a retried raw DELETE response", async () => {
     expect(fetch).toHaveBeenCalledTimes(2);
     expect(classifyWriteOutcome(new ClockifyApiError({ statusCode: response.status, rawResponse: response })))
         .toBe("possibly-committed");
+});
+
+describe("the latches composed-fetch leaves for the generated loop", () => {
+    const AMBIGUOUS_WRITE = Symbol.for("clockify-sdk-ts-115.ambiguousWrite");
+    const BLOCKED_REDIRECT = Symbol.for("clockify-sdk-ts-115.blockedRedirect");
+    const url = "https://example.test/resource";
+
+    function latched(target: unknown, key: symbol): unknown {
+        return (target as Record<symbol, unknown>)[key];
+    }
+
+    function retrying(...replies: Array<Response | Error>) {
+        return composedFetch({
+            fetch: scripted(...replies) as typeof fetch,
+            retryPolicy: {
+                maxRetries: 1,
+                initialDelayMs: 0,
+                jitter: 0,
+                retryableMethods: ["GET", "HEAD", "OPTIONS", "PUT", "DELETE"],
+            },
+        });
+    }
+
+    it.each(["GET", "HEAD", "OPTIONS"])("never marks a re-sent %s ambiguous", async (method) => {
+        const response = await retrying(json(502), json(404))(url, { method });
+        expect(response.status).toBe(404);
+        expect(latched(response, AMBIGUOUS_WRITE)).toBeUndefined();
+    });
+
+    it.each([
+        ["response", json(404)],
+        ["failure", Object.assign(new Error("stop"), { name: "AbortError" })],
+    ])("does not mark a write whose first %s was final", async (_label, reply) => {
+        const settled = await retrying(reply)(url, { method: "DELETE" }).then(
+            (value: unknown) => value,
+            (reason: unknown) => reason,
+        );
+        expect(latched(settled, AMBIGUOUS_WRITE)).toBeUndefined();
+    });
+
+    it.each([
+        ["single-shot", undefined],
+        ["retry", { maxRetries: 1 }],
+    ])("records only a blocked redirect on the request (%s path)", async (_label, retryPolicy) => {
+        const request = new Request(url, { method: "POST", body: "{}" });
+        const f = composedFetch({
+            fetch: scripted(new TypeError("fetch failed")) as typeof fetch,
+            ...(retryPolicy === undefined ? {} : { retryPolicy }),
+        });
+        await rejection(f(request));
+        expect(latched(request, BLOCKED_REDIRECT)).toBeUndefined();
+    });
+
+    it("records the latest blocked redirect when one request is sent twice", async () => {
+        const request = new Request(url, { redirect: "manual" });
+        const f = composedFetch({ fetch: scripted(redirect(302), redirect(307)) as typeof fetch });
+        const first = await rejection(f(request));
+        expect(latched(request, BLOCKED_REDIRECT)).toBe(first);
+        const second = await rejection(f(request));
+        expect(second).not.toBe(first);
+        expect(latched(request, BLOCKED_REDIRECT)).toBe(second);
+    });
+
+    it("reports how long a failed attempt took", async () => {
+        vi.useFakeTimers();
+        const durations: number[] = [];
+        const f = composedFetch({
+            fetch: () =>
+                new Promise<Response>((_resolve, reject) => {
+                    setTimeout(() => {
+                        reject(new TypeError("fetch failed"));
+                    }, 40);
+                }),
+            retryPolicy: { maxRetries: 1, initialDelayMs: 0, jitter: 0 },
+            hooks: {
+                onError: ({ durationMs }) => {
+                    durations.push(durationMs);
+                },
+            },
+        });
+        const settled = rejection(f(url));
+        await vi.runAllTimersAsync();
+        await settled;
+        expect(durations).toEqual([40, 40]);
+    });
+
+    it("rejects with the error a fetch threw before it returned a promise", async () => {
+        const thrown = new RangeError("thrown synchronously");
+        const f = composedFetch({
+            fetch: () => {
+                throw thrown;
+            },
+            retryPolicy: { maxRetries: 1 },
+        });
+        await expect(f(url, { method: "POST", body: "{}" })).rejects.toBe(thrown);
+    });
+
+    it("leaves no abort listener behind after a retry delay", async () => {
+        const pending = new Set<unknown>();
+        const ours = (type: string, listener: unknown): boolean =>
+            type === "abort" && typeof listener === "function" && listener.name === "onAbort";
+        const add = vi.spyOn(EventTarget.prototype, "addEventListener");
+        const remove = vi.spyOn(EventTarget.prototype, "removeEventListener");
+        try {
+            await retrying(json(502), json(200))(url);
+            for (const [type, listener] of add.mock.calls) if (ours(type, listener)) pending.add(listener);
+            expect(pending.size).toBeGreaterThan(0);
+            for (const [type, listener] of remove.mock.calls) if (ours(type, listener)) pending.delete(listener);
+            expect(pending.size).toBe(0);
+        } finally {
+            add.mockRestore();
+            remove.mockRestore();
+        }
+    });
+
+    it("hands back whatever a non-conforming fetch resolved when redirects are followed", async () => {
+        const f = composedFetch({ fetch: (async () => undefined) as unknown as typeof fetch });
+        await expect(f(new Request(url, { redirect: "follow" }), { redirect: "follow" })).resolves.toBeUndefined();
+    });
 });

@@ -7,7 +7,11 @@ import { describe, expect, it } from "vitest";
 import { MissingCredentialsError } from "../src/client.js";
 import { MCP_RESULT_OUTPUT_SCHEMA } from "../src/output-schema.js";
 import {
+    AcknowledgedWriteError,
+    createdRefs,
     defineTool,
+    deleteAfterUpdateError,
+    dispatchedWrite,
     errorCodeForError,
     errorResult,
     isCallToolResult,
@@ -460,5 +464,144 @@ describe("isCallToolResult", () => {
     it("rejects non-objects and plain objects", () => {
         expect(isCallToolResult(null)).toBe(false);
         expect(isCallToolResult({ foo: 1 })).toBe(false);
+        expect(
+            isCallToolResult(
+                Object.assign(() => undefined, { content: [], structuredContent: { ok: true } }),
+            ),
+        ).toBe(false);
+    });
+    it("rejects content whose structured part is null or has no verdict", () => {
+        expect(isCallToolResult({ content: [], structuredContent: null })).toBe(false);
+        expect(isCallToolResult({ content: [], structuredContent: {} })).toBe(false);
+        expect(isCallToolResult({ content: [], structuredContent: { ok: "yes" } })).toBe(false);
+    });
+});
+
+describe("receipts carry only what happened", () => {
+    it.each([
+        ["no options", {}],
+        ["empty options", { ids: {}, changed: {}, warnings: [], next: [] }],
+        ["blank references", { ids: { id: " " }, changed: { created: [{ type: "tag", id: " " }] } }],
+    ])("adds no optional member for %s", (_label, options) => {
+        expect(successResult("clockify_status", 1, undefined, options).structuredContent).toStrictEqual({
+            ok: true,
+            action: "clockify_status",
+            data: 1,
+        });
+    });
+
+    it.each(["", "   "])("records no change for a reference whose id is %j", (id) => {
+        expect(writeReceipt("deleted", "tag", id)).toStrictEqual({ entity: "tag" });
+        expect(writeReceipt("created", "tag", { id, name: "Release" })).toStrictEqual({ entity: "tag" });
+    });
+
+    it("reads created references from one row or many, once each", () => {
+        expect(createdRefs("assignment", { id: "a-1" })).toEqual([{ type: "assignment", id: "a-1" }]);
+        expect(createdRefs("assignment", [{ id: "a-1" }, { id: "a-1" }, { id: "a-2" }])).toEqual([
+            { type: "assignment", id: "a-1" },
+            { type: "assignment", id: "a-2" },
+        ]);
+        expect(createdRefs("assignment", [{}, { id: "  " }])).toEqual([]);
+    });
+
+    it("keeps an applied archive step when the delete after it fails", () => {
+        const result = deleteAfterUpdateError("clockify_projects_delete", new Error("boom"), {
+            type: "project",
+            id: "p-1",
+            state: "archived",
+        });
+
+        expect(result.structuredContent).toStrictEqual({
+            ok: false,
+            action: "clockify_projects_delete",
+            error: {
+                code: "error",
+                message: "project p-1 was marked archived. Delete was not confirmed: boom",
+            },
+            recovery: {
+                retryable: false,
+                hint: "Read back project p-1 to verify its current state before another deletion.",
+            },
+            changed: { updated: [{ type: "project", id: "p-1", state: "archived" }] },
+        });
+    });
+});
+
+describe("error envelopes", () => {
+    const errorOf = (err: unknown) =>
+        (errorResult("clockify_status", err).structuredContent as { error: Record<string, unknown> }).error;
+
+    it.each([null, undefined])("classifies a thrown %s", (thrown) => {
+        expect(errorCodeForError(thrown)).toBe("error");
+        expect(errorOf(thrown)).toStrictEqual({ code: "error", message: String(thrown) });
+    });
+
+    it("has no changed member without a partial change", () => {
+        expect(Object.keys(errorResult("x", new Error("boom")).structuredContent as object)).toEqual([
+            "ok",
+            "action",
+            "error",
+            "recovery",
+        ]);
+    });
+
+    it("publishes a status only when it is a number", () => {
+        expect(errorOf(Object.assign(new Error("boom"), { statusCode: "404" }))).toStrictEqual({
+            code: "error",
+            message: "boom",
+        });
+    });
+
+    it.each(["E12", "12x"])("publishes no server code for the body code %j", (code) => {
+        expect(
+            errorOf(new ClockifyApiError({ statusCode: 400, body: { message: "Bad value", code } })),
+        ).not.toHaveProperty("serverCode");
+    });
+
+    it("reports an acknowledged write by its status and classifies what went wrong after it", () => {
+        const cause = new ClockifyConnectionError({ message: "socket closed", cause: new Error("EPIPE") });
+        const acknowledged = new AcknowledgedWriteError(201, cause);
+
+        expect(acknowledged.cause).toBe(cause);
+        expect(errorOf(acknowledged)).toMatchObject({
+            code: "connection_error",
+            message: "Clockify acknowledged the write, but its response could not be processed.",
+            status: 201,
+            stage: "applied_render_failed",
+        });
+    });
+});
+
+describe("write verification guidance", () => {
+    const verify = "The write may already have been applied.";
+
+    async function hintAfter(name: "clockify_status" | "clockify_tags_create", failure: Error): Promise<string> {
+        let run: ((args: unknown, extra: unknown) => Promise<CallToolResult>) | undefined;
+        const server = {
+            registerTool: (_name: string, _config: unknown, callback: typeof run) => {
+                run = callback;
+                return {};
+            },
+        } as unknown as McpServer;
+        defineTool(server, name, { title: "Test", description: "Test." }, async () => {
+            await dispatchedWrite(Promise.reject(failure));
+            return successResult(name, {});
+        });
+        const result = await run!({}, {});
+        return (result.structuredContent as { recovery: { hint: string } }).recovery.hint;
+    }
+
+    it("asks for a read-back unless Clockify refused the write", async () => {
+        const lost = new ClockifyConnectionError({ message: "socket closed", cause: new Error("EPIPE") });
+        const refused = new ClockifyApiError({ statusCode: 400, body: { message: "Bad value" } });
+
+        expect(await hintAfter("clockify_tags_create", lost)).toContain(verify);
+        expect(await hintAfter("clockify_tags_create", refused)).not.toContain(verify);
+    });
+
+    it("does not ask for one after a tool that only reads", async () => {
+        const lost = new ClockifyConnectionError({ message: "socket closed", cause: new Error("EPIPE") });
+
+        expect(await hintAfter("clockify_status", lost)).not.toContain(verify);
     });
 });

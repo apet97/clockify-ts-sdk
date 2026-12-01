@@ -115,6 +115,28 @@ describe("money helpers reject inputs they would otherwise silently corrupt", ()
         expect(() => invoiceItemUnitPriceToWire(value as unknown as number)).toThrow(TypeError);
     });
 
+    it.each([
+        ["null", null],
+        ["undefined", undefined],
+        ["string", "19.99"],
+        ["object", []],
+    ])("names the helper and the %s it was given", (kind, value) => {
+        const amount = value as unknown as number;
+        expect(() => toMinor(amount, "minor")).toThrow(
+            new TypeError(`toMinor: amount must be a number, got ${kind}`),
+        );
+        expect(() => invoiceItemUnitPriceToWire(amount)).toThrow(
+            new TypeError(`invoiceItemUnitPriceToWire: amount must be a number, got ${kind}`),
+        );
+    });
+
+    it("scales an amount written in exponent notation up, never down", () => {
+        expect(() => toMinor(1e21, "major")).toThrow(/^toMinor: 1e\+23 is outside/);
+        expect(() => invoiceItemUnitPriceToWire(1e21)).toThrow(
+            /^invoiceItemUnitPriceToWire: 1e\+23 is outside/,
+        );
+    });
+
     it("keeps the RangeError contract for non-finite numbers", () => {
         expect(() => toMinor(Number.NaN, "major")).toThrow(RangeError);
         expect(() => toMinor(Number.POSITIVE_INFINITY, "minor")).toThrow(RangeError);
