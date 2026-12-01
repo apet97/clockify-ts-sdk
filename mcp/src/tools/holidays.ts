@@ -189,7 +189,7 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
         {
             title: "Update a holiday",
             description:
-                "Update one workspace holiday by ID. Reads the holiday then replaces it (PUT semantics), preserving the user/group assignment and every untouched field except the color, which no read returns.",
+                "Update one workspace holiday by ID. Replaces the record it read, keeping the assignment and untouched fields except the color: no read returns it.",
             inputSchema: {
                 holidayId: z.string().min(1),
                 name: z.string().min(1).max(HOLIDAY_UPDATE_NAME_MAX_LENGTH).optional(),
