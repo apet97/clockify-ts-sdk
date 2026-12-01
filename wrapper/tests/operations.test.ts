@@ -184,6 +184,23 @@ describe("operationInputProblems", () => {
         expect(problems("projects.update", input)).toEqual([problem]);
     });
 
+    it.each([
+        [{ type: "string", minLength: 2, maxLength: 3 }, "a", "ab", "abc", "abcd", " characters"],
+        [{ type: "number", minimum: 2, maximum: 3 }, 1.9, 2, 3, 3.1, ""],
+        [{ type: "array", minItems: 2, maxItems: 3 }, [1], [1, 2], [1, 2, 3], [1, 2, 3, 4], " items"],
+    ] as [OperationSchema, unknown, unknown, unknown, unknown, string][])("holds a value to the limits of %j", (schema, below, least, most, above, unit) => {
+        const operation = { ...operations().get("tags.create")!, path: "/tags", input: { type: "object", properties: { body: schema } } };
+        const check = (body: unknown) => operationInputProblems(operation, { body });
+        expect([check(least), check(most)]).toEqual([[], []]);
+        expect(check(below)).toEqual([`body must be at least 2${unit}`]);
+        expect(check(above)).toEqual([`body must be at most 3${unit}`]);
+    });
+
+    it("does not take a member every object has for a declared field", () => {
+        const body = { name: "Name", toString: "x" } as unknown;
+        expect(problems("projects.update", { ...project, body })).toEqual(["body.toString is not a field of this operation"]);
+    });
+
     it("checks enums, array items and alternatives", () => {
         const request = { workspaceId: "w", path: { userId: "u" } };
         expect(problems("timeEntries.listForUser", { ...request, query: { "timeViewMode": "X" } })[0]).toMatch(

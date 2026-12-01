@@ -445,6 +445,14 @@ describe("createWebhookReceiver fetch handler", () => {
         expect((await receiver().fetch(post({ body: null }))).status).toBe(400);
     });
 
+    it.each([
+        ["at the limit", PAYLOAD.length, 200],
+        ["one byte over it", PAYLOAD.length - 1, 413],
+    ])("bounds a streamed body: %s", async (_name, maxBodyBytes, status) => {
+        const request = new Request("https://example.com/hooks", { method: "POST", headers: SIGNED, body: PAYLOAD });
+        expect((await receiver({ maxBodyBytes }).fetch(request)).status).toBe(status);
+    });
+
     it("answers 413, stops reading and cancels an oversized body", async () => {
         const cancel = vi.fn();
         let pulls = 0;
@@ -603,6 +611,7 @@ describe("undeliveredWebhookEvents", () => {
             expect.objectContaining({ statuses: "RETRYING", size: 2 }),
             { abortSignal: signal },
         ]);
+        expect(source.webhooks.get).toHaveBeenCalledWith({ workspaceId: "ws-1", webhookId: "hook" }, { abortSignal: signal });
     });
 
     it("keeps rows without an id", async () => {

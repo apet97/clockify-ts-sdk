@@ -11,6 +11,7 @@ import {
     findUserGroup,
     listGroupMembers,
     webhooksOf,
+    type LookupOptions,
 } from "../lookup.js";
 import { findRunningEntry, stopRunningEntry } from "../timer.js";
 
@@ -23,6 +24,7 @@ interface Sent {
 
 function clientFor(answer: (request: Sent) => unknown, status = 200) {
     const sent: Sent[] = [];
+    const traces: (string | null)[] = [];
     const client = createClockifyClient({
         apiKey: "k",
         fetch: async (input, init) => {
@@ -36,15 +38,16 @@ function clientFor(answer: (request: Sent) => unknown, status = 200) {
                 body: text === "" ? undefined : JSON.parse(text),
             };
             sent.push(record);
+            traces.push(request.headers.get("x-trace"));
             return Response.json(answer(record), { status });
         },
     });
-    return { client, sent };
+    return { client, sent, traces };
 }
 
 const page = (from: number, count: number) => Array.from({ length: count }, (_, i) => ({ id: `id-${from + i}` }));
 
-type Find = (client: never, ref: never, options?: { maxPages?: number }) => Promise<{ id?: string } | undefined>;
+type Find = (client: never, ref: never, options?: LookupOptions) => Promise<{ id?: string } | undefined>;
 
 const LISTS: ReadonlyArray<readonly [string, Find, string, (items: unknown) => unknown]> = [
     ["findHoliday", findHoliday, "holidayId", (items) => items],
@@ -56,13 +59,19 @@ const LISTS: ReadonlyArray<readonly [string, Find, string, (items: unknown) => u
 
 describe.each(LISTS)("%s", (_name, find, key, envelope) => {
     const pageOf = ({ query, body }: Sent) => Number(query.page ?? (body as { page: number }).page);
-    const run = (client: unknown, id: string, options?: { maxPages?: number }) =>
+    const run = (client: unknown, id: string, options?: LookupOptions) =>
         find(client as never, { workspaceId: "w", [key]: id } as never, options);
 
     it("finds an item past the first page and stops there", async () => {
         const { client, sent } = clientFor((request) => envelope(page((pageOf(request) - 1) * 200, 200)));
         await expect(run(client, "id-350")).resolves.toEqual({ id: "id-350" });
         expect(sent.map(pageOf)).toEqual([1, 2]);
+    });
+
+    it("sends every page with the request options", async () => {
+        const { client, traces } = clientFor((request) => envelope(page((pageOf(request) - 1) * 200, 200)));
+        await run(client, "id-350", { headers: { "x-trace": "t" } });
+        expect(traces).toEqual(["t", "t"]);
     });
 
     it("answers undefined only after the last page", async () => {
@@ -155,6 +164,12 @@ describe("listGroupMembers", () => {
         );
     });
 
+    it("sends every page with the request options", async () => {
+        const { client, traces } = clientFor(({ body }) => page(0, (body as { page: number }).page === 1 ? 200 : 0));
+        await listGroupMembers(client, ref, { headers: { "x-trace": "t" } });
+        expect(traces).toEqual(["t", "t"]);
+    });
+
     it("refuses to return part of a group", async () => {
         const { client } = clientFor(({ body }) => page((body as { page: number }).page * 200, 200));
         await expect(listGroupMembers(client, ref, { maxPages: 2 })).rejects.toThrow("more members than 2 pages");
@@ -188,6 +203,12 @@ describe("the running timer", () => {
         await expect(findRunningEntry(client, ref)).resolves.toBeUndefined();
         await expect(stopRunningEntry(client, ref)).resolves.toEqual({ running: false });
         expect(sent.every(({ method }) => method === "GET")).toBe(true);
+    });
+
+    it("is found and stopped with the request options", async () => {
+        const { client, traces } = clientFor(({ method }) => (method === "GET" ? [running] : running));
+        await stopRunningEntry(client, ref, { headers: { "x-trace": "t" } });
+        expect(traces).toEqual(["t", "t"]);
     });
 
     it("needs a user", async () => {

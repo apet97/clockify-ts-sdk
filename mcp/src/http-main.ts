@@ -521,6 +521,7 @@ class ModeConfigurationError extends TypeError {}
 
 function withoutBlankOptions(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
     return Object.fromEntries(Object.entries(env).filter(([name, value]) => {
+        if (name === "CLOCKIFY_MCP_READ_ONLY") return true;
         const option = name.startsWith("CLOCKIFY_MCP_") ||
             ["PGHOST", "PGUSER", "PGPORT", "PGDATABASE", "PGPASSFILE", "PGSSLMODE"].includes(name);
         return !option || Boolean(value?.trim());

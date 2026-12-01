@@ -126,7 +126,7 @@ async function serve(
     const unanswered = new Set<IncomingMessage>();
     const handling = new Set<Promise<void>>();
     const close = () => {
-        if (server.listening) server.close();
+        server.close();
         const busy = new Set([...unanswered].filter(({ complete }) => complete).map(({ socket }) => socket));
         for (const socket of sockets) if (!busy.has(socket)) socket.destroySoon();
     };

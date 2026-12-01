@@ -285,6 +285,16 @@ describe("the other auth commands", () => {
         expect(sent[0]!.key).toBe("ambient-key");
     });
 
+    it.each([
+        ["status", "ok, source, profile, host, workspaceId, userId, user"],
+        ["list", "profile, current, host, workspaceId, key"],
+    ])("%s refuses an unknown column before it asks for anything", async (command, columns) => {
+        const asked = vi.spyOn(store, "get");
+        const { code, err: text } = await run("auth", command, "--fields", "nme");
+        expect({ code, sent, asked: asked.mock.calls }).toEqual({ code: 2, sent: [], asked: [] });
+        expect(text).toContain(`Unknown --fields nme. Provide any of: ${columns}.`);
+    });
+
     it("status fails without a key", async () => {
         keys.clear();
         const { code, err: text } = await run("auth", "status");

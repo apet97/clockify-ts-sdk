@@ -164,7 +164,7 @@ describe("remote HTTP binary lifecycle", () => {
 
     it.each([
         "AUTH_MODE", "BIND_HOST", "PORT", "HOST_ALLOWLIST", "ORIGIN_ALLOWLIST",
-        "TOOLS", "DISCOVERY", "TOOL_CATEGORIES", "READ_ONLY", "WORKSPACE_ID", "CLOCKIFY_TIMEOUT_SECONDS",
+        "TOOLS", "DISCOVERY", "TOOL_CATEGORIES", "WORKSPACE_ID", "CLOCKIFY_TIMEOUT_SECONDS",
         "MAX_CONCURRENT_REQUESTS", "MAX_CONCURRENT_PER_CALLER", "VERIFICATION_TTL_SECONDS",
     ])("defaults blank CLOCKIFY_MCP_%s", async suffix => {
         const name = "CLOCKIFY_MCP_" + suffix;
@@ -189,6 +189,14 @@ describe("remote HTTP binary lifecycle", () => {
         expect(await main([], { ...env })).toBe(0);
         expect(await main([], { ...env, CLOCKIFY_MCP_READ_ONLY: "true" })).toBe(0);
         expect(mocks.createHandler.mock.calls.map(([options]) => options.readOnly)).toEqual([false, true]);
+    });
+
+    it.each([
+        ["api-key", ""], ["api-key", "  "], ["api-key", "maybe"], ["oauth", ""], ["oauth", "  "],
+    ])("does not start in %s mode with CLOCKIFY_MCP_READ_ONLY=%j", async (mode, value) => {
+        const env = mode === "oauth" ? BASE_ENV : {};
+        expect(await main([], { ...env, CLOCKIFY_MCP_READ_ONLY: value })).toBe(1);
+        expect(mocks.createHandler).not.toHaveBeenCalled();
     });
 
     it.each(["CLOCKIFY_MCP_MIGRATION_MODE", "PGHOST", "PGUSER", "PGDATABASE", "PGPORT",

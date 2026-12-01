@@ -400,6 +400,27 @@ describe("webhooks listen", () => {
         expect(out).toHaveLength(1);
     });
 
+    it("ends with the answer to the delivery in progress although its sender keeps the connection", async () => {
+        let release: () => void = () => undefined;
+        const held = new Promise<void>((resolve) => (release = resolve));
+        reached = () => held;
+        const { exit, open } = await listening("--forward", handlerUrl);
+        const socket = await open(`${head(entryBody.length)}${entryBody}`);
+        let answer = "";
+        socket.on("data", (chunk) => (answer += String(chunk)));
+        await vi.waitFor(() => {
+            expect(received).toHaveLength(1);
+        });
+        process.emit("SIGINT", "SIGINT");
+        release();
+        const started = Date.now();
+        expect(await exit).toBe(0);
+        expect(Date.now() - started).toBeLessThan(2_000);
+        await vi.waitFor(() => {
+            expect(answer).toContain("HTTP/1.1 200 OK");
+        });
+    });
+
     it("gives up the delivery in progress when it is interrupted twice", async () => {
         reached = () => {
             process.emit("SIGINT", "SIGINT");
