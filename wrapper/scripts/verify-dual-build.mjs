@@ -17,6 +17,10 @@ const formats = {
 };
 const problems = [];
 
+const exportsType = (declarations, name) =>
+    new RegExp(`^export (?:declare )?(?:(?:type|interface|class|const|function|enum) ${name}\\b|(?:type )?\\{(?:[^}]*,)?\\s*(?:type )?(?:\\w+ as )?${name}\\s*[,}])`, "m")
+        .test(declarations);
+
 async function check(subpath, format) {
     const { default: target, types } = entryPoints[subpath][format];
     const module = await formats[format](path.join(wrapper, target));
@@ -28,7 +32,7 @@ async function check(subpath, format) {
     if (unlisted.length > 0) problems.push(`${format} ${subpath} exports names that docs/sdk-public-api.json does not list: ${unlisted.join(", ")}`);
     const declarations = readFileSync(path.join(wrapper, types), "utf8");
     for (const name of typeExports[subpath] ?? []) {
-        if (!new RegExp(`^export .*\\b${name}\\b`, "m").test(declarations)) problems.push(`${types} does not export the type ${name}`);
+        if (!exportsType(declarations, name)) problems.push(`${types} does not export the type ${name}`);
     }
     if (subpath === "./operations" && module.operations().size !== operationCount) {
         problems.push(`${format} ./operations has ${module.operations().size} operations, expected ${operationCount}`);

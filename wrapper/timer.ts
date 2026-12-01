@@ -36,9 +36,9 @@ export async function stopRunningEntry(
 ): Promise<StoppedTimer> {
     const running = await findRunningEntry(client, { workspaceId, userId }, options);
     if (running === undefined) return { running: false };
-    const entry = await client.timeEntries.updateForUser(
+    const entry = (await client.timeEntries.updateForUser(
         { workspaceId, userId, end: typeof end === "string" ? end : end.toISOString() },
         options,
-    );
-    return { running: true, entry: { ...entry, id: entry.id ?? running.id } };
+    )) as Partial<StoppedEntry> | null | undefined;
+    return { running: true, entry: { ...entry, id: entry?.id || running.id } };
 }

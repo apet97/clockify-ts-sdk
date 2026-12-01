@@ -237,7 +237,73 @@ describe("operationInputProblems", () => {
     it("wants a file for a binary field", () => {
         const upload = (body: unknown) => problems("files.uploadImage", { body });
         expect(upload({ file: new Blob(["x"]) })).toEqual([]);
-        expect(upload({ file: null })).toEqual(["body.file must hold a file"]);
+        expect(upload({ file: new Uint8Array([1]) })).toEqual([]);
+        for (const file of [null, undefined, "text", {}, 5, [1]]) {
+            const problem = file === undefined ? "body.file is missing" : "body.file must be a file (a Blob or bytes)";
+            expect(upload({ file })).toEqual([problem]);
+        }
+    });
+
+    it.each([
+        "projects.update", "tags.update", "timeEntries.update", "projects.setMembers", "memberProfiles.update",
+    ] as const)("wants the body of %s, but accepts an empty one it is given", (name) => {
+        const { path } = inputFor(operations().get(name)!, false);
+        const { body: schema } = operations().get(name)!.input.properties!;
+        const required = (schema?.required ?? []).map((field) => `body.${field} is missing`);
+        const given = (body: unknown) => problems(name, { workspaceId: "w", ...(path ? { path } : {}), body } as OperationInput);
+        expect(given(undefined)).toEqual(required.length > 0 ? required : ["body is missing"]);
+        expect(given(null)).toEqual(["body must be object"]);
+        expect(given({})).toEqual(required);
+    });
+
+    it("wants every part that is required, and no null in place of one", () => {
+        for (const operation of all) {
+            const input = inputFor(operation, false);
+            for (const part of ["path", "query", "body"] as const) {
+                const schema = operation.input.properties?.[part];
+                const without = { ...input, [part]: undefined };
+                const isRequired = operation.input.required?.includes(part) === true;
+                const missing = (schema?.required ?? []).map((name) => `${part}.${name} is missing`);
+                expect(operationInputProblems(operation, without as OperationInput), `${operation.name} ${part}`).toEqual(
+                    isRequired && missing.length === 0 ? [`${part} is missing`] : isRequired ? missing : [],
+                );
+                if (part === "path") continue;
+                const nulled = operationInputProblems(operation, { ...input, [part]: null } as unknown as OperationInput);
+                expect(nulled, `${operation.name} ${part}`).toEqual([
+                    schema === undefined ? `${part} is not an input of this operation` : `${part} must be ${schema.type}`,
+                ]);
+            }
+        }
+    });
+
+    it("refuses a repeated item where the API wants distinct ones", () => {
+        const create = (assigneeIds: unknown) =>
+            problems("tasks.create", { workspaceId: "w", path: { projectId: "p" }, body: { name: "Task", assigneeIds } });
+        expect(create(["u", "v"])).toEqual([]);
+        expect(create([])).toEqual([]);
+        expect(create(["u", "u"])).toEqual(["body.assigneeIds must not repeat an item"]);
+        const repeatable = { type: "array", items: {} };
+        const operation = { ...operations().get("tags.list")!, input: { type: "object", properties: { query: repeatable } } };
+        expect(operationInputProblems(operation as unknown as Operation, { workspaceId: "w", query: ["a", "a"] as never })).toEqual([]);
+    });
+
+    it.each(["", " ", ".", "..", " .. "])("refuses %j where it would change the route", (segment) => {
+        const shown = JSON.stringify(segment);
+        expect(problems("tags.get", { workspaceId: "w", path: { tagId: segment } })).toEqual([`path.tagId must not be ${shown}`]);
+        expect(problems("tags.get", { workspaceId: segment, path: { tagId: "t" } })).toEqual([`workspaceId must not be ${shown}`]);
+    });
+
+    it.each([[{}], [5], [null], [true], [["w"]]])("refuses the workspace id %j", (workspaceId) => {
+        const input = { workspaceId, path: { tagId: "t" } } as unknown as OperationInput;
+        expect(problems("tags.get", input)).toEqual(["workspaceId must be string"]);
+    });
+
+    it("says that an operation does not exist", () => {
+        const { client, sent } = recordingClient();
+        expect(() => callOperation(client, "tags.fetch" as "tags.get")).toThrow(
+            new TypeError('There is no operation named "tags.fetch".'),
+        );
+        expect(sent).toEqual([]);
     });
 
     it("stops a call before anything is sent", () => {

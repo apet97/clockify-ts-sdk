@@ -1,4 +1,4 @@
-import { invoiceUpdateBodyFromExisting } from "./invoice-body.js";
+import { isRecord } from "./internal/is-record.js";
 import { findCustomField, findExpenseCategory, findHoliday } from "./lookup.js";
 import type { ClockifyRequestOptions } from "./request-options.js";
 import type { ClockifyApi, ClockifyRequestBody } from "./requests.js";
@@ -14,6 +14,15 @@ export interface AppliedUpdate<Entity> {
 }
 
 export type UpdatePatch<Body extends object> = { [Key in keyof Body]?: Body[Key] | undefined };
+
+type DeepPatch<Value> = Value extends readonly unknown[]
+    ? Value
+    : Value extends object
+      ? { [Key in keyof Value]?: DeepPatch<Value[Key]> | undefined }
+      : Value;
+type NestedPatch<Body extends object, Nested extends keyof Body> = Omit<UpdatePatch<Body>, Nested> & {
+    [Key in Nested]?: DeepPatch<Body[Key]> | undefined;
+};
 
 export interface EntityUpdate<Ref, Body extends object, Entity, Patch extends object = UpdatePatch<Body>> {
     readonly body: (current: unknown, patch?: Patch) => Body;
@@ -44,14 +53,14 @@ interface Field {
     readonly is?: (value: unknown) => boolean;
     readonly fields?: Fields;
     readonly to?: (value: unknown, record: Json) => unknown;
+    readonly takes?: (value: unknown) => boolean;
     readonly required?: boolean;
     readonly nullable?: boolean;
-    readonly merge?: boolean;
+    readonly kept?: boolean;
 }
 type Fields = Readonly<Record<string, Field>>;
+type FieldsOf<Body> = { readonly [Key in keyof Body]-?: Field };
 
-const isRecord = (value: unknown): value is Json =>
-    typeof value === "object" && value !== null && !Array.isArray(value);
 const isText = (value: unknown): boolean => typeof value === "string";
 const isName = (value: unknown): boolean => typeof value === "string" && value.trim() !== "";
 const isBoolean = (value: unknown): boolean => typeof value === "boolean";
@@ -69,24 +78,35 @@ const oneOf =
     (value: unknown): boolean =>
         allowed.some((candidate) => candidate === value);
 
+const nested = <Body extends object>(fields: FieldsOf<Body>): Fields => fields;
+const kept = (field: Field): Field => ({ ...field, kept: true });
+
 const name: Field = { is: isName, required: true };
 const text: Field = { is: isText };
 const texts: Field = { is: isTexts };
 const flag: Field = { is: isBoolean };
 const requiredFlag: Field = { is: isBoolean, required: true };
 const number: Field = { is: isNumber };
+const rate: Field = {
+    fields: nested<ClockifyApi.RateRequest>({ amount: { is: isInteger, required: true }, since: kept(text) }),
+};
 const period: Field = { is: oneOf("MONTH", "YEAR") };
 const timeUnit: Field = { is: oneOf("DAYS", "HOURS") };
 
+function valueAt(record: unknown, path: string): unknown {
+    return path.split(".").reduce<unknown>((value, part) => (isRecord(value) ? value[part] : undefined), record);
+}
+
 function carryField(entity: string, label: string, key: string, field: Field, record: Json): unknown {
-    const value = (field.from ?? key)
-        .split(".")
-        .reduce<unknown>((source, part) => (isRecord(source) ? source[part] : undefined), record);
+    const value = valueAt(record, field.from ?? key);
     if (value === undefined || (value === null && field.nullable !== true)) {
         if (field.required) throw new UnsafeUpdateError(entity, label);
         return undefined;
     }
-    if (field.fields) return carry(entity, field.fields, value, `${label}.`);
+    if (field.fields) {
+        const carried = carry(entity, field.fields, value, `${label}.`);
+        return field.to ? field.to(carried, record) : carried;
+    }
     if (!field.is?.(value)) throw new UnsafeUpdateError(entity, label);
     if (field.to) return field.to(value, record);
     return Array.isArray(value) ? [...(value as unknown[])] : value;
@@ -102,7 +122,7 @@ function carry(
     if (!isRecord(current)) throw new UnsafeUpdateError(entity, prefix.slice(0, -1) || "the record");
     const body: Json = {};
     for (const [key, field] of Object.entries(fields)) {
-        if (given.has(key)) continue;
+        if (field.kept || given.has(key)) continue;
         const value = carryField(entity, prefix + key, key, field, current);
         if (value !== undefined) body[key] = value;
     }
@@ -113,29 +133,29 @@ function definedEntries(value: object): Array<[string, unknown]> {
     return (Object.entries(value) as Array<[string, unknown]>).filter(([, item]) => item !== undefined);
 }
 
-function merge(entity: string, fields: Fields, current: unknown, patch: object): Json {
-    const given = definedEntries(patch);
-    const body = carry(entity, fields, current, "", new Set(given.map(([key]) => key)));
-    for (const [key, value] of given) {
-        const field = fields[key];
-        if (field?.is && !field.to && !(value === null && field.nullable) && !field.is(value)) {
-            throw new TypeError(`The ${entity} update's ${key} is invalid.`);
-        }
-        const nested =
-            field?.merge && field.fields && isRecord(value)
-                ? {
-                      ...carry(
-                          entity,
-                          field.fields,
-                          isRecord(current) ? (current[key] ?? {}) : {},
-                          `${key}.`,
-                          new Set(definedEntries(value).map(([part]) => part)),
-                      ),
-                      ...Object.fromEntries(definedEntries(value)),
-                  }
-                : value;
-        body[key] = nested;
+function fieldOf(entity: string, fields: Fields, key: string, label = key): Field {
+    const field = Object.hasOwn(fields, key) ? fields[key] : undefined;
+    if (field === undefined) throw new TypeError(`The ${entity} update has no field ${label}.`);
+    return field;
+}
+
+function patched(entity: string, fields: Fields, key: string, current: unknown, value: unknown, prefix = ""): unknown {
+    const label = prefix + key;
+    const field = fieldOf(entity, fields, key, label);
+    if (field.fields && isRecord(value)) {
+        return merge(entity, field.fields, valueAt(current, field.from ?? key) ?? {}, value, `${label}.`);
     }
+    const takes = field.fields ? isRecord : (field.takes ?? (field.to ? undefined : field.is));
+    if (takes && !takes(value)) {
+        throw new TypeError(`The ${entity} update's ${label} is invalid.`);
+    }
+    return value;
+}
+
+function merge(entity: string, fields: Fields, current: unknown, patch: object, prefix = ""): Json {
+    const given = definedEntries(patch);
+    const body = carry(entity, fields, current, prefix, new Set(given.map(([key]) => key)));
+    for (const [key, value] of given) body[key] = patched(entity, fields, key, current, value, prefix);
     return body;
 }
 
@@ -145,12 +165,10 @@ function canonical(value: unknown): string {
     );
 }
 
-function changedFields(entity: string, fields: Fields, current: unknown, patch: object): string[] {
-    const before = (key: string): unknown => {
-        const field = fields[key];
-        if (!isRecord(current) || field === undefined) return undefined;
+function changedFields(entity: string, fields: Fields, current: unknown, patch: object, prefix = ""): string[] {
+    const before = (key: string, field: Field): unknown => {
         try {
-            return carryField(entity, key, key, field, current);
+            return isRecord(current) ? carryField(entity, prefix + key, key, field, current) : undefined;
         } catch (error) {
             if (error instanceof UnsafeUpdateError) return undefined;
             throw error;
@@ -158,11 +176,13 @@ function changedFields(entity: string, fields: Fields, current: unknown, patch: 
     };
     return definedEntries(patch)
         .filter(([key, value]) => {
-            const was = before(key);
-            const next = fields[key]?.merge && isRecord(was) && isRecord(value)
-                ? { ...was, ...Object.fromEntries(definedEntries(value)) }
-                : value;
-            return was === undefined || canonical(was) !== canonical(next);
+            const field = fieldOf(entity, fields, key, prefix + key);
+            if (field.fields && isRecord(value)) {
+                const part = valueAt(current, field.from ?? key);
+                return changedFields(entity, field.fields, part, value, `${prefix}${key}.`).length > 0;
+            }
+            const next = patched(entity, fields, key, current, value, prefix);
+            return canonical(before(key, field)) !== canonical(next);
         })
         .map(([key]) => key);
 }
@@ -179,21 +199,20 @@ interface Access<Ref, Body, Entity> {
 
 function entityUpdate<Ref, Body extends object, Entity, Patch extends object = UpdatePatch<Body>>(
     entity: string,
-    fields: Fields,
+    fields: FieldsOf<Body>,
     { read, write }: Access<Ref, Body, Entity>,
-    bodyOf: (current: unknown, patch: Patch) => Body = (current, patch) =>
-        merge(entity, fields, current, patch) as Body,
 ): EntityUpdate<Ref, Body, Entity, Patch> {
+    const body = (current: unknown, patch: object = {}) => merge(entity, fields, current, patch) as Body;
     const changed = (current: unknown, patch: Patch) => changedFields(entity, fields, current, patch);
     return {
-        body: (current, patch = {} as Patch) => bodyOf(current, patch),
+        body,
         changed,
         async apply(client, ref, patch, options) {
             const current = await read(client, ref, options);
             if (current === undefined) throw new Error(`The ${entity} was not found.`);
             const keys = changed(current, patch);
             if (keys.length === 0) return { entity: current, changed: keys };
-            return { entity: await write(client, ref, bodyOf(current, patch), options), changed: keys };
+            return { entity: await write(client, ref, body(current, patch), options), changed: keys };
         },
     };
 }
@@ -205,7 +224,7 @@ interface InWorkspace {
 export type ClientUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateClientsRequest>;
 export const clientUpdate = entityUpdate<InWorkspace & { clientId: string }, ClientUpdateBody, ClockifyApi.Client>(
     "client",
-    { name, address: text, email: text, note: text, ccEmails: texts, archived: requiredFlag },
+    { name, address: text, email: text, note: text, ccEmails: texts, archived: requiredFlag, currencyId: kept(text) },
     {
         read: (client, ref, options) => client.clients.get(ref, options),
         write: (client, ref, body, options) => client.clients.update({ ...ref, body }, options),
@@ -252,7 +271,17 @@ export const projectUpdate = entityUpdate<
     ClockifyApi.Project
 >(
     "project",
-    { billable: requiredFlag, isPublic: { from: "public", is: isBoolean, required: true } },
+    {
+        billable: requiredFlag,
+        isPublic: { from: "public", is: isBoolean, required: true },
+        name: kept(name),
+        clientId: kept(text),
+        color: kept(text),
+        note: kept(text),
+        archived: kept(flag),
+        hourlyRate: kept(rate),
+        costRate: kept(rate),
+    },
     {
         read: (client, ref, options) => client.projects.get(ref, options),
         write: (client, ref, body, options) => client.projects.update({ ...ref, body }, options),
@@ -274,6 +303,8 @@ function writableCustomFields(values: unknown): unknown {
     });
 }
 
+const isEntryType = oneOf("REGULAR", "BREAK");
+
 export type TimeEntryUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateTimeEntriesRequest>;
 export const timeEntryUpdate = entityUpdate<
     InWorkspace & { timeEntryId: string },
@@ -294,7 +325,7 @@ export const timeEntryUpdate = entityUpdate<
             is: (value) => Array.isArray(value) && value.every(isRecord),
             to: writableCustomFields,
         },
-        type: { is: isText, to: (value) => (oneOf("REGULAR", "BREAK")(value) ? value : undefined) },
+        type: { is: isText, to: (value) => (isEntryType(value) ? value : undefined), takes: isEntryType },
     },
     {
         read: (client, ref, options) => client.timeEntries.get(ref, options),
@@ -354,13 +385,39 @@ const scope = (status: "ALL" | "ACTIVE") => (ids: unknown) => ({
     status,
 });
 const activeScope = scope("ACTIVE");
-const holidayScope = (ids: unknown) => ((ids as string[]).length === 0 ? undefined : scope("ALL")(ids));
+const holidayScope = (from: string): Field => ({
+    from,
+    is: (ids) => ids === null || isTexts(ids),
+    to: (ids) => (ids === null || (ids as string[]).length === 0 ? undefined : scope("ALL")(ids)),
+    takes: isRecord,
+    required: true,
+    nullable: true,
+});
 
 export type TimeOffPolicyUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateTimeOffPoliciesRequest>;
+export type TimeOffPolicyPatch = NestedPatch<TimeOffPolicyUpdateBody, NestedPolicyField> & { hasExpiration: boolean };
+type NestedPolicyField = "approve" | "automaticAccrual" | "automaticTimeEntryCreation" | "negativeBalance";
+
+const automaticEntries: Field = {
+    fields: nested<ClockifyApi.AutomaticTimeEntryCreationRequest>({
+        enabled: flag,
+        defaultEntities: {
+            fields: nested<ClockifyApi.PoliciesDefaultEntitiesRequest>({ projectId: text, taskId: text }),
+        },
+    }),
+    to: (carried) => {
+        const { enabled, defaultEntities } = carried as Json;
+        if (defaultEntities !== undefined) return carried;
+        if (enabled !== true) return undefined;
+        throw new UnsafeUpdateError("time-off policy", "automaticTimeEntryCreation.defaultEntities");
+    },
+};
+
 export const timeOffPolicyUpdate = entityUpdate<
     InWorkspace & { policyId: string },
     TimeOffPolicyUpdateBody,
-    ClockifyApi.Policy
+    ClockifyApi.Policy,
+    TimeOffPolicyPatch
 >(
     "time-off policy",
     {
@@ -371,15 +428,24 @@ export const timeOffPolicyUpdate = entityUpdate<
         everyoneIncludingNew: requiredFlag,
         hasExpiration: requiredFlag,
         approve: {
-            fields: { requiresApproval: flag, specificMembers: flag, teamManagers: flag, userIds: texts },
+            fields: nested<ClockifyApi.PolicyApprovalDto>({
+                requiresApproval: flag,
+                specificMembers: flag,
+                teamManagers: flag,
+                userIds: texts,
+            }),
             required: true,
         },
-        users: { from: "userIds", is: isTexts, to: activeScope, required: true },
-        userGroups: { from: "userGroupIds", is: isTexts, to: activeScope, required: true },
-        automaticAccrual: { fields: { amount: { is: isNumber, required: true }, period, timeUnit } },
-        automaticTimeEntryCreation: {
-            fields: { enabled: flag, defaultEntities: { fields: { projectId: text, taskId: text }, required: true } },
+        users: { from: "userIds", is: isTexts, to: activeScope, takes: isRecord, required: true },
+        userGroups: { from: "userGroupIds", is: isTexts, to: activeScope, takes: isRecord, required: true },
+        automaticAccrual: {
+            fields: nested<ClockifyApi.AutomaticAccrualRequest>({
+                amount: { is: isNumber, required: true },
+                period,
+                timeUnit,
+            }),
         },
+        automaticTimeEntryCreation: automaticEntries,
         color: text,
         icon: {
             is: oneOf(
@@ -396,8 +462,15 @@ export const timeOffPolicyUpdate = entityUpdate<
             ),
         },
         negativeBalance: {
-            fields: { amount: number, amountValidForTimeUnit: flag, period, shouldReset: flag, timeUnit },
+            fields: nested<ClockifyApi.NegativeBalanceRequest>({
+                amount: number,
+                amountValidForTimeUnit: flag,
+                period,
+                shouldReset: flag,
+                timeUnit,
+            }),
         },
+        toilSyncMethod: kept(text),
     },
     {
         read: (client, ref, options) => client.timeOffPolicies.get(ref, options),
@@ -406,9 +479,7 @@ export const timeOffPolicyUpdate = entityUpdate<
 );
 
 export type HolidayUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateHolidaysRequest>;
-export type HolidayPatch = Omit<UpdatePatch<HolidayUpdateBody>, "datePeriod"> & {
-    datePeriod?: UpdatePatch<ClockifyApi.DatePeriodRequest> | undefined;
-};
+export type HolidayPatch = NestedPatch<HolidayUpdateBody, "datePeriod">;
 export const holidayUpdate = entityUpdate<
     InWorkspace & { holidayId: string },
     HolidayUpdateBody,
@@ -419,15 +490,17 @@ export const holidayUpdate = entityUpdate<
     {
         name,
         datePeriod: {
-            fields: { startDate: { is: isName, required: true }, endDate: { is: isName, required: true } },
+            fields: nested<ClockifyApi.DatePeriodRequest>({
+                startDate: { is: isName, required: true },
+                endDate: { is: isName, required: true },
+            }),
             required: true,
-            merge: true,
         },
         occursAnnually: requiredFlag,
         color: text,
-        users: { from: "userIds", is: isTexts, to: holidayScope },
-        userGroups: { from: "userGroupIds", is: isTexts, to: holidayScope },
-        everyoneIncludingNew: flag,
+        users: holidayScope("userIds"),
+        userGroups: holidayScope("userGroupIds"),
+        everyoneIncludingNew: requiredFlag,
         automaticTimeEntryCreation: {
             is: isBoolean,
             to: (enabled, { projectId, taskId }) =>
@@ -440,6 +513,7 @@ export const holidayUpdate = entityUpdate<
                           },
                       }
                     : undefined,
+            takes: isRecord,
         },
     },
     {
@@ -448,7 +522,7 @@ export const holidayUpdate = entityUpdate<
     },
 );
 
-const TRIGGER_SOURCE_TYPES = [
+export const WEBHOOK_TRIGGER_SOURCE_TYPES = [
     "PROJECT_ID",
     "USER_ID",
     "TAG_ID",
@@ -457,9 +531,6 @@ const TRIGGER_SOURCE_TYPES = [
     "ASSIGNMENT_ID",
     "EXPENSE_ID",
 ] as const satisfies readonly ClockifyApi.WebhookEventTriggerSourceType[];
-
-export const WEBHOOK_TRIGGER_SOURCE_TYPES: readonly ClockifyApi.WebhookEventTriggerSourceType[] =
-    TRIGGER_SOURCE_TYPES;
 
 export type WebhookUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateWebhooksRequest>;
 export const webhookUpdate = entityUpdate<
@@ -472,7 +543,7 @@ export const webhookUpdate = entityUpdate<
         name: { is: (value) => typeof value === "string" && value.length >= 2 && value.length <= 30, required: true },
         url: { is: isName, required: true },
         webhookEvent: { is: oneOf(...CLOCKIFY_WEBHOOK_EVENT_NAMES), required: true },
-        triggerSourceType: { is: oneOf(...TRIGGER_SOURCE_TYPES), required: true },
+        triggerSourceType: { is: oneOf(...WEBHOOK_TRIGGER_SOURCE_TYPES), required: true },
         triggerSource: { is: isTexts, required: true },
     },
     {
@@ -511,6 +582,16 @@ export function webhookTriggerSource(input: {
     return [...triggerSource];
 }
 
+const percent = (from: string): Field => ({
+    from,
+    is: isNumber,
+    to: (value) => (value as number) / 100,
+    takes: isNumber,
+    required: true,
+});
+const date: Field = { is: (value) => isName(value) && Number.isFinite(Date.parse(value as string)), required: true };
+const isZeroField = oneOf("TAX", "TAX_2", "DISCOUNT");
+
 export type InvoiceUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateInvoicesRequest>;
 export const invoiceUpdate = entityUpdate<
     InWorkspace & { invoiceId: string },
@@ -523,26 +604,29 @@ export const invoiceUpdate = entityUpdate<
         clientAddress: text,
         clientId: text,
         companyId: text,
-        currency: text,
-        dueDate: text,
-        issuedDate: text,
+        currency: name,
+        dueDate: date,
+        issuedDate: date,
         note: text,
-        number: text,
+        number: name,
         subject: text,
-        taxType: text,
-        visibleZeroFields: { is: (value) => isText(value) || isTexts(value) },
-        discountPercent: { from: "discount", is: isNumber, to: (value) => (value as number) / 100 },
-        taxPercent: { from: "tax", is: isNumber, to: (value) => (value as number) / 100 },
-        tax2Percent: { from: "tax2", is: isNumber, to: (value) => (value as number) / 100 },
+        taxType: { is: oneOf("COMPOUND", "SIMPLE", "NONE") },
+        visibleZeroFields: { is: (value) => isZeroField(value) || (Array.isArray(value) && value.every(isZeroField)) },
+        discountPercent: percent("discount"),
+        taxPercent: percent("tax"),
+        tax2Percent: percent("tax2"),
     },
     {
         read: (client, ref, options) => client.invoices.get(ref, options),
         async write(client, ref, body, options) {
             await client.invoices.update({ ...ref, body }, options);
-            return client.invoices.get(ref, options);
+            try {
+                return await client.invoices.get(ref, options);
+            } catch (cause) {
+                throw new Error("The invoice was updated. Reading it back failed.", { cause });
+            }
         },
     },
-    (current, patch) => invoiceUpdateBodyFromExisting(current as ClockifyApi.InvoiceDtoFull, patch),
 );
 
 export type ExpenseUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateExpensesRequest>;

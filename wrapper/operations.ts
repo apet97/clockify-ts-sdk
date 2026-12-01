@@ -1,3 +1,4 @@
+import { isRecord } from "./internal/is-record.js";
 import type { ClockifyService } from "./internal/routing.js";
 import { OPERATION_ROWS, type OPERATION_NAMES } from "./operations-data.js";
 import type { ClockifyRequestOptions } from "./request-options.js";
@@ -159,16 +160,13 @@ export function searchOperations(query: string): Operation[] {
         .map(({ operation }) => operation);
 }
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-    typeof value === "object" && value !== null && !Array.isArray(value);
-
 const IS_TYPE: Readonly<Record<string, (value: unknown) => boolean>> = {
     string: (value) => typeof value === "string",
     boolean: (value) => typeof value === "boolean",
     number: (value) => Number.isFinite(value),
     integer: (value) => Number.isInteger(value),
     array: (value) => Array.isArray(value),
-    object: isObject,
+    object: isRecord,
     null: (value) => value === null,
 };
 
@@ -185,11 +183,14 @@ function limitProblem(schema: OperationSchema, value: unknown): string | undefin
     if (most !== undefined && measured > most) return `must be at most ${most}${unit}`;
     if (typeof value === "string" && schema.pattern !== undefined && !new RegExp(schema.pattern).test(value))
         return `must match ${schema.pattern}`;
+    if (Array.isArray(value) && schema.uniqueItems && new Set(value.map((item) => JSON.stringify(item))).size < value.length)
+        return "must not repeat an item";
     return undefined;
 }
 
 function problemsIn(schema: OperationSchema, value: unknown, at: string): string[] {
-    if (schema.format === "binary") return value == null ? [`${at} must hold a file`] : [];
+    if (schema.format === "binary")
+        return value instanceof Blob || value instanceof Uint8Array ? [] : [`${at} must be a file (a Blob or bytes)`];
     if (schema.anyOf !== undefined && !schema.anyOf.some((form) => problemsIn(form, value, at).length === 0))
         return [`${at} has none of the accepted forms`];
     if (schema.type !== undefined && IS_TYPE[schema.type]?.(value) !== true) return [`${at} must be ${schema.type}`];
@@ -200,7 +201,7 @@ function problemsIn(schema: OperationSchema, value: unknown, at: string): string
     const { items } = schema;
     if (Array.isArray(value) && items !== undefined)
         found.push(...value.flatMap((item, index) => problemsIn(items, item, `${at}[${index}]`)));
-    return isObject(value) ? [...found, ...fieldProblems(schema, value, at)] : found;
+    return isRecord(value) ? [...found, ...fieldProblems(schema, value, at)] : found;
 }
 
 function fieldProblems(schema: OperationSchema, value: Record<string, unknown>, at: string): string[] {
@@ -216,23 +217,36 @@ function fieldProblems(schema: OperationSchema, value: Record<string, unknown>, 
     ];
 }
 
+function segmentProblems(value: unknown, at: string): string[] {
+    const unsafe = typeof value === "string" && ["", ".", ".."].includes(value.trim());
+    return unsafe ? [`${at} must not be ${JSON.stringify(value)}`] : [];
+}
+
+function partProblems({ input }: Operation, part: string, value: unknown): string[] {
+    const schema = input.properties?.[part];
+    if (schema === undefined) {
+        const empty = value === undefined || (isRecord(value) && Object.keys(value).length === 0);
+        return empty ? [] : [`${part} is not an input of this operation`];
+    }
+    if (value !== undefined) return problemsIn(schema, value, part);
+    if (input.required?.includes(part) !== true) return [];
+    const missing = (schema.required ?? []).map((name) => `${part}.${name} is missing`);
+    return missing.length > 0 ? missing : [`${part} is missing`];
+}
+
 export function operationInputProblems(operation: Operation, input: OperationInput): string[] {
-    const { path = {}, query = {}, body } = input;
-    const needsWorkspace = operation.path.includes("{workspaceId}") && !input.workspaceId;
-    const given: Record<string, unknown> = { path, query, body };
+    const { workspaceId, query, body } = input;
+    const path = input.path ?? {};
+    const workspace =
+        workspaceId === undefined
+            ? ["workspaceId is missing"]
+            : [...problemsIn({ type: "string" }, workspaceId, "workspaceId"), ...segmentProblems(workspaceId, "workspaceId")];
     return [
-        ...(needsWorkspace ? ["workspaceId is missing"] : []),
-        ...["path", "query", "body"].flatMap((part) => {
-            const schema = operation.input.properties?.[part];
-            const value = given[part];
-            if (schema !== undefined) {
-                const required = operation.input.required?.includes(part) === true;
-                return value === undefined && !required ? [] : problemsIn(schema, value ?? {}, part);
-            }
-            return value === undefined || (isObject(value) && Object.keys(value).length === 0)
-                ? []
-                : [`${part} is not an input of this operation`];
-        }),
+        ...(operation.path.includes("{workspaceId}") ? workspace : []),
+        ...partProblems(operation, "path", path),
+        ...Object.entries(path).flatMap(([name, value]) => segmentProblems(value, `path.${name}`)),
+        ...partProblems(operation, "query", query),
+        ...partProblems(operation, "body", body),
     ];
 }
 
@@ -242,7 +256,8 @@ export function callOperation<Name extends OperationName>(
     input: OperationInput = {},
     options?: ClockifyRequestOptions,
 ): OperationCall<Name> {
-    const operation = operations().get(name)!;
+    const operation = operations().get(name);
+    if (operation === undefined) throw new TypeError(`There is no operation named ${JSON.stringify(name)}.`);
     const problems = operationInputProblems(operation, input);
     if (problems.length > 0) throw new OperationInputError(name, problems);
     const [group, method] = name.split(".") as [Exclude<keyof ClockifyApiClient, "fetch">, string];

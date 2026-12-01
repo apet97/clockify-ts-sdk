@@ -1,8 +1,14 @@
 import { timingSafeEqual } from "node:crypto";
 
+import { readPage } from "./iter.js";
 import { brandErrorClass } from "./src/errors/brand.js";
 import type { ClockifyApi, ClockifyApiClient } from "./src/index.js";
-import type { ClockifyWebhookEvent, WebhookEventName, WebhookEventOf } from "./webhook-events.js";
+import {
+    CLOCKIFY_WEBHOOK_EVENT_NAMES,
+    type ClockifyWebhookEvent,
+    type WebhookEventName,
+    type WebhookEventOf,
+} from "./webhook-events.js";
 
 export {
     assertSafeWebhookUrl,
@@ -15,7 +21,9 @@ export const CLOCKIFY_LEGACY_SIGNATURE_HEADER = "Clockify-Signature-Token" as co
 export const CLOCKIFY_WEBHOOK_EVENT_HEADER = "Clockify-Webhook-Event-Type" as const;
 
 const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
+const MAX_PAGE_SIZE = 200;
 const UNREAD_BODY: ReadonlySet<number> = new Set([401, 405, 413]);
+const EVENT_NAMES: ReadonlySet<string> = new Set(CLOCKIFY_WEBHOOK_EVENT_NAMES);
 
 export type WebhookHeadersInput =
     | Headers
@@ -124,7 +132,7 @@ export interface WebhookReceiverOptions {
     expectedToken: WebhookToken;
     handlers: WebhookHandlers;
     onUnhandled?: (delivery: WebhookDelivery) => unknown;
-    onError?: (error: unknown, delivery: WebhookDelivery | undefined) => void;
+    onError?: (error: unknown, delivery: WebhookDelivery | undefined) => unknown;
     maxBodyBytes?: number;
 }
 
@@ -162,22 +170,30 @@ export function createWebhookReceiver(options: WebhookReceiverOptions): WebhookR
     if (tokens(options.expectedToken).length === 0) {
         throw new TypeError("createWebhookReceiver: expectedToken must not be empty.");
     }
-    const handlers = new Map<string, WebhookHandler>(
-        Object.entries(options.handlers) as [string, WebhookHandler][],
-    );
+    const handlers = options.handlers as Readonly<Record<string, WebhookHandler | undefined>>;
     const verified = (headers: WebhookHeadersInput): boolean =>
         verifyClockifyWebhook({ headers, expectedToken: options.expectedToken });
+
+    async function report(error: unknown, delivery?: WebhookDelivery): Promise<void> {
+        try {
+            await options.onError?.(error, delivery);
+        } catch (failure) {
+            console.warn("clockify-sdk-ts-115 webhook receiver onError failed:", failure);
+        }
+    }
 
     async function dispatch(delivery: WebhookDelivery): Promise<WebhookReceipt> {
         const { event, payload } = delivery;
         const receipt = event === undefined ? {} : { event };
         try {
-            const handler = event === undefined ? undefined : handlers.get(event);
-            if (handler) await handler(named(payload, event), delivery);
-            else await options.onUnhandled?.(delivery);
+            if (event !== undefined && (EVENT_NAMES.has(event) || Object.hasOwn(handlers, event)) && handlers[event]) {
+                await handlers[event](named(payload, event), delivery);
+            } else {
+                await options.onUnhandled?.(delivery);
+            }
             return { status: 200, ...receipt };
         } catch (error) {
-            options.onError?.(error, delivery);
+            await report(error, delivery);
             return { status: 500, ...receipt };
         }
     }
@@ -191,7 +207,7 @@ export function createWebhookReceiver(options: WebhookReceiverOptions): WebhookR
         try {
             payload = JSON.parse(body);
         } catch (error) {
-            options.onError?.(error, undefined);
+            await report(error);
             return { status: 400 };
         }
         return dispatch({ event: getClockifyWebhookEvent(headers), payload, headers });
@@ -208,7 +224,7 @@ export function createWebhookReceiver(options: WebhookReceiverOptions): WebhookR
         try {
             body = await readBounded(chunks(), maxBodyBytes);
         } catch (error) {
-            options.onError?.(error, undefined);
+            await report(error);
             return { status: 400 };
         }
         return parse(headers, body);
@@ -294,21 +310,27 @@ export async function* undeliveredWebhookEvents(
             throw new RangeError(`undeliveredWebhookEvents: ${name} must be a positive integer.`);
         }
     }
+    if (pageSize > MAX_PAGE_SIZE) {
+        throw new RangeError(`undeliveredWebhookEvents: pageSize must be at most ${MAX_PAGE_SIZE}.`);
+    }
     const request = options.signal ? { abortSignal: options.signal } : {};
     const webhook = await client.webhooks.get({ workspaceId, webhookId }, request);
     const seen = new Set<string>();
     for (let page = 0; page < maxPages; page += 1) {
-        const rows = await client.webhooks.getWebhookEventStatusesWithLatestLog(
-            { workspaceId, webhookId, page, size: pageSize, statuses: status },
-            request,
+        const { data: rows, lastPageHeader } = await readPage(
+            client.webhooks.getWebhookEventStatusesWithLatestLog(
+                { workspaceId, webhookId, page, size: pageSize, statuses: status },
+                request,
+            ),
         );
         for (const row of rows) {
             if (row.id !== undefined && seen.has(row.id)) continue;
             if (row.id !== undefined) seen.add(row.id);
             yield undelivered(row, webhook.webhookEvent);
         }
-        if (rows.length < pageSize) return;
+        if (rows.length === 0 || (lastPageHeader ?? rows.length < pageSize)) return;
     }
+    throw new Error(`undeliveredWebhookEvents: stopped after ${maxPages} pages. There may be more events.`);
 }
 
 type WebhookHandler = (event: unknown, delivery: WebhookDelivery) => unknown;
@@ -338,7 +360,9 @@ function parsed(body: string | undefined): unknown {
 }
 
 function tokens(expected: WebhookToken): readonly string[] {
-    return (typeof expected === "string" ? [expected] : expected).filter((token) => token !== "");
+    return ([expected] as unknown[])
+        .flat()
+        .filter((token): token is string => typeof token === "string" && token !== "");
 }
 
 function text(payload: string | Uint8Array): string {

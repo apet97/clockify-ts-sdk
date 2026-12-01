@@ -3,6 +3,7 @@ import type { AddressInfo } from "node:net";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { createClockifyClient } from "../create-client.js";
 import {
     CLOCKIFY_LEGACY_SIGNATURE_HEADER,
     CLOCKIFY_SIGNATURE_HEADER,
@@ -18,6 +19,7 @@ import {
     type WebhookDelivery,
     type WebhookHandlers,
     type WebhookReceiverOptions,
+    type WebhookToken,
 } from "../webhooks.js";
 
 const TOKEN = "a".repeat(32);
@@ -77,7 +79,7 @@ describe("getClockifySignatureToken and getClockifyWebhookEvent", () => {
 });
 
 describe("verifyClockifyWebhook", () => {
-    const verify = (received: string | undefined, expectedToken: string | readonly string[]) =>
+    const verify = (received: string | undefined, expectedToken: WebhookToken) =>
         verifyClockifyWebhook({
             headers: received === undefined ? {} : { "Clockify-Signature": received },
             expectedToken,
@@ -97,8 +99,12 @@ describe("verifyClockifyWebhook", () => {
         ["the first of several tokens", TOKEN, [TOKEN, OTHER], true],
         ["the last of several tokens", TOKEN, [OTHER, TOKEN], true],
         ["none of several tokens", "c".repeat(32), [OTHER, TOKEN], false],
+        ["a token that is not set", TOKEN, undefined, false],
+        ["tokens that are not set", TOKEN, [undefined, null, 5], false],
+        ["the set one of several tokens", TOKEN, [undefined, TOKEN], true],
+        ["none of the set ones", OTHER, [undefined, TOKEN], false],
     ])("%s", (_name, received, expectedToken, outcome) => {
-        expect(verify(received, expectedToken)).toBe(outcome);
+        expect(verify(received, expectedToken as WebhookToken)).toBe(outcome);
     });
 
     it("accepts the legacy header name", () => {
@@ -143,6 +149,7 @@ describe("constructEvent", () => {
     it.each([
         ["an empty token", SIGNED, "", /empty expectedToken/],
         ["no usable token", SIGNED, ["", ""], /empty expectedToken/],
+        ["a token that is not set", SIGNED, undefined as unknown as string, /empty expectedToken/],
         ["a missing header", {}, TOKEN, /Missing Clockify-Signature header/],
         ["a mismatch", { "Clockify-Signature": OTHER }, TOKEN, /did not match/],
     ])("throws WebhookSignatureMismatchError on %s", (_name, headers, expectedToken, message) => {
@@ -311,8 +318,72 @@ describe("createWebhookReceiver", () => {
         },
     );
 
-    it.each([[""], [[]], [[""]]])("refuses the token %j", (expectedToken) => {
-        expect(() => receiver({ expectedToken })).toThrow(TypeError);
+    it.each([[""], [[]], [[""]], [undefined], [[undefined]]])("refuses the token %j", (expectedToken) => {
+        expect(() => receiver({ expectedToken: expectedToken as WebhookToken })).toThrow(TypeError);
+    });
+
+    it("answers 401, and stays up, when one of its tokens is not set", async () => {
+        const expectedToken = [undefined, TOKEN] as unknown as WebhookToken;
+        const target = receiver({ expectedToken });
+        const forged = { ...SIGNED, "Clockify-Signature": OTHER };
+        expect(await target.receive({ headers: forged, payload: PAYLOAD })).toEqual({ status: 401 });
+        expect((await target.receive({ headers: SIGNED, payload: PAYLOAD })).status).toBe(200);
+    });
+
+    class Handlers {
+        readonly seen: string[] = [];
+        NEW_TAG({ event }: { event: string }): void {
+            this.seen.push(event);
+        }
+    }
+
+    it("calls the methods of a class instance, on that instance", async () => {
+        const handlers = new Handlers();
+        expect(await receiver({ handlers }).receive({ headers: SIGNED, payload: PAYLOAD })).toEqual({ status: 200, event: "NEW_TAG" });
+        expect(handlers.seen).toEqual(["NEW_TAG"]);
+    });
+
+    it("calls an own handler for an event that the specification does not list", async () => {
+        const called = vi.fn();
+        const handlers = { BRAND_NEW: called } as WebhookHandlers;
+        const headers = { ...SIGNED, "Clockify-Webhook-Event-Type": "BRAND_NEW" };
+        expect(await receiver({ handlers }).receive({ headers, payload: PAYLOAD })).toEqual({ status: 200, event: "BRAND_NEW" });
+        expect(called).toHaveBeenCalledTimes(1);
+    });
+
+    const onErrors: [string, NonNullable<WebhookReceiverOptions["onError"]>][] = [
+        ["rejects", () => Promise.reject(new Error("log is down"))],
+        ["throws", () => { throw new Error("log is down"); }],
+    ];
+
+    it.each(onErrors)("answers as it would have when onError %s", async (_name, onError) => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+        const target = receiver({ handlers: { NEW_TAG: () => Promise.reject(new Error("boom")) }, onError });
+        expect(await target.receive({ headers: SIGNED, payload: PAYLOAD })).toEqual({ status: 500, event: "NEW_TAG" });
+        expect(await target.receive({ headers: SIGNED, payload: "{" })).toEqual({ status: 400 });
+        const broken = new ReadableStream({ pull: () => Promise.reject(new Error("cut off")) });
+        const request = new Request("http://localhost/hook", {
+            method: "POST", headers: SIGNED, body: broken, duplex: "half",
+        } as RequestInit);
+        expect((await target.fetch(request)).status).toBe(400);
+        expect(warn).toHaveBeenCalledTimes(3);
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining("onError failed"), expect.objectContaining({ message: "log is down" }));
+        warn.mockRestore();
+    });
+
+    it.each([
+        ["a malformed body", "{"],
+        ["a failed handler", PAYLOAD],
+    ])("waits for onError before it answers %s", async (_name, payload) => {
+        const order: string[] = [];
+        const onError = async () => {
+            await new Promise((resolve) => setTimeout(resolve, 5));
+            order.push("reported");
+        };
+        const handlers = { NEW_TAG: () => Promise.reject(new Error("boom")) };
+        await receiver({ handlers, onError }).receive({ headers: SIGNED, payload });
+        order.push("answered");
+        expect(order).toEqual(["reported", "answered"]);
     });
 
     it("dispatches a recovered event without a signature", async () => {
@@ -538,9 +609,38 @@ describe("undeliveredWebhookEvents", () => {
         expect(await collect(client([[anonymous, anonymous]]))).toHaveLength(2);
     });
 
-    it("stops at maxPages", async () => {
+    it("fails instead of ending early when maxPages stops it", async () => {
         const source = client([[row("1")], [row("2")], [row("3")]]);
-        expect(await collect(source, { pageSize: 1, maxPages: 2 })).toHaveLength(2);
+        const seen: (string | undefined)[] = [];
+        const read = async () => {
+            const options = { workspaceId: "ws-1", webhookId: "hook", pageSize: 1, maxPages: 2 };
+            for await (const { id } of undeliveredWebhookEvents(source as unknown as Reader, options)) seen.push(id);
+        };
+        await expect(read()).rejects.toThrow("undeliveredWebhookEvents: stopped after 2 pages. There may be more events.");
+        expect(seen).toEqual(["1", "2"]);
+    });
+
+    it("does not fail when the last allowed page is the last one", async () => {
+        expect(await collect(client([[row("1")], []]), { pageSize: 1, maxPages: 2 })).toHaveLength(1);
+    });
+
+    it.each([
+        ["reads on after a short page that is not the last", { 0: [["1"], "false"], 1: [["2"], "true"] }, ["1", "2"]],
+        ["stops at a full page that is the last", { 0: [["1", "2"], "true"], 1: [["3"], "true"] }, ["1", "2"]],
+        ["stops at an empty page whatever the header says", { 0: [["1", "2"], "false"], 1: [[], "false"], 2: [["3"], "true"] }, ["1", "2"]],
+        ["reads on after a full page without the header", { 0: [["1", "2"], null], 1: [["3"], null], 2: [["4"], null] }, ["1", "2", "3"]],
+    ] as [string, Record<number, [string[], string | null]>, string[]][])("%s", async (_name, pages, expected) => {
+        const source = createClockifyClient({
+            apiKey: "k",
+            fetch: async (input, init) => {
+                const url = new URL(new Request(input, init).url);
+                if (!url.pathname.endsWith("/statuses")) return Response.json({ id: "hook", webhookEvent: "NEW_TAG" });
+                const [ids, last] = pages[Number(url.searchParams.get("page"))]!;
+                return Response.json(ids.map(row), last === null ? {} : { headers: { "Last-Page": last } });
+            },
+        });
+        const events = await collect(source as unknown as ReturnType<typeof client>, { pageSize: 2 });
+        expect(events.map(({ id }) => id)).toEqual(expected);
     });
 
     it.each([undefined, "not json"])("keeps a row whose body is %s", async (requestBody) => {
@@ -552,6 +652,7 @@ describe("undeliveredWebhookEvents", () => {
     it.each([
         ["pageSize", 0],
         ["pageSize", 1.5],
+        ["pageSize", 201],
         ["maxPages", 0],
         ["maxPages", -1],
     ])("refuses %s %s before any request", async (name, value) => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createClockifyClient } from "../create-client.js";
+import { RepeatedPageError } from "../iter.js";
 import {
     expenseCategoriesOf,
     findCustomField,
@@ -20,7 +21,7 @@ interface Sent {
     body: unknown;
 }
 
-function clientFor(answer: (request: Sent) => unknown) {
+function clientFor(answer: (request: Sent) => unknown, status = 200) {
     const sent: Sent[] = [];
     const client = createClockifyClient({
         apiKey: "k",
@@ -35,7 +36,7 @@ function clientFor(answer: (request: Sent) => unknown) {
                 body: text === "" ? undefined : JSON.parse(text),
             };
             sent.push(record);
-            return Response.json(answer(record));
+            return Response.json(answer(record), { status });
         },
     });
     return { client, sent };
@@ -70,6 +71,20 @@ describe.each(LISTS)("%s", (_name, find, key, envelope) => {
         expect(sent.map(pageOf)).toEqual([1, 2]);
     });
 
+    it("answers undefined when a list without pages holds exactly one page", async () => {
+        const { client } = clientFor(() => envelope(page(0, 200)));
+        const paged = key !== "holidayId" && key !== "customFieldId";
+        await (paged
+            ? expect(run(client, "missing")).rejects.toThrow(RepeatedPageError)
+            : expect(run(client, "missing")).resolves.toBeUndefined());
+        await expect(run(client, "id-199")).resolves.toEqual({ id: "id-199" });
+    });
+
+    it("passes on a failure of the request", async () => {
+        const { client } = clientFor(() => envelope(page(0, 1)), 404);
+        await expect(run(client, "missing")).rejects.toMatchObject({ statusCode: 404 });
+    });
+
     it("fails instead of answering when the page limit stops the search", async () => {
         const { client, sent } = clientFor((request) => envelope(page((pageOf(request) - 1) * 200, 200)));
         await expect(run(client, "missing", { maxPages: 2 })).rejects.toThrow(
@@ -89,6 +104,16 @@ it("treats a time-off search without requests as empty", async () => {
     const { client } = clientFor(() => ({ count: 0 }));
     await expect(findTimeOffRequest(client, { workspaceId: "w", requestId: "r" })).resolves.toBeUndefined();
 });
+
+it.each([{}, { nope: 1 }, { count: 3 }, { count: 0, requests: {} }, { requests: null }])(
+    "does not take a time-off search answered with %j for an empty one",
+    async (response) => {
+        const { client } = clientFor(() => response);
+        await expect(findTimeOffRequest(client, { workspaceId: "w", requestId: "r" })).rejects.toThrow(
+            "The time-off requests response is not a list.",
+        );
+    },
+);
 
 describe.each([
     ["expenseCategoriesOf", expenseCategoriesOf, "categories"],
@@ -192,6 +217,18 @@ describe("the running timer", () => {
         const before = Date.now();
         const { client, sent } = clientFor(({ method }) => (method === "GET" ? [running] : {}));
         await expect(stopRunningEntry(client, ref)).resolves.toEqual({ running: true, entry: { id: "e" } });
+        const raced = clientFor(({ method }) => (method === "GET" ? [running] : { id: "other" }));
+        await expect(stopRunningEntry(raced.client, ref)).resolves.toEqual({ running: true, entry: { id: "other" } });
+        for (const answer of [null, { id: "" }, { id: null }]) {
+            const other = clientFor(({ method }) => (method === "GET" ? [running] : answer));
+            await expect(stopRunningEntry(other.client, ref)).resolves.toEqual({ running: true, entry: { id: "e" } });
+        }
+        const empty = createClockifyClient({
+            apiKey: "k",
+            fetch: async (input, init) =>
+                new Request(input, init).method === "GET" ? Response.json([running]) : new Response(null, { status: 204 }),
+        });
+        await expect(stopRunningEntry(empty, ref)).resolves.toEqual({ running: true, entry: { id: "e" } });
         const end = Date.parse((sent[1]?.body as { end: string }).end);
         expect(end).toBeGreaterThanOrEqual(before);
         expect(end).toBeLessThanOrEqual(Date.now());

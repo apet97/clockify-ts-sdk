@@ -23,6 +23,7 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - `WebhookEventName` is the specification's list of 51 events: it gains `TIME_OFF_REQUEST_STARTED` and `TIME_OFF_REQUEST_UPDATED` and loses `TIME_ENTRY_BATCH_DELETED`, which Clockify does not offer.
+- Types that can break a build: the value and literal type of `CLOCKIFY_SIGNATURE_HEADER` are `"Clockify-Signature"`, `CLOCKIFY_WEBHOOK_EVENT_NAMES` is a readonly list, and `expectedToken` of `VerifyClockifyWebhookInput` and `ConstructEventInput` is `string | readonly string[]`.
 
 ### Fixed
 

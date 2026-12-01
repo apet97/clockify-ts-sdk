@@ -1020,7 +1020,8 @@ try {
 Most Clockify updates replace the whole record: a field you leave out is reset.
 `clockify-sdk-ts-115/updates` reads the current record, merges your change and
 sends the complete body. It sends nothing when nothing would change, and throws
-`UnsafeUpdateError` when the record cannot be written back.
+`UnsafeUpdateError` when the record cannot be written back and `TypeError` for a
+field it does not know or a value of the wrong type.
 
 ```typescript
 import { clientUpdate } from "clockify-sdk-ts-115/updates";
@@ -1039,19 +1040,26 @@ There is one for each entity: `clientUpdate`, `customFieldUpdate`,
 `webhookUpdate`. Use `update.changed(record, patch)` and
 `update.body(record, patch)` to preview a change or to send it yourself.
 
+A list in the patch replaces the list. An object is merged: the parts of a
+policy's `approve`, `automaticAccrual`, `automaticTimeEntryCreation` and
+`negativeBalance` and of a holiday's `datePeriod` that you leave out stay as they
+are. `timeOffPolicyUpdate` needs `hasExpiration` in every patch, because Clockify
+replaces it and never returns it.
+
 Another write between the read and the update is overwritten: Clockify has no
-conditional writes.
+conditional writes. An invoice is read back after its update. If only that fails,
+the error says that the invoice was updated.
 
 ## Lookups and the running timer
 
 Some records have no route of their own. `clockify-sdk-ts-115/lookup` finds
 them in their list: `findCustomField`, `findExpenseCategory`, `findHoliday`,
 `findTimeOffRequest` and `findUserGroup`. `undefined` means that every page was
-read. `listGroupMembers` reads every member of a user group; the route of that
-name, `userGroups.listMembers`, answers 405.
+read. `listGroupMembers` reads every member of a user group.
 
 `clockify-sdk-ts-115/timer` finds and stops the running timer of one user. The
-generated `timeEntries.stopTimer` route answers 404 even while a timer runs.
+documented routes for a group's members and for stopping a timer do not work, so
+the client has no method for them.
 
 ```typescript
 import { stopRunningEntry } from "clockify-sdk-ts-115/timer";
@@ -1072,9 +1080,10 @@ only way to load the catalog; nothing else in the SDK pulls it in.
 import { callOperation, findOperation, operationInputProblems, searchOperations } from "clockify-sdk-ts-115/operations";
 
 const [operation] = searchOperations("archive a client");
-console.log(operation.name, operation.effect, operation.replacedBy); // clients.update business_write clientUpdate
-
-operationInputProblems(operation, { workspaceId, path: { clientId } }); // ['body.name is missing']
+if (operation) {
+    console.log(operation.name, operation.effect, operation.replacedBy); // clients.update business_write clientUpdate
+    operationInputProblems(operation, { workspaceId, path: { clientId } }); // ['body.name is missing']
+}
 
 const tags = await callOperation(client, "tags.list", { workspaceId, query: { archived: false } });
 ```
@@ -1209,8 +1218,8 @@ createServer(receiver.node).listen(8080);
 
 | Status | Meaning |
 | ------ | ------- |
-| `200`  | Accepted, with or without a handler for the event |
-| `400`  | The body is not JSON or the event header is missing |
+| `200`  | Accepted. Without a handler or an event header it goes to `onUnhandled` |
+| `400`  | The body is not JSON or could not be read |
 | `401`  | The secret is missing or wrong |
 | `405`  | The method is not `POST` |
 | `413`  | The body is larger than `maxBodyBytes` (1 MiB by default) |
@@ -1235,8 +1244,9 @@ secret**, not an HMAC over the body: treat it as a credential, and use HTTPS.
 
 Deliveries are at least once and can repeat: a retry carries the same body and a
 different `Idempotency-Key`, so deduplicate by the entity in the body, not by
-that header. Find the deliveries your endpoint missed with
-`undeliveredWebhookEvents`:
+that header. Find the deliveries your endpoint missed in the last seven days with
+`undeliveredWebhookEvents`. It reads every page, and throws when `maxPages` stops
+it before the end:
 
 ```typescript
 import { undeliveredWebhookEvents } from "clockify-sdk-ts-115/webhooks";

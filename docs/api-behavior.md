@@ -64,7 +64,8 @@ open questions; the names in parentheses are its entries. Clockify can change an
 - Page numbers start at 1, with two exceptions that start at 0: the entity changes and a webhook's delivery log. The
   page size has other names too: `limit` for the entity changes, `size` for the delivery log, `pageSize` for shared
   reports. On 2026-12-01 the web app read the first rows of the log as page 0. `undeliveredWebhookEvents` and
-  `clk115 api --all` allow for all of it.
+  `clk115 api --all` allow for all of it, and the first refuses a `pageSize` above 200.
+- The holidays and the custom fields come as one list, whatever `page-size` says, without `Last-Page`.
 - Without `archived`, a list returns archived and active rows. Only `archived=false` leaves the archived ones out
   (`list.archived-default-returns-both`).
 - Some lists come in an envelope: time-off requests `{count, requests}`, webhooks `{workspaceWebhookCount, webhooks}`,
@@ -93,6 +94,8 @@ only your change.
 | Expense | changes only the fields named in `changeFields` |
 
 - A project's `public` is written as `isPublic`.
+- A policy's `hasExpiration` is required by the PUT and returned by no read (`schemas.minor-wire-mismatches`). Know it
+  before you update a policy: `timeOffPolicyUpdate` and `clockify_time_off_policies_update` ask for it.
 - An update of a client can archive its projects and finish their tasks (`archive-projects`, `mark-tasks-as-done`).
 - `projects.updateMemberships` replaces the whole list. A member you leave out loses access.
 - The PATCH of a project's custom field takes only `defaultValue` and `status`. The allowed values belong to the
