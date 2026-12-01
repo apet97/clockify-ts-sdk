@@ -8,7 +8,7 @@ import { printObject, printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
-import { clampPageSize, parseIntArg, resolveContext } from "./helpers.js";
+import { clampPageSize, parseIntArg, printDeleted, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -228,22 +228,12 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                     },
                 },
             });
-            printReceipt(
-                {
-                    ok: true,
-                    action: "projects.delete",
-                    entity: "project",
-                    ids: { projectId: id },
-                    data: { id, deleted: true, message: `deleted project ${id}` },
-                    changed: { deleted: [{ type: "project", id }] },
-                    next: [
-                        {
-                            command: "clk115 projects list --json",
-                            reason: "Verify the project no longer appears.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printDeleted(output, {
+                action: "projects.delete",
+                entity: "project",
+                id,
+                ids: { projectId: id },
+                list: "projects list",
+            });
         });
 };

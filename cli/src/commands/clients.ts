@@ -8,7 +8,7 @@ import { printObject, printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
-import { clampPageSize, parseIntArg, resolveContext } from "./helpers.js";
+import { clampPageSize, parseIntArg, printDeleted, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -207,22 +207,12 @@ export const registerClientsCommand: Registrar = (program, services) => {
                     },
                 },
             });
-            printReceipt(
-                {
-                    ok: true,
-                    action: "clients.delete",
-                    entity: "client",
-                    ids: { clientId: id },
-                    data: { id, deleted: true, message: `deleted client ${id}` },
-                    changed: { deleted: [{ type: "client", id }] },
-                    next: [
-                        {
-                            command: "clk115 clients list --json",
-                            reason: "Verify the client no longer appears.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printDeleted(output, {
+                action: "clients.delete",
+                entity: "client",
+                id,
+                ids: { clientId: id },
+                list: "clients list",
+            });
         });
 };

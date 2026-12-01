@@ -6,7 +6,13 @@ import { printObject, printRecords, type OutputRecord } from "../output.js";
 import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
-import { parseTimeViewMode, resolveBaseContext, resolveContext, TIME_VIEW_MODE_HELP } from "./helpers.js";
+import {
+    parseTimeViewMode,
+    printDeleted,
+    resolveBaseContext,
+    resolveContext,
+    TIME_VIEW_MODE_HELP,
+} from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -191,22 +197,12 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
         .action(async function (this: Command, id: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
             await dispatchedWrite(this, client.sharedReports.delete({ workspaceId, sharedReportId: id }));
-            printReceipt(
-                {
-                    ok: true,
-                    action: "shared-reports.delete",
-                    entity: "shared_report",
-                    ids: { sharedReportId: id },
-                    data: { id, deleted: true, message: `deleted shared report ${id}` },
-                    changed: { deleted: [{ type: "shared_report", id }] },
-                    next: [
-                        {
-                            command: "clk115 shared-reports list --json",
-                            reason: "Verify the report no longer appears.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printDeleted(output, {
+                action: "shared-reports.delete",
+                entity: "shared_report",
+                id,
+                ids: { sharedReportId: id },
+                list: "shared-reports list",
+            });
         });
 };

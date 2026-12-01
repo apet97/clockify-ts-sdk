@@ -7,7 +7,7 @@ import { printObject, printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
-import { clampPageSize, parseIntArg, resolveContext } from "./helpers.js";
+import { clampPageSize, parseIntArg, printDeleted, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -135,22 +135,12 @@ export const registerTagsCommand: Registrar = (program, services) => {
         .action(async function (this: Command, id: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
             await dispatchedWrite(this, client.tags.delete({ workspaceId, tagId: id }));
-            printReceipt(
-                {
-                    ok: true,
-                    action: "tags.delete",
-                    entity: "tag",
-                    ids: { tagId: id },
-                    data: { id, deleted: true, message: `deleted tag ${id}` },
-                    changed: { deleted: [{ type: "tag", id }] },
-                    next: [
-                        {
-                            command: "clk115 tags list --json",
-                            reason: "Verify the tag no longer appears.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printDeleted(output, {
+                action: "tags.delete",
+                entity: "tag",
+                id,
+                ids: { tagId: id },
+                list: "tags list",
+            });
         });
 };

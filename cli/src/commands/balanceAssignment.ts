@@ -8,6 +8,7 @@ import { dispatchedWrite } from "../write-outcome.js";
 
 import {
     parseSignedFloatArg,
+    printDeleted,
     requireCalendarDate,
     resolveContext,
     splitList,
@@ -186,22 +187,12 @@ export function registerBalanceAssignmentCommands(timeoff: Command, services: Se
                 balanceAssignmentId: opts.id,
                 body: { note: opts.note },
             }));
-            printReceipt(
-                {
-                    ok: true,
-                    action: "timeoff.balance-assignment.delete",
-                    entity: "balance_assignment",
-                    ids: { balanceAssignmentId: opts.id, userId: opts.user, policyId: opts.policy },
-                    data: { id: opts.id, deleted: true, message: `deleted balance assignment ${opts.id}` },
-                    changed: { deleted: [{ type: "balance_assignment", id: opts.id }] },
-                    next: [
-                        {
-                            command: `clk115 timeoff balance-assignment list --user ${opts.user} --policy ${opts.policy} --json`,
-                            reason: "Verify the assignment no longer appears.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printDeleted(output, {
+                action: "timeoff.balance-assignment.delete",
+                entity: "balance_assignment",
+                id: opts.id,
+                ids: { balanceAssignmentId: opts.id, userId: opts.user, policyId: opts.policy },
+                list: `timeoff balance-assignment list --user ${opts.user} --policy ${opts.policy}`,
+            });
         });
 }

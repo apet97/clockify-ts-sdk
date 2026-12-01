@@ -11,7 +11,7 @@ import { printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
-import { resolveContext, splitList } from "./helpers.js";
+import { printDeleted, resolveContext, splitList } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 import { registerWebhookDeliveryCommands } from "./webhook-delivery.js";
@@ -183,23 +183,13 @@ export const registerWebhooksCommand: Registrar = (program, services) => {
         .action(async function (this: Command, id: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
             await dispatchedWrite(this, client.webhooks.delete({ workspaceId, webhookId: id }));
-            printReceipt(
-                {
-                    ok: true,
-                    action: "webhooks.delete",
-                    entity: "webhook",
-                    ids: { webhookId: id },
-                    data: { id, deleted: true, message: `deleted webhook ${id}` },
-                    changed: { deleted: [{ type: "webhook", id }] },
-                    next: [
-                        {
-                            command: "clk115 webhooks list --json",
-                            reason: "Verify the webhook no longer appears.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printDeleted(output, {
+                action: "webhooks.delete",
+                entity: "webhook",
+                id,
+                ids: { webhookId: id },
+                list: "webhooks list",
+            });
         });
 
     registerWebhookDeliveryCommands(webhooks, services);

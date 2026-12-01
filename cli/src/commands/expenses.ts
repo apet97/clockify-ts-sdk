@@ -13,6 +13,7 @@ import {
     clampPageSize,
     parseFloatArg,
     parseIntArg,
+    printDeleted,
     printScan,
     promoteDateBoundary,
     requireCurrentUserId,
@@ -299,22 +300,12 @@ export const registerExpensesCommand: Registrar = (program, services) => {
         .action(async function (this: Command, id: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
             await dispatchedWrite(this, client.expenses.delete({ workspaceId, expenseId: id }));
-            printReceipt(
-                {
-                    ok: true,
-                    action: "expenses.delete",
-                    entity: "expense",
-                    ids: { expenseId: id },
-                    data: { id, deleted: true, message: `deleted expense ${id}` },
-                    changed: { deleted: [{ type: "expense", id }] },
-                    next: [
-                        {
-                            command: "clk115 expenses list --json",
-                            reason: "Verify the expense no longer appears.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printDeleted(output, {
+                action: "expenses.delete",
+                entity: "expense",
+                id,
+                ids: { expenseId: id },
+                list: "expenses list",
+            });
         });
 };

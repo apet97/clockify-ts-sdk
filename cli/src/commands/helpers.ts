@@ -10,6 +10,7 @@ import type { CliConfig } from "../config.js";
 import { UsageError } from "../failure.js";
 import { globalFlags, resolveFlags } from "../flags.js";
 import { printWarning, type OutputOptions } from "../output.js";
+import { printReceipt } from "../receipt.js";
 import { readStdin } from "../stdin.js";
 
 import type { Services } from "./types.js";
@@ -250,4 +251,26 @@ export async function requireCurrentUserId(client: ClockifyClient, hint?: string
         );
     }
     return userId;
+}
+
+/** The receipt of a delete command. `list` is the command that shows what is left. */
+export function printDeleted(
+    output: OutputOptions,
+    target: { action: string; entity: string; id: string; ids: Record<string, string>; list: string },
+): void {
+    const { action, entity, id, ids, list } = target;
+    const noun = entity.replaceAll("_", " ");
+    const kind = entity.slice(entity.lastIndexOf("_") + 1);
+    printReceipt(
+        {
+            ok: true,
+            action,
+            entity,
+            ids,
+            data: { id, deleted: true, message: `deleted ${noun} ${id}` },
+            changed: { deleted: [{ type: entity, id }] },
+            next: [{ command: `clk115 ${list} --json`, reason: `Verify the ${kind} no longer appears.` }],
+        },
+        output,
+    );
 }
