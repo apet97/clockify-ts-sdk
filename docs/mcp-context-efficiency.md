@@ -25,7 +25,8 @@ further 126 bytes per legacy tool. Keeping a compact object schema lets clients
 validate the two required envelope fields. Successful structured results
 still undergo full server-side validation. The HTTP and modern-era measurements,
 including the ten heaviest tools and timing distributions, are in the
-[before/after receipt](mcp-context-benchmark.json).
+[before/after receipt](https://github.com/apet97/clockify-ts-sdk/blob/c7c9b5e9cd28fbbb0737864feb5bc981644f00fa/docs/mcp-context-benchmark.json)
+of release 8.0.0.
 
 ## Choosing the surface
 
@@ -213,7 +214,7 @@ requested, at commit `b08a52a2`: 24 held-out tasks in fresh sessions on each sur
 and tool-search setting, 96 in all, with the advisor off, a 300 s limit and one session
 at a time per surface. The analysis was fixed before the first held-out session, and so
 was turning the advisor off, after a smoke run showed it. The
-[results file](mcp-host-benchmark-opus-5-5.json) has every row. It is assembled from the
+[results file](https://github.com/apet97/clockify-ts-sdk/blob/c7c9b5e9cd28fbbb0737864feb5bc981644f00fa/docs/mcp-host-benchmark-opus-5-5.json) has every row. It is assembled from the
 harness's two receipts, whose SHA-256 it records. Its `environment` block was added by
 hand, because the harness does not record those settings.
 
@@ -241,7 +242,7 @@ hand, because the harness does not record those settings.
 
 Same tasks, harness and analysis on the same day, medium effort requested, at `cb8b85e7`,
 whose product code is identical. Effort differs, so this does not compare the two models.
-The [results file](mcp-host-benchmark-sonnet-5-5.json) is made the same way.
+The [results file](https://github.com/apet97/clockify-ts-sdk/blob/c7c9b5e9cd28fbbb0737864feb5bc981644f00fa/docs/mcp-host-benchmark-sonnet-5-5.json) is made the same way.
 
 | Tool search | Surface | Completed | Median total input tokens | Median first prompt | Median tool calls |
 |---|---|---:|---:|---:|---:|
