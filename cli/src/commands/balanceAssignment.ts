@@ -29,7 +29,6 @@ import {
 import { leafCommand } from "./leaf-command.js";
 import type { Services } from "./types.js";
 
-/** Build the optional `dateRange` body field from the two window flags. */
 function dateRange(opts: {
     start?: string;
     end?: string;

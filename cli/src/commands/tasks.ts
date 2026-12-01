@@ -1,7 +1,3 @@
-/**
- * `clk115 tasks {list,create,get,update,delete}` — tasks are project-scoped,
- * so every subcommand takes a `<projectId>` first.
- */
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
@@ -23,11 +19,6 @@ function requireTaskName(value: unknown, source: string): string {
     return value;
 }
 
-/**
- * A value the operator typed fails as `UsageError` (exit 2); a value Clockify
- * returned fails as a plain `Error` (exit 1). Both constructors are named
- * explicitly so the consumer-cast analysis can resolve them statically.
- */
 function taskStatus(
     value: unknown,
     source: string,
@@ -241,7 +232,6 @@ export const registerTasksCommand: Registrar = (program, services) => {
             if (!hasChanges) {
                 throw new UsageError("tasks.update needs a change: provide at least one task field.");
             }
-            // Validated before the GET of the current task, so a typo costs no request.
             const requestedStatus =
                 opts.status === undefined
                     ? undefined

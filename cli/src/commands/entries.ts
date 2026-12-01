@@ -1,6 +1,3 @@
-/**
- * `clk115 entries list` and `clk115 entries delete <id>`.
- */
 import type { ClockifyApi } from "clockify-sdk-ts-115";
 import type { Command } from "commander";
 
@@ -40,14 +37,11 @@ export const registerEntriesCommand: Registrar = (program, services) => {
         .option("--description <text>", "Filter by description substring.")
         .option("--time-view-mode <mode>", TIME_VIEW_MODE_HELP)
         .action(async function (this: Command, opts) {
-            // Validate both bounds before accessing credentials or looking up the user.
             const start = opts.from ? promoteDateBoundary(opts.from, "from", "start") : undefined;
             let end = opts.to ? promoteDateBoundary(opts.to, "to", "start") : undefined;
             if (end && end !== opts.to) {
-                // The API excludes the end second. Include the whole requested calendar date.
                 const midnight = new Date(end);
                 midnight.setUTCDate(midnight.getUTCDate() + 1);
-                // The last four-digit year has no RFC 3339 next day.
                 end = midnight.getUTCFullYear() > 9999
                     ? promoteDateBoundary(opts.to, "to", "end")
                     : midnight.toISOString().replace(".000Z", "Z");

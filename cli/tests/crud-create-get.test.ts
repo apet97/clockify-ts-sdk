@@ -1,9 +1,3 @@
-// Fills the thin coverage on the tags/tasks/clients create/get/update
-// subcommands that crud.test.ts does not reach (crud.test.ts focuses on the
-// delete sequences and a couple of update/create receipts). In particular this
-// pins the tags `--no-archived` boolean branch (archived:false) and the parallel
-// clients `--no-archived` branch, plus the plain `get` print path for each.
-// Self-contained harness so it shares no file or fixture with crud.test.ts.
 import { Command } from "commander";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -130,9 +124,6 @@ describe("tags create/get/update coverage", () => {
             "t-1",
             "--no-archived",
         ]);
-        // The boolean negation branch: opts.archived === false -> body.archived = false.
-        // replace-resets-archived: the body is reconstructed from current
-        // state, so the read-back name is carried through the replace PUT.
         expect(calls.updates[0]).toMatchObject({
             tagId: "t-1",
             body: { name: "urgent", archived: false },

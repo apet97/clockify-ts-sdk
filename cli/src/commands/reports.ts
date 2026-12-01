@@ -1,12 +1,3 @@
-/**
- * `clk115 reports {summary,detailed,weekly,attendance}` — read-only Clockify
- * reports over a date range. The range comes from a named `--period` (default
- * `this_month`) with explicit `--from` / `--to` overrides, resolved through the
- * SDK's `dates` subpath; the per-report filter is built with the `reports`
- * subpath builders. Reports POST to the reports host automatically (the
- * generated method carries the per-operation baseUrl). All four are read-only
- * (no receipt, no write-safety entry).
- */
 import {
     REPORT_PERIODS,
     isExactWeeklyRange,
@@ -33,7 +24,6 @@ interface RangeOpts {
     to?: string;
 }
 
-/** Resolve a {dateRangeStart,dateRangeEnd} from --period (default this_month) + --from/--to overrides. */
 function resolveRange(opts: RangeOpts): { dateRangeStart: string; dateRangeEnd: string } {
     const now = new Date();
     const periodInput = (opts.period ?? "this_month")
@@ -66,12 +56,6 @@ function resolveRange(opts: RangeOpts): { dateRangeStart: string; dateRangeEnd: 
     return { dateRangeStart, dateRangeEnd };
 }
 
-/**
- * Resolve the general range first, then retain an explicit, reports-host-safe
- * timestamp's spelling. The weekly endpoint accepts full seconds with an
- * optional fraction (up to nine digits), an optional uppercase `Z`, and either
- * `T` or `t`; date-only inputs are promoted to those full day edges here.
- */
 function resolveWeeklyRange(opts: RangeOpts): { dateRangeStart: string; dateRangeEnd: string } {
     const parsedFrom = inspectWeeklyInput(opts.from, "--from");
     const parsedTo = inspectWeeklyInput(opts.to, "--to");
@@ -86,9 +70,6 @@ function resolveWeeklyRange(opts: RangeOpts): { dateRangeStart: string; dateRang
     if (parsedTo?.dateOnly === true) {
         const exclusive = `${parsedTo.raw}T00:00:00.000Z`;
         const inclusive = `${parsedTo.raw}T23:59:59.999Z`;
-        // A bare --to date has historically meant an inclusive day edge. Also
-        // accept the unambiguous seven-day date-only exclusive form (start day
-        // through the following date) so CLI and MCP can use the same contract.
         dateRangeEnd = isExactWeeklyRange(dateRangeStart, exclusive) ? exclusive : inclusive;
     }
     if (!isExactWeeklyRange(dateRangeStart, dateRangeEnd)) {
@@ -137,7 +118,6 @@ function invalidWeeklyInput(option: "--from" | "--to", raw: string): Error {
     );
 }
 
-/** A Clockify report id-filter (`{ ids, contains }`) — used for project/client scoping. */
 function idFilter(ids: string[]): { ids: string[]; contains: "CONTAINS" } {
     return { ids, contains: "CONTAINS" };
 }
@@ -197,7 +177,6 @@ function parseWeeklySubgroup(raw: unknown): WeeklySubgroup {
 
 const PERIOD_HELP = `Named period: ${REPORT_PERIODS.join(", ")} (default this_month).`;
 
-/** `--time-view-mode`, validated before credentials or any request. */
 function optionalTimeViewMode(opts: { timeViewMode?: unknown }): ClockifyApi.TimeViewMode | undefined {
     return opts.timeViewMode === undefined ? undefined : parseTimeViewMode(opts.timeViewMode);
 }
@@ -230,8 +209,6 @@ export const registerReportsCommand: Registrar = (program, services) => {
             const groups = parseSummaryGroups(opts.groups);
             const timeViewMode = optionalTimeViewMode(opts);
             const { client, workspaceId, output } = await resolveContext(this, services);
-            // Bind the generated union directly through its flattened arm so
-            // later billable/projects/clients assignments stay strictly typed.
             const req: ClockifyApi.SummaryReportsRequest = {
                 workspaceId,
                 dateRangeStart,

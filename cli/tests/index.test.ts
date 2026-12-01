@@ -36,7 +36,6 @@ describe("buildProgram", () => {
             "users",
             "webhooks",
         ]);
-        // 22 top-level command groups.
         expect(commandNames).toHaveLength(22);
     });
 });

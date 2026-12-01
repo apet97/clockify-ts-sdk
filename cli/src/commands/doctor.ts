@@ -35,10 +35,6 @@ export const registerDoctorCommand: Registrar = (program, services) => {
                 printObject(receipt, output);
                 return;
             }
-            // Table mode: `printObject` stringifies the nested `checks` object
-            // into ONE ~560-char cell, which buries the per-check recovery
-            // hints this command exists to surface for non-coder operators.
-            // The JSON/NDJSON payload is untouched.
             printRecords(
                 Object.entries(receipt.checks).map(([check, c]) => ({
                     check,
@@ -101,8 +97,6 @@ async function buildDoctorReceipt(
     const [nodeMajor = 0, nodeMinor = 0] = process.versions.node
         .split(".")
         .map((part) => Number.parseInt(part, 10) || 0);
-    // Must match cli/package.json "engines.node": ">=22.13.0" — a bare major
-    // check green-lights 22.0-22.12, which the package itself does not support.
     const nodeOk = nodeMajor > 22 || (nodeMajor === 22 && nodeMinor >= 13);
     const apiKeySource = sourceFor("apiKey", config, flags, env);
     const workspaceSource = sourceFor("workspaceId", config, flags, env);
@@ -111,8 +105,6 @@ async function buildDoctorReceipt(
     const subdomainSource = sourceFor("subdomain", config, flags, env) ?? "default";
     const apiKeyOk = isPresent(config.apiKey);
     const workspaceOk = isPresent(config.workspaceId);
-    // Use the SDK's shareable display and its actual constructor. The inert
-    // credential lets doctor validate routing even before auth is configured.
     const baseUrl = config.baseUrl === undefined
         ? DEFAULT_CLOCKIFY_BASE_URL
         : (await import("clockify-sdk-ts-115/diagnostics")).clockifyDiagnostics({
@@ -129,7 +121,6 @@ async function buildDoctorReceipt(
                 routingError = err instanceof Error ? err.message : String(err);
                 if (config.subdomain) routingError = routingError.replace(JSON.stringify(config.subdomain), '"<redacted>"');
             }
-            // A routing option can be what the client refused, so judge the URL alone.
             baseUrlOk = config.baseUrl === undefined || await acceptsBaseUrl(config.baseUrl);
         }
     }
@@ -255,7 +246,6 @@ function sourceFor(
         if (isPresent(config.region)) return "rc";
         return undefined;
     }
-    // The last field in the union; no further discriminator is needed.
     if (isPresent(flags.subdomain)) return "flag";
     if (isPresent(env.CLOCKIFY_SUBDOMAIN)) return "env";
     if (isPresent(config.subdomain)) return "rc";

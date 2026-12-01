@@ -1,10 +1,3 @@
-/**
- * Request-body validation for `clk115 shared-reports create|update`.
- *
- * Split from sharedReports.ts so zod — the heaviest dependency the CLI has
- * after the SDK client — is loaded only by the two commands that validate a
- * body, never by `--help`, `--version`, or any other command.
- */
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import { z } from "zod";
 
@@ -31,10 +24,6 @@ const sharedReportExportTypeSchema = z.preprocess(
     z.enum(SHARED_REPORT_FILTER_EXPORT_TYPES),
 );
 const openObjectSchema = z.record(z.string(), z.unknown());
-// zod 4 words this "Invalid input: expected int, received number". That does
-// classify as invalid_request (it contains "invalid"), but "int" is jargon in a
-// message a CLI user reads, and zod 3 said "integer". Pin our own wording so the
-// migration is invisible here; "provide" is the invalid_request token.
 const INT_MESSAGE = { error: "provide a whole integer" } as const;
 const sharedUsersFilterSchema = z
     .object({
@@ -62,14 +51,6 @@ const sharedDetailedFilterSchema = z
     .strict();
 const sharedSummaryFilterSchema = z
     .object({
-        // Explicit messages, not zod's defaults: zod 4 words size failures as
-        // "Too small/Too big: expected array to have <=3 items", which matches
-        // NO token in errorCodeForMessage and so classifies as the catch-all
-        // `error` with its maintainer-facing recovery. zod 3's wording happened
-        // to match. This is the only constraint in this schema whose message
-        // reaches a user (sharedReportValidationError is the CLI's only site
-        // that surfaces a raw zod issue message), so it is the only one that
-        // needs pinning. "provide" is the invalid_request token.
         groups: z
             .array(z.enum(SUMMARY_GROUPS))
             .min(1, { error: `provide 1-3 of: ${SUMMARY_GROUPS.join(", ")}` })
@@ -228,10 +209,6 @@ function sharedReportValidationError(
     rawType: unknown,
 ): UsageError {
     const invalidTypeIssue = error.issues.find(
-        // zod 4 folded `invalid_enum_value` into `invalid_value`: a rejected
-        // z.enum member now reports code "invalid_value" carrying the allowed
-        // `values`. Matching on the path + code is enough here because `type`
-        // is the only enum field in this schema.
         (issue) => issue.path[0] === "type" && issue.code === "invalid_value",
     );
     if (invalidTypeIssue !== undefined) {

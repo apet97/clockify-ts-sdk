@@ -5,12 +5,6 @@ import type { ClockifyClient } from "../src/client.js";
 import { registerApprovalsCommand } from "../src/commands/approvals.js";
 import type { Services } from "../src/commands/types.js";
 
-/**
- * Behavior tests for `clk115 approvals submit-with-type` /
- * `submit-for-user-with-type` (`cli/src/commands/approvals.ts`). Mirrors the
- * mock-client idiom in `timeoff.test.ts`.
- */
-
 interface ApprovalCalls {
     self: Record<string, unknown>[];
     forUser: Record<string, unknown>[];

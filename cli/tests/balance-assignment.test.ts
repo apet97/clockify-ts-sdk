@@ -5,13 +5,6 @@ import type { ClockifyClient } from "../src/client.js";
 import { registerTimeOffCommand } from "../src/commands/timeoff.js";
 import type { Services } from "../src/commands/types.js";
 
-/**
- * Behavior tests for `clk115 timeoff balance-assignment …`
- * (`cli/src/commands/balanceAssignment.ts`). Mirrors the mock-client idiom
- * in `timeoff.test.ts`: a fake `ClockifyClient` that records each request
- * envelope, plus `--json`-mode assertions on the emitted rows / receipt.
- */
-
 interface BalanceCalls {
     lists: Record<string, unknown>[];
     creates: Record<string, unknown>[];
@@ -117,7 +110,6 @@ describe("timeoff balance-assignment create", () => {
         });
         const receipt = lastPayload();
         expect(receipt.action).toBe("timeoff.balance-assignment.create");
-        // The API returns no ID, so the receipt must warn instead of inventing one.
         expect(receipt.changed).toEqual({});
         expect(receipt.warnings).toHaveLength(1);
     });

@@ -29,8 +29,6 @@ afterEach(() => {
     logSpy.mockRestore();
 });
 
-// The live 403 code 501 a non-admin gets from the workspace-wide in-progress
-// list when onlyAdminsSeeAllTimeEntries=true: `status` must never depend on it.
 const listInProgress = async (): Promise<never> => {
     throw new ClockifyApiError({ statusCode: 403, body: { message: "Access Denied", code: 501 } });
 };
@@ -121,7 +119,7 @@ describe("status command", () => {
 
     it("normalizes a data envelope and computes elapsed from start when duration is absent", async () => {
         const startIso = "2026-06-18T10:00:00Z";
-        const nowMs = Date.parse(startIso) + 90 * 60 * 1000; // 1h30m after start
+        const nowMs = Date.parse(startIso) + 90 * 60 * 1000;
         const nowSpy = vi.spyOn(Date, "now").mockReturnValue(nowMs);
         try {
             const client = {

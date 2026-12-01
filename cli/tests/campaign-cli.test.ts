@@ -432,8 +432,6 @@ it("CLI-16 retains an injected SDK decode failure's successful HTTP status", asy
     });
 });
 
-// The tests above inject a client. This is the path users run: buildClient's own
-// transport, with only the network replaced.
 it.each([
     ["a lost response", () => { throw new TypeError("response lost"); }, "dispatched_unknown", false],
     ["a refusal", () => Response.json({ code: 501, message: "No" }, { status: 400 }), "dispatched_rejected", true],
@@ -487,7 +485,6 @@ describe("CLI-24 scheduling create", () => {
 
             expect(publish).not.toHaveBeenCalled();
             expect(exit).toBe(1);
-            // No receipt, so nothing can appear in `changed.created`.
             expect(out).toEqual([]);
             expect(JSON.parse(err[0]!)).toMatchObject({
                 ok: false,
@@ -516,7 +513,6 @@ describe.each(["projects", "clients"])("CLI-25 %s delete", (resource) => {
         vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
             const { method } = input as Request;
             methods.push(method);
-            // Everything the archive step's replace-PUT carries through.
             if (method === "GET") return Response.json({ id: "example", name: "Example", archived, billable: false, public: false });
             return new Response(null, { status: method === "PUT" ? putStatus : 403 });
         });

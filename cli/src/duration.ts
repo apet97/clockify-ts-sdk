@@ -22,8 +22,6 @@ export function parseDuration(input: string): number {
     if (/^\d+(?:\.\d+)?$/.test(trimmed)) {
         return requirePositive(Math.round(Number(trimmed) * 60), input);
     }
-    // Whitespace can separate complete tokens or a number from its unit. It
-    // must not join digits or decimal components into a different number.
     const re = /(\d+(?:\.\d+)?)\s*([dhms])\s*/giy;
     let total = 0;
     let offset = 0;
@@ -43,8 +41,6 @@ export function parseDuration(input: string): number {
     return requirePositive(Math.round(total), input);
 }
 
-/** CLI-7: a zero-length duration produced a start === end entry that looked
- *  logged but recorded nothing; every parse path funnels through here. */
 function requirePositive(seconds: number, input: string): number {
     if (seconds <= 0) {
         throw new UsageError(
@@ -83,9 +79,6 @@ function unitToSeconds(unit: string): number {
     }
 }
 
-/**
- * Format a Clockify ISO 8601 duration ("PT1H30M") into "1h30m".
- */
 export function formatIsoDuration(iso: string | null | undefined): string {
     if (!iso) {
         return "0s";

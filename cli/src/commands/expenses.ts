@@ -58,7 +58,6 @@ function expenseChangeFields(fields: ExpenseUpdateFields): ExpenseChangeField[] 
         .map(([, value]) => value);
 }
 
-/** `--amount` in major units, refused when the number sent could differ from the one typed. */
 function parseExpenseAmount(value: string): number {
     const amount = parseFloatArg(value);
     try {
@@ -129,7 +128,6 @@ export const registerExpensesCommand: Registrar = (program, services) => {
                     ...(opts.end !== undefined ? { end: opts.end as string } : {}),
                 },
             ).catch((cause: unknown) => {
-                // Only the SDK's local scan-bound checks precede the first fetch.
                 if (!requested && cause instanceof RangeError) throw new UsageError(cause.message);
                 throw cause;
             });

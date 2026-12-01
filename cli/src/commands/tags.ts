@@ -1,6 +1,3 @@
-/**
- * `clk115 tags {list,create,get,update,delete}`.
- */
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
@@ -105,9 +102,6 @@ export const registerTagsCommand: Registrar = (program, services) => {
                 "  $ clk115 tags update tag_123 --archived\n",
         )
         .action(async function (this: Command, id: string, opts) {
-            // Truthiness on `name` deliberately matches the `if (opts.name)`
-            // body build below, so `--name ""` alone cannot still send an empty
-            // body (mirrors mcp/src/tools/tags.ts).
             if (!opts.name && opts.archived === undefined) {
                 throw new UsageError("tags.update needs a change: provide at least one tag field.");
             }

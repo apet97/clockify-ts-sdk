@@ -246,8 +246,6 @@ describe("users, tags, and shared report read branches", () => {
     });
 
     it("shared-reports list reads the live isPublic key, never a `public` alias", async () => {
-        // Live audit 2026-11-15: every GET /shared-reports row carries `isPublic`
-        // and none carries `public` (unlike project write responses).
         const client = {
             sharedReports: {
                 list: async () => ({

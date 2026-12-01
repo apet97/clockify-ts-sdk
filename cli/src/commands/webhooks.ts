@@ -1,6 +1,3 @@
-/**
- * `clk115 webhooks list` / `clk115 webhooks create` / `clk115 webhooks delete <id>`.
- */
 import { requestOptions } from "clockify-sdk-ts-115/request-options";
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import { assertSafeWebhookUrl } from "clockify-sdk-ts-115/webhooks";

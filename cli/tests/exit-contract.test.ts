@@ -27,7 +27,6 @@ beforeEach(() => {
     });
     vi.stubEnv("CLOCKIFY_API_KEY", "");
     vi.stubEnv("CLOCKIFY_WORKSPACE_ID", "");
-    // Keep a developer's real ~/.clockifyrc.json out of these assertions.
     emptyHome = mkdtempSync(join(tmpdir(), "clk115-exit-home-"));
     vi.stubEnv("CLOCKIFY_HOME", emptyHome);
 });
@@ -55,10 +54,6 @@ describe("CLI exit and JSON error contract", () => {
     });
 
     it("returns 2 and a JSON envelope for a SUBCOMMAND usage error", async () => {
-        // exitOverride() must reach subcommands, not just the root: `tags list
-        // --limit 0` is rejected by the subcommand's parseIntArg parser. Before the
-        // recursive override the child still had _exitCallback=null and called
-        // process.exit(1), bypassing both the exit-2 contract and this JSON envelope.
         const code = await main(["node", "clk115", "--json", "tags", "list", "--limit", "0"]);
 
         expect(code).toBe(2);
@@ -81,9 +76,6 @@ describe("CLI exit and JSON error contract", () => {
     });
 
     it("returns 2 for locally rejected input before credentials are even checked", async () => {
-        // No CLOCKIFY_API_KEY is set, so reaching credential resolution would
-        // print "API key not set" with exit 1. Each case names the message it
-        // must produce, so a commander parse error cannot stand in for it.
         const cases: Array<[string[], RegExp]> = [
             [["api", "FETCH", "/x"], /Unsupported method/],
             [["api", "GET", "//evil.example/x"], /single \//],
@@ -207,12 +199,6 @@ describe("CLI exit and JSON error contract", () => {
     });
 
     it("returns 2 for an invalid --output, like every other bad flag value", async () => {
-        // `--output` carries a commander parse-arg validator, so a bad value is
-        // a PARSE-time usage error (exit 2, matching docs/cli-contract.json's
-        // usageError) rather than the action-site resolveMode throw that used to
-        // land in main()'s runtime branch and exit 1. main()'s catch still
-        // re-resolves the flags to format it, and resolveFlagsSafe keeps that
-        // from throwing a second time.
         vi.stubEnv("CLOCKIFY_API_KEY", "fake-key-for-output-test");
         const code = await main([
             "node",
@@ -226,8 +212,6 @@ describe("CLI exit and JSON error contract", () => {
     });
 
     it("resolveFlags still rejects an invalid output mode set programmatically", () => {
-        // Defence-in-depth path: parse-time validation cannot see a value that
-        // never went through argv.
         const program = buildProgram();
         program.setOptionValue("output", "xml");
         expect(() => resolveFlags(program)).toThrow(/Unsupported output mode/);

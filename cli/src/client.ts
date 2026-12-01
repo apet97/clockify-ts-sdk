@@ -1,8 +1,3 @@
-/**
- * Thin factory over `createClockifyClient` so every command shares
- * one configured SDK instance. Tests can substitute by passing a
- * pre-built client into the command functions directly.
- */
 import type { createClockifyClient } from "clockify-sdk-ts-115";
 import type { ClockifyRegion, ClockifyRoutingOptions } from "clockify-sdk-ts-115/create-client";
 import type { Command } from "commander";
@@ -17,13 +12,6 @@ export type ClockifyClient = ReturnType<typeof createClockifyClient>;
 export const REGIONAL_PREFIXES = ["eu", "us", "uk", "au"] as const;
 export const KNOWN_REGIONS = ["global", ...REGIONAL_PREFIXES, "developer"] as const;
 
-/**
- * Build a `ClockifyRoutingOptions` from `--region`/`--subdomain` (or their
- * env-var/rc-file equivalents). Explicitly naming a non-global region on the
- * command line is itself the deliberate act ROUTE-002's
- * `acknowledgeUnconfirmedRegion` flag exists to require -- the CLI supplies
- * it automatically rather than asking for a second confirmation flag.
- */
 export function buildRoutingOptions(
     region: string | undefined,
     subdomain: string | undefined,
@@ -90,15 +78,12 @@ export async function buildClient(config: CliConfig, command?: Command): Promise
     return client;
 }
 
-/** Constructing the SDK client validates the route locally, without sending a request. */
 export async function createRoutedClient(
     config: CliConfig,
     apiKey: string | (() => string),
     transport?: typeof fetch,
 ) {
     const routing = buildRoutingOptions(config.region, config.subdomain, config.baseUrl);
-    // Lazy-load the SDK root only for commands that actually build a client.
-    // Cold paths like --version, --help, and completion do not need the SDK barrel.
     const { createClockifyClient } = await import("clockify-sdk-ts-115");
     // Strict by default: createClockifyClient enforces the Clockify host
     // allowlist (official Clockify API hosts + loopback) on `--base-url`

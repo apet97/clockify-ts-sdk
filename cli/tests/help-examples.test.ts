@@ -4,8 +4,6 @@ import { expect, it, vi } from "vitest";
 import { collectClassifiedLeaves } from "../src/commands/leaf-command.js";
 import { buildProgram, main } from "../src/index.js";
 
-// Examples use whitespace-separated arguments, quoted strings, line continuations
-// and (for shell completion) output redirection. Never execute them in a shell.
 function exampleArgs(example: string): string[] {
     const command = example.replace(/\s+>>?\s+\S+$/, "");
     return [...command.matchAll(/'([^']*)'|"([^"]*)"|([^\s]+)/g)].map(

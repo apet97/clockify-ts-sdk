@@ -51,8 +51,6 @@ describe("CLI doctor", () => {
 
         expect(code).toBe(0);
         const out = logged.join("\n");
-        // The per-check recovery hint is the point of the command; through
-        // printObject it was buried in a ~560-char `checks` cell.
         expect(out).toMatch(/apiKey[\s\S]*Set CLOCKIFY_API_KEY/);
         expect(out).not.toContain('"checks":{');
     });
@@ -92,15 +90,10 @@ describe("CLI doctor", () => {
             readiness?: string;
             checks?: { baseUrl?: { ok?: boolean; recovery?: string } };
         };
-        // The receipt used to print "The client will reject it" beside
-        // `readiness: ready_for_status`, contradicting itself about the very
-        // misconfiguration it was displaying.
         expect(payload.checks?.baseUrl?.ok).toBe(false);
         expect(payload.checks?.baseUrl?.recovery).toMatch(/client will reject it/);
         expect(payload.readiness).toBe("configuration_incomplete");
         expect(payload.ok).toBe(false);
-        // `doctor` reports rather than gates: it exits 0 even when it finds a
-        // problem, exactly as it does for missing credentials above.
         expect(code).toBe(0);
     });
 
@@ -145,8 +138,6 @@ describe("CLI doctor", () => {
         expect(payload.ok).toBe(false);
         expect(payload.checks?.region?.ok).toBe(false);
         expect(payload.checks?.region?.recovery).toMatch(/unrecognized/i);
-        // No subdomain configured, so the routing failure must NOT be attached to
-        // the subdomain check: pins the `&& isPresent(config.subdomain)` operand.
         expect(payload.checks?.subdomain?.recovery).toBeUndefined();
     });
 
@@ -165,8 +156,6 @@ describe("CLI doctor", () => {
         expect(payload.checks?.subdomain?.recovery).toMatch(/--subdomain requires --region/);
     });
 
-    // The runtime here is Node 26, so the 22.13 boundary is only reachable with a
-    // stubbed process.versions; without the stub the minor-version arm is dead code.
     it("reports Node 22.12 as unsupported (engines.node is >=22.13.0)", async () => {
         vi.stubEnv("CLOCKIFY_API_KEY", "super-secret-clockify-token");
         vi.stubEnv("CLOCKIFY_WORKSPACE_ID", "1234567890abcdef12345678");

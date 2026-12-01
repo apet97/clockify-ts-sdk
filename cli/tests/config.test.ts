@@ -153,7 +153,6 @@ describe("loadConfig", () => {
     it("rejects legacy rc-file apiKey secrets with migration guidance", () => {
         writeFileSync(join(home, "clockifyrc.json"), JSON.stringify({ apiKey: "legacy-secret" }));
         expect(() => loadConfig({}, envWithHome())).toThrow(/remove apiKey.*CLOCKIFY_API_KEY/i);
-        // The file read and parsed fine — it must NOT be reported as unreadable.
         expect(() => loadConfig({}, envWithHome())).not.toThrow(/failed to read/);
     });
 
@@ -175,8 +174,6 @@ describe("loadConfig", () => {
 
     it("treats a blank CLOCKIFY_HOME as unset instead of reading the current directory", () => {
         const cwd = process.cwd();
-        // The fallback is os.homedir(); point it at an empty directory so a
-        // developer's real rc file cannot affect (or fail) this test.
         const realHome = mkdtempSync(join(tmpdir(), "clk115-home-"));
         vi.stubEnv("HOME", realHome);
         vi.stubEnv("USERPROFILE", realHome);

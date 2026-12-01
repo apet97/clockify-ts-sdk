@@ -126,8 +126,6 @@ describe("CLI process entrypoint", () => {
     });
 
     it("exits cleanly when the reader closes the pipe early (clk115 … | head -1)", async () => {
-        // 20k NDJSON lines are far more than one pipe buffer, so most of the
-        // writes happen after the reader is gone and hit EPIPE.
         const rows = Array.from({ length: 20_000 }, (_, index) => ({
             id: index,
             value: "x".repeat(128),

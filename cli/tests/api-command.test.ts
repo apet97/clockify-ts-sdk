@@ -170,8 +170,6 @@ describe("api command", () => {
     });
 
     it("names the flag when a @file body cannot be read", async () => {
-        // A bare ENOENT matches no error-code token, so the receipt used to
-        // carry the catch-all `error` code with a maintainer-facing recovery.
         const missing = join(tmpdir(), "clk115-api-missing.json");
         const { client } = makeClient();
         await expect(run(client, ["POST", "/x", "--body", `@${missing}`])).rejects.toThrow(
@@ -246,9 +244,6 @@ describe("api command", () => {
         expect(JSON.parse(logged[0] ?? "")).toHaveLength(4);
     });
 
-    // A truncated --all walk used to be indistinguishable from a complete one:
-    // stdout carried a short collection with nothing marking it as cut off, so
-    // a script consuming it silently processed partial data.
     it("warns on stderr when --all is cut off by --max-pages", async () => {
         const { client } = makeClient([
             [{ id: "a" }, { id: "b" }],
@@ -258,7 +253,6 @@ describe("api command", () => {
         await run(client, ["GET", "/x", "--all", "--page-size", "2", "--max-pages", "2"]);
         expect(errored).toHaveLength(1);
         expect(errored[0]).toMatch(/WARN .*--max-pages limit \(2\).*incomplete/);
-        // stdout must stay byte-identical so `| jq` keeps working.
         expect(logged).toHaveLength(1);
         expect(JSON.parse(logged[0] ?? "")).toHaveLength(4);
     });
@@ -273,8 +267,6 @@ describe("api command", () => {
     });
 
     it("emits nothing on stderr when the last page lands exactly on --max-pages", async () => {
-        // The walk ended because the server said so, not because the cap hit --
-        // warning here would cry wolf on every exactly-sized collection.
         const { client } = makeClient([
             [{ id: "a" }, { id: "b" }],
             { body: [{ id: "c" }, { id: "d" }], headers: { "Last-Page": "true" } },

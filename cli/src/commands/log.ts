@@ -1,8 +1,3 @@
-/**
- * `clk115 log <duration> <description>` — record a finished work item
- * with an explicit duration ending now (or at --end). The most-
- * common after-the-fact entry pattern.
- */
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 

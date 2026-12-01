@@ -17,7 +17,6 @@ export interface CliLiveCleanupOperations {
 }
 
 export interface LiveMutationEnvironment {
-    /** `CLOCKIFY_RUN_LIVE_E2E`; only the root live orchestrator sets it to `1`. */
     runLive?: string;
     apiKey?: string;
     workspaceId?: string;
@@ -33,16 +32,6 @@ function trimmed(value: string | undefined): string {
     return value?.trim() ?? "";
 }
 
-/**
- * Return undefined for an offline run; reject any partially armed live mutation run.
- *
- * The suite is armed only by `CLOCKIFY_RUN_LIVE_E2E=1`, which the root live
- * orchestrator sets alongside the prefix and workspace confirmation. Ambient
- * `CLOCKIFY_API_KEY` / `CLOCKIFY_WORKSPACE_ID` in a developer shell therefore
- * leave an ordinary `npm test` offline instead of crashing collection. Once
- * armed, every check fails closed: missing credentials, a missing or malformed
- * prefix, or an unconfirmed workspace all throw rather than skip.
- */
 export function resolveLiveMutationPrefix(env: LiveMutationEnvironment): string | undefined {
     if (trimmed(env.runLive) !== "1") return undefined;
     const apiKey = trimmed(env.apiKey);
@@ -65,7 +54,6 @@ function objectValue(value: unknown, key: string): unknown {
     return (value as Record<string, unknown>)[key];
 }
 
-/** Return the root-orchestrator marker for governed entitlement signals only. */
 export function entitlementMarker(error: unknown): EntitlementMarker | undefined {
     const message = error instanceof Error ? error.message : String(error);
     if (
@@ -87,7 +75,6 @@ export function entitlementMarker(error: unknown): EntitlementMarker | undefined
     return undefined;
 }
 
-/** Accept only the governed entitlement signals. Permission and not-found errors remain failures. */
 export function isEntitlementUnavailable(error: unknown): boolean {
     return entitlementMarker(error) !== undefined;
 }
@@ -101,11 +88,6 @@ export function requireReceiptId(payload: unknown, key: string): string {
     return id;
 }
 
-/**
- * Best-effort, dependency-ordered fallback cleanup for CLI live tests. Every
- * operation is an SDK callback; later resources are still attempted if an
- * earlier cleanup fails, and the aggregate failure remains test-visible.
- */
 export async function cleanupCliLiveResources(
     resources: CliLiveResources,
     operations: CliLiveCleanupOperations,

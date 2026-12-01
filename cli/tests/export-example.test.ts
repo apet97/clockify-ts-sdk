@@ -1,8 +1,3 @@
-/**
- * Runs examples/export-json.sh itself. Its `clk115` is a stub on PATH that calls
- * the real CLI entry point against an in-memory workspace, so the flags, the exit
- * code and the stderr wording are all the ones an operator gets.
- */
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -24,7 +19,6 @@ afterEach(() => {
     rmSync(dir, { recursive: true });
 });
 
-/** `failure` names what the mock workspace does to the paged walk. */
 function exportProjects(total: number, failure: "none" | "repeats" | "http" = "none", env: Record<string, string> = {}) {
     writeFileSync(path.join(dir, "cli.mjs"), `
         import { main } from ${JSON.stringify(entry)};
@@ -64,7 +58,6 @@ function exportProjects(total: number, failure: "none" | "repeats" | "http" = "n
     };
 }
 
-// The example is a bash script.
 describe.skipIf(process.platform === "win32")("examples/export-json.sh", () => {
     it("exports every row past the CLI's default 1,000", () => {
         expect(exportProjects(1001)).toEqual({ status: 0, stderr: "", exported: 1001, partial: undefined });

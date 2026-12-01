@@ -1,10 +1,3 @@
-/**
- * `clk115 timeoff list` / `clk115 timeoff submit`, plus the
- * `balance-assignment` subgroup from ./balanceAssignment.ts.
- *
- * Policy management stays behind the broader `clockify-sdk-ts-115`
- * surface until demand justifies the CLI ergonomics work.
- */
 import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 

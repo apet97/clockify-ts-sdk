@@ -11,13 +11,6 @@ interface InvoiceCalls {
     creates: Record<string, unknown>[];
 }
 
-/**
- * Mirror the sibling CRUD/webhooks test harness: a commander program with
- * `--json` registered, `exitOverride()` so usage errors reject rather than
- * call `process.exit`, and a `Services` bag whose `buildClient` hands back a
- * canned typed client. `config` defaults to a populated workspace; pass `{}`
- * to drive the `requireWorkspaceId` failure path.
- */
 function makeProgram(
     client: ClockifyClient,
     config: CliConfig = { apiKey: "k", workspaceId: "ws-1" },
@@ -211,7 +204,6 @@ describe("invoices create", () => {
                 dueDate: "2026-05-31T00:00:00Z",
             },
         });
-        // The optional time-view-mode branch must NOT add the field when absent.
         const body = (calls.creates[0]?.body ?? {}) as Record<string, unknown>;
         expect(body).not.toHaveProperty("timeViewMode");
     });
@@ -360,7 +352,6 @@ describe("invoices create", () => {
                 },
             },
         } as unknown as ClockifyClient;
-        // Omit --due; commander must reject before the handler runs.
         await expect(
             makeProgram(client).parseAsync([
                 "node",

@@ -1,12 +1,3 @@
-/**
- * `clk115 api <method> <path>` — a scriptable raw API tier for endpoints
- * without a curated command. Calls go through the generated SDK client's
- * `fetch`, so auth, base URL, retries, and timeouts are already applied, and
- * the SDK refuses any target outside the configured origin.
- *
- * Every argv check runs before credentials are resolved, so a malformed
- * invocation is a usage error (exit 2) whether or not a key is configured.
- */
 import { readFileSync } from "node:fs";
 
 import type { Command } from "commander";
@@ -35,7 +26,6 @@ const METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
  * Credentials come from CLOCKIFY_API_KEY / CLOCKIFY_ADDON_TOKEN, never argv.
  */
 const CREDENTIAL_HEADERS = new Set(["x-api-key", "x-addon-token"]);
-/** RFC 9110 `token`: the characters a header field name may contain. */
 const HEADER_NAME = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
 
 interface ApiOptions {
@@ -114,10 +104,6 @@ export const registerApiCommand: Registrar = (program, services) => {
                     options.pageSize,
                     options.maxPages,
                 );
-                // A truncated walk is indistinguishable from a complete one on
-                // stdout, so a script would treat a cut-off collection as the
-                // whole set. Warn on stderr and leave stdout byte-identical, so
-                // piping into jq keeps working.
                 if (stop === "repeated") {
                     printWarning("The endpoint ignores pagination (repeated page); returning the preceding pages.", output);
                 } else if (stop === "truncated") {
@@ -153,7 +139,6 @@ export const registerApiCommand: Registrar = (program, services) => {
                 status: response.status,
                 headers: Object.fromEntries(response.headers),
                 data,
-                // `data: null` alone would read as an empty body.
                 ...(readError && { bodyError: readError.message }),
             };
             const write = await writeFailure(this, cause);
@@ -184,11 +169,6 @@ function parsePair(value: string, flag: string): QueryPair {
     return [key, value.slice(index + 1)];
 }
 
-/**
- * Parse `-H` values. `Key: value` (curl's spelling) is accepted when the colon
- * comes before any `=`, so `-H 'Prefer: a=b'` keeps its `=`. A header line
- * cannot carry CR, LF, or NUL, and the credential headers are refused.
- */
 function parseHeaders(values: readonly string[]): Record<string, string> {
     const headers: Record<string, string> = {};
     for (const value of values) {
@@ -218,11 +198,6 @@ function hasHeader(headers: Record<string, string>, name: string): boolean {
     return Object.keys(headers).some((key) => key.toLowerCase() === name);
 }
 
-/**
- * Only a path relative to the configured base is accepted. `//host/x` is a
- * scheme-relative URL that would name another host; the SDK refuses it too,
- * but as an opaque runtime error rather than a usage error.
- */
 function requireRelativePath(path: string): void {
     if (!path.startsWith("/") || path.startsWith("//")) {
         throw new UsageError(
@@ -312,10 +287,6 @@ function readBody(body?: string): string | undefined {
         try {
             return readFileSync(source, "utf8");
         } catch (err) {
-            // A bare ENOENT matches no errorCodeForMessage token, so an
-            // ordinary local typo landed in the catch-all `error` code with a
-            // maintainer-facing recovery. Name the flag and end on "provide" so
-            // it classifies invalid_request with an actionable hint.
             const detail = err instanceof Error ? err.message : String(err);
             throw new UsageError(
                 `--body ${JSON.stringify(body)} could not be read: ${detail}; provide a readable JSON file path or pipe the body on stdin`,
@@ -339,8 +310,6 @@ async function fetchAllPages(
 ): Promise<{ items: unknown[]; stop: "complete" | "repeated" | "truncated" }> {
     const items: unknown[] = [];
     const callerQuery = query.filter(([key]) => key !== "page" && key !== "page-size");
-    // Walks until a page proves completion or `maxPages` caps the walk.
-    // `parseIntArg` keeps maxPages >= 1, so the loop always runs at least once.
     let state: ApiPageWalkState = { kind: "walking", page: 1 };
     let previousPage: string | undefined;
     while (state.kind === "walking") {
@@ -428,7 +397,6 @@ async function readResponseData(response: Response): Promise<unknown> {
     }
 }
 
-/** A failed response already carries its status, so an unreadable body must not hide it. */
 async function readErrorData(response: Response): Promise<{ data: unknown; readError?: Error }> {
     try {
         return { data: await readResponseData(response) };

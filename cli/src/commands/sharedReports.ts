@@ -1,10 +1,3 @@
-/**
- * `clk115 shared-reports {list,view,create,update,delete}` — the shareable
- * (public-link) report definitions surfaced under the reports host. `list`,
- * `create`, `update`, and `delete` are workspace-scoped; `view` is keyed only
- * by the shared-report id (NO workspace scope — the generated method carries
- * the reports-host baseUrl) and returns the rendered report payload.
- */
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
@@ -17,10 +10,6 @@ import { parseTimeViewMode, resolveBaseContext, resolveContext, TIME_VIEW_MODE_H
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
-/**
- * The `view` route wraps every payload in a binary response. Supported CLI
- * formats are text-safe, so decode once and parse JSON when possible.
- */
 async function readReportBody(response: {
     arrayBuffer: () => Promise<ArrayBuffer>;
 }): Promise<OutputRecord> {
@@ -112,9 +101,6 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
                 "  $ clk115 shared-reports view report_123 --export-type CSV\n",
         )
         .action(async function (this: Command, id: string, opts) {
-            // `view` is NOT workspace-scoped — pass only the shared-report id,
-            // and do not demand a configured workspace to run (resolveBaseContext,
-            // as used by `api`, `status`, and `users me`).
             const candidate = opts.exportType ? String(opts.exportType).toUpperCase() : "JSON_V1";
             if (candidate === "XLSX" || candidate === "PDF") {
                 throw new UsageError(
@@ -153,8 +139,6 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
                 "      --filter '{\"dateRangeStart\":\"2026-07-01\",\"dateRangeEnd\":\"2026-09-30\",\"exportType\":\"JSON_V1\"}' --public\n",
         )
         .action(async function (this: Command, opts) {
-            // Validate before requiring credentials: a malformed --filter is a
-            // usage error whether or not an API key is configured.
             const { parseSharedReportBody } = await import("./shared-report-body.js");
             const body: ClockifyRequestBody<ClockifyApi.SharedReportCreate> = parseSharedReportBody(
                 opts,

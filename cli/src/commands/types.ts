@@ -1,8 +1,3 @@
-/**
- * Shared types used by every command module. Centralised so the
- * top-level wiring in index.ts can pass one `Services` bag and the
- * individual command files declare what they consume.
- */
 import type { Command } from "commander";
 
 import type { ClockifyClient } from "../client.js";

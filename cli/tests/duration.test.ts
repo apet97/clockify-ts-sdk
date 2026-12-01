@@ -36,8 +36,6 @@ describe("parseDuration", () => {
     );
 
     it("rejects trailing/interior garbage even when a space precedes the unit", () => {
-        // Regression: a space before the unit used to mask trailing junk, silently
-        // dropping it (e.g. "2 h x" parsed as 2h). It must throw, not guess.
         expect(() => parseDuration("2 h x")).toThrow(/could not parse duration/);
         expect(() => parseDuration("1 hx")).toThrow(/could not parse duration/);
         expect(() => parseDuration("1h30m oops")).toThrow(/could not parse duration/);

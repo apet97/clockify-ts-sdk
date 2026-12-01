@@ -223,8 +223,6 @@ const cases: readonly MutationCase[] = [
                         name: "Client A",
                         archived: false,
                         address: "",
-                        // currencyCode is inert and left the request schema in
-                        // 4.0.0; ccEmails must survive the replacing PUT.
                         ccEmails: ["cc@example.com"],
                         email: "",
                         note: "new note",
@@ -802,8 +800,6 @@ const cases: readonly MutationCase[] = [
         calls: [
             {
                 path: "balanceAssignment.createBalanceAssignment",
-                // The API answers 201 with an empty body; the command never
-                // reads the resolved value, so an undefined result is correct.
                 expected: {
                     workspaceId: WORKSPACE_ID,
                     body: {

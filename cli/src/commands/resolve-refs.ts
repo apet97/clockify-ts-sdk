@@ -1,9 +1,3 @@
-/**
- * Shared project/task/tag name→id resolution for the write commands.
- * `start` and `log` both accept names OR ids: a 24-hex id passes straight
- * through, while a name does one case-insensitive list lookup. Keeping this
- * in one place means the two sibling commands can never drift apart.
- */
 import { iterAll, type PaginatedRequest } from "clockify-sdk-ts-115/iter";
 import { looksLikeClockifyId, matchByName } from "clockify-sdk-ts-115/resolve";
 

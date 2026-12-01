@@ -1,6 +1,3 @@
-/**
- * `clk115 stop` — stop the running timer for the current user.
- */
 import type { Command } from "commander";
 
 
@@ -50,8 +47,6 @@ export const registerStopCommand: Registrar = (program, services) => {
                 timerState = { kind: "running", entry: { id: running.id, userId: running.userId } };
             }
             if (timerState.kind === "idle") {
-                // Emit a receipt on the no-op arm too, so a script switching on
-                // `payload.action === "timer.stop"` sees the same shape either way.
                 printReceipt(
                     {
                         ok: true,

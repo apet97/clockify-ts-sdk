@@ -5,28 +5,11 @@ import type { ClockifyClient } from "../src/client.js";
 import { registerTimeOffCommand } from "../src/commands/timeoff.js";
 import type { Registrar, Services } from "../src/commands/types.js";
 
-/**
- * Behavior tests for `clk115 timeoff list` / `clk115 timeoff submit`
- * (`cli/src/commands/timeoff.ts`). Mirrors the mock-client idiom in
- * `crud.test.ts` / `webhooks.test.ts`: a fake `ClockifyClient` whose
- * `timeOff.list` / `timeOff.submit` record the request envelope, a
- * commander program with the global `--json` flag, and `--json`-mode
- * assertions on the emitted rows / receipt.
- */
-
 interface TimeOffCalls {
     lists: Record<string, unknown>[];
     submits: Record<string, unknown>[];
 }
 
-/**
- * Build a fake client. `listItems` is the `requests` payload returned by
- * `timeOff.list`; `listResponse` can override the complete response envelope
- * when a test needs to pin the live `{ count, requests }` shape. `created` is
- * what `timeOff.submit`
- * returns. `submitError`, when set, makes `submit` reject so the error
- * path can be exercised.
- */
 function makeClient(options?: {
     listItems?: unknown[];
     listResponse?: unknown;
@@ -85,13 +68,11 @@ afterEach(() => {
     logSpy.mockRestore();
 });
 
-/** The last `console.log` line, parsed as JSON (object receipts). */
 function lastPayload(): Record<string, unknown> {
     const line = logSpy.mock.calls[logSpy.mock.calls.length - 1]?.[0] as string;
     return JSON.parse(line) as Record<string, unknown>;
 }
 
-/** The last `console.log` line, parsed as a JSON array (list rows). */
 function lastRows(): Record<string, unknown>[] {
     const line = logSpy.mock.calls[logSpy.mock.calls.length - 1]?.[0] as string;
     return JSON.parse(line) as Record<string, unknown>[];
@@ -107,14 +88,12 @@ describe("timeoff list", () => {
             "timeoff",
             "list",
         ]);
-        // Defaults: page 1, pageSize 50, workspace from config; no filter keys.
         expect(calls.lists[0]).toMatchObject({ workspaceId: "ws-1", page: 1, pageSize: 50 });
         const req = calls.lists[0] ?? {};
         expect(req).not.toHaveProperty("start");
         expect(req).not.toHaveProperty("end");
         expect(req).not.toHaveProperty("statuses");
         expect(req).not.toHaveProperty("users");
-        // Empty list still prints a JSON array (not "(no rows)" in --json mode).
         expect(lastRows()).toEqual([]);
     });
 
@@ -208,7 +187,6 @@ describe("timeoff list", () => {
             "--end",
             "2026-06-30",
         ]);
-        // CLI-4: bare dates are promoted to RFC3339 day edges before the wire.
         expect(calls.lists[0]).toMatchObject({
             start: "2026-06-01T00:00:00Z",
             end: "2026-06-30T23:59:59Z",
@@ -340,7 +318,6 @@ describe("timeoff submit", () => {
         expect(body.timeOffPeriod.isHalfDay).toBe(false);
         expect(body.timeOffPeriod.halfDayPeriod).toBe("NOT_DEFINED");
         expect(body.timeOffPeriod.period).toEqual({ start: HOURS_START, end: HOURS_END });
-        // --days absent → Number.isFinite(NaN) is false → no `days` key emitted.
         expect(body.timeOffPeriod.period).not.toHaveProperty("days");
     });
 
@@ -356,8 +333,6 @@ describe("timeoff submit", () => {
             "pol-1",
             "--start",
             "2026-08-01",
-            // CLI-5: --end and --days are mutually exclusive now; a DAYS-unit
-            // submit carries --days alone.
             "--days",
             "3",
         ]);
@@ -604,7 +579,6 @@ describe("timeoff submit", () => {
                 HOURS_END,
             ]),
         ).rejects.toThrow(/policy not accessible/);
-        // The request was attempted (error came from the SDK, not validation).
         expect(calls.submits).toHaveLength(1);
     });
 });

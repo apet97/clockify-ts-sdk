@@ -1,11 +1,4 @@
 #!/usr/bin/env node
-/**
- * @apet97/clockify-cli-115 entrypoint. Wires every command, parses global
- * flags, and routes errors through a single exit handler so the
- * process exit code reflects success or failure consistently.
- * Unknown commands (commander.unknownCommand) and unknown options
- * return exit code 2 to match the documented usage-error contract.
- */
 import { realpathSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
@@ -50,10 +43,6 @@ const defaultServices: Services = {
     buildClient,
 };
 
-/**
- * Build the commander program. Exposed for tests; the real binary
- * just calls `main(process.argv)`.
- */
 export function buildProgram(services: Services = defaultServices): Command {
     const program = new Command();
     program
@@ -128,20 +117,9 @@ export function buildProgram(services: Services = defaultServices): Command {
     return program;
 }
 
-/**
- * Run one CLI invocation and return its exit code (see failure.ts for the
- * 0 / 1 / 2 contract). Never throws and never calls `process.exit`.
- */
 export async function main(argv: string[], services: Services = defaultServices): Promise<number> {
     const program = buildProgram(services);
-    // The command that was parsing or running when the invocation failed; it
-    // names the `--help` to run in the usage hint.
     let active: Command | undefined;
-    // Both settings are copied into children at `.command()` time, so they must
-    // be applied to every node of the already-built tree. Without exitOverride
-    // a usage error in a child calls process.exit() raw; without the output
-    // override commander writes its own prose error to stderr, which would
-    // precede (and in --json mode corrupt) the single report from reportFailure.
     const prepare = (cmd: Command): void => {
         cmd.exitOverride();
         cmd.configureOutput({
@@ -166,15 +144,12 @@ export async function main(argv: string[], services: Services = defaultServices)
 function isDirectInvocation(argv1: string | undefined): boolean {
     if (argv1 === undefined) return false;
     try {
-        // npm bins are symlinks to dist/index.js, so compare their real target
-        // instead of treating every consumer file named index.js as this CLI.
         return pathToFileURL(realpathSync(argv1)).href === import.meta.url;
     } catch {
         return false;
     }
 }
 
-// Run only when this exact module is the resolved process entrypoint.
 if (isDirectInvocation(process.argv[1])) {
     // `clk115 … | head -1` closes the pipe while output is still being written.
     // console.log already ignores that; this covers direct stream writes

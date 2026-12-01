@@ -411,8 +411,6 @@ describe("typed client replacement requests", () => {
             body: {
                 name: "Existing",
                 address: "",
-                // The inert currencyCode left the request schema in 4.0.0;
-                // ccEmails must survive the replacing PUT.
                 ccEmails: ["cc@example.com"],
                 email: "",
                 note: "",
@@ -1073,7 +1071,6 @@ describe("strict shared-report requests", () => {
             JSON.stringify(filter),
         );
 
-        // toEqual on the mapped filter, not toMatchObject: a dropped optional must red.
         expect((creates[0] as { body?: { filter?: unknown } }).body?.filter).toEqual(filter);
     });
 

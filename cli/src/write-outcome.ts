@@ -10,15 +10,12 @@ export type WriteStage =
     | "applied_render_failed"
     | "partially_applied";
 
-/** How far one write got, as far as the CLI could see. */
 type WriteProgress =
     | { readonly kind: "sent" }
     | { readonly kind: "answered"; readonly status: number }
-    // An injected client resolved without exposing its response.
     | { readonly kind: "resolved" };
 
 interface WriteAttempt {
-    /** An earlier write of the same command applied. */
     readonly afterAppliedWrite: boolean;
     progress: WriteProgress;
 }
@@ -44,7 +41,6 @@ function beginAttempt(command: Command): WriteAttempt {
     return attempt;
 }
 
-/** The production transport sees the request after SDK validation and the response before decoding. */
 export function observeWriteTransport(command: Command): typeof fetch {
     observedTransports.add(command);
     return async (input, init) => {
@@ -63,7 +59,6 @@ function hasRawResponse<T>(request: PromiseLike<T> | undefined): request is Resp
     );
 }
 
-/** An injected client owns its transport. Track its mutation call, including the SDK's raw status if available. */
 export async function dispatchedWrite<T>(command: Command, request: PromiseLike<T>): Promise<T> {
     if (observedTransports.has(command)) return await request;
     const attempt = beginAttempt(command);

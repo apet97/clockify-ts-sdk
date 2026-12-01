@@ -1,6 +1,3 @@
-/**
- * `clk115 projects {list,create,get,update,delete}`.
- */
 import { archiveThenDeleteProject } from "clockify-sdk-ts-115/ensure";
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";

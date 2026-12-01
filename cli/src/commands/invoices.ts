@@ -1,6 +1,3 @@
-/**
- * `clk115 invoices list` / `clk115 invoices create`.
- */
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 

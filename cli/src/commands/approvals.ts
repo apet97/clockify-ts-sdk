@@ -1,11 +1,3 @@
-/**
- * `clk115 approvals submit-with-type` and
- * `clk115 approvals submit-for-user-with-type`.
- *
- * The group ships only the two typed submit variants. The untyped
- * `submit`/`resubmit`/`list` operations stay on the broader
- * `clockify-sdk-ts-115` surface until CLI demand justifies them.
- */
 import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 

@@ -8,15 +8,6 @@ import { registerSchedulingCommand } from "../src/commands/scheduling.js";
 import { registerTimeOffCommand } from "../src/commands/timeoff.js";
 import type { Registrar, Services } from "../src/commands/types.js";
 
-/**
- * The numeric write flags `--amount` (expenses), `--hours-per-day` (scheduling)
- * and `--days` (timeoff) are parsed with the shared parseFloatArg / parseIntArg
- * guards (cli/src/commands/helpers.ts). A non-numeric or non-positive value must
- * raise a clean commander usage error (exit code 2) at PARSE time — BEFORE
- * buildClient is ever called — instead of serializing `null`/`NaN` onto the wire
- * for an opaque 400 (and, for `--days`, before the misleading
- * "provide --end or --days" guard could fire on a value the user did pass).
- */
 function makeProgram(register: Registrar): { program: Command; built: boolean[] } {
     const built: boolean[] = [];
     const program = new Command();
@@ -61,15 +52,6 @@ describe("numeric write flags reject bad input at parse time, before any wire ca
     });
 });
 
-/**
- * Direct unit coverage of the shared strict-parse helpers. `Number.parseInt`/
- * `Number.parseFloat` only consume a *leading* numeric run, so a pasted value
- * with trailing garbage ("1abc") silently truncated to 1 instead of being
- * rejected. `Number(value)` requires the whole trimmed string to be numeric,
- * but widens two other cases that the old parsers rejected (empty string is
- * `0`; "0x10"/"0o17"/"0b101" are numeric-literal syntax) — those must still
- * be rejected, while ordinary decimals (".5", "1e3", " 1 ") must still pass.
- */
 describe("parseIntArg/parseFloatArg/parseSignedFloatArg reject trailing garbage", () => {
     it.each([
         ["parseIntArg", parseIntArg, "1abc"],

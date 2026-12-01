@@ -1,6 +1,3 @@
-/**
- * `clk115 clients {list,create,get,update,delete}`.
- */
 import { archiveThenDeleteClient } from "clockify-sdk-ts-115/ensure";
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
@@ -149,9 +146,6 @@ export const registerClientsCommand: Registrar = (program, services) => {
                     changed: { created: [{ type: "client", id: data.id, name: data.name }] },
                     next: [
                         {
-                            // Quote both API-returned values as shell arguments.
-                            // The command is safe to paste even when a value
-                            // contains shell syntax or a single quote.
                             command: `clk115 projects create ${quoteShellArgument(`Project for ${data.name}`)} --client ${quoteShellArgument(data.id)}`,
                             reason: "Create a project for this client.",
                         },

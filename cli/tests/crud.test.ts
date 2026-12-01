@@ -67,7 +67,6 @@ describe("projects CRUD", () => {
             "delete",
             "p-1",
         ]);
-        // archive-then-delete: one update with archived:true, then a delete.
         expect(calls.updates[calls.updates.length - 1]).toMatchObject({
             archived: true,
             name: "Acme",
@@ -197,7 +196,6 @@ describe("clients CRUD", () => {
             "delete",
             "c-1",
         ]);
-        // The archive PUT must carry the name+archived inside a `body` envelope.
         expect(calls.updates[calls.updates.length - 1]).toMatchObject({
             body: { name: "Globex", archived: true },
         });
@@ -254,9 +252,6 @@ describe("tags CRUD", () => {
     });
 
     it("renaming an ARCHIVED tag preserves archived: true (replace-resets-archived)", async () => {
-        // Live-proven 2026-08-09: the tag PUT is a replace and omitting
-        // `archived` resets it to false, so a name-only rename silently
-        // un-archived archived tags.
         const calls: Calls = { updates: [], deletes: [], creates: [] };
         const client = {
             tags: {
@@ -385,7 +380,6 @@ describe("expenses CRUD", () => {
             userId: "u-1",
             workspaceId: "ws-1",
         });
-        // create is a POST — no changeFields whitelist (that is PUT-only).
         expect(calls.creates[0]).not.toHaveProperty("changeFields");
         expect(lastPayload().changed).toMatchObject({ created: [{ type: "expense", id: "ex-new" }] });
     });
@@ -426,8 +420,6 @@ describe("expenses CRUD", () => {
             taskId: "tk-1",
             notes: "receipt",
             billable: true,
-            // Exact list in EXPENSE_CHANGE_FIELDS declaration order — a dropped
-            // field would silently vanish from the replace-PUT whitelist.
             changeFields: ["AMOUNT", "DATE", "PROJECT", "TASK", "CATEGORY", "NOTES", "BILLABLE"],
         });
     });
@@ -455,7 +447,6 @@ describe("expenses CRUD", () => {
             categoryId: "cat-1",
             date: "2026-06-18T00:00:00Z",
             userId: "u-1",
-            // Exact array, not arrayContaining: a spurious or missing entry must red.
             changeFields: ["AMOUNT", "DATE", "CATEGORY"],
         });
     });
@@ -553,8 +544,6 @@ describe("shared-reports CRUD", () => {
             },
         });
         expect(lastPayload().action).toBe("shared-reports.create");
-        // Neither --public nor --no-public given: `isPublic` stays omitted, so
-        // no existing invocation changed its request body.
         expect(calls.creates[0]).toBeDefined();
         expect((calls.creates[0] as { body: Record<string, unknown> }).body).not.toHaveProperty(
             "isPublic",
@@ -658,9 +647,6 @@ describe("users P1-7 writes", () => {
         expect(added[0]).toMatchObject({ email: "new@example.com", "send-email": "true" });
         const payload = lastPayload();
         expect(payload.action).toBe("users.invite");
-        // `workspaces.addUser` returns the WORKSPACE DTO, so the created ref
-        // must not present the workspace id as the member id — email is the
-        // only honest identifier at invite time.
         const changed = payload.changed as { created: Record<string, unknown>[] };
         expect(changed.created[0]).toEqual({
             type: "workspace_member",

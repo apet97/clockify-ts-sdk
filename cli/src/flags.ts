@@ -1,8 +1,3 @@
-/**
- * Global-flag resolution shared by the entrypoint and every command module.
- * Lives outside `index.ts` so command modules do not import the entrypoint
- * (which imports them back), and so the entrypoint stays a thin wiring file.
- */
 import { InvalidArgumentError, type Command } from "commander";
 
 import type { GlobalFlags } from "./config.js";
@@ -11,18 +6,6 @@ import type { OutputMode, OutputOptions } from "./output.js";
 
 const OUTPUT_MODES: readonly OutputMode[] = ["table", "json", "ndjson"];
 
-/**
- * Decide whether ANSI color may be written to one stream.
- *
- * Precedence, highest first: `--no-color`, then a non-empty `NO_COLOR`
- * (https://no-color.org), then `FORCE_COLOR` (`0`/`false` disables, any other
- * non-empty value enables even when the stream is piped), then whether the
- * stream itself is a terminal that is not `TERM=dumb`.
- *
- * `@types/node` declares `isTTY` as a required boolean, but Node only sets it
- * on TTY streams and leaves it `undefined` otherwise. The parameter type states
- * that reality, so the `=== true` check is necessary rather than always-true.
- */
 export function colorEnabled(
     colorFlag: boolean | undefined,
     stream: { isTTY?: boolean },
@@ -68,12 +51,6 @@ export function resolveFlags(program: Command): OutputOptions {
     return resolved;
 }
 
-/**
- * Like {@link resolveFlags} but never throws: an invalid `--output` in the
- * error path falls back to a plain table reporter. Unreachable from argv since
- * {@link parseOutputMode} rejects at parse time; retained as defence-in-depth
- * for programmatic callers that set the option value directly.
- */
 export function resolveFlagsSafe(program: Command): OutputOptions {
     try {
         return resolveFlags(program);
@@ -89,11 +66,6 @@ function colorOptions(colorFlag: boolean | undefined): Pick<OutputOptions, "colo
     };
 }
 
-/**
- * Commander option parser for the global `--output` flag. Rejects an
- * unsupported mode at PARSE time with `commander.InvalidArgumentError` so the
- * process exits 2 (the documented usage-error code in docs/cli-contract.json).
- */
 export function parseOutputMode(value: string): OutputMode {
     const match = OUTPUT_MODES.find((mode) => mode === value);
     if (!match) {
@@ -115,7 +87,6 @@ function resolveMode(output: string | undefined, json: boolean | undefined): Out
     return match;
 }
 
-/** Collect the connection-related global flags that feed `loadConfig`. */
 export function globalFlags(program: Command): GlobalFlags {
     const opts = program.opts<{
         workspace?: string;

@@ -83,7 +83,6 @@ describe("printError", () => {
     it("prints the ERR prefix in plain mode", () => {
         printError("nope", plain);
         expect(errored[0]).toBe("ERR nope");
-        // table mode now surfaces the stable code's recovery hint as a → line
         expect(errored[1]).toMatch(/^→ /);
         expect(errored[1]).toContain("classify the failure into a stable code");
     });
@@ -106,24 +105,16 @@ describe("printError", () => {
     });
 
     it("classifies by HTTP status when provided, beating the message heuristic", () => {
-        // The body text "workspace" would misclassify as auth_or_permission;
-        // the attached 404 status must win and yield not_found.
         printError("HTTP 404: workspace not accessible", json, 404);
         expect(JSON.parse(errored[0] ?? "").code).toBe("not_found");
     });
 
     it("classifies a 400 'doesn't belong to' body as not_found (the id is wrong)", () => {
-        // A wrong id 400s with "X doesn't belong to Workspace"; the not_found
-        // message overrides the generic 400 -> invalid_request status mapping.
         printError("Project doesn't belong to Workspace", json, 400);
         expect(JSON.parse(errored[0] ?? "").code).toBe("not_found");
     });
 
     it("classifies the workspace-not-set setup error as auth_or_permission, not invalid_request", () => {
-        // requireWorkspaceId throws "Clockify workspace ID not set. ..."; that is a
-        // credential-setup failure with no HTTP status, so it must classify as
-        // auth_or_permission (whose recovery names the workspace ID) instead of the
-        // request-payload bucket invalid_request.
         printError(
             "Clockify workspace ID not set. Provide --workspace, set CLOCKIFY_WORKSPACE_ID, or add `workspaceId` to ~/.clockifyrc.json.",
             json,
@@ -252,9 +243,6 @@ describe("printError subscription-plan matching is exact (L1)", () => {
     });
 });
 
-// L3: entity names come from Clockify and are untrusted. A raw ESC sequence in
-// a table cell would let a name write the clipboard (OSC 52) or clear the
-// screen (CSI 2J) in the operator's terminal. JSON modes stay byte-faithful.
 describe("table mode strips terminal control sequences from untrusted text (L3)", () => {
     const osc52 = "\x1b]52;c;ZXZpbC1wYXlsb2Fk\x07Acme";
     const clear = "\x1b[2JLaunch";
@@ -273,8 +261,6 @@ describe("table mode strips terminal control sequences from untrusted text (L3)"
     });
 
     it("printRecords: nested values rendered via JSON.stringify are stripped too", () => {
-        // JSON.stringify turns ESC/BEL into inert "\u001b"/"\u0007" text but
-        // passes DEL and C1 bytes (here NEL and 8-bit CSI) through raw.
         printRecords([{ id: "p1", meta: { name: "\x1b]52;c;cGF5\x07Inner\x85\x9b2J\x7f" } }], plain);
         const out = logged.join("\n");
         expect(out).not.toMatch(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/);

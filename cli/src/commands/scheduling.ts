@@ -65,7 +65,6 @@ interface CreatedAssignment {
     period?: { start?: string; end?: string };
 }
 
-/** The first created row, or undefined when the response names none. */
 function identifiedAssignment(rows: unknown): CreatedAssignment | undefined {
     const first: unknown = Array.isArray(rows) ? rows[0] : undefined;
     if (first === null || typeof first !== "object" || !("id" in first)) return undefined;
@@ -179,10 +178,8 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
             if (opts.billable) body.billable = true;
             if (opts.includeNonWorkingDays) body.includeNonWorkingDays = true;
             const req: ClockifyApi.CreateRecurringSchedulingRequest = { workspaceId, body };
-            // createRecurring returns an ARRAY (one entry per occurrence; a one-off has one).
             const created = identifiedAssignment(await dispatchedWrite(this, client.scheduling.createRecurring(req)));
             if (created === undefined) {
-                // Publishing acts on the user's whole window, so it needs a created row to act for.
                 throw new Error(
                     "Clockify accepted the request, but its response identifies no created assignment. " +
                         (opts.publish === true ? "Nothing was published. " : "") +
@@ -191,7 +188,6 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
             }
             let publication: SchedulingPublicationState = { kind: "draft" };
             if (opts.publish === true) {
-                // publish is range-scoped; narrow to the just-assigned user to limit blast radius.
                 const publishRequest: ClockifyRequestBody<ClockifyApi.PublishSchedulingRequest> = {
                     start,
                     end,
@@ -272,9 +268,6 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
                             ? [{ command: recoveryCommand, reason: recoveryReason }]
                             : [
                                   {
-                                      // CLI-8: `scheduling list` exits 2 without
-                                      // --from/--to, so the pasted command must carry
-                                      // the assignment's own window.
                                       command: `clk115 scheduling list --from ${baseData.start} --to ${baseData.end} --json`,
                                       reason: "Verify the assignment appears.",
                                   },

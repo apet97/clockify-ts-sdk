@@ -1,7 +1,3 @@
-/**
- * Helpers shared by command modules: resolves the workspace + client
- * + output options in one call, so each handler is a short orchestration.
- */
 import { entityId } from "clockify-sdk-ts-115/operation-receipt";
 import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { InvalidArgumentError, type Command } from "commander";
@@ -89,13 +85,6 @@ export function parseFloatArg(value: string): number {
     return parsed;
 }
 
-/**
- * Commander option parser for signed decimal flags like `--balance` /
- * `--change`. Unlike {@link parseFloatArg} a negative value is valid: a
- * balance-assignment change of `-4` withdraws four days. Only a
- * non-numeric value is rejected, at parse time, with
- * `commander.InvalidArgumentError` (exit code 2).
- */
 export function parseSignedFloatArg(value: string): number {
     const parsed = parseStrictNumber(value);
     if (!Number.isFinite(parsed)) {
@@ -104,22 +93,10 @@ export function parseSignedFloatArg(value: string): number {
     return parsed;
 }
 
-/**
- * Clamp a parsed `--limit` / `--page-size` to the endpoint's upper bound.
- * `parseIntArg` already rejects `<= 0` at parse time, so the lower edge is
- * fixed at 1 — the former `Math.max(1, …)` lower-clamp was dead. `max` is
- * the per-endpoint ceiling (200 for most list ops, 1000 for the detailed
- * report). Shared by every paged list command.
- */
 export function clampPageSize(value: number, max: number): number {
     return Math.min(value, max);
 }
 
-/**
- * Split a comma-separated CLI option value into a trimmed, non-empty list.
- * Shared by the filter-list flags (`--status`, `--user`, `--actions`,
- * `--authors`, `--trigger-source`).
- */
 export function splitList(value: string): string[] {
     return value
         .split(",")
@@ -169,7 +146,6 @@ function isRfc3339Timestamp(value: string): boolean {
     );
 }
 
-/** Validate one date-only calendar value and return it unchanged. */
 export function requireCalendarDate(value: string, flag: string): string {
     const match = BARE_DATE_PATTERN.exec(value);
     if (match === null || !hasValidCalendarDate(match[1], match[2], match[3])) {
@@ -180,7 +156,6 @@ export function requireCalendarDate(value: string, flag: string): string {
     return value;
 }
 
-/** Validate one RFC3339 timestamp and return it unchanged. */
 export function requireRfc3339Timestamp(value: string, flag: string): string {
     if (!isRfc3339Timestamp(value)) {
         throw new UsageError(
@@ -190,7 +165,6 @@ export function requireRfc3339Timestamp(value: string, flag: string): string {
     return value;
 }
 
-/** Validate a calendar date or RFC3339 timestamp and return it unchanged. */
 export function requireDateOrRfc3339(value: string, flag: string): string {
     if (BARE_DATE_PATTERN.test(value)) {
         return requireCalendarDate(value, flag);
@@ -203,13 +177,6 @@ export function requireDateOrRfc3339(value: string, flag: string): string {
     return value;
 }
 
-/**
- * Normalize a `--from` / `--to` date-range value. A bare `YYYY-MM-DD` is
- * promoted to the day's start (`T00:00:00Z`) or end (`T23:59:59Z`) edge; any
- * other value must be a valid RFC3339 timestamp and is returned unchanged.
- * Invalid syntax and impossible calendar values throw a clear local error.
- * Shared by `entries` and `scheduling` range filters.
- */
 export function promoteDateBoundary(value: string, flag: string, edge: "start" | "end"): string {
     const validValue = requireDateOrRfc3339(value, flag);
     if (BARE_DATE_PATTERN.test(validValue)) {
@@ -243,10 +210,6 @@ export function rootProgram(cmd: Command): Command {
     return current;
 }
 
-/**
- * Resolve client, config, and output without requiring a workspace.
- * Used by commands (like `api`) that only need a workspace for some paths.
- */
 export async function resolveBaseContext(
     cmd: Command,
     services: Services,
@@ -264,11 +227,6 @@ export async function resolveContext(cmd: Command, services: Services): Promise<
     return { client, workspaceId: requireWorkspaceId(config), output };
 }
 
-/**
- * The calling user's ID from `GET /user`. Clockify always returns one; a
- * response without a string `id` is a runtime failure (exit 1). `hint` names a
- * flag that bypasses the lookup, where the command has one.
- */
 export async function requireCurrentUserId(client: ClockifyClient, hint?: string): Promise<string> {
     const userId = entityId(await client.users.getCurrentUser());
     if (!userId) {

@@ -1,12 +1,3 @@
-/**
- * Startup-cost guard. `clk115 --version`, `--help`, and `completion` must not
- * load the generated SDK client (500+ modules), zod, or the table renderer:
- * those belong behind a dynamic `import()` inside the command that needs them.
- *
- * This walks the STATIC import graph from the entrypoint, exactly the set of
- * files Node evaluates before argv is parsed, and fails on any value import of
- * a heavy package. `import type` and dynamic `import()` are free and ignored.
- */
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -14,7 +5,6 @@ import { describe, expect, it } from "vitest";
 
 const SRC = path.resolve(import.meta.dirname, "../src");
 
-/** Packages whose load cost is paid in tens of milliseconds. */
 const HEAVY = new Set([
     "clockify-sdk-ts-115",
     "clockify-sdk-ts-115/create-client",
@@ -25,7 +15,6 @@ const HEAVY = new Set([
 
 const IMPORT = /^(?:import|export)\s+(type\s+)?([^;]*?)\s+from\s+"([^"]+)";/gm;
 
-/** True when the statement binds at least one runtime value. */
 function importsValue(typeKeyword: string | undefined, clause: string): boolean {
     if (typeKeyword !== undefined) return false;
     const named = /\{([^}]*)\}/.exec(clause);

@@ -1,8 +1,3 @@
-/**
- * `clk115 status` — show the active workspace, the current user, and
- * any in-progress timer. The first command an operator runs to
- * confirm credentials and orientation.
- */
 import { entityId } from "clockify-sdk-ts-115/operation-receipt";
 import type { Command } from "commander";
 
@@ -53,10 +48,6 @@ export const registerStatusCommand: Registrar = (program, services) => {
             const user = await client.users.getCurrentUser();
             let statusState: CliStatusState;
 
-            // Workspace bootstrap: with only an API key and no workspace
-            // configured yet, list the workspaces this key can reach
-            // (GET /workspaces needs no workspace id) so the user can pick
-            // one instead of dead-ending on "workspace ID not set".
             if (!config.workspaceId) {
                 const workspaces = (await client.workspaces.list()) as Array<{
                     id?: string;
@@ -72,11 +63,6 @@ export const registerStatusCommand: Registrar = (program, services) => {
             } else {
                 const workspaceId = config.workspaceId;
                 const userId = entityId(user);
-                // Self-scoped lookup of the caller's own running entry. The
-                // workspace-wide in-progress list 403s (code 501) for project
-                // managers, team managers, and regular users when the workspace
-                // sets onlyAdminsSeeAllTimeEntries, and pages through everyone
-                // else's timers; this route is 200 for every role.
                 if (userId?.trim()) {
                     const entries = normaliseEntries(
                         await client.timeEntries.listForUser({
@@ -140,7 +126,6 @@ export const registerStatusCommand: Registrar = (program, services) => {
         });
 };
 
-/** Undefined for a shape that cannot confirm there is no timer, such as a body that was not JSON. */
 function normaliseEntries(resp: unknown): unknown[] | undefined {
     if (Array.isArray(resp)) return resp;
     if (resp && typeof resp === "object") {
