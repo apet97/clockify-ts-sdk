@@ -86,7 +86,7 @@ alongside the behavior they pin.
 | [`cli-commands.json`](./cli-commands.json), [`cli-write-safety-contract.json`](./cli-write-safety-contract.json) | CLI completions/exit-code tests, `check-cli-contract`, `check-cli-write-safety` |
 | [`mcp-tools.json`](./mcp-tools.json), [`mcp-write-safety-contract.json`](./mcp-write-safety-contract.json) | MCP discovery, `check-mcp-contract`, `check-mcp-write-safety` |
 | [`env-contract.json`](./env-contract.json) | `check-env-contract`, support bundle |
-| [`mock-clockify-contract.json`](./mock-clockify-contract.json), [`fixture-mock-parity-map.json`](./fixture-mock-parity-map.json), [`replay-fixtures-contract.json`](./replay-fixtures-contract.json) | mock, fixture, and replay gates |
+| [`fixture-mock-parity-map.json`](./fixture-mock-parity-map.json), [`replay-fixtures-contract.json`](./replay-fixtures-contract.json) | fixture and replay gates |
 | [`service-routing-matrix.json`](./service-routing-matrix.json) | `service-routing-matrix`, `wrapper/tests/routing-matrix-equality.test.ts` |
 | [`coverage-contract.json`](./coverage-contract.json), [`mutation-score-contract.json`](./mutation-score-contract.json) | coverage floors and Stryker score floors |
 | [`performance-budgets.json`](./performance-budgets.json), [`consumer-cast-budget-contract.json`](./consumer-cast-budget-contract.json) | `performance-budgets`, `consumer-cast-budget` |
