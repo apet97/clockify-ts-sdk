@@ -6,6 +6,7 @@ import type { Context } from "../src/client.js";
 import { buildServer } from "../src/server.js";
 
 import { callGuarded } from "./guarded-call.js";
+import { taskRecord } from "./records.js";
 
 let teardown: () => Promise<void> = async () => {};
 
@@ -530,7 +531,7 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
             tasksContext({
                 get: async () => {
                     calls.push("get");
-                    return { id: "t-1", name: "Task", billable: false, status: "ACTIVE" };
+                    return taskRecord();
                 },
                 update: async () => {
                     calls.push("update");
@@ -576,7 +577,7 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
             tasksContext({
                 get: async () => {
                     calls.push("get");
-                    return { id: "t-1", name: "Task", billable: false, status: "ACTIVE" };
+                    return taskRecord();
                 },
                 update: async () => {
                     calls.push("update");
@@ -604,7 +605,7 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
     it("a confirm_token minted for a different taskId does not satisfy this call", async () => {
         const client = await connect(
             tasksContext({
-                get: async () => ({ id: "t-1", name: "Task", billable: false, status: "ACTIVE" }),
+                get: async () => taskRecord(),
                 update: async () => ({}),
                 delete: async () => ({}),
             }),
@@ -632,7 +633,7 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
             tasksContext({
                 get: async () => {
                     calls.push("get");
-                    return { id: "t-1", name: "Task", billable: false, status: "ACTIVE" };
+                    return taskRecord();
                 },
                 update: async () => {
                     calls.push("update");
@@ -667,7 +668,7 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
             tasksContext({
                 get: async () => {
                     calls.push("get");
-                    return { id: "t-1", name: "Important task", billable: false, status: "ACTIVE" };
+                    return taskRecord({ name: "Important task" });
                 },
                 update: async (req) => {
                     const body = (req as { body?: { status?: string; name?: string } }).body ?? {};

@@ -7,6 +7,8 @@ import { registerTagsCommand } from "../src/commands/tags.js";
 import { registerTasksCommand } from "../src/commands/tasks.js";
 import type { Registrar, Services } from "../src/commands/types.js";
 
+import { clientRecord, taskRecord } from "./records.js";
+
 interface Calls {
     updates: Record<string, unknown>[];
     creates: Record<string, unknown>[];
@@ -138,7 +140,7 @@ describe("tasks get/update coverage", () => {
             tasks: {
                 get: async (req: Record<string, unknown>) => {
                     calls.gets.push(req);
-                    return { id: "tk-1", name: "QA", status: "ACTIVE", billable: true };
+                    return taskRecord({ id: "tk-1", name: "QA", billable: true });
                 },
                 update: async (req: Record<string, unknown>) => {
                     calls.updates.push(req);
@@ -207,7 +209,7 @@ describe("tasks get/update coverage", () => {
             tasks: {
                 get: async (req: Record<string, unknown>) => {
                     calls.gets.push(req);
-                    return { id: "tk-1", name: "QA", status: "ACTIVE", billable: true, assigneeIds };
+                    return taskRecord({ id: "tk-1", name: "QA", billable: true, assigneeIds });
                 },
                 update: async (req: Record<string, unknown>) => {
                     calls.updates.push(req);
@@ -265,7 +267,7 @@ describe("clients update --no-archived coverage", () => {
             clients: {
                 get: async (req: Record<string, unknown>) => {
                     calls.gets.push(req);
-                    return { id: "c-1", name: "Client", archived: true };
+                    return clientRecord({ name: "Client", archived: true });
                 },
                 update: async (req: Record<string, unknown>) => {
                     calls.updates.push(req);

@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Context } from "../src/client.js";
 import { buildServer } from "../src/server.js";
 
+import { clientRecord, taskRecord } from "./records.js";
+
 let teardown: () => Promise<void> = async () => {};
 afterEach(async () => {
     await teardown();
@@ -15,7 +17,7 @@ function capturingContext(calls: string[]): Context {
         workspaceId: "ws-1",
         client: {
             projects: {
-                get: async () => ({ id: "p1", name: "Proj", billable: true, public: true }),
+                get: async () => ({ id: "p1", name: "Proj", billable: true, public: true, archived: false }),
                 update: async (req: { archived?: boolean }) => {
                     calls.push(`project.update:archived=${req.archived === true}`);
                     return req;
@@ -26,7 +28,7 @@ function capturingContext(calls: string[]): Context {
                 },
             },
             tasks: {
-                get: async () => ({ id: "t1", name: "Task", billable: false, status: "ACTIVE" }),
+                get: async () => taskRecord({ id: "t1" }),
                 update: async (req: { body?: { status?: string } }) => {
                     calls.push(`task.update:status=${req.body?.status}`);
                     return req;
@@ -37,7 +39,7 @@ function capturingContext(calls: string[]): Context {
                 },
             },
             clients: {
-                get: async () => ({ id: "c1", name: "Client", archived: false }),
+                get: async () => clientRecord({ id: "c1" }),
                 update: async (req: { body?: { archived?: boolean } }) => {
                     calls.push(`client.update:archived=${req.body?.archived === true}`);
                     return req;

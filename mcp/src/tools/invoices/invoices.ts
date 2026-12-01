@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
-import { invoiceUpdateBodyFromExisting } from "clockify-sdk-ts-115/invoice-body";
 import { defined, type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { invoiceUpdate, type InvoiceUpdateBody } from "clockify-sdk-ts-115/updates";
 import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../../arg-shapes.js";
@@ -11,17 +11,6 @@ import { normalizeDate } from "../workflows/resolve.js";
 const INVOICE_STATUSES = ["UNSENT", "SENT", "PAID", "PARTIALLY_PAID", "VOID", "OVERDUE"] as const;
 const INVOICE_SORT_COLUMNS = ["ID", "CLIENT", "DUE_ON", "ISSUE_DATE", "AMOUNT", "BALANCE"] as const;
 const INVOICE_SORT_ORDERS = ["ASCENDING", "DESCENDING"] as const;
-type InvoiceObject = Record<string, unknown>;
-type InvoiceUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateInvoicesRequest>;
-type InvoicePatch = Partial<InvoiceUpdateBody>;
-
-function invoiceUpdateBody(existing: InvoiceObject, patch: InvoicePatch): InvoiceUpdateBody {
-    return invoiceUpdateBodyFromExisting(existing, patch);
-}
-
-function sameInvoiceBody(left: InvoiceUpdateBody, right: InvoiceUpdateBody): boolean {
-    return JSON.stringify(left) === JSON.stringify(right);
-}
 
 function normaliseInvoiceDate(value: string): string {
     const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -218,12 +207,12 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         },
         {
             preview: async (args) => {
-                const existing = (await ctx.client.invoices.get({
+                const existing = await ctx.client.invoices.get({
                     workspaceId: ctx.workspaceId,
                     invoiceId: args.invoiceId,
-                })) as InvoiceObject;
+                });
                 const { invoiceId: _invoiceId, issuedDate, dueDate, ...fields } = args;
-                const patch: InvoicePatch = defined({
+                const patch: Partial<InvoiceUpdateBody> = defined({
                     ...fields,
                     issuedDate: issuedDate === undefined ? undefined : normaliseInvoiceDate(issuedDate),
                     dueDate: dueDate === undefined ? undefined : normaliseInvoiceDate(dueDate),
@@ -233,9 +222,8 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                         "Invoice update is a no-op; provide at least one changed field.",
                     );
                 }
-                const currentBody = invoiceUpdateBody(existing, {});
-                const body = invoiceUpdateBody(existing, patch);
-                if (sameInvoiceBody(currentBody, body)) {
+                const body = invoiceUpdate.body(existing, patch);
+                if (invoiceUpdate.changed(existing, patch).length === 0) {
                     throw new TypeError(
                         "Invoice update is a no-op: the supplied fields match current state; provide a changed field.",
                     );

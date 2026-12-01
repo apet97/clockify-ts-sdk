@@ -81,6 +81,7 @@ it.each([true, false])("delete rejected=%s: demo cleanup GETs full task/client s
                         id: "c-1",
                         name: "DEMO-safe-client",
                         address: "",
+                        ccEmails: null,
                         currencyCode: "USD",
                         email: "",
                         note: "",

@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Context } from "../src/client.js";
 import { buildServer } from "../src/server.js";
 
+import { clientRecord } from "./records.js";
+
 let teardown: () => Promise<void> = async () => {};
 
 afterEach(async () => {
@@ -40,7 +42,7 @@ function clientsContext(
                 get: async (req: unknown) => {
                     captured.get = req;
                     if (options.getError) throw options.getError;
-                    return options.getResult ?? { id: "c-1", name: "Acme" };
+                    return options.getResult ?? clientRecord();
                 },
                 create: async (req: unknown) => {
                     captured.create = req;
@@ -297,12 +299,7 @@ describe("clockify_clients_update", () => {
         const captured: Record<string, unknown> = {};
         const client = await connect(
             clientsContext(captured, {
-                getResult: {
-                    id: "c-1",
-                    name: "Acme",
-                    archived: false,
-                    ccEmails: ["cc1@example.com", "cc2@example.com"],
-                },
+                getResult: clientRecord({ ccEmails: ["cc1@example.com", "cc2@example.com"] }),
             }),
         );
         const res = await client.callTool({
@@ -320,9 +317,8 @@ describe("clockify_clients_update", () => {
     });
 
     it.each([
-        ["absent", { id: "c-1", name: "Acme", archived: false }, false],
-        ["null", { id: "c-1", name: "Acme", archived: false, ccEmails: null }, false],
-        ["an empty list", { id: "c-1", name: "Acme", archived: false, ccEmails: [] }, true],
+        ["null", clientRecord({ ccEmails: null }), false],
+        ["an empty list", clientRecord({ ccEmails: [] }), true],
     ] as const)(
         "handles a client whose CC email list is %s",
         async (_label, getResult, resent) => {
@@ -336,6 +332,22 @@ describe("clockify_clients_update", () => {
             const body = (captured.update as { body?: Record<string, unknown> }).body ?? {};
             expect(Object.hasOwn(body, "ccEmails")).toBe(resent);
             expect(envelope(res).warnings).toBeUndefined();
+        },
+    );
+
+    it.each(["address", "ccEmails", "email", "note"])(
+        "changes nothing when the client was read without %s",
+        async (field) => {
+            const captured: Record<string, unknown> = {};
+            const getResult = clientRecord({ [field]: undefined });
+            const client = await connect(clientsContext(captured, { getResult }));
+            const res = await client.callTool({
+                name: "clockify_clients_update",
+                arguments: { clientId: "c-1", name: "Changed" },
+            });
+            expect(res.isError).toBe(true);
+            expect(JSON.stringify(envelope(res))).toContain(`${field} is missing or invalid`);
+            expect(captured.update).toBeUndefined();
         },
     );
 
@@ -353,7 +365,7 @@ describe("clockify_clients_update", () => {
 
     it("supports an archived:false update via the !== undefined branch", async () => {
         const captured: Record<string, unknown> = {};
-        const client = await connect(clientsContext(captured));
+        const client = await connect(clientsContext(captured, { getResult: clientRecord({ archived: true }) }));
         await client.callTool({
             name: "clockify_clients_update",
             arguments: { clientId: "c-1", archived: false },

@@ -9,6 +9,8 @@ import { buildClient, type ClockifyClient } from "../src/client.js";
 import type { CliConfig } from "../src/config.js";
 import { buildProgram, main } from "../src/index.js";
 
+import { clientRecord } from "./records.js";
+
 const user = crypto.randomUUID();
 const config = { apiKey: crypto.randomUUID(), workspaceId: crypto.randomUUID() };
 const start = "2026-06-01T00:00:00Z";
@@ -450,7 +452,7 @@ it("the built-in transport counts an earlier applied write", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
         const { method } = input as Request;
         methods.push(method);
-        if (method === "GET") return Response.json({ id: "1", name: "Example", archived: false });
+        if (method === "GET") return Response.json(clientRecord({ id: "1", name: "Example" }));
         if (method === "PUT") return Response.json({ id: "1", name: "Example", archived: true });
         throw new TypeError("response lost");
     });
@@ -513,7 +515,7 @@ describe.each(["projects", "clients"])("CLI-25 %s delete", (resource) => {
         vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
             const { method } = input as Request;
             methods.push(method);
-            if (method === "GET") return Response.json({ id: "example", name: "Example", archived, billable: false, public: false });
+            if (method === "GET") return Response.json(clientRecord({ id: "example", name: "Example", archived, billable: false, public: false }));
             return new Response(null, { status: method === "PUT" ? putStatus : 403 });
         });
         const exit = await main(["node", "clk115", "--output", mode, resource, "delete", "example"], { loadConfig: () => config, buildClient });

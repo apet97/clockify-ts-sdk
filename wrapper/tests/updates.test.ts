@@ -45,6 +45,8 @@ interface Entity {
     reads?: Record<string, string>;
     replace: (body: Json) => Json;
     required: readonly string[];
+    present?: readonly string[];
+    optional?: readonly string[];
     needs?: Json;
 }
 
@@ -58,6 +60,9 @@ const HOLIDAY = {
     userIds: [],
     userGroupIds: [],
     everyoneIncludingNew: true,
+    automaticTimeEntryCreation: false,
+    projectId: null,
+    taskId: null,
 };
 const HOLIDAY_PATCH = {
     occursAnnually: true,
@@ -72,9 +77,29 @@ const POLICY = {
     allowNegativeBalance: true,
     archived: false,
     everyoneIncludingNew: true,
-    approve: {},
+    approve: { requiresApproval: false, specificMembers: false, teamManagers: false, userIds: [] },
     userIds: [],
     userGroupIds: [],
+    automaticAccrual: null,
+    automaticTimeEntryCreation: null,
+    color: null,
+    icon: null,
+    negativeBalance: null,
+};
+const CLIENT = { name: "A", address: null, archived: false, ccEmails: null, currencyId: "c", email: null, note: null };
+const TASK = {
+    name: "A", assigneeId: null, assigneeIds: [], userGroupIds: [], billable: true, budgetEstimate: 0, estimate: "PT0S",
+    status: "ACTIVE",
+};
+const PROJECT = { name: "A", billable: true, public: true, archived: false, color: "#aabbcc", note: "", clientId: "" };
+const ENTRY = {
+    description: "", billable: true, projectId: null, taskId: null, tagIds: null, type: "REGULAR", customFieldValues: [],
+    timeInterval: { start: "2026-01-01T09:00:00Z", end: null },
+};
+const CATEGORY = { name: "Travel", unit: "", priceInCents: 0, hasUnitPrice: false };
+const INVOICE = {
+    id: "x", clientId: "c", currency: "USD", dueDate: "2026-01-31T00:00:00Z", issuedDate: "2026-01-01T00:00:00Z",
+    number: "1", discount: 0, tax: 0, tax2: 0,
 };
 
 const ENTITIES: readonly Entity[] = [
@@ -88,10 +113,15 @@ const ENTITIES: readonly Entity[] = [
             note: orNull(text),
             ccEmails: orNull(fc.array(text, { maxLength: 3 })),
             archived: flag,
+            currencyId: id,
         }),
         patch: partial({ name, address: text, email: text, note: text, ccEmails: fc.array(text), archived: flag }),
-        replace: (body) => ({ address: null, email: null, note: null, ccEmails: null, archived: false, ...body }),
+        replace: (body) => ({
+            address: null, email: null, note: null, ccEmails: null, archived: false, currencyId: "default", ...body,
+        }),
         required: ["name", "archived"],
+        present: ["address", "email", "note", "ccEmails"],
+        optional: ["currencyId"],
     },
     {
         entity: "task",
@@ -118,6 +148,8 @@ const ENTITIES: readonly Entity[] = [
             ...body,
         }),
         required: ["name", "billable", "status"],
+        present: ["assigneeIds", "userGroupIds", "budgetEstimate", "estimate"],
+        optional: ["assigneeId"],
     },
     {
         entity: "tag",
@@ -130,11 +162,14 @@ const ENTITIES: readonly Entity[] = [
     {
         entity: "project",
         update: projectUpdate,
-        record: fc.record({ billable: flag, public: flag }),
-        patch: partial({ billable: flag, isPublic: flag }),
+        record: fc.record({ billable: flag, public: flag, archived: flag, clientId: text, color: text, note: text }),
+        patch: partial({ billable: flag, isPublic: flag, archived: flag, color: fc.constant("#123456"), note: text }),
         reads: { isPublic: "public" },
-        replace: ({ billable = false, isPublic = false }) => ({ billable, public: isPublic }),
-        required: ["billable", "isPublic"],
+        replace: ({ isPublic = false, ...body }) => ({
+            billable: false, archived: false, clientId: "", color: "", note: "", ...body, public: isPublic,
+        }),
+        required: ["billable", "isPublic", "archived"],
+        optional: ["clientId", "color", "note"],
     },
     {
         entity: "time entry",
@@ -166,6 +201,7 @@ const ENTITIES: readonly Entity[] = [
             customFieldValues: customFields,
         }),
         required: ["start", "billable"],
+        present: ["end", "description", "projectId", "taskId", "tagIds", "customFields", "type"],
     },
     {
         entity: "custom field",
@@ -193,6 +229,7 @@ const ENTITIES: readonly Entity[] = [
             ...body,
         }),
         required: ["name", "type"],
+        optional: ["allowedValues", "description", "placeholder", "onlyAdminCanEdit", "required", "status", "workspaceDefaultValue"],
     },
     {
         entity: "expense category",
@@ -201,6 +238,7 @@ const ENTITIES: readonly Entity[] = [
         patch: partial({ name, unit: text, priceInCents: money, hasUnitPrice: flag }),
         replace: (body) => ({ unit: "", priceInCents: 0, hasUnitPrice: false, ...body }),
         required: ["name"],
+        present: ["unit", "priceInCents", "hasUnitPrice"],
     },
     {
         entity: "time-off policy",
@@ -260,6 +298,7 @@ const ENTITIES: readonly Entity[] = [
             "users",
             "userGroups",
         ],
+        present: ["automaticAccrual", "automaticTimeEntryCreation", "color", "icon", "negativeBalance"],
         needs: { hasExpiration: true },
     },
     {
@@ -270,7 +309,6 @@ const ENTITIES: readonly Entity[] = [
                 name,
                 datePeriod: fc.record({ startDate: day, endDate: day }),
                 occursAnnually: flag,
-                color: fc.constantFrom("#000000", "#ff00ff"),
                 userIds: ids,
                 userGroupIds: ids,
                 everyoneIncludingNew: flag,
@@ -285,7 +323,6 @@ const ENTITIES: readonly Entity[] = [
         replace: ({ users, userGroups, automaticTimeEntryCreation, ...body }) => {
             const automatic = automaticTimeEntryCreation as { enabled: boolean; defaultEntities: Json } | undefined;
             return {
-                color: "#03A9F4",
                 everyoneIncludingNew: false,
                 ...body,
                 userIds: scoped(users),
@@ -296,6 +333,7 @@ const ENTITIES: readonly Entity[] = [
             };
         },
         required: ["name", "datePeriod", "occursAnnually", "everyoneIncludingNew"],
+        optional: ["automaticTimeEntryCreation"],
     },
     {
         entity: "invoice",
@@ -317,7 +355,7 @@ const ENTITIES: readonly Entity[] = [
                 fc.uniqueArray(fc.constantFrom("TAX", "TAX_2", "DISCOUNT")),
             ),
             discount: money,
-            tax: money,
+            tax: fc.constant(0),
             tax2: money,
         }),
         patch: partial({ note: text, subject: text, number: name, billFrom: text, dueDate: instant, currency: name }),
@@ -332,6 +370,8 @@ const ENTITIES: readonly Entity[] = [
             tax2: Math.round((tax2Percent as number) * 100),
         }),
         required: ["currency", "dueDate", "issuedDate", "number", "discountPercent", "taxPercent", "tax2Percent"],
+        present: ["clientId"],
+        optional: ["billFrom", "clientAddress", "companyId", "note", "subject", "taxType", "visibleZeroFields"],
     },
     {
         entity: "webhook",
@@ -363,13 +403,15 @@ const READ_PATHS: Record<string, string> = {
     users: "userIds",
     userGroups: "userGroupIds",
     start: "timeInterval.start",
+    end: "timeInterval.end",
+    customFields: "customFieldValues",
     isPublic: "public",
     discountPercent: "discount",
     taxPercent: "tax",
     tax2Percent: "tax2",
 };
 
-describe.each(ENTITIES)("$entity update", ({ entity, update, record, patch, reads = {}, replace, required, needs = {} }) => {
+describe.each(ENTITIES)("$entity update", ({ entity, update, record, patch, reads = {}, replace, required, present = [], optional = [], needs = {} }) => {
     const body = (current: Json, changes: Json) => update.body(current, changes as never) as Json;
 
     it("keeps every field the patch does not mention, and applies those it does", () => {
@@ -420,6 +462,27 @@ describe.each(ENTITIES)("$entity update", ({ entity, update, record, patch, read
         }
     });
 
+    const having = (key: string, value: null | undefined): Json => {
+        const [current] = fc.sample(record, { seed: 13, numRuns: 1 });
+        const copy = structuredClone(current) as Json;
+        const parts = (READ_PATHS[key] ?? key).split(".");
+        const last = parts.pop() as string;
+        parts.reduce<Json>((parent, part) => parent[part] as Json, copy)[last] = value;
+        return copy;
+    };
+
+    it.each(present)("refuses a record without %s, which the replace would clear", (key) => {
+        expect(() => body(having(key, undefined), needs)).toThrow(new UnsafeUpdateError(entity, key));
+    });
+
+    it.each(present)("builds a body from a record whose %s is null", (key) => {
+        expect(body(having(key, null), needs)).not.toHaveProperty(key);
+    });
+
+    it.each(optional)("carries %s when the record has it, and does without when it has not", (key) => {
+        expect(body(having(key, undefined), needs)).not.toHaveProperty(key);
+    });
+
     it("refuses a field it does not know, however it is spelled", () => {
         const [current] = fc.sample(record, { seed: 5, numRuns: 1 }) as [Json];
         for (const key of ["nmae", "__proto__", "constructor", "toString"]) {
@@ -458,16 +521,22 @@ describe("update details", () => {
         [clientUpdate, { name: " " }, "client update's name"],
         [clientUpdate, { archived: "yes" }, "client update's archived"],
         [clientUpdate, { note: null }, "client update's note"],
+        [clientUpdate, { currencyId: 5 }, "client update's currencyId"],
+        [projectUpdate, { color: 5 }, "project update's color"],
         [taskUpdate, { status: "ALL" }, "task update's status"],
         [taskUpdate, { assigneeIds: "u" }, "task update's assigneeIds"],
+        [timeEntryUpdate, { type: "TIMEOFF" }, "time entry update's type"],
         [webhookUpdate, { name: "x" }, "webhook update's name"],
+        [webhookUpdate, { name: "x".repeat(31) }, "webhook update's name"],
+        [invoiceUpdate, { taxPercent: "15" }, "invoice update's taxPercent"],
+        [invoiceUpdate, { discountPercent: Number.NaN }, "invoice update's discountPercent"],
         [webhookUpdate, { webhookEvent: "UNKNOWN" }, "webhook update's webhookEvent"],
         [holidayUpdate, { ...HOLIDAY_PATCH, users: null }, "holiday update's users"],
         [holidayUpdate, { ...HOLIDAY_PATCH, userGroups: ["g"] }, "holiday update's userGroups"],
         [holidayUpdate, { ...HOLIDAY_PATCH, automaticTimeEntryCreation: true }, "holiday update's automaticTimeEntryCreation"],
     ] as const)("rejects a patch value the API would not accept: %#", (update, patch, message) => {
         const current = {
-            name: "Old", archived: false, billable: true, status: "ACTIVE",
+            ...CLIENT, ...TASK, ...PROJECT, ...HOLIDAY, ...ENTRY, ...INVOICE, name: "Old",
             url: "https://example.com", webhookEvent: "NEW_TAG", triggerSourceType: "WORKSPACE_ID", triggerSource: ["w"],
         };
         const body = update.body as (current: unknown, patch: object) => unknown;
@@ -477,10 +546,72 @@ describe("update details", () => {
     it("accepts null where the API does", () => {
         const field = { name: "Field", type: "TXT", workspaceDefaultValue: "x" };
         expect(customFieldUpdate.body(field, { workspaceDefaultValue: null }).workspaceDefaultValue).toBeNull();
+        expect(customFieldUpdate.body({ ...field, workspaceDefaultValue: null })).toHaveProperty("workspaceDefaultValue", null);
     });
 
     it("needs no record when the patch sets every field", () => {
         expect(tagUpdate.body({}, { name: "A", archived: true })).toEqual({ name: "A", archived: true });
+    });
+
+    it.each([null, "x", 5, {}, [null], [{ customFieldId: " " }], [{ value: 1 }]])(
+        "refuses time-entry custom fields that are %j",
+        (customFields) => {
+            const patch = { customFields } as object;
+            expect(() => timeEntryUpdate.body(ENTRY, patch)).toThrow(
+                new TypeError("The time entry update's customFields is invalid."),
+            );
+        },
+    );
+
+    it("takes time-entry custom fields as they are given", () => {
+        const customFields = [{ customFieldId: "f", value: "x" }];
+        expect(timeEntryUpdate.body(ENTRY, { customFields }).customFields).toEqual(customFields);
+    });
+
+    it.each([{}, { id: ["u"] }, { ids: "u" }, { ids: [1] }, null, "u"])("refuses a scope that is %j", (value) => {
+        for (const key of ["users", "userGroups"]) {
+            const patch = { [key]: value } as object;
+            expect(() => holidayUpdate.body(HOLIDAY, patch)).toThrow(`The holiday update's ${key} is invalid.`);
+            expect(() => timeOffPolicyUpdate.body(POLICY, { hasExpiration: true, ...patch })).toThrow(
+                `The time-off policy update's ${key} is invalid.`,
+            );
+        }
+    });
+
+    it.each([{}, { enabled: "x", defaultEntities: {} }, { enabled: true }, { foo: 1 }, { defaultEntities: null }, true])(
+        "refuses a holiday's automatic time entries given as %j",
+        (automaticTimeEntryCreation) => {
+            const patch = { automaticTimeEntryCreation } as object;
+            expect(() => holidayUpdate.body(HOLIDAY, patch)).toThrow(
+                new TypeError("The holiday update's automaticTimeEntryCreation is invalid."),
+            );
+        },
+    );
+
+    it.each([{ enabled: false, defaultEntities: {} }, { defaultEntities: { projectId: "p" } }])(
+        "takes a holiday's automatic time entries given as %j",
+        (automaticTimeEntryCreation) => {
+            expect(holidayUpdate.body(HOLIDAY, { automaticTimeEntryCreation }).automaticTimeEntryCreation).toEqual(
+                automaticTimeEntryCreation,
+            );
+        },
+    );
+
+    it.each(["projectId", "taskId"])("refuses a holiday with automatic time entries whose %s is not readable", (key) => {
+        const on = { ...HOLIDAY, automaticTimeEntryCreation: true };
+        for (const value of [undefined, 5]) {
+            expect(() => holidayUpdate.body({ ...on, [key]: value }, { name: "New" })).toThrow(
+                new UnsafeUpdateError("holiday", key),
+            );
+        }
+        expect(holidayUpdate.body(on, { name: "New" }).automaticTimeEntryCreation).toEqual({
+            enabled: true, defaultEntities: {},
+        });
+    });
+
+    it("sends a holiday's color only when it is given, because no read returns it", () => {
+        expect(holidayUpdate.body({ ...HOLIDAY, color: "#000000" }, { name: "New" })).not.toHaveProperty("color");
+        expect(holidayUpdate.body(HOLIDAY, { color: "#123456" }).color).toBe("#123456");
     });
 
     it("merges half of a holiday's date period", () => {
@@ -550,7 +681,7 @@ describe("update details", () => {
         ],
         [
             "automaticTimeEntryCreation",
-            undefined,
+            null,
             { enabled: true, defaultEntities: { projectId: "q" } },
             { enabled: true, defaultEntities: { projectId: "q" } },
         ],
@@ -581,29 +712,30 @@ describe("update details", () => {
     });
 
     it("refuses a nested merge over a record it cannot read", () => {
-        const policy = { ...POLICY, approve: { requiresApproval: "yes", userIds: ["u"] } };
+        const policy = { ...POLICY, approve: { ...POLICY.approve, requiresApproval: "yes" } };
         expect(() => timeOffPolicyUpdate.body(policy, { hasExpiration: true, approve: { teamManagers: true } })).toThrow(
             new UnsafeUpdateError("time-off policy", "approve.requiresApproval"),
         );
     });
 
     it.each([
-        [{ enabled: false }],
         [{ enabled: false, defaultEntities: null }],
-        [{ defaultEntities: null }],
+        [{ enabled: null, defaultEntities: null }],
         [null],
-        [undefined],
     ])("leaves out automatic time entries that are off: %j", (automaticTimeEntryCreation) => {
         const body = timeOffPolicyUpdate.body({ ...POLICY, automaticTimeEntryCreation }, { hasExpiration: true });
         expect(body).not.toHaveProperty("automaticTimeEntryCreation");
     });
 
     it("keeps the entities of automatic time entries that are off, and refuses to lose those that are on", () => {
-        const off = { enabled: false, defaultEntities: { projectId: "p" } };
+        const off = { enabled: false, defaultEntities: { projectId: "p", taskId: "t" } };
         const body = (automaticTimeEntryCreation: object) =>
             timeOffPolicyUpdate.body({ ...POLICY, automaticTimeEntryCreation }, { hasExpiration: true });
         expect(body(off).automaticTimeEntryCreation).toEqual(off);
-        expect(() => body({ enabled: true })).toThrow(
+        expect(body({ enabled: true, defaultEntities: { projectId: null, taskId: null } }).automaticTimeEntryCreation).toEqual({
+            enabled: true, defaultEntities: {},
+        });
+        expect(() => body({ enabled: true, defaultEntities: null })).toThrow(
             new UnsafeUpdateError("time-off policy", "automaticTimeEntryCreation.defaultEntities"),
         );
     });
@@ -621,7 +753,7 @@ describe("update details", () => {
     });
 
     it("reports a nested problem with its full path", () => {
-        const broken = { ...POLICY, automaticTimeEntryCreation: { enabled: true, defaultEntities: { projectId: 1 } } };
+        const broken = { ...POLICY, automaticTimeEntryCreation: { enabled: true, defaultEntities: { projectId: 1, taskId: null } } };
         expect(() => timeOffPolicyUpdate.body(broken, { hasExpiration: true })).toThrow(
             "automaticTimeEntryCreation.defaultEntities.projectId",
         );
@@ -639,14 +771,13 @@ describe("update details", () => {
         ["text", "customFields"],
         [["text"], "customFields"],
     ])("refuses time-entry custom fields it cannot write back: %j", (customFieldValues, field) => {
-        const entry = { timeInterval: { start: "2026-01-01T09:00:00Z" }, billable: true, customFieldValues };
+        const entry = { ...ENTRY, customFieldValues };
         expect(() => timeEntryUpdate.body(entry)).toThrow(new UnsafeUpdateError("time entry", field));
     });
 
     it("writes custom fields back without the source a time entry itself owns", () => {
         const entry = {
-            timeInterval: { start: "2026-01-01T09:00:00Z" },
-            billable: true,
+            ...ENTRY,
             type: "TIMEOFF",
             customFieldValues: [
                 { customFieldId: " a ", sourceType: "TIMEENTRY", value: null, name: "ignored" },
@@ -655,21 +786,14 @@ describe("update details", () => {
         };
         expect(timeEntryUpdate.body(entry)).toEqual({
             start: "2026-01-01T09:00:00Z",
+            description: "",
             billable: true,
             customFields: [{ customFieldId: "a", value: null }, { customFieldId: "b", sourceType: "PROJECT", value: { deep: ["x", 1, true] } }],
         });
     });
 
     it("compares invoice percentages in the unit the update takes", () => {
-        const invoice = {
-            currency: "USD",
-            dueDate: "2026-01-31T00:00:00Z",
-            issuedDate: "2026-01-01T00:00:00Z",
-            number: "1",
-            discount: 0,
-            tax: 1000,
-            tax2: 0,
-        };
+        const invoice = { ...INVOICE, tax: 1000 };
         expect(invoiceUpdate.changed(invoice, { taxPercent: 10 })).toEqual([]);
         expect(invoiceUpdate.changed(invoice, { taxPercent: 11 })).toEqual(["taxPercent"]);
         expect(invoiceUpdate.body(invoice, { note: "x" })).toMatchObject({ note: "x", taxPercent: 10 });
@@ -685,18 +809,49 @@ describe("update details", () => {
         ["dueDate", "soon"],
         ["discountPercent", Number.NaN],
     ])("refuses an invoice whose %s it could not write back", (field, value) => {
-        const invoice = {
-            currency: "USD", dueDate: "2026-01-31T00:00:00Z", issuedDate: "2026-01-01T00:00:00Z", number: "1",
-            discount: 0, tax: 0, tax2: 0, [READ_PATHS[field] ?? field]: value,
-        };
+        const invoice = { ...INVOICE, [READ_PATHS[field] ?? field]: value };
         expect(() => invoiceUpdate.body(invoice, { subject: "New" })).toThrow(new UnsafeUpdateError("invoice", field));
     });
 
     it.each([
-        [projectUpdate, { billable: true, public: true, name: "A", color: "#aabbcc", note: "n", clientId: "c", archived: false, hourlyRate: { amount: 100, since: "s", currency: "USD" } },
-            { name: "A", color: "#aabbcc", note: "n", clientId: "c", archived: false, hourlyRate: { amount: 100, since: "s" } }],
-        [clientUpdate, { name: "A", archived: false, currencyId: "c" }, { currencyId: "c" }],
-        [timeOffPolicyUpdate, { ...POLICY, toilSyncMethod: "AUTO" }, { toilSyncMethod: "AUTO" }],
+        [undefined, undefined, ["TAX"]],
+        [[], undefined, ["TAX"]],
+        [null, undefined, ["TAX"]],
+        [["DISCOUNT"], undefined, ["DISCOUNT", "TAX"]],
+        ["DISCOUNT", undefined, ["DISCOUNT", "TAX"]],
+        [["TAX"], undefined, ["TAX"]],
+        ["TAX", undefined, "TAX"],
+        [[], ["TAX_2"], ["TAX_2"]],
+        [["TAX"], [], []],
+    ] as const)("keeps the tax of an invoice that shows %j, patched with %j", (visibleZeroFields, given, expected) => {
+        const invoice = { ...INVOICE, tax: 1500, visibleZeroFields };
+        const patch = given === undefined ? { note: "x" } : { visibleZeroFields: [...given] };
+        expect(invoiceUpdate.body(invoice, patch).visibleZeroFields).toEqual(expected);
+        expect(invoiceUpdate.body({ ...invoice, tax: 0 }, { note: "x" }).visibleZeroFields).toEqual(visibleZeroFields ?? undefined);
+        expect(invoiceUpdate.body({ ...invoice, tax: 0 }, { taxPercent: 15, ...patch }).visibleZeroFields).toEqual(expected);
+        expect(invoiceUpdate.body(invoice, { taxPercent: 0 }).visibleZeroFields).toEqual(visibleZeroFields ?? undefined);
+    });
+
+    it.each([
+        [["TAX1", "TAX1TAX2"], true],
+        [[], true],
+        [["TAX1", "NONE"], false],
+        [["TAX2"], false],
+        [[undefined], false],
+    ])("refuses to rewrite the taxes of an invoice's items: %j", (taxes, safe) => {
+        const invoice = { ...INVOICE, tax: 1500, items: taxes.map((applyTaxes) => ({ applyTaxes })) };
+        const refusal = new UnsafeUpdateError("invoice", "items.applyTaxes");
+        if (safe) expect(invoiceUpdate.body(invoice, { note: "x" }).taxPercent).toBe(15);
+        else expect(() => invoiceUpdate.body(invoice, { note: "x" })).toThrow(refusal);
+        expect(invoiceUpdate.body({ ...invoice, tax: 0 }, { note: "x" }).taxPercent).toBe(0);
+        expect(invoiceUpdate.body(invoice, { taxPercent: 10 }).taxPercent).toBe(10);
+        expect(invoiceUpdate.body({ ...invoice, items: undefined }, { note: "x" }).taxPercent).toBe(15);
+    });
+
+    it.each([
+        [projectUpdate, { ...PROJECT, hourlyRate: { amount: 100, since: "s", currency: "USD" } },
+            { name: "A", hourlyRate: { amount: 100, since: "s" } }],
+        [timeOffPolicyUpdate, { ...POLICY, toilSyncMethod: "ADD_NEW_USERS" }, { toilSyncMethod: "ADD_NEW_USERS" }],
     ] as const)("compares fields the API keeps by itself, and does not send them back: %#", (update, record, same) => {
         const needs = update === timeOffPolicyUpdate ? { hasExpiration: true } : {};
         const { body, changed } = update as unknown as {
@@ -705,15 +860,82 @@ describe("update details", () => {
         };
         expect(changed(record, same)).toEqual([]);
         for (const [key, value] of Object.entries(same)) {
-            const other = typeof value === "boolean" ? !value : typeof value === "object" ? { amount: 5 } : `${value}x`;
+            const other = typeof value === "object" ? { amount: 5 } : key === "name" ? "B" : "REMOVE_USERS";
             expect(changed(record, { [key]: other })).toEqual([key]);
             expect(Object.keys(body(record, needs))).not.toContain(key);
             expect(body(record, { ...needs, [key]: other })).toMatchObject({ [key]: other });
         }
     });
 
+    it("refuses a policy's toilSyncMethod that Clockify does not know", () => {
+        const patch = { hasExpiration: true, toilSyncMethod: "AUTO" } as object;
+        const body = timeOffPolicyUpdate.body as (current: unknown, patch: object) => unknown;
+        expect(() => body(POLICY, patch)).toThrow("update's toilSyncMethod is invalid.");
+    });
+
+    it.each(["clientId", "color"])("carries a project's %s unless it is empty", (key) => {
+        expect(projectUpdate.body({ ...PROJECT, [key]: "v" })).toHaveProperty(key, "v");
+        expect(projectUpdate.body({ ...PROJECT, [key]: "" })).not.toHaveProperty(key);
+        expect(projectUpdate.body({ ...PROJECT, [key]: null })).not.toHaveProperty(key);
+        expect(projectUpdate.body(PROJECT, { [key]: "" })).toHaveProperty(key, "");
+        expect(projectUpdate.changed({ ...PROJECT, [key]: "v" }, { [key]: "v" })).toEqual([]);
+        expect(projectUpdate.changed({ ...PROJECT, [key]: "v" }, { [key]: "w" })).toEqual([key]);
+    });
+
+    it("carries a project's note, empty or not", () => {
+        for (const note of ["", "n"]) expect(projectUpdate.body({ ...PROJECT, note }).note).toBe(note);
+    });
+
+    it("keeps an archived project archived", () => {
+        expect(projectUpdate.body({ ...PROJECT, archived: true }, { note: "m" }).archived).toBe(true);
+    });
+
+    it("carries a client's currency when the record has it", () => {
+        expect(clientUpdate.body(CLIENT, { name: "B" }).currencyId).toBe("c");
+        expect(clientUpdate.changed(CLIENT, { currencyId: "c" })).toEqual([]);
+        expect(clientUpdate.changed(CLIENT, { currencyId: "d" })).toEqual(["currencyId"]);
+    });
+
+    it("carries a policy's negative balance without amountValidForTimeUnit, which no read returns", () => {
+        const { amountValidForTimeUnit: _unread, ...negativeBalance } = NEGATIVE;
+        const body = timeOffPolicyUpdate.body({ ...POLICY, negativeBalance }, { hasExpiration: true });
+        expect(body.negativeBalance).toEqual(negativeBalance);
+    });
+
+    it.each(["amount", "period", "shouldReset", "timeUnit"])("refuses a policy whose negative balance has no %s", (key) => {
+        const negativeBalance = { ...NEGATIVE, [key]: undefined };
+        expect(() => timeOffPolicyUpdate.body({ ...POLICY, negativeBalance }, { hasExpiration: true })).toThrow(
+            new UnsafeUpdateError("time-off policy", `negativeBalance.${key}`),
+        );
+    });
+
+    it.each([
+        ["approve", undefined, { requiresApproval: false }, "approve.specificMembers"],
+        ["approve", null, {}, "approve.requiresApproval"],
+        ["automaticTimeEntryCreation", { enabled: true }, { enabled: true }, "automaticTimeEntryCreation.defaultEntities"],
+        ["automaticTimeEntryCreation", undefined, { enabled: true }, "automaticTimeEntryCreation.defaultEntities"],
+        ["negativeBalance", undefined, { amount: 1 }, "negativeBalance.period"],
+        ["automaticAccrual", null, {}, "automaticAccrual.amount"],
+    ])("refuses to merge part of a policy's %s into %j", (key, current, part, field) => {
+        const body = timeOffPolicyUpdate.body as (current: unknown, patch: object) => unknown;
+        expect(() => body({ ...POLICY, [key]: current }, { hasExpiration: true, [key]: part })).toThrow(
+            new UnsafeUpdateError("time-off policy", field),
+        );
+    });
+
+    it("needs the amount of a rate and of an accrual", () => {
+        const { amount: _amount, ...rest } = ACCRUAL;
+        const policy = { ...POLICY, automaticAccrual: rest };
+        expect(() => timeOffPolicyUpdate.body(policy, { hasExpiration: true })).toThrow("automaticAccrual.amount is missing");
+        expect(() => projectUpdate.body(PROJECT, { hourlyRate: {} } as object)).toThrow("hourlyRate.amount is missing");
+        const none = { ...POLICY, automaticAccrual: { ...ACCRUAL, amount: null } };
+        expect(() => timeOffPolicyUpdate.body(none, { hasExpiration: true })).toThrow("automaticAccrual.amount is missing");
+        const unpriced = { ...PROJECT, hourlyRate: { amount: null } };
+        expect(() => projectUpdate.body(unpriced, { hourlyRate: { since: "s" } } as object)).toThrow("hourlyRate.amount is missing");
+    });
+
     it("sends a rate without the date of the one it replaces", () => {
-        const project = { billable: true, public: true, hourlyRate: { amount: 100, since: "2020-01-01T00:00:00Z" } };
+        const project = { ...PROJECT, hourlyRate: { amount: 100, since: "2020-01-01T00:00:00Z" } };
         expect(projectUpdate.body(project, { hourlyRate: { amount: 200 } }).hourlyRate).toEqual({ amount: 200 });
         const dated = { amount: 100, since: "2026-01-01T00:00:00Z" };
         expect(projectUpdate.body(project, { hourlyRate: dated }).hourlyRate).toEqual(dated);
@@ -731,7 +953,7 @@ describe("update details", () => {
     });
 
     it("copies what it carries", () => {
-        const record = { name: "A", archived: false, ccEmails: ["a@example.com"] };
+        const record = { ...CLIENT, ccEmails: ["a@example.com"] };
         const body = clientUpdate.body(record);
         expect(body.ccEmails).toEqual(record.ccEmails);
         expect(body.ccEmails).not.toBe(record.ccEmails);
@@ -740,12 +962,12 @@ describe("update details", () => {
 
 describe("apply", () => {
     function server(record: Json | undefined) {
-        const requests: Array<{ method: string; path: string; body: unknown }> = [];
+        const requests: Array<{ method: string; path: string; body: unknown; probe: string | null }> = [];
         const fetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
             const request = new Request(input, init);
             const path = new URL(request.url).pathname;
             const body: unknown = request.method === "GET" ? undefined : await request.json();
-            requests.push({ method: request.method, path, body });
+            requests.push({ method: request.method, path, body, probe: request.headers.get("x-probe") });
             if (request.method === "PUT") return Response.json({ id: "x", ...(body as Json) });
             return Response.json(path.endsWith("/x") ? record : [record].filter(Boolean));
         };
@@ -779,40 +1001,42 @@ describe("apply", () => {
     it.each([
         ["holiday", holidayUpdate, { holidayId: "x" }, HOLIDAY],
         ["custom field", customFieldUpdate, { customFieldId: "x" }, { name: "Field", type: "TXT" }],
-        ["expense category", expenseCategoryUpdate, { categoryId: "x" }, { name: "Travel" }],
+        ["expense category", expenseCategoryUpdate, { categoryId: "x" }, CATEGORY],
     ] as const)("finds a %s in its list, because it has no route of its own", async (_label, update, ref, record) => {
         const found = server({ id: "x", ...record });
-        const apply = update.apply as unknown as (client: unknown, ref: object, patch: object) => Promise<{ changed: string[] }>;
-        await expect(apply(found.client, { workspaceId: "w", ...ref }, { name: "New" })).resolves.toMatchObject({
+        const apply = update.apply as unknown as (
+            client: unknown, ref: object, patch: object, options?: object,
+        ) => Promise<{ changed: string[] }>;
+        const options = { headers: { "x-probe": "p" } };
+        await expect(apply(found.client, { workspaceId: "w", ...ref }, { name: "New" }, options)).resolves.toMatchObject({
             changed: ["name"],
         });
+        expect(found.requests.map(({ probe }) => probe)).toEqual(found.requests.map(() => "p"));
         const missing = server(undefined);
         await expect(apply(missing.client, { workspaceId: "w", ...ref }, { name: "New" })).rejects.toThrow("not found");
         expect(missing.requests.every(({ method }) => method === "GET")).toBe(true);
     });
 
     it.each([
-        ["client", clientUpdate, { clientId: "x" }, { name: "A", archived: false }, { name: "B" }],
-        ["task", taskUpdate, { projectId: "p", taskId: "x" }, { name: "A", billable: true, status: "ACTIVE" }, { name: "B" }],
-        ["project", projectUpdate, { projectId: "x" }, { billable: true, public: true }, { name: "B" }],
-        ["time entry", timeEntryUpdate, { timeEntryId: "x" }, { billable: true, timeInterval: { start: "s" } }, { description: "B" }],
+        ["client", clientUpdate, { clientId: "x" }, CLIENT, { name: "B" }],
+        ["task", taskUpdate, { projectId: "p", taskId: "x" }, TASK, { name: "B" }],
+        ["project", projectUpdate, { projectId: "x" }, PROJECT, { name: "B" }],
+        ["time entry", timeEntryUpdate, { timeEntryId: "x" }, ENTRY, { description: "B" }],
         ["webhook", webhookUpdate, { webhookId: "x" }, { name: "AA", url: "https://example.com", webhookEvent: "NEW_TAG", triggerSourceType: "WORKSPACE_ID", triggerSource: ["w"] }, { name: "BB" }],
-        ["invoice", invoiceUpdate, { invoiceId: "x" }, { currency: "USD", dueDate: "2026-01-31T00:00:00Z", issuedDate: "2026-01-01T00:00:00Z", number: "1", discount: 0, tax: 0, tax2: 0 }, { note: "B" }],
+        ["invoice", invoiceUpdate, { invoiceId: "x" }, INVOICE, { note: "B" }],
         ["time-off policy", timeOffPolicyUpdate, { policyId: "x" }, POLICY, { name: "B", hasExpiration: false }],
     ] as const)("updates a %s through its own route", async (_label, update, ref, record, patch) => {
         const { client, requests } = server({ id: "x", ...record });
-        const apply = update.apply as unknown as (client: unknown, ref: object, patch: object) => Promise<{ changed: string[] }>;
-        const result = await apply(client, { workspaceId: "w", ...ref }, patch);
+        const apply = update.apply as unknown as (
+            client: unknown, ref: object, patch: object, options: object,
+        ) => Promise<{ changed: string[] }>;
+        const result = await apply(client, { workspaceId: "w", ...ref }, patch, { headers: { "x-probe": "p" } });
         expect(result.changed).toEqual(Object.keys(patch));
+        expect(requests.map(({ probe }) => probe)).toEqual(requests.map(() => "p"));
         const put = requests.find(({ method }) => method === "PUT");
         expect(put?.path).toMatch(/\/x$/);
         expect(put?.body).toMatchObject(patch);
     });
-
-    const INVOICE = {
-        id: "x", currency: "USD", dueDate: "2026-01-31T00:00:00Z", issuedDate: "2026-01-01T00:00:00Z", number: "1",
-        discount: 0, tax: 0, tax2: 0,
-    };
 
     it.each([401, 403, 404, 429])("does not call an invoice update failed when reading it back answers %s", async (status) => {
         const methods: string[] = [];
@@ -835,6 +1059,13 @@ describe("apply", () => {
         expect(classifyWriteOutcome(failure)).toBe("unknown");
     });
 
+    it("answers with the invoice as it reads after the update", async () => {
+        const answers = [INVOICE, { id: "put" }, { ...INVOICE, note: "B", amount: 5 }];
+        const client = createClockifyClient({ apiKey: "k", fetch: async () => Response.json(answers.shift()) });
+        const result = await invoiceUpdate.apply(client, { workspaceId: "w", invoiceId: "x" }, { note: "B" });
+        expect(result).toEqual({ changed: ["note"], entity: { ...INVOICE, note: "B", amount: 5 } });
+    });
+
     it("reports an invoice update that Clockify refused as it is", async () => {
         const client = createClockifyClient({
             apiKey: "k",
@@ -846,13 +1077,15 @@ describe("apply", () => {
     });
 
     it("sends the record only when a field the API keeps by itself differs", async () => {
-        const record = { id: "x", billable: true, public: false, name: "A", color: "#aabbcc" };
+        const record = { id: "x", ...PROJECT, public: false };
         const { client, requests } = server(record);
         const ref = { workspaceId: "w", projectId: "x" };
         await expect(projectUpdate.apply(client, ref, { name: "A", color: "#aabbcc" })).resolves.toEqual({ changed: [], entity: record });
         expect(requests.map(({ method }) => method)).toEqual(["GET"]);
         await expect(projectUpdate.apply(client, ref, { name: "A", color: "#000000" })).resolves.toMatchObject({ changed: ["color"] });
-        expect(requests.at(-1)?.body).toEqual({ billable: true, isPublic: false, name: "A", color: "#000000" });
+        expect(requests.at(-1)?.body).toEqual({
+            billable: true, isPublic: false, archived: false, note: "", name: "A", color: "#000000",
+        });
     });
 
     it("refuses an unknown field before it writes", async () => {

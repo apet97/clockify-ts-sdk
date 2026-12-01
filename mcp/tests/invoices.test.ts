@@ -110,7 +110,7 @@ describe("clockify_invoices_update — GET-then-PUT (no silent zeroing / field w
         expect(update.clientAddress).toBe("Main Street 1");
         expect(update.number).toBe("INV-001");
         expect(update.taxType).toBe("NONE");
-        expect(update.visibleZeroFields).toEqual(["TAX_2"]);
+        expect(update.visibleZeroFields).toEqual(["TAX_2", "TAX"]);
         expect(update.taxPercent).toBe(15);
         expect(update.discountPercent).toBe(10);
         expect(update.tax2Percent).toBe(0);
@@ -121,6 +121,19 @@ describe("clockify_invoices_update — GET-then-PUT (no silent zeroing / field w
         expect(update.workspaceId).toBe("ws-1");
         expect(update.invoiceId).toBe("inv-1");
         expect(envelope(res).ok).toBe(true);
+    });
+
+    it("changes nothing when the update would rewrite the taxes of the invoice's items", async () => {
+        const captured: Record<string, unknown> = {};
+        const items = [{ applyTaxes: "TAX1" }, { applyTaxes: "NONE" }];
+        const client = await connect(invoicesContext(captured, { items }));
+        const res = await callGuarded(client, {
+            name: "clockify_invoices_update",
+            arguments: { invoiceId: "inv-1", note: "New note" },
+        });
+        expect(res.isError).toBe(true);
+        expect(JSON.stringify(envelope(res))).toContain("items.applyTaxes");
+        expect(captured.update).toBeUndefined();
     });
 
     it("lets an explicit taxPercent/discountPercent override the carried-forward value", async () => {

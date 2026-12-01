@@ -6,6 +6,7 @@ import type { Context } from "../src/client.js";
 import { buildServer } from "../src/server.js";
 
 import { callGuarded } from "./guarded-call.js";
+import { policyRecord } from "./records.js";
 
 let teardown: () => Promise<void> = async () => {};
 
@@ -23,12 +24,13 @@ const POLICY_ID = "000000000000000000000301";
 
 function existingPolicy(): Record<string, unknown> {
     return {
+        ...policyRecord(),
         id: "pol-1",
         name: "PTO",
         color: "#00ff00",
         allowHalfDay: false,
         allowNegativeBalance: true,
-        approve: { requiresApproval: false },
+        approve: { requiresApproval: false, specificMembers: false, teamManagers: false, userIds: [] },
         archived: false,
         everyoneIncludingNew: false,
         userIds: [BOB],

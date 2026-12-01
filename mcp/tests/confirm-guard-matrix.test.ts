@@ -6,6 +6,7 @@ import type { Context } from "../src/client.js";
 import { buildServer } from "../src/server.js";
 
 import { withListedNext } from "./harness.js";
+import { clientRecord, taskRecord } from "./records.js";
 
 const fakeUser = { id: "0000000000000000000000aa", email: "alice@example.com", name: "Alice" };
 const targetUser = { id: "0000000000000000000000bb", email: "bob@example.com", name: "Bob" };
@@ -60,14 +61,14 @@ function ctxWith(wire: (client: Record<string, Record<string, unknown>>) => void
             markInvoiced: async () => ({}),
         }),
         projects: resource({
-            get: async () => ({ id: "x1", name: "Existing", billable: true, public: true }),
+            get: async () => ({ id: "x1", name: "Existing", billable: true, public: true, archived: false }),
             delete: async () => ({}),
             updateUserHourlyRate: async () => ({}),
             updateUserCostRate: async () => ({}),
         }),
-        clients: resource({ delete: async () => ({}) }),
+        clients: resource({ get: async () => clientRecord({ id: "x1" }), delete: async () => ({}) }),
         tasks: resource({
-            get: async () => ({ id: "x1", name: "Existing", billable: true, status: "ACTIVE" }),
+            get: async () => taskRecord({ id: "x1", name: "Existing", billable: true }),
             delete: async () => ({}),
             updateBillableRate: async () => ({}),
             updateCostRate: async () => ({}),

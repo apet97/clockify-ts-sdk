@@ -8,6 +8,8 @@ import { MissingCredentialsError } from "../src/client.js";
 import { PACKAGE_VERSION } from "../src/generated/version.js";
 import { buildServer } from "../src/server.js";
 
+import { clientRecord, taskRecord } from "./records.js";
+
 const fakeUser = { id: "user-1", email: "alice@example.com", name: "Alice" };
 
 function fakeContext(overrides?: {
@@ -49,12 +51,12 @@ function fakeContext(overrides?: {
             clients: {
                 list: async () => [],
                 create: async (body: Record<string, unknown>) => ({ id: "c1", ...body }),
-                get: async () => ({ id: "c1", name: "Client" }),
+                get: async () => clientRecord({ id: "c1", name: "Client" }),
                 update: overrides?.clientsUpdate ?? (async (req: unknown) => req),
             },
             tasks: {
                 list: async () => [],
-                get: async () => ({ id: "t1", name: "Task" }),
+                get: async () => taskRecord({ id: "t1" }),
                 update: async (req: unknown) => req,
                 delete: async () => ({}),
             },

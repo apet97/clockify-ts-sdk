@@ -19,10 +19,12 @@ function existingHoliday(): Record<string, unknown> {
         name: "Christmas",
         datePeriod: { startDate: "2026-12-25", endDate: "2026-12-25" },
         occursAnnually: true,
-        color: "#ff0000",
         userIds: ["u1", "u2"],
         userGroupIds: [],
         everyoneIncludingNew: false,
+        automaticTimeEntryCreation: false,
+        projectId: null,
+        taskId: null,
     };
 }
 
@@ -117,7 +119,7 @@ describe("clockify_holidays_update — replace-safe (list-scan, full body, scope
         expect(update.name).toBe("Xmas Day");
         expect(update.datePeriod).toEqual({ startDate: "2026-12-25", endDate: "2026-12-25" });
         expect(update.occursAnnually).toBe(true);
-        expect(update.color).toBe("#ff0000");
+        expect(update).not.toHaveProperty("color");
         expect(update.users).toEqual({ contains: "CONTAINS", ids: ["u1", "u2"], status: "ALL" });
         expect(update.userIds).toBeUndefined();
         expect(envelope(res).ok).toBe(true);
@@ -224,7 +226,7 @@ describe("clockify_holidays_update — replace-safe (list-scan, full body, scope
     it.each([
         [{ userIds: ["u1", "u2"] }, existingHoliday()],
         [{ userGroupIds: [] }, { ...existingHoliday(), userGroupIds: null }],
-        [{ everyoneIncludingNew: false, occursAnnually: true, color: "#ff0000", startDate: "2026-12-25" }, existingHoliday()],
+        [{ everyoneIncludingNew: false, occursAnnually: true, startDate: "2026-12-25", endDate: "2026-12-25" }, existingHoliday()],
     ])("rejects %j as a no-op", async (given, holiday) => {
         const captured: Record<string, unknown> = {};
         const client = await connect(holidaysContext(captured, holiday));
@@ -235,6 +237,30 @@ describe("clockify_holidays_update — replace-safe (list-scan, full body, scope
         expect(res.isError).toBe(true);
         expect(JSON.stringify(envelope(res))).toMatch(/no-op/i);
         expect(captured.update).toBeUndefined();
+    });
+
+    it.each([
+        [{ endDate: "2026-12-27" }, { datePeriod: { startDate: "2026-12-25", endDate: "2026-12-27" } }],
+        [{ color: "#00ff00" }, { color: "#00ff00" }],
+        [{ name: "x".repeat(50) }, { name: "x".repeat(50) }],
+    ])("sends %j for the holiday of the pinned workspace", async (given, sent) => {
+        const captured: Record<string, unknown> = {};
+        const client = await connect(holidaysContext(captured));
+        const res = await callGuarded(client, {
+            name: "clockify_holidays_update",
+            arguments: { holidayId: "hol-1", ...given },
+        });
+        expect(res.isError).toBeFalsy();
+        expect(captured.update).toEqual({
+            workspaceId: "ws-1",
+            holidayId: "hol-1",
+            name: "Christmas",
+            datePeriod: { startDate: "2026-12-25", endDate: "2026-12-25" },
+            occursAnnually: true,
+            everyoneIncludingNew: false,
+            users: { contains: "CONTAINS", ids: ["u1", "u2"], status: "ALL" },
+            ...sent,
+        });
     });
 
     it("preserves the existing endDate when only startDate moves on a multi-day holiday", async () => {

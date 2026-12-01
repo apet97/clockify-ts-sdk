@@ -56,6 +56,7 @@ interface Field {
     readonly takes?: (value: unknown) => boolean;
     readonly required?: boolean;
     readonly nullable?: boolean;
+    readonly optional?: boolean;
     readonly kept?: boolean;
 }
 type Fields = Readonly<Record<string, Field>>;
@@ -80,10 +81,12 @@ const oneOf =
 
 const nested = <Body extends object>(fields: FieldsOf<Body>): Fields => fields;
 const kept = (field: Field): Field => ({ ...field, kept: true });
+const optional = (field: Field): Field => ({ ...field, optional: true });
 
 const name: Field = { is: isName, required: true };
 const text: Field = { is: isText };
 const texts: Field = { is: isTexts };
+const textIfAny: Field = { is: isText, to: (value) => (value === "" ? undefined : value), takes: isText, optional: true };
 const flag: Field = { is: isBoolean };
 const requiredFlag: Field = { is: isBoolean, required: true };
 const number: Field = { is: isNumber };
@@ -100,7 +103,7 @@ function valueAt(record: unknown, path: string): unknown {
 function carryField(entity: string, label: string, key: string, field: Field, record: Json): unknown {
     const value = valueAt(record, field.from ?? key);
     if (value === undefined || (value === null && field.nullable !== true)) {
-        if (field.required) throw new UnsafeUpdateError(entity, label);
+        if (field.required || (value === undefined && !field.optional)) throw new UnsafeUpdateError(entity, label);
         return undefined;
     }
     if (field.fields) {
@@ -139,11 +142,15 @@ function fieldOf(entity: string, fields: Fields, key: string, label = key): Fiel
     return field;
 }
 
+const blank = (fields: Fields): Json => Object.fromEntries(Object.keys(fields).map((key) => [key, null]));
+
 function patched(entity: string, fields: Fields, key: string, current: unknown, value: unknown, prefix = ""): unknown {
     const label = prefix + key;
     const field = fieldOf(entity, fields, key, label);
     if (field.fields && isRecord(value)) {
-        return merge(entity, field.fields, valueAt(current, field.from ?? key) ?? {}, value, `${label}.`);
+        const part = valueAt(current, field.from ?? key);
+        const whole = part === null && !field.required ? blank(field.fields) : (part ?? {});
+        return merge(entity, field.fields, whole, value, `${label}.`);
     }
     const takes = field.fields ? isRecord : (field.takes ?? (field.to ? undefined : field.is));
     if (takes && !takes(value)) {
@@ -195,14 +202,16 @@ interface Access<Ref, Body, Entity> {
         body: Body,
         options?: ClockifyRequestOptions,
     ) => PromiseLike<Entity>;
+    finish?: (body: Body, current: unknown, patch: Partial<Body>) => Body;
 }
 
 function entityUpdate<Ref, Body extends object, Entity, Patch extends object = UpdatePatch<Body>>(
     entity: string,
     fields: FieldsOf<Body>,
-    { read, write }: Access<Ref, Body, Entity>,
+    { read, write, finish = (body) => body }: Access<Ref, Body, Entity>,
 ): EntityUpdate<Ref, Body, Entity, Patch> {
-    const body = (current: unknown, patch: object = {}) => merge(entity, fields, current, patch) as Body;
+    const body = (current: unknown, patch: object = {}) =>
+        finish(merge(entity, fields, current, patch) as Body, current, patch);
     const changed = (current: unknown, patch: Patch) => changedFields(entity, fields, current, patch);
     return {
         body,
@@ -224,7 +233,7 @@ interface InWorkspace {
 export type ClientUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateClientsRequest>;
 export const clientUpdate = entityUpdate<InWorkspace & { clientId: string }, ClientUpdateBody, ClockifyApi.Client>(
     "client",
-    { name, address: text, email: text, note: text, ccEmails: texts, archived: requiredFlag, currencyId: kept(text) },
+    { name, address: text, email: text, note: text, ccEmails: texts, archived: requiredFlag, currencyId: textIfAny },
     {
         read: (client, ref, options) => client.clients.get(ref, options),
         write: (client, ref, body, options) => client.clients.update({ ...ref, body }, options),
@@ -240,7 +249,7 @@ export const taskUpdate = entityUpdate<
     "task",
     {
         name,
-        assigneeId: text,
+        assigneeId: optional(text),
         assigneeIds: texts,
         userGroupIds: texts,
         billable: requiredFlag,
@@ -274,11 +283,11 @@ export const projectUpdate = entityUpdate<
     {
         billable: requiredFlag,
         isPublic: { from: "public", is: isBoolean, required: true },
+        archived: requiredFlag,
         name: kept(name),
-        clientId: kept(text),
-        color: kept(text),
-        note: kept(text),
-        archived: kept(flag),
+        clientId: textIfAny,
+        color: textIfAny,
+        note: optional(text),
         hourlyRate: kept(rate),
         costRate: kept(rate),
     },
@@ -324,6 +333,7 @@ export const timeEntryUpdate = entityUpdate<
             from: "customFieldValues",
             is: (value) => Array.isArray(value) && value.every(isRecord),
             to: writableCustomFields,
+            takes: (value) => Array.isArray(value) && value.every((item) => isRecord(item) && isName(item.customFieldId)),
         },
         type: { is: isText, to: (value) => (isEntryType(value) ? value : undefined), takes: isEntryType },
     },
@@ -346,16 +356,17 @@ export const customFieldUpdate = entityUpdate<
             is: oneOf("TXT", "NUMBER", "DROPDOWN_SINGLE", "DROPDOWN_MULTIPLE", "CHECKBOX", "LINK"),
             required: true,
         },
-        allowedValues: texts,
-        description: text,
-        placeholder: text,
-        onlyAdminCanEdit: flag,
-        required: flag,
-        status: { is: oneOf("INACTIVE", "VISIBLE", "INVISIBLE") },
+        allowedValues: optional(texts),
+        description: optional(text),
+        placeholder: optional(text),
+        onlyAdminCanEdit: optional(flag),
+        required: optional(flag),
+        status: { is: oneOf("INACTIVE", "VISIBLE", "INVISIBLE"), optional: true },
         workspaceDefaultValue: {
             is: (value) =>
                 value === null || isText(value) || isBoolean(value) || isNumber(value) || isTexts(value) || isRecord(value),
             nullable: true,
+            optional: true,
         },
     },
     {
@@ -385,11 +396,12 @@ const scope = (status: "ALL" | "ACTIVE") => (ids: unknown) => ({
     status,
 });
 const activeScope = scope("ACTIVE");
+const isScope = (value: unknown): boolean => isRecord(value) && isTexts(value.ids);
 const holidayScope = (from: string): Field => ({
     from,
     is: (ids) => ids === null || isTexts(ids),
     to: (ids) => (ids === null || (ids as string[]).length === 0 ? undefined : scope("ALL")(ids)),
-    takes: isRecord,
+    takes: isScope,
     required: true,
     nullable: true,
 });
@@ -436,8 +448,8 @@ export const timeOffPolicyUpdate = entityUpdate<
             }),
             required: true,
         },
-        users: { from: "userIds", is: isTexts, to: activeScope, takes: isRecord, required: true },
-        userGroups: { from: "userGroupIds", is: isTexts, to: activeScope, takes: isRecord, required: true },
+        users: { from: "userIds", is: isTexts, to: activeScope, takes: isScope, required: true },
+        userGroups: { from: "userGroupIds", is: isTexts, to: activeScope, takes: isScope, required: true },
         automaticAccrual: {
             fields: nested<ClockifyApi.AutomaticAccrualRequest>({
                 amount: { is: isNumber, required: true },
@@ -464,19 +476,21 @@ export const timeOffPolicyUpdate = entityUpdate<
         negativeBalance: {
             fields: nested<ClockifyApi.NegativeBalanceRequest>({
                 amount: number,
-                amountValidForTimeUnit: flag,
+                amountValidForTimeUnit: optional(flag),
                 period,
                 shouldReset: flag,
                 timeUnit,
             }),
         },
-        toilSyncMethod: kept(text),
+        toilSyncMethod: kept({ is: oneOf("ADD_NEW_USERS", "IGNORE_NEW_USERS", "REMOVE_USERS") }),
     },
     {
         read: (client, ref, options) => client.timeOffPolicies.get(ref, options),
         write: (client, ref, body, options) => client.timeOffPolicies.update({ ...ref, body }, options),
     },
 );
+
+const HOLIDAY_ENTITIES = nested<ClockifyApi.PoliciesDefaultEntitiesRequest>({ projectId: text, taskId: text });
 
 export type HolidayUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateHolidaysRequest>;
 export type HolidayPatch = NestedPatch<HolidayUpdateBody, "datePeriod">;
@@ -497,23 +511,19 @@ export const holidayUpdate = entityUpdate<
             required: true,
         },
         occursAnnually: requiredFlag,
-        color: text,
+        color: kept(text),
         users: holidayScope("userIds"),
         userGroups: holidayScope("userGroupIds"),
         everyoneIncludingNew: requiredFlag,
         automaticTimeEntryCreation: {
             is: isBoolean,
-            to: (enabled, { projectId, taskId }) =>
-                enabled === true
-                    ? {
-                          enabled,
-                          defaultEntities: {
-                              ...(isText(projectId) ? { projectId } : {}),
-                              ...(isText(taskId) ? { taskId } : {}),
-                          },
-                      }
-                    : undefined,
-            takes: isRecord,
+            to: (enabled, holiday) =>
+                enabled === true ? { enabled, defaultEntities: carry("holiday", HOLIDAY_ENTITIES, holiday) } : undefined,
+            takes: (value) =>
+                isRecord(value) &&
+                (value.enabled === undefined || isBoolean(value.enabled)) &&
+                isRecord(value.defaultEntities),
+            optional: true,
         },
     },
     {
@@ -593,6 +603,19 @@ const date: Field = { is: (value) => isName(value) && Number.isFinite(Date.parse
 const isZeroField = oneOf("TAX", "TAX_2", "DISCOUNT");
 
 export type InvoiceUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateInvoicesRequest>;
+
+function keepTaxes(body: InvoiceUpdateBody, current: unknown, patch: Partial<InvoiceUpdateBody>): InvoiceUpdateBody {
+    if (!body.taxPercent) return body;
+    const items = valueAt(current, "items");
+    const taxed = (item: unknown): boolean => oneOf("TAX1", "TAX1TAX2")(valueAt(item, "applyTaxes"));
+    if (patch.taxPercent === undefined && Array.isArray(items) && !items.every(taxed)) {
+        throw new UnsafeUpdateError("invoice", "items.applyTaxes");
+    }
+    const shown = [body.visibleZeroFields ?? []].flat();
+    if (patch.visibleZeroFields !== undefined || shown.includes("TAX")) return body;
+    return { ...body, visibleZeroFields: [...shown, "TAX"] };
+}
+
 export const invoiceUpdate = entityUpdate<
     InWorkspace & { invoiceId: string },
     InvoiceUpdateBody,
@@ -600,18 +623,21 @@ export const invoiceUpdate = entityUpdate<
 >(
     "invoice",
     {
-        billFrom: text,
-        clientAddress: text,
+        billFrom: optional(text),
+        clientAddress: optional(text),
         clientId: text,
-        companyId: text,
+        companyId: optional(text),
         currency: name,
         dueDate: date,
         issuedDate: date,
-        note: text,
+        note: optional(text),
         number: name,
-        subject: text,
-        taxType: { is: oneOf("COMPOUND", "SIMPLE", "NONE") },
-        visibleZeroFields: { is: (value) => isZeroField(value) || (Array.isArray(value) && value.every(isZeroField)) },
+        subject: optional(text),
+        taxType: { is: oneOf("COMPOUND", "SIMPLE", "NONE"), optional: true },
+        visibleZeroFields: {
+            is: (value) => isZeroField(value) || (Array.isArray(value) && value.every(isZeroField)),
+            optional: true,
+        },
         discountPercent: percent("discount"),
         taxPercent: percent("tax"),
         tax2Percent: percent("tax2"),
@@ -626,6 +652,7 @@ export const invoiceUpdate = entityUpdate<
                 throw new Error("The invoice was updated. Reading it back failed.", { cause });
             }
         },
+        finish: keepTaxes,
     },
 );
 

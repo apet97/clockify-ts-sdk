@@ -5,6 +5,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { Context } from "../src/client.js";
 
 import { connectServer, envelope } from "./harness.js";
+import { entryRecord } from "./records.js";
 
 const id = () => randomBytes(12).toString("hex");
 const workspaceId = id();
@@ -151,7 +152,7 @@ it("MCP-42 rejects replacement-only corrections before even reading self", async
 
 it("R-3 includes this second at UTC+14 but excludes a far-future match", async () => {
     vi.setSystemTime(new Date("2026-01-05T10:00:00.999Z"));
-    const current = { id: id(), description: "work", timeInterval: { start, end } };
+    const current = entryRecord({ id: id(), description: "work", timeInterval: { start, end } });
     const future = { ...current, id: id() };
     const listForUser = vi.fn(({ end: before }: { end?: string }) => {
         const limit = before ? Math.floor(Date.parse(before) / 1000) : Infinity;

@@ -6,6 +6,8 @@ import type { ClockifyClient } from "../src/client.js";
 import type { Services } from "../src/commands/types.js";
 import { main } from "../src/index.js";
 
+import { taskRecord } from "./records.js";
+
 const WORKSPACE_ID = "workspace-1";
 const SHARED_REPORT_FILTER = JSON.stringify({
     dateRangeStart: "2026-06-01T00:00:00Z",
@@ -276,6 +278,7 @@ const cases: readonly MutationCase[] = [
                     name: "Client A",
                     archived: false,
                     address: "",
+                    ccEmails: null,
                     currencyCode: "USD",
                     email: "",
                     note: "",
@@ -321,7 +324,7 @@ const cases: readonly MutationCase[] = [
         calls: [
             {
                 path: "tasks.get",
-                result: { id: "task-1", name: "Task A", status: "ACTIVE", billable: false },
+                result: taskRecord({ id: "task-1", name: "Task A" }),
                 expected: {
                     workspaceId: WORKSPACE_ID,
                     projectId: "project-1",
@@ -348,7 +351,7 @@ const cases: readonly MutationCase[] = [
         calls: [
             {
                 path: "tasks.get",
-                result: { id: "task-1", name: "Task A", status: "ACTIVE", billable: false },
+                result: taskRecord({ id: "task-1", name: "Task A" }),
                 expected: {
                     workspaceId: WORKSPACE_ID,
                     projectId: "project-1",

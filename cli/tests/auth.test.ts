@@ -27,6 +27,7 @@ let err: string[];
 
 beforeEach(() => {
     home = mkdtempSync(path.join(tmpdir(), "clk115-"));
+    for (const name of Object.keys(process.env)) if (name.startsWith("CLOCKIFY_")) vi.stubEnv(name, undefined);
     for (const name of ["API_KEY", "ADDON_TOKEN", "WORKSPACE_ID", "BASE_URL", "REGION", "SUBDOMAIN", "PROFILE"]) vi.stubEnv(`CLOCKIFY_${name}`, "");
     vi.stubEnv("CLOCKIFY_HOME", home);
     keys = new Map();

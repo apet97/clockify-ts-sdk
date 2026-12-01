@@ -9,6 +9,8 @@ import { buildServer } from "../src/server.js";
 import { recordExpense, scheduleWork } from "../src/tools/workflows/business.js";
 import { createWorkPackage } from "../src/tools/workflows/resolve.js";
 
+import { entryRecord } from "./records.js";
+
 const fakeUser = { id: "user-1", email: "alice@example.com", name: "Alice Example" };
 
 type FakeState = {
@@ -20,6 +22,7 @@ type FakeState = {
         currencyCode?: string;
         email?: string | null;
         note?: string | null;
+        ccEmails?: string[] | null;
     }>;
     projects: Array<{
         id: string;
@@ -1523,6 +1526,7 @@ describe("workflow tools", () => {
                     address: null,
                     email: null,
                     note: null,
+                    ccEmails: null,
                 },
                 { id: "c-other", name: "Other" },
             ],
@@ -1702,6 +1706,9 @@ describe("P0 correctness — pagination + validation", () => {
             description: `entry ${i}`,
             isLocked: false,
             projectId: "p1",
+            taskId: null,
+            tagIds: null,
+            customFieldValues: [],
             timeInterval: {
                 start: "2026-06-15T09:00:00.000Z",
                 end: "2026-06-15T10:00:00.000Z",
@@ -1893,13 +1900,13 @@ describe("P0 correctness — pagination + validation", () => {
     it("fix_entry resolves task & tag names into the update body (was a silent no-op)", async () => {
         const ctx = fakeContext({
             entries: [
-                {
+                entryRecord({
                     id: "e1",
                     description: "Work",
                     billable: false,
                     projectId: "p9",
-                    timeInterval: { start: "2026-06-15T09:00:00.000Z" },
-                },
+                    timeInterval: { start: "2026-06-15T09:00:00.000Z", end: null },
+                }),
             ],
             projects: [{ id: "p9", name: "Launch" }],
             tasks: [{ id: "ta9", name: "Build", projectId: "p9" }],
@@ -1917,7 +1924,7 @@ describe("P0 correctness — pagination + validation", () => {
     });
 
     it("clears an explicitly empty entry description", async () => {
-        const ctx = fakeContext({ entries: [{ id: "entry", description: "old", billable: false, timeInterval: { start: "2000-01-01T10:00:00Z" } }] });
+        const ctx = fakeContext({ entries: [entryRecord({ id: "entry", description: "old", timeInterval: { start: "2000-01-01T10:00:00Z", end: null } })] });
         const client = await connect(ctx);
         const result = await client.callTool({ name: "clockify_fix_entry", arguments: {entry_id: "entry", description: ""} });
         expect(result.isError).toBeFalsy();
@@ -1927,7 +1934,7 @@ describe("P0 correctness — pagination + validation", () => {
     it("fix_entry preserves end/projectId/taskId/tagIds/billable on a description-only fix (replace-PUT semantics)", async () => {
         const ctx = fakeContext({
             entries: [
-                {
+                entryRecord({
                     id: "e1",
                     userId: "u1",
                     description: "Original",
@@ -1957,7 +1964,7 @@ describe("P0 correctness — pagination + validation", () => {
                         start: "2026-06-15T09:00:00.000Z",
                         end: "2026-06-15T10:00:00.000Z",
                     },
-                },
+                }),
             ],
         });
         let updateBody: Record<string, unknown> | undefined;
@@ -2007,13 +2014,13 @@ describe("P0 correctness — pagination + validation", () => {
         function taggedEntry() {
             return fakeContext({
                 entries: [
-                    {
+                    entryRecord({
                         id: "e1",
                         description: "Work",
                         billable: false,
                         tagIds: ["tg1", "tg2"],
-                        timeInterval: { start: "2026-06-15T09:00:00.000Z" },
-                    },
+                        timeInterval: { start: "2026-06-15T09:00:00.000Z", end: null },
+                    }),
                 ],
                 tags: [{ id: "tg9", name: "Deep Work" }],
             });
@@ -2056,13 +2063,13 @@ describe("P0 correctness — pagination + validation", () => {
     it("fix_entry fails closed before update when a read custom field has no id", async () => {
         const ctx = fakeContext({
             entries: [
-                {
+                entryRecord({
                     id: "e1",
                     description: "Original",
                     billable: true,
                     customFieldValues: [{ value: "orphaned" }],
-                    timeInterval: { start: "2026-06-15T09:00:00.000Z" },
-                },
+                    timeInterval: { start: "2026-06-15T09:00:00.000Z", end: null },
+                }),
             ],
         });
         let updates = 0;
@@ -2091,7 +2098,7 @@ describe("P0 correctness — pagination + validation", () => {
     it("fix_entry fails closed before update on duplicate read custom-field ids", async () => {
         const ctx = fakeContext({
             entries: [
-                {
+                entryRecord({
                     id: "e1",
                     description: "Original",
                     billable: true,
@@ -2099,8 +2106,8 @@ describe("P0 correctness — pagination + validation", () => {
                         { customFieldId: "cf1", value: "first" },
                         { customFieldId: "cf1", value: "second" },
                     ],
-                    timeInterval: { start: "2026-06-15T09:00:00.000Z" },
-                },
+                    timeInterval: { start: "2026-06-15T09:00:00.000Z", end: null },
+                }),
             ],
         });
         let updates = 0;
@@ -2128,13 +2135,13 @@ describe("P0 correctness — pagination + validation", () => {
     it("fix_entry fails closed before update on a non-JSON custom-field value", async () => {
         const ctx = fakeContext({
             entries: [
-                {
+                entryRecord({
                     id: "e1",
                     description: "Original",
                     billable: true,
                     customFieldValues: [{ customFieldId: "cf1", value: Number.NaN }],
-                    timeInterval: { start: "2026-06-15T09:00:00.000Z" },
-                },
+                    timeInterval: { start: "2026-06-15T09:00:00.000Z", end: null },
+                }),
             ],
         });
         let updates = 0;
@@ -2162,15 +2169,15 @@ describe("P0 correctness — pagination + validation", () => {
     it("fix_entry fails closed before update on an unsupported read sourceType", async () => {
         const ctx = fakeContext({
             entries: [
-                {
+                entryRecord({
                     id: "e1",
                     description: "Original",
                     billable: true,
                     customFieldValues: [
                         { customFieldId: "cf1", sourceType: "USER", value: "x" },
                     ],
-                    timeInterval: { start: "2026-06-15T09:00:00.000Z" },
-                },
+                    timeInterval: { start: "2026-06-15T09:00:00.000Z", end: null },
+                }),
             ],
         });
         let updates = 0;
@@ -2402,6 +2409,7 @@ describe("create_work_package — transactional rollback (P1-2 compose)", () => 
                 currencyCode: "USD",
                 email: "ops@example.test",
                 note: "",
+                ccEmails: null,
             });
             throw new ClockifyApiError({ message: "tasks.create 400 boom", statusCode: 400 });
         };

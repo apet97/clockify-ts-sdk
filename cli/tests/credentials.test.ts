@@ -236,7 +236,7 @@ describe("the macOS keychain", () => {
             import { readFileSync, writeFileSync } from "node:fs";
             writeFileSync(${JSON.stringify(seen)}, JSON.stringify({
                 args: process.argv.slice(2), stdin: readFileSync(0, "utf8"),
-                env: Object.keys(process.env).filter((name) => name.startsWith("CLOCKIFY_API") || name.startsWith("CLOCKIFY_ADDON")),
+                env: ["CLOCKIFY_API_KEY", "CLOCKIFY_ADDON_TOKEN"].filter((name) => name in process.env),
             }));`);
         await macosKeychain(command).set("work@global", KEY);
         expect(JSON.parse(readFileSync(seen, "utf8"))).toEqual({

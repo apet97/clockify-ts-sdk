@@ -10,6 +10,7 @@ import { registerTasksCommand } from "../src/commands/tasks.js";
 import { registerUsersCommand } from "../src/commands/users.js";
 
 import { lastJson, makeProgram } from "./read-commands.helpers.js";
+import { clientRecord, taskRecord } from "./records.js";
 
 interface Calls {
     updates: Record<string, unknown>[];
@@ -26,7 +27,7 @@ describe("projects CRUD", () => {
         const calls: Calls = { updates: [], deletes: [], creates: [] };
         const client = {
             projects: {
-                get: async () => ({ id: "p-1", name: "Acme", billable: true, public: true }),
+                get: async () => ({ id: "p-1", name: "Acme", archived: false, billable: true, public: true }),
                 update: async (body: Record<string, unknown>) => {
                     calls.updates.push(body);
                     return { id: "p-1", name: body.name ?? "Acme" };
@@ -101,7 +102,7 @@ describe("clients CRUD", () => {
                     calls.creates.push(body);
                     return { id: "c-1", name };
                 },
-                get: async () => ({ id: "c-1", name, archived: false }),
+                get: async () => clientRecord({ name }),
                 update: async (body: Record<string, unknown>) => {
                     calls.updates.push(body);
                     return { id: "c-1", name };
@@ -284,12 +285,7 @@ describe("tasks CRUD", () => {
         const calls: Calls = { updates: [], deletes: [], creates: [] };
         const client = {
             tasks: {
-                get: async () => ({
-                    id: "tk-1",
-                    name: "QA",
-                    status: "ACTIVE",
-                    billable: false,
-                }),
+                get: async () => taskRecord({ id: "tk-1", name: "QA" }),
                 create: async (body: Record<string, unknown>) => {
                     calls.creates.push(body);
                     return { id: "tk-1", name: body.name };

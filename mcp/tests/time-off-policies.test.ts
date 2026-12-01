@@ -6,6 +6,7 @@ import type { Context } from "../src/client.js";
 import { buildServer } from "../src/server.js";
 
 import { callGuarded } from "./guarded-call.js";
+import { policyRecord } from "./records.js";
 
 let teardown: () => Promise<void> = async () => {};
 
@@ -15,6 +16,7 @@ afterEach(async () => {
 
 function existingPolicy(): Record<string, unknown> {
     return {
+        ...policyRecord(),
         id: "pol-1",
         name: "PTO",
         color: "#00ff00",

@@ -14,6 +14,8 @@ import { PACKAGE_VERSION } from "../src/generated/version.js";
 import { buildProgram, main, resolveFlags } from "../src/index.js";
 import { dispatchedWrite } from "../src/write-outcome.js";
 
+import { clientRecord, taskRecord } from "./records.js";
+
 let logged: string[];
 let errored: string[];
 let logSpy: ReturnType<typeof vi.spyOn>;
@@ -278,7 +280,7 @@ function offline(client: object): Services {
 }
 
 it("preserves a concurrent rename and reports the completed DONE stage", async () => {
-    const task = { name: "Original", status: "ACTIVE", billable: false };
+    const task = taskRecord({ name: "Original" });
     const id = crypto.randomUUID();
     const project = crypto.randomUUID();
     const code = await main(["node", "clk115", "--json", "tasks", "delete", project, id], offline({
@@ -322,7 +324,7 @@ it.each(["clients", "projects"])("reports a completed archive for %s in both out
     const updates = vi.fn();
     const failure = new ClockifyApiError({ statusCode: 403, body: { code: 501 } });
     const services = offline({ [resource]: {
-        get: async () => ({ name: "Original", public: false, billable: true }),
+        get: async () => clientRecord({ name: "Original", public: false, billable: true }),
         update: updates, delete: async () => { throw failure; },
     } });
     for (const mode of ["json", "table"]) {
