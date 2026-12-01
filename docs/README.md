@@ -84,7 +84,7 @@ alongside the behavior they pin.
 | [`package-contract.json`](./package-contract.json) | `check-package-contract`, `repo-doctor` |
 | [`sdk-public-api.json`](./sdk-public-api.json) | `check-sdk-public-api`, `wrapper/scripts/verify-dual-build.mjs` |
 | [`cli-commands.json`](./cli-commands.json), [`cli-write-safety-contract.json`](./cli-write-safety-contract.json) | CLI completions/exit-code tests, `check-cli-contract`, `check-cli-write-safety` |
-| [`mcp-tools.json`](./mcp-tools.json), [`mcp-write-safety-contract.json`](./mcp-write-safety-contract.json) | MCP discovery, `check-mcp-contract`, `check-mcp-write-safety` |
+| [`mcp-tools.json`](./mcp-tools.json) | MCP discovery, `check-mcp-contract` |
 | [`env-contract.json`](./env-contract.json) | `check-env-contract`, support bundle |
 | [`fixture-mock-parity-map.json`](./fixture-mock-parity-map.json), [`replay-fixtures-contract.json`](./replay-fixtures-contract.json) | fixture and replay gates |
 | [`service-routing-matrix.json`](./service-routing-matrix.json) | `service-routing-matrix`, `wrapper/tests/routing-matrix-equality.test.ts` |

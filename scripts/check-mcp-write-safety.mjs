@@ -1,245 +1,106 @@
 #!/usr/bin/env node
-import { readdir, readFile } from "node:fs/promises";
+// Every tool of the generated manifest has a risk and the confirmation and annotations that the risk requires, and only
+// the helpers of mcp/src/result.ts register tools (docs/mcp-write-safety-policy.md).
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const failures = [];
-const contract = await readJson("docs/mcp-write-safety-contract.json", "contractPath");
-const manifest = await readJson(
-    process.env.MCP_WRITE_SAFETY_MANIFEST ??
-        contract.sources?.toolManifest ??
-        "docs/mcp-tool-manifest.json",
-    "toolManifest",
-);
+const GUARDED_RISKS = ["business_write", "external_side_effect", "privileged", "destructive"];
+const RISKS = ["read", "routine_write", ...GUARDED_RISKS];
+// The executors take their confirmation from the tool that they call.
+const EXECUTORS = {
+    clockify_tools_read: { risk: "read", openWorldHint: false, idempotentHint: true },
+    clockify_tools_write: { risk: "destructive", openWorldHint: true, idempotentHint: false },
+};
 
-const risks = [
-    "read",
-    "routine_write",
-    "business_write",
-    "external_side_effect",
-    "privileged",
-    "destructive",
-];
-const guardedRisks = new Set([
-    "business_write",
-    "external_side_effect",
-    "privileged",
-    "destructive",
-]);
-const destructiveNamePattern = /_(delete|remove)(?![a-z])/;
-
-function fail(label, message) {
-    failures.push(`${label}: ${message}`);
-}
-
-function safeRelativePath(label, relPath) {
-    if (typeof relPath !== "string" || relPath.trim().length === 0) {
-        fail(label, "must be a non-empty string");
-        return null;
-    }
-    const normalized = path.normalize(relPath);
-    if (path.isAbsolute(relPath) || normalized === ".." || normalized.startsWith(`..${path.sep}`)) {
-        fail(label, "must be a repo-relative path without parent traversal");
-        return null;
-    }
-    return normalized;
-}
-
-async function readRel(relPath, label = relPath) {
-    const safePath = safeRelativePath(label, relPath);
-    if (safePath == null) return "";
-    try {
-        return await readFile(path.join(root, safePath), "utf8");
-    } catch {
-        fail(safePath, "missing file");
-        return "";
-    }
-}
-
-async function readJson(relPath, label = relPath) {
-    const text = await readRel(relPath, label);
-    if (!text) return {};
-    try {
-        return JSON.parse(text);
-    } catch (error) {
-        fail(label, `invalid JSON: ${error.message}`);
-        return {};
-    }
-}
-
-function sameRecord(left, right) {
-    const keys = new Set([...Object.keys(left ?? {}), ...Object.keys(right ?? {})]);
-    return [...keys].every((key) => left?.[key] === right?.[key]);
-}
-
-function validateContract() {
-    if (contract.schemaVersion !== 2) fail("schemaVersion", "must be 2");
-    if (typeof contract.purpose !== "string" || contract.purpose.trim().length === 0) {
-        fail("purpose", "must be a non-empty string");
-    }
-    for (const [key, value] of Object.entries({
-        riskMetaKey: "io.github.apet97.clockify115/risk",
-        confirmationMetaKey: "io.github.apet97.clockify115/confirmation",
-        guardedConfirmation: "preview_token",
-        unguardedConfirmation: "none",
-        executorConfirmation: "target",
-    })) {
-        if (contract.metadata?.[key] !== value) {
-            fail(`metadata.${key}`, `must be ${JSON.stringify(value)}`);
-        }
-    }
-    safeRelativePath("sources.toolManifest", contract.sources?.toolManifest);
-    safeRelativePath("sources.toolsDirectory", contract.sources?.toolsDirectory);
-    safeRelativePath("sources.registrationModule", contract.sources?.registrationModule);
-}
-
-function validateManifest() {
-    if (manifest.schemaVersion !== 2) fail("toolManifest.schemaVersion", "must be 2");
-    if (!Array.isArray(manifest.tools)) {
-        fail("toolManifest.tools", "must be an array");
-        return;
-    }
-    if (manifest.tools.length !== manifest.summary?.totalTools) {
-        fail(
-            "toolManifest.summary.totalTools",
-            `summary says ${manifest.summary?.totalTools}, tools[] has ${manifest.tools.length}`,
-        );
-    }
+export function checkManifest({ schemaVersion, summary = {}, tools = [] }) {
+    const failures = [];
+    const fail = (label, message) => failures.push(`${label}: ${message}`);
+    if (schemaVersion !== 2) fail("schemaVersion", "must be 2");
 
     const names = new Set();
-    const distribution = Object.fromEntries(risks.map((risk) => [risk, 0]));
-    let guardedCount = 0;
-    let destructiveCount = 0;
-    for (const tool of manifest.tools) {
-        const name = typeof tool?.name === "string" ? tool.name : "(unnamed tool)";
+    const riskDistribution = Object.fromEntries(RISKS.map((risk) => [risk, 0]));
+    let guardedTools = 0;
+    let destructiveTools = 0;
+    for (const { name, risk, confirmation, destructiveHint, annotations = {} } of tools) {
         if (names.has(name)) fail(name, "duplicate tool registration");
         names.add(name);
 
-        if (!risks.includes(tool?.risk)) {
-            fail(name, `invalid or missing risk ${JSON.stringify(tool?.risk)}`);
-        } else {
-            distribution[tool.risk] += 1;
+        if (RISKS.includes(risk)) riskDistribution[risk] += 1;
+        else fail(name, `invalid or missing risk ${JSON.stringify(risk)}`);
+        const guarded = GUARDED_RISKS.includes(risk);
+        const executor = EXECUTORS[name];
+        if (
+            executor &&
+            (risk !== executor.risk ||
+                annotations.openWorldHint !== executor.openWorldHint ||
+                annotations.idempotentHint !== executor.idempotentHint)
+        ) {
+            fail(name, "invalid delegating executor risk or hints");
         }
-        const guarded = guardedRisks.has(tool?.risk);
-        const delegated = name === "clockify_tools_read" || name === "clockify_tools_write";
-        if (delegated) {
-            const read = name === "clockify_tools_read";
-            if (tool.risk !== (read ? "read" : "destructive") ||
-                tool.annotations?.openWorldHint !== !read || tool.annotations?.idempotentHint !== read) {
-                fail(name, "invalid delegating executor risk or hints");
-            }
+        const expectedConfirmation = executor ? "target" : guarded ? "preview_token" : "none";
+        if (confirmation !== expectedConfirmation) {
+            fail(name, `risk ${risk} requires confirmation ${expectedConfirmation}, found ${JSON.stringify(confirmation)}`);
         }
-        const expectedConfirmation = delegated ? "target" : guarded ? "preview_token" : "none";
-        if (tool?.confirmation !== expectedConfirmation) {
-            fail(
-                name,
-                `risk ${JSON.stringify(tool?.risk)} requires confirmation ${expectedConfirmation}, found ${JSON.stringify(tool?.confirmation)}`,
-            );
-        }
-        if (guarded && !delegated) guardedCount += 1;
+        if (guarded && !executor) guardedTools += 1;
 
-        const annotations = tool?.annotations ?? {};
-        if (annotations.readOnlyHint !== (tool?.risk === "read")) {
-            fail(name, `readOnlyHint must be ${tool?.risk === "read"} for risk ${JSON.stringify(tool?.risk)}`);
-        }
-        for (const [key, requiredByRisk] of [
-            ["destructiveHint", tool?.risk === "destructive"],
-            ["openWorldHint", tool?.risk === "external_side_effect"],
+        if (annotations.readOnlyHint !== (risk === "read")) fail(name, `readOnlyHint must be ${risk === "read"} for risk ${risk}`);
+        for (const [hint, requiredByRisk] of [
+            ["destructiveHint", risk === "destructive"],
+            ["openWorldHint", risk === "external_side_effect"],
         ]) {
-            if (typeof annotations[key] !== "boolean") {
-                fail(name, `${key} must be a boolean`);
-            } else if (requiredByRisk && !annotations[key]) {
-                fail(name, `${key} must be true for risk ${JSON.stringify(tool?.risk)}`);
-            } else if (annotations[key] && !requiredByRisk && !guarded) {
-                fail(name, `${key}:true requires a confirmation-guarded risk, found ${JSON.stringify(tool?.risk)}`);
+            if (typeof annotations[hint] !== "boolean") {
+                fail(name, `${hint} must be a boolean`);
+            } else if (requiredByRisk && !annotations[hint]) {
+                fail(name, `${hint} must be true for risk ${risk}`);
+            } else if (annotations[hint] && !requiredByRisk && !guarded) {
+                fail(name, `${hint}:true requires a confirmation-guarded risk, found ${risk}`);
             }
         }
-        if (typeof annotations.idempotentHint !== "boolean") {
-            fail(name, "idempotentHint must be a boolean");
-        }
-        if (tool?.destructiveHint !== annotations.destructiveHint) {
-            fail(name, `destructiveHint must equal annotations.destructiveHint (${annotations.destructiveHint})`);
-        }
-        if (annotations.destructiveHint === true) destructiveCount += 1;
-
-        if (destructiveNamePattern.test(name) && tool?.risk !== "destructive") {
+        if (typeof annotations.idempotentHint !== "boolean") fail(name, "idempotentHint must be a boolean");
+        if (destructiveHint !== annotations.destructiveHint) fail(name, "destructiveHint must equal annotations.destructiveHint");
+        if (annotations.destructiveHint === true) destructiveTools += 1;
+        if (/_(delete|remove)(?![a-z])/.test(name) && risk !== "destructive") {
             fail(name, "must publish risk destructive and destructiveHint:true");
         }
     }
 
-    if (!sameRecord(manifest.summary?.riskDistribution, distribution)) {
-        fail(
-            "toolManifest.summary.riskDistribution",
-            `summary says ${JSON.stringify(manifest.summary?.riskDistribution)}, tools[] recount is ${JSON.stringify(distribution)}`,
-        );
-    }
-    if (manifest.summary?.guardedTools !== guardedCount) {
-        fail(
-            "toolManifest.summary.guardedTools",
-            `summary says ${manifest.summary?.guardedTools}, tools[] recount is ${guardedCount}`,
-        );
-    }
-    if (manifest.summary?.destructiveTools !== destructiveCount) {
-        fail(
-            "toolManifest.summary.destructiveTools",
-            `summary says ${manifest.summary?.destructiveTools}, tools[] recount is ${destructiveCount}`,
-        );
-    }
-}
-
-async function validateRegistrationBoundary() {
-    const toolsDirectory = safeRelativePath(
-        "sources.toolsDirectory",
-        contract.sources?.toolsDirectory,
-    );
-    if (toolsDirectory) {
-        const files = await listTypeScriptFiles(path.join(root, toolsDirectory));
-        for (const file of files) {
-            const text = await readFile(file, "utf8");
-            if (/\bserver\.registerTool\s*\(/.test(text)) {
-                fail(
-                    path.relative(root, file),
-                    "tool modules must use defineTool, defineGuardedTool or defineDelegatingTool",
-                );
-            }
+    const counted = { totalTools: tools.length, riskDistribution, guardedTools, destructiveTools };
+    for (const [field, value] of Object.entries(counted)) {
+        if (!isDeepStrictEqual(summary[field], value)) {
+            fail(`summary.${field}`, `is ${JSON.stringify(summary[field])}, the tools have ${JSON.stringify(value)}`);
         }
     }
-    const registrationModule = await readRel(contract.sources?.registrationModule);
-    for (const marker of [
-        "export function defineTool",
-        "export function defineGuardedTool",
-        "export function defineDelegatingTool",
-        "server.registerTool(",
-    ]) {
-        if (!registrationModule.includes(marker)) {
-            fail(contract.sources?.registrationModule ?? "registrationModule", `missing ${marker}`);
+    if (tools.length === 0) fail("tools", "must not be empty");
+    return failures;
+}
+
+function checkRegistration(root) {
+    const failures = [];
+    const toolsDirectory = path.join(root, "mcp/src/tools");
+    for (const file of fs.readdirSync(toolsDirectory, { recursive: true }).filter((name) => name.endsWith(".ts"))) {
+        if (/\bserver\.registerTool\s*\(/.test(fs.readFileSync(path.join(toolsDirectory, file), "utf8"))) {
+            failures.push(`mcp/src/tools/${file}: tool modules must use defineTool, defineGuardedTool or defineDelegatingTool`);
         }
     }
-}
-
-async function listTypeScriptFiles(directory) {
-    const entries = await readdir(directory, { withFileTypes: true });
-    const files = [];
-    for (const entry of entries) {
-        const absolute = path.join(directory, entry.name);
-        if (entry.isDirectory()) files.push(...(await listTypeScriptFiles(absolute)));
-        else if (entry.isFile() && entry.name.endsWith(".ts")) files.push(absolute);
+    const result = fs.readFileSync(path.join(root, "mcp/src/result.ts"), "utf8");
+    for (const helper of ["defineTool", "defineGuardedTool", "defineDelegatingTool"]) {
+        if (!result.includes(`export function ${helper}`)) failures.push(`mcp/src/result.ts: ${helper} is missing`);
     }
-    return files.sort((a, b) => a.localeCompare(b));
+    if (!result.includes("server.registerTool(")) failures.push("mcp/src/result.ts: no helper registers the tool");
+    return failures;
 }
 
-validateContract();
-validateManifest();
-await validateRegistrationBoundary();
-
-if (failures.length > 0) {
-    console.error("MCP write-safety contract failed:");
-    for (const failure of failures) console.error(`- ${failure}`);
-    process.exit(1);
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+    const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+    const manifest = JSON.parse(fs.readFileSync(path.join(root, "docs/mcp-tool-manifest.json"), "utf8"));
+    const failures = [...checkManifest(manifest), ...checkRegistration(root)];
+    if (failures.length > 0) {
+        console.error("MCP write-safety contract failed:");
+        for (const failure of failures) console.error(`- ${failure}`);
+        process.exit(1);
+    }
+    const { totalTools, guardedTools, destructiveTools } = manifest.summary;
+    console.log(`MCP write-safety contract passed (${totalTools} tools, ${guardedTools} guarded, ${destructiveTools} destructive).`);
 }
-
-console.log(
-    `MCP write-safety contract passed (${manifest.summary?.totalTools} tools, ` +
-        `${manifest.summary?.guardedTools} guarded, ${manifest.summary?.destructiveTools} destructive).`,
-);
