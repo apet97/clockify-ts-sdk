@@ -14,9 +14,9 @@ The [vendor adoption procedure](./naming-taxonomy-policy.md#if-clockify-adopts-t
 
 ## What "Perfect" Means Here
 
-- **One trusted API truth.** GOCLMCP owns canonical OpenAPI generation,
-  live probes, discrepancy evidence, and drift gates. This repo consumes
-  that truth; it does not hand-edit snapshots to make a local build pass.
+- **One trusted API truth.** The corrected spec in this repository owns the
+  API shape, with live probes, discrepancy evidence and drift gates behind
+  it. It is not edited to make a local build pass.
 - **Generated core, durable public layer.** Local generator output stays
   replaceable. Public convenience APIs live in small wrapper files with
   focused tests and stable exports.
@@ -51,13 +51,13 @@ The [vendor adoption procedure](./naming-taxonomy-policy.md#if-clockify-adopts-t
 
 ## Final Architecture Shape
 
-1. **GOCLMCP canonical layer**
-   - Owns the curated source bundle, generator script, canonical
-     OpenAPI, tool catalog, live probes, and discrepancy evidence.
-   - Exposes contract surfaces this repo can compare against:
-     `docs/openapi/clockify-openapi.yaml`, `docs/tool-catalog.json`,
-     `docs/api-parity-matrix.md`, `docs/agent-cookbook.md`, and live
-     test docs.
+1. **Corrected spec**
+   - `spec/corrected/` holds the API shape and the record of its bytes,
+     `spec/evidence/` the findings behind each correction, `spec/official/` the
+     vendor's document it is compared with.
+   - The Go MCP server in `../GOCLMCP` is a sibling product to compare with:
+     `docs/tool-catalog.json`, `docs/api-parity-matrix.md`,
+     `docs/agent-cookbook.md`, and live test docs.
 
 2. **Local generated core**
    - Generated from `spec/corrected/clockify.corrected.openapi.yaml`.
@@ -98,7 +98,7 @@ The [vendor adoption procedure](./naming-taxonomy-policy.md#if-clockify-adopts-t
    nearest tests.
 2. Check `git status --short --branch` and preserve user-owned dirty
    changes.
-3. If the change is spec-shaped, start in GOCLMCP. If it is public SDK
+3. If the change is spec-shaped, start in `spec/corrected/`. If it is public SDK
    ergonomics, start in `wrapper/`. If it is workflow/agent behavior,
    compare `mcp/` with GOCLMCP's `docs/tool-catalog.json` and
    `docs/agent-cookbook.md`.

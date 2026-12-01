@@ -437,11 +437,10 @@ const client = createClockifyClient({ apiKey: process.env.CLOCKIFY_API_KEY! });
 
 Do not edit these by hand:
 
-- `spec/corrected/**`
 - `output/ts-sdk/**`
 - `wrapper/src/**`
 
-Change API shape in GOCLMCP first, regenerate the snapshot, then run `make sdk-codegen` to refresh local generated output and sync the wrapper.
+Change the API shape in the corrected spec, then run `make sdk-codegen` to refresh local generated output and sync the wrapper.
 
 ## From Fern-generated core to local generated core
 

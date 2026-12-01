@@ -15,7 +15,7 @@ these surfaces:
 | SDK | Package name, root export, subpath export, auth option, error class, pagination helper, webhook helper, request hook, or resource method name changes. | `docs/sdk-public-api.json`, SDK README, wrapper changelog, migration note, and replacement-first plan. |
 | CLI | Binary, command, argument, global flag, exit code, JSON field, config precedence, or write semantics change. | `docs/cli-contract.json`, CLI README, CLI changelog, migration note, alias or compatibility window. |
 | MCP | Tool name, prompt/resource URI, output schema, envelope field, confirmation token flow, destructive hint, or recovery shape change. | `docs/mcp-contract.json`, MCP README, MCP changelog, migration note, replacement tool or compatibility window. |
-| OpenAPI/generator | Operation ID, SDK method stamp, pagination stamp, Last-Page stamp, corrected snapshot, local generator (`scripts/generate-sdk-from-openapi.mjs`) behavior, or generated output location changes. | GOCLMCP source/generator change, discrepancy evidence, generator comparison, operation coverage, and drift gates. |
+| OpenAPI/generator | Operation ID, SDK method stamp, pagination stamp, Last-Page stamp, corrected snapshot, local generator (`scripts/generate-sdk-from-openapi.mjs`) behavior, or generated output location changes. | Corrected-spec or generator change, discrepancy evidence, generator comparison, operation coverage, and drift gates. |
 | Package/install | Package name, binary name, `exports`, packed files, engine floor, dependency boundary, or publish posture change. | Package contract, dependency boundary, release readiness checklist, and pack smoke. |
 | Version/package identity | Manifest version, changelog anchor, product-surface package/version metadata, or README install example changes. | Version consistency, package contract, changelog drift, release readiness checklist, and pack smoke. |
 
@@ -64,7 +64,7 @@ option resolves again, instead of trusting marker strings alone.
 - Do not hide a breaking change inside a docs-only or refactor commit.
 - Do not rely on tests alone when migration docs, changelogs, or examples are stale.
 - Do not use pre-`1.0.0` status as permission for silent breakage.
-- Do not hand-edit `spec/corrected/**`, `output/ts-sdk/**`, or `wrapper/src/**`
+- Do not edit `spec/corrected/**`, `output/ts-sdk/**`, or `wrapper/src/**`
   to keep a breaking change quiet.
 ## Proof gates
 

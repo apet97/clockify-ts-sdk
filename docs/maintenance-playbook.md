@@ -11,7 +11,7 @@ API drift, release rehearsals, and rollback.
 |---|---|---|
 | Every local change | Run the focused gates for the touched surface ([`quality-gates.md`](./quality-gates.md)). | The focused target, then `make contract-gates`. |
 | Weekly when active | Refresh product-surface, README tables, troubleshooting, operation parity, and risk register decisions if code moved. | `make perfect-fast` when verification is allowed. |
-| Monthly | Review dependency pins, Node runtime floor, local SDK generator wiring, GOCLMCP drift, mock/replay coverage, risk register, and performance-budget calibration. | `make dependency-boundary`, `make generator-independence`, `make sdk-codegen-drift`. |
+| Monthly | Review dependency pins, Node runtime floor, local SDK generator wiring, spec provenance, mock/replay coverage, risk register, and performance-budget calibration. | `make dependency-boundary`, `make generator-independence`, `make sdk-codegen-drift`. |
 | Before release or handoff | Run packed-consumer proof, release-blocking proof, and command receipts. | `make perfect-full`, `make pack-smoke`, `make release-proof`. |
 
 ## Operations ownership and cadence
@@ -59,7 +59,7 @@ Clockify sandbox and the repository secrets must do it.
 ## Dependency update procedure
 
 1. Identify the package surface: SDK wrapper, CLI, MCP, root scripts, local generator,
-   GOCLMCP, or documentation-only.
+   corrected spec, or documentation-only.
 2. Read `docs/dependency-policy.md`, `docs/package-contract.json`, and
    `docs/dependency-boundary.json` before changing versions.
 3. Keep runtime dependencies small. Prefer dev tooling over runtime expansion.
@@ -69,20 +69,21 @@ Clockify sandbox and the repository secrets must do it.
 6. Choose the focused proof gates for the touched surface. Do not widen to live
    proof unless live Clockify behavior changed and sandbox credentials are known.
 
-## Local SDK and OpenAPI generator bump procedure
+## Generator and corrected-spec bump procedure
 
-The local TypeScript SDK generator and the GOCLMCP OpenAPI generator are
-release-critical pins. A bump is not a routine dependency update.
+The local TypeScript SDK generator and the corrected spec are release-critical
+pins. A bump is not a routine dependency update.
 
-1. Record the reason for the bump in a decision record or risk-register note.
-2. Run the GOCLMCP canonical chain first: `make gen-openapi`, all four drift
-   gates, and `go test ./internal/tools/...` from `../GOCLMCP` when allowed.
-3. Copy only the regenerated OpenAPI snapshot from GOCLMCP; never hand-edit
-   `spec/corrected/clockify.corrected.openapi.yaml`.
-4. Run `make sdk-codegen` and `make sdk-codegen-drift`; never patch
+1. Record the reason for a generator bump in a decision record or risk-register
+   note, and for a spec change in `spec/evidence/discrepancies.md`.
+2. Refresh `sha256` and `bytes` in `spec/corrected/local-spec-provenance.json` in
+   the commit that edits the spec, and run `make openapi-lint`.
+3. Run `make sdk-codegen` and `make sdk-codegen-drift`; never patch
    `output/ts-sdk/**` or `wrapper/src/**` directly.
-5. Compare generated method stamps, operation parity, SDK public API, wrapper
+4. Compare generated method stamps, operation parity, SDK public API, wrapper
    runtime seams, CLI/MCP contracts, and packed-consumer proof.
+5. Get the maintainer's approval of the new
+   [source lock](./openapi-source-lock-policy.md) and live-evidence campaign.
 6. Close or update related risk-register entries only after receipt-backed proof.
 
 ## Clockify API drift response
@@ -93,8 +94,8 @@ TypeScript or local docs first.
 1. Capture raw evidence only under ignored `spec/evidence/probes/` paths.
 2. Promote a sanitized finding into `spec/evidence/discrepancies.md` using the
    existing evidence format.
-3. Fix canonical sources or generator data in GOCLMCP when the drift is real.
-4. Regenerate the OpenAPI snapshot, operation inventory, operation parity, CLI/MCP
+3. Fix the corrected spec when the drift is real, and refresh its provenance record.
+4. Regenerate the generated SDK, operation inventory, operation parity, CLI/MCP
    README tables, and package docs that describe the behavior.
 5. Keep unsupported behavior honest in SDK, CLI, MCP, receipts, and docs instead
    of hiding it behind magical fallback code.

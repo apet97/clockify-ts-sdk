@@ -5,10 +5,7 @@ import { test } from "node:test";
 
 import { parse } from "yaml";
 
-import {
-    buildOperationEvidenceSemanticExpectations,
-    extractCanonicalPaginatedRoutes,
-} from "./lib/operation-evidence-semantics.mjs";
+import { buildOperationEvidenceSemanticExpectations } from "./lib/operation-evidence-semantics.mjs";
 
 function canonicalFixture() {
     const inventory = JSON.parse(
@@ -32,20 +29,6 @@ function canonicalFixture() {
 function sorted(values) {
     return [...values].sort();
 }
-
-test("extracts the exact pagination route contract from the canonical Ruby generator syntax", () => {
-    const source = `
-PAGINATED_LIST_OPS = Set.new([
-  ["get", "/workspaces/{workspaceId}/clients"],
-  ["post", "/workspaces/{workspaceId}/example"]
-]).freeze
-`;
-
-    assert.deepEqual(extractCanonicalPaginatedRoutes(source), [
-        ["GET", "/workspaces/{workspaceId}/clients"],
-        ["POST", "/workspaces/{workspaceId}/example"],
-    ]);
-});
 
 test("pins pagination evidence to the exact canonical page and page-size operation set", () => {
     const expectations = canonicalFixture();

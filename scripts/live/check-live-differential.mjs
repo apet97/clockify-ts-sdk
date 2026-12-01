@@ -182,10 +182,8 @@ if (findings.length > 0) {
         console.error(`- ${finding.operationKey} (${finding.operationId})`);
         for (const field of finding.missingFromSchema) console.error(`    + ${field}`);
     }
-    console.error(
-        "\nFix upstream in ../GOCLMCP (usually a first-writer-wins schema-name collision),",
-    );
-    console.error("then re-snapshot spec/corrected. Do not hand-edit the snapshot.");
+    console.error("\nFix the schema in spec/corrected, record the finding in spec/evidence/discrepancies.md,");
+    console.error("then run make sdk-codegen.");
     process.exit(1);
 }
 

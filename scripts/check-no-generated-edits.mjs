@@ -94,7 +94,7 @@ function assertContractShape(value) {
         }
     }
 
-    for (const requiredPrefix of ["spec/corrected/", "output/ts-sdk/", "wrapper/src/"]) {
+    for (const requiredPrefix of ["output/ts-sdk/", "wrapper/src/"]) {
         if (!guardedPrefixes.includes(requiredPrefix)) {
             failShape(`guardedPrefixes must include ${requiredPrefix}`);
         }

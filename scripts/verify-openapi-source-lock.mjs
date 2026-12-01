@@ -10,7 +10,7 @@ const lockPath = path.join(root, "docs", "openapi-source-lock.json");
 
 if (!fs.existsSync(lockPath)) {
     console.error(
-        `docs/openapi-source-lock.json does not exist yet -- it is created only once a human has supplied and approved real upstream values (H01-LOCK).`,
+        `docs/openapi-source-lock.json does not exist yet -- it is created only once a human has supplied and approved real values (H01-LOCK).`,
     );
     process.exit(1);
 }

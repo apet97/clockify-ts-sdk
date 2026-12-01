@@ -116,10 +116,10 @@ handoff files:
 
 ## OpenAPI and generator support checklist
 
-1. Identify whether the issue belongs in GOCLMCP source generation,
-   the local SDK generator, wrapper ergonomics, CLI behavior, or MCP behavior.
-2. Do not hand-edit `spec/corrected/**`, `output/ts-sdk/**`, or
-   `wrapper/src/**` to work around the issue.
+1. Identify whether the issue belongs in the corrected spec, the local SDK
+   generator, wrapper ergonomics, CLI behavior, or MCP behavior.
+2. Do not hand-edit `output/ts-sdk/**` or `wrapper/src/**` to work around the
+   issue.
 3. Link the relevant discrepancy entry from `spec/evidence/discrepancies.md` or
    add one before changing shape.
 4. For generator issues, include the OpenAPI operation ID, tag, path, method,

@@ -130,17 +130,17 @@ published npm baselines); the last two need a dedicated sandbox workspace:
 | `make contract-gates` | CI-enforced offline suite: API truth, packages, MCP/CLI contracts, security, release workflows, docs; run before push |
 | `make release-proof` | Breaking-change type-check, operation coverage, consumer cast budget, published-surface diff, live-evidence currentness (release-blocking; red until a fresh approved sandbox campaign) |
 | `make perfect-fast` | SDK/CLI/MCP runtime and package proof with npm registry audit and packed-consumer install. Uses no live Clockify credentials. |
-| `make perfect-full` | Runs `contract-gates` and `release-proof`, **and** adds slower proof: upstream spec drift, codegen determinism, packed-consumer smoke, coverage, and mutation-workflow wiring |
+| `make perfect-full` | Runs `contract-gates` and `release-proof`, **and** adds slower proof: codegen and build determinism, packed-consumer smoke, coverage, and mutation-workflow wiring |
 | `make formal-verify` | TLA+ / TLC model checks for SDK request lifecycle, work-package composition, remote key admission, confirmations, write recovery, and HTTP drain (`formal/`) |
 | `make perfect-live` | Separate explicit sandbox cleanup proof (needs a dedicated sandbox workspace `CLOCKIFY_API_KEY`) |
 | `make mcp-remote-live-proof` | Separate authenticated HTTP/OAuth/PostgreSQL acceptance against the same confirmed sandbox workspace |
 
 `make help` lists every focused gate. The contribution workflow, contract system, and
 spec/generator relationship are in [`CONTRIBUTING.md`](./CONTRIBUTING.md); the full
-documentation index is [`docs/README.md`](./docs/README.md). The upstream canonical OpenAPI
-comes from [`apet97/go-clockify`](https://github.com/apet97/go-clockify) and is snapshotted
-into `spec/corrected/`, with any tracked live-verified local overlay recorded in
-[`spec/corrected/local-spec-provenance.json`](./spec/corrected/local-spec-provenance.json).
+documentation index is [`docs/README.md`](./docs/README.md). This repository is the source of
+the corrected OpenAPI in `spec/corrected/`;
+[`spec/corrected/local-spec-provenance.json`](./spec/corrected/local-spec-provenance.json)
+records its bytes and where it came from.
 
 ## Layout
 

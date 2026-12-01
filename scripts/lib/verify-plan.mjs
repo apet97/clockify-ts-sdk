@@ -30,8 +30,6 @@ const GENERATED_CONTRACT_COMMANDS = [
 ];
 
 const FULL_COMMANDS = [
-    { command: "make", args: ["goclmcp-drift"] },
-    { command: "make", args: ["spec-sync-drift"] },
     { command: "make", args: ["codegen-determinism"] },
     { command: "make", args: ["build-determinism"] },
     { command: "make", args: ["pack-smoke"] },

@@ -96,7 +96,7 @@ export async function fetchLiveAndCompare({ fetchImpl } = {}) {
     }
     console.log(
         `\n${newOfficial.length} live official operation(s) are not yet imported into the custom spec.`,
-        "Spec-shape changes start in ../GOCLMCP, then flow into spec/corrected. Record decisions in",
+        "Spec-shape changes are made in spec/corrected, with the decision recorded in",
         "spec/evidence/discrepancies.md.",
     );
 }

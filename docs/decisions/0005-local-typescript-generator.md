@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted.
+Accepted. Since 2026-12-01 the corrected spec's source is this repository
+([0007](./0007-corrected-spec-source.md)); the generator decision is unchanged.
 
 ## Context
 

@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 
-import { compareSiblingDeveloperConvenienceOnly, syncLockedOpenApi } from "./sync-locked-openapi.mjs";
+import { syncLockedOpenApi } from "./sync-locked-openapi.mjs";
 
 const SOURCE_BYTES = Buffer.from("openapi: 3.1.0\ninfo:\n  title: fixture\n");
 
@@ -176,36 +176,6 @@ test("an ambient sibling with different bytes cannot affect the synchronized out
         }
     } finally {
         fs.rmSync(dir, { recursive: true, force: true });
-        fs.rmSync(siblingRoot, { recursive: true, force: true });
-    }
-});
-
-test("the developer-only sibling comparison is clearly labeled and never called by sync", async () => {
-    const siblingRoot = fs.mkdtempSync(path.join(os.tmpdir(), "fake-goclmcp-sibling-"));
-    try {
-        const siblingSourceDir = path.join(siblingRoot, "docs", "openapi");
-        fs.mkdirSync(siblingSourceDir, { recursive: true });
-        fs.writeFileSync(path.join(siblingSourceDir, "clockify-openapi.yaml"), SOURCE_BYTES);
-
-        const comparison = compareSiblingDeveloperConvenienceOnly(LOCK, siblingRoot);
-        assert.equal(comparison.note, "developer convenience; not release proof");
-        assert.equal(comparison.ok, true);
-    } finally {
-        fs.rmSync(siblingRoot, { recursive: true, force: true });
-    }
-});
-
-test("the developer-only sibling comparison reports a mismatch honestly", () => {
-    const siblingRoot = fs.mkdtempSync(path.join(os.tmpdir(), "fake-goclmcp-sibling-"));
-    try {
-        const siblingSourceDir = path.join(siblingRoot, "docs", "openapi");
-        fs.mkdirSync(siblingSourceDir, { recursive: true });
-        fs.writeFileSync(path.join(siblingSourceDir, "clockify-openapi.yaml"), "different\n");
-
-        const comparison = compareSiblingDeveloperConvenienceOnly(LOCK, siblingRoot);
-        assert.equal(comparison.note, "developer convenience; not release proof");
-        assert.equal(comparison.ok, false);
-    } finally {
         fs.rmSync(siblingRoot, { recursive: true, force: true });
     }
 });

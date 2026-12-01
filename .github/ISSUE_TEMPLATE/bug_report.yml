@@ -10,7 +10,7 @@ body:
 
         - **Security issue?** Follow [SECURITY.md](https://github.com/apet97/clockify-ts-sdk/blob/main/SECURITY.md) — do NOT open a public issue.
         - **Clockify API server behavior?** Use Clockify support unless this repo's spec, wrapper, CLI, MCP, or docs contract is wrong.
-        - **Synced SDK quirk under `wrapper/src/**`?** Fix the local generator or raise it upstream in [apet97/go-clockify](https://github.com/apet97/go-clockify); the synced tree is regenerated and not editable here.
+        - **Quirk in the generated SDK (`wrapper/src/**`)?** Report it here. The fix goes into the corrected spec or the local generator; the generated tree is not edited.
         - **Do not paste secrets or customer data.** Use sanitized receipts and placeholders such as `workspace_123`, `entry_123`, and `<redacted>`.
 
   - type: dropdown
@@ -22,7 +22,7 @@ body:
         - SDK wrapper (`clockify-sdk-ts-115`)
         - CLI (`@apet97/clockify-cli-115`)
         - MCP server (`@apet97/clockify-mcp-115`)
-        - OpenAPI / GOCLMCP / local generation contract
+        - OpenAPI spec / local generation contract
         - Package install / pack smoke
         - Mock/replay server
         - Documentation / examples

@@ -1,17 +1,6 @@
 const HTTP_METHODS = new Set(["get", "post", "put", "patch", "delete", "head", "options", "trace"]);
 const TIME_OFF_STATUS_REF = "#/components/schemas/TimeOffRequestStatus";
 
-export function extractCanonicalPaginatedRoutes(generatorSource) {
-    const block = String(generatorSource).match(
-        /PAGINATED_LIST_OPS\s*=\s*Set\.new\(\[(.*?)\]\)\.freeze/s,
-    )?.[1];
-    if (block == null) throw new Error("canonical generator is missing PAGINATED_LIST_OPS");
-    return [...block.matchAll(/\["([^"]+)",\s*"([^"]+)"\]/g)].map((match) => [
-        match[1].toUpperCase(),
-        match[2],
-    ]);
-}
-
 function resolveJsonPointer(document, pointer) {
     if (typeof pointer !== "string" || !pointer.startsWith("#/")) return undefined;
     return pointer

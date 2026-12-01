@@ -375,7 +375,7 @@ export function renderSpecDiff(diff, { officialSource } = {}) {
         "gate in this repo was green while `strict-name-search`, `excluded-ids`,",
         "`archive-projects`, `sharedReportsFilter` and `types` were unreachable through the SDK.",
         "A row here is a question, not a verdict: the official snapshot may simply document a",
-        "parameter the live API ignores. Probe it, then either restore it upstream in GOCLMCP or",
+        "parameter the live API ignores. Probe it, then either restore it in spec/corrected or",
         "record why it stays out.",
     );
     out.push("");
@@ -460,7 +460,7 @@ export function renderSpecConfidence(correctedOps, diff, parsed) {
     out.push(
         "- **HIGH** operations have a recorded live response from the sandbox workspace.",
         "- **MEDIUM** operations are backed by probe-lab fixtures and the discrepancy ledger.",
-        "- **LOW** operations are documented from upstream sources but not yet probed.",
+        "- **LOW** operations are documented from the official spec but not yet probed.",
         "- **Phantom/dead** routes are quarantined and listed under PHANTOM_RISK in",
         "  [`spec-diff-official.md`](./spec-diff-official.md); they are not advertised as tools.",
     );

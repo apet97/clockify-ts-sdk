@@ -84,6 +84,5 @@ that is `H01-LOCK`. To change the lock:
    scripts/openapi-source-lock.test.mjs scripts/openapi-source-lock-verify.test.mjs`,
    then `make openapi-source-lock` for the real networked proof.
 
-Downstream snapshot synchronization (`spec/corrected/clockify.corrected.openapi.yaml`)
-consumes only this verified lock — never an ambient `../GOCLMCP` sibling
-checkout as release authority.
+`make sync-locked-openapi` writes `spec/corrected/clockify.corrected.openapi.yaml`
+from this verified lock and from nothing else.

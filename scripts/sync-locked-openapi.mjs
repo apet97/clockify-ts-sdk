@@ -99,41 +99,17 @@ export async function syncLockedOpenApi({ lock, targetPath, fetchImpl } = {}) {
     return { ok: true, errors: [], changed, bytes: bytes.length, sha256: digest };
 }
 
-export function compareSiblingDeveloperConvenienceOnly(lock, siblingRepoRoot) {
-    const siblingPath = path.join(siblingRepoRoot, lock.sourcePath);
-    if (!fs.existsSync(siblingPath)) {
-        return { ok: false, note: "developer convenience; not release proof", message: `sibling path not found: ${siblingPath}` };
-    }
-    const siblingBytes = fs.readFileSync(siblingPath);
-    const siblingSha256 = createHash("sha256").update(siblingBytes).digest("hex");
-    const matches = siblingSha256 === lock.sourceSha256 && siblingBytes.length === lock.sourceBytes;
-    return {
-        ok: matches,
-        note: "developer convenience; not release proof",
-        siblingBytes: siblingBytes.length,
-        siblingSha256,
-    };
-}
-
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
     const lockPath = path.join(root, "docs", "openapi-source-lock.json");
     const targetPath = path.join(root, "spec", "corrected", "clockify.corrected.openapi.yaml");
 
     if (!fs.existsSync(lockPath)) {
         console.error(
-            "docs/openapi-source-lock.json does not exist yet -- it is created only once a human has supplied and approved real upstream values (H01-LOCK).",
+            "docs/openapi-source-lock.json does not exist yet -- it is created only once a human has supplied and approved real values (H01-LOCK).",
         );
         process.exit(1);
     }
     const lock = JSON.parse(fs.readFileSync(lockPath, "utf8"));
-
-    const devCompareIndex = process.argv.indexOf("--dev-compare-sibling");
-    if (devCompareIndex !== -1) {
-        const siblingRoot = process.argv[devCompareIndex + 1] ?? path.join(root, "..", "GOCLMCP");
-        const comparison = compareSiblingDeveloperConvenienceOnly(lock, siblingRoot);
-        console.log(`[${comparison.note}] ${comparison.ok ? "MATCH" : "DIFFERS"}: ${comparison.message ?? `${siblingRoot} (${comparison.siblingBytes} bytes, sha256:${comparison.siblingSha256})`}`);
-        process.exit(comparison.ok ? 0 : 1);
-    }
 
     const result = await syncLockedOpenApi({ lock, targetPath });
     if (!result.ok) {

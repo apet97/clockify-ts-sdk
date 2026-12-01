@@ -240,11 +240,11 @@ const surface = {
     schemaVersion: 1,
     purpose: "Single metadata surface for SDK, CLI, TypeScript MCP, Go MCP, docs, and gates.",
     sourcePolicy: {
-        canonicalOpenApi: "../GOCLMCP/docs/openapi/clockify-openapi.yaml",
-        localSnapshot: "spec/corrected/clockify.corrected.openapi.yaml",
+        correctedSpec: "spec/corrected/clockify.corrected.openapi.yaml",
+        specProvenance: "spec/corrected/local-spec-provenance.json",
         generatedCore: "output/ts-sdk",
         handwrittenSdkLayer: "wrapper/*.ts",
-        generatedEditRule: "Do not hand-edit spec/corrected, output/ts-sdk, or wrapper/src.",
+        generatedEditRule: "Do not hand-edit output/ts-sdk or wrapper/src.",
     },
     packages: {
         sdk: {
@@ -398,7 +398,7 @@ if (args.has("--check")) {
     }
     if (!goMcpVerified) {
         console.warn(
-            "WARNING: ../GOCLMCP/docs/tool-catalog.json absent; packages.goMcp.detectedToolCount/detectedCategoryCounts were echoed from docs/product-surface.json and NOT verified. Re-run with the GOCLMCP sibling checked out (perfect-full) to verify the Go MCP tool counts.",
+            "WARNING: ../GOCLMCP/docs/tool-catalog.json absent; packages.goMcp.detectedToolCount/detectedCategoryCounts were echoed from docs/product-surface.json and NOT verified. Re-run with the GOCLMCP sibling checked out to verify the Go MCP tool counts.",
         );
     }
     console.log("product surface is current");

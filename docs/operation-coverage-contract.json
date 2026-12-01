@@ -146,7 +146,6 @@
       "path": "docs/operation-evidence-semantic-contract.json",
       "contains": [
         "Independent semantic expectations",
-        "PAGINATED_LIST_OPS",
         "canonicalPaginatedRoutes"
       ]
     },

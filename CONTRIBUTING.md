@@ -152,16 +152,12 @@ Each arrow is a script invocation that must succeed before the next stage is
 valid. Never run a pack or publish gate with an upstream gate red.
 
 ```text
-upstream sources (GOCLMCP/docs/openapi/sources/**)
-        │  (cd ../GOCLMCP && make gen-openapi)
+spec/evidence/discrepancies.md  (what the live API does, with the probe)
+        │  edit the spec, then refresh sha256 and bytes in
+        │  spec/corrected/local-spec-provenance.json
+        │  make openapi-lint         ← the record matches the bytes
         ▼
-GOCLMCP/docs/openapi/clockify-openapi.yaml  (canonical)
-        │  make {openapi,catalog,selfinspect,raw-allowlist}-drift   ← all 4 must exit 0
-        │  go test ./internal/tools/...                              ← must pass
-        │  cp ../GOCLMCP/docs/openapi/clockify-openapi.yaml \
-        │     spec/corrected/clockify.corrected.openapi.yaml
-        ▼
-spec/corrected/clockify.corrected.openapi.yaml  (frozen snapshot)
+spec/corrected/clockify.corrected.openapi.yaml  (the source of the API shape)
         │  npm ci                    ← from the repo root
         │  make sdk-codegen          ← local generator + wrapper sync
         │  make sdk-codegen-drift    ← reproducibility check
@@ -180,11 +176,13 @@ wrapper/dist/**  (the packable artifact)
 clockify-sdk-ts-115@<version>.tgz  (published to npm by CI on a tag push)
 ```
 
-The canonical Clockify OpenAPI is **not** in this repo. The sister project
-[apet97/go-clockify](https://github.com/apet97/go-clockify), cloned beside
-this repo as `../GOCLMCP/`, generates it from curated sources. The file at
-`spec/corrected/clockify.corrected.openapi.yaml` is a snapshot refreshed by
-`cp` after every regen there. `make sdk-codegen` needs no Docker, hosted
+This repository is the source of the corrected Clockify OpenAPI
+([ADR 0007](./docs/decisions/0007-corrected-spec-source.md)). A shape change is
+one commit: the sandbox finding in the ledger, the edit to the spec, and the
+refreshed provenance record.
+[apet97/go-clockify](https://github.com/apet97/go-clockify), the former source,
+is a separate Go MCP server; the parity matrix compares with it, and nothing
+here is generated from it. `make sdk-codegen` needs no Docker, hosted
 generator account, or Clockify credentials. Because `output/ts-sdk/**` is
 gitignored, a fresh clone needs `make sdk-codegen` before SDK package gates
 can run; validators that depend on `wrapper/src/**` skip with a warning when
@@ -205,9 +203,8 @@ commands per tier, is in [`docs/quality-gates.md`](./docs/quality-gates.md);
   `npm run lint -w <pkg>` before claiming a package green.
 - `make contract-gates` is the CI-enforced offline suite (API truth, packages,
   MCP/CLI contracts, security, release workflows, docs). `make perfect-full`
-  runs it plus `make release-proof` and the heavy proof (GOCLMCP drift,
-  codegen and build determinism, packed-consumer smoke, coverage,
-  mutation-workflow wiring).
+  runs it plus `make release-proof` and the heavy proof (codegen and build
+  determinism, packed-consumer smoke, coverage, mutation-workflow wiring).
 - Mutation score is measured only by the GitHub **Mutation** workflow. Never
   run Stryker locally.
 
@@ -215,7 +212,7 @@ Per change scope:
 
 | You changed | Run |
 |---|---|
-| OpenAPI snapshot (`spec/corrected/**`) | In `../GOCLMCP`: `make gen-openapi openapi-drift catalog-drift selfinspect-drift raw-allowlist-drift`; here: `make sync-locked-openapi sdk-codegen sdk-codegen-drift sdk-codegen-test generator-comparison openapi-lint operation-parity` and `make release-proof` |
+| Corrected spec (`spec/corrected/**`) | `make openapi-lint openapi-operations sdk-codegen sdk-codegen-drift sdk-codegen-test generator-comparison operation-parity official-openapi-report` and `make release-proof`. `make sync-locked-openapi` puts the approved bytes back. |
 | `scripts/generate-sdk-from-openapi.mjs` | `make sdk-codegen sdk-codegen-drift sdk-codegen-test generator-comparison`, then `make wrapper-gates` |
 | `wrapper/*.ts` root files or `wrapper/internal/*.ts` | `make wrapper-gates sdk-public-api examples-contract snippet-compile changelog-drift` |
 | `wrapper/scripts/sync-sdk.mjs` | `npm run sync` and confirm the synced file count is plausible |
@@ -233,13 +230,12 @@ before you push.
 
 ## Critical conventions
 
-1. **Never edit `spec/corrected/clockify.corrected.openapi.yaml`.** It is a
-   regenerable snapshot. Edits land in the upstream sources
-   (`GOCLMCP/docs/openapi/sources/**`) or in the generator script. The only
-   legitimate local diff is a straight copy from
-   `../GOCLMCP/docs/openapi/clockify-openapi.yaml` after the GOCLMCP generator
-   and drift gates are green; run the final full gate with
-   `CLOCKIFY_ALLOW_GENERATED_DIFF=1` for that handover.
+1. **Edit `spec/corrected/clockify.corrected.openapi.yaml` only with evidence.**
+   A change carries its entry in `spec/evidence/discrepancies.md` and the new
+   `sha256` and `bytes` in `spec/corrected/local-spec-provenance.json`;
+   `make openapi-lint` fails when the record and the file disagree. It also makes
+   the source lock and the live-evidence campaign stale, and only a maintainer
+   can approve new ones.
 2. **Before auditing a response type, confirm which schema the operation
    resolves to.** Chase the `$ref` chain from the operation's `200` response.
    `getWorkspaceExpenses` resolves `WorkspaceExpensesDtoV1` →
@@ -259,9 +255,9 @@ before you push.
    needs explicit maintainer approval.
 6. **Never push a tag that does not match the package version.** The release
    workflow's tag-vs-version guard fails the job and leaves a tag to clean up.
-7. **All four GOCLMCP drift gates and `go test ./internal/tools/...` must pass
-   after every spec change.** The Go tool layer derives its catalog from the
-   canonical YAML; skipping a gate is silent data corruption.
+7. **Regenerate every derived file after a spec change**: `make
+   openapi-operations sdk-codegen operation-parity mcp-tool-schemas
+   official-openapi-report`. The drift gates fail on a file that was skipped.
 8. **No `it.skip` / `test.skip` / `xit` / `xdescribe` in `wrapper/tests/`.**
    Use the env-gated `describe.skip` pattern from `tests/sandbox.test.ts` for
    live tests.
@@ -382,15 +378,12 @@ See [`SECURITY.md`](./SECURITY.md) for reporting.
 
 Do not do any of these without explicit maintainer agreement:
 
-- Edit `spec/corrected/**`, `output/ts-sdk/**`, or `wrapper/src/**`.
+- Edit `output/ts-sdk/**` or `wrapper/src/**`, or change the API shape in
+  `spec/corrected/**`.
 - Change CI, release auth, provenance, or workflow triggers, or edit
   `.github/workflows/release.yml` so a publish could fire without a tag.
 - Run live tests against a non-sandbox workspace or post to a production
   webhook.
-- Edit the merge/dedup logic of `../GOCLMCP/scripts/gen-clockify-openapi`.
-  Adding entries to its data tables (`PATH_PARAM_PATTERNS`,
-  `PAGINATED_LIST_OPS`, `TAG_RENAMES`, `LAST_PAGE_HEADER_OPS`,
-  `SDK_METHOD_NAMES`, `PHANTOM_PATHS`) is fine.
 - Rename the npm packages, or restore a hosted SDK generator as the active
   generation path.
 - Force-push, delete branches, or reset `main`.
@@ -404,11 +397,9 @@ Do not do any of these without explicit maintainer agreement:
 - ❌ **Synced SDK** under `wrapper/src/**` — wiped on every
   `make sdk-codegen`. Don't edit; fix generated shape in the local
   generator (`scripts/generate-sdk-from-openapi.mjs`) or fix API truth
-  in the spec-generator at
-  [apet97/go-clockify](https://github.com/apet97/go-clockify).
-- ❌ **OpenAPI snapshot** at `spec/corrected/clockify.corrected.openapi.yaml`
-  — regenerable; edits land in the upstream sources at
-  `../GOCLMCP/docs/openapi/sources/**` or in the generator script.
+  in the corrected spec.
+- ✅ **Corrected spec** at `spec/corrected/clockify.corrected.openapi.yaml` —
+  the source of the API shape; edit it under convention 1.
 
 ## Live API testing
 
@@ -593,9 +584,9 @@ sequencing is human.
   ```
   Forward that ID to Clockify support for fastest triage.
 - **Reproducing a sync drift**: if a `wrapper/src/**` change broke
-  something, the most reliable repro is to roll the GOCLMCP
-  generator back to the prior commit, regen, and `npm run sync`
-  to see the old shape side-by-side.
+  something, the most reliable repro is to check out the prior commit
+  of the spec or the generator, regenerate, and `npm run sync` to see
+  the old shape side-by-side.
 - **Bundle size regression**: `npm run size` shows the current
   size per entrypoint. If it failed, the offending file path is
   in the output — usually it's a stray heavy import in a

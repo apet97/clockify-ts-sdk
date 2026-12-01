@@ -9,10 +9,7 @@ import {
     buildOperationDisposition,
     validateOperationDisposition,
 } from "./lib/operation-parity-contract.mjs";
-import {
-    buildOperationEvidenceSemanticExpectations,
-    extractCanonicalPaginatedRoutes,
-} from "./lib/operation-evidence-semantics.mjs";
+import { buildOperationEvidenceSemanticExpectations } from "./lib/operation-evidence-semantics.mjs";
 import { withoutGoMcpProvenance } from "./lib/operation-parity-provenance.mjs";
 import { candidateTools } from "./lib/operation-parity-aliases.mjs";
 import { scanCliLeafCallSites, cliLeafByClientPath } from "./lib/operation-parity-cli.mjs";
@@ -41,7 +38,6 @@ const correctedOpenapiPath = path.join(
     "corrected",
     "clockify.corrected.openapi.yaml",
 );
-const canonicalGeneratorPath = path.join(root, "..", "GOCLMCP", "scripts", "gen-clockify-openapi");
 const discrepancyLedgerPath = path.join(root, "spec", "evidence", "discrepancies.md");
 const dispositionPath = path.join(root, "docs", "operation-dispositions.json");
 const jsonPath = path.join(root, "docs", "operation-parity.json");
@@ -283,18 +279,6 @@ if (
 ) {
     console.error("Operation evidence semantic contract must have schemaVersion 1, purpose, and canonicalPaginatedRoutes");
     process.exit(1);
-}
-if (fs.existsSync(canonicalGeneratorPath)) {
-    const generatorRoutes = extractCanonicalPaginatedRoutes(
-        fs.readFileSync(canonicalGeneratorPath, "utf8"),
-    );
-    if (
-        JSON.stringify(generatorRoutes) !==
-        JSON.stringify(evidenceSemanticContract.canonicalPaginatedRoutes)
-    ) {
-        console.error("Operation evidence semantic pagination routes differ from GOCLMCP PAGINATED_LIST_OPS");
-        process.exit(1);
-    }
 }
 const semanticEvidenceExpectations = buildOperationEvidenceSemanticExpectations({
     inventory,

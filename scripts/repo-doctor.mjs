@@ -252,7 +252,7 @@ export async function buildReport() {
         check(
             "goclmcp.sibling",
             goclmcpStatus,
-            "../GOCLMCP is required for canonical OpenAPI regeneration and full drift proof",
+            "../GOCLMCP is needed only to refresh the Go MCP parity column and for make perfect-live",
             { expectedPath: "../GOCLMCP" },
         ),
     );

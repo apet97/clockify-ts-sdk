@@ -76,6 +76,8 @@ In scope:
 - The dual ESM + CJS build chain (`tsconfig.{esm,cjs}.json`,
   `scripts/finalize-cjs.sh`, `scripts/verify-dual-build.sh`).
 - Webhook signature verification (`webhooks.ts`).
+- The generated SDK in the published package, through its generator
+  (`scripts/sdk-codegen/`) and the corrected spec.
 
 ### Webhook callback URL validation
 
@@ -95,11 +97,6 @@ egress-allowlist controls at the receiving edge, and treat
 limitation unless a future network-aware guard is added.
 
 Out of scope (report upstream):
-- The synced Fern-generated SDK under `wrapper/src/**`. Any
-  finding here belongs in the
-  [Fern](https://github.com/fern-api/fern) tracker or in the
-  spec-generator at
-  [apet97/go-clockify](https://github.com/apet97/go-clockify).
 - The Clockify API itself. Report to Clockify directly.
 - Third-party dependencies. Dependabot tracks devDep updates;
   for runtime CVEs in a transitive, file a bug against the

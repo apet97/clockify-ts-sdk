@@ -2,11 +2,11 @@
   "schemaVersion": 1,
   "purpose": "Single metadata surface for SDK, CLI, TypeScript MCP, Go MCP, docs, and gates.",
   "sourcePolicy": {
-    "canonicalOpenApi": "../GOCLMCP/docs/openapi/clockify-openapi.yaml",
-    "localSnapshot": "spec/corrected/clockify.corrected.openapi.yaml",
+    "correctedSpec": "spec/corrected/clockify.corrected.openapi.yaml",
+    "specProvenance": "spec/corrected/local-spec-provenance.json",
     "generatedCore": "output/ts-sdk",
     "handwrittenSdkLayer": "wrapper/*.ts",
-    "generatedEditRule": "Do not hand-edit spec/corrected, output/ts-sdk, or wrapper/src."
+    "generatedEditRule": "Do not hand-edit output/ts-sdk or wrapper/src."
   },
   "packages": {
     "sdk": {

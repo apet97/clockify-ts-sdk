@@ -38,7 +38,7 @@ Then:
 | [`release-readiness-checklist.md`](./release-readiness-checklist.md) | Evidence to collect before a tag. |
 | [`risk-register.md`](./risk-register.md) | Known limitations and open risks. |
 | [`security-threat-model.md`](./security-threat-model.md) | SDK/CLI/MCP threats and their mitigations. |
-| [`decisions/`](./decisions/) | Architecture decision records (canonical API truth, generated-core boundary, no default publish, sandbox-only live proof, local generator, MCP tool scope). |
+| [`decisions/`](./decisions/) | Architecture decision records (corrected-spec source, generated-core boundary, no default publish, sandbox-only live proof, local generator, MCP tool scope). |
 
 ## Product rules and policies
 
@@ -57,7 +57,7 @@ Then:
 | [`service-routing-matrix-policy.md`](./service-routing-matrix-policy.md) | Evidence-backed service host routing. |
 | [`snippet-compile-policy.md`](./snippet-compile-policy.md) / [`snippet-method-parity-policy.md`](./snippet-method-parity-policy.md) | README snippets pinned to compiled examples and real generated methods. |
 | [`operation-coverage-policy.md`](./operation-coverage-policy.md) | Operation coverage thresholds. |
-| [`openapi-source-lock-policy.md`](./openapi-source-lock-policy.md) | How the corrected OpenAPI is pinned to an exact upstream commit. |
+| [`openapi-source-lock-policy.md`](./openapi-source-lock-policy.md) | How the corrected OpenAPI is pinned to an exact public commit of this repository. |
 | [`acceptance-scenarios.md`](./acceptance-scenarios.md) / [`examples-matrix.md`](./examples-matrix.md) | User journeys and the cross-surface examples matrix. |
 | [`mcp-backlog.md`](./mcp-backlog.md) | MCP tool candidates deferred by ADR 0006. |
 

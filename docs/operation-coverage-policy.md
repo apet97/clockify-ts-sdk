@@ -45,10 +45,8 @@ rationale, risk-register note, and migration/support wording.
   ledger anchors, false empty markers, and disposition drift fail closed.
 - `docs/operation-evidence-semantic-contract.json` independently pins the
   canonical pagination routes and the validator derives collision-route and
-  transitive response-schema sets from current OpenAPI truth. The writer also
-  compares the pagination contract with GOCLMCP's `PAGINATED_LIST_OPS` whenever
-  the sibling generator is present. Manual inventory drift from those semantic
-  sets fails closed.
+  transitive response-schema sets from current OpenAPI truth. Manual inventory
+  drift from those semantic sets fails closed.
 - `docs/operation-parity.json` remains the cross-surface parity truth and keeps
   generated SDK reachability distinct from TS MCP and GOCLMCP coverage.
 - The generated MCP operation tool covers the corrected route and its complete
