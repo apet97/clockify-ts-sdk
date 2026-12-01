@@ -10,43 +10,21 @@
  */
 
 export interface MapBoundedOptions {
-    /** Maximum concurrent in-flight calls. Default `4`. */
     concurrency?: number;
-    /** Collect failures and keep going (default `true`); `false` rejects on the first error. */
     continueOnError?: boolean;
 }
 
-/** One failed item from a bulk run. */
 export interface BulkFailure<T> {
     item: T;
     error: unknown;
-    /** The item's index in the input array. */
     index: number;
 }
 
-/** The partitioned outcome of a bulk run: successes and per-item failures. */
 export interface BulkResult<T, R> {
-    /** Successful results, in COMPLETION order — NOT input order. Bounded
-     *  concurrency lets a later item finish first, so `ok[i]` does not
-     *  correspond to `items[i]`. When you need the pairing, return it from
-     *  `fn` (e.g. `async (item, index) => ({ index, value: ... })`); the
-     *  failure side already carries `BulkFailure.index`. */
     ok: R[];
     failures: BulkFailure<T>[];
 }
 
-/**
- * Map `fn` over `items` with bounded concurrency. With `continueOnError` (the
- * default), every item is attempted and failures are collected into `failures`;
- * with `continueOnError: false` the first rejection propagates.
- *
- * `ok` is ordered by COMPLETION, not by input position — see {@link BulkResult.ok}.
- *
- * @example
- * ```ts
- * const result = await mapBounded(projectIds, archiveProject, { concurrency: 4 });
- * ```
- */
 export async function mapBounded<T, R>(
     items: readonly T[],
     fn: (item: T, index: number) => Promise<R>,
@@ -60,17 +38,6 @@ export async function mapBounded<T, R>(
     const ok: R[] = [];
     const failures: BulkFailure<T>[] = [];
     let cursor = 0;
-    // Shared fail-fast flag for the `continueOnError: false` mode. Once any
-    // worker's `fn` rejects, this flips so sibling workers stop pulling NEW
-    // items off the queue when they next resume, and the post-pool check
-    // rethrows the recorded error. In-flight, already-dispatched `fn` calls cannot
-    // be recalled — only not-yet-started work is skipped — so the
-    // resolved/rejected contract is unchanged; only the count of new calls
-    // made after the first failure shrinks.
-    // One piece of state, not a flag plus a value that must agree. The error is
-    // boxed so that a nullish rejection reason (`throw undefined`) is still
-    // recorded, and `??=` keeps the FIRST rejection. Held on an object because
-    // the workers below mutate it across `await` boundaries.
     const state: { first?: { error: unknown } } = {};
 
     async function worker(): Promise<void> {

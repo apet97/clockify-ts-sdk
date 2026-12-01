@@ -1,11 +1,3 @@
-/**
- * HTTP wire-shape breadth traps for generated SDK list methods.
- *
- * These drive the real generated clients against the mock server so the fixture
- * assertions are not only static: projects stay bare arrays, invoices stay
- * envelope-shaped, and the in-progress time-entry route keeps the hyphenated
- * `page-size` query parameter wired.
- */
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {

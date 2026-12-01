@@ -23,9 +23,7 @@ import { brandErrorClass } from "../src/errors/brand.js";
  * headers were never re-sent before this error is raised.
  */
 export class RedirectNotAllowedError extends Error {
-    /** The 3xx status code that was blocked; undefined for a config rejection. */
     readonly status: number | undefined;
-    /** The `Location` header value, when present. */
     readonly location: string | undefined;
 
     constructor(message: string, status?: number, location?: string) {
@@ -35,7 +33,6 @@ export class RedirectNotAllowedError extends Error {
         this.location = location;
     }
 
-    /** A 3xx response arrived under `redirect: "manual"` and was not followed. */
     static blockedResponse(status: number, location?: string): RedirectNotAllowedError {
         return new RedirectNotAllowedError(
             `composedFetch: refusing to follow HTTP ${status} redirect` +
@@ -46,7 +43,6 @@ export class RedirectNotAllowedError extends Error {
         );
     }
 
-    /** The caller configured `redirect: "follow"` on an authenticated request. */
     static followNotAllowed(): RedirectNotAllowedError {
         return new RedirectNotAllowedError(
             "createClockifyClient: redirect follow is not allowed for authenticated requests.",
@@ -56,8 +52,6 @@ export class RedirectNotAllowedError extends Error {
 brandErrorClass(RedirectNotAllowedError, "RedirectNotAllowedError");
 
 
-/** Error messages get logged; a redirect's query/fragment can carry OAuth codes
- *  or tokens. The full value stays on `.location` for callers who need it. */
 function withoutQueryOrFragment(location: string): string {
     const cut = location.search(/[?#]/);
     return cut === -1 ? location : `${location.slice(0, cut)}?…`;

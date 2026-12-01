@@ -3,9 +3,6 @@ import { describe, expect, it, vi } from "vitest";
 import { authenticatedBoundaryFetch } from "../internal/authenticated-boundary-fetch.js";
 
 describe("authenticatedBoundaryFetch", () => {
-    // Each row pins WHICH boundary rejected: a bare `rejects.toBeDefined()` is
-    // satisfied by any rejection, so a classifier regression that re-bucketed a
-    // destination would keep passing.
     it.each([
         ["https://attacker.example/collect", /is not an allowlisted Clockify host/],
         ["http://api.clockify.me/api/v1/user", /must use https:\/\/ for non-loopback hosts/],
@@ -49,9 +46,6 @@ describe("authenticatedBoundaryFetch", () => {
     });
 
     it("classifies a blocked redirect-follow config as RedirectNotAllowedError, not TypeError (SDK-1)", async () => {
-        // A plain TypeError matched no guard in the retry loop, so this
-        // deterministic, permanent validation failure slept through the full
-        // backoff schedule before surfacing (and inflated retry metrics).
         const dispatch = vi.fn<typeof fetch>();
         const guarded = authenticatedBoundaryFetch(dispatch, false);
 
@@ -133,9 +127,6 @@ describe("authenticatedBoundaryFetch", () => {
         const dispatch = vi.fn<typeof fetch>();
         const guarded = authenticatedBoundaryFetch(dispatch, false);
 
-        // All five rows classify `non-clockify`; pin that, so a regression to
-        // `unparseable` (which would silently stop honoring the
-        // `allowNonClockifyHttpsHost` opt-in for them) is caught here.
         await expect(guarded(destination, { redirect: "manual" })).rejects.toThrow(
             /is not an allowlisted Clockify host/,
         );

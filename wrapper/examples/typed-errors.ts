@@ -1,17 +1,3 @@
-/**
- * Catch-block patterns for the v0.6.0+ typed error hierarchy.
- *
- * Shows three styles, all backward-compatible with the v0.5.0
- * `instanceof ClockifyApiError` check:
- *
- *   1. `isClockifyApiError` at the outer edge (rethrow non-SDK).
- *   2. `promoteApiError` to promote the base ClockifyApiError to a
- *      status subclass when one exists (429 → RateLimitError, etc.).
- *   3. `isRateLimitError` type guard for narrowing without
- *      reallocating the error.
- *
- * Run: `CLOCKIFY_API_KEY=xxx CLOCKIFY_WORKSPACE_ID=yyy npx tsx examples/typed-errors.ts`
- */
 import {
     ClockifyApiError,
     NotFoundError,
@@ -34,9 +20,6 @@ if (!apiKey || !workspaceId) {
 
 const client = createClockifyClient({ apiKey });
 
-// (1) Trigger a 404 by reading a tag that doesn't exist. The local
-// generator emits the documented 401 + 404 classes, so NotFoundError is
-// thrown directly (no `promoteApiError` needed).
 try {
     await client.tags.get({ workspaceId, tagId: "deliberately-missing-tag-id" });
 } catch (raw) {
@@ -48,10 +31,6 @@ try {
     }
 }
 
-// (2) Promote-then-narrow: simulate a 429 by constructing the base
-// error manually. (Live 429s are rare under default retry, so we
-// fabricate the scenario.) Real catch sites should still call
-// `promoteApiError` defensively.
 const fabricated = new ClockifyApiError({
     statusCode: 429,
     body: { message: "Too many requests" },
@@ -66,11 +45,6 @@ if (promoted instanceof RateLimitError) {
     );
 }
 
-// (3) Type-guard narrowing without re-allocation. The guard classifies by
-// STATUS: it also returns true for a BASE ClockifyApiError with status 429,
-// because the generated client emits no 429 subclass - so the subclass fields
-// (retryAfterMs / rateLimitResetAt) are undefined unless the error was promoted.
-// Read the window off the unpromoted error with getRateLimitFromError.
 try {
     await client.tags.list({ workspaceId });
 } catch (raw) {

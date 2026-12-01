@@ -291,11 +291,9 @@ describe("a transport response that arrives after the caller aborted", () => {
             const run = send("https://example.invalid", { signal: abort.signal });
             await vi.waitFor(() => expect(dispatched).toHaveBeenCalledTimes(1));
             abort.abort();
-            // The caller's rejection comes first: it never waits for the late response.
             const rejection = await run.then(() => undefined, (cause: unknown) => cause);
             expect(rejection).toBe(abort.signal.reason);
             resolveLate(late());
-            // Two turns: one for the disposal, one for a rejection it may have left behind.
             await new Promise<void>((resolve) => setImmediate(resolve));
             await new Promise<void>((resolve) => setImmediate(resolve));
             return { rejection, unhandled };

@@ -10,7 +10,6 @@ import { RedirectNotAllowedError } from "../internal/redirect-not-allowed-error.
 const client = (options: Partial<CreateClockifyClientOptions>) =>
     createClockifyClient({ apiKey: "k", maxRetries: 2, ...options } as CreateClockifyClientOptions);
 
-// An adapted node-fetch: the body is a Node stream, which has no cancel().
 const adapted = (status: number, headers: Record<string, string> = {}) => {
     const response = new Response(status === 204 ? null : "{}", { status, headers });
     Object.defineProperty(response, "body", { value: Readable.from([]) });

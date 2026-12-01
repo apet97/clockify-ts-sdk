@@ -42,17 +42,12 @@ export {
  *  spec; the helpers in this module normalize. */
 export const CLOCKIFY_SIGNATURE_HEADER = "Clockify-Signature-Token" as const;
 
-/** Accepted shapes for the headers input — covers Node's `http`
- *  (object), undici/fetch (`Headers`), Express (`req.headers`),
- *  and `Map`-based router middleware. */
 export type WebhookHeadersInput =
     | Headers
     | Map<string, string>
     | ReadonlyArray<readonly [string, string]>
     | Readonly<Record<string, string | string[] | undefined>>;
 
-/** Thrown by {@link constructEvent} when the
- *  `Clockify-Signature-Token` header is missing or doesn't match. */
 export class WebhookSignatureMismatchError extends Error {
     constructor(message: string) {
         super(message);
@@ -66,12 +61,6 @@ export class WebhookSignatureMismatchError extends Error {
 brandErrorClass(WebhookSignatureMismatchError, "WebhookSignatureMismatchError");
 
 
-/**
- * Extracts the `Clockify-Signature-Token` header value (case-
- * insensitive lookup) from any supported headers shape. Returns
- * the first value if the header appears as a string-array, or
- * `undefined` if absent.
- */
 export function getClockifySignatureToken(headers: WebhookHeadersInput): string | undefined {
     const target = CLOCKIFY_SIGNATURE_HEADER.toLowerCase();
 
@@ -85,15 +74,12 @@ export function getClockifySignatureToken(headers: WebhookHeadersInput): string 
         return undefined;
     }
     if (Array.isArray(headers)) {
-        // `Array.isArray` widens to `any[]`; the input contract narrows to
-        // tuple-pairs (see `WebhookHeadersInput`), so cast for safe iteration.
         const tuples = headers as ReadonlyArray<readonly [string, string]>;
         for (const [key, value] of tuples) {
             if (key.toLowerCase() === target) return value;
         }
         return undefined;
     }
-    // Plain Record<string, string | string[] | undefined>.
     for (const [key, value] of Object.entries(headers as Record<string, unknown>)) {
         if (key.toLowerCase() !== target) continue;
         if (typeof value === "string") return value;
@@ -102,12 +88,8 @@ export function getClockifySignatureToken(headers: WebhookHeadersInput): string 
     return undefined;
 }
 
-/** Input shape for {@link verifyClockifyWebhook}. */
 export interface VerifyClockifyWebhookInput {
-    /** Incoming HTTP request headers. */
     headers: WebhookHeadersInput;
-    /** The 32-char `authToken` Clockify returned when the webhook was
-     *  created (or last rotated). Treat as a credential; never log. */
     expectedToken: string;
 }
 
@@ -143,14 +125,9 @@ export function verifyClockifyWebhook(input: VerifyClockifyWebhookInput): boolea
     return constantTimeStringEqual(received, input.expectedToken);
 }
 
-/** Input shape for {@link constructEvent}. */
 export interface ConstructEventInput {
-    /** Incoming HTTP request headers. */
     headers: WebhookHeadersInput;
-    /** The raw request body — JSON-encoded string or Buffer/Uint8Array. */
     payload: string | Uint8Array;
-    /** The 32-char `authToken` Clockify returned at webhook create
-     *  time (or last rotation). Treat as a credential; never log. */
     expectedToken: string;
 }
 
@@ -220,15 +197,7 @@ export function constructEvent<TPayload = ClockifyWebhookEvent>(
     return JSON.parse(text) as TPayload;
 }
 
-/**
- * Constant-time string equality. Byte-length mismatch is rejected
- * up front (`timingSafeEqual` throws on unequal-length buffers);
- * the length early-out is fine since the token length (32) is fixed.
- */
 function constantTimeStringEqual(a: string, b: string): boolean {
-    // Fail closed: an empty string can never be a valid 32-char token, and
-    // timingSafeEqual(<empty>, <empty>) returns true — reject before compare so
-    // an empty configured token + empty signature header cannot pass.
     if (a.length === 0 || b.length === 0) return false;
     const aBuf = Buffer.from(a, "utf8");
     const bBuf = Buffer.from(b, "utf8");

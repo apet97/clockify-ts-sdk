@@ -1,11 +1,3 @@
-/**
- * Create a project, archive it, then delete it. Demonstrates
- * the create-update-delete round-trip pattern used in tests.
- *
- * Run: `CLOCKIFY_API_KEY=xxx CLOCKIFY_WORKSPACE_ID=yyy npx tsx examples/create-project.ts`
- *
- * WARNING: writes to your sandbox workspace.
- */
 import { createClockifyClient, ClockifyApiError } from "clockify-sdk-ts-115";
 
 const apiKey = process.env.CLOCKIFY_API_KEY;
@@ -28,8 +20,6 @@ try {
     if (created.id == null) throw new Error("no project id returned");
     console.log(`Created project ${created.id} (${created.name})`);
 
-    // Archive (most marketplaces use this pattern: archive then delete
-    // so the project is recoverable from the trash for a window).
     await client.projects.update({
         workspaceId,
         projectId: created.id,

@@ -1,17 +1,3 @@
-/**
- * Vitest version of `scripts/verify-dual-build.sh`. Catches the
- * same drift (a public export added at the package root that
- * lands in ESM but not CJS, or vice versa), but runs as part of
- * `npm test` so dev-loop iterations surface the issue without a
- * separate `npm run build:smoke` invocation.
- *
- * This is an 18-name quick smoke, not the full surface: it checks that
- * a curated sample of root exports lands in both ESM and CJS. The
- * authoritative 93-name curated root surface is checked separately by
- * `wrapper/scripts/verify-dual-build.sh` and `docs/sdk-public-api.json`.
- * Update the list below when adding a new root export you want this
- * quick smoke to also cover.
- */
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
@@ -25,7 +11,6 @@ const ESM_INDEX = resolve(WRAPPER_ROOT, "dist/esm/index.js");
 const CJS_INDEX = resolve(WRAPPER_ROOT, "dist/cjs/index.js");
 
 const EXPECTED_EXPORTS = [
-    // classes
     "ClockifyApiClient",
     "WebhookSignatureMismatchError",
     "ClockifyApiError",
@@ -35,7 +20,6 @@ const EXPECTED_EXPORTS = [
     "ForbiddenError",
     "NotFoundError",
     "MethodNotAllowedError",
-    // factories + functions
     "createClockifyClient",
     "composedFetch",
     "iterAll",
@@ -47,9 +31,6 @@ const EXPECTED_EXPORTS = [
     "withResponse",
 ] as const;
 
-// Run only when both built artifacts exist. dev-loop without
-// build → skip; CI runs `npm run build` before `npm test` so
-// both files are present.
 const dualBuildAvailable = existsSync(ESM_INDEX) && existsSync(CJS_INDEX);
 const describeBuilt = dualBuildAvailable ? describe : describe.skip;
 
@@ -69,9 +50,6 @@ describeBuilt("dual ESM + CJS public surface", () => {
     });
 
     it("CJS exposes every expected name", () => {
-        // Use createRequire to load the CJS bundle directly — bypasses
-        // Vite's CJS-to-ESM interop, which spreads exports across
-        // both top-level and `default` keys depending on emit shape.
         const require_ = createRequire(import.meta.url);
         const m = require_(CJS_INDEX) as Record<string, unknown>;
         const missing = EXPECTED_EXPORTS.filter(
@@ -149,7 +127,6 @@ it("recognizes every exported error across both module formats", async () => {
     const manifest = JSON.parse(readFileSync(resolve(WRAPPER_ROOT, "package.json"), "utf8"));
     type Entry = { import: { default: string }; require: { default: string } };
     const entries = Object.values(manifest.exports) as Entry[];
-    // Redirect failures escape the public client, but the class is an internal export.
     entries.push({
         import: { default: "dist/esm/internal/redirect-not-allowed-error.js" },
         require: { default: "dist/cjs/internal/redirect-not-allowed-error.js" },

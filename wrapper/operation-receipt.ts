@@ -1,8 +1,3 @@
-/**
- * Operation receipt seam. Normalizes a generated SDK call into the same
- * success/error vocabulary the CLI and MCP surfaces use: status, headers,
- * request id, rate limit, stable error code, and recovery hints.
- */
 import { classifyClockifyError, classifyWriteOutcome, type ClockifyErrorCode } from "./errors.js";
 import { getRateLimit, type RateLimitSnapshot } from "./rate-limit.js";
 import {
@@ -30,9 +25,7 @@ export interface ClockifyOperationErrorReceipt {
     code: ClockifyErrorCode | "unknown";
     message: string;
     status?: number | undefined;
-    /** Whether the error itself is transient. Says nothing about a write that may already have applied. */
     retryable: boolean;
-    /** Writes only (`{ write: true }`): `false` when the write may have applied, so read it back first. */
     replaySafe?: boolean;
     recovery: string[];
 }
@@ -51,7 +44,6 @@ export interface OperationReceiptOptions<T> {
 const READ_BACK_RECOVERY =
     "Read back the affected records before repeating the operation. The write may already have applied.";
 
-/** Wrap a generated SDK call into a success receipt with response metadata. */
 export async function toOperationReceipt<T>(
     promise: ResponseAwarePromise<T>,
     options: OperationReceiptOptions<T>,
@@ -79,24 +71,6 @@ export async function toOperationReceipt<T>(
     };
 }
 
-/**
- * Turn a thrown error into a recovery-oriented receipt without rethrowing.
- *
- * For a write, pass `{ write: true }`: the receipt then carries `replaySafe`,
- * derived from {@link classifyWriteOutcome}. `retryable` describes the error
- * alone and stays `true` for a lost response whose write may have applied, so
- * decide whether to repeat a write on `replaySafe`.
- *
- * @example
- * ```ts
- * try {
- *     await client.tags.create({ workspaceId, name: "Deep work" });
- * } catch (error) {
- *     const receipt = toOperationErrorReceipt("tags.create", error, [], { write: true });
- *     if (!receipt.replaySafe) console.error(receipt.recovery); // read back before repeating
- * }
- * ```
- */
 export function toOperationErrorReceipt(
     action: string,
     error: unknown,
@@ -120,8 +94,6 @@ export function toOperationErrorReceipt(
         status: classification?.statusCode,
         retryable: classification?.retryable ?? false,
         ...(replaySafe !== undefined && { replaySafe }),
-        // The error's own hint can say "retry with backoff". Only the caller's
-        // recovery lines survive next to the read-back instruction.
         recovery: replaySafe === false ? [READ_BACK_RECOVERY, ...recovery] : suggested,
     };
 }

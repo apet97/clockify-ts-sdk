@@ -4,22 +4,6 @@ import { describe, test } from "vitest";
 
 import { isValidSubdomainLabel } from "../internal/subdomain-label.js";
 
-/**
- * Direct coverage for the shared workspace-subdomain DNS label validator.
- *
- * Until now this module was only exercised transitively, through
- * `validateRoutingOptions` (one negative case) and
- * `authenticated-boundary-fetch.ts`. It decides whether a
- * `<label>.clockify.me` host is trusted at the final authenticated-dispatch
- * boundary, so it is governed by Stryker directly.
- *
- * Note the guard clauses in the module are deliberately layered: most are
- * redundant with `SUBDOMAIN_LABEL_RE` on their own. Each case below still
- * pins the *observable* contract, so a guard that starts returning `true`
- * (rather than being skipped) is caught.
- */
-
-// 1 + 61 + 1 = the longest label SUBDOMAIN_LABEL_RE admits.
 const MAX_LENGTH_LABEL = "a".repeat(63);
 const OVERLONG_LABEL = "a".repeat(64);
 
@@ -41,8 +25,6 @@ describe("isValidSubdomainLabel", () => {
 
     describe("rejects", () => {
         test.each([
-            // The one rule the regex alone does NOT enforce: "xn--foo" matches
-            // SUBDOMAIN_LABEL_RE, so the punycode guard is load-bearing.
             ["a punycode/IDN prefix", "xn--foo"],
             ["a bare punycode prefix", "xn--"],
             ["an embedded dot", "a.b"],
@@ -64,8 +46,6 @@ describe("isValidSubdomainLabel", () => {
     });
 
     describe("non-string input is rejected, never thrown on", () => {
-        // The runtime `typeof` guard is defense-in-depth for plain-JS callers:
-        // without it, `label.trim()` would throw rather than return false.
         test.each([
             ["undefined", undefined],
             ["null", null],

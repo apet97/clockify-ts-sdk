@@ -24,7 +24,6 @@ export interface LiveTagRoundTripResult {
 }
 
 export interface LiveMutationEnvironment {
-    /** `CLOCKIFY_RUN_LIVE_E2E`: the opt-in the root live orchestrator sets to `1`. */
     runLive?: string;
     apiKey?: string;
     workspaceId?: string;
@@ -36,18 +35,6 @@ function trimmed(value: string | undefined): string {
     return value?.trim() ?? "";
 }
 
-/**
- * Decide whether the live sandbox suite is armed.
- *
- * Live E2E runs only on the explicit `CLOCKIFY_RUN_LIVE_E2E=1` opt-in that
- * `scripts/live/orchestrator.mjs` generates. Without it this returns
- * `undefined` no matter which credentials the shell happens to export, so an
- * ordinary `npm test` neither reaches the network nor crashes at collection.
- * Once live E2E IS requested every check fails closed: a malformed opt-in,
- * missing or partial credentials, a missing or foreign prefix, and an
- * unconfirmed workspace all throw instead of skipping, so a requested run can
- * never report a green suite that executed nothing.
- */
 export function resolveLiveMutationPrefix(env: LiveMutationEnvironment): string | undefined {
     const runLive = trimmed(env.runLive);
     if (!runLive) return undefined;
@@ -76,11 +63,6 @@ function requiredText(value: unknown, label: string): string {
     return value;
 }
 
-/**
- * Exercise the mutable tag surface while guaranteeing deletion after creation.
- * The operations are injected so the lifecycle can be proven offline and then
- * bound to the real generated client only inside the env-gated sandbox suite.
- */
 export async function runLiveTagRoundTrip(
     options: LiveTagRoundTripOptions,
 ): Promise<LiveTagRoundTripResult> {

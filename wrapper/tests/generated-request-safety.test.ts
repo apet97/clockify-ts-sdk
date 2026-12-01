@@ -1,10 +1,3 @@
-/**
- * Request-construction safety of the GENERATED runtime
- * (`wrapper/src/core/request.ts`, emitted by scripts/sdk-codegen/emitter.mjs).
- *
- * Every test drives the real generated client against a recording fetch, so a
- * regression in the emitter template fails here rather than in a mirror copy.
- */
 import { describe, expect, it, vi } from "vitest";
 
 import { classifyWriteOutcome, ClockifyResponseDecodeError } from "../errors.js";
@@ -39,10 +32,6 @@ async function rejection(promise: Promise<unknown>): Promise<Error> {
 
 describe("generated request: path parameters are exactly one URL segment", () => {
     it("refuses a '..' segment instead of addressing the parent resource", async () => {
-        // Regression: encodeURIComponent leaves dots alone and the URL parser
-        // resolves them, so this DELETE went to
-        //   /workspaces/{ws}/projects/{projectId}/
-        // i.e. at the PROJECT, not at a task.
         const { client, fetchImpl } = recordingClient();
         const error = await rejection(
             client.tasks.delete({ workspaceId: WORKSPACE, projectId: PROJECT, taskId: ".." }),
@@ -104,9 +93,6 @@ describe("generated request: path parameters are exactly one URL segment", () =>
 
 describe("generated request: headers", () => {
     it("lets a per-request header replace the client default whatever its casing", async () => {
-        // Regression: client headers are stored lower-cased; spreading them
-        // with the per-request ones kept both spellings and the Headers
-        // constructor combined them into "client-default, per-request".
         const { client, requests } = recordingClient({ headers: { "X-Custom": "client-default" } });
         await client.tags.get(
             { workspaceId: WORKSPACE, tagId: "t1" },
@@ -119,8 +105,6 @@ describe("generated request: headers", () => {
     });
 
     it("never echoes a credential that is not a valid header value", async () => {
-        // Regression: the platform's own TypeError quotes the rejected value:
-        //   Headers.set: "<the api key>" is an invalid header value.
         const badKey = `${SECRET}\u0000`;
         const { client, fetchImpl } = recordingClient({ apiKey: badKey });
 
@@ -184,7 +168,6 @@ describe("generated request: query serialization", () => {
             },
         );
         const params = new URL(requests[0]!.url).searchParams;
-        // Regression: String(date) sent "Sun Mar 29 2026 03:30:00 GMT+0200 (...)".
         expect(params.get("since")).toBe("2026-03-29T01:30:00.000Z");
         expect(params.getAll("ids")).toEqual(["x", "y"]);
         expect(params.getAll("dates")).toEqual(["1970-01-01T00:00:00.000Z"]);
@@ -206,7 +189,6 @@ describe("generated request: query serialization", () => {
     });
 
     it("refuses a plain object or an invalid Date instead of sending garbage", async () => {
-        // Regression: a plain object was sent as the literal "[object Object]".
         const { client, fetchImpl } = recordingClient();
         const object = await rejection(
             client.tags.list({ workspaceId: WORKSPACE }, { queryParams: { filter: { a: 1 } } }),
@@ -252,7 +234,6 @@ describe("generated request: response bodies nothing will read are released", ()
     }
 
     it("cancels the body of a void operation that answered with one", async () => {
-        // Regression: the stream was left open, pinning its connection until GC.
         const body = trackedBody();
         const client = new ClockifyApiClient({
             apiKey: "test-key",
@@ -312,7 +293,6 @@ describe("generated request: strict JSON decoding", () => {
         expect(error).toBeInstanceOf(ClockifyResponseDecodeError);
         expect(error).toMatchObject({ statusCode: 201, cause });
         expect((error as ClockifyResponseDecodeError).rawResponse?.headers.get("x-request-id")).toBe("fixture");
-        // The server accepted the write, so it must never read as safe to resend.
         expect(classifyWriteOutcome(error)).not.toBe("definitely-failed");
     });
 
@@ -345,7 +325,6 @@ describe("generated request: strict JSON decoding", () => {
         const abort = new AbortController();
         const client = answer(() => new Response(new ReadableStream({
             start(controller) {
-                // As a real fetch does: the abort also errors the body stream.
                 abort.signal.addEventListener("abort", () => controller.error(reason));
                 setTimeout(() => abort.abort(reason), 5);
             },
@@ -364,13 +343,11 @@ describe("generated request: strict JSON decoding", () => {
 describe("generated request: a response that arrives after its call was abandoned", () => {
     interface Late {
         options?: Partial<ClockifyApiClient.Options>;
-        /** Aborts the caller's signal; otherwise the per-attempt timeout ends the call. */
         caller?: boolean;
         passthrough?: boolean;
         late: () => Response;
     }
 
-    /** The transport ignores the signal and answers only after the call rejected. */
     async function settleLate({ options, caller = true, passthrough = false, late }: Late) {
         const unhandled: unknown[] = [];
         const onUnhandled = (cause: unknown) => unhandled.push(cause);

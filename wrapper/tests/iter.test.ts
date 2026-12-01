@@ -89,7 +89,6 @@ describe("iterAll", () => {
 
     it("rejects NaN and non-integer pageSize / maxPages / startPage", async () => {
         const fetcher = async () => [] as number[];
-        // NaN previously slipped through and yielded a SILENT empty walk (endPage NaN).
         await expect(collect(iterAll(fetcher, {}, { pageSize: NaN }))).rejects.toThrow(RangeError);
         await expect(collect(iterAll(fetcher, {}, { maxPages: NaN }))).rejects.toThrow(RangeError);
         await expect(collect(iterAll(fetcher, {}, { startPage: NaN }))).rejects.toThrow(RangeError);
@@ -119,8 +118,6 @@ describe("iterAll", () => {
     });
 
     it("rejects a pageSize above the documented API maximum of 200 (SDK-3)", async () => {
-        // expense-list.ts already rejects pageSize > 200; iter.ts accepted any
-        // positive integer and the server would silently clamp instead.
         const fetcher = async () => [] as number[];
         await expect(collect(iterAll(fetcher, {}, { pageSize: 201 }))).rejects.toThrow(
             /pageSize.*200/,
@@ -132,9 +129,6 @@ describe("iterAll", () => {
         "throws instead of hanging when the server repeats the same non-empty page (SDK-2)",
         { timeout: 5000 },
         async () => {
-            // The empty-page rule already stops a `Last-Page: false` server;
-            // the only true infinite loop is a server that returns the SAME
-            // non-empty page for ever. Detect it and fail loudly.
             const stuckPage = [
                 { id: "a", name: "first" },
                 { id: "b", name: "second" },
@@ -330,11 +324,6 @@ describe("iterPages", () => {
 });
 
 describe("iterPages — Last-Page header consumption", () => {
-        // Build a thenable that mimics the generated HttpResponsePromise<T>:
-    // resolves to the data on `await`, and exposes `.withRawResponse()`
-    // returning the data + a `rawResponse` carrying the Last-Page
-    // header. The wrapper feature-detects `withRawResponse` and uses
-    // the header as the authoritative end-of-pages signal.
     function fakeHttpResponsePromise<T>(data: T, lastPageHeader: string | null) {
         const headersGet = (name: string): string | null =>
             name.toLowerCase() === "last-page" ? lastPageHeader : null;
@@ -397,28 +386,16 @@ describe("iterPages — Last-Page header consumption", () => {
     });
 
     it("falls back to the length heuristic on a garbage (non-true/false) Last-Page value", async () => {
-        // A non-null but unparseable header ("maybe") must be treated as ABSENT —
-        // parseLastPageHeader returns undefined — so hasNextPage comes from the
-        // items.length === pageSize heuristic, NOT from the header. This pins the
-        // `normalized === "false"` arm in iter.ts: mutating its condition to a
-        // constant would make a garbage header force hasNextPage:false even on a
-        // FULL page.
         const fullPage = (_req: PaginatedRequest) => fakeHttpResponsePromise([1, 2], "maybe");
         const fullPages = await collect(iterPages(fullPage, {}, { pageSize: 2, maxPages: 1 }));
-        // FULL page (length === pageSize) + garbage header -> heuristic says MORE.
         expect(fullPages).toEqual([{ items: [1, 2], page: 1, pageSize: 2, hasNextPage: true }]);
 
         const shortPage = (_req: PaginatedRequest) => fakeHttpResponsePromise([1], "maybe");
         const shortPages = await collect(iterPages(shortPage, {}, { pageSize: 2 }));
-        // SHORT page (length < pageSize) + same garbage header -> heuristic says DONE.
         expect(shortPages).toEqual([{ items: [1], page: 1, pageSize: 2, hasNextPage: false }]);
     });
 
     it("continues on a short page when Last-Page: false (server is authoritative)", async () => {
-        // The server said "more pages exist" even though this page came
-        // back short (a legitimately filtered/partial page). Trusting the
-        // header avoids silently under-fetching; the next page's
-        // Last-Page: true terminates the walk.
         const data: Record<number, [readonly number[], string]> = {
             1: [[1], "false"],
             2: [[2], "true"],
@@ -438,32 +415,19 @@ describe("iterPages — Last-Page header consumption", () => {
     });
 
     it("maxPages still bounds the walk when Last-Page: false never flips to true", async () => {
-        // A buggy server that always claims more pages must not loop
-        // forever — the maxPages / endPage bound caps it. Each page is
-        // full + Last-Page: false, so without the bound this would run
-        // unbounded.
         const seen: number[] = [];
         const fetcher = (req: PaginatedRequest) => {
             seen.push(req.page!);
-            // Distinct items per page: this test pins the maxPages bound on a
-            // lying server; identical repeated pages are the SDK-2 guard's
-            // territory and throw before the bound is reached.
             return fakeHttpResponsePromise([req.page! * 2 - 1, req.page! * 2], "false");
         };
         const pages = await collect(iterPages(fetcher, {}, { pageSize: 2, maxPages: 3 }));
         expect(pages).toHaveLength(3);
-        // Last page still reports hasNextPage:true (server lied), but the
-        // generator stopped because the maxPages bound was reached.
         expect(pages.map((p) => p.page)).toEqual([1, 2, 3]);
         expect(pages[2]!.hasNextPage).toBe(true);
         expect(seen).toEqual([1, 2, 3]);
     });
 
     it("stops on an empty page even when Last-Page: false and no maxPages is set", async () => {
-        // Regression guard for wrapper-pagination-1: the default maxPages is
-        // unbounded (Number.POSITIVE_INFINITY), so a server stuck on
-        // Last-Page: false must still terminate. An empty page (zero items)
-        // ends the walk on the header-trust branch with NO maxPages passed.
         const seen: number[] = [];
         const fetcher = (req: PaginatedRequest) => {
             seen.push(req.page!);
@@ -475,9 +439,6 @@ describe("iterPages — Last-Page header consumption", () => {
     });
 
     it("ignores Last-Page when fetcher returns a plain Promise (no .withRawResponse)", async () => {
-        // A test fetcher (or a non-Fern variant) that returns a bare
-        // array without the .withRawResponse hook should still work via
-        // the legacy heuristic.
         const dataset: Record<number, readonly number[]> = { 1: [1, 2], 2: [3] };
         const fetcher = async (req: PaginatedRequest) => dataset[req.page!] ?? [];
         const pages = await collect(iterPages(fetcher, {}, { pageSize: 2 }));
@@ -504,10 +465,6 @@ describe("IterOptions.onPage", () => {
     });
 });
 
-// A bounded walk that stopped early and a complete walk both just stop.
-// `iterAll` flattens the page envelope away, so without this callback a
-// consumer that passes `maxPages` cannot tell a partial result from a
-// whole one.
 describe("IterOptions.onTruncated", () => {
     const fullPages = async (req: PaginatedRequest) => [req.page! * 10, req.page! * 10 + 1];
 
@@ -532,7 +489,6 @@ describe("IterOptions.onTruncated", () => {
             ),
         );
 
-        // startPage 4 + maxPages 2 walks pages 4 and 5; resume at 6.
         expect(calls).toEqual([{ lastPage: 5, pageSize: 2 }]);
     });
 
@@ -549,8 +505,6 @@ describe("IterOptions.onTruncated", () => {
     });
 
     it("stays silent when the last allowed page is also the server's last page", async () => {
-        // Boundary: the walk consumes its whole budget but is NOT truncated,
-        // because the final page came back short.
         const dataset: Record<number, readonly number[]> = { 1: [1, 2], 2: [3] };
         const calls: unknown[] = [];
         const fetcher = async (req: PaginatedRequest) => dataset[req.page!] ?? [];
@@ -573,11 +527,6 @@ describe("IterOptions.onTruncated", () => {
     });
 
     it("over-reports on a header-less endpoint whose last page fills exactly", async () => {
-        // Documented limitation, pinned so it cannot change silently. Without
-        // `Last-Page`, `hasNextPage` is the `items.length === pageSize`
-        // heuristic, so a complete dataset of exactly maxPages × pageSize
-        // items looks truncated. False positives are possible here; false
-        // negatives are not, and that is the safe direction.
         const dataset: Record<number, readonly number[]> = { 1: [1, 2], 2: [3, 4] };
         const calls: unknown[] = [];
         const fetcher = async (req: PaginatedRequest) => dataset[req.page!] ?? [];
@@ -590,10 +539,6 @@ describe("IterOptions.onTruncated", () => {
     });
 
     it("does not fire when the consumer breaks out of the walk early", async () => {
-        // Breaking returns the generator at its paused `yield`, so nothing
-        // after the loop runs. The callback answers "did the page bound cut
-        // this walk short", not "did you stop early" — the consumer that
-        // broke already knows it did.
         const calls: unknown[] = [];
 
         for await (const _item of iterAll(
@@ -608,8 +553,6 @@ describe("IterOptions.onTruncated", () => {
     });
 
     it("does not fire when Last-Page: true ends the walk exactly at the bound", async () => {
-        // The header is authoritative, so this is a complete walk that merely
-        // happens to end on the last allowed page.
         const calls: unknown[] = [];
         const fetcher = (_req: PaginatedRequest) => {
             const data = [1, 2];
@@ -632,10 +575,6 @@ describe("IterOptions.onTruncated", () => {
 });
 
 describe("KNOWN_PAGINATED_METHODS", () => {
-    // CI drift assertion: every (resource, method) in the documented
-    // list must exist on a freshly-constructed ClockifyApiClient. If a
-    // method is renamed or removed upstream in GOCLMCP, this fails at
-    // type-check or runtime and the wrapper's list needs updating.
     const client = createClockifyClient({ apiKey: "drift-check" });
 
     for (const { resource, method } of KNOWN_PAGINATED_METHODS) {
@@ -644,7 +583,6 @@ describe("KNOWN_PAGINATED_METHODS", () => {
                 resource
             ];
             expect(resourceClient).toBeDefined();
-            // After `toBeDefined`, narrow for `noUncheckedIndexedAccess`.
             expect(typeof resourceClient?.[method]).toBe("function");
         });
     }
@@ -664,11 +602,9 @@ describe("KNOWN_PAGINATED_METHODS", () => {
 });
 
 describe("iterAll over a body-paginated operation (auditLogReport.search)", () => {
-    // The audit-log search carries `page` / `page-size` in its JSON BODY.
     const entries = Array.from({ length: 45 }, (_, index) => ({ id: `log-${index + 1}` }));
     const window = { actions: [], authors: {}, start: "2026-01-01T00:00:00Z", end: "2026-02-01T00:00:00Z" };
 
-    /** Fake audit-log server: honours body.page / body["page-size"], default size 20. */
     function auditLogServer() {
         const bodies: Record<string, unknown>[] = [];
         const fetchImpl = (async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
@@ -696,10 +632,6 @@ describe("iterAll over a body-paginated operation (auditLogReport.search)", () =
     }
 
     it("walks every page when the request uses the body-envelope arm", async () => {
-        // Regression: the generated body builder returned `request.body`
-        // verbatim for the envelope arm and dropped the injected page cursor,
-        // so the server answered its default 20-entry page and the walk ended
-        // there -- 20 of 45 entries, silently.
         const { ids, bodies } = await collect({ workspaceId: "ws1", body: window }, 20);
         expect(ids).toEqual(entries.map((entry) => entry.id));
         expect(bodies).toEqual([

@@ -13,9 +13,8 @@ const TEST_TOKEN = "x".repeat(32);
 
 describe("ClockifyWebhookEvent", () => {
     it("CLOCKIFY_WEBHOOK_EVENT_NAMES contains all 50 events", () => {
-        // Update this count if the catalog changes.
         expect(CLOCKIFY_WEBHOOK_EVENT_NAMES.length).toBe(50);
-        expect(new Set(CLOCKIFY_WEBHOOK_EVENT_NAMES).size).toBe(50); // no dupes
+        expect(new Set(CLOCKIFY_WEBHOOK_EVENT_NAMES).size).toBe(50);
     });
 
     it("constructEvent returns typed union by default", () => {
@@ -33,11 +32,9 @@ describe("ClockifyWebhookEvent", () => {
         });
         expect(event.event).toBe("TAG_DELETED");
 
-        // Type-level check (compile-time only)
         const _typed: ClockifyWebhookEvent = event;
         void _typed;
 
-        // Exhaustive narrowing
         if (event.event === "TAG_DELETED") {
             const _narrowed: WebhookEventTagDeleted = event;
             void _narrowed;
@@ -46,25 +43,22 @@ describe("ClockifyWebhookEvent", () => {
 
     it("union has 50 variants (event-name extraction)", () => {
         const names = new Set<WebhookEventName>(CLOCKIFY_WEBHOOK_EVENT_NAMES);
-        // Spot-check a few from each category to ensure coverage
-        expect(names.has("NEW_TIMER_STARTED")).toBe(true); // TimeEntry
-        expect(names.has("NEW_PROJECT")).toBe(true); // Project
-        expect(names.has("TASK_DELETED")).toBe(true); // Task
-        expect(names.has("NEW_CLIENT")).toBe(true); // Client
-        expect(names.has("TAG_UPDATED")).toBe(true); // Tag
-        expect(names.has("NEW_INVOICE")).toBe(true); // Invoice
-        expect(names.has("USER_JOINED_WORKSPACE")).toBe(true); // User
-        expect(names.has("NEW_APPROVAL_REQUEST")).toBe(true); // Approval
-        expect(names.has("TIME_OFF_REQUESTED")).toBe(true); // TimeOff
-        expect(names.has("EXPENSE_CREATED")).toBe(true); // Expense
-        expect(names.has("ASSIGNMENT_CREATED")).toBe(true); // Assignment
-        expect(names.has("USER_GROUP_CREATED")).toBe(true); // UserGroup
-        expect(names.has("BILLABLE_RATE_UPDATED")).toBe(true); // Rate
+        expect(names.has("NEW_TIMER_STARTED")).toBe(true);
+        expect(names.has("NEW_PROJECT")).toBe(true);
+        expect(names.has("TASK_DELETED")).toBe(true);
+        expect(names.has("NEW_CLIENT")).toBe(true);
+        expect(names.has("TAG_UPDATED")).toBe(true);
+        expect(names.has("NEW_INVOICE")).toBe(true);
+        expect(names.has("USER_JOINED_WORKSPACE")).toBe(true);
+        expect(names.has("NEW_APPROVAL_REQUEST")).toBe(true);
+        expect(names.has("TIME_OFF_REQUESTED")).toBe(true);
+        expect(names.has("EXPENSE_CREATED")).toBe(true);
+        expect(names.has("ASSIGNMENT_CREATED")).toBe(true);
+        expect(names.has("USER_GROUP_CREATED")).toBe(true);
+        expect(names.has("BILLABLE_RATE_UPDATED")).toBe(true);
     });
 
     it("compile-time: WebhookEventNewTimerStarted is assignable to ClockifyWebhookEvent", () => {
-        // This test only proves the types compile correctly.
-        // The cast below would be a type error if the variant isn't part of the union.
         const fake: WebhookEventNewTimerStarted = {
             event: "NEW_TIMER_STARTED",
             id: "te-1",

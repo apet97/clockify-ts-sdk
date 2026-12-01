@@ -1,19 +1,3 @@
-/**
- * Real-world pattern: walk every non-archived project and archive them, with
- * bounded parallelism + per-item error handling so one bad project doesn't tank
- * the run.
- *
- * Uses the SDK's bulk helper instead of a hand-rolled queue:
- *   - `iterAll` for memory-bounded pagination
- *   - `mapBounded` for bounded-concurrency with collected per-item failures
- *   - `projects.update({ archived: true })` — the live archive path (the
- *     dedicated `projects.archive` `/archive` route 404s on the live API)
- *
- * Pass `--apply` to actually archive (default is a dry run). For automation,
- * add `--fail-on-error` to exit 1 after reporting any failed archives.
- *
- * Run: `CLOCKIFY_API_KEY=xxx CLOCKIFY_WORKSPACE_ID=yyy npx tsx examples/bulk-archive.ts [--apply]`
- */
 import { createClockifyClient, iterAll, mapBounded } from "clockify-sdk-ts-115";
 
 const apiKeyEnv = process.env.CLOCKIFY_API_KEY;
@@ -33,7 +17,6 @@ const client = createClockifyClient({
     ...(process.env.CLOCKIFY_BASE_URL ? { environment: process.env.CLOCKIFY_BASE_URL } : {}),
 });
 
-// Find candidates: walk every non-archived project.
 const listProjects = client.projects.list.bind(client.projects);
 const ids: string[] = [];
 for await (const project of iterAll(listProjects, { workspaceId, archived: false })) {
@@ -43,9 +26,6 @@ console.log(
     `Found ${ids.length} non-archived projects (${apply ? "APPLY" : "DRY RUN"}, concurrency=${CONCURRENCY})`,
 );
 
-// Archive with bounded concurrency; mapBounded collects per-item failures so one
-// bad project doesn't abort the run. A stricter per-request retry budget keeps a
-// slow project from multiplying the wall-clock cost.
 const { ok, failures } = await mapBounded(
     ids,
     async (projectId) => {

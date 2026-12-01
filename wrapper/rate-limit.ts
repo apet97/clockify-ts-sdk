@@ -21,13 +21,8 @@
 
 import { rateLimitResetAtMs } from "./src/core/headers.js";
 
-/** Parsed `X-RateLimit-*` snapshot from a response or error. */
 export interface RateLimitSnapshot {
-    /** Requests left in the current window. Undefined when the
-     *  header was absent or non-numeric. */
     remaining: number | undefined;
-    /** Total request budget for the window. Undefined when the
-     *  header was absent or non-numeric. */
     limit: number | undefined;
     /** When the window resets. Parsed from epoch-seconds (Stripe
      *  convention) or an HTTP-date string. Undefined when the
@@ -35,17 +30,10 @@ export interface RateLimitSnapshot {
     resetAt: Date | undefined;
 }
 
-/** Minimal Headers shape — compatible with Web `Headers`, Node's
- *  `IncomingHttpHeaders` after a wrapping, and the generated
- *  `RawResponse.headers`. */
 interface HeaderReader {
     get(name: string): string | null;
 }
 
-/**
- * Parse a response/error headers object into a {@link RateLimitSnapshot}.
- * Header names are matched case-insensitively (per HTTP spec).
- */
 export function getRateLimit(headers: HeaderReader): RateLimitSnapshot {
     return {
         remaining: parseIntHeader(

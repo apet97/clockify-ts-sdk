@@ -1,16 +1,3 @@
-/**
- * Retry soundness across BOTH retry layers of a real `createClockifyClient`:
- * the generated loop (`executeRequest`, emitted by
- * scripts/sdk-codegen/emitter.mjs) and composed-fetch's `runWithRetries`.
- *
- * - F1 (formal/sdk SdkRequestLifecycle `BlockedRedirectIsTerminal`): a blocked
- *   redirect is a security stop. It is never re-sent -- not by the generated
- *   loop's transport-retry branch, and not when the per-attempt timeout fires
- *   while composed-fetch is still awaiting an `onError` hook for the 3xx.
- * - F2 (`WriteOutcomeSound`): an opted-in PUT/DELETE whose earlier attempt had
- *   an ambiguous outcome (5xx / transport failure after dispatch) is never
- *   classified "definitely-failed", even when the final attempt got a 4xx.
- */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ClockifyApiError, classifyWriteOutcome, createClockifyClient, mapAddonTokenRestriction, promoteApiError } from "../index.js";
@@ -29,7 +16,6 @@ function redirect(status = 302): Response {
     return new Response(null, { status, headers: { Location: "https://evil.example/steal" } });
 }
 
-/** A fetch that answers each dispatch with the next scripted reply. */
 function scripted(...replies: Array<Response | Error>) {
     const fetchImpl = vi.fn(async (_input: Parameters<typeof fetch>[0], _init?: RequestInit) => {
         const reply = replies.shift();
@@ -106,9 +92,6 @@ describe("F1: a blocked redirect is terminal in the generated retry loop", () =>
     ])(
         "does not re-send when timeoutInSeconds fires while an async onError hook runs after the 3xx (%s)",
         async (_label, extra) => {
-            // fix-F1-residual: the 302 is seen, composed-fetch awaits the
-            // onError hook, and the per-attempt timeout wins meanwhile. The
-            // generated loop must still treat the attempt as a blocked redirect.
             vi.useFakeTimers();
             const fetchImpl = scripted(redirect(302), json(200), json(200));
             const onError = vi.fn(
@@ -155,7 +138,6 @@ describe("F2: classifyWriteOutcome remembers an ambiguous earlier attempt", () =
         expect(fetchImpl).toHaveBeenCalledTimes(2);
         expect((error as { statusCode?: number }).statusCode).toBe(404);
         expect(classifyWriteOutcome(error)).toBe("possibly-committed");
-        // Promotion to a typed subclass keeps the memory.
         expect(classifyWriteOutcome(promoteApiError(error))).toBe("possibly-committed");
     });
 

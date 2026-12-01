@@ -58,11 +58,6 @@ export {
 export { getRequestIdFromError } from "./composed-fetch.js";
 
 interface SubclassOpts {
-    /** HTTP status code. Optional for the non-status-code subclasses
-     *  (`ClockifyConnectionError`, `ClockifyAbortError`); required in
-     *  spirit for every other subclass (`RateLimitError`, `ConflictError`,
-     *  etc.) but typed as optional so the non-status branch in
-     *  `promoteApiError` can construct cleanly. */
     statusCode?: number | undefined;
     body?: unknown;
     rawResponse?: RawResponse | undefined;
@@ -90,17 +85,11 @@ function generatedErrorOptions(
 }
 
 export interface ClockifyErrorClassification {
-    /** Stable cross-surface recovery code from `docs/error-codes.json`. */
     code: ClockifyErrorCode;
-    /** Human/actionable recovery hint for `code`. */
     recovery: string;
-    /** Whether the failure is generally safe to retry with backoff. */
     retryable: boolean;
-    /** HTTP status when Clockify returned one. */
     statusCode?: number;
-    /** Clockify/server-specific body code, when present. */
     serverCode?: string;
-    /** Error message preserved for logs and user-facing reports. */
     message: string;
 }
 
@@ -143,7 +132,6 @@ export class ConflictError extends ClockifyApiError {
     }
 }
 
-/** Thrown / promoted when the server replies `500 Internal Server Error`. */
 export class InternalServerError extends ClockifyApiError {
     constructor(opts: SubclassOpts) {
         super(generatedErrorOptions(opts, opts.message ?? "InternalServerError"));
@@ -153,7 +141,6 @@ export class InternalServerError extends ClockifyApiError {
     }
 }
 
-/** Thrown / promoted when the server replies `503 Service Unavailable`. */
 export class ServiceUnavailableError extends ClockifyApiError {
     constructor(opts: SubclassOpts) {
         super(generatedErrorOptions(opts, opts.message ?? "ServiceUnavailableError"));
@@ -198,42 +185,6 @@ export class ClockifyConnectionError extends ClockifyApiError {
     }
 }
 
-/**
- * Produced by {@link promoteApiError} when a base `ClockifyApiError`
- * carries an `AbortError` cause (caller-initiated cancellation, not
- * server-side timeout).
- *
- * The generated client preserves an `AbortSignal`'s exact `reason`.
- * A default `controller.abort()` therefore rejects with its raw
- * `AbortError` DOMException, while a custom reason rejects with that
- * exact value. {@link isAbortError} recognizes this class and the
- * default `AbortError` shape. Compare custom reasons with
- * `controller.signal.reason` when they do not use that shape.
- *
- * Distinguishing aborts from timeouts:
- * - raw `AbortError` / promoted `ClockifyAbortError` — caller called
- *   `controller.abort()`. Do NOT retry — the user explicitly cancelled.
- * - `ClockifyApiTimeoutError` — request exceeded `timeoutInSeconds`.
- *   Retry may be appropriate (with backoff).
- *
- * @example
- * ```ts
- * import { isAbortError, createClockifyClient } from "clockify-sdk-ts-115";
- *
- * const controller = new AbortController();
- * setTimeout(() => controller.abort(), 100);
- *
- * try {
- *   await client.tags.list({ workspaceId }, { abortSignal: controller.signal });
- * } catch (err) {
- *   if (isAbortError(err)) {
- *     // user/code cancelled — don't retry
- *     return;
- *   }
- *   throw err;
- * }
- * ```
- */
 export class ClockifyAbortError extends ClockifyApiError {
     constructor(opts: SubclassOpts) {
         super(generatedErrorOptions(opts, opts.message ?? "ClockifyAbortError"));
@@ -256,11 +207,8 @@ export class ClockifyAbortError extends ClockifyApiError {
  * `catch (err) { if (err instanceof ClockifyApiError) ... }` sites still match.
  */
 export class AddonTokenRestrictionError extends ClockifyApiError {
-    /** HTTP method of the refused request (e.g. `"GET"`). */
     public readonly method: string;
-    /** Request path of the refused request (e.g. `"/v1/workspaces"`). */
     public readonly path: string;
-    /** Stable cross-surface code for addon-token endpoint walls. */
     public readonly code: ClockifyErrorCode = "addon_token_restricted";
     constructor(opts: SubclassOpts & { method: string; path: string }) {
         super(
@@ -314,16 +262,12 @@ export function promoteApiError(err: unknown): unknown {
 }
 
 function preserveAmbiguousAttempt(err: unknown, promoted: unknown): unknown {
-    // A new instance must keep the "earlier attempt was ambiguous" latch, or
-    // classifyWriteOutcome(promoteApiError(err)) would forget it.
     if (promoted !== err && hadAmbiguousAttempt(err)) {
         Object.defineProperty(promoted, AMBIGUOUS_WRITE, { value: true, configurable: true });
     }
     return promoted;
 }
 
-/** Set by the retry loops (wrapper/src/core/request.ts, composed-fetch.ts)
- *  when an opted-in write was re-sent after an ambiguous attempt. */
 const AMBIGUOUS_WRITE = Symbol.for("clockify-sdk-ts-115.ambiguousWrite");
 
 function hadAmbiguousAttempt(err: unknown): boolean {
@@ -334,15 +278,11 @@ function hadAmbiguousAttempt(err: unknown): boolean {
 
 function promoteUnlatched(err: unknown): unknown {
     if (!(err instanceof ClockifyApiError)) return err;
-    // Pre-promoted instances pass through (idempotent).
     if (err instanceof ClockifyConnectionError || err instanceof ClockifyAbortError) {
         return err;
     }
-    // Destructure first: `err instanceof Ctor` below would narrow `err` to `never`.
     const { statusCode, body, rawResponse, cause, message } = err;
 
-    // No status: the runtime wraps fetch failures as `{ cause, statusCode: undefined }`;
-    // `cause` tells an abort from a network failure.
     if (statusCode == null) {
         if (isAbortCause(cause)) {
             return new ClockifyAbortError({ statusCode, body, rawResponse, cause, message });
@@ -356,8 +296,6 @@ function promoteUnlatched(err: unknown): unknown {
     const Ctor = STATUS_TO_CTOR.get(statusCode);
     if (Ctor == null) return err;
     if (err instanceof Ctor) return err;
-    // `err.message` already carries the "Status code: N" line the constructor
-    // appends again from `statusCode`; strip it so the line appears once.
     return new Ctor({ statusCode, body, rawResponse, cause, message: withoutStatusLine(message, statusCode) });
 }
 
@@ -367,22 +305,6 @@ function withoutStatusLine(message: string, statusCode: number): string | undefi
     return message.endsWith(`\n${line}`) ? message.slice(0, -(line.length + 1)) : message;
 }
 
-/**
- * Classify a Clockify SDK error into the shared recovery vocabulary
- * generated from `docs/error-codes.json`.
- *
- * This is the SDK counterpart to the CLI JSON errors and MCP recovery
- * envelopes. It intentionally returns a small receipt instead of
- * throwing a new error:
- *
- * - `code` is the stable, cross-surface code (`rate_limited`,
- *   `not_found`, `connection_error`, etc.).
- * - `serverCode` preserves Clockify's body-level code when present
- *   (`tag_already_exists`, `validation_error`, etc.).
- * - `recovery` and `retryable` come from the generated registry.
- *
- * Non-SDK errors return `undefined`, so callers can rethrow them.
- */
 export function classifyClockifyError(err: unknown): ClockifyErrorClassification | undefined {
     const promoted = promoteApiError(err);
     if (!(promoted instanceof ClockifyApiError)) return undefined;
@@ -403,7 +325,6 @@ export function classifyClockifyError(err: unknown): ClockifyErrorClassification
     return classification;
 }
 
-/** Convenience wrapper when only the shared stable code is needed. */
 export function getStableErrorCode(err: unknown): ClockifyErrorCode | undefined {
     return classifyClockifyError(err)?.code;
 }
@@ -453,9 +374,6 @@ export type WriteOutcomeClassification = "possibly-committed" | "definitely-fail
 export function classifyWriteOutcome(err: unknown): WriteOutcomeClassification {
     if (hadAmbiguousAttempt(err)) return "possibly-committed";
     if (err instanceof ClockifyApiTimeoutError) return "possibly-committed";
-    // The generated client rethrows a caller's `signal.reason` unwrapped, so an
-    // abort or `AbortSignal.timeout()` after dispatch surfaces as a bare
-    // AbortError / TimeoutError DOMException.
     if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) {
         return "possibly-committed";
     }
@@ -468,8 +386,6 @@ export function classifyWriteOutcome(err: unknown): WriteOutcomeClassification {
     return "unknown";
 }
 
-// Called only on `promoteApiError` output. The abort arm still sniffs `cause`:
-// a pre-promoted `ClockifyConnectionError` can carry an abort-shaped cause.
 function stableCodeForClockifyError(err: ClockifyApiError): ClockifyErrorCode {
     if (err instanceof ClockifyAbortError || (err.statusCode == null && isAbortCause(err.cause))) {
         return "aborted";
@@ -532,9 +448,6 @@ function stableCodeForClockifyError(err: ClockifyApiError): ClockifyErrorCode {
     const byStatus = errorCodeForSdkStatus(err.statusCode);
     if (byStatus != null) return byStatus;
 
-    // The upstream explanation lives in the body, not in `message` — the
-    // classifier's tokens ("required", "invalid", "not found") only ever
-    // appear there.
     return errorCodeForMessage(errorText(err.message, err.body));
 }
 
@@ -554,8 +467,6 @@ function errorText(message: string, body: unknown): string {
     return text === undefined ? message : `${message}\n${text}`;
 }
 
-/** The response body's explanation: a raw string body, `body.message`, or the
- *  nested `body.error.message` envelope — `undefined` when the body has none. */
 function bodyText(body: unknown): string | undefined {
     if (typeof body === "string") return body;
     if (body != null && typeof body === "object") {
@@ -585,10 +496,6 @@ function mentionsResourceNotFound(message: string, body: unknown): boolean {
     return /does(?:n'?t| not) (?:belong to|exist)/i.test(errorText(message, body));
 }
 
-/** Clockify's plan-gate response is the WHOLE body text "Wrong subscription
- *  plan". Match it exactly (or, with no body text, as a standalone line of the
- *  thrown message) so an error that merely quotes the phrase — e.g. an entity
- *  named "Wrong subscription plan" — is never reported as a plan restriction. */
 function mentionsSubscriptionPlanRestriction(message: string, body: unknown): boolean {
     const text = bodyText(body);
     if (text !== undefined) return /^wrong subscription plan$/i.test(text.trim());
@@ -611,21 +518,6 @@ function isAbortCause(cause: unknown): cause is { readonly name: "AbortError" } 
     return name === "AbortError";
 }
 
-/**
- * Type guard: `true` if `err` is any `ClockifyApiError` (base or any
- * subclass — `RateLimitError`, `NotFoundError`, etc.). The widest of
- * the type-guard family; useful at the outer edge of a `catch` where
- * you want one check that covers everything the SDK throws.
- *
- * @example
- * ```ts
- * try { await client.tags.list({...}); }
- * catch (err) {
- *     if (!isClockifyApiError(err)) throw err;  // non-API failure
- *     logger.error({ status: err.statusCode, requestId: getRequestIdFromError(err) });
- * }
- * ```
- */
 export function isClockifyApiError(err: unknown): err is ClockifyApiError {
     return err instanceof ClockifyApiError;
 }
@@ -645,40 +537,23 @@ export function isConflictError(err: unknown): err is ConflictError {
     return err instanceof ClockifyApiError && err.statusCode === 409;
 }
 
-/** Type guard: `true` if `err` is a `ClockifyApiError` with status 500. */
 export function isInternalServerError(err: unknown): err is InternalServerError {
     return err instanceof ClockifyApiError && err.statusCode === 500;
 }
 
-/** Type guard: `true` if `err` is a `ClockifyApiError` with status 503. */
 export function isServiceUnavailableError(err: unknown): err is ServiceUnavailableError {
     return err instanceof ClockifyApiError && err.statusCode === 503;
 }
 
-/**
- * Type guard: `true` if `err` is a `ClockifyConnectionError`
- * (network failure with no HTTP response). Use this at catch
- * sites where you want to differentiate "couldn't reach the
- * server" from "server returned an error status".
- */
 export function isConnectionError(err: unknown): err is ClockifyConnectionError {
     return err instanceof ClockifyConnectionError;
 }
 
-/**
- * Type guard: `true` for a promoted `ClockifyAbortError` or a raw
- * `AbortError`-shaped reason from a default `controller.abort()`.
- * Custom abort reasons keep their exact caller-supplied shape, so compare
- * those with `signal.reason`. Returns `false` for server-side timeouts —
- * use `instanceof ClockifyApiTimeoutError` for that.
- */
 export function isAbortError(
     err: unknown,
 ): err is ClockifyAbortError | { readonly name: "AbortError" } {
     return err instanceof ClockifyAbortError || isAbortCause(err);
 }
-
-// ---------- header parsers ----------
 
 interface HeaderReader {
     get(name: string): string | null;
@@ -702,9 +577,6 @@ function parseRetryAfterMs(headers: HeaderReader | undefined): number | undefine
     return undefined;
 }
 
-/** A whole decimal integer header value, or undefined. `Number.parseInt`
- *  alone reads the leading digits of an ISO date ("2026-…" → 2026) or of
- *  junk like "5abc". */
 function strictInt(value: string): number | undefined {
     const trimmed = value.trim();
     return /^-?\d+$/.test(trimmed) ? Number(trimmed) : undefined;
@@ -721,8 +593,6 @@ function parseRateLimitResetAt(headers: HeaderReader | undefined): Date | undefi
     if (retryAfter != null) {
         const seconds = strictInt(retryAfter);
         if (seconds !== undefined) {
-            // Retry-After: 0 (RFC 9110 delay-seconds=0) means retry immediately → now.
-            // Negative delay-seconds are invalid; fall through to undefined (matches parseRetryAfterMs).
             if (seconds >= 0) return new Date(Date.now() + seconds * 1000);
         } else {
             const date = new Date(retryAfter);
@@ -790,9 +660,6 @@ export function clockifyErrorDetail(err: unknown): string {
     return errorText(err.message, err.body);
 }
 
-/** One body-level `code` as a non-empty string: a string as-is, a finite
- *  number via `String()`. Rejects `NaN`/`Infinity` — their string forms
- *  carry no server meaning. */
 function normalizeBodyCode(value: unknown): string | undefined {
     if (typeof value === "string") return value.length > 0 ? value : undefined;
     if (typeof value === "number" && Number.isFinite(value)) return String(value);
@@ -803,8 +670,6 @@ function normalizeBodyCode(value: unknown): string | undefined {
  *  off-limits to add-on tokens (vs. a generic bad/expired-token 401). */
 const ADDON_RESTRICTION_MARKER = "API is not accessible" as const;
 
-/** True if the error's body (string OR object `message`/`error`/`code`) contains
- *  the add-on-restriction marker phrase. */
 function bodyMentionsAddonRestriction(body: unknown): boolean {
     if (typeof body === "string") return body.includes(ADDON_RESTRICTION_MARKER);
     if (body != null && typeof body === "object") {

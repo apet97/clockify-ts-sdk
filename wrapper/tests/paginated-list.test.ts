@@ -14,8 +14,6 @@ describe("PaginatedList", () => {
         const collected: string[] = [];
         for await (const item of list) collected.push(item);
         expect(collected).toEqual(["a", "b", "c", "d", "e", "f", "g"]);
-        // Three full-page fetches: pages 1+2 returned 3 items each
-        // (full → "maybe more"), page 3 returned 1 (< pageSize → stop).
         expect(fetcher).toHaveBeenCalledTimes(3);
     });
 
@@ -28,7 +26,6 @@ describe("PaginatedList", () => {
         const list = paginatedList(fetcher, {}, { pageSize: 3 });
         const first4 = await list.toArray({ limit: 4 });
         expect(first4).toEqual(["a", "b", "c", "d"]);
-        // limit hit during page 2 — page 3 must NOT have been fetched.
         expect(fetcher).toHaveBeenCalledTimes(2);
     });
 
@@ -40,7 +37,6 @@ describe("PaginatedList", () => {
         });
         const list = paginatedList(fetcher, {}, { pageSize: 3 });
         expect(await list.toArray({ limit: 0 })).toEqual([]);
-        // at-most-0 must short-circuit before any page fetch.
         expect(fetcher).toHaveBeenCalledTimes(0);
     });
 
@@ -115,8 +111,6 @@ describe("PaginatedList", () => {
         });
 
         it("returns truncated: true when maxPages stops a walk with more pages available", async () => {
-            // Every page is full (pageSize items), so the server still has more —
-            // maxPages: 2 cuts the walk off before it can prove completion.
             const pages = [["a", "b"], ["c", "d"], ["e", "f"]];
             const fetcher = vi.fn(async (req: { page?: number; "page-size"?: number }) => {
                 const i = (req.page ?? 1) - 1;
@@ -137,7 +131,6 @@ describe("PaginatedList", () => {
                 items: ["a", "b", "c", "d"],
                 truncated: false,
             });
-            // limit hit during page 2 — page 3 must NOT have been fetched.
             expect(fetcher).toHaveBeenCalledTimes(2);
         });
 

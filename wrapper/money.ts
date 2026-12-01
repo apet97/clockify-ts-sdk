@@ -19,7 +19,6 @@
  * `amount = unitPrice × quantity / 100`.
  */
 
-/** Whether an incoming amount is already in minor units (cents) or in major units. */
 export type AmountUnit = "minor" | "major";
 
 /**
@@ -40,42 +39,23 @@ function assertSafeMinorUnits(value: number, context: string): number {
     return value;
 }
 
-/** `Math.round` would coerce `null`/`""` to 0 and `true` to 1. */
 function assertNumber(value: unknown, context: string): asserts value is number {
     if (typeof value !== "number") {
         throw new TypeError(`${context}: amount must be a number, got ${value === null ? "null" : typeof value}`);
     }
 }
 
-/** Half away from zero (`Math.round(-2.5)` is -2), never -0. */
 function roundHalfAwayFromZero(value: number): number {
     return Math.sign(value) * Math.round(Math.abs(value)) + 0;
 }
 
-/** ×100 on the written decimal: `1.005 * 100` is 100.4999…, `"1.005e2"` is 100.5. */
 function scaleByHundred(value: number): number {
     const text = String(value);
     return text.includes("e") ? value * 100 : Number(`${text}e2`);
 }
 
-/**
- * Resolve a major/minor amount to the integer minor units (cents) Clockify
- * wants. Scales the decimal amount as written (so neither `19.99` nor the
- * half-cent literal `1.005` is under-billed by float dust), then rounds half
- * away from zero, so `toMinor(-x)` is always `-toMinor(x)`.
- * Throws `TypeError` for a non-number amount or an unknown unit, and
- * `RangeError` if the result would fall outside the exact-integer envelope —
- * see {@link assertSafeMinorUnits}.
- *
- * @example
- * ```ts
- * const cents = toMinor(129.5, "major");
- * const invoiceUnitPrice = invoiceItemUnitPriceToWire(cents);
- * ```
- */
 export function toMinor(amount: number, unit: AmountUnit): number {
     assertNumber(amount, "toMinor");
-    // `unknown` keeps this guard for untyped callers (was a silent 100x).
     const requestedUnit: unknown = unit;
     if (requestedUnit !== "minor" && requestedUnit !== "major") {
         throw new TypeError('toMinor: unit must be "minor" or "major"');
@@ -84,11 +64,6 @@ export function toMinor(amount: number, unit: AmountUnit): number {
     return assertSafeMinorUnits(minor, "toMinor");
 }
 
-/**
- * Convert integer minor units (cents) to a major-unit number for
- * display/preview. Throws `RangeError` if `minor` is already outside the
- * exact-integer envelope — see {@link assertSafeMinorUnits}.
- */
 export function toMajor(minor: number): number {
     return assertSafeMinorUnits(minor, "toMajor") / 100;
 }

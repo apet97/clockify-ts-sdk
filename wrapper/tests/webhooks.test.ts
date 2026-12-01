@@ -8,7 +8,7 @@ import {
     WebhookSignatureMismatchError,
 } from "../webhooks.js";
 
-const TOKEN = "a".repeat(32); // 32-char fixed-length per the live system
+const TOKEN = "a".repeat(32);
 const PAYLOAD = JSON.stringify({
     webhookEvent: "NEW_TAG",
     payload: { id: "tag-123", name: "fixture-tag" },

@@ -11,10 +11,6 @@ type ClockifyClient = ReturnType<typeof createClockifyClient>;
 
 const apiKey = process.env.CLOCKIFY_API_KEY;
 const workspaceId = process.env.CLOCKIFY_WORKSPACE_ID;
-// Armed only by the orchestrator-generated CLOCKIFY_RUN_LIVE_E2E=1 opt-in.
-// CLOCKIFY_API_KEY / CLOCKIFY_WORKSPACE_ID exported by a developer shell do
-// not arm (or crash) an ordinary `npm test`; once the opt-in is present every
-// missing or mismatched input below throws instead of skipping.
 const livePrefix = resolveLiveMutationPrefix({
     ...(process.env.CLOCKIFY_RUN_LIVE_E2E !== undefined
         ? { runLive: process.env.CLOCKIFY_RUN_LIVE_E2E }
@@ -39,12 +35,6 @@ if (!liveSandboxAvailable) {
 }
 
 describeLive("clockify-sdk-ts-115 live sandbox", () => {
-    // createClockifyClient enforces "exactly one of apiKey / addonToken"
-    // at construction time, so we can't build the client at the top
-    // level of the describe block (vitest evaluates that even under
-    // describe.skip to collect tests). beforeAll only fires when the
-    // describe is NOT skipped, so the construction is gated on the
-    // live env vars being present.
     let client: ClockifyClient;
     beforeAll(() => {
         client = createClockifyClient({ apiKey: apiKey! });
@@ -83,7 +73,6 @@ describeLive("clockify-sdk-ts-115 live sandbox", () => {
         expect(result.fetchedName).toBe(`${livePrefix!}sdk-tag`);
         expect(result.updatedName).toBe(`${livePrefix!}sdk-tag-updated`);
 
-        // Confirm 4xx after deletion (server returns 400 "tag doesn't belong to workspace" — code 501 — once deleted).
         await expect(
             client.tags.get({
                 workspaceId: workspaceId!,
@@ -119,8 +108,6 @@ describeLive("clockify-sdk-ts-115 live sandbox", () => {
     });
 
     it("paginates projects via paginate() helper across at least two pages", async () => {
-        // With pageSize=2 the iterator crosses page 1 → page 2 whenever
-        // the governed sandbox contains more than two projects.
         const pageSize = 2;
         const seenPages: number[] = [];
         const projects: Array<{ id?: string | undefined }> = [];
@@ -139,13 +126,10 @@ describeLive("clockify-sdk-ts-115 live sandbox", () => {
             projects.push(project);
         }
 
-        // We expect either (a) the iterator walked > 1 page or (b) the
-        // sandbox genuinely has ≤ pageSize projects (degenerate case).
         if (projects.length > pageSize) {
             expect(seenPages.length).toBeGreaterThanOrEqual(2);
         }
 
-        // No duplicates across pages.
         const ids = projects.map((p) => p.id).filter((id): id is string => Boolean(id));
         expect(new Set(ids).size).toBe(ids.length);
     });
@@ -171,7 +155,6 @@ describeLive("clockify-sdk-ts-115 live sandbox", () => {
             count++;
             if (project.id != null) seen.add(project.id);
         }
-        // At least one project came back; no duplicate IDs across pages.
         expect(seen.size).toBe(count);
     });
 
@@ -186,9 +169,6 @@ describeLive("clockify-sdk-ts-115 live sandbox", () => {
         expect(status).toBeGreaterThanOrEqual(200);
         expect(status).toBeLessThan(300);
         expect(Array.isArray(data)).toBe(true);
-        // ComposedFetch injects X-Request-Id, but Clockify may strip it and
-        // expose an opaque provider correlation ID instead. The field is
-        // optional and, when present, must be non-empty.
         expect(typeof headers.get).toBe("function");
         if (requestId != null) {
             expect(requestId.trim().length).toBeGreaterThan(0);

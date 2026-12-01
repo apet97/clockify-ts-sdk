@@ -20,12 +20,6 @@ const generatedRequestPath = path.join(repoRoot, "wrapper", "src", "core", "requ
 const generatedApiRoot = path.join(repoRoot, "wrapper", "src", "api");
 const policyPath = path.join(repoRoot, "docs", "config-precedence-policy.md");
 
-/**
- * Extract the string entries of a `const <name> = new Set([...])` literal
- * from source text. Fails the test (rather than passing vacuously) when the
- * literal is missing or empty, so a renamed or deleted allowlist cannot
- * silently disable the equality proof.
- */
 function extractSetLiteral(source: string, name: string, label: string): string[] {
     const match = source.match(new RegExp(`const ${name} = new Set\\(\\[([\\s\\S]*?)\\]\\)`));
     expect(match, `${label}: const ${name} = new Set([...]) literal not found`).not.toBeNull();
@@ -36,7 +30,6 @@ function extractSetLiteral(source: string, name: string, label: string): string[
     return entries.sort();
 }
 
-/** Recursively collect every emitted per-operation `baseUrl` literal. */
 function collectPerOperationBaseUrls(dir: string, found: string[] = []): string[] {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
         const full = path.join(dir, entry.name);
@@ -70,8 +63,6 @@ describe("authenticated-host equality", () => {
     });
 
     it("emits per-operation hosts only from the shared allowlist", () => {
-        // Fail closed: the scan must find the known non-default hosts, so a
-        // changed literal shape cannot make this test pass on an empty set.
         expect(perOperationBaseUrls.length).toBeGreaterThan(0);
         expect(perOperationHosts.length).toBeGreaterThanOrEqual(2);
 
@@ -123,8 +114,6 @@ describe("authenticated-host equality", () => {
         for (const host of handWrittenHosts) {
             expect(prose.includes(host), `${label} missing allowlisted host ${host}`).toBe(true);
         }
-        // Every *.clockify.me host the prose names must be in the allowlist —
-        // documentation cannot promise a host the runtime would reject.
         const namedHosts = [
             ...new Set(
                 [...prose.matchAll(/`([a-z0-9-]+(?:\.[a-z0-9-]+)*\.clockify\.me)`/g)].flatMap((m) =>
@@ -139,23 +128,6 @@ describe("authenticated-host equality", () => {
     });
 });
 
-/**
- * The set-literal equality above pins the *constants* the three copies share.
- * It says nothing about the two independent implementations that interpret
- * them: `subdomain-label.ts: isValidSubdomainLabel` (hand-written, used by
- * routing and the boundary fetch) and `request.ts: isApprovedWorkspaceSubdomainHost`
- * (generated, used at dispatch). A rule added to one and not the other keeps
- * every assertion above green while splitting validation from dispatch. This
- * drives both through one label corpus.
- *
- * The generated copy is not exported, so it is reached the way the runtime
- * reaches it: through the generated `ClockifyApiClient` (NOT the hand-written
- * `createClockifyClient`, whose own guard would answer first and hide it).
- * The corpus holds only labels that form a parseable URL — the one textual
- * difference between the two copies (`label.trim().length === 0` vs
- * `label.length === 0`) is unreachable, because a whitespace label makes the
- * base URL unparseable long before either validator sees it.
- */
 describe("workspace-subdomain label validators agree", () => {
     const LABELS = [
         "acme",
@@ -173,7 +145,6 @@ describe("workspace-subdomain label validators agree", () => {
         "ac_me",
     ] as const;
 
-    /** Reach the generated validator the only way a caller can: dispatch. */
     async function generatedAccepts(label: string): Promise<boolean> {
         try {
             const client = new ClockifyApiClient({
@@ -191,27 +162,17 @@ describe("workspace-subdomain label validators agree", () => {
     }
 
     it.each(LABELS)("classifies %j identically at both boundaries", async (label) => {
-        // Both boundaries read the label off a parsed URL, and URL parsing
-        // lower-cases the host first, so that is the label they actually see
-        // ("ACME" reaches them as "acme"). Compare against the same input.
         const expected = isValidSubdomainLabel(label.toLowerCase());
         const classification = classifyClockifyBaseUrl(`https://${label}.clockify.me/api/v1`);
         expect(classification.allowed).toBe(expected);
         expect(await generatedAccepts(label)).toBe(expected);
 
-        // A rejection must also say WHY. Asserting only the boolean let the
-        // category and reason strings be emptied without failing anything.
-        // Depending on the supported Node runtime, the URL parser may reject
-        // this invalid punycode or the subdomain policy may reject it after
-        // parsing; either diagnosis must remain explicit.
         if (!expected) {
             expect(["unparseable", "non-clockify"]).toContain(classification.category);
             expect(classification.reason ?? "").not.toBe("");
         }
     });
 
-    // Both outcomes are valid across supported Node runtimes: WHATWG URL
-    // parsing has changed its handling of this invalid punycode label.
     it("rejects \"xn--acme\" before authenticated dispatch", () => {
         const classification = classifyClockifyBaseUrl("https://xn--acme.clockify.me/api/v1");
         expect(classification.allowed).toBe(false);
@@ -220,7 +181,6 @@ describe("workspace-subdomain label validators agree", () => {
     });
 
     it("keeps at least one label on each side of the corpus", () => {
-        // Fail closed: an all-reject or all-accept corpus proves nothing.
         expect(LABELS.some((label) => isValidSubdomainLabel(label))).toBe(true);
         expect(LABELS.some((label) => !isValidSubdomainLabel(label))).toBe(true);
     });

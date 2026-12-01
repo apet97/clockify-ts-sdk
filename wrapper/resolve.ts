@@ -13,13 +13,11 @@
 
 import { nameKey } from "./internal/name-key.js";
 
-/** A "did you mean?" option: the real id plus a human label (archived-tagged). */
 export interface ClarifyOption {
     id: string;
     label: string;
 }
 
-/** A grounded clarify result — a question plus optional resolved options. */
 export interface ClarifyResult {
     clarify: string;
     options?: ClarifyOption[];
@@ -34,23 +32,15 @@ export interface ArchivedFilter {
     archived?: boolean;
 }
 
-/** True for a 24-hex Clockify id (so a name in an id slot can be told apart). */
 export function looksLikeClockifyId(value: string): boolean {
     return /^[0-9a-f]{24}$/i.test(value.trim());
 }
 
-/** The outcome of matching a name against a list: exactly one, several, or none. */
 export type NameMatch<T> =
     | { kind: "none" }
     | { kind: "one"; entity: T }
     | { kind: "many"; matches: T[] };
 
-/**
- * Case-insensitive EXACT name match (Clockify's own `name` filter is contains+ci).
- * `matchKeys` (default `["name"]`) lets a caller match across extra fields — e.g.
- * `["name","email"]` for users — so the multi-field matching the MCP workflow used
- * to re-derive now lives in this one canonical matcher.
- */
 export function matchByName<T extends { name: string; archived?: boolean }>(
     items: T[],
     name: string,
@@ -72,15 +62,12 @@ export function matchByName<T extends { name: string; archived?: boolean }>(
     return { kind: "many", matches };
 }
 
-/** Most "did you mean?" options to offer when a named entity isn't found. */
 const MAX_SUGGESTIONS = 12;
 
-/** A clarify label that flags archived candidates so duplicates are tellable apart. */
 function optionLabel(item: { name: string; archived?: boolean }): string {
     return item.archived ? `${item.name} (archived)` : item.name;
 }
 
-/** Build grounded "did you mean?" options, preferring name-contains matches, capped. */
 export function suggestOptions<T extends { id: string; name: string; archived?: boolean }>(
     items: T[],
     query: string,
@@ -95,7 +82,6 @@ export function suggestOptions<T extends { id: string; name: string; archived?: 
         .map((item) => ({ id: item.id, label: optionLabel(item) }));
 }
 
-/** Resolved id (+ entity) or a grounded clarify. */
 export type ResolveEntityResult<T> =
     | { ok: true; id: string; name?: string | undefined; entity?: T }
     | { ok: false; clarify: ClarifyResult };
@@ -116,29 +102,6 @@ async function listBothArchivedStates<T extends { id: string }>(
     return [...active, ...archived.filter((item) => !seen.has(item.id))];
 }
 
-/**
- * Resolve a possibly-symbolic entity reference (an id OR a name) to a real id, so
- * an identity mistake becomes a clarify rather than a wrong/failed call.
- *
- * - A 24-hex `id` is trusted as-is (no list call on the happy path).
- * - A non-hex `id` is checked against the listed ids first (fakes/tests use short
- *   ids), then treated as a name.
- * - A `name` resolves via {@link matchByName}; none/many stop and ask with
- *   grounded "did you mean?" options.
- * - `includeArchived` lets destructive/archive verbs target an archived entity by
- *   name; `verifyId` forces a list lookup even for a 24-hex id (so the preview can
- *   show the real name, or a wrong id clarifies instead of 404ing at commit).
- * - `notFoundHint` appends a caller-specific sentence to the none-match clarify.
- *
- * @example
- * ```ts
- * const project = await resolveEntityRef(
- *   { name: "Website refresh" },
- *   { noun: "project", verb: "log work against", list: listProjects },
- * );
- * if (!project.ok) return project.clarify;
- * ```
- */
 export async function resolveEntityRef<T extends { id: string; name: string; archived?: boolean }>(
     ref: { id?: string | undefined; name?: string | undefined },
     opts: {
@@ -199,12 +162,6 @@ export async function resolveEntityRef<T extends { id: string; name: string; arc
     };
 }
 
-/**
- * Resolve the optional project/task slot pair entry-shaped operations carry: a
- * name in either slot resolves, a task name needs its project (else it clarifies).
- * Returns resolved names so previews can speak names, not ids. No refs ⇒ all
- * passthrough.
- */
 export async function resolveProjectTaskRefs(
     refs: { projectId?: string; projectName?: string; taskId?: string; taskName?: string },
     opts: {
@@ -248,7 +205,6 @@ export async function resolveProjectTaskRefs(
     let taskName: string | undefined;
     const rawTaskId = refs.taskId?.trim();
     if (rawTaskId && looksLikeClockifyId(rawTaskId)) {
-        // An already-resolved task id is trusted as-is — no project needed.
         taskId = rawTaskId;
         taskName = refs.taskName;
     } else if (rawTaskId || refs.taskName?.trim()) {
@@ -313,7 +269,6 @@ export async function resolveUserRef(
             },
         };
     }
-    // A name may have been passed in EITHER slot — match it after the id lookup.
     if (!user && query) {
         const match = matchByName(users, query);
         if (match.kind === "many") {
@@ -491,14 +446,6 @@ export async function resolveTagRefs(
     return r.ok ? { ok: true, tagIds: r.ids, labels: r.labels } : r;
 }
 
-/**
- * Resolve an OPTIONAL `userId` READ-FILTER slot — id, exact name, or "me". When
- * the slot is empty the caller's stated default applies (`defaultTo`, usually the
- * current user; `undefined` = unfiltered). Built on {@link resolveUserRef} with
- * `trustIds` — a wrong id on a read yields an empty list, not a damaging write,
- * so the 24-hex happy path stays list-free. ONE copy for every read that filters
- * by user.
- */
 export async function resolveUserFilter(
     userId: string | undefined,
     opts: {

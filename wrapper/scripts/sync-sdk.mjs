@@ -1,16 +1,4 @@
 #!/usr/bin/env node
-// Sync the local generator's output tree into ./src/, then regenerate
-// ./docs/resources/ -- both atomically. Replaces the prior rm-rf-then-rsync
-// bash script: a failure partway through the old script left this
-// package's src/ directory empty or half-copied, corrupting the local
-// build tree.
-//
-// The local generator overwrites its entire output tree on every regen, so
-// any package metadata (package.json, tsconfig*.json, node_modules, etc.)
-// placed there gets wiped. The wrapper/ layout keeps the package metadata
-// in this directory and pulls the generator output into src/ at publish
-// time. Re-run after every `make sdk-codegen`, and before `npm run build`
-// / `npm publish`.
 import { execFile } from "node:child_process";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
@@ -43,11 +31,6 @@ function isExcludedName(name) {
 
 const REQUIRED_ROOT_FILES = ["index.ts", "Client.ts", "BaseClient.ts"];
 
-/**
- * Recursively copy sourceDir into destDir, skipping excluded package-
- * metadata names and never following symlinks (a symlinked entry is
- * reported, not copied). Returns { fileCount, unexpectedSymlinks }.
- */
 export async function copyGeneratedTree(sourceDir, destDir) {
     let fileCount = 0;
     const unexpectedSymlinks = [];
@@ -77,14 +60,6 @@ export async function copyGeneratedTree(sourceDir, destDir) {
     return { fileCount, unexpectedSymlinks };
 }
 
-/**
- * Independently re-check a staged sync tree on disk (not by trusting the
- * copy step's own bookkeeping for anything a directory listing can answer):
- * every required root file exists, the TypeScript file count is positive,
- * and no excluded package-metadata name is present. unexpectedSymlinks is
- * passed through from the copy step since a skipped symlink, by design,
- * never appears in destDir for a listing to find.
- */
 export function validateStagedTree(stagingDir, { unexpectedSymlinks }) {
     const reasons = [];
 
@@ -123,12 +98,6 @@ export function validateStagedTree(stagingDir, { unexpectedSymlinks }) {
     return { ok: reasons.length === 0, reasons, fileCount };
 }
 
-/**
- * Copy sourceDir into a fresh staging directory beside destDir, validate
- * it, then atomically swap it into destDir via generateCanonicalAtomically.
- * injectFailure.afterCopy forces a post-copy failure for tests, without
- * touching real generation.
- */
 export async function syncTreeAtomically({ sourceDir, destDir, injectFailure = {} }) {
     let fileCount = 0;
     await generateCanonicalAtomically({
@@ -149,12 +118,6 @@ export async function syncTreeAtomically({ sourceDir, destDir, injectFailure = {
     return { fileCount };
 }
 
-/**
- * Run wrapper/scripts/gen-resource-docs.ts into a staging directory (via
- * --out) and atomically swap it into wrapper/docs/resources -- a crash
- * partway through generation must not leave a mix of stale and fresh
- * per-resource markdown files.
- */
 async function regenerateResourceDocsAtomically() {
     const docsDir = path.join(WRAPPER_ROOT, "docs", "resources");
     await generateCanonicalAtomically({

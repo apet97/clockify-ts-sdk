@@ -1,22 +1,3 @@
-/**
- * Generate per-resource markdown reference from the synced SDK.
- *
- * For each resource under the synced api/resources/ tree, parses the
- * generated Client.ts for method signatures and the matching
- * client/requests/*.ts files for request-field declarations, then
- * emits wrapper/docs/resources/<resource>.md with a method list +
- * per-method JSDoc snippet + compact field summary.
- *
- * Output is committed (gives PR diffs a signal when the SDK shape
- * shifts between regens). Run via:
- *
- *   node --import tsx scripts/gen-resource-docs.ts
- *
- * Chained into `npm run sync` so a stale sync surfaces as docs
- * changes in the same PR. Accepts an optional `--out <dir>` override so
- * sync-sdk.mjs can generate into a staging directory and swap it in
- * atomically instead of writing docs/resources/ directly.
- */
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -115,8 +96,6 @@ console.log(
     `Generated docs for ${resources.length} resources (${totalMethods} methods total) into ${OUT_DIR}`,
 );
 
-// ---------- parsers ----------
-
 function parseMethods(text: string): MethodEntry[] {
     const out: MethodEntry[] = [];
     const lines = text.split("\n");
@@ -152,7 +131,6 @@ function parseMethods(text: string): MethodEntry[] {
             out.push({ name, requestType, jsDoc: pendingJsDoc.join("\n") });
             pendingJsDoc = [];
         } else if (line.trim().length > 0 && pendingJsDoc.length > 0) {
-            // JSDoc was for something other than a method; discard
             pendingJsDoc = [];
         }
     }
@@ -187,7 +165,7 @@ function parseFields(text: string): FieldEntry[] {
             const rawName = fieldMatch[1]!;
             const name = rawName.startsWith('"') ? rawName.slice(1, -1) : rawName;
             const required = fieldMatch[2] !== "?";
-            const type = fieldMatch[3]!.replace(/\|/g, "\\|"); // escape for markdown table
+            const type = fieldMatch[3]!.replace(/\|/g, "\\|");
             out.push({ name, type, required, description: pendingComment });
             pendingComment = undefined;
         } else if (line.trim().length > 0 && !line.trim().startsWith("//")) {

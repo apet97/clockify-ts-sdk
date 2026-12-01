@@ -1,6 +1,3 @@
-/** Stable fingerprint of a page for the repeated-page guard. Prefers the
- *  `id` field every Clockify DTO carries; falls back to JSON. Returns
- *  undefined when the page cannot be serialized (never blocks the walk). */
 export function pageFingerprint(items: readonly unknown[]): string | undefined {
     const ids: string[] = [];
     for (const item of items) {

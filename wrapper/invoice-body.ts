@@ -126,8 +126,6 @@ export function invoiceUpdateBodyFromExisting(
  * expressed as `""`, which is a string and therefore preserved.
  */
 function definedOnly(patch: Partial<InvoiceUpdateBody>): Partial<InvoiceUpdateBody> {
-    // Object.entries drops the `| undefined` that Partial<> adds, so restore it
-    // before filtering; the runtime values genuinely can be undefined.
     const entries = Object.entries(patch) as Array<[string, unknown]>;
     return Object.fromEntries(
         entries.filter(([key, value]) => value !== undefined && INVOICE_PATCH_FIELDS.has(key)),

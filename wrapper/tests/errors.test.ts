@@ -29,7 +29,6 @@ import {
 import { UnauthorizedError } from "../src/api/errors/index.js";
 import { ClockifyApiError, ClockifyApiTimeoutError } from "../src/errors/index.js";
 
-/** Headers double matching the `HeaderReader` shape (just `get`). */
 function H(map: Record<string, string>): { headers: { get(name: string): string | null } } {
     const lower = new Map(Object.entries(map).map(([k, v]) => [k.toLowerCase(), v]));
     return {
@@ -39,9 +38,6 @@ function H(map: Record<string, string>): { headers: { get(name: string): string 
     };
 }
 
-/** Case-SENSITIVE header double: `get` only matches the literal key passed in.
- *  Used to prove the parsers fall back to the lowercase header name via `??`
- *  (a `&&` mutant of that fallback would drop the lowercase-only value). */
 function Hexact(map: Record<string, string>): {
     headers: { get(name: string): string | null };
 } {
@@ -71,8 +67,6 @@ describe("RateLimitError", () => {
         });
         const after = Date.now();
         expect(err.retryAfterMs).toBe(0);
-        // rateLimitResetAt for a 0-second delay is ~now, NOT a bogus 1999/2000 date
-        // (regression: new Date("0") parses to 1999-12-31, ~26.5 years in the past).
         expect(err.rateLimitResetAt).toBeInstanceOf(Date);
         expect(err.rateLimitResetAt!.getTime()).toBeGreaterThanOrEqual(before);
         expect(err.rateLimitResetAt!.getTime()).toBeLessThanOrEqual(after);
@@ -86,8 +80,6 @@ describe("RateLimitError", () => {
         });
         expect(err.retryAfterMs).toBeGreaterThanOrEqual(40_000);
         expect(err.retryAfterMs).toBeLessThanOrEqual(50_000);
-        // HTTP-date has seconds resolution, so round both sides to the
-        // nearest second before comparing.
         const resetSec = Math.floor(err.rateLimitResetAt!.getTime() / 1000);
         const futureSec = Math.floor(future.getTime() / 1000);
         expect(resetSec).toBe(futureSec);
@@ -116,7 +108,6 @@ describe("RateLimitError", () => {
             statusCode: 429,
             rawResponse: H({ "Retry-After": past }) as never,
         });
-        // Past dates produce a non-positive dateMs and fall through.
         expect(err.retryAfterMs).toBeUndefined();
     });
 
@@ -135,8 +126,6 @@ describe("RateLimitError", () => {
             statusCode: 429,
             rawResponse: H({ "X-RateLimit-Reset": String(pastSec) }) as never,
         });
-        // Past resets shouldn't yield a positive retryAfterMs; the
-        // reset Date itself still parses (the field is informational).
         expect(err.retryAfterMs).toBeUndefined();
         expect(err.rateLimitResetAt).toBeInstanceOf(Date);
         expect(err.rateLimitResetAt!.getTime()).toBe(pastSec * 1000);
@@ -151,9 +140,6 @@ describe("RateLimitError", () => {
     });
 
     it("falls back to the lowercase Retry-After header name (?? not &&)", () => {
-        // Hexact only answers the exact key; the parser must try "Retry-After"
-        // (null here) THEN "retry-after". A `&&` mutant of that fallback would
-        // short-circuit to null and lose the value.
         const err = new RateLimitError({
             statusCode: 429,
             rawResponse: Hexact({ "retry-after": "12" }) as never,
@@ -173,9 +159,6 @@ describe("RateLimitError", () => {
     });
 
     it("parseRateLimitResetAt: positive Retry-After seconds yield now + N reset date (seconds > 0 branch)", () => {
-        // The `seconds > 0` branch turns a positive delay into an absolute
-        // now + N*1000 reset. A 30s Retry-After lands ~30s in the future,
-        // distinctly different from the `new Date("30")` HTTP-date fallback.
         const before = Date.now();
         const err = new RateLimitError({
             statusCode: 429,
@@ -187,9 +170,6 @@ describe("RateLimitError", () => {
     });
 
     it("a negative Retry-After seconds value falls through to the HTTP-date path (>= 0 boundary)", () => {
-        // "-5" parses as a finite -5, failing `seconds >= 0`; the parser then tries
-        // it as an HTTP-date (which fails too), so retryAfterMs is undefined. A
-        // `||` mutant of that guard would wrongly accept -5 → -5000ms.
         const err = new RateLimitError({
             statusCode: 429,
             rawResponse: H({ "Retry-After": "-5" }) as never,
@@ -198,8 +178,6 @@ describe("RateLimitError", () => {
     });
 
     it("ignores a non-positive X-RateLimit-Reset delta for retryAfterMs but keeps the reset Date (dateMs > 0 boundary)", () => {
-        // A reset exactly equal to 'now' (epoch == current second) has dateMs <= 0,
-        // so retryAfterMs must stay undefined; the informational reset Date persists.
         const nowSec = Math.floor(Date.now() / 1000);
         const err = new RateLimitError({
             statusCode: 429,
@@ -220,8 +198,6 @@ describe("RateLimitError", () => {
 
 describe("subclass default messages (no opts.message)", () => {
     it("each subclass falls back to its own name as the default message", () => {
-        // Kills the `opts.message ?? "<Name>"` default-string mutants: with no
-        // message supplied, the constructed error's message must be the class name.
         expect(new RateLimitError({ statusCode: 429 }).message).toContain("RateLimitError");
         expect(new ConflictError({ statusCode: 409 }).message).toContain("ConflictError");
         expect(new InternalServerError({ statusCode: 500 }).message).toContain(
@@ -239,8 +215,6 @@ describe("subclass default messages (no opts.message)", () => {
     });
 
     it("a supplied message overrides the default for each subclass", () => {
-        // Kills the LogicalOperator (`&&`) mutant of `opts.message ?? "<Name>"`:
-        // when a message IS provided it must win, not be replaced by the name.
         expect(new RateLimitError({ statusCode: 429, message: "slow" }).message).toContain("slow");
         expect(new RateLimitError({ statusCode: 429, message: "slow" }).message).not.toContain(
             "RateLimitError:",
@@ -421,12 +395,10 @@ describe("promoteApiError — non-status-code errors", () => {
         const base = new ClockifyApiError({
             message: "fetch failed",
             cause: new TypeError("fetch failed"),
-            // statusCode intentionally omitted
         });
         const promoted = promoteApiError(base);
         expect(promoted).toBeInstanceOf(ClockifyConnectionError);
         expect(promoted).toBeInstanceOf(ClockifyApiError);
-        // preserves the original cause + message
         const c = promoted as ClockifyConnectionError;
         expect(c.cause).toBeInstanceOf(TypeError);
     });
@@ -449,10 +421,6 @@ describe("promoteApiError — non-status-code errors", () => {
         expect(promoted).toBeInstanceOf(ClockifyAbortError);
     });
 
-    // `cause` is a public field typed `unknown`, so a JS caller can hand back an
-    // error carrying `cause: null`. `isAbortCause` has to reject it before the
-    // `typeof cause === "object"` arm, because `typeof null` is "object" and the
-    // property read that follows would throw inside the classifier.
     it("survives a null cause without throwing", () => {
         const base = new ClockifyApiError({ message: "wat" });
         Object.defineProperty(base, "cause", { value: null, configurable: true });
@@ -466,10 +434,6 @@ describe("promoteApiError — non-status-code errors", () => {
             message: "Not Found",
         });
         const promoted = promoteApiError(base);
-        // 404 is handled by the generated NotFoundError emission. The
-        // wrapper's promoteApiError only fills 409/429/500/503 plus
-        // the non-status-code branches. 404 with no Ctor entry returns
-        // the original.
         expect(promoted).toBe(base);
     });
 
@@ -515,7 +479,6 @@ describe("error code extraction", () => {
         });
         expect(err.message).toBe("BadRequestError\nStatus code: 400");
         expect(err.message).not.toContain("SENSITIVE_INPUT_XYZ");
-        // The body is still reachable for debugging, just not by default.
         expect(err.body).toEqual({
             message: "Invalid boolean value [SENSITIVE_INPUT_XYZ]",
             code: 3000,
@@ -554,8 +517,6 @@ describe("error code extraction", () => {
     });
 
     it("classification still reads the body after it left the message", () => {
-        // Before 4.0.0 the body was serialized into `message`, so the matchers
-        // saw it by accident. Both envelope shapes must still classify.
         const flat = new BadRequestError({
             message: "Project doesn't belong to Workspace",
             code: 501,
@@ -570,12 +531,7 @@ describe("error code extraction", () => {
         ).toBe("active_resource_delete_blocked");
     });
 
-    // Mutation kills. `errors.ts` sat exactly on its floor of 93 after 4.0.0,
-    // so each of these targets a specific surviving ConditionalExpression
-    // mutant; each was hand-applied and observed to fail before being kept.
     it("clockifyErrorDetail never splices a foreign error's body into the message", () => {
-        // Kills the `instanceof ClockifyApiError` early return: forced false,
-        // a non-Clockify error carrying `body` would have its text appended.
         const foreign = Object.assign(new Error("third-party failure"), {
             body: { message: "SHOULD-NOT-APPEAR" },
         });
@@ -583,12 +539,6 @@ describe("error code extraction", () => {
     });
 
     it("subclass options reach the base error instead of being dropped", () => {
-        // Kills the `rawResponse` conditional spread in generatedErrorOptions:
-        // forced false it is never forwarded, and the header-derived field
-        // below is the only assertion in the suite that observes it. The
-        // statusCode/body/cause arms are already covered elsewhere; they are
-        // asserted here because one test of the whole forwarding contract
-        // reads better than four scattered ones.
         const cause = new Error("root cause");
         const err = new RateLimitError({
             statusCode: 429,
@@ -599,7 +549,6 @@ describe("error code extraction", () => {
         expect(err.statusCode).toBe(429);
         expect(err.body).toEqual({ message: "slow down", code: 429 });
         expect(err.cause).toBe(cause);
-        // rawResponse is forwarded, not dropped: the header-derived field proves it.
         expect(err.retryAfterMs).toBe(30_000);
     });
 
@@ -627,11 +576,6 @@ describe("error code extraction", () => {
     });
 });
 
-// Clockify sends `code` as a JSON NUMBER on every route this repo has
-// probed — see the `"code":501` bodies quoted throughout
-// spec/evidence/discrepancies.md. The string-only accessor returned
-// undefined for all of them, which also left
-// `classifyClockifyError().serverCode` permanently unset.
 describe("getErrorCode reads Clockify's numeric body codes", () => {
     const codeError = (body: unknown): ClockifyApiError =>
         new ClockifyApiError({ statusCode: 400, body });
@@ -651,8 +595,6 @@ describe("getErrorCode reads Clockify's numeric body codes", () => {
     });
 
     it("returns zero as \"0\" rather than treating it as absent", () => {
-        // Boundary: 0 is falsy but is a valid code. A truthiness check here
-        // would silently drop it.
         expect(getErrorCode(codeError({ code: 0 }))).toBe("0");
     });
 
@@ -672,8 +614,6 @@ describe("getErrorCode reads Clockify's numeric body codes", () => {
     });
 
     it("populates classifyClockifyError().serverCode", () => {
-        // Regression guard: serverCode is sourced from getErrorCode, so the
-        // string-only accessor left it undefined on every real Clockify error.
         expect(classifyClockifyError(codeError({ message: "bad", code: 501 }))?.serverCode).toBe(
             "501",
         );
@@ -745,9 +685,6 @@ describe("stable SDK error classification", () => {
     });
 
     it("a status-bearing error with an abort-shaped cause classifies by STATUS, not aborted", () => {
-        // Guards the `statusCode == null && ...` conjuncts in stableCodeForClockifyError:
-        // a 503 that happens to carry an AbortError cause must NOT be called "aborted"
-        // or "connection_error" — it has a real HTTP status.
         const withAbortCause = new ClockifyApiError({
             statusCode: 503,
             message: "unavailable",
@@ -764,8 +701,6 @@ describe("stable SDK error classification", () => {
     });
 
     it("classifies a pre-promoted ClockifyAbortError / ClockifyConnectionError instance directly", () => {
-        // Exercises the `instanceof` left operand of the L373/L376 disjunctions:
-        // a promoted subclass instance must classify even though we don't re-inspect cause.
         expect(getStableErrorCode(new ClockifyAbortError({ message: "cancelled" }))).toBe(
             "aborted",
         );
@@ -775,8 +710,6 @@ describe("stable SDK error classification", () => {
     });
 
     it("detects the active-delete block from an object body message (not just the top message)", () => {
-        // mentionsActiveDeleteBlock must inspect body.message when the top-level
-        // message doesn't carry the phrase — exercises the object-body branch.
         const objBody = classifyClockifyError(
             new ClockifyApiError({
                 statusCode: 400,
@@ -786,7 +719,6 @@ describe("stable SDK error classification", () => {
         );
         expect(objBody?.code).toBe("active_resource_delete_blocked");
 
-        // String body also matches.
         const strBody = classifyClockifyError(
             new ClockifyApiError({
                 statusCode: 400,
@@ -796,7 +728,6 @@ describe("stable SDK error classification", () => {
         );
         expect(strBody?.code).toBe("active_resource_delete_blocked");
 
-        // A 400 without the phrase anywhere is NOT an active-delete block.
         const noMatch = classifyClockifyError(
             new ClockifyApiError({
                 statusCode: 400,
@@ -808,8 +739,6 @@ describe("stable SDK error classification", () => {
     });
 
     it("a no-status error with no cause classifies via message, not connection/abort", () => {
-        // The cause != null conjunct (L376) matters: with cause == null the
-        // connection_error branch must NOT fire.
         const noStatusNoCause = new ClockifyApiError({ message: "totally unknown failure" });
         expect(getStableErrorCode(noStatusNoCause)).not.toBe("connection_error");
         expect(getStableErrorCode(noStatusNoCause)).not.toBe("aborted");
@@ -837,9 +766,6 @@ describe("stable SDK error classification", () => {
     });
 });
 
-// L1: "Wrong subscription plan" is Clockify's whole 401/403 body on a plan-gated
-// endpoint. Matching the phrase ANYWHERE misclassified an unrelated error that
-// merely quotes it (an entity literally named "Wrong subscription plan").
 describe("subscription-plan restriction matching is exact (L1)", () => {
     const err = (statusCode: number | undefined, body: unknown, message = "UnauthorizedError") =>
         new ClockifyApiError({ ...(statusCode !== undefined ? { statusCode } : {}), message, body });
@@ -938,7 +864,6 @@ describe("classifyWriteOutcome", () => {
     });
 
     it("does not change retry behavior -- pure classification (RETRY-001 untouched)", () => {
-        // classifyWriteOutcome must not retry, sleep, or mutate its input.
         const err = new ClockifyApiError({ statusCode: 500 });
         const before = JSON.stringify(err.body ?? null);
         classifyWriteOutcome(err);
@@ -975,7 +900,6 @@ describe("mapAddonTokenRestriction", () => {
     });
 
     it("detects the marker on the body.error and body.code fields too", () => {
-        // bodyMentionsAddonRestriction scans message, error, AND code — not only message.
         const viaError = mapAddonTokenRestriction(
             new ClockifyApiError({ statusCode: 401, body: { error: "API is not accessible" } }),
             { authScheme: "addonToken" },
@@ -988,7 +912,6 @@ describe("mapAddonTokenRestriction", () => {
         );
         expect(viaCode).toBeInstanceOf(AddonTokenRestrictionError);
 
-        // An object body whose fields are non-strings (or lack the marker) is left raw.
         const noMarker = new ClockifyApiError({
             statusCode: 401,
             body: { code: 123, error: { nested: true } },
@@ -1068,41 +991,6 @@ describe("mapAddonTokenRestriction", () => {
     });
 });
 
-// ---------------------------------------------------------------------------
-// Mutation-campaign ledger (CI run 30420465438, wrapper/errors.ts @ cf28eee).
-//
-// The describe blocks below exist to kill that run's survived mutants by
-// asserting OBSERVABLE classification/promotion behavior. 26 survivors are
-// EQUIVALENT and intentionally not chased (same treatment as
-// subdomain-label.ts at its 80 ceiling):
-//
-// - 991/995/999/1003 (L81-84): generatedErrorOptions spread conditions -> true.
-//   The generated ClockifyApiError ctor destructures and assigns
-//   unconditionally, so `{x: undefined}` and an absent key build identical
-//   instances (`cause` is `!= null`-guarded inside the ctor).
-// - 1010/1017/1023/1029/1035/1041/1047 (L124-269): `Error.captureStackTrace`
-//   guard -> true. Always defined in Node/V8; the guard is for other runtimes.
-// - 1011/1018/1024/1030/1036/1042/1048 (L124-269): `Error.captureStackTrace`
-//   guard -> false. Equivalent on Node: V8 already omits Error-subclass
-//   constructor frames from `.stack` (verified on Node 26 — a bare
-//   `class B extends A extends Error` chain shows no `at new` frames), so
-//   skipping the re-capture is unobservable. The call stays for non-V8
-//   runtimes, which the test suite cannot observe.
-// - 1108 (L376): right operand -> false is unreachable-true. promoteApiError
-//   promotes every no-status+cause error to ClockifyConnectionError (whose
-//   instanceof short-circuits the ||), and a pre-promoted ClockifyAbortError
-//   returns at the L373 check first.
-// - 1178 (L430): status == null -> false. httpStatus.includes(undefined) is
-//   false for every registry entry -> same undefined.
-// - 1188 (L439): cause == null -> false. The ctor drops null causes, so
-//   isAbortCause only ever sees undefined, which the typeof guard rejects
-//   either way.
-// - 1234/1255/1259/1275 (L512-533): header-presence/isFinite guards -> true.
-//   parseInt(null) -> NaN -> every downstream guard fails -> identical
-//   fallthrough. (1234 is killable only with a pre-1970 fake clock.)
-// - 1311 (L593): typeof-arm -> false. Boxed primitives have no .code/.error.
-// ---------------------------------------------------------------------------
-
 describe("promoteApiError preserves fields on the abort branch (mutant 1070)", () => {
     it("keeps message and cause on the promoted ClockifyAbortError", () => {
         const cause = new DOMException("cancelled", "AbortError");
@@ -1131,9 +1019,6 @@ describe("classification receipt key hygiene (mutants 1087/1090)", () => {
 
 describe("stableCode branch guards fire only on their own status (mutants 1098/1099/1122/1129/1139/1146/1150/1180)", () => {
     it("a ClockifyConnectionError carrying an AbortError-shaped cause classifies as aborted (abort shape wins)", () => {
-        // Pins the L373 disjunction: the abort-shape check runs BEFORE the
-        // connection instanceof check, so a pre-promoted connection error
-        // wrapping an abort cause reports the abort.
         const code = getStableErrorCode(
             new ClockifyConnectionError({ message: "wrapped", cause: { name: "AbortError" } }),
         );
@@ -1176,10 +1061,6 @@ describe("stableCode branch guards fire only on their own status (mutants 1098/1
 });
 
 describe("errorText reads the body when err.message is generic (mutants 1154-1171, 1175)", () => {
-    // The generated ctor embeds the body into err.message via buildMessage,
-    // which masks errorText's body arm entirely. Override the message
-    // post-construction to simulate the documented wire case: a generic
-    // thrown message with the meaningful text only in the body.
     function withGenericMessage(err: ClockifyApiError): ClockifyApiError {
         err.message = "Bad Request";
         return err;
@@ -1272,14 +1153,12 @@ describe("rate-limit header parser edges (mutants 1250/1253/1266/1284/1293)", ()
                 rawResponse: H({ "X-RateLimit-Reset": epochNow }) as never,
             });
             expect(err.retryAfterMs).toBeUndefined();
-            // The absolute reset time is still reported.
             expect(err.rateLimitResetAt?.getTime()).toBe(Date.now());
         } finally {
             vi.useRealTimers();
         }
     });
     it("reads the exact-case X-RateLimit-Reset header name", () => {
-        // Epoch 4102444800 = 2100-01-01T00:00:00Z, comfortably in the future.
         const err = new RateLimitError({
             statusCode: 429,
             rawResponse: Hexact({ "X-RateLimit-Reset": "4102444800" }) as never,
@@ -1308,9 +1187,6 @@ describe("getErrorCode nested-envelope edges (mutants 1308/1309/1324/1330/1331)"
     it("returns undefined for a null body without throwing", () => {
         expect(getErrorCode(new ClockifyApiError({ statusCode: 400, body: null }))).toBeUndefined();
     });
-    // A finite NUMBER is a valid nested code and is stringified — that is
-    // the shape Clockify actually sends. This guard is about values that
-    // are neither: an object has no meaningful decimal form.
     it("ignores a nested error.code that is neither string nor finite number", () => {
         expect(
             getErrorCode(new ClockifyApiError({ statusCode: 400, body: { error: { code: {} } } })),
@@ -1337,8 +1213,6 @@ describe("bodyMentionsAddonRestriction body-shape guards (mutants 1340/1341/1343
 
 describe("security-deep-audit classification fixes", () => {
     it("classifies a raw abort/timeout reason rethrown by the client as possibly-committed", () => {
-        // The generated client rethrows `signal.reason` as-is after dispatch, so
-        // callers see a bare DOMException, never a wrapped ClockifyApiError.
         expect(classifyWriteOutcome(new DOMException("aborted", "AbortError"))).toBe("possibly-committed");
         expect(classifyWriteOutcome(new DOMException("timed out", "TimeoutError"))).toBe("possibly-committed");
         expect(classifyWriteOutcome(new Error("plain"))).toBe("unknown");

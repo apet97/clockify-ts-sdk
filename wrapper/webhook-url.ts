@@ -1,28 +1,5 @@
-/**
- * Offline SSRF guard for outbound webhook callback URLs.
- *
- * Promoted from mcp/src/orchestration/webhook-url.ts so the SDK, CLI,
- * and MCP server share one literal-host validation rule. Clockify will
- * POST event payloads to the callback URL we register, so a caller who
- * can choose that URL can coax Clockify into hitting internal targets
- * (cloud metadata endpoints, loopback admin panels, RFC-1918 hosts, ...).
- *
- * Scope: literal hosts only. A literal must be ordinary global-unicast space;
- * private, loopback, link-local, documentation, benchmarking, translation,
- * multicast, and other special-purpose ranges fail closed. Localhost-ish
- * hostnames are rejected too. DNS-rebinding defence needs network resolution
- * and a resolve-then-pin transport, which is intentionally out of scope for
- * this offline guard.
- */
-
 export type WebhookUrlValidation = { ok: true; url: URL } | { ok: false; reason: string };
 
-// WHATWG URL rewrites `\` to `/`, drops ASCII tab/LF/CR anywhere, and trims
-// leading/trailing C0 controls and spaces. Callers forward the RAW candidate to
-// Clockify, so any of those would make this guard validate a different host
-// than the one registered ("https://example.com\\@169.254.169.254/" parses here
-// as example.com but as 169.254.169.254 under RFC 3986 parsers). Refuse them
-// outright instead of validating the rewritten form.
 const PARSER_REWRITTEN = /[\\\t\n\r]|^[\u0000-\u0020]|[\u0000-\u0020]$/;
 
 export function validateWebhookUrl(candidate: string): WebhookUrlValidation {
@@ -42,9 +19,6 @@ export function validateWebhookUrl(candidate: string): WebhookUrlValidation {
     if (url.protocol !== "https:") {
         return {
             ok: false,
-            // url.protocol is always a non-empty "<scheme>:" on a parsed URL
-            // (scheme-less candidates throw in new URL()), so no fallback is
-            // needed here.
             reason: `webhook URL must use https (got ${url.protocol.replace(/:$/, "")} scheme)`,
         };
     }
@@ -72,11 +46,6 @@ export function assertSafeWebhookUrl(candidate: string): URL {
 }
 
 function classifyHost(host: string): string | null {
-    // No `host.length === 0` pre-guard here: WHATWG https URLs never surface an
-    // empty hostname (every maps-to-empty candidate throws in new URL()), and
-    // even a hypothetical "" reduces to "" through the trailing-dot strip and
-    // is caught by the post-normalize guard below with the identical reason.
-
     // Node's WHATWG URL parser folds only a SINGLE trailing dot into the IPv4
     // form (127.0.0.1. -> 127.0.0.1); two or more are preserved verbatim
     // (127.0.0.1.. stays 127.0.0.1..). Such a host slips past parseIpv4
@@ -100,14 +69,9 @@ function classifyHost(host: string): string | null {
 function classifyHostname(name: string): string | null {
     if (name === "localhost") return "loopback hostname";
     if (name.endsWith(".localhost")) return "loopback hostname";
-    // Common /etc/hosts loopback aliases.
     if (name === "localdomain" || name.endsWith(".localdomain")) return "loopback hostname";
     if (name === "ip6-localhost" || name === "ip6-loopback") return "loopback hostname";
-    // Search-domain short names for cloud metadata services; the
-    // fully-qualified metadata.google.internal is caught by .internal below.
     if (name === "metadata" || name === "instance-data") return "cloud metadata hostname";
-    // Kubernetes in-cluster service names (`svc` is not a public TLD; the
-    // fully-qualified *.svc.cluster.local is caught by .local below).
     if (name === "kubernetes" || name === "kubernetes.default" || name === "svc" || name.endsWith(".svc")) {
         return "cluster-internal service name";
     }
@@ -172,9 +136,6 @@ function ipv4Reason([a, b, c]: [number, number, number, number]): string | null 
     if (a === 198 && (b === 18 || b === 19)) return "benchmark range (198.18.0.0/15)";
     if (a === 198 && b === 51 && c === 100) return "documentation range (198.51.100.0/24)";
     if (a === 203 && b === 0 && c === 113) return "documentation range (203.0.113.0/24)";
-    // 224.0.0.0/4 multicast, 240.0.0.0/4 reserved (Class E), and 255.255.255.255
-    // limited broadcast are all non-unicast — never a valid public webhook target.
-    // Any first octet >= 224 is one of these, so block the whole range.
     if (a >= 224) return "multicast / reserved / broadcast range (224.0.0.0/4 + 240.0.0.0/4)";
     return null;
 }
@@ -235,11 +196,6 @@ function expandIpv6(host: string): number[] | null {
     return [...headGroups, ...zeros, ...tailGroups];
 }
 
-/**
- * Decode the IPv4 embedded in the low 32 bits of an IPv6 group pair and, when it
- * lands in a blocked range, name it with `label`. Shared by every embedding
- * prefix below (mapped, translated, NAT64, 6to4, IPv4-compatible).
- */
 function embeddedIpv4Reason(hi: number, lo: number, label: string): string | null {
     const embedded = ipv4Reason([(hi >> 8) & 0xff, hi & 0xff, (lo >> 8) & 0xff, lo & 0xff]);
     return embedded ? `${label} of a ${embedded}` : null;
@@ -260,15 +216,6 @@ function ipv6Reason(groups: number[]): string | null {
         );
     }
 
-    // IPv4-translated IPv6 address (::ffff:0:0:0/96, RFC 2765 SIIT): sibling of
-    // the ::ffff:0:0/96 mapped prefix, but with 0xffff in group[4] and
-    // group[5] == 0, so the low 32 bits embed an IPv4 reachable through a
-    // stateless (SIIT) translator on the egress path (e.g. ::ffff:0:a9fe:a9fe
-    // -> 169.254.169.254). Node serializes the literal in hex (and folds the
-    // dotted ::ffff:0:a.b.c.d form to hex too), so the guard always sees the
-    // hex form. Decode and re-check like the mapped branch so a
-    // blocked embedded v4 retains its specific reason; the translation prefix
-    // itself remains non-global for every other address.
     const isTranslated =
         groups.slice(0, 4).every((g) => g === 0) && groups[4] === 0xffff && groups[5] === 0;
     if (isTranslated) {
@@ -278,11 +225,6 @@ function ipv6Reason(groups: number[]): string | null {
         );
     }
 
-    // NAT64 well-known prefix (64:ff9b::/96, RFC 6052): the low 32 bits embed an
-    // IPv4 address, so an attacker can reach a private/metadata v4 through a
-    // NAT64 gateway (e.g. 64:ff9b::a9fe:a9fe -> 169.254.169.254). Decode and
-    // re-check exactly like the ::ffff: mapped branch above. Even with a public
-    // embedded v4, the literal callback itself is translation space.
     const isNat64 =
         groups[0] === 0x0064 && groups[1] === 0xff9b && groups.slice(2, 6).every((g) => g === 0);
     if (isNat64) {
@@ -292,11 +234,6 @@ function ipv6Reason(groups: number[]): string | null {
         );
     }
 
-    // 6to4 prefix (2002::/16, RFC 3056): groups[1]/groups[2] hold the upper/lower
-    // halves of the embedded IPv4, so a 6to4 literal can reach a private/metadata
-    // v4 through a 6to4 relay (e.g. 2002:a9fe:a9fe:: -> 169.254.169.254). Decode
-    // and re-check exactly like the NAT64 branch. The deprecated 6to4 range is
-    // special-purpose even when its embedded v4 is public.
     if (groups[0] === 0x2002) {
         return (
             embeddedIpv4Reason(groups[1]!, groups[2]!, "6to4-embedded IPv4") ??
@@ -304,13 +241,6 @@ function ipv6Reason(groups: number[]): string | null {
         );
     }
 
-    // IPv4-compatible IPv6 (::/96, deprecated by RFC 4291 §2.5.5.1 but still
-    // routable on some stacks): the low 32 bits embed an IPv4 address with the
-    // top 96 bits zero (e.g. ::a9fe:a9fe -> 169.254.169.254). The :: and ::1
-    // early-returns above already consumed the unspecified/loopback cases, so any
-    // remaining all-zero-prefix literal carries a real embedded v4. Decode and
-    // re-check like the mapped branch; the deprecated compatibility range is
-    // non-global even when its embedded v4 is public.
     if (groups.slice(0, 6).every((g) => g === 0)) {
         return (
             embeddedIpv4Reason(groups[6]!, groups[7]!, "IPv4-compatible IPv6") ??
@@ -322,13 +252,8 @@ function ipv6Reason(groups: number[]): string | null {
     const firstByte = (first >> 8) & 0xff;
     if (firstByte === 0xfc || firstByte === 0xfd) return "private unique-local range (fc00::/7)";
     if (first >= 0xfe80 && first <= 0xfebf) return "link-local range (fe80::/10)";
-    // ff00::/8 multicast (ff02::1 all-nodes, ff0e::1 global, etc.) — non-unicast,
-    // never a valid public webhook target. `new URL()` keeps these un-folded.
     if (firstByte === 0xff) return "multicast range (ff00::/8)";
 
-    // Current ordinary IPv6 global-unicast allocation is 2000::/3. Explicitly
-    // exclude IANA special-purpose subranges inside it as well; a syntactically
-    // valid documentation or benchmarking address is not a public callback.
     if (first < 0x2000 || first > 0x3fff) {
         return "non-global IPv6 range (outside 2000::/3)";
     }

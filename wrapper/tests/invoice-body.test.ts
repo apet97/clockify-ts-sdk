@@ -6,7 +6,6 @@ import {
     invoiceUpdateBodyFromExisting,
 } from "../invoice-body.js";
 
-/** A representative GET /invoices/{id} response (trimmed to the relevant fields). */
 function existingInvoice(): Record<string, unknown> {
     return {
         id: "inv-1",
@@ -22,11 +21,9 @@ function existingInvoice(): Record<string, unknown> {
         clientAddress: "1 Main St",
         taxType: "SIMPLE",
         visibleZeroFields: ["TAX", "DISCOUNT"],
-        // Tax/discount come back ×100-scaled on the GET.
-        discount: 1000, // 10%
-        tax: 1500, // 15%
+        discount: 1000,
+        tax: 1500,
         tax2: 0,
-        // Read-only / computed fields the PUT rejects — must NOT be copied.
         amount: 99999,
         balance: 50000,
         status: "SENT",
@@ -50,7 +47,6 @@ describe("invoiceUpdateBodyFromExisting", () => {
         expect(body.discountPercent).toBe(10);
         expect(body.taxPercent).toBe(15);
         expect(body.tax2Percent).toBe(0);
-        // The raw GET names must NOT leak into the PUT body.
         expect(body).not.toHaveProperty("discount");
         expect(body).not.toHaveProperty("tax");
         expect(body).not.toHaveProperty("tax2");
@@ -74,7 +70,6 @@ describe("invoiceUpdateBodyFromExisting", () => {
     });
 
     it("rebuilds the full editable set so a sparse update never wipes fields", () => {
-        // Patch only the currency; note/subject/billFrom/clientAddress must survive.
         const body = invoiceUpdateBodyFromExisting(existingInvoice(), { currency: "EUR" });
         expect(body.currency).toBe("EUR");
         expect(body.note).toBe("Original note");
@@ -82,7 +77,6 @@ describe("invoiceUpdateBodyFromExisting", () => {
         expect(body.billFrom).toBe("ACME Inc.");
         expect(body.clientAddress).toBe("1 Main St");
         expect(body.number).toBe("INV-001");
-        // Tax/discount survive a metadata-only patch (the silent-zeroing bug).
         expect(body.taxPercent).toBe(15);
         expect(body.discountPercent).toBe(10);
     });
@@ -183,7 +177,6 @@ describe("invoiceUpdateBodyFromExisting", () => {
     });
 
     it("applies note/subject from the patch (the create-time follow-up path)", () => {
-        // Create POSTs a placeholder note/subject; the follow-up PUT applies the real ones.
         const placeholder = {
             ...existingInvoice(),
             note: "INPUT BILL INFO HERE",
@@ -264,18 +257,8 @@ describe("invoiceUpdateBodyFromExisting", () => {
 });
 
 describe("INVOICE_EDITABLE_FIELDS", () => {
-    /**
-     * The constant documents the editable PUT surface, and
-     * invoiceUpdateBodyFromExisting encodes the same surface as explicit,
-     * per-field type narrowing. The two are written separately on purpose —
-     * a generic loop would lose that narrowing — so pin them against each
-     * other here. Without this, the constant is a decorative export that can
-     * drift from the body the SDK actually sends.
-     */
     it("names exactly the GET-side fields the builder carries forward verbatim", () => {
         const body = invoiceUpdateBodyFromExisting(existingInvoice());
-        // The three percent fields are renamed and rescaled on the way out, so
-        // they are covered by INVOICE_PERCENT_FIELD_MAP rather than this list.
         const renamed = new Set(INVOICE_PERCENT_FIELD_MAP.map(([, putKey]) => putKey));
         const carried = Object.keys(body)
             .filter((key) => !renamed.has(key))

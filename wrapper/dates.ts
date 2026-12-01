@@ -15,13 +15,10 @@
  * - {@link resolvePeriod} + {@link REPORT_PERIODS}: a named period → a UTC range.
  */
 
-/** Milliseconds in one day. */
 const DAY_MS = 86_400_000;
 
-/** Weekday names in JS `getUTCDay()` order (0 = Sunday). */
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
-/** Month names, index 0 = January (matches `getUTCMonth`). */
 const MONTHS = [
     "january",
     "february",
@@ -64,12 +61,6 @@ function buildDay(year: number, monthIndex: number, day: number): string | undef
     return isRealDay(literal) ? literal : undefined;
 }
 
-/**
- * Parse a month-name + day partial date with NO year ("June 1", "Jun 5",
- * "June 1st", "3 March") to the CURRENT year. A model left to itself fabricates a
- * year (training-data drift); the caller, which holds `now`, owns the year.
- * Returns undefined when it isn't a month-name partial or the day is out of range.
- */
 function parseMonthNameDay(now: Date, raw: string): string | undefined {
     const m = raw.match(/^([a-z]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?$/) ?? raw.match(/^(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]+)\.?$/);
     if (!m) return undefined;
@@ -100,8 +91,6 @@ export function resolveRelativeDay(now: Date, args: { date?: string; dayOffset?:
     );
     if (literal) {
         const day = literal[1] ?? "";
-        // The time and offset must be real clock values too (as resolveInstant
-        // requires): "2026-06-01T99:99" is not a time on 2026-06-01.
         const [, , hour, minute, second, offsetHour, offsetMinute] = literal;
         const inRange = (part: string | undefined, max: number) => part === undefined || Number(part) <= max;
         const realTime =
@@ -110,12 +99,8 @@ export function resolveRelativeDay(now: Date, args: { date?: string; dayOffset?:
     }
     if (raw !== undefined && /^\d{4}-\d{2}-\d{2}/.test(raw)) return undefined;
     if (args.dayOffset !== undefined) {
-        // A fractional offset is not a day count; flooring it would guess.
         if (!Number.isInteger(args.dayOffset)) return undefined;
         const ms = Date.parse(`${today}T00:00:00.000Z`) + args.dayOffset * DAY_MS;
-        // Out-of-range Dates make toISOString() throw and years >9999 would yield
-        // "+012019-…" not the promised YYYY-MM-DD, so reject anything outside
-        // 0000-01-01..9999-12-31 (NaN/Infinity offsets fail these comparisons too).
         if (!(ms >= -62_167_219_200_000 && ms <= 253_402_214_400_000)) return undefined;
         return new Date(ms).toISOString().slice(0, 10);
     }
@@ -140,7 +125,6 @@ export function resolveRelativeDay(now: Date, args: { date?: string; dayOffset?:
     return undefined;
 }
 
-/** The named periods {@link resolvePeriod} understands. */
 export const REPORT_PERIODS = [
     "today",
     "yesterday",
@@ -154,7 +138,6 @@ export const REPORT_PERIODS = [
     "last_quarter",
     "this_year",
     "last_year",
-    // Forward periods — natural for scheduling/time-off ranges ("next week").
     "next_week",
     "next_month",
     "next_quarter",
@@ -163,14 +146,6 @@ export const REPORT_PERIODS = [
 
 export type ReportPeriod = (typeof REPORT_PERIODS)[number];
 
-/**
- * Resolve a named period to a UTC date range using `now` (the caller owns the math).
- *
- * @example
- * ```ts
- * const range = resolvePeriod(new Date("2026-06-19T12:00:00.000Z"), "last_week");
- * ```
- */
 export function resolvePeriod(now: Date, period: ReportPeriod): { dateRangeStart: string; dateRangeEnd: string } {
     const y = now.getUTCFullYear();
     const m = now.getUTCMonth();
@@ -187,7 +162,7 @@ export function resolvePeriod(now: Date, period: ReportPeriod): { dateRangeStart
     };
     const range = (s: Date, e: Date) => ({ dateRangeStart: s.toISOString(), dateRangeEnd: e.toISOString() });
     const lastDayOf = (yy: number, mm: number): number => startOf(yy, mm + 1, 0).getUTCDate();
-    const dow = (now.getUTCDay() + 6) % 7; // 0 = Monday … 6 = Sunday
+    const dow = (now.getUTCDay() + 6) % 7;
     const qStart = Math.floor(m / 3) * 3;
 
     switch (period) {
@@ -265,14 +240,6 @@ export function resolvePeriod(now: Date, period: ReportPeriod): { dateRangeStart
     }
 }
 
-/**
- * Resolve a day / full ISO datetime / period keyword to the UTC instant
- * (`yyyy-MM-ddThh:mm:ss.SSSZ`) the api/reports/scheduling hosts want, anchored to
- * the `start` or `end` edge of the day/period. A full ISO datetime passes through
- * normalized. By default 24:00 denotes the following midnight. Pass "strict"
- * to require the same clock and offset fields as resolveRelativeDay (hours 00–23).
- * `undefined` = unparseable — clarify, never send.
- */
 export function resolveInstant(
     now: Date, raw: string, edge: "start" | "end", grammar: "compatible" | "strict" = "compatible",
 ): string | undefined {
@@ -296,11 +263,6 @@ export function resolveInstant(
             ? resolveRelativeDay(now, { date: trimmed }) !== undefined
             : isRealDay(trimmed.slice(0, 10));
         if (!valid) return undefined;
-        // `Date.parse` of a zone-LESS datetime ("…T08:30:00") interprets it in the
-        // HOST timezone, which would break this module's UTC-determinism contract
-        // (a CLI run in America/New_York would yield a different instant than in
-        // UTC). Append `Z` when the input carries no explicit zone so the parse is
-        // always UTC; explicit-offset inputs (`+02:00`, `-0500`, `Z`) keep theirs.
         const hasZone = /[zZ]$/.test(trimmed) || /[+-]\d{2}:?\d{2}$/.test(trimmed);
         const parsed = Date.parse(hasZone ? trimmed : `${trimmed}Z`);
         return Number.isNaN(parsed) ? undefined : new Date(parsed).toISOString();
@@ -315,14 +277,6 @@ export function resolveInstant(
     return undefined;
 }
 
-/**
- * A weekly report bound split into its literal wall-clock components.
- *
- * `day` is a UTC-midnight day number used only for calendar arithmetic. It is
- * derived from the literal date, not from a timestamp offset: the reports host
- * evaluates report bounds as wall-clock values in the request timezone. `raw`
- * is retained so callers can forward the spelling they validated.
- */
 export interface WeeklyDateTime {
     readonly raw: string;
     readonly day: number;
@@ -364,8 +318,6 @@ export function parseWeeklyDateTime(value: unknown): WeeklyDateTime | undefined 
     const month = Number(match[2]);
     const date = Number(match[3]);
     const parsedDay = new Date(0);
-    // Date.UTC maps years 0..99 to 1900..1999; setUTCFullYear preserves the
-    // literal four-digit year, including 0000 and years below 0100.
     parsedDay.setUTCFullYear(year, month - 1, date);
     parsedDay.setUTCHours(0, 0, 0, 0);
     if (
@@ -391,14 +343,6 @@ export function parseWeeklyDateTime(value: unknown): WeeklyDateTime | undefined 
     };
 }
 
-/**
- * Check the exact seven-calendar-day weekly report contract.
- *
- * Bounds are compared by literal wall-clock dates rather than elapsed UTC
- * milliseconds, so offsets that change at a DST boundary do not alter the
- * seven rendered dates. Both the exclusive next-midnight form and the
- * inclusive final-day form (any instant in its final second) are accepted.
- */
 export function isExactWeeklyRange(startValue: unknown, endValue: unknown): boolean {
     const start = parseWeeklyDateTime(startValue);
     const end = parseWeeklyDateTime(endValue);

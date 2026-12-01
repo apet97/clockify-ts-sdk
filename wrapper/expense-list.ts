@@ -24,7 +24,6 @@ export interface ExpenseListOptions {
     start?: string;
     end?: string;
     page?: number;
-    /** Number of already-returned filtered records to skip on the first page. */
     offset?: number;
     pageSize?: number;
     limit?: number;
@@ -143,13 +142,6 @@ function advanceExpenseScanState(input: {
     };
 }
 
-/**
- * Scan expense pages, filter them by date and return at most `limit` rows with
- * the continuation to resume from.
- *
- * @throws RepeatedPageError when a non-empty page repeats its predecessor, as
- * the iterators do. The scan returns no rows, so a total never counts them twice.
- */
 export async function listExpensesFiltered<TExpense extends { date?: string }>(
     fetcher: ExpenseListFetcher<TExpense>,
     request: Omit<ClockifyApi.ListExpensesRequest, "page" | "page-size">,

@@ -1,9 +1,3 @@
-/**
- * Pull a detailed report for the last 7 days and print the first
- * 10 time entries. Read-only — no writes.
- *
- * Run: `CLOCKIFY_API_KEY=xxx CLOCKIFY_WORKSPACE_ID=yyy npx tsx examples/generate-report.ts`
- */
 import { createClockifyClient, ClockifyApiError } from "clockify-sdk-ts-115";
 import { detailedEntries } from "clockify-sdk-ts-115/reports";
 
@@ -27,8 +21,6 @@ try {
         detailedFilter: { page: 1, pageSize: 10 },
     });
 
-    // `detailedEntries` coalesces the `timeEntries` / `timeentries` payload
-    // spellings — no more casting the response to an ad-hoc inline shape.
     const entries = detailedEntries(report);
     console.log(`Last 7 days: ${entries.length} entries (printing first 10):\n`);
     for (const entry of entries.slice(0, 10)) {

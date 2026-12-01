@@ -54,9 +54,6 @@ describe("client archive-then-delete migration example", () => {
                 body: {
                     name: "Globex",
                     address: "",
-                    // Carried across the replacing PUT; the inert `currencyCode`
-                    // is gone from the request schema, and the currency itself
-                    // survives omission.
                     ccEmails: ["cc1@example.com", "cc2@example.com"],
                     email: "finance@example.com",
                     note: "",

@@ -4,13 +4,11 @@ import { createClockifyClient } from "../create-client.js";
 import { _resetWarnOnceForTests } from "../deprecation.js";
 import { Workspace, wrapResource } from "../scoped-client.js";
 
-/** Helper: extract the URL string from the first fetch call of a mock. */
 function firstUrl(mock: ReturnType<typeof vi.fn>): string {
     const calls = mock.mock.calls as unknown as Array<[string | URL | Request, ...unknown[]]>;
     const arg = calls[0]?.[0];
     if (arg == null) return "";
     if (typeof arg === "string") return arg;
-    // URL and Request both expose a .url string or .toString() that gives the href.
     return arg instanceof URL ? arg.href : (arg as Request).url;
 }
 
@@ -80,7 +78,6 @@ describe("Workspace scoped client", () => {
     });
 
     it("scoped workspaceId wins over an explicit one in the request", async () => {
-        // Decision: scoped wins. (If you decide otherwise, update this test.)
         const fetchMock = vi.fn(
             async () =>
                 new Response(JSON.stringify([]), {
@@ -93,7 +90,6 @@ describe("Workspace scoped client", () => {
             fetch: fetchMock as typeof fetch,
         });
         const ws = client.workspace("ws-scoped");
-        // Cast to bypass TS — we're testing runtime behavior on conflicting input.
         await ws.tags.list({ workspaceId: "ws-explicit" } as never);
 
         expect(firstUrl(fetchMock)).toContain("/workspaces/ws-scoped/tags");
@@ -108,9 +104,6 @@ describe("Workspace scoped client", () => {
         expect(wsA).not.toBe(wsB);
     });
 
-    /** Every getter defined on a class prototype (not `workspace`/`health`,
-     *  which `createClockifyClient` attaches as own instance properties, so
-     *  they never show up here). */
     function prototypeGetterNames(instance: object): string[] {
         return Object.entries(Object.getOwnPropertyDescriptors(Object.getPrototypeOf(instance)))
             .filter(([, descriptor]) => typeof descriptor.get === "function")
@@ -118,11 +111,6 @@ describe("Workspace scoped client", () => {
     }
 
     it("scopes every resource getter ClockifyApiClient exposes — set equality, not a hard-coded list", () => {
-        // A hard-coded getter list silently stops catching a new spec tag once
-        // it goes stale (balanceAssignment shipped on the generated client but
-        // was missing here for a release cycle). Asserting set equality against
-        // the generated client's OWN getters means a future addition/removal on
-        // either side fails this test without another hand-maintained list.
         const client = createClockifyClient({ apiKey: "test" });
         const ws = client.workspace("ws-getters");
 
@@ -141,7 +129,6 @@ describe("Workspace scoped client", () => {
 });
 
 describe("Workspace ensure helpers", () => {
-    /** Mock that returns a list (GET) or a created record (POST/other). */
     function ensureFetch(listBody: unknown, createBody: unknown): ReturnType<typeof vi.fn> {
         return vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
             const method = (
@@ -181,10 +168,6 @@ describe("Workspace ensure helpers", () => {
     });
 
     it("concurrent ensureTag calls for the same name share one flight (no duplicate create)", async () => {
-        // Snapshot-at-request-time fixture: the list response is fixed BEFORE
-        // the latency await, so a second un-deduplicated flight would still see
-        // an empty workspace and create a second tag. Reading shared state
-        // AFTER the delay would serialize the flights and false-green.
         const tags: Array<{ id: string; name: string }> = [];
         let createCalls = 0;
         let listCalls = 0;
@@ -228,8 +211,6 @@ describe("Workspace ensure helpers", () => {
         ["NBSP vs plain space", "Acme Corp", "Acme\u00a0Corp"],
         ["NFC vs NFD", "Caf\u00e9", "Cafe\u0301"],
     ])("concurrent ensureTag calls whose names differ only by %s share one flight", async (_label, first, second) => {
-        // Same snapshot-at-request-time fixture as above: both flights would see
-        // an empty workspace, so only a shared flight key prevents a duplicate.
         const tags: Array<{ id: string; name: string }> = [];
         let createCalls = 0;
         const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -299,8 +280,6 @@ describe("Workspace ensure helpers", () => {
 });
 
 describe("Workspace iterators", () => {
-    /** Mock that serves a different GET page each call, terminating via the
-     *  authoritative `Last-Page: true` header on the final page. */
     function pageFetch(pages: unknown[][]): ReturnType<typeof vi.fn> {
         let call = 0;
         return vi.fn(async () => {

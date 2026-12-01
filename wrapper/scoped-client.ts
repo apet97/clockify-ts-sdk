@@ -1,29 +1,3 @@
-/**
- * Workspace-scoped sub-client. Pre-binds `workspaceId` to every
- * resource method via a `Proxy`, so callers write `ws.tags.list()`
- * instead of `client.tags.list({ workspaceId })`.
- *
- * The Proxy merges `{ workspaceId }` into the first argument when:
- * - The first argument is an object and doesn't already have a
- *   `workspaceId` key, OR
- * - The first argument is undefined / null (treated as `{}`).
- *
- * Design decision: scoped `workspaceId` WINS over an explicit one
- * passed in the request. This matches the user intent ("use THIS
- * workspace for this chain of calls"). If you need to call across
- * workspaces in one block, use the unscoped client directly.
- *
- * @example
- * ```ts
- * import { createClockifyClient } from "clockify-sdk-ts-115";
- *
- * const client = createClockifyClient();
- * const ws = client.workspace("your-workspace-id");
- *
- * const tags = await ws.tags.list();
- * const project = await ws.projects.create({ name: "Q1" });
- * ```
- */
 import { warnOnce } from "./deprecation.js";
 import { ensureClient as ensureClientHelper, ensureProject as ensureProjectHelper, ensureTag as ensureTagHelper, type EnsureResult, type NamedRecord } from "./ensure.js";
 import { nameKey } from "./internal/name-key.js";
@@ -79,13 +53,7 @@ export type ScopedResource<T> = {
     [Key in keyof T]: ScopedMethod<T[Key]>;
 };
 
-/** Stable per-client token used to namespace the `ensure*` single-flight keys,
- *  so two clients (different credentials/hosts) that happen to share a
- *  workspaceId never coalesce each other's ensure calls. */
 const clientFlightTokens = new WeakMap<object, string>();
-/** Separator for the `flightKey` parts. Written as an escape sequence on
- *  purpose: it is a codepoint no workspace id, noun, or entity name can
- *  contain, so two different part lists can never fold to the same key. */
 const FLIGHT_KEY_SEPARATOR = "\u0000";
 let nextClientFlightToken = 0;
 function clientFlightToken(client: object): string {
@@ -98,13 +66,7 @@ function clientFlightToken(client: object): string {
     return token;
 }
 
-/** Sub-client view of `ClockifyApiClient` with `workspaceId`
- *  pre-bound on every resource method.
- *
- *  Construct via `client.workspace(id)`, not the class constructor
- *  directly — the factory is the documented API. */
 export class Workspace {
-    /** The workspaceId pre-bound on every method this sub-client exposes. */
     public readonly workspaceId: string;
 
     private readonly client: ClockifyApiClient;
@@ -114,15 +76,6 @@ export class Workspace {
         this.client = client;
         this.workspaceId = workspaceId;
     }
-
-    // -----------------------------------------------------------------------
-    // Resource accessors — each returns a Proxy-wrapped generated resource client
-    // with workspaceId auto-injected. Cached per call so identity is stable
-    // across repeat accesses (`ws.tags === ws.tags`).
-    // All names match the getters on ClockifyApiClient exactly.
-    // Types mirror the generated client types so callers get full IDE
-    // completion — the Proxy is transparent at the type level.
-    // -----------------------------------------------------------------------
 
     get approvals(): ScopedResource<ApprovalsClient> {
         return this.scoped("approvals");
@@ -236,18 +189,6 @@ export class Workspace {
         return this.scoped("workspaceDeprecated");
     }
 
-    // -----------------------------------------------------------------------
-    // Ergonomic upsert helpers — find-or-create by name on the three
-    // duplicate-name-prone resources (tags / projects / clients), with the
-    // workspaceId and list/create callbacks wired for you (no DI boilerplate).
-    // Idempotent; reuses a single case-insensitive match, throws on an
-    // ambiguous active-name match. (For auto-paginated walks, see the scoped
-    // `iterProjects` / `iterTags` / `iterClients` iterators below.)
-    // -----------------------------------------------------------------------
-
-    /** Single-flight key for the `ensure*` helpers: client identity + workspace
-     *  + noun + the name's `nameKey` (matching `matchByName`'s semantics), so
-     *  concurrent calls that would resolve to the same entity share one flight. */
     private flightKey(noun: string, name: string): string {
         return [
             clientFlightToken(this.client),
@@ -257,15 +198,12 @@ export class Workspace {
         ].join(FLIGHT_KEY_SEPARATOR);
     }
 
-    /** Drain a scoped async iterator into an array — the `list` callback the
-     *  `ensure*` helpers take. Private: not part of the public surface. */
     private async collect<T>(source: AsyncIterable<T>): Promise<T[]> {
         const out: T[] = [];
         for await (const item of source) out.push(item);
         return out;
     }
 
-    /** Find a tag by name (case-insensitive) or create it. Idempotent. */
     ensureTag(name: string): Promise<EnsureResult<NamedRecord>> {
         const workspaceId = this.workspaceId;
         return ensureTagHelper<NamedRecord>({
@@ -276,7 +214,6 @@ export class Workspace {
         });
     }
 
-    /** Find a project by name (case-insensitive) or create it. Idempotent. */
     ensureProject(name: string): Promise<EnsureResult<NamedRecord>> {
         const workspaceId = this.workspaceId;
         return ensureProjectHelper<NamedRecord>({
@@ -287,7 +224,6 @@ export class Workspace {
         });
     }
 
-    /** Find a client by name (case-insensitive) or create it. Idempotent. */
     ensureClient(name: string): Promise<EnsureResult<NamedRecord>> {
         const workspaceId = this.workspaceId;
         return ensureClientHelper<NamedRecord>({
@@ -298,15 +234,6 @@ export class Workspace {
         });
     }
 
-    // -----------------------------------------------------------------------
-    // Scoped auto-paginated iterators — walk every record on the three
-    // duplicate-name-prone resources without the `iterAll(...).bind(...)`
-    // ritual. The workspaceId is re-added internally; `page` / `page-size` are
-    // owned by the iterator. Bind to the UN-proxied `this.client.<r>` so the
-    // proxy doesn't double-inject workspaceId.
-    // -----------------------------------------------------------------------
-
-    /** Walk every project in this workspace, auto-paginating. No `.bind` ritual. */
     iterProjects(
         request: Omit<ClockifyApi.ListProjectsRequest, "workspaceId" | "page" | "page-size"> = {},
         options?: IterOptions,
@@ -315,7 +242,6 @@ export class Workspace {
         return iterAll(list, { ...request, workspaceId: this.workspaceId }, options);
     }
 
-    /** Walk every tag in this workspace, auto-paginating. No `.bind` ritual. */
     iterTags(
         request: Omit<ClockifyApi.ListTagsRequest, "workspaceId" | "page" | "page-size"> = {},
         options?: IterOptions,
@@ -324,7 +250,6 @@ export class Workspace {
         return iterAll(list, { ...request, workspaceId: this.workspaceId }, options);
     }
 
-    /** Walk every client in this workspace, auto-paginating. No `.bind` ritual. */
     iterClients(
         request: Omit<ClockifyApi.ListClientsRequest, "workspaceId" | "page" | "page-size"> = {},
         options?: IterOptions,
@@ -333,17 +258,12 @@ export class Workspace {
         return iterAll(list, { ...request, workspaceId: this.workspaceId }, options);
     }
 
-    /** Internal: build a Proxy over the named resource. Cached per resource
-     *  name so repeated `ws.tags` accesses return the same Proxy instance. */
     private scoped<T extends object>(name: string): ScopedResource<T> {
         const cached = this.resourceCache.get(name);
         if (cached != null) return cached as ScopedResource<T>;
 
         const target = (this.client as unknown as Record<string, unknown>)[name];
         if (target == null || typeof target !== "object") {
-            // The generated client does not have this resource; return the raw value.
-            // This is defensive; in practice every name above maps to a real
-            // resource client.
             return target as ScopedResource<T>;
         }
 
@@ -353,37 +273,18 @@ export class Workspace {
     }
 }
 
-/** Build a Proxy over a generated resource client that auto-injects
- *  `workspaceId` into the first argument of every method call.
- *
- *  - The first argument is checked for an existing `workspaceId` key.
- *    If absent (or the arg is `undefined` / `null`), `workspaceId` is
- *    merged in.
- *  - Scoped `workspaceId` ALWAYS wins over a key explicitly passed
- *    in the request — see the JSDoc on `Workspace` for rationale.
- *  - Non-function properties pass through unchanged.
- *
- *  This is exposed publicly so advanced callers can scope arbitrary
- *  objects (e.g., third-party SDK clients with the same shape). */
 export function wrapResource<T extends object>(resource: T, workspaceId: string): ScopedResource<T> {
     return new Proxy(resource, {
         get(target, prop, receiver) {
             const value = Reflect.get(target, prop, receiver);
             if (typeof value !== "function") return value;
-            // Bind `this` to the original resource so the method's
-            // internal `this._options.fetcher` lookups work.
             return function (this: unknown, ...args: unknown[]) {
                 const first = args[0];
                 if (first == null) {
                     args[0] = { workspaceId };
                 } else if (typeof first === "object" && !Array.isArray(first)) {
-                    // Spread first then override workspaceId — scoped wins.
                     args[0] = { ...(first as Record<string, unknown>), workspaceId };
                 }
-                // first is a primitive (string/number) — leave untouched.
-                // Purely defensive: every generated method takes a single request
-                // object, so this branch only guards third-party callers that pass
-                // `wrapResource` a positional first arg.
                 return (value as (...a: unknown[]) => unknown).apply(target, args);
             };
         },

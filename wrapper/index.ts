@@ -9,9 +9,6 @@
  * site for the common case.
  */
 export * from "./src/index.js";
-// Re-export per-status error classes flat so consumers can do
-// `import { NotFoundError } from "clockify-sdk-ts-115"` instead of
-// `ClockifyApi.NotFoundError`. The namespace import still works.
 export {
     BadRequestError,
     ForbiddenError,
@@ -113,8 +110,6 @@ export {
     type VerifyClockifyWebhookInput,
     type WebhookHeadersInput,
 } from "./webhooks.js";
-// Typed webhook event union. Individual variant types (e.g. WebhookEventNewProject)
-// are available via the subpath: import type { ... } from "clockify-sdk-ts-115/webhook-events"
 export {
     CLOCKIFY_WEBHOOK_EVENT_NAMES,
     type ClockifyWebhookEvent,
@@ -149,9 +144,6 @@ export {
     type ClockifyOperationResult,
     type OperationReceiptOptions,
 } from "./operation-receipt.js";
-// Amount-unit conversion (major↔minor) — Clockify money fields want integer
-// minor units; expense request `amount` is major while response `total` is
-// minor, and invoice item unitPrice is minor×100. Keep the mapping in one place.
 export {
     CLOCKIFY_AMOUNT_UNITS,
     INVOICE_ITEM_UNIT_PRICE_WIRE_SCALE,
@@ -170,9 +162,6 @@ export {
     INVOICE_PERCENT_FIELD_MAP,
     invoiceUpdateBodyFromExisting,
 } from "./invoice-body.js";
-// Server-side date/period resolution — turn "yesterday" / "next Monday" / a
-// period keyword into the UTC instant the API wants, so a model or remote clock
-// never computes calendar dates.
 export {
     REPORT_PERIODS,
     isExactWeeklyRange,
@@ -183,8 +172,6 @@ export {
     type ReportPeriod,
     type WeeklyDateTime,
 } from "./dates.js";
-// Name → id resolution — turn a CLI flag / agent argument that is a name into a
-// real id (case-insensitive, grounded "did you mean?" on a miss) before the call.
 export {
     looksLikeClockifyId,
     matchByName,
@@ -222,8 +209,6 @@ export {
     type NamedRecord,
 } from "./ensure.js";
 
-// Typed report filter builders + response-narrowing accessors (so callers stop
-// casting report responses to ad-hoc inline shapes).
 export {
     detailedEntries,
     detailedFilter,
@@ -239,10 +224,8 @@ export {
     type WeeklyReportResponse,
 } from "./reports.js";
 
-// Bounded-parallel bulk helper.
 export { mapBounded, type BulkFailure, type BulkResult, type MapBoundedOptions } from "./bulk.js";
 
-// Transactional multi-step composition with rollback (runComposition + leftBehindNote).
 export {
     leftBehindNote,
     runComposition,

@@ -22,8 +22,6 @@ describe("toMinor", () => {
     });
 
     it("rounds AFTER the ×100 so float dust never under-bills (19.99 → 1999)", () => {
-        // 19.99 * 100 === 1998.9999999999998 in IEEE-754; a truncating
-        // conversion would bill 1998. The single helper rounds correctly.
         expect(toMinor(19.99, "major")).toBe(1999);
     });
 
@@ -50,10 +48,6 @@ describe("expenseAmountToWire", () => {
         expect(expenseAmountToWire(19.99)).toBe(19.99);
     });
 
-    // The pass-through used to skip the module's precision envelope entirely,
-    // so a summed amount past 2^53 serialized to a silently rounded wire value
-    // while every other money helper threw. Fractional majors stay legal --
-    // integrality is the minor-unit rule, not the major-unit one.
     it("keeps fractional and boundary major amounts", () => {
         expect(expenseAmountToWire(-19.99)).toBe(-19.99);
         expect(expenseAmountToWire(0)).toBe(0);
@@ -68,9 +62,6 @@ describe("expenseAmountToWire", () => {
         ["NaN", Number.NaN],
     ])("throws RangeError for an amount that is %s", (_label, amount) => {
         expect(() => expenseAmountToWire(amount)).toThrow(RangeError);
-        // Assert BOTH halves of the message: the calling context and the rule.
-        // Checking only the context left the rule text free to be emptied
-        // without any test noticing.
         expect(() => expenseAmountToWire(amount)).toThrow(/^expenseAmountToWire:/);
         expect(() => expenseAmountToWire(amount)).toThrow(
             /Clockify money fields must serialize to an exact wire amount\.$/,
@@ -81,8 +72,6 @@ describe("expenseAmountToWire", () => {
 describe("invoice item unitPrice wire scale", () => {
     it("is minor×100 (hundredths of a cent) on the wire", () => {
         expect(INVOICE_ITEM_UNIT_PRICE_WIRE_SCALE).toBe(100);
-        // A $125.00 unit price is 12500 minor → 1_250_000 on the wire,
-        // because Clockify computes amount = unitPrice × quantity / 100.
         expect(invoiceItemUnitPriceToWire(12500)).toBe(1_250_000);
         expect(invoiceItemUnitPriceFromWire(1_250_000)).toBe(12500);
     });
@@ -108,8 +97,6 @@ describe("money helpers reject inputs they would otherwise silently corrupt", ()
         ["a synonym", "cents"],
         ["a missing unit", undefined],
     ])("toMinor refuses %s instead of treating it as major (a silent 100x)", (_label, unit) => {
-        // Regression: any unit other than "minor" fell through to the major
-        // branch, so toMinor(1999, "MINOR") returned 199900.
         expect(() => toMinor(1999, unit as unknown as "minor")).toThrow(TypeError);
         expect(() => toMinor(1999, unit as unknown as "minor")).toThrow(
             'toMinor: unit must be "minor" or "major"',
@@ -123,8 +110,6 @@ describe("money helpers reject inputs they would otherwise silently corrupt", ()
         ["a boolean", true],
         ["an array", []],
     ])("toMinor and invoiceItemUnitPriceToWire refuse %s instead of coercing it", (_label, value) => {
-        // Regression: Math.round coerced these: null/""/[] -> 0 (a missing
-        // amount silently became $0) and true -> 100.
         expect(() => toMinor(value as unknown as number, "major")).toThrow(TypeError);
         expect(() => toMinor(value as unknown as number, "minor")).toThrow(TypeError);
         expect(() => invoiceItemUnitPriceToWire(value as unknown as number)).toThrow(TypeError);

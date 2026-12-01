@@ -1,15 +1,3 @@
-/**
- * First health check: confirm authentication and read access to the pinned
- * workspace before doing anything else. Uses clockifyHealth, then lists projects (one page).
- *
- * Env: CLOCKIFY_API_KEY, CLOCKIFY_WORKSPACE_ID
- * Mode: live-only (or mock-safe via CLOCKIFY_BASE_URL pointing at the mock server)
- * Cleanup: none — read-only.
- * Expected output (success):
- *   ok: you@example.com can reach workspace 65b3... (N project(s) visible; Nms health latency)
- *
- * Run: `CLOCKIFY_API_KEY=xxx CLOCKIFY_WORKSPACE_ID=yyy npx tsx examples/first-health-check.ts`
- */
 import { ClockifyApiError, clockifyHealth, createClockifyClient } from "clockify-sdk-ts-115";
 
 const apiKey = process.env.CLOCKIFY_API_KEY;

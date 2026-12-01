@@ -33,21 +33,13 @@ export type ClockifyDiagnosticsStatus =
 export type ClockifyDiagnosticsSource = "explicit" | "env" | "default" | "unavailable";
 
 export interface ClockifyDiagnosticsInput {
-    /** Explicit API key, if the caller intends to pass one to createClockifyClient. */
     apiKey?: unknown;
-    /** Explicit addon token, if the caller intends to pass one to createClockifyClient. */
     addonToken?: unknown;
-    /** Optional workspace ID used by most resource calls. */
     workspaceId?: string;
-    /** Environment/base URL override passed through createClockifyClient. */
     environment?: string;
-    /** Alias accepted for operator-oriented diagnostics. */
     baseUrl?: string;
-    /** Routing profile passed to the SDK factory. */
     routing?: ClockifyRoutingOptions;
-    /** Test/embedding override. Defaults to process.env when available. */
     env?: Record<string, string | undefined>;
-    /** Test/embedding override. Defaults to process.versions.node when available. */
     nodeVersion?: string;
 }
 
@@ -57,14 +49,6 @@ export interface ClockifyDiagnosticCheck {
     source: ClockifyDiagnosticsSource;
     value?: string;
     recovery?: string;
-    /**
-     * For the base URL check only: whether a configured override would
-     * pass the Clockify host allowlist that `createClockifyClient`
-     * enforces. `allowed` for a Clockify host / loopback, `rejected`
-     * for a non-Clockify or non-HTTPS host. Absent when no override is
-     * configured. This is an advisory report — the diagnostics call
-     * never throws; the factory is where a rejected host actually fails.
-     */
     allowlist?: "allowed" | "rejected";
 }
 
@@ -75,11 +59,8 @@ export interface ClockifyDiagnosticsResult {
         runtime: ClockifyDiagnosticCheck;
         auth: ClockifyDiagnosticCheck;
         workspaceId: ClockifyDiagnosticCheck;
-        /** Discovered base URL setting, including an ambient CLOCKIFY_BASE_URL. */
         baseUrl: ClockifyDiagnosticCheck;
-        /** Regular service selection before transport, for the supplied factory options. */
         effectiveRegularRoute: { source: "baseUrl" | "environment" | "routing" | "default"; value: string }
-            /** `createClockifyClient` rejects these options. `recovery` names what to repair, never the rejected value. */
             | { source: "unavailable"; recovery?: string };
     };
     warnings: string[];
@@ -147,7 +128,6 @@ function effectiveRegularRoute(input: ClockifyDiagnosticsInput): ClockifyDiagnos
             const regular = buildServiceBaseUrlOverrides(input.routing).regular;
             if (regular !== undefined) return { source: "routing", value: diagnosticBaseUrlValue(regular) };
         } catch {
-            // Untyped callers can pass null here; diagnostics never throws.
             const rejected = input.routing as { profile?: unknown } | null;
             return {
                 source: "unavailable",
@@ -259,9 +239,6 @@ function baseUrlCheck(
             value: DEFAULT_CLOCKIFY_BASE_URL,
         };
     }
-    // Report (do not enforce) whether this override would pass the
-    // host allowlist createClockifyClient applies. Diagnostics is a
-    // no-network advisory: it never throws, so `ok` stays true.
     const classification = classifyClockifyBaseUrl(baseUrl);
     const allowlist: "allowed" | "rejected" = classification.allowed ? "allowed" : "rejected";
     const recovery = classification.allowed
@@ -285,8 +262,6 @@ function diagnosticBaseUrlValue(baseUrl: string): string {
         if (parsed.username || parsed.password) {
             return "configured (embedded credentials redacted)";
         }
-        // A query string or fragment can carry a token (`?api_key=…`), and this
-        // output is meant to be shareable.
         if (parsed.search || parsed.hash || baseUrl.includes("?") || baseUrl.includes("#")) {
             return `${parsed.origin}${parsed.pathname} (query and fragment redacted)`;
         }

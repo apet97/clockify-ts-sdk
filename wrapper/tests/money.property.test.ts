@@ -25,8 +25,6 @@ describe("money property: sign preservation", () => {
                 const minor = toMinor(amount, "major");
                 if (amount > 0) expect(minor).toBeGreaterThanOrEqual(0);
                 if (amount < 0) expect(minor).toBeLessThanOrEqual(0);
-                // Rounding is symmetric: a credit is the exact negation of the
-                // matching charge (Math.round rounds -x.5 toward +Infinity).
                 expect(toMinor(-amount, "major")).toBe(-minor || 0);
                 expect(Number.isInteger(minor)).toBe(true);
                 expect(Object.is(minor, -0)).toBe(false);
@@ -46,9 +44,6 @@ describe("money property: half-cent and float-dust rounding", () => {
     });
 
     it("rounds the decimal amount the caller wrote, not its binary approximation", () => {
-        // Regression: Math.round(x * 100) under-billed every half-cent literal
-        // whose double sits just below the half (1.005 * 100 is
-        // 100.49999999999999) while rounding its neighbours up (8.345 -> 835).
         for (const [major, minor] of [
             [1.005, 101],
             [1.255, 126],
@@ -107,13 +102,13 @@ describe("money property: exact-integer envelope (±2^53−1)", () => {
     const MAX_SAFE = Number.MAX_SAFE_INTEGER;
 
     it("accepts a major amount whose ×100 minor result stays inside the envelope", () => {
-        const safeMajor = 90_000_000_000_000; // × 100 = 9e15, still below MAX_SAFE_INTEGER (~9.007e15).
+        const safeMajor = 90_000_000_000_000;
         expect(() => toMinor(safeMajor, "major")).not.toThrow();
         expect(() => toMinor(-safeMajor, "major")).not.toThrow();
     });
 
     it("rejects a major amount whose ×100 minor result overflows the envelope", () => {
-        const overflowMajor = 100_000_000_000_000; // × 100 = 1e16, past MAX_SAFE_INTEGER.
+        const overflowMajor = 100_000_000_000_000;
         expect(() => toMinor(overflowMajor, "major")).toThrow(RangeError);
         expect(() => toMinor(-overflowMajor, "major")).toThrow(RangeError);
     });
@@ -143,12 +138,6 @@ describe("money property: exact-integer envelope (±2^53−1)", () => {
         );
     });
 
-    // wrapper/money.ts is governed at a 100% mutation floor (docs/mutation-score-contract.json)
-    // and mutation proof is GitHub-only, so nothing here can be measured locally. `toThrow(RangeError)`
-    // above only pins the error TYPE; it leaves every string-literal fragment of the shared
-    // assertSafeMinorUnits message (including which caller name it embeds) free to mutate
-    // undetected. Pin the exact message per call site so a surviving string mutant is impossible,
-    // not just unmeasured.
     it("pins the exact RangeError message from each call site, including which caller it names", () => {
         const capture = (thunk: () => unknown): string => {
             try {

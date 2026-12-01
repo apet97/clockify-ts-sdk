@@ -1,17 +1,3 @@
-/**
- * Fixture-driven tests for `constructEvent` against 4 representative
- * Clockify webhook event shapes:
- *
- * - NEW_PROJECT (PROJECT payload)
- * - NEW_TIME_ENTRY (TIME_ENTRY payload)
- * - TIMER_STOPPED (TIME_ENTRY payload)
- * - APPROVAL_REQUEST_STATUS_UPDATED (APPROVAL_REQUEST payload)
- *
- * Fixtures are SYNTHESIZED, not live-probed. Once the open question
- * `webhook.signature-scheme.shared-secret-not-hmac-doc-only` in
- * `spec/evidence/discrepancies.md` is closed via a real probe, we
- * can swap these for actual captures.
- */
 import { readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";

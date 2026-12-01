@@ -13,16 +13,12 @@ describe("wrapper live sandbox support", () => {
     };
 
     it("stays offline unless CLOCKIFY_RUN_LIVE_E2E explicitly requests live E2E", () => {
-        // Regression: ambient shell credentials alone used to arm the suite and
-        // crash an ordinary `npm test` with "Live mutation prefix is missing or
-        // invalid." before a single test was collected.
         expect(resolveLiveMutationPrefix({})).toBeUndefined();
         expect(
             resolveLiveMutationPrefix({ apiKey: "key", workspaceId: "workspace" }),
         ).toBeUndefined();
         expect(resolveLiveMutationPrefix({ apiKey: "key" })).toBeUndefined();
         expect(resolveLiveMutationPrefix({ workspaceId: "workspace" })).toBeUndefined();
-        // Even a fully armed environment is inert without the opt-in.
         const { runLive: _runLive, ...withoutOptIn } = armed;
         expect(resolveLiveMutationPrefix(withoutOptIn)).toBeUndefined();
         expect(resolveLiveMutationPrefix({ ...armed, runLive: "" })).toBeUndefined();
@@ -36,8 +32,6 @@ describe("wrapper live sandbox support", () => {
     });
 
     it("fails closed on a requested run with missing or partial credentials", () => {
-        // A requested live run with no credentials must not report a green,
-        // fully skipped suite.
         expect(() => resolveLiveMutationPrefix({ runLive: "1" })).toThrow("incomplete");
         expect(() =>
             resolveLiveMutationPrefix({ ...armed, apiKey: "" }),

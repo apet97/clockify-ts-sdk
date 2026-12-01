@@ -1,4 +1,3 @@
-// Diagnostics tests cover SDK clockifyDiagnostics on Node.js 22.13 and above.
 import { describe, expect, it } from "vitest";
 
 import { createClockifyClient } from "../create-client.js";
@@ -169,8 +168,6 @@ describe("clockifyDiagnostics", () => {
             nodeVersion: "22.13.0",
         });
 
-        // Diagnostics never throws — it reports advisory readiness — so ok
-        // stays true even though createClockifyClient would reject the host.
         expect(result.ok).toBe(true);
         expect(result.checks.baseUrl).toMatchObject({
             status: "override",
@@ -230,7 +227,6 @@ describe("clockifyDiagnostics on routing the client would reject", () => {
 
         const report = clockifyDiagnostics(input);
 
-        // `ok` stays the credential-and-runtime answer it always was.
         expect(report.ok).toBe(true);
         expect(report.readiness).toBe("configuration_incomplete");
         expect(report.checks.effectiveRegularRoute).toEqual({ source: "unavailable", recovery: expect.stringMatching(repair) });

@@ -40,10 +40,6 @@ describe("validateRoutingOptions", () => {
         );
     });
 
-    // Every documented profile must stay in the recognized-region allowlist.
-    // Covered one-by-one on purpose: a blanket "eu" case leaves the other
-    // entries free to drop out of `knownRegions` with the suite still green,
-    // which is a silent narrowing of which hosts the SDK will route to.
     test.each(["eu", "us", "uk", "au", "developer"] as const)(
         "keeps %s in the recognized-region allowlist",
         (profile) => {
@@ -210,8 +206,6 @@ describe("validateRoutingOptions", () => {
     });
 
     test("rejects a custom profile whose services map is null", () => {
-        // `typeof null === "object"`, so ONLY the `== null` operand catches this —
-        // it is what kills the `||`->`&&` mutant on the new guard.
         assert.throws(
             () =>
                 validateRoutingOptions({
@@ -224,7 +218,6 @@ describe("validateRoutingOptions", () => {
     });
 
     test("rejects a custom profile whose services map is not an object", () => {
-        // Caught ONLY by the `typeof !== "object"` operand — `5 == null` is false.
         assert.throws(
             () =>
                 validateRoutingOptions({
@@ -237,8 +230,6 @@ describe("validateRoutingOptions", () => {
     });
 
     test("accepts a custom profile naming all three Clockify services", () => {
-        // Pins each accepted service key: a mutant flipping any `!==` to `===`
-        // (or rewriting a service-name literal) rejects this valid map.
         assert.doesNotThrow(() =>
             validateRoutingOptions({
                 profile: "custom",
@@ -253,9 +244,6 @@ describe("validateRoutingOptions", () => {
     });
 
     test("rejects a custom profile with an unknown service key (plain-JS typo)", () => {
-        // TS excess-property checks reject this at compile time; a plain-JS
-        // caller's typo (`report` for `reports`) must not silently validate
-        // and then be ignored by resolveServiceOverride.
         assert.throws(
             () =>
                 validateRoutingOptions({
