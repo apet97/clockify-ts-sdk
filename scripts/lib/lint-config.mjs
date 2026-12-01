@@ -1,83 +1,72 @@
-import { readFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-export const LINT_CONFIGS = [
-    { package: "wrapper", path: "wrapper/eslint.config.js" },
-    { package: "cli", path: "cli/eslint.config.mjs" },
-    { package: "mcp", path: "mcp/eslint.config.mjs" },
-];
+const CONFIGS = { wrapper: "wrapper/eslint.config.js", cli: "cli/eslint.config.mjs", mcp: "mcp/eslint.config.mjs" };
 
-export async function loadFlatConfig(root, relativePath, importImpl = (specifier) => import(specifier)) {
-    const absolute = path.join(root, relativePath);
-    const mod = await importImpl(pathToFileURL(absolute).href);
-    return mod.default;
+export function loadLintConfigs(root) {
+    return Promise.all(
+        Object.entries(CONFIGS).map(async ([name, file]) => {
+            const { default: blocks } = await import(pathToFileURL(path.join(root, file)).href);
+            return { name, blocks, source: readFileSync(path.join(root, file), "utf8") };
+        }),
+    );
 }
 
-function severityIsOff(value) {
-    if (value === "off" || value === 0) return true;
-    return Array.isArray(value) && (value[0] === "off" || value[0] === 0);
+const LEVELS = { off: 0, warn: 1, error: 2 };
+const levelOf = ([level]) => LEVELS[level] ?? level;
+const scopeOf = (files) => (files ? [...files].sort().join(",") : "global");
+
+// One reason covers everything that the tests turn off, so the allowlist names only what hand-written sources lose.
+const isTestBlock = ({ files }) => files !== undefined && files.every((glob) => glob.startsWith("tests/"));
+
+function spreads(blocks, preset) {
+    const start = blocks.indexOf(preset[0]);
+    return start >= 0 && preset.every((block, index) => blocks[start + index] === block);
 }
 
-function severityIsWarn(value) {
-    if (value === "warn" || value === 1) return true;
-    return Array.isArray(value) && (value[0] === "warn" || value[0] === 1);
-}
-
-export function isTestScopeBlock(block) {
-    return Array.isArray(block.files) && block.files.some((glob) => glob.includes("tests/**"));
-}
-
-export function collectRuleStates(configArray, skipBlocks = new Set()) {
-    const states = [];
-    for (const block of configArray) {
-        if (block == null || typeof block !== "object" || block.rules == null) continue;
-        if (skipBlocks.has(block)) continue;
-        const scopeFiles = Array.isArray(block.files) ? [...block.files].sort() : null;
-        const testScope = isTestScopeBlock(block);
-        for (const [rule, value] of Object.entries(block.rules)) {
-            states.push({ rule, value, scopeFiles, testScope, off: severityIsOff(value), warn: severityIsWarn(value) });
+// The comments above every line that sets the rule. The first lines of a config block and other rules that are off
+// may stand between them.
+export function rationales(source, rule) {
+    const lines = source.split("\n");
+    return lines.flatMap((line, index) => {
+        if (!line.trimStart().startsWith(`"${rule}":`)) return [];
+        const comment = [];
+        for (let above = index - 1; above >= 0; above -= 1) {
+            if (/^\s*\/\//.test(lines[above])) comment.unshift(lines[above]);
+            else if (!/^\s*(\{|files: \[.*\],|rules: \{|"\S+": "off",)?$/.test(lines[above])) break;
         }
-    }
-    return states;
+        return [comment.join("\n")];
+    });
 }
 
-export function findContiguousRange(configArray, needle) {
-    if (!Array.isArray(configArray) || !Array.isArray(needle) || needle.length === 0) return null;
-    outer: for (let start = 0; start + needle.length <= configArray.length; start += 1) {
-        for (let i = 0; i < needle.length; i += 1) {
-            if (configArray[start + i] !== needle[i]) continue outer;
-        }
-        return new Set(configArray.slice(start, start + needle.length));
-    }
-    return null;
-}
-
-const BLOCK_BOILERPLATE = /^\s*(\{|\}|\},?|files:\s*\[.*\],?|rules:\s*\{)\s*$/;
-
-export function findOffRuleLines(sourceText, ruleName) {
-    const lines = sourceText.split("\n");
-    const escaped = ruleName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const pattern = new RegExp(`^\\s*["']${escaped}["']\\s*:`);
-    const hits = [];
-    for (let i = 0; i < lines.length; i += 1) {
-        if (!pattern.test(lines[i])) continue;
-        let start = i - 1;
-        const commentLines = [];
-        while (start >= 0) {
-            const line = lines[start];
-            if (/^\s*\/\//.test(line)) {
-                commentLines.unshift(line);
-            } else if (!/^\s*$/.test(line) && !BLOCK_BOILERPLATE.test(line)) {
-                break;
+// Every package spreads strictTypeChecked, sets no rule to "warn", and turns a rule off outside its tests only as the
+// allowlist says, under a comment that gives the reason.
+export function lintConfigProblems(configs, allowlist, preset) {
+    const problems = [];
+    const unused = new Set(allowlist.flatMap(({ packages, rule }) => packages.map((name) => `${name}: ${rule}`)));
+    for (const { name, blocks, source } of configs) {
+        if (!spreads(blocks, preset)) problems.push(`${name}: does not spread tseslint.configs.strictTypeChecked`);
+        const own = blocks.filter(({ rules }) => rules).filter((block) => !preset.includes(block));
+        const settings = own.flatMap((block) =>
+            Object.entries(block.rules).map(([rule, setting]) => ({ block, rule, level: levelOf([setting].flat()) })),
+        );
+        const isEnforced = ({ block, rule, level }) =>
+            rule === "@typescript-eslint/consistent-type-imports" && level === 2 && !isTestBlock(block);
+        if (!settings.some(isEnforced)) problems.push(`${name}: consistent-type-imports must be an error`);
+        for (const { block, rule, level } of settings) {
+            if (level === 1) problems.push(`${name}: ${rule} is a warning, make it an error or turn it off`);
+            if (level !== 0 || isTestBlock(block)) continue;
+            const scope = scopeOf(block.files);
+            const entry = allowlist.find(
+                (allowed) => allowed.rule === rule && allowed.packages.includes(name) && scopeOf(allowed.files) === scope,
+            );
+            if (!entry) problems.push(`${name}: ${rule} (${scope}) is off and not in the allowlist`);
+            else if (!rationales(source, rule).some((comment) => comment.includes(entry.rationale))) {
+                problems.push(`${name}: no comment above ${rule} mentions "${entry.rationale}"`);
             }
-            start -= 1;
+            unused.delete(`${name}: ${rule}`);
         }
-        hits.push({ line: i + 1, rationaleText: commentLines.join("\n") });
     }
-    return hits;
-}
-
-export async function readSource(root, relativePath, readImpl = readFile) {
-    return readImpl(path.join(root, relativePath), "utf8");
+    return [...problems, ...[...unused].map((entry) => `${entry} is in the allowlist and not off`)];
 }
