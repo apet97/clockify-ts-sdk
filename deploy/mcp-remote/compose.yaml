@@ -3,8 +3,6 @@ name: clockify115-mcp-api-key
 services:
   mcp:
     image: ${CLOCKIFY_MCP_IMAGE:-clockify115-mcp-remote:local}
-    # Local proof builds from source. Production must set this to `always`
-    # with a digest-qualified image so pull failure is fatal.
     pull_policy: ${CLOCKIFY_MCP_PULL_POLICY:-build}
     build:
       context: ../..

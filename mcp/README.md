@@ -711,7 +711,8 @@ npm pack --dry-run
 server suite, run offline against the authenticated remote HTTP pipeline. Run
 it on its own with `node --import tsx scripts/run-conformance.mjs`. Scenarios
 that need conformance-only fixtures, undeclared capabilities, or session-based
-SSE are listed with their reasons in `conformance-baseline.yml`. The suite
+SSE are listed in `conformance-baseline.yml`, and `tests/conformance.test.ts`
+asserts the reason each one fails for. The suite
 (0.1.16) tests Streamable HTTP only, so it does not cover stdio or the
 `2026-07-28` revision.
 

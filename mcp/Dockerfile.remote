@@ -22,9 +22,6 @@ RUN node scripts/generate-sdk-from-openapi.mjs --write \
     && npm run build -w clockify-sdk-ts-115 \
     && npm run build -w @apet97/clockify-mcp-115
 
-# Recreate only the selected workspaces' production graph from the committed
-# lockfile. The runtime stage copies this tree verbatim and never resolves
-# dependency ranges during image construction.
 RUN --mount=type=secret,id=npmrc,target=/root/.npmrc,required=false \
     --mount=type=secret,id=npm-ca,target=/run/secrets/npm-ca,required=false \
     npm ci --ignore-scripts --omit=dev \
@@ -40,7 +37,6 @@ ARG SOURCE_URL
 ENV NODE_ENV=production
 WORKDIR /srv/clockify-mcp
 
-# The service and offline admin both run directly under Node.
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
     && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 

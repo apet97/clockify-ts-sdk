@@ -1,7 +1,4 @@
 #!/usr/bin/env bash
-# Smoke test: verify the built dist/ exposes the public surface
-# in both ESM and CJS module systems. Run after `npm run build`;
-# used as a CI gate to catch any divergence between the two outputs.
 
 set -euo pipefail
 
@@ -17,16 +14,6 @@ fi
 SURFACE="ClockifyApiClient,createClockifyClient,composedFetch,iterAll,iterPages,listExpensesFiltered,paginate,paginatedList,PaginatedList,verifyClockifyWebhook,constructEvent,createWebhookReceiver,createTestDelivery,undeliveredWebhookEvents,getClockifyWebhookEvent,WebhookSignatureMismatchError,CLOCKIFY_WEBHOOK_EVENT_NAMES,ClockifyApiError,ClockifyApiTimeoutError,getRequestIdFromError,BadRequestError,UnauthorizedError,ForbiddenError,NotFoundError,MethodNotAllowedError,withResponse,RateLimitError,ConflictError,InternalServerError,ServiceUnavailableError,AddonTokenRestrictionError,promoteApiError,classifyClockifyError,classifyWriteOutcome,clockifyErrorDetail,getStableErrorCode,isClockifyApiError,isRateLimitError,isConflictError,isInternalServerError,isServiceUnavailableError,mapAddonTokenRestriction,CLOCKIFY_ERROR_CODES,errorCodeEntry,errorCodeForMessage,errorCodeForStatus,recoveryForCode,retryableForCode,warnOnce,Workspace,wrapResource,otelHooks,clockifyHealth,clockifyDiagnostics,getRateLimit,getRateLimitFromError,requestOptions,withHeaders,withIdempotencyKey,withRequestTimeout,toOperationReceipt,toOperationErrorReceipt,toMinor,toMajor,expenseAmountToWire,invoiceItemUnitPriceToWire,invoiceItemUnitPriceFromWire,CLOCKIFY_AMOUNT_UNITS,invoiceUpdateBodyFromExisting,INVOICE_EDITABLE_FIELDS,INVOICE_PERCENT_FIELD_MAP,resolveRelativeDay,resolveInstant,resolvePeriod,REPORT_PERIODS,parseWeeklyDateTime,isExactWeeklyRange,looksLikeClockifyId,matchByName,suggestOptions,resolveEntityRef,resolveProjectTaskRefs,resolveUserRef,resolveUserRefs,resolveGroupRefs,resolveTagRefs,resolveUserFilter,ensureTag,ensureProject,ensureClient,archiveThenDeleteProject,archiveThenDeleteClient,summaryFilter,detailedFilter,weeklyFilter,detailedEntries,summaryGroups,reportTotals,mapBounded,runComposition,leftBehindNote"
 EXPECTED_ROOT_SURFACE_COUNT=101
 
-# Generated-core names the root barrel ALSO re-exports transitively through
-# `export * from "./src/index.js"` (index.ts), on top of the curated names above.
-# They are NOT part of the curated public API (docs/sdk-public-api.json rootSymbols):
-# mostly SDK plumbing (RUNTIME, Supplier, request, bodyFromRequest, mergeHeaders, ...)
-# plus a few generated types consumers do use (ClockifyApi, ClockifyApiEnvironment,
-# HttpResponsePromise, the abort/connection error helpers). They are PINNED here so the
-# exact-surface assertion below fails on any NEW accidental leak or silent removal
-# (semver fragility). Narrowing the barrel to drop the pure-plumbing entries is a
-# deliberate public-API decision tracked in wrapper/CHANGELOG.md; until then the root
-# surface is frozen + gated rather than implicit + unchecked.
 GENERATED_CORE="CLOCKIFY_SIGNATURE_HEADER,CLOCKIFY_LEGACY_SIGNATURE_HEADER,CLOCKIFY_WEBHOOK_EVENT_HEADER,ClockifyAbortError,ClockifyApi,ClockifyApiEnvironment,ClockifyConnectionError,Headers,HttpResponsePromise,INVOICE_ITEM_UNIT_PRICE_WIRE_SCALE,KNOWN_PAGINATED_METHODS,NoOpAuthProvider,REQUEST_ID_HEADER,RUNTIME,Supplier,USER_AGENT_HEADER,abortRawResponse,bodyFromRequest,defaultUserAgent,generateRequestId,getBinaryResponse,getClockifySignatureToken,getErrorCode,isAbortError,isAuthProvider,isConnectionError,logging,makePassthroughRequest,mergeHeaders,mergeOnlyDefinedHeaders,pickDefined,request,resolveHeaders,toRawResponse,unknownRawResponse,url"
 
 echo "==> ESM import smoke"

@@ -1,13 +1,4 @@
 #!/usr/bin/env bash
-# Proves .gitleaks.toml narrows rather than mutes.
-#
-# An allowlist is easy to write too wide, and a too-wide one fails silently:
-# the scan goes green because it stopped looking. Every case below pairs a
-# "must stay quiet" fixture with a "must still be reported" fixture of the
-# SAME shape, so a widened allowlist fails here instead of in production.
-#
-# Needs the gitleaks binary on PATH. Skips, loudly, when it is absent — a
-# missing tool is a blocked check, not a passing one.
 set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -23,7 +14,6 @@ trap 'rm -rf "${work}"' EXIT
 
 failures=0
 
-# Reports the number of findings gitleaks produces for one file.
 count_findings() {
     local target="$1" report="${work}/report.json"
     rm -f "${report}"
@@ -54,7 +44,6 @@ expect() {
 hex="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
 ghp="ghp_$(python3 -c 'import secrets,string; a=string.ascii_letters+string.digits; print("".join(secrets.choice(a) for _ in range(36)))')"
 
-# 1. A SHA-256 digest is muted only inside the attestation files.
 mkdir -p "${work}/docs"
 printf '{"h": "%s"}\n' "${hex}" >"${work}/docs/live-evidence-currentness.json"
 expect "digest inside an attestation file is quiet" quiet "${work}/docs/live-evidence-currentness.json"
@@ -62,16 +51,9 @@ expect "digest inside an attestation file is quiet" quiet "${work}/docs/live-evi
 printf 'CLOCKIFY_API_KEY=%s\n' "${hex}" >"${work}/leak.env"
 expect "same digest as a credential elsewhere is reported" reported "${work}/leak.env"
 
-# 2. The path list is literal, not a directory-wide mute. A neighbour of an
-#    allowlisted file must still be scanned — this is what bounds the blast
-#    radius to the three generated attestation files.
 printf '{"t": "%s"}\n' "${ghp}" >"${work}/docs/neighbour.json"
 expect "secret in a file beside an attestation file is reported" reported "${work}/docs/neighbour.json"
 
-# 3. Clockify's own credential shapes, which no upstream rule covers.
-#    Both fixtures are GENERATED, never written down. A committed
-#    credential-shaped literal would be a finding in this very file — which is
-#    how the first version of this test reddened CI.
 api_key="$(python3 -c 'import base64,uuid; print(base64.b64encode(str(uuid.uuid4()).encode()).decode())')"
 printf 'x-api-key: %s\n' "${api_key}" >"${work}/header.txt"
 expect "base64-of-UUID API key in a header dump is reported" reported "${work}/header.txt"
@@ -84,7 +66,6 @@ print(seg({"alg":"RS256","typ":"JWT"}) + "." + seg({"sub":secrets.token_hex(8)})
 printf 'X-Addon-Token: %s\n' "${jwt}" >"${work}/addon.txt"
 expect "JWT add-on token is reported" reported "${work}/addon.txt"
 
-# 4. Placeholders must not cry wolf, or the gate gets ignored.
 printf 'const c = createClockifyClient({ apiKey: "drift-check" });\n' >"${work}/short.mjs"
 expect "short placeholder key stays quiet" quiet "${work}/short.mjs"
 
