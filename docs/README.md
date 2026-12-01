@@ -59,7 +59,6 @@ Then:
 | [`operation-coverage-policy.md`](./operation-coverage-policy.md) | Operation coverage thresholds. |
 | [`openapi-source-lock-policy.md`](./openapi-source-lock-policy.md) | How the corrected OpenAPI is pinned to an exact public commit of this repository. |
 | [`acceptance-scenarios.md`](./acceptance-scenarios.md) / [`examples-matrix.md`](./examples-matrix.md) | User journeys and the cross-surface examples matrix. |
-| [`mcp-backlog.md`](./mcp-backlog.md) | MCP tool candidates deferred by ADR 0006. |
 
 ## Generated truth surfaces
 
