@@ -74,7 +74,7 @@ In scope:
 - The publish pipeline (`.github/workflows/release.yml`) if a
   maintainer explicitly chooses to publish.
 - The dual ESM + CJS build chain (`tsconfig.{esm,cjs}.json`,
-  `scripts/finalize-cjs.sh`, `scripts/verify-dual-build.sh`).
+  `scripts/finalize-cjs.sh`, `scripts/verify-dual-build.mjs`).
 - Webhook signature verification (`webhooks.ts`).
 - The generated SDK in the published package, through its generator
   (`scripts/sdk-codegen/`) and the corrected spec.

@@ -296,7 +296,7 @@ wrapper/
 ├── pagination.ts             ← low-level paginate<T>
 ├── with-response.ts          ← { data, response, headers, requestId, status } shim
 ├── internal/                 ← routing.ts, subdomain-label.ts, authenticated-boundary-fetch.ts
-├── scripts/                  ← sync-sdk.mjs, finalize-cjs.sh, verify-dual-build.sh, gen-resource-docs.ts
+├── scripts/                  ← sync-sdk.mjs, finalize-cjs.sh, verify-dual-build.mjs, gen-resource-docs.ts
 ├── examples/                 ← runnable scripts (not in the tarball)
 ├── docs/resources/<name>.md  ← generated per-resource docs (committed)
 ├── .packsnapshot             ← baseline of `npm pack --dry-run` paths
@@ -308,8 +308,8 @@ wrapper/
 `"files": ["dist", "README.md", "LICENSE"]` whitelists what `npm pack`
 includes; `CHANGELOG.md` is intentionally omitted. The governed subpaths in
 `package.json` `exports` are listed in `docs/sdk-public-api.json` and kept in
-lockstep with the tsconfig aliases and `verify-dual-build.sh` by
-`make sdk-public-api`.
+lockstep with the tsconfig aliases by `make sdk-public-api`. `npm run
+build:smoke` compares every name in that file with both builds.
 
 The local generator models `apiKey` and `addonToken` as mutually exclusive.
 Do not reintroduce the historical
@@ -473,8 +473,8 @@ Recipe:
 3. Add a subpath entry in `package.json` `exports` with both
    `import` and `require` conditions (each with `types` + `default`).
 4. Re-export from `wrapper/index.ts` for the one-import-fits-all DX.
-5. Add the symbol names to `scripts/verify-dual-build.sh`'s
-   `surface` array so the CI smoke catches missing exports.
+5. Add the names to `docs/sdk-public-api.json`. The smoke fails on a
+   missing export and on one that the file does not list.
 6. Write tests at `wrapper/tests/<module>.test.ts`.
 
 The twin `tsc` build picks up the new file automatically.

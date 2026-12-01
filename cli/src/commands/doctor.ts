@@ -10,6 +10,7 @@ import { leafCommand } from "./leaf-command.js";
 import type { Registrar, Services } from "./types.js";
 
 const DEFAULT_CLOCKIFY_BASE_URL = "https://api.clockify.me/api/v1";
+const INSTALL_NODE = "Install Node.js 22.13 or newer";
 
 export const registerDoctorCommand: Registrar = (program, services) => {
     leafCommand(program, "doctor", "read")
@@ -151,7 +152,7 @@ async function buildDoctorReceipt(
                 ok: nodeOk,
                 status: nodeOk ? "supported" : "unsupported",
                 value: process.versions.node,
-                ...(nodeOk ? {} : { recovery: "Install Node.js 22.13 or newer before using @apet97/clockify-cli-115." }),
+                ...(nodeOk ? {} : { recovery: `${INSTALL_NODE} before using @apet97/clockify-cli-115.` }),
             },
             apiKey,
             workspaceId: {
@@ -208,7 +209,7 @@ function nextSteps(input: {
     hasBaseUrlOverride: boolean;
 }): string[] {
     const steps: string[] = [];
-    if (!input.nodeOk) steps.push("Install Node.js 22.13 or newer.");
+    if (!input.nodeOk) steps.push(`${INSTALL_NODE}.`);
     if (!input.apiKey.ok && input.apiKey.recovery !== undefined) steps.push(input.apiKey.recovery);
     if (!input.workspaceOk) steps.push("Set CLOCKIFY_WORKSPACE_ID or pass --workspace.");
     if (input.hasBaseUrlOverride) {

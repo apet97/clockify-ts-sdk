@@ -7,6 +7,7 @@ import test from "node:test";
 import {
     classifyAttestation,
     classifyRegistryIntegrity,
+    commandDiagnostics,
     ReleaseBoundaryError,
     publishRelease,
     resolvePublishAuth,
@@ -123,6 +124,13 @@ test("empty successful registry output fails closed without synthesizing local i
     } finally {
         cleanup(fixture);
     }
+});
+
+test("diagnostics keep the end of npm's output, where the registry error is", () => {
+    const notices = Array.from({ length: 200 }, (_, index) => `npm notice 1.2kB dist/file-${index}.js`).join("\n");
+    const { stderr } = commandDiagnostics({ status: 1, stderr: `${notices}\nnpm error code E403\nnpm error token=abc123` });
+    assert.equal(stderr.length, 2_000);
+    assert.match(stderr, /npm error code E403 npm error token=\[redacted\]$/);
 });
 
 test("a registry network error fails closed before publication", () => {

@@ -1,11 +1,10 @@
 {
   "schemaVersion": 1,
   "packageName": "clockify-sdk-ts-115",
-  "purpose": "Intentional SDK public API contract (publicExports). Keep this in sync with wrapper/index.ts, wrapper/package.json exports, wrapper/tsconfig.json package self-reference aliases, and wrapper/scripts/verify-dual-build.sh whenever a public symbol or subpath changes.",
+  "purpose": "The SDK's public names. rootSymbols and subpaths are the supported API, typeExports the names that exist only as types, and rootPlumbing what the root re-exports from the generated runtime. wrapper/scripts/verify-dual-build.mjs compares them with both builds exactly; make sdk-public-api compares the entry points with wrapper/package.json and wrapper/tsconfig.json.",
   "files": {
     "wrapperPackage": "wrapper/package.json",
-    "wrapperTsconfig": "wrapper/tsconfig.json",
-    "dualBuildSmoke": "wrapper/scripts/verify-dual-build.sh"
+    "wrapperTsconfig": "wrapper/tsconfig.json"
   },
   "rootSymbols": [
     "ClockifyApiClient",
@@ -110,20 +109,66 @@
     "runComposition",
     "leftBehindNote"
   ],
+  "rootPlumbing": [
+    "CLOCKIFY_SIGNATURE_HEADER",
+    "CLOCKIFY_LEGACY_SIGNATURE_HEADER",
+    "CLOCKIFY_WEBHOOK_EVENT_HEADER",
+    "ClockifyAbortError",
+    "ClockifyApi",
+    "ClockifyApiEnvironment",
+    "ClockifyConnectionError",
+    "Headers",
+    "HttpResponsePromise",
+    "INVOICE_ITEM_UNIT_PRICE_WIRE_SCALE",
+    "KNOWN_PAGINATED_METHODS",
+    "NoOpAuthProvider",
+    "REQUEST_ID_HEADER",
+    "RUNTIME",
+    "Supplier",
+    "USER_AGENT_HEADER",
+    "abortRawResponse",
+    "bodyFromRequest",
+    "defaultUserAgent",
+    "generateRequestId",
+    "getBinaryResponse",
+    "getClockifySignatureToken",
+    "getErrorCode",
+    "isAbortError",
+    "isAuthProvider",
+    "isConnectionError",
+    "logging",
+    "makePassthroughRequest",
+    "mergeHeaders",
+    "mergeOnlyDefinedHeaders",
+    "pickDefined",
+    "request",
+    "resolveHeaders",
+    "toRawResponse",
+    "unknownRawResponse",
+    "url"
+  ],
   "subpaths": {
     ".": [
       "ClockifyApiClient",
       "createClockifyClient"
     ],
     "./composed-fetch": [
-      "composedFetch"
+      "composedFetch",
+      "REQUEST_ID_HEADER",
+      "USER_AGENT_HEADER",
+      "defaultUserAgent",
+      "generateRequestId",
+      "getRequestIdFromError"
     ],
     "./create-client": [
       "createClockifyClient",
-      "resolveServiceBaseUrl"
+      "resolveServiceBaseUrl",
+      "classifyClockifyBaseUrl",
+      "validateClockifyBaseUrl"
     ],
     "./deprecation": [
-      "warnOnce"
+      "warnOnce",
+      "_resetWarnOnceForTests"
     ],
     "./errors": [
       "ClockifyResponseDecodeError",
@@ -133,17 +178,48 @@
       "classifyWriteOutcome",
       "getStableErrorCode",
       "CLOCKIFY_ERROR_CODES",
-      "errorCodeForStatus"
+      "errorCodeForStatus",
+      "AddonTokenRestrictionError",
+      "BadRequestError",
+      "ClockifyAbortError",
+      "ClockifyConnectionError",
+      "ConflictError",
+      "ForbiddenError",
+      "InternalServerError",
+      "MethodNotAllowedError",
+      "NotFoundError",
+      "ServiceUnavailableError",
+      "UnauthorizedError",
+      "clockifyErrorDetail",
+      "errorCodeEntry",
+      "errorCodeForMessage",
+      "getErrorCode",
+      "getRequestIdFromError",
+      "isAbortError",
+      "isClockifyApiError",
+      "isConflictError",
+      "isConnectionError",
+      "isInternalServerError",
+      "isRateLimitError",
+      "isServiceUnavailableError",
+      "mapAddonTokenRestriction",
+      "recoveryForCode",
+      "retryableForCode"
     ],
     "./health": [
       "clockifyHealth"
     ],
     "./iter": [
       "RepeatedPageError",
-      "iterAll"
+      "iterAll",
+      "KNOWN_PAGINATED_METHODS",
+      "iterPages",
+      "mapPage",
+      "readPage"
     ],
     "./expense-list": [
-      "listExpensesFiltered"
+      "listExpensesFiltered",
+      "EXPENSE_CLIENT_FILTER_WARNING"
     ],
     "./otel-hooks": [
       "otelHooks"
@@ -157,7 +233,8 @@
     ],
     "./rate-limit": [
       "getRateLimit",
-      "getRateLimitFromError"
+      "getRateLimitFromError",
+      "retryAfterMs"
     ],
     "./scoped-client": [
       "Workspace",
@@ -170,7 +247,16 @@
       "verifyClockifyWebhook",
       "createWebhookReceiver",
       "createTestDelivery",
-      "undeliveredWebhookEvents"
+      "undeliveredWebhookEvents",
+      "CLOCKIFY_LEGACY_SIGNATURE_HEADER",
+      "CLOCKIFY_SIGNATURE_HEADER",
+      "CLOCKIFY_WEBHOOK_EVENT_HEADER",
+      "WebhookSignatureMismatchError",
+      "assertSafeWebhookUrl",
+      "constructEvent",
+      "getClockifySignatureToken",
+      "getClockifyWebhookEvent",
+      "validateWebhookUrl"
     ],
     "./with-response": [
       "withResponse"
@@ -195,7 +281,8 @@
       "expenseAmountToWire",
       "invoiceItemUnitPriceToWire",
       "invoiceItemUnitPriceFromWire",
-      "CLOCKIFY_AMOUNT_UNITS"
+      "CLOCKIFY_AMOUNT_UNITS",
+      "INVOICE_ITEM_UNIT_PRICE_WIRE_SCALE"
     ],
     "./invoice-body": [
       "invoiceUpdateBodyFromExisting",
@@ -226,15 +313,15 @@
       "ensureTag",
       "ensureProject",
       "ensureClient",
-      "ArchiveThenDeleteAdapter",
       "archiveThenDeleteProject",
       "archiveThenDeleteClient"
     ],
     "./requests": [
-      "ClockifyApi",
-      "ClockifyRequestBody",
       "AUDIT_LOG_ACTIONS",
-      "AuditLogAction"
+      "DAYS_OF_WEEK",
+      "SHARED_REPORT_TYPES",
+      "defined",
+      "typedApprovalRequest"
     ],
     "./reports": [
       "summaryFilter",
@@ -266,11 +353,13 @@
       "findExpenseCategory",
       "findTimeOffRequest",
       "expenseCategoriesOf",
-      "webhooksOf"
+      "webhooksOf",
+      "listGroupMembers"
     ],
     "./timer": [
       "findRunningEntry",
-      "stopRunningEntry"
+      "stopRunningEntry",
+      "runningEntryOf"
     ],
     "./updates": [
       "UnsafeUpdateError",
@@ -286,7 +375,8 @@
       "webhookUpdate",
       "invoiceUpdate",
       "webhookTriggerSource",
-      "expenseChangeFields"
+      "expenseChangeFields",
+      "WEBHOOK_TRIGGER_SOURCE_TYPES"
     ],
     "./operations": [
       "callOperation",
@@ -295,6 +385,16 @@
       "operations",
       "OperationInputError",
       "searchOperations"
+    ]
+  },
+  "typeExports": {
+    "./ensure": [
+      "ArchiveThenDeleteAdapter"
+    ],
+    "./requests": [
+      "ClockifyApi",
+      "ClockifyRequestBody",
+      "AuditLogAction"
     ]
   },
   "tsconfigAliases": {

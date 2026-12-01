@@ -55,9 +55,9 @@ catalogue is [`quality-gates.md`](./quality-gates.md).
 - Hand-written modules live at the `wrapper/` root and in `wrapper/internal/`.
   Adding one means updating `tsconfig.{json,esm.json,cjs.json}` `include`, the
   `package.json` `exports` entry (both `import` and `require` conditions, each
-  with `types` + `default`), `wrapper/index.ts`, and the expected-names array
-  in `wrapper/scripts/verify-dual-build.sh`. `docs/sdk-public-api.json` governs
-  the public names and subpaths; `make sdk-public-api` checks the lockstep.
+  with `types` + `default`), `wrapper/index.ts`, and the names in
+  `docs/sdk-public-api.json`. `npm run build:smoke` compares both builds with
+  that list exactly; `make sdk-public-api` compares the entry points.
 
 ## Counts are generated
 

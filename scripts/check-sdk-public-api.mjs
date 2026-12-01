@@ -125,13 +125,18 @@ function validateContractShape() {
 
 
     if (assertObject("files", contract.files)) {
-        for (const key of ["wrapperPackage", "wrapperTsconfig", "dualBuildSmoke"]) {
+        for (const key of ["wrapperPackage", "wrapperTsconfig"]) {
             safeRelativePath(`files.${key}`, contract.files[key]);
         }
     }
 
     assertStringArray("rootSymbols", contract.rootSymbols, { min: 1 });
+    assertStringArray("rootPlumbing", contract.rootPlumbing, { min: 1 });
     validateStringArrayMap("subpaths", contract.subpaths);
+    validateStringArrayMap("typeExports", contract.typeExports);
+    for (const subpath of Object.keys(contract.typeExports ?? {})) {
+        if (!contract.subpaths?.[subpath]) fail(`typeExports.${subpath}: is not a subpath`);
+    }
     validateStringArrayMap("tsconfigAliases", contract.tsconfigAliases, {
         packageRelativeValues: true,
     });
@@ -169,46 +174,19 @@ if (failures.length > 0) {
 
 const pkg = readJson(contract.files.wrapperPackage, "files.wrapperPackage") ?? {};
 const tsconfig = readJson(contract.files.wrapperTsconfig, "files.wrapperTsconfig") ?? {};
-const smoke = readRelative(contract.files.dualBuildSmoke, "files.dualBuildSmoke");
 
 if (pkg.name !== contract.packageName) {
     fail(`expected wrapper package ${contract.packageName}, got ${pkg.name}`);
 }
 
 const rootSymbols = contract.rootSymbols ?? [];
-const duplicateRootSymbols = rootSymbols.filter((symbol, index) => rootSymbols.indexOf(symbol) !== index);
-if (duplicateRootSymbols.length > 0) {
-    fail(`duplicate root symbols: ${sorted(new Set(duplicateRootSymbols)).join(", ")}`);
-}
-
-for (const symbol of rootSymbols) {
-    if (!smoke.includes(symbol)) {
-        fail(`dual-build smoke is missing root symbol ${symbol}`);
-    }
-}
-
-if (!smoke.includes(`surface.length`) || !smoke.includes(String(rootSymbols.length))) {
-    fail(`dual-build smoke should report the expected ${rootSymbols.length} root symbols`);
-}
+const governed = rootSymbols.filter((symbol) => contract.rootPlumbing.includes(symbol));
+if (governed.length > 0) fail(`rootPlumbing repeats root symbols: ${sorted(governed).join(", ")}`);
 
 const expectedSubpaths = sorted(Object.keys(contract.subpaths ?? {}));
 const actualSubpaths = sorted(Object.keys(pkg.exports ?? {}));
 if (!sameArray(expectedSubpaths, actualSubpaths)) {
     fail(`package exports drift: expected ${expectedSubpaths.join(", ")}, got ${actualSubpaths.join(", ")}`);
-}
-
-for (const [subpath, symbols] of Object.entries(contract.subpaths ?? {})) {
-    const exportEntry = pkg.exports?.[subpath];
-    if (exportEntry == null) {
-        fail(`package.json exports missing ${subpath}`);
-        continue;
-    }
-
-    for (const symbol of symbols) {
-        if (!smoke.includes(symbol)) {
-            fail(`dual-build smoke missing ${symbol} for ${subpath}`);
-        }
-    }
 }
 
 const expectedAliases = Object.entries(contract.tsconfigAliases ?? {});

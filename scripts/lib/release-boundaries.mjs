@@ -17,7 +17,7 @@ function safeText(value) {
             /((?:token|password|secret|authorization|_authToken)\s*[=:]\s*)[^\s]+/gi,
             "$1[redacted]",
         )
-        .slice(0, 2_000);
+        .slice(-2_000);
 }
 
 export function commandDiagnostics(result) {

@@ -139,6 +139,13 @@
           "templates": [
             "{value} operationId-derived)"
           ]
+        },
+        {
+          "source": "docs/cli-commands.json",
+          "pointer": "commands#length",
+          "templates": [
+            "| {value} commands incl."
+          ]
         }
       ]
     },
@@ -185,6 +192,13 @@
           "pointer": "rootSymbols#length",
           "templates": [
             "verifying {value} governed root names"
+          ]
+        },
+        {
+          "source": "docs/sdk-public-api.json",
+          "pointer": "subpaths#keys",
+          "templates": [
+            "governed root names and {value} entry points"
           ]
         }
       ]
