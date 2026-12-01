@@ -50,7 +50,7 @@ if (failures.length === 0) {
         .find((candidate) => fs.existsSync(path.join(candidate, roots.resourcesPath)));
 
     if (!generatedRoot) {
-        console.warn(`Skipped generated-client method validation: no SDK root at ${roots.candidates.join(" or ")}.`);
+        fail(`no generated SDK at ${roots.candidates.join(" or ")}; run \`make sdk-codegen\``);
     } else {
         const methodsByGroup = new Map();
         const resourcesRoot = path.join(generatedRoot, roots.resourcesPath);

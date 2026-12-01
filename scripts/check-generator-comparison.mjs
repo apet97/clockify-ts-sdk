@@ -153,10 +153,7 @@ const generatedRoot = contract.generatedRoots.candidates
     .find((candidate) => fs.existsSync(path.join(candidate, contract.generatedRoots.resourcesPath)));
 
 if (!generatedRoot) {
-    console.warn(
-        `Skipped: no generated TypeScript SDK root at ${contract.generatedRoots.candidates.join(" or ")}. ` +
-        "Run `make sdk-codegen` to populate it.",
-    );
+    fail(`no generated SDK at ${contract.generatedRoots.candidates.join(" or ")}; run \`make sdk-codegen\``);
 } else {
     const methodsByGroup = new Map();
     const resourcesRoot = path.join(generatedRoot, contract.generatedRoots.resourcesPath);
