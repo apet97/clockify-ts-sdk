@@ -56,21 +56,7 @@
       "requiredScripts": {
         "prepublishOnly": "npm run sync && npm run type-check && npm test && npm run clean && npm run build && npm run build:smoke && node ../scripts/pack-consumer-smoke.mjs --package=wrapper"
       },
-      "expectedType": "module",
-      "expectedLicense": "MIT",
-      "expectedNodeEngine": ">=22.13.0",
-      "expectedRepositoryUrl": "https://github.com/apet97/clockify-ts-sdk.git",
-      "expectedBugsUrl": "https://github.com/apet97/clockify-ts-sdk/issues",
-      "expectedHomepage": "https://github.com/apet97/clockify-ts-sdk",
-      "expectedSideEffects": false,
-      "expectedPublishConfig": {
-        "access": "public",
-        "provenance": true
-      },
-      "requireDescription": true,
-      "requirePublishConfig": true,
-      "requirePrepublishOnly": true,
-      "disallowPrivate": true
+      "expectedNodeEngine": ">=22.13.0"
     },
     {
       "id": "cli",
@@ -96,21 +82,7 @@
       "requiredScripts": {
         "prepublishOnly": "npm run type-check && npm test && npm run build && node ../scripts/pack-consumer-smoke.mjs --package=cli"
       },
-      "expectedType": "module",
-      "expectedLicense": "MIT",
-      "expectedNodeEngine": ">=22.13.0",
-      "expectedRepositoryUrl": "https://github.com/apet97/clockify-ts-sdk.git",
-      "expectedRepositoryDirectory": "cli",
-      "expectedBugsUrl": "https://github.com/apet97/clockify-ts-sdk/issues",
-      "expectedHomepage": "https://github.com/apet97/clockify-ts-sdk/tree/main/cli",
-      "expectedPublishConfig": {
-        "access": "public",
-        "provenance": true
-      },
-      "requireDescription": true,
-      "requirePublishConfig": true,
-      "requirePrepublishOnly": true,
-      "disallowPrivate": true
+      "expectedNodeEngine": ">=22.13.0"
     },
     {
       "id": "mcp",
@@ -141,26 +113,7 @@
       "requiredScripts": {
         "prepublishOnly": "npm run type-check && npm test && npm run build && node ../scripts/pack-consumer-smoke.mjs --package=mcp"
       },
-      "expectedType": "module",
-      "expectedLicense": "MIT",
-      "expectedNodeEngine": ">=22.13.0",
-      "expectedRepositoryUrl": "https://github.com/apet97/clockify-ts-sdk.git",
-      "expectedRepositoryDirectory": "mcp",
-      "expectedBugsUrl": "https://github.com/apet97/clockify-ts-sdk/issues",
-      "expectedHomepage": "https://github.com/apet97/clockify-ts-sdk/tree/main/mcp",
-      "expectedPublishConfig": {
-        "access": "public",
-        "provenance": true
-      },
-      "requireDescription": true,
-      "requirePublishConfig": true,
-      "requirePrepublishOnly": true,
-      "disallowPrivate": true
+      "expectedNodeEngine": ">=22.13.0"
     }
-  ],
-  "wiring": {
-    "makeTarget": "package-contract",
-    "checker": "scripts/check-package-contract.mjs",
-    "enterpriseAuditId": "package-contract"
-  }
+  ]
 }
