@@ -213,33 +213,7 @@
       ]
     },
     {
-      "path": ".github/workflows/mutation.yml",
-      "mustContain": [
-        "name: Mutation",
-        "workflow_dispatch:",
-        "schedule:",
-        "cron: \"0 5 * * 1\"",
-        "target:",
-        "type: choice",
-        "node-version: \"22.13.0\"",
-        "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
-        "actions/setup-node@820762786026740c76f36085b0efc47a31fe5020",
-        "make mutation",
-        "npm run mutation -w clockify-sdk-ts-115",
-        "npm run mutation -w @apet97/clockify-mcp-115",
-        "npm run mutation -w @apet97/clockify-cli-115",
-        "node scripts/check-mutation-score.mjs --package wrapper",
-        "node scripts/check-mutation-score.mjs --package mcp",
-        "node scripts/check-mutation-score.mjs --package cli",
-        "Verify expected mutation reports",
-        "cli/reports/mutation/mutation.json",
-        "mutation-reports-${{ env.MUTATION_TARGET }}-${{ github.run_attempt }}",
-        "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
-        "if-no-files-found: error",
-        "retention-days: 14",
-        "persist-credentials: false",
-        "fetch-depth: 0"
-      ]
+      "path": ".github/workflows/mutation.yml"
     }
   ],
   "retiredWorkflows": [

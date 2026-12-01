@@ -325,6 +325,7 @@ ci-contract:
 	node scripts/check-ci-contract.mjs
 	node scripts/check-release-dispatch-guard.mjs
 	node scripts/test-release-workflow-sha-pins.mjs
+	node scripts/check-mutation-ci-workflow.mjs
 
 release-scripts:
 	node --test scripts/release-state.test.mjs scripts/release-boundaries.test.mjs scripts/registry-smoke.test.mjs
