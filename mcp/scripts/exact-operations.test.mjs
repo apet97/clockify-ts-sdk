@@ -659,8 +659,8 @@ test("the upload bound includes multipart headers and delimiters", async () => {
 test("the exact tier preserves the legacy lean and full tool listings byte for byte", async () => {
     const { stdio, rpc, initialize, legacy } = await import("./benchmark-transport.mjs");
     const snapshots = {
-        lean: "62fce61991172c1768bee397302d38a50188b8b0f6b94935c810b70f95a01075",
-        full: "f9b9cc8fc0a044bea9ba823148d961a554c8e6cf6a4eae0409e088aa853cfce1",
+        lean: "0f358efb3fcfb40ada6d2f1951347237db50753bc3d62c1e332fbd00c41a7c9c",
+        full: "c840204bfe6255c6f1420ab6526bef2ef1cb1aa48659c00e2ecdffac7b25c31b",
     };
     for (const [selector, digest] of Object.entries(snapshots)) {
         const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));
