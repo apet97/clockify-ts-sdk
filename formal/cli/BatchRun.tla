@@ -4,17 +4,17 @@ EXTENDS Naturals, FiniteSets
 CONSTANTS Rows, Workers, MaxWaits,
           ResendUnknown, ResendRefused, KeepGoingOnUnknown, KeepGoingOnLimit,
           IgnoreStop, WakeIgnoresStop, SkipSends, HideRefused, UnboundedWaits,
-          SendBeforeCheck, DropInFlight, SplitTake, LostIsRejected
+          SendBeforeCheck, DropInFlight, SplitTake, LostIsRejected, KeepGoingOnOutput, GivenUp
 
 R == 1..Rows
-VARIABLES mode, valid, kind, next, stopped, phase, row, waits, sends, applied, maybe, outcome,
+VARIABLES mode, valid, kind, next, stopped, signals, phase, row, waits, sends, applied, maybe, outcome,
           halted, badResend, lateStart, wrong
-vars == <<mode, valid, kind, next, stopped, phase, row, waits, sends, applied, maybe, outcome,
+vars == <<mode, valid, kind, next, stopped, signals, phase, row, waits, sends, applied, maybe, outcome,
           halted, badResend, lateStart, wrong>>
 
 Init ==
     /\ mode \in {"stop", "continue"} /\ valid \in BOOLEAN /\ kind \in [R -> {"read", "write"}]
-    /\ next = 1 /\ stopped = FALSE
+    /\ next = 1 /\ stopped = FALSE /\ signals = 0
     /\ phase = [w \in Workers |-> IF valid \/ SendBeforeCheck THEN "idle" ELSE "done"]
     /\ row = [w \in Workers |-> 0] /\ waits = [w \in Workers |-> 0]
     /\ sends = [r \in R |-> 0] /\ applied = [r \in R |-> 0] /\ maybe = [r \in R |-> FALSE]
@@ -33,18 +33,17 @@ Take(w) ==
        THEN /\ Report(next, "skipped")
             /\ sends' = IF SkipSends THEN [sends EXCEPT ![next] = @ + 1] ELSE sends
             /\ UNCHANGED <<phase, lateStart>>
-            /\ SplitTake => next' = next
        ELSE /\ phase' = [phase EXCEPT ![w] = IF SplitTake THEN "taking" ELSE "flight"]
             /\ sends' = IF SplitTake THEN sends ELSE [sends EXCEPT ![next] = @ + 1]
             /\ lateStart' = (lateStart \/ halted)
             /\ UNCHANGED <<outcome, wrong>>
-    /\ UNCHANGED <<mode, valid, kind, stopped, applied, maybe, halted, badResend>>
+    /\ UNCHANGED <<mode, valid, kind, stopped, signals, applied, maybe, halted, badResend>>
 
 Advance(w) ==
     /\ SplitTake /\ phase[w] = "taking"
     /\ next' = row[w] + 1 /\ phase' = [phase EXCEPT ![w] = "flight"]
     /\ sends' = [sends EXCEPT ![row[w]] = @ + 1]
-    /\ UNCHANGED <<mode, valid, kind, stopped, row, waits, applied, maybe, outcome, halted, badResend, lateStart, wrong>>
+    /\ UNCHANGED <<mode, valid, kind, stopped, signals, row, waits, applied, maybe, outcome, halted, badResend, lateStart, wrong>>
 
 Answer(w, answer, hit) ==
     LET r == row[w]
@@ -73,7 +72,7 @@ Answer(w, answer, hit) ==
             /\ stopped' = (stopped \/ stops)
             /\ halted' = (halted \/ final = "unknown" \/ limited \/ (mode = "stop" /\ final # "ok"))
             /\ UNCHANGED <<waits, badResend>>
-    /\ UNCHANGED <<mode, valid, kind, next, row, sends, lateStart>>
+    /\ UNCHANGED <<mode, valid, kind, next, signals, row, sends, lateStart>>
 
 Wake(w) ==
     LET r == row[w] IN
@@ -85,25 +84,40 @@ Wake(w) ==
        ELSE /\ phase' = [phase EXCEPT ![w] = "flight"] /\ sends' = [sends EXCEPT ![r] = @ + 1]
             /\ lateStart' = (lateStart \/ halted)
             /\ UNCHANGED <<outcome, wrong>>
-    /\ UNCHANGED <<mode, valid, kind, next, stopped, row, waits, applied, maybe, halted, badResend>>
+    /\ UNCHANGED <<mode, valid, kind, next, stopped, signals, row, waits, applied, maybe, halted, badResend>>
 
 Interrupt ==
-    /\ ~stopped /\ stopped' = TRUE /\ halted' = TRUE
+    /\ signals < 2 /\ signals' = signals + 1 /\ stopped' = TRUE /\ halted' = TRUE
     /\ IF DropInFlight
        THEN phase' = [w \in Workers |-> IF phase[w] \in {"flight", "waiting"} THEN "idle" ELSE phase[w]]
        ELSE UNCHANGED phase
     /\ UNCHANGED <<mode, valid, kind, next, row, waits, sends, applied, maybe, outcome, badResend, lateStart, wrong>>
 
+GiveUp(w) ==
+    LET r == row[w]
+        isWrite == kind[r] = "write"
+    IN
+    /\ signals = 2 /\ phase[w] = "flight" /\ phase' = [phase EXCEPT ![w] = "idle"]
+    /\ \E hit \in BOOLEAN : applied' = IF isWrite /\ hit THEN [applied EXCEPT ![r] = @ + 1] ELSE applied
+    /\ maybe' = [maybe EXCEPT ![r] = @ \/ isWrite]
+    /\ Report(r, IF isWrite THEN GivenUp ELSE "failed")
+    /\ UNCHANGED <<mode, valid, kind, next, stopped, signals, row, waits, sends, halted, badResend, lateStart>>
+
+LoseOutput ==
+    /\ ~stopped /\ \E r \in R : outcome[r] # "none"
+    /\ stopped' = ~KeepGoingOnOutput /\ halted' = TRUE
+    /\ UNCHANGED <<mode, valid, kind, next, signals, phase, row, waits, sends, applied, maybe, outcome, badResend, lateStart, wrong>>
+
 Finish(w) ==
     /\ phase[w] = "idle" /\ next > Rows /\ phase' = [phase EXCEPT ![w] = "done"]
-    /\ UNCHANGED <<mode, valid, kind, next, stopped, row, waits, sends, applied, maybe, outcome, halted, badResend, lateStart, wrong>>
+    /\ UNCHANGED <<mode, valid, kind, next, stopped, signals, row, waits, sends, applied, maybe, outcome, halted, badResend, lateStart, wrong>>
 
 Ended == \A w \in Workers : phase[w] = "done"
 
 Next ==
-    \/ \E w \in Workers : Take(w) \/ Advance(w) \/ Wake(w) \/ Finish(w)
+    \/ \E w \in Workers : Take(w) \/ Advance(w) \/ Wake(w) \/ GiveUp(w) \/ Finish(w)
     \/ \E w \in Workers, a \in {"ok", "refused", "limited", "busy", "lost"}, hit \in BOOLEAN : Answer(w, a, hit)
-    \/ Interrupt
+    \/ Interrupt \/ LoseOutput
     \/ (Ended /\ UNCHANGED vars)
 Spec == Init /\ [][Next]_vars
 
