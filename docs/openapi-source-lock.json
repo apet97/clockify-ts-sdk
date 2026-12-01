@@ -1,11 +1,11 @@
 {
-  "repositoryUrl": "https://github.com/apet97/go-clockify",
-  "commit": "99a2fed6cf5dae7341d49f8241766b24395ae848",
-  "sourcePath": "docs/openapi/clockify-openapi.yaml",
-  "sourceBytes": 788184,
-  "sourceSha256": "412ac61084c976b4cdab0e196227ccaf2750640e135581eef777c6f70861cd9d",
-  "composerPath": "scripts/gen-clockify-openapi",
-  "composerSha256": "033d33ff992474d3b4b813a4232ad851daf97946bf8015b801f8e25ec4b9af49",
+  "repositoryUrl": "https://github.com/apet97/clockify-ts-sdk",
+  "commit": "db8a5b7d576740603bc1ea89a188e36c11f128e5",
+  "sourcePath": "spec/corrected/clockify.corrected.openapi.yaml",
+  "sourceBytes": 804078,
+  "sourceSha256": "54c0724c0878229e218e77575155a826f4cd60e45b1a5ddfd997c369ec9084d3",
+  "composerPath": "spec/corrected/local-spec-provenance.json",
+  "composerSha256": "45014e59cecbc81c1df0823ec23f04ccf2036931eb5ca4a05ece232804e828ab",
   "approvedBy": "apet97",
-  "approvedAt": "2026-09-11T01:58:00Z"
+  "approvedAt": "2026-12-01T00:22:36Z"
 }
