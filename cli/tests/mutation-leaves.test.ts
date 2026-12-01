@@ -921,6 +921,45 @@ describe("every mutating CLI leaf", () => {
         for (const { name, argv } of cases) expect(argv.slice(0, name.split(" ").length).join(" ")).toBe(name);
     });
 
+    it.each<[name: string, noun: string, id: string, ids: Record<string, string>, list: string]>([
+        ["entries delete", "time entry", "entry-1", { entryId: "entry-1" }, "entries list"],
+        ["projects delete", "project", "project-1", { projectId: "project-1" }, "projects list"],
+        ["clients delete", "client", "client-1", { clientId: "client-1" }, "clients list"],
+        ["tasks delete", "task", "task-1", { projectId: "project-1", taskId: "task-1" }, "tasks list project-1"],
+        ["tags delete", "tag", "tag-1", { tagId: "tag-1" }, "tags list"],
+        ["webhooks delete", "webhook", "webhook-1", { webhookId: "webhook-1" }, "webhooks list"],
+        ["expenses delete", "expense", "expense-1", { expenseId: "expense-1" }, "expenses list"],
+        ["shared-reports delete", "shared report", "report-1", { sharedReportId: "report-1" }, "shared-reports list"],
+        [
+            "timeoff balance-assignment delete",
+            "balance assignment",
+            "assignment-1",
+            { balanceAssignmentId: "assignment-1", userId: "user-1", policyId: "policy-1" },
+            "timeoff balance-assignment list --user user-1 --policy policy-1",
+        ],
+    ])("%s reports what it deleted", async (name, noun, id, ids, list) => {
+        const { argv, action, calls } = cases.find((testCase) => testCase.name === name)!;
+        const output = captureOutput();
+        await main(cliArgv(argv), servicesFor(strictRecorder(calls).client));
+        const type = noun.replace(" ", "_");
+        const next = {
+            command: `clk115 ${list} --json`,
+            reason: `Verify the ${noun.split(" ").at(-1)!} no longer appears.`,
+        };
+        expect(lastJson(output.logged)).toEqual({
+            ok: true,
+            action,
+            entity: type,
+            ids,
+            id,
+            deleted: true,
+            message: `deleted ${noun} ${id}`,
+            changed: { deleted: [{ type, id }] },
+            warnings: [],
+            next: [next],
+        });
+    });
+
     describe.each(cases)("$name", (testCase) => {
         it("executes the expected SDK calls in order and emits a success result", async () => {
             const recorder = strictRecorder(testCase.calls);
