@@ -61,6 +61,10 @@ open questions; the names in parentheses are its entries. Clockify can change an
 - `page-size` is clamped to 200 without an error. Most lists answer `Last-Page: true` or `false`, and that header
   decides: a full last page and a short middle page both occur (`pagination.last-page-header.live-audit-2026-05-25`).
   `iterAll` follows it.
+- Page numbers start at 1, with two exceptions that start at 0: the entity changes and a webhook's delivery log. The
+  page size has other names too: `limit` for the entity changes, `size` for the delivery log, `pageSize` for shared
+  reports. On 2026-12-01 the web app read the first rows of the log as page 0. `undeliveredWebhookEvents` and
+  `clk115 api --all` allow for all of it.
 - Without `archived`, a list returns archived and active rows. Only `archived=false` leaves the archived ones out
   (`list.archived-default-returns-both`).
 - Some lists come in an envelope: time-off requests `{count, requests}`, webhooks `{workspaceWebhookCount, webhooks}`,
@@ -209,8 +213,10 @@ only your change.
   body. The event's name is in `Clockify-Webhook-Event-Type`, and the body is the record itself, without an envelope.
   Seen on 2026-12-01 with a webhook made in the web app; add-on webhooks were not observed
   (`webhook.signature-scheme.shared-secret-not-hmac-doc-only`).
-- A failed delivery is sent again. The second attempt has a new `Idempotency-Key`, so the header identifies the attempt.
-  The log keeps seven days; `undeliveredWebhookEvents` reads what never arrived.
+- A delivery that is not accepted is sent again, 34 to 58 seconds later in the three cases seen. The second attempt has a
+  new `Idempotency-Key`, so the header identifies the attempt. The log has one row per event, with the body that was sent,
+  and keeps seven days; `undeliveredWebhookEvents` reads what never arrived.
+- The app's "Send test" button delivers a made-up record under the webhook's own event name, signed like any other.
 - Create, get and list return the secret. Keep it out of logs.
 - `name` is required when an API key creates the webhook, and optional for an add-on
   (`webhook.create.name-required-on-api-key-not-addon`).

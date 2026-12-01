@@ -478,7 +478,7 @@ describe("undeliveredWebhookEvents", () => {
             webhooks: {
                 get: vi.fn().mockResolvedValue({ id: "hook", webhookEvent }),
                 getWebhookEventStatusesWithLatestLog: vi.fn(({ page }: { page: number }) =>
-                    Promise.resolve(pages[page - 1] ?? []),
+                    Promise.resolve(pages[page] ?? []),
                 ),
             },
         };
@@ -515,7 +515,7 @@ describe("undeliveredWebhookEvents", () => {
             },
         ]);
         expect(source.webhooks.getWebhookEventStatusesWithLatestLog).toHaveBeenCalledWith(
-            { workspaceId: "ws-1", webhookId: "hook", page: 1, size: 50, statuses: "FAILED" },
+            { workspaceId: "ws-1", webhookId: "hook", page: 0, size: 50, statuses: "FAILED" },
             {},
         );
     });
@@ -526,7 +526,7 @@ describe("undeliveredWebhookEvents", () => {
         const events = await collect(source, { pageSize: 2, status: "RETRYING", signal });
         expect(events.map((event) => event.id)).toEqual(["1", "2", "3", "4"]);
         const calls = source.webhooks.getWebhookEventStatusesWithLatestLog.mock.calls as unknown[][];
-        expect(calls.map(([request]) => (request as { page: number }).page)).toEqual([1, 2, 3]);
+        expect(calls.map(([request]) => (request as { page: number }).page)).toEqual([0, 1, 2]);
         expect(calls[0]).toEqual([
             expect.objectContaining({ statuses: "RETRYING", size: 2 }),
             { abortSignal: signal },

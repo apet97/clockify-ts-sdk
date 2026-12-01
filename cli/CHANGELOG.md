@@ -12,6 +12,7 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 - `skill list|show|install` bring agent skills. The package also contains them as a Claude Code plugin.
 - `--output csv` and `--fields` work for every command that prints records.
 - `api --all --require-complete` and `expenses list --require-complete` print the rows and exit 1 when the collection is not known to be complete. Without the flag both still exit 0 and warn.
+- `api --all` reads lists whose first page is 0 or whose page size has another name (entity changes, a webhook's delivery log, shared reports). It left out the first page of the first two and could stop early on the third, as on any list without `Last-Page` when `--page-size` was above 200.
 - `doctor` names the profile as the source of the key, and no longer reports environment variables that an explicit `--profile` ignores.
 - `tags update` and `tasks delete` refuse to replace a record whose current state is incomplete. A tag read without `archived` was silently un-archived.
 - `webhooks create` and `webhooks update` accept every event the specification lists, including the two time-off request events, and no longer accept `TIME_ENTRY_BATCH_DELETED`.

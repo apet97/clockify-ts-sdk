@@ -244,6 +244,47 @@ describe("api command", () => {
         expect(calls[0]?.input).toBe("/x?keep=yes&page=1&page-size=2");
     });
 
+    it.each([
+        ["/workspaces/ws/entities/updated", "limit", 0],
+        ["/workspaces/ws/webhooks/64c777ddd3fcab07cfbb210c/statuses", "size", 0],
+        ["/workspaces/ws/webhooks/64c777ddd3fcab07cfbb210c/logs", "page-size", 1],
+        ["/workspaces/ws/shared-reports", "pageSize", 1],
+        ["/workspaces/ws/time-off/policies", "page-size", 1],
+        ["/workspaces/ws/tags/", "page-size", 1],
+        ["/workspaces/ws/entities", "page-size", 1],
+        ["/workspaces/ws/entities/updated/more", "page-size", 1],
+    ])("pages %s by %s from page %i", async (path, size, first) => {
+        const { client, calls } = makeClient([[{ id: "a" }, { id: "b" }], [{ id: "c" }, { id: "d" }], [{ id: "e" }]]);
+        await run(client, ["GET", `${path}?page=9&${size}=9&type=TAGS`, "--all", "--page-size", "2", "-q", "page=7", "-q", `${size}=7`]);
+        expect(calls.map(({ input }) => input)).toEqual(
+            [0, 1, 2].map((step) => `${path}?type=TAGS&page=${first + step}&${size}=2`),
+        );
+        expect(JSON.parse(logged[0] ?? "")).toHaveLength(5);
+    });
+
+    it("counts the pages it read against --max-pages, wherever they start", async () => {
+        const pages = [[{ id: "a" }, { id: "b" }], [{ id: "c" }, { id: "d" }], [{ id: "e" }, { id: "f" }]];
+        const { client, calls } = makeClient(pages);
+        await run(client, ["GET", "/workspaces/ws/entities/created", "--all", "--page-size", "2", "--max-pages", "2"]);
+        expect(calls).toHaveLength(2);
+        expect(errored.join(" ")).toMatch(/--max-pages limit \(2\)/);
+    });
+
+    it("keeps a query value that is not the list's own page size", async () => {
+        const { client, calls } = makeClient([[{ id: "a" }]]);
+        await run(client, ["GET", "/workspaces/ws/tags", "--all", "--page-size", "2", "-q", "limit=3"]);
+        expect(calls[0]?.input).toBe("/workspaces/ws/tags?limit=3&page=1&page-size=2");
+    });
+
+    it("does not take the server's own page limit for the last page", async () => {
+        const rows = (count: number, name: string) => Array.from({ length: count }, (_, index) => ({ id: `${name}${index}` }));
+        const { client, calls } = makeClient([rows(200, "a"), rows(200, "b"), rows(199, "c")]);
+        await run(client, ["GET", "/workspaces/ws/tags", "--all", "--page-size", "500"]);
+        expect(calls).toHaveLength(3);
+        expect(JSON.parse(logged[0] ?? "")).toHaveLength(599);
+        expect(errored).toEqual([]);
+    });
+
     it("stops at --max-pages when every page is full", async () => {
         const { client, calls } = makeClient([
             [{ id: "a" }, { id: "b" }],

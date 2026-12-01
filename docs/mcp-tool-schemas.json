@@ -850,9 +850,11 @@
             "minLength": 1
           },
           "page": {
+            "description": "Zero-based page number.",
             "type": "string"
           },
           "limit": {
+            "description": "Records per page.",
             "type": "string"
           }
         },

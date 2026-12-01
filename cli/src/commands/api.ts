@@ -49,7 +49,7 @@ export const registerApiCommand: Registrar = (program, services) => {
             [],
         )
         .option("--body <json|@file|->", "JSON body: inline, @file, or - for stdin.")
-        .option("--all", "Walk page/page-size pagination, honoring Last-Page when present.", false)
+        .option("--all", "Read every page of a list, honoring Last-Page when present.", false)
         .option("--page-size <n>", "Page size for --all.", parseIntArg, 50)
         .option("--max-pages <n>", "Maximum pages for --all.", parseIntArg, 20)
         .option("--require-complete", "Print the rows, then exit 1 unless --all is known to have read every page.", false)
@@ -226,6 +226,29 @@ function requestInit(method: string, headers: Record<string, string>, body?: str
     return init;
 }
 
+const PAGE_SIZE_NAMES = ["page-size", "pageSize", "size", "limit"];
+const LARGEST_PAGE = 200;
+
+async function pagingOf(path: string): Promise<{ first: number; sizeName: string }> {
+    const { operations } = await import("clockify-sdk-ts-115/operations");
+    const segments = path.split("?", 1)[0]?.split("/") ?? [];
+    for (const operation of operations().values()) {
+        const { page, ...query } = operation.input.properties?.query?.properties ?? {};
+        const sizeName = PAGE_SIZE_NAMES.find((name) => name in query);
+        const template = operation.path.split("/");
+        if (
+            operation.method === "GET" &&
+            page &&
+            sizeName &&
+            template.length === segments.length &&
+            template.every((part, index) => part.startsWith("{") || part === segments[index])
+        ) {
+            return { first: Number(page.default ?? 1), sizeName };
+        }
+    }
+    return { first: 1, sizeName: "page-size" };
+}
+
 type ApiPageWalkState =
     | { readonly kind: "walking"; readonly page: number }
     | { readonly kind: "complete" | "repeated" | "truncated" };
@@ -239,15 +262,16 @@ async function fetchAllPages(
     maxPages: number,
 ): Promise<{ items: unknown[]; stop: "complete" | "repeated" | "truncated" }> {
     const items: unknown[] = [];
-    const callerQuery = query.filter(([key]) => key !== "page" && key !== "page-size");
-    let state: ApiPageWalkState = { kind: "walking", page: 1 };
+    const { first, sizeName } = await pagingOf(path);
+    const callerQuery = query.filter(([key]) => key !== "page" && key !== sizeName);
+    let state: ApiPageWalkState = { kind: "walking", page: first };
     let previousPage: string | undefined;
     while (state.kind === "walking") {
         const page: number = state.page;
         const paged = queryParams([
             ...callerQuery,
             ["page", String(page)],
-            ["page-size", String(pageSize)],
+            [sizeName, String(pageSize)],
         ]);
         const response = await client.fetch(path, requestInit("GET", headers), paged);
         if (isBinaryResponse(response)) {
@@ -274,10 +298,10 @@ async function fetchAllPages(
         if (
             data.length === 0 ||
             lastPage === true ||
-            (lastPage === undefined && data.length < pageSize)
+            (lastPage === undefined && data.length < Math.min(pageSize, LARGEST_PAGE))
         ) {
             state = { kind: "complete" };
-        } else if (page >= maxPages) {
+        } else if (page - first + 1 >= maxPages) {
             state = { kind: "truncated" };
         } else {
             state = { kind: "walking", page: page + 1 };

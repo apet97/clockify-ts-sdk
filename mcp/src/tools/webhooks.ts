@@ -99,7 +99,7 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
             const request = {
                 workspaceId: ctx.workspaceId,
                 webhookId: args.webhookId,
-                page: args.page ?? 1,
+                page: (args.page ?? 1) - 1,
                 size: args.pageSize ?? 50,
                 ...(args.status ? { statuses: args.status } : {}),
             } satisfies ClockifyApi.GetWebhookEventStatusesWithLatestLogWebhooksRequest;

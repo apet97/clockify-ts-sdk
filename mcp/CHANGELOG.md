@@ -12,6 +12,7 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 - `clockify_holidays_update` keeps the holiday's automatic time-entry creation. `clockify_demo_cleanup` and the rollback of `clockify_create_work_package` keep a client's CC list when they archive it.
 - `clockify_fix_entry`, `clockify_tags_update` and the task and client tools refuse to replace a record whose current state is incomplete instead of resetting the missing fields.
 - The exact-operation catalog comes from `clockify-sdk-ts-115/operations`; the package no longer ships its own copy.
+- `clockify_webhooks_delivery_diagnose` reads the delivery log from its first page. Clockify numbers these pages from 0, so page 1 used to leave out 50 deliveries. The `page` of `clockify_entity_changes_list` is described as zero-based.
 - `clockify_groups_list_members` reads every page. It used to return the first 50 members.
 - Webhook tools accept every event the specification lists, including the two time-off request events, and no longer accept `TIME_ENTRY_BATCH_DELETED`.
 
