@@ -1051,8 +1051,8 @@ never returns it. It never returns the color of a holiday either, so pass `color
 to `holidayUpdate` if it has one.
 
 `invoiceUpdate` adds `TAX` to `visibleZeroFields` when the invoice has a tax, and
-refuses an invoice with an item that does not apply exactly the first tax, unless
-the patch sets `taxPercent`: the update would make every item apply only that one.
+refuses an invoice with an item that would lose or gain a tax, unless the patch
+sets `taxPercent`: the update would make every item apply only the first tax.
 
 Another write between the read and the update is overwritten: Clockify has no
 conditional writes. An invoice is read back after its update. If only that fails,
