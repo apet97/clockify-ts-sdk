@@ -31,24 +31,19 @@ rationale, risk-register note, and migration/support wording.
 
 - `docs/openapi-operations.json` remains the operation inventory truth for this repo.
 - `output/ts-sdk/codegen-receipt.json` is the generated SDK reachability truth.
-- `docs/operation-dispositions.json` maps every operation to its receipt-derived
-  generated group, method, public client path, naming class, and applicable
-  evidence identifiers.
 - `docs/sdk-operation-naming-classifications.json` governs the exact set of
   operationId-derived operations and fails closed on additions, removals,
   renames, duplicates, or reclassification. It governs names only.
 - `docs/operation-evidence-anchor-inventory.json` separately reviews every
   current discrepancy anchor as operation-specific or not operation-specific.
-  `docs/operation-evidence-map.json` is the derived 175-row audit: each operation
-  either carries its non-empty applicable anchor set or an explicit audited-no-
-  applicable-evidence marker and reason. Omitted/duplicate/orphan rows, unreviewed
-  ledger anchors, false empty markers, and disposition drift fail closed.
+  Omitted, duplicate and unknown anchors and unknown operations fail closed.
 - `docs/operation-evidence-semantic-contract.json` independently pins the
   canonical pagination routes and the validator derives collision-route and
   transitive response-schema sets from current OpenAPI truth. Manual inventory
   drift from those semantic sets fails closed.
-- `docs/operation-parity.json` remains the cross-surface parity truth and keeps
-  generated SDK reachability distinct from TS MCP and GOCLMCP coverage.
+- `docs/operation-parity.json` maps every operation to its generated client path,
+  naming class, MCP tools and CLI command. It keeps generated SDK reachability
+  distinct from TS MCP and GOCLMCP coverage.
 - The generated MCP operation tool covers the corrected route and its complete
   request schema. The parity gate compares official routes and exercises every
   corrected route against the synthetic upstream.
@@ -60,18 +55,16 @@ rationale, risk-register note, and migration/support wording.
 - TS MCP and GOCLMCP exact matches may differ by product scope, but drops from the baseline must be intentional and reviewed.
 - CLI exact matches are an EXACT pin, not a floor: the CLI's command surface is deliberately curated (not auto-generated from all 175 operations), so any change requires a reviewed contract edit, matching the SDK-split rows above rather than the append-only TS MCP/GOCLMCP floors.
 - Adding operations should update OpenAPI inventory, operation parity, naming taxonomy, product surface, and README tables when user-visible.
-- `make operation-coverage` regenerates the ignored codegen receipt through its
-  parity-drift prerequisite before running negative fixtures and the canonical
-  all-operation validator, so it is safe in a clean archive as well as an
-  already-generated worktree.
+- `make operation-coverage` first regenerates the ignored codegen receipt and
+  checks every operation and anchor through its parity-drift prerequisite, so it
+  is safe in a clean archive as well as in a worktree with generated files.
 
 ## Required escalation
 
 Escalate before accepting a coverage drop when:
 
 - A workflow tool disappears from TS MCP or GOCLMCP parity.
-- An OpenAPI operation no longer appears exactly once in the codegen receipt or
-  disposition and evidence-audit artifacts.
+- An OpenAPI operation no longer appears exactly once in the codegen receipt.
 - A discrepancy-ledger anchor lacks an explicit reviewed applicability decision.
 - A reviewed anchor set differs from its independent route/schema expectation.
 - A generated group/method changes without updating the governed naming

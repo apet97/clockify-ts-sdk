@@ -70,8 +70,6 @@ Regenerate with the listed target; the paired `*-drift` / check target in
 |---|---|---|
 | [`openapi-operations.md`](./openapi-operations.md) / [`openapi-operations.json`](./openapi-operations.json) | `make openapi-operations` | All 175 operations in the corrected OpenAPI. |
 | [`operation-parity.md`](./operation-parity.md) / [`operation-parity.json`](./operation-parity.json) | `make operation-parity` | OpenAPI ↔ SDK ↔ CLI ↔ MCP parity. |
-| [`operation-dispositions.json`](./operation-dispositions.json) | `make operation-parity` | Every operation's codegen reachability, naming class, and evidence ids. |
-| [`operation-evidence-map.json`](./operation-evidence-map.json) | `make operation-parity` | Derived 175-row evidence audit joined to [`operation-evidence-anchor-inventory.json`](./operation-evidence-anchor-inventory.json). |
 | [`product-surface.md`](./product-surface.md) / [`product-surface.json`](./product-surface.json) | `make product-surface` | Package, workflow, and root-gate matrix. |
 | [`mcp-tool-manifest.json`](./mcp-tool-manifest.json) / [`mcp-tool-schemas.json`](./mcp-tool-schemas.json) | `make mcp-tool-manifest` / `make mcp-tool-schemas` | Runtime-introspected MCP tool list and input schemas. |
 | [`spec-diff-official.md`](./spec-diff-official.md), [`spec-confidence.md`](./spec-confidence.md), [`live-evidence-index.md`](./live-evidence-index.md) | `make official-openapi-report` | Official-vs-corrected OpenAPI drift and confidence. |

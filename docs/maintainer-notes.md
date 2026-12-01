@@ -79,12 +79,8 @@ catalogue is [`quality-gates.md`](./quality-gates.md).
   hand-maintained files. The `Regenerate` column is authoritative: a command
   means machine-written (never hand-edit); `edit intentionally` means a
   hand-maintained contract you edit alongside its checker and test.
-- When the operation total moves, re-pin
-  `scripts/lib/operation-parity-contract.mjs`
-  (`CANONICAL_SDK_OPERATION_COUNTS`), `scripts/lint-openapi-contract.mjs`,
-  `docs/operation-coverage-contract.json`, `docs/openapi-source-lock.json`, and the
-  index-based fixtures in `scripts/generate-operation-parity.test.mjs` and
-  `scripts/operation-evidence-semantics.test.mjs`.
+- When the operation total moves, re-pin `docs/operation-coverage-contract.json`,
+  `docs/openapi-source-lock.json`, and `scripts/operation-evidence-semantics.test.mjs`.
 
 ## A spec change invalidates live evidence
 

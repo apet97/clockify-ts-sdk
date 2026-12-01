@@ -1,340 +1,78 @@
-export const CANONICAL_SDK_OPERATION_COUNTS = Object.freeze({
-    sdkGenerated: 175,
-    sdkExplicitlyNamed: 149,
-    sdkOperationIdDerived: 26,
-});
+// What the OpenAPI inventory, the codegen receipt and the reviewed records must agree on. The records are the names of
+// the operations that the spec does not name, and the applicability of every anchor of the discrepancy ledger.
 
-const NO_APPLICABLE_EVIDENCE_REASON =
-    "No operation-specific discrepancy anchor applies in the current ledger.";
+const duplicates = (values) => [...new Set(values.filter((value, index) => values.indexOf(value) !== index))];
 
-export function buildOperationEvidenceAudit({ evidenceAnchors = [], inventory }) {
-    const evidenceByOperation = new Map(
-        (inventory?.operations ?? []).map((operation) => [operation.operationId, []]),
-    );
-    for (const anchor of evidenceAnchors) {
-        if (anchor?.applicability !== "operation-specific") continue;
-        for (const operationId of anchor.operationIds ?? []) {
-            evidenceByOperation.get(operationId)?.push(anchor.evidenceId);
-        }
-    }
-    return (inventory?.operations ?? []).map((operation) => {
-        const evidenceIds = evidenceByOperation.get(operation.operationId) ?? [];
-        return evidenceIds.length > 0
-            ? { operationId: operation.operationId, status: "applicable", evidenceIds }
-            : {
-                  operationId: operation.operationId,
-                  status: "audited-no-applicable-evidence",
-                  evidenceIds: [],
-                  reason: NO_APPLICABLE_EVIDENCE_REASON,
-              };
-    });
-}
+export const explicitlyNamed = ({ sdkGroup, sdkMethod }) => Boolean(sdkGroup && sdkMethod);
+export const clientPath = ({ resource, methodName }) => `client.${resource}.${methodName}`;
 
-export function buildOperationDisposition({
-    evidenceAudit = [],
-    inventory,
-    receipt,
-}) {
-    const inventoryById = new Map(
-        (inventory?.operations ?? []).map((operation) => [operation.operationId, operation]),
-    );
-    const evidenceById = new Map(evidenceAudit.map((row) => [row.operationId, row.evidenceIds]));
-    const operations = (receipt?.operations ?? []).map((generatedOperation) => {
-        const inventoryOperation = inventoryById.get(generatedOperation.operationId);
-        const explicit = Boolean(inventoryOperation?.sdkGroup && inventoryOperation?.sdkMethod);
-        return {
-            operationId: generatedOperation.operationId,
-            httpMethod: generatedOperation.httpMethod,
-            path: generatedOperation.path,
-            generated: {
-                group: generatedOperation.resource,
-                method: generatedOperation.methodName,
-                clientPath: `client.${generatedOperation.resource}.${generatedOperation.methodName}`,
-                reachable: true,
-            },
-            sdkNaming: explicit ? "explicit" : "operationId-derived",
-            evidenceIds: evidenceById.get(generatedOperation.operationId) ?? [],
-        };
-    });
-    return {
-        schemaVersion: 1,
-        summary: {
-            sdkGenerated: operations.length,
-            sdkExplicitlyNamed: operations.filter((operation) => operation.sdkNaming === "explicit").length,
-            sdkOperationIdDerived: operations.filter(
-                (operation) => operation.sdkNaming === "operationId-derived",
-            ).length,
-        },
-        operations,
+// Every operation is generated once, under the name that the spec or else the reviewed classification gives it.
+export function namingProblems({ classifications, inventory, receipt }) {
+    const problems = [];
+    const rowsById = (label, rows) => {
+        for (const id of duplicates(rows.map(({ operationId }) => operationId))) problems.push(`${id}: duplicate ${label} rows`);
+        return new Map(rows.map((row) => [row.operationId, row]));
     };
+    const specified = rowsById("inventory", inventory.operations);
+    const generated = rowsById("receipt", receipt.operations);
+    const classified = rowsById("classification", classifications);
+
+    if (receipt.ok !== true) problems.push("codegen receipt: not ok");
+    for (const [label, { operationCount, operations }] of Object.entries({ inventory, receipt })) {
+        if (operationCount !== operations.length) {
+            problems.push(`${label}: operationCount is ${operationCount}, but there are ${operations.length} rows`);
+        }
+    }
+    for (const [label, rows] of Object.entries({ receipt: generated, classification: classified })) {
+        for (const id of rows.keys()) if (!specified.has(id)) problems.push(`${id}: ${label} row without an operation`);
+    }
+    for (const [id, operation] of specified) {
+        const explicit = explicitlyNamed(operation);
+        const classification = classified.get(id);
+        const row = generated.get(id);
+        if (!explicit && (operation.sdkGroup || operation.sdkMethod)) problems.push(`${id}: the spec names only a group or only a method`);
+        if (explicit && classification) problems.push(`${id}: the spec names it, but it is classified as operationId-derived`);
+        if (!explicit && !classification) problems.push(`${id}: operationId-derived without a reviewed classification`);
+        if (!row) {
+            problems.push(`${id}: not in the codegen receipt`);
+            continue;
+        }
+        if (row.httpMethod !== operation.method || row.path !== operation.path) {
+            problems.push(`${id}: the receipt has ${row.httpMethod} ${row.path}, the spec has ${operation.method} ${operation.path}`);
+        }
+        const name = explicit
+            ? { resource: operation.sdkGroup, methodName: operation.sdkMethod }
+            : { resource: classification?.generatedGroup, methodName: classification?.generatedMethod };
+        if (clientPath(row) !== clientPath(name)) problems.push(`${id}: generated as ${clientPath(row)}, must be ${clientPath(name)}`);
+    }
+    return problems;
 }
 
-export function validateOperationDisposition({
-    artifact,
-    classifications = [],
-    evidenceAnchors = [],
-    evidenceAudit = [],
-    inventory,
-    knownEvidenceIds,
-    receipt,
-    semanticEvidenceExpectations = {},
-}) {
-    const failures = [];
-    const inventoryOperations = inventory?.operations ?? [];
-    const receiptOperations = receipt?.operations ?? [];
-    const dispositionOperations = artifact?.operations ?? [];
+// Every anchor of the ledger is reviewed once, and some reviews must equal what the spec itself says.
+export function anchorProblems({ anchors, inventory, ledgerIds, semanticExpectations }) {
+    const problems = [];
+    const known = new Set(inventory.operations.map(({ operationId }) => operationId));
+    const byId = new Map(anchors.map((anchor) => [anchor.evidenceId, anchor]));
+    for (const id of duplicates(anchors.map(({ evidenceId }) => evidenceId))) problems.push(`${id}: duplicate anchor`);
+    for (const id of ledgerIds) if (!byId.has(id)) problems.push(`${id}: ledger anchor without a review`);
 
-    function collectById(label, operations) {
-        const counts = new Map();
-        const byId = new Map();
-        for (const operation of operations) {
-            const operationId = operation?.operationId;
-            counts.set(operationId, (counts.get(operationId) ?? 0) + 1);
-            byId.set(operationId, operation);
-        }
-        for (const [operationId, count] of counts) {
-            if (count > 1) failures.push(`${operationId}: duplicate ${label} rows (${count})`);
-        }
-        return byId;
-    }
-
-    for (const [field, expected] of Object.entries(CANONICAL_SDK_OPERATION_COUNTS)) {
-        const actual = artifact?.summary?.[field];
-        if (actual !== expected) {
-            failures.push(`summary.${field}: expected ${expected} but got ${actual}`);
-        }
-    }
-    if (inventory?.operationCount !== CANONICAL_SDK_OPERATION_COUNTS.sdkGenerated) {
-        failures.push(
-            `inventory.operationCount: expected ${CANONICAL_SDK_OPERATION_COUNTS.sdkGenerated} but got ${inventory?.operationCount}`,
-        );
-    }
-    if (inventoryOperations.length !== inventory?.operationCount) {
-        failures.push(
-            `inventory.operationCount is ${inventory?.operationCount} but inventory has ${inventoryOperations.length} rows`,
-        );
-    }
-    if (receipt?.ok !== true) failures.push("receipt.ok: expected true");
-    if (receipt?.operationCount !== CANONICAL_SDK_OPERATION_COUNTS.sdkGenerated) {
-        failures.push(
-            `receipt.operationCount: expected ${CANONICAL_SDK_OPERATION_COUNTS.sdkGenerated} but got ${receipt?.operationCount}`,
-        );
-    }
-    if (receiptOperations.length !== receipt?.operationCount) {
-        failures.push(
-            `receipt.operationCount is ${receipt?.operationCount} but receipt has ${receiptOperations.length} rows`,
-        );
-    }
-    if (dispositionOperations.length !== receiptOperations.length) {
-        failures.push(
-            `receipt has ${receiptOperations.length} operations but artifact has ${dispositionOperations.length}`,
-        );
-    }
-    if (classifications.length !== CANONICAL_SDK_OPERATION_COUNTS.sdkOperationIdDerived) {
-        failures.push(
-            `classifications: expected ${CANONICAL_SDK_OPERATION_COUNTS.sdkOperationIdDerived} but got ${classifications.length}`,
-        );
-    }
-
-    const inventoryById = collectById("inventory", inventoryOperations);
-    const receiptById = collectById("receipt", receiptOperations);
-    const dispositionById = collectById("disposition", dispositionOperations);
-    const classificationById = collectById("classification", classifications);
-    const evidenceAuditById = collectById("evidence audit", evidenceAudit);
-
-    const anchorCounts = new Map();
-    const anchorsById = new Map();
-    for (const anchor of evidenceAnchors) {
-        anchorCounts.set(anchor?.evidenceId, (anchorCounts.get(anchor?.evidenceId) ?? 0) + 1);
-        anchorsById.set(anchor?.evidenceId, anchor);
-    }
-    for (const [evidenceId, count] of anchorCounts) {
-        if (count > 1) failures.push(`${evidenceId}: duplicate evidence anchor rows (${count})`);
-    }
-
-    const expectedEvidenceByOperation = new Map(
-        inventoryOperations.map((operation) => [operation.operationId, []]),
-    );
-    for (const anchor of evidenceAnchors) {
-        const operationIds = Array.isArray(anchor?.operationIds) ? anchor.operationIds : [];
-        if (knownEvidenceIds && !knownEvidenceIds.has(anchor?.evidenceId)) {
-            failures.push(`${anchor?.evidenceId}: anchor inventory evidenceId is absent from the discrepancy ledger`);
-        }
-        if (anchor?.applicability === "operation-specific") {
-            if (operationIds.length === 0) {
-                failures.push(`${anchor?.evidenceId}: operation-specific anchor must govern at least one operation`);
-            }
-            if (new Set(operationIds).size !== operationIds.length) {
-                failures.push(`${anchor?.evidenceId}: anchor inventory operationIds must be unique`);
-            }
-            for (const operationId of operationIds) {
-                if (!inventoryById.has(operationId)) {
-                    failures.push(`${anchor?.evidenceId}: anchor inventory references unknown operation ${operationId}`);
-                    continue;
-                }
-                expectedEvidenceByOperation.get(operationId).push(anchor.evidenceId);
-            }
-        } else if (anchor?.applicability === "not-operation-specific") {
-            if (operationIds.length !== 0) {
-                failures.push(`${anchor?.evidenceId}: not-operation-specific anchor must have no operationIds`);
-            }
-            if (typeof anchor?.reason !== "string" || anchor.reason.trim() === "") {
-                failures.push(`${anchor?.evidenceId}: not-operation-specific anchor must include a reason`);
-            }
+    for (const { evidenceId: id, applicability, operationIds, reason } of anchors) {
+        if (!ledgerIds.has(id)) problems.push(`${id}: not in the discrepancy ledger`);
+        if (applicability === "operation-specific") {
+            if (operationIds.length === 0) problems.push(`${id}: operation-specific without an operation`);
+            for (const operation of duplicates(operationIds)) problems.push(`${id}: lists ${operation} twice`);
+            for (const operation of operationIds) if (!known.has(operation)) problems.push(`${id}: unknown operation ${operation}`);
+        } else if (applicability === "not-operation-specific") {
+            if (operationIds.length > 0) problems.push(`${id}: not operation-specific, but lists operations`);
+            if (!reason?.trim()) problems.push(`${id}: not operation-specific without a reason`);
         } else {
-            failures.push(`${anchor?.evidenceId}: anchor applicability must be operation-specific or not-operation-specific`);
+            problems.push(`${id}: unknown applicability ${applicability}`);
         }
     }
-    if (knownEvidenceIds) {
-        for (const evidenceId of knownEvidenceIds) {
-            if (!anchorsById.has(evidenceId)) {
-                failures.push(`${evidenceId}: discrepancy-ledger anchor is missing from the anchor inventory`);
-            }
-        }
+    for (const [id, expected] of Object.entries(semanticExpectations)) {
+        const { applicability, operationIds = [] } = byId.get(id) ?? {};
+        const same = JSON.stringify([...operationIds].sort()) === JSON.stringify([...expected.operationIds].sort());
+        if (applicability !== expected.applicability || !same) problems.push(`${id}: differs from what the spec says`);
     }
-    for (const [evidenceId, expectation] of Object.entries(semanticEvidenceExpectations)) {
-        const anchor = anchorsById.get(evidenceId);
-        const expectedOperationIds = [...(expectation?.operationIds ?? [])].sort();
-        const actualOperationIds = [...(anchor?.operationIds ?? [])].sort();
-        if (
-            anchor?.applicability !== expectation?.applicability ||
-            JSON.stringify(actualOperationIds) !== JSON.stringify(expectedOperationIds)
-        ) {
-            failures.push(`${evidenceId}: anchor inventory differs from independent semantic expectation`);
-        }
-    }
-
-    for (const operationId of inventoryById.keys()) {
-        if (!evidenceAuditById.has(operationId)) failures.push(`${operationId}: missing evidence audit row`);
-    }
-    for (const operationId of evidenceAuditById.keys()) {
-        if (!inventoryById.has(operationId)) {
-            failures.push(`${operationId}: evidence audit row is missing from the OpenAPI inventory`);
-        }
-    }
-    for (const auditRow of evidenceAudit) {
-        const expectedEvidence = expectedEvidenceByOperation.get(auditRow.operationId) ?? [];
-        const hasEvidenceArray = Array.isArray(auditRow.evidenceIds);
-        const actualEvidence = hasEvidenceArray ? auditRow.evidenceIds : [];
-        if (!hasEvidenceArray) {
-            failures.push(`${auditRow.operationId}: evidence audit evidenceIds must be an array`);
-        }
-        if (expectedEvidence.length > 0) {
-            if (
-                auditRow.status !== "applicable" ||
-                JSON.stringify(actualEvidence) !== JSON.stringify(expectedEvidence)
-            ) {
-                failures.push(`${auditRow.operationId}: evidence audit differs from anchor inventory`);
-            }
-        } else {
-            if (auditRow.status !== "audited-no-applicable-evidence") {
-                failures.push(`${auditRow.operationId}: evidence audit must use audited-no-applicable-evidence`);
-            }
-            if (actualEvidence.length !== 0) {
-                failures.push(`${auditRow.operationId}: no-applicable-evidence audit must have empty evidenceIds`);
-            }
-            if (typeof auditRow.reason !== "string" || auditRow.reason.trim() === "") {
-                failures.push(`${auditRow.operationId}: no-applicable-evidence audit must include a reason`);
-            }
-        }
-    }
-
-    for (const operationId of inventoryById.keys()) {
-        if (!receiptById.has(operationId)) failures.push(`${operationId}: missing codegen receipt row`);
-        if (!dispositionById.has(operationId)) failures.push(`${operationId}: missing disposition row`);
-    }
-    for (const operationId of receiptById.keys()) {
-        if (!inventoryById.has(operationId)) {
-            failures.push(`${operationId}: codegen receipt row is missing from the OpenAPI inventory`);
-        }
-    }
-    for (const operationId of dispositionById.keys()) {
-        if (!inventoryById.has(operationId)) {
-            failures.push(`${operationId}: disposition row is missing from the OpenAPI inventory`);
-        }
-    }
-    for (const classification of classifications) {
-        if (!inventoryById.has(classification.operationId)) {
-            failures.push(
-                `${classification.operationId}: governed classification is missing from the OpenAPI inventory`,
-            );
-        }
-        if (classification.sdkNaming !== "operationId-derived") {
-            failures.push(`${classification.operationId}: sdkNaming must be operationId-derived`);
-        }
-        if (Object.prototype.hasOwnProperty.call(classification, "evidenceIds")) {
-            failures.push(`${classification.operationId}: SDK naming classification must not govern evidence`);
-        }
-        for (const field of ["generatedGroup", "generatedMethod"]) {
-            if (typeof classification[field] !== "string" || classification[field].length === 0) {
-                failures.push(`${classification.operationId}: ${field} must be a non-empty string`);
-            }
-        }
-    }
-    let derivedCount = 0;
-    for (const operation of inventoryOperations) {
-        const hasGroup = typeof operation.sdkGroup === "string" && operation.sdkGroup.length > 0;
-        const hasMethod = typeof operation.sdkMethod === "string" && operation.sdkMethod.length > 0;
-        if (hasGroup !== hasMethod) {
-            failures.push(`${operation.operationId}: OpenAPI SDK naming must provide both group and method or neither`);
-        }
-        const explicit = hasGroup && hasMethod;
-        if (!explicit) derivedCount += 1;
-        const classification = classificationById.get(operation.operationId);
-        const generated = receiptById.get(operation.operationId);
-        const disposition = dispositionById.get(operation.operationId);
-        if (explicit && classification) {
-            failures.push(
-                `${operation.operationId}: OpenAPI naming is explicit but classified as operationId-derived`,
-            );
-        }
-        if (!explicit && !classification) {
-            failures.push(
-                `${operation.operationId}: unclassified operationId-derived generated operation`,
-            );
-        }
-        if (generated) {
-            if (generated.httpMethod !== operation.method || generated.path !== operation.path) {
-                failures.push(`${operation.operationId}: codegen receipt method/path does not match OpenAPI inventory`);
-            }
-            const expectedGroup = explicit ? operation.sdkGroup : classification?.generatedGroup;
-            const expectedMethod = explicit ? operation.sdkMethod : classification?.generatedMethod;
-            if (generated.resource !== expectedGroup || generated.methodName !== expectedMethod) {
-                failures.push(
-                    `${operation.operationId}: generated path client.${generated.resource}.${generated.methodName} does not match governed client.${expectedGroup}.${expectedMethod}`,
-                );
-            }
-        }
-        const expectedNaming = explicit ? "explicit" : "operationId-derived";
-        if (disposition && disposition.sdkNaming !== expectedNaming) {
-            failures.push(
-                `${operation.operationId}: OpenAPI naming is ${expectedNaming} but artifact classifies it as ${disposition.sdkNaming}`,
-            );
-        }
-        if (generated && disposition) {
-            const expectedGenerated = {
-                group: generated.resource,
-                method: generated.methodName,
-                clientPath: `client.${generated.resource}.${generated.methodName}`,
-                reachable: true,
-            };
-            if (JSON.stringify(disposition.generated) !== JSON.stringify(expectedGenerated)) {
-                failures.push(`${operation.operationId}: disposition generated reachability differs from codegen receipt`);
-            }
-            if (disposition.httpMethod !== generated.httpMethod || disposition.path !== generated.path) {
-                failures.push(`${operation.operationId}: disposition method/path differs from codegen receipt`);
-            }
-            const expectedEvidence =
-                evidenceAuditById.get(operation.operationId)?.evidenceIds ?? [];
-            if (JSON.stringify(disposition.evidenceIds) !== JSON.stringify(expectedEvidence)) {
-                failures.push(`${operation.operationId}: disposition evidenceIds differ from governance`);
-            }
-        }
-    }
-    if (derivedCount !== CANONICAL_SDK_OPERATION_COUNTS.sdkOperationIdDerived) {
-        failures.push(
-            `OpenAPI operationId-derived count: expected ${CANONICAL_SDK_OPERATION_COUNTS.sdkOperationIdDerived} but got ${derivedCount}`,
-        );
-    }
-    return failures;
+    return problems;
 }

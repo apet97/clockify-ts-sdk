@@ -1,210 +1,51 @@
 {
   "schemaVersion": 1,
   "purpose": "No-regression operation coverage baseline across corrected OpenAPI operations, SDK method stamps, generated MCP operation tools, curated TS MCP tool matches, GOCLMCP exact tool matches, CLI exact command matches, and curated parity overrides. Every operation has an exact MCP tool. Each tsMcp:null row explicitly identifies its exact alternative or explains the curated mapping decision. The goMcpExact floor is a tripwire against unnoticed sibling drift, not a coverage promise. cliExact is an exact pin, not a floor: the CLI's command surface is deliberately curated, so any change to it must be a reviewed contract edit.",
-  "policyDocument": {
-    "path": "docs/operation-coverage-policy.md",
-    "contains": [
-      "Coverage baseline",
-      "OpenAPI operations",
-      "Generated SDK operations",
-      "Explicitly named SDK operations",
-      "OperationId-derived SDK operations",
-      "TS MCP exact operation/tool matches",
-      "GOCLMCP exact operation/tool matches",
-      "CLI exact command/operation matches",
-      "Curated parity overrides",
-      "Required escalation",
-      "make operation-coverage"
-    ],
-    "forbiddenMarkers": [
-      "TODO",
-      "TBD"
-    ]
-  },
-  "reportInputs": {
-    "openapiOperations": "docs/openapi-operations.json",
-    "operationParity": "docs/operation-parity.json",
-    "operationDispositions": "docs/operation-dispositions.json",
-    "sdkNamingClassifications": "docs/sdk-operation-naming-classifications.json",
-    "operationEvidence": "docs/operation-evidence-map.json",
-    "operationEvidenceAnchors": "docs/operation-evidence-anchor-inventory.json",
-    "operationEvidenceSemantics": "docs/operation-evidence-semantic-contract.json",
-    "correctedOpenapi": "spec/corrected/clockify.corrected.openapi.yaml",
-    "discrepancyLedger": "spec/evidence/discrepancies.md",
-    "sdkCodegenReceipt": "output/ts-sdk/codegen-receipt.json"
-  },
   "thresholds": {
     "operations": {
       "value": 175,
-      "direction": "exact",
       "reason": "corrected OpenAPI operation count; docs/openapi-operations.json is the operation inventory truth this repo derives from",
       "changedOn": "2026-09-11"
     },
     "sdkGenerated": {
       "value": 175,
-      "direction": "exact",
       "reason": "SDK codegen stamps exactly one reachable method per corrected operation",
       "changedOn": "2026-09-11"
     },
     "sdkExplicitlyNamed": {
       "value": 149,
-      "direction": "exact",
       "reason": "the generated SDK split is exact: 175 reachable operations = 149 explicitly named + 26 operationId-derived",
       "changedOn": "2026-09-11"
     },
     "sdkOperationIdDerived": {
       "value": 26,
-      "direction": "exact",
       "reason": "the generated SDK split is exact: 175 reachable operations = 149 explicitly named + 26 operationId-derived",
       "changedOn": "2026-09-11"
     },
     "tsMcpExact": {
       "value": 97,
-      "direction": "floor",
       "reason": "no-regression floor for TS MCP operation/tool matches; drops from baseline must be intentional and reviewed",
       "changedOn": "2026-08-10"
     },
     "goMcpExact": {
       "value": 80,
-      "direction": "floor",
       "reason": "tripwire against unnoticed GOCLMCP sibling drift, not a coverage promise",
       "changedOn": "2026-08-10"
     },
     "cliExact": {
       "value": 61,
-      "direction": "exact",
       "reason": "the CLI's 66-command surface (64 leafCommand() leaves + 2 Commander built-ins, --version/help) is deliberately curated, not auto-generated from all 175 operations, so an exact pin forces every CLI leaf addition/removal that changes operation coverage to be a reviewed contract edit -- matching operations/sdkGenerated/sdkExplicitlyNamed/sdkOperationIdDerived, not the append-only goMcpExact/tsMcpExact floors. 62 -> 61 on 2026-11-29: status and stop moved from the workspace-wide GET /time-entries/status/in-progress (403 code 501 for non-admins when onlyAdminsSeeAllTimeEntries is set) to the self-scoped GET /user/{userId}/time-entries?in-progress=true, leaving no CLI leaf on the workspace-wide route",
       "changedOn": "2026-11-29"
     },
     "curated": {
       "value": 32,
-      "direction": "floor",
       "reason": "no-regression floor for curated parity overrides; every tsMcp:null row must independently carry its own overrideReason",
       "changedOn": "2026-08-10"
     },
     "mcpOperationTools": {
-      "direction": "exact",
       "value": 175,
       "reason": "One exact MCP operation tool per corrected and official OpenAPI operation.",
       "changedOn": "2026-11-30"
     }
-  },
-  "requiredDocs": [
-    "docs/operation-coverage-policy.md",
-    "docs/openapi-operations.json",
-    "docs/operation-dispositions.json",
-    "docs/operation-evidence-map.json",
-    "docs/operation-evidence-anchor-inventory.json",
-    "docs/operation-evidence-semantic-contract.json",
-    "docs/operation-parity.json",
-    "docs/operation-parity-overrides.json",
-    "docs/sdk-operation-naming-classifications.json"
-  ],
-  "supportingEvidence": [
-    {
-      "path": "docs/openapi-operations.json",
-      "contains": [
-        "operationId",
-        "sdkGroup",
-        "sdkMethod"
-      ]
-    },
-    {
-      "path": "docs/operation-dispositions.json",
-      "contains": [
-        "sdkGenerated",
-        "sdkExplicitlyNamed",
-        "sdkOperationIdDerived",
-        "reachable",
-        "evidenceIds"
-      ]
-    },
-    {
-      "path": "docs/operation-evidence-map.json",
-      "contains": [
-        "Explicit evidence audit for every corrected OpenAPI operation",
-        "audited-no-applicable-evidence",
-        "publishAssignments",
-        "addInvoice",
-        "createWebhook",
-        "getTimeOffPolicies",
-        "operations",
-        "evidenceIds"
-      ]
-    },
-    {
-      "path": "docs/operation-evidence-anchor-inventory.json",
-      "contains": [
-        "Separately reviewed inventory",
-        "operation-specific",
-        "not-operation-specific",
-        "updateInvoice",
-        "evidenceId"
-      ]
-    },
-    {
-      "path": "docs/operation-evidence-semantic-contract.json",
-      "contains": [
-        "Independent semantic expectations",
-        "canonicalPaginatedRoutes"
-      ]
-    },
-    {
-      "path": "docs/operation-parity.json",
-      "contains": [
-        "sdkGenerated",
-        "sdkExplicitlyNamed",
-        "sdkOperationIdDerived",
-        "tsMcpExact",
-        "goMcpExact",
-        "cliExact",
-        "curated",
-        "candidateTools"
-      ]
-    },
-    {
-      "path": "docs/sdk-operation-naming-classifications.json",
-      "contains": [
-        "operationId-derived",
-        "generatedGroup",
-        "generatedMethod"
-      ]
-    },
-    {
-      "path": "docs/operation-parity-overrides.json",
-      "contains": [
-        "Curated TS MCP, GOCLMCP, and CLI parity mappings",
-        "cliLeafExclusions",
-        "reason"
-      ]
-    },
-    {
-      "path": "scripts/generate-operation-parity.mjs",
-      "contains": [
-        "codegen-receipt.json",
-        "tsMcpExact",
-        "goMcpExact",
-        "cliExact",
-        "curated"
-      ]
-    },
-    {
-      "path": "scripts/lib/operation-parity-contract.mjs",
-      "contains": [
-        "sdkGenerated",
-        "sdkExplicitlyNamed",
-        "sdkOperationIdDerived",
-        "unclassified operationId-derived generated operation",
-        "duplicate ${label} rows"
-      ]
-    },
-    {
-      "path": "scripts/lint-openapi-contract.mjs",
-      "contains": [
-        "expectedOperations",
-        "expectedSdkExplicitlyNamed",
-        "thresholds.sdkExplicitlyNamed.value"
-      ]
-    }
-  ]
+  }
 }

@@ -86,7 +86,6 @@ async function createFixture() {
         "docs/docs-counts-contract.json",
         "docs/openapi-operations.json",
         "docs/operation-parity.json",
-        "docs/operation-dispositions.json",
         "docs/mcp-tools.json",
         "docs/product-surface.json",
         "docs/cli-commands.json",
@@ -144,7 +143,7 @@ test("docs-counts prints the shared failure footer with a re-run hint and contra
     const result = await withFixture(async (fixtureRoot) => {
         const file = path.join(fixtureRoot, "docs/README.md");
         const text = await readFile(file, "utf8");
-        await writeFile(file, stale(stale(text, "All 175 operations", "All 174 operations"), "175-row", "174-row"));
+        await writeFile(file, stale(text, "All 175 operations", "All 174 operations"));
     });
     assert.equal(result.code, 1);
     assert.match(result.stderr, /re-run: make docs-counts/);
@@ -155,7 +154,7 @@ test("docs-counts rejects a stale README operation count", async () => {
     const result = await withFixture(async (fixtureRoot) => {
         const file = path.join(fixtureRoot, "docs/README.md");
         const text = await readFile(file, "utf8");
-        await writeFile(file, stale(stale(text, "All 175 operations", "All 174 operations"), "175-row", "174-row"));
+        await writeFile(file, stale(text, "All 175 operations", "All 174 operations"));
     });
     assert.equal(result.code, 1);
     assert.match(result.stderr, /stale count string|derived current claim/);

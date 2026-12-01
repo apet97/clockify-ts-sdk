@@ -4,11 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parse } from "yaml";
 import { exactOperationName } from "./lib/exact-operation-name.mjs";
-import {
-    buildOperationEvidenceAudit,
-    buildOperationDisposition,
-    validateOperationDisposition,
-} from "./lib/operation-parity-contract.mjs";
+import { anchorProblems, clientPath, explicitlyNamed, namingProblems } from "./lib/operation-parity-contract.mjs";
 import { buildOperationEvidenceSemanticExpectations } from "./lib/operation-evidence-semantics.mjs";
 import { withoutGoMcpProvenance } from "./lib/operation-parity-provenance.mjs";
 import { candidateTools } from "./lib/operation-parity-aliases.mjs";
@@ -21,7 +17,6 @@ const receiptPath = path.join(root, "output", "ts-sdk", "codegen-receipt.json");
 const goCatalogPath = path.join(root, "..", "GOCLMCP", "docs", "tool-catalog.json");
 const overridesPath = path.join(root, "docs", "operation-parity-overrides.json");
 const classificationsPath = path.join(root, "docs", "sdk-operation-naming-classifications.json");
-const evidenceMapPath = path.join(root, "docs", "operation-evidence-map.json");
 const evidenceAnchorInventoryPath = path.join(
     root,
     "docs",
@@ -39,7 +34,6 @@ const correctedOpenapiPath = path.join(
     "clockify.corrected.openapi.yaml",
 );
 const discrepancyLedgerPath = path.join(root, "spec", "evidence", "discrepancies.md");
-const dispositionPath = path.join(root, "docs", "operation-dispositions.json");
 const jsonPath = path.join(root, "docs", "operation-parity.json");
 const mdPath = path.join(root, "docs", "operation-parity.md");
 
@@ -123,7 +117,7 @@ function exactOnlyReason(override, tsMcp, exactOperation) {
     return `No curated tool; served by the exact operation tool ${exactOperation}.`;
 }
 
-function build({ disposition, inventory }) {
+function build({ inventory, receipt }) {
     const tsTools = readTsMcpTools();
     const goSurface = readGoMcpSurface();
     const overrides = readOverrides();
@@ -140,30 +134,27 @@ function build({ disposition, inventory }) {
         }
     }
     const cliByClientPath = cliLeafByClientPath(cliRows);
-    const dispositionByOperation = new Map(
-        disposition.operations.map((operation) => [operation.operationId, operation]),
-    );
+    const sdkByOperation = new Map(receipt.operations.map((row) => [row.operationId, clientPath(row)]));
     const operations = inventory.operations.map((op) => {
         const candidates = candidateTools(op);
         const override = overrides.get(op.operationId) ?? {};
-        const generatedDisposition = dispositionByOperation.get(op.operationId);
         const inferredTsMcp = candidates.find((name) => tsTools.has(name)) ?? null;
         const inferredGoMcp =
             goSurface.byOperation.get(op.operationId) ??
             candidates.find((name) => goSurface.tools.has(name)) ??
             null;
-        const sdk = generatedDisposition?.generated?.clientPath ?? null;
+        const sdk = sdkByOperation.get(op.operationId);
         const exactOperation = exactOperationName(sdk);
         const tsMcp = Object.prototype.hasOwnProperty.call(override, "tsMcp") ? override.tsMcp : inferredTsMcp;
         const goMcp = Object.prototype.hasOwnProperty.call(override, "goMcp") ? override.goMcp : inferredGoMcp;
-        const inferredCli = sdk ? cliByClientPath.get(sdk) ?? null : null;
+        const inferredCli = cliByClientPath.get(sdk) ?? null;
         const cli = Object.prototype.hasOwnProperty.call(override, "cli") ? override.cli : inferredCli;
         return {
             method: op.method,
             path: op.path,
             operationId: op.operationId,
             sdk,
-            sdkNaming: generatedDisposition?.sdkNaming ?? null,
+            sdkNaming: explicitlyNamed(op) ? "explicit" : "operationId-derived",
             candidateTools: candidates,
             tsMcp,
             exactOperation,
@@ -171,7 +162,7 @@ function build({ disposition, inventory }) {
             cli,
             overrideReason: override.reason ?? exactOnlyReason(override, tsMcp, exactOperation),
             parity: {
-                sdkGenerated: generatedDisposition?.generated?.reachable === true,
+                sdkGenerated: sdk !== undefined,
                 tsMcpExact: Boolean(tsMcp),
                 goMcpExact: Boolean(goMcp),
                 cliExact: Boolean(cli),
@@ -181,7 +172,9 @@ function build({ disposition, inventory }) {
     });
     const summary = {
         operations: operations.length,
-        ...disposition.summary,
+        sdkGenerated: receipt.operations.length,
+        sdkExplicitlyNamed: inventory.operations.filter(explicitlyNamed).length,
+        sdkOperationIdDerived: inventory.operations.filter((op) => !explicitlyNamed(op)).length,
         mcpOperationTools: new Set(operations.map(op => op.exactOperation)).size,
         tsMcpExact: operations.filter((op) => op.parity.tsMcpExact).length,
         goMcpExact: operations.filter((op) => op.parity.goMcpExact).length,
@@ -195,9 +188,7 @@ function build({ disposition, inventory }) {
             openapi: "docs/openapi-operations.json",
             sdkCodegenReceipt: "output/ts-sdk/codegen-receipt.json",
             sdkNamingClassifications: "docs/sdk-operation-naming-classifications.json",
-            operationEvidence: "docs/operation-evidence-map.json",
             operationEvidenceAnchors: "docs/operation-evidence-anchor-inventory.json",
-            operationDispositions: "docs/operation-dispositions.json",
             tsMcp: "docs/mcp-tool-manifest.json",
             goMcp: {
                 path: "../GOCLMCP/docs/tool-catalog.json",
@@ -251,126 +242,42 @@ function markdownFor(value) {
 
 const inventory = readJson(openapiPath);
 const receipt = readJson(receiptPath);
-const classificationDocument = readJson(classificationsPath);
-if (
-    classificationDocument.schemaVersion !== 1 ||
-    typeof classificationDocument.purpose !== "string" ||
-    !Array.isArray(classificationDocument.classifications)
-) {
-    console.error("SDK operation naming classifications must have schemaVersion 1, purpose, and classifications");
-    process.exit(1);
-}
-const classifications = classificationDocument.classifications ?? [];
-const evidenceAnchorDocument = readJson(evidenceAnchorInventoryPath);
-if (
-    evidenceAnchorDocument.schemaVersion !== 1 ||
-    typeof evidenceAnchorDocument.purpose !== "string" ||
-    !Array.isArray(evidenceAnchorDocument.anchors)
-) {
-    console.error("Operation evidence anchor inventory must have schemaVersion 1, purpose, and anchors");
-    process.exit(1);
-}
-const evidenceAnchors = evidenceAnchorDocument.anchors;
-const evidenceSemanticContract = readJson(evidenceSemanticContractPath);
-if (
-    evidenceSemanticContract.schemaVersion !== 1 ||
-    typeof evidenceSemanticContract.purpose !== "string" ||
-    !Array.isArray(evidenceSemanticContract.canonicalPaginatedRoutes)
-) {
-    console.error("Operation evidence semantic contract must have schemaVersion 1, purpose, and canonicalPaginatedRoutes");
-    process.exit(1);
-}
-const semanticEvidenceExpectations = buildOperationEvidenceSemanticExpectations({
-    inventory,
-    openapi: parse(fs.readFileSync(correctedOpenapiPath, "utf8")),
-    semanticContract: evidenceSemanticContract,
-});
-const evidenceAudit = buildOperationEvidenceAudit({ evidenceAnchors, inventory });
-const evidenceDocument = {
-    schemaVersion: 1,
-    purpose: "Explicit evidence audit for every corrected OpenAPI operation, derived from the separately reviewed complete discrepancy-anchor inventory.",
-    sources: {
-        openapi: "docs/openapi-operations.json",
-        anchorInventory: "docs/operation-evidence-anchor-inventory.json",
-        semanticContract: "docs/operation-evidence-semantic-contract.json",
-        discrepancyLedger: "spec/evidence/discrepancies.md",
-    },
-    summary: {
-        operations: evidenceAudit.length,
-        applicable: evidenceAudit.filter((row) => row.status === "applicable").length,
-        auditedNoApplicableEvidence: evidenceAudit.filter(
-            (row) => row.status === "audited-no-applicable-evidence",
-        ).length,
-    },
-    operations: evidenceAudit,
-};
-const discrepancyLedger = fs.readFileSync(discrepancyLedgerPath, "utf8");
-const knownEvidenceIds = new Set(
-    [...discrepancyLedger.matchAll(/^### `([^`]+)`/gm)].map((match) => match[1]),
-);
-const dispositionCore = buildOperationDisposition({
-    evidenceAudit,
-    inventory,
-    receipt,
-});
-const disposition = {
-    schemaVersion: dispositionCore.schemaVersion,
-    purpose: "All corrected OpenAPI operations mapped to codegen-receipt reachability and governed SDK naming classification.",
-    sources: {
-        openapi: "docs/openapi-operations.json",
-        sdkCodegenReceipt: "output/ts-sdk/codegen-receipt.json",
-        sdkNamingClassifications: "docs/sdk-operation-naming-classifications.json",
-        operationEvidence: "docs/operation-evidence-map.json",
-        operationEvidenceAnchors: "docs/operation-evidence-anchor-inventory.json",
-        operationEvidenceSemantics: "docs/operation-evidence-semantic-contract.json",
-        discrepancyLedger: "spec/evidence/discrepancies.md",
-    },
-    summary: dispositionCore.summary,
-    operations: dispositionCore.operations,
-};
-const dispositionFailures = validateOperationDisposition({
-    artifact: disposition,
-    classifications,
-    evidenceAnchors,
-    evidenceAudit,
-    inventory,
-    knownEvidenceIds,
-    receipt,
-    semanticEvidenceExpectations,
-});
-if (dispositionFailures.length > 0) {
-    console.error("Operation disposition validation failed:");
-    for (const failure of dispositionFailures) console.error(`- ${failure}`);
+const { classifications } = readJson(classificationsPath);
+const { anchors } = readJson(evidenceAnchorInventoryPath);
+const ledger = fs.readFileSync(discrepancyLedgerPath, "utf8");
+const problems = [
+    ...namingProblems({ classifications, inventory, receipt }),
+    ...anchorProblems({
+        anchors,
+        inventory,
+        ledgerIds: new Set([...ledger.matchAll(/^### `([^`]+)`/gm)].map(([, id]) => id)),
+        semanticExpectations: buildOperationEvidenceSemanticExpectations({
+            inventory,
+            openapi: parse(fs.readFileSync(correctedOpenapiPath, "utf8")),
+            semanticContract: readJson(evidenceSemanticContractPath),
+        }),
+    }),
+];
+if (problems.length > 0) {
+    console.error(`Operation parity failed:\n${problems.map((problem) => `- ${problem}`).join("\n")}`);
     process.exit(1);
 }
 
-const parity = build({ disposition, inventory });
-const expectedDisposition = jsonFor(disposition);
-const expectedEvidence = jsonFor(evidenceDocument);
+const parity = build({ inventory, receipt });
 const expectedJson = jsonFor(parity);
 const expectedMd = markdownFor(parity);
 
 if (args.has("--write")) {
-    fs.writeFileSync(evidenceMapPath, expectedEvidence);
-    fs.writeFileSync(dispositionPath, expectedDisposition);
     fs.writeFileSync(jsonPath, expectedJson);
     fs.writeFileSync(mdPath, expectedMd);
-    console.log("wrote docs/operation-evidence-map.json, docs/operation-dispositions.json, and docs/operation-parity.{json,md}");
+    console.log("wrote docs/operation-parity.{json,md}");
     process.exit(0);
 }
 
 if (args.has("--check")) {
-    const currentEvidence = fs.existsSync(evidenceMapPath)
-        ? fs.readFileSync(evidenceMapPath, "utf8")
-        : "";
-    const currentDisposition = fs.existsSync(dispositionPath)
-        ? fs.readFileSync(dispositionPath, "utf8")
-        : "";
     const currentJson = fs.existsSync(jsonPath) ? fs.readFileSync(jsonPath, "utf8") : "";
     const currentMd = fs.existsSync(mdPath) ? fs.readFileSync(mdPath, "utf8") : "";
     const stale = [];
-    if (currentEvidence !== expectedEvidence) stale.push("docs/operation-evidence-map.json");
-    if (currentDisposition !== expectedDisposition) stale.push("docs/operation-dispositions.json");
     if (withoutGoMcpProvenance(currentJson) !== withoutGoMcpProvenance(expectedJson)) {
         stale.push("docs/operation-parity.json");
     }
