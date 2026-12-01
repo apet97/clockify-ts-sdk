@@ -199,15 +199,7 @@ export class PostgresPool extends PostgresQueryable implements SqlPool {
             );
         }
         if (urlFile) {
-            const conflicting = [
-                "PGHOST",
-                "PGPORT",
-                "PGDATABASE",
-                "PGUSER",
-                "PGPASSFILE",
-                "PGSSLMODE",
-            ].filter((name) => Object.prototype.hasOwnProperty.call(env, name));
-            if (conflicting.length > 0) {
+            if ([...ALLOWED_PG_ENVIRONMENT].some((name) => Object.hasOwn(env, name))) {
                 throw new Error(
                     "CLOCKIFY_MCP_DATABASE_URL_FILE cannot be combined with PG* connection settings",
                 );
@@ -335,8 +327,7 @@ function postgresUrlConfig(value: string, ca?: string): PoolConfig {
     if (sslModes.length > 1) {
         throw new Error("PostgreSQL connection URL must set sslmode at most once");
     }
-    const sslMode = sslModes[0];
-    const ssl = parseSslMode(sslMode ?? undefined, ca);
+    const ssl = parseSslMode(sslModes[0], ca);
     url.searchParams.delete("sslmode");
     return {
         connectionString: url.href,
@@ -427,41 +418,36 @@ interface PgPassEntry {
 }
 
 function splitPgPassLine(line: string): PgPassEntry {
-    const fields = [""];
+    const fields: string[] = [];
+    let field = "";
     let escaped = false;
     for (const character of line) {
         if (escaped) {
-            appendPgPassCharacter(fields, character);
+            field += character;
             escaped = false;
         } else if (character === "\\") {
             escaped = true;
         } else if (character === ":") {
-            fields.push("");
+            fields.push(field);
+            field = "";
         } else {
-            appendPgPassCharacter(fields, character);
+            field += character;
         }
     }
-    if (escaped || fields.length !== 5) {
+    fields.push(field);
+    const [host, port, database, user, password] = fields;
+    if (
+        escaped ||
+        fields.length !== 5 ||
+        host === undefined ||
+        port === undefined ||
+        database === undefined ||
+        user === undefined ||
+        password === undefined
+    ) {
         throw new Error("PGPASSFILE contains a malformed entry");
     }
-    return {
-        host: requirePgPassField(fields, 0),
-        port: requirePgPassField(fields, 1),
-        database: requirePgPassField(fields, 2),
-        user: requirePgPassField(fields, 3),
-        password: requirePgPassField(fields, 4),
-    };
-}
-
-function appendPgPassCharacter(fields: string[], character: string): void {
-    const index = fields.length - 1;
-    fields[index] = requirePgPassField(fields, index) + character;
-}
-
-function requirePgPassField(fields: readonly string[], index: number): string {
-    const field = fields[index];
-    if (field === undefined) throw new Error("PGPASSFILE contains a malformed entry");
-    return field;
+    return { host, port, database, user, password };
 }
 
 function pgPassFieldMatches(pattern: string, value: string): boolean {
