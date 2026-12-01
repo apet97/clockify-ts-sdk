@@ -3,7 +3,7 @@ import { Buffer } from "node:buffer";
 import { parseArgs } from "node:util";
 
 import { buildRoutingOptions, createContext } from "./client.js";
-import { resolvesToModule } from "./direct-invocation.js";
+import { isParseArgsError, resolvesToModule } from "./direct-invocation.js";
 import { requireIssuerUrl } from "./http-url.js";
 import { PostgresCredentialStore } from "./remote/credentials.js";
 import { loadKeyringFile } from "./remote/crypto.js";
@@ -353,15 +353,6 @@ class AdminUsageError extends Error {
         super(message);
         this.name = "AdminUsageError";
     }
-}
-
-function isParseArgsError(error: unknown): boolean {
-    return (
-        error instanceof TypeError &&
-        "code" in error &&
-        typeof error.code === "string" &&
-        error.code.startsWith("ERR_PARSE_ARGS_")
-    );
 }
 
 if (resolvesToModule(process.argv[1], import.meta.filename)) {
