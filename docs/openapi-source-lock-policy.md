@@ -1,10 +1,22 @@
 # OpenAPI Source Lock Policy
 
-`docs/openapi-source-lock.json` binds the corrected OpenAPI snapshot in this
-repository to one exact, publicly resolvable upstream commit in
-`apet97/go-clockify`. It exists so that "what commit is our snapshot derived
-from" is an answerable, checkable question instead of an implicit claim in a
-roadmap receipt.
+`docs/openapi-source-lock.json` binds the corrected OpenAPI snapshot to one
+exact, publicly resolvable commit of this repository, `apet97/clockify-ts-sdk`.
+It exists so that "which commit approved these spec bytes" is an answerable,
+checkable question instead of an implicit claim in a roadmap receipt.
+
+## The source is this repository
+
+Since 2026-12-01 `apet97/go-clockify` is no longer the spec source. This
+repository is: spec changes are made here and land on `main` here.
+
+The lock therefore no longer compares the spec with an independent upstream.
+The locked commit, the spec and the provenance record it pins as the composer
+all belong to this repository. A passing `make openapi-source-lock` proves that
+the locked commit is public and still serves the approved bytes. It does not
+prove that a second, separately maintained source agrees with them; the
+remaining outside checks are the official-spec drift report and the sandbox
+campaign.
 
 ## What the lock records
 
@@ -19,8 +31,10 @@ offline by `scripts/lib/openapi-source-lock.mjs`:
 - `sourcePath` — the canonical OpenAPI document's path within that repository.
 - `sourceBytes` / `sourceSha256` — the exact byte length and SHA-256 of that
   file at the locked commit.
-- `composerPath` — the generator/composer tool's path within that repository.
-  Always required: it is what a verifier fetches.
+- `composerPath` — the path of what produced the document, within that
+  repository. Always required: it is what a verifier fetches. No composer runs
+  any more, so it names `spec/corrected/local-spec-provenance.json`, pinned as it
+  stood at the locked commit. Editing the working copy does not change the pin.
 - `composerVersion` **or** `composerSha256` — exactly one. `composerVersion`
   is a declarative pointer (not independently checkable by hash);
   `composerSha256` is a verifiable content hash of the file at `composerPath`.
@@ -59,7 +73,8 @@ and hash values. It never prints raw file contents or credentials.
 Only a human may approve a new `commit` (or a repository/path change) —
 that is `H01-LOCK`. To change the lock:
 
-1. Land the upstream change in `apet97/go-clockify` first.
+1. Land the spec change on this repository's `main` first, so the commit is
+   public.
 2. Gather candidate values (repository URL, full commit SHA, source path,
    byte count, SHA-256, composer identity) and verify them independently
    against the public GitHub remote — a raw-content fetch and a commits-API
