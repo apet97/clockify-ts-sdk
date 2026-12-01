@@ -29,11 +29,6 @@ export function noteReportsAppBudget(budget: ReportsAppBudget, warning: string):
     budget.add(warning);
 }
 
-/**
- * Slack for receipt fields `syncBudgetReceipt` rewrites between exact
- * measurements: `limits.shown`/`omitted` digit counts and `truncated` can
- * shrink the serialization by a few bytes without any prune step.
- */
 const RECEIPT_SLACK_BYTES = 64;
 
 export function fitReportsAppModel(
@@ -81,7 +76,6 @@ function pruneOneStep(model: ReportsAppModelV1, budget: ReportsAppBudget): numbe
     throw new Error("Reports App model could not be reduced below its 64 KiB budget.");
 }
 
-/** Serialized size of a value (an upper bound on what replacing it saves). */
 function jsonBytes(value: unknown): number {
     return Buffer.byteLength(JSON.stringify(value), "utf8");
 }
@@ -109,11 +103,6 @@ function syncBudgetReceipt(model: ReportsAppModelV1, budget: ReportsAppBudget): 
         pagedViewHasLaterPage(model);
 }
 
-/**
- * Whether the report has rows on later pages. `limits.omitted` is per page
- * (see `pageAvailable`), so a known whole-report total decides this; without
- * one, a full page is the only signal.
- */
 function pagedViewHasLaterPage(model: ReportsAppModelV1): boolean {
     const view = model.view;
     if (view.kind !== "detailed" && view.kind !== "attendance" && view.kind !== "expense") {

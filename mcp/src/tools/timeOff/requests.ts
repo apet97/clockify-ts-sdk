@@ -19,10 +19,6 @@ import { clarifyResult } from "../resolve-clarify.js";
 import { userRefHelpers } from "../user-refs.js";
 import { resolvePolicyId, validateDatePrefix } from "../workflows/resolve.js";
 
-// The POST-search `statuses` filter accepts only [ALL, PENDING, APPROVED,
-// REJECTED]. It 400s on WITHDRAWN (code 501, live-verified 2026-06-15; see
-// discrepancies.md `time-off.requests.get.dead-route`). WITHDRAWN is a
-// per-request response status, not a valid search filter.
 const REQUEST_SEARCH_STATUSES = ["ALL", "PENDING", "APPROVED", "REJECTED"] as const;
 
 export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): void {
@@ -71,9 +67,6 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
             if (args.end) req.end = args.end;
             if (args.statuses) req.statuses = args.statuses;
             if (users) req.users = users;
-            // timeOff.list returns the TimeOffRequestsResponse envelope
-            // ({ count, requests }), NOT a bare array (live-verified 2026-06-18);
-            // unwrap `requests` and report the server-side `count`.
             const res = await ctx.client.timeOff.list(req);
             const items = res.requests ?? [];
             return successResult("clockify_time_off_requests_list", items, {
@@ -149,10 +142,6 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
         },
         {
             preview: async (args) => {
-                // The submit period shape is policy-unit dependent: DAYS-unit policies
-                // reject {start,end} and want {start,days}; HOURS-unit policies want
-                // {start,end} and reject days (live-verified 2026-06-21). The tool
-                // can't see the policy unit, so require at least one of end / days.
                 if ((args.end === undefined) === (args.days === undefined)) {
                     return errorResult(
                         "clockify_time_off_requests_submit",
@@ -213,9 +202,6 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
             inputSchema: {
                 policyId: z.string().min(1).describe("Policy id (24-hex) or exact policy name."),
                 requestId: z.string().min(1),
-                // The wire `status` target accepts only APPROVED / REJECTED;
-                // PENDING and WITHDRAWN are read-only request states it rejects
-                // (live-verified 2026-06-18).
                 statusType: z.enum(["APPROVED", "REJECTED"]),
                 note: z.string().optional(),
             },
@@ -224,8 +210,6 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
         {
             preview: async (args) => {
                 const policyId = await resolvePolicyId(ctx, args.policyId);
-                // The live status endpoint is policy-scoped and the wire field is
-                // `status` (`statusType` only appears in responses).
                 const body: ClockifyRequestBody<ClockifyApi.ChangeTimeOffRequestStatusTimeOffRequest> =
                     { status: args.statusType };
                 if (args.note) body.note = args.note;

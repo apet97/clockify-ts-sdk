@@ -1,12 +1,3 @@
-/**
- * Time-off policy tools — the rules that requests and balances hang off.
- * Wraps `client.timeOffPolicies.{list, get, create, update, updateStatus}`.
- *
- * The update path is a read-then-replace: PUT replaces the whole policy, so
- * the module rebuilds a complete body from the current policy and applies the
- * caller's patch on top. The `policy*` helpers below do that reconstruction
- * and reject a current policy the API cannot round-trip.
- */
 import type { McpServer } from "@modelcontextprotocol/server";
 import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { resolveGroupRefs, resolveUserRefs } from "clockify-sdk-ts-115/resolve";
@@ -40,10 +31,6 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
             idempotent: true,
         },
         async (args) => {
-            // The generated ListTimeOffPolicies type declares `page` as a string
-            // (the GET serializes page/page-size to the query string, NOT a body
-            // whitelist, so kebab `page-size` is correct and the wire form is
-            // identical). Live-verified 200 honoring page-size (2026-06-18).
             const req: ClockifyApi.ListTimeOffPoliciesRequest = {
                 workspaceId: ctx.workspaceId,
                 page: String(args.page ?? 1),
@@ -136,8 +123,6 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
                         );
                     resolvedGroupIds = r.groupIds;
                 }
-                // `approve` is wire-required: omitting it returns 400 "must not
-                // be null" regardless of how the assignees are shaped.
                 const request: ClockifyApi.CreateTimeOffPolicyRequest = {
                     name: args.name,
                     workspaceId: ctx.workspaceId,
@@ -194,8 +179,6 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
         },
         {
             preview: async (args) => {
-                // Resolve the EXPLICIT replacement scope before reconstructing
-                // the replacement request. Stored execution does no resolution.
                 let resolvedUserIds = args.userIds;
                 let resolvedGroupIds = args.userGroupIds;
                 if (args.userIds?.length) {

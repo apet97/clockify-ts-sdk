@@ -281,14 +281,6 @@ function requiredRequestId(value: string): string {
     return value;
 }
 
-/**
- * Describe the routing the server resolved when it is not the live-confirmed
- * `global` profile. `buildRoutingOptions` supplies
- * `acknowledgeUnconfirmedRegion` on the operator's behalf, so without this
- * line a `CLOCKIFY_REGION` inherited from an env file or a shared launcher
- * config would send authenticated traffic to an unproven host with nothing on
- * the record. Returns `undefined` for `global` and for unrouted defaults.
- */
 export function unconfirmedRegionNotice(
     routing: ClockifyRoutingOptions | undefined,
 ): string | undefined {
@@ -298,15 +290,6 @@ export function unconfirmedRegionNotice(
     return `routing: using the unconfirmed "${host}" Clockify profile from CLOCKIFY_REGION/CLOCKIFY_SUBDOMAIN. Only the global profile is live-confirmed; unset them to route to api.clockify.me.`;
 }
 
-/**
- * A `Context` whose `client` / `workspaceId` getters throw the captured
- * `MissingCredentialsError` on first access. The server still builds and
- * connects; the throw is deferred to tool-invocation time, where
- * `defineTool`'s catch routes it through `errorResult` to a `setup_required`
- * receipt. `currentUserId` is intentionally omitted — tools that need it fall
- * back to `ctx.client.users.getCurrentUser()`, which hits the throwing getter,
- * so they too produce `setup_required`.
- */
 function makeSetupRequiredContext(error: MissingCredentialsError): Context {
     const fail = (): never => {
         throw error;

@@ -1,17 +1,10 @@
 import { LOOPBACK_HOSTS } from "./authenticated-boundary-fetch.js";
 import { isValidSubdomainLabel } from "./subdomain-label.js";
 
-/** A Clockify service family with at least one live-proven operation
- *  routed to it. "pto" is intentionally excluded: the approved routing
- *  matrix confirms zero operations resolve there (dead/speculative host). */
 export type ClockifyService = "regular" | "reports" | "audit";
 
-/** A regional prefix with an approved (though not yet live-confirmed)
- *  routing template -- the set a workspace subdomain can attach to. */
 type ClockifyRegionalPrefix = "eu" | "us" | "uk" | "au";
 
-/** Every profile documented by Clockify. Only `"global"` is live-confirmed;
- *  every other value requires `acknowledgeUnconfirmedRegion: true`. */
 export type ClockifyRegion = "global" | ClockifyRegionalPrefix | "developer";
 
 export type ClockifyServiceBaseUrls = { readonly [K in ClockifyService]?: string };
@@ -20,9 +13,6 @@ export type ClockifyRoutingOptions =
     | { readonly profile: "global" }
     | {
           readonly profile: Exclude<ClockifyRegion, "global">;
-          /** Required: this profile is documented but not yet live-confirmed
-           *  against a real regional/subdomain workspace. See
-           *  `docs/service-routing-matrix.json` `nonGoals`. */
           readonly acknowledgeUnconfirmedRegion: true;
       }
     | {
@@ -44,10 +34,6 @@ const REGIONAL_PREFIX_HOST: Readonly<Record<ClockifyRegionalPrefix, string>> = {
     au: "apse2",
 };
 
-/** Hand-written copy of `docs/service-routing-matrix.json`'s approved
- *  `profiles.<region>.{regular,reports}` rows (`audit`/`pto` are null for
- *  every non-global profile, so they are omitted here -- absence means
- *  "no override", not "unsupported service"). */
 function regionalServiceUrl(service: ClockifyService, region: ClockifyRegion): string | undefined {
     if (region === "global") return undefined;
     if (region === "developer") {
@@ -200,12 +186,6 @@ export function buildServiceBaseUrlOverrides(
     return overrides;
 }
 
-/**
- * A base URL with `?` or `#` silently swallows every appended operation path
- * (`…/api/v1?/workspaces/w/tags/t1` is pathname `/api/v1`), so a request goes
- * to the wrong endpoint on the right host. `URL.search`/`hash` are empty for a
- * bare trailing `?`/`#`, hence the raw-string check too.
- */
 export function hasQueryOrFragment(raw: string, parsed: URL): boolean {
     return parsed.search !== "" || parsed.hash !== "" || raw.includes("?") || raw.includes("#");
 }

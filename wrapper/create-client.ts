@@ -1,18 +1,3 @@
-/**
- * Recommended factory for `ClockifyApiClient`.
- *
- * Clockify exposes two mutually-exclusive auth schemes (`X-Api-Key`
- * and `X-Addon-Token`). The generated `BaseClientOptions` models
- * that as exactly-one auth; sending both headers makes Clockify
- * respond `HTTP 401 "Multiple or none auth tokens present"`.
- *
- * This factory accepts exactly one of `apiKey` or `addonToken`
- * (enforced at both compile time and runtime), falls back to env vars
- * when both are omitted, and always wraps the underlying `fetch` with
- * {@link composedFetch} so every constructed client gets a `User-Agent` and `X-Request-Id`
- * header by default. Opt-out + advanced configuration flow through
- * the same options object — see {@link CreateClockifyClientOptions}.
- */
 import {
     composedFetch,
     type ComposedFetchHooks,
@@ -113,48 +98,12 @@ export interface ClockifyClientEnhancements {
     userAgent?: boolean | string;
     requestId?: boolean | (() => string);
     hooks?: ComposedFetchHooks;
-    /** Override the retry policy. When set (truthy), the wrapper's
-     *  retry loop replaces the generated client's retry layer — the
-     *  factory automatically passes `maxRetries: 0` to that layer.
-     *  Pass `false` to disable retries entirely. Omit to keep generated retry
-     *  behavior (1s initial / 60s max / 20% jitter / 408+429+5xx). */
     retryPolicy?: RetryPolicy | false;
-    /** Generated-client retry attempts (effective only when
-     *  `retryPolicy` is omitted; ignored otherwise to avoid nested
-     *  retry loops). Default `2`. */
     maxRetries?: number;
     debug?: boolean;
     allowNonClockifyHttpsHost?: boolean;
 }
 
-/**
- * Options for {@link createClockifyClient}. Three valid shapes:
- *
- * - **Explicit `apiKey`** (personal-token auth via `X-Api-Key`).
- * - **Explicit `addonToken`** (marketplace-addon auth via
- *   `X-Addon-Token`).
- * - **Neither** — both keys omitted; the factory then reads
- *   `process.env.CLOCKIFY_API_KEY` (preferred) or
- *   `process.env.CLOCKIFY_ADDON_TOKEN` at construction time. Throws
- *   if both env vars are also absent.
- *
- * Providing both `apiKey` AND `addonToken` is rejected at the TS
- * type level AND at runtime (`HTTP 401 "Multiple or none auth
- * tokens present"` otherwise — Clockify enforces exclusivity).
- * Other safe `BaseClientOptions` fields (`environment`, `baseUrl`,
- * `headers`, `timeoutInSeconds`, `logging`) flow through unchanged.
- *
- * **`timeoutInSeconds` has no default: omit it and a request waits
- * until the socket itself gives up.** That is deliberate — Clockify's
- * detailed-report and export routes can legitimately run for minutes,
- * so the SDK will not pick a ceiling on your behalf. Any caller whose
- * recovery logic depends on a timeout firing must set one: pass
- * `timeoutInSeconds` here for every request, or `withRequestTimeout(n)`
- * for one call.
- * Advanced custom/no-auth providers remain available on the generated
- * `ClockifyApiClient` constructor; accepting `auth` here would create a
- * second credential source alongside this factory's exact-one model.
- */
 export type CreateClockifyClientOptions =
     | (WithoutAuthOrEnhancements &
           ClockifyClientEnhancements &
@@ -171,9 +120,6 @@ export type CreateClockifyClientOptions =
     | (WithoutAuthOrEnhancements &
           ClockifyClientEnhancements &
           ClockifyHostOrRouting & {
-              /** Both auth keys omitted — factory reads from env at
-               *  construction time (CLOCKIFY_API_KEY preferred over
-               *  CLOCKIFY_ADDON_TOKEN). */
               apiKey?: never;
               addonToken?: never;
           });
@@ -260,11 +206,6 @@ export function createClockifyClient(options: CreateClockifyClientOptions = {}):
         );
     }
 
-    // This factory owns one credential source: its top-level `apiKey` /
-    // `addonToken` pair (or the matching env fallback). Passing the generated
-    // client's `auth` option as well would let a second provider replace those
-    // credentials and reintroduce generated-only settings after validation.
-    // Advanced auth belongs on ClockifyApiClient itself.
     if (rawAuth !== undefined) {
         throw new TypeError(
             "createClockifyClient: `auth` is not accepted; construct `ClockifyApiClient` directly for custom or disabled authentication.",

@@ -20,10 +20,6 @@ export type {
     WeeklyReportResponse,
 };
 
-/**
- * Build a summary-report filter. `groups` is required (Clockify allows up to 3
- * grouping levels).
- */
 export function summaryFilter(
     groups: SummaryGroup[],
     opts: { sortColumn?: SummaryFilter["sortColumn"]; summaryChartType?: SummaryFilter["summaryChartType"] } = {},
@@ -55,10 +51,6 @@ export function weeklyFilter(group: WeeklyFilter["group"], subgroup: WeeklyFilte
     return { group, subgroup };
 }
 
-/**
- * Time entries from a detailed report, coalescing the two payload spellings
- * (`timeEntries` and the lowercase `timeentries`) the live API may return.
- */
 export function detailedEntries(report: DetailedReportResponse): TimeEntryDto[] {
     return report.timeEntries ?? report.timeentries ?? [];
 }

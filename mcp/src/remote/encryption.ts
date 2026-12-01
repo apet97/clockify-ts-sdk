@@ -145,13 +145,6 @@ export class PostgresEncryptionService {
         };
     }
 
-    /**
-     * Fail closed when this process cannot read a key ID referenced by live data.
-     *
-     * This is the cheap ongoing readiness check. It returns one database boolean
-     * and does not load or decrypt ciphertext rows. Startup uses `assertReadable`
-     * as the stronger key-material check.
-     */
     async assertKeyCoverage(): Promise<void> {
         const result = await this.pool.query<MissingKeyCoverageRow>(
             KEY_COVERAGE_SQL,

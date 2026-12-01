@@ -224,9 +224,6 @@ export function apiKeyStrategy(options: ApiKeyOptions): HttpAuthStrategy {
                 (authorization !== null && bearer === undefined) ||
                 (direct !== null && (direct.length > 512 || !KEY.test(direct)))
             ) {
-                // MCP 2026-07-28, Authorization / Protocol Requirements: "Authorization
-                // is OPTIONAL for MCP implementations." This custom scheme omits OAuth discovery.
-                // https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization
                 const missing = authorization === null && direct === null;
                 return {
                     auth: missing ? "missing" : "rejected",

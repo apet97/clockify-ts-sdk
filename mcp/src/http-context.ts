@@ -35,7 +35,6 @@ export class PrincipalNotProvisionedError extends Error {
     }
 }
 
-/** Attach transport correlation without retaining the verified bearer secret. */
 export function withIngressRequestId(authInfo: AuthInfo, requestId: string): AuthInfo {
     const validated = requireRequestId(requestId);
     return {

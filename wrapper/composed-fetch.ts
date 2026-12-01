@@ -1,34 +1,3 @@
-/**
- * Composed `fetch` wrapper for `clockify-sdk-ts-115`.
- *
- * Wraps the user's `fetch` (or `globalThis.fetch`) with four
- * orthogonal concerns, each opt-out:
- *
- * 1. **User-Agent** — `clockify-sdk-ts-115/<ver> (Node.js <ver>;
- *    <platform> <arch>)` injected on every request. Disable with
- *    `userAgent: false`; override with `userAgent: "my-string"`.
- * 2. **X-Request-Id** — UUID v4 injected per request (uses
- *    `node:crypto.randomUUID()`). Disable with `requestId: false`;
- *    supply your own generator with `requestId: () => myId()`.
- * 3. **Hooks** — `beforeRequest`, `afterResponse`, `onError`,
- *    `onRetry` callbacks invoked at lifecycle boundaries.
- *    Hooks may be sync or async; their rejections do NOT propagate
- *    (best-effort; failure of a hook never blocks the request).
- * 4. **Retry policy** — configurable `maxRetries`,
- *    `initialDelayMs`, `maxDelayMs`, `jitter`,
- *    `retryableStatusCodes`, `retryableMethods`, and `computeDelay`.
- *    Honors `Retry-After` + `X-RateLimit-Reset` headers (matches
- *    the generated client's default behavior). When `retryPolicy` is set,
- *    `createClockifyClient` automatically sets the generated client's
- *    `maxRetries: 0` to avoid nested retry loops.
- *
- * `createClockifyClient` wraps every constructed client with this
- * fetcher using sensible defaults (UA + req-id on, no retry layer
- * beyond the generated client's, no hooks). Direct callers can use `composedFetch`
- * via the `clockify-sdk-ts-115/composed-fetch` subpath for non-Clockify
- * fetch needs (e.g. testing, observability piping, multi-SDK
- * aggregation).
- */
 import { randomUUID } from "node:crypto";
 import { platform, arch } from "node:os";
 
@@ -44,19 +13,6 @@ const SERVER_CORRELATION_ID_HEADER = "x-amz-cf-id" as const;
 
 export const USER_AGENT_HEADER = "User-Agent" as const;
 
-/** Default retry behavior mirrors the generated client's retry layer:
- *  408/429/5xx retryable on read-only methods only, exponential
- *  backoff with ±10% jitter (factor 0.2), honors `Retry-After` and
- *  `X-RateLimit-Reset`, max delay 60s.
- *
- *  Mutation-safety model (RETRY-001): only read-only methods are retried
- *  by default. GET/HEAD/OPTIONS are retryable; PUT/DELETE/POST/PATCH are
- *  NOT, because a 5xx or transport timeout on a write is ambiguous -- the
- *  server may have already applied it, and a blind retry could
- *  double-apply it. Opt PUT/DELETE back in explicitly via
- *  `retryPolicy.retryableMethods`. POST/PATCH excluded from both the default
- *  and opt-in retry sets in 1.0 -- this
- *  mirrors the generated client's own `retryMutationMethods` opt-in. */
 const DEFAULT_RETRY_POLICY: Required<Omit<RetryPolicy, "computeDelay">> = {
     maxRetries: 2,
     initialDelayMs: 1000,
@@ -66,49 +22,19 @@ const DEFAULT_RETRY_POLICY: Required<Omit<RetryPolicy, "computeDelay">> = {
     retryableMethods: ["GET", "HEAD", "OPTIONS"],
 };
 
-/** Configurable retry behavior. Pass `false` to disable retries
- *  entirely. Omit to keep the generated client's retry layer untouched. */
 export interface RetryPolicy {
     maxRetries?: number;
     initialDelayMs?: number;
-    /** Delay cap (ms). Applied to the exponential backoff BEFORE jitter and to
-     *  the `Retry-After` / `X-RateLimit-Reset` delays AFTER it, so a jittered
-     *  exponential delay may run up to `jitter/2` over this value (+10% at the
-     *  default jitter). Default `60000`. */
     maxDelayMs?: number;
-    /** Jitter factor `[0, 1]`. Default `0.2` — a symmetric ±(jitter/2)
-     *  spread on backoff delays (±10% at the default); the header-derived
-     *  paths (`Retry-After`, `X-RateLimit-Reset`) apply up to +jitter
-     *  (+20%), never shortening the server-requested wait. */
     jitter?: number;
-    /** Status codes that trigger a retry. Default `[408, 429, 500, 502, 503, 504]`. */
     retryableStatusCodes?: readonly number[];
-    /** HTTP methods that may be retried. Default read-only methods only
-     *  (`GET`, `HEAD`, `OPTIONS`); `PUT`/`DELETE` are excluded by default
-     *  (RETRY-001) -- add them here to opt in, mirroring the generated
-     *  client's `retryMutationMethods` flag. `POST`/`PATCH` are rejected at
-     *  construction time: a 5xx or transport error on either write is
-     *  ambiguous -- the server may have already applied it, and neither
-     *  method is idempotent enough to retry blindly in 1.0. */
     retryableMethods?: readonly string[];
-    /** Custom delay calculator. Receives 0-indexed attempt + optional
-     *  response (undefined on network errors). Return the wait time in
-     *  ms. Default: exponential backoff whose BASE is capped at
-     *  `maxDelayMs` and then jittered (the realised delay may exceed the
-     *  cap by up to `jitter/2`), honoring `Retry-After` /
-     *  `X-RateLimit-Reset` — those two are capped after jitter. */
     computeDelay?: (attempt: number, response: Response | undefined) => number;
 }
 
 export interface RequestContext {
     url: string;
     method: string;
-    /** Request headers as a `Headers` instance. Without a `retryPolicy`
-     *  this is the live request-header object — `beforeRequest` mutations
-     *  reach the wire. With a `retryPolicy` configured, headers are
-     *  snapshotted into the retry template before hooks run: mutations
-     *  here are visible to later hooks but are NOT reflected in the
-     *  dispatched request. */
     headers: Headers;
     attempt: number;
     requestId: string | undefined;
@@ -243,21 +169,6 @@ export function composedFetch(options: ComposedFetchOptions = {}): typeof fetch 
     } satisfies typeof fetch;
 }
 
-/**
- * Utility: extracts the request or server correlation ID from a thrown
- * `ClockifyApiError`'s raw response headers (or `undefined` if the error
- * doesn't carry one). Clockify currently does not echo `X-Request-Id`; the
- * CloudFront `x-amz-cf-id` fallback is therefore the useful live response ID.
- *
- * @example
- * ```ts
- * try { await client.tags.list({...}); }
- * catch (err) {
- *   const id = getRequestIdFromError(err);
- *   logger.error({ requestId: id, message: (err as Error).message });
- * }
- * ```
- */
 export function getRequestIdFromError(err: unknown): string | undefined {
     if (err == null || typeof err !== "object") return undefined;
     const raw = (err as { rawResponse?: { headers?: Headers | Record<string, string> } })
@@ -574,8 +485,6 @@ function validateRetryPolicy(policy: ReturnType<typeof mergeRetryPolicy>): void 
     if (!Number.isInteger(policy.maxRetries) || policy.maxRetries < 0) {
         throw new TypeError("composedFetch: maxRetries must be a finite integer greater than or equal to zero");
     }
-    // SDK-5: the remaining numeric fields accepted anything — a negative
-    // maxDelayMs turned every backoff into a tight retry loop, silently.
     if (!Number.isFinite(policy.initialDelayMs) || policy.initialDelayMs < 0) {
         throw new TypeError("composedFetch: initialDelayMs must be a finite number greater than or equal to zero");
     }

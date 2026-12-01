@@ -18,8 +18,6 @@ export function withReportsAppModel(
             },
         };
     } catch {
-        // The App is additive. A new or malformed upstream response must not
-        // replace the already-built, host-readable success receipt.
         return result;
     }
 }

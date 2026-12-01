@@ -15,11 +15,6 @@ const PERIODS: readonly ApprovalPeriod[] = ["WEEKLY", "SEMI_MONTHLY", "MONTHLY"]
 const SELF_TYPES = ["TIMESHEET", "EXPENSE"] as const;
 const OTHER_TYPES = ["TIMESHEET", "EXPENSE", "TIMESHEET_AND_EXPENSE"] as const;
 
-/**
- * Validate a `--type` / `--period` flag against the enum the operation
- * accepts. Both flags are case-insensitive; an unknown value errors
- * locally instead of 400ing on the wire.
- */
 function requireEnum<T extends string>(
     value: string,
     allowed: readonly T[],

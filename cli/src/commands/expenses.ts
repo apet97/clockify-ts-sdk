@@ -1,12 +1,3 @@
-/**
- * `clk115 expenses {list,create,get,update,delete}`. `create` posts a scalar
- * body (no receipt upload required): the live create-expense endpoint validates
- * the scalar fields, and the synced SDK's `ExpenseCreateRequestFlattened.file`
- * is OPTIONAL, so this mirrors the MCP `clockify_expenses_create` tool and the
- * raw SDK `expenses.create`. Like that tool, `--user` defaults to the API-key
- * owner. Unlike the MCP tool, `--category` takes a raw category ID (the CLI does
- * not resolve category names — same as `expenses update`).
- */
 import { listExpensesFiltered } from "clockify-sdk-ts-115/expense-list";
 import { expenseAmountToWire } from "clockify-sdk-ts-115/money";
 import { expenseChangeFields } from "clockify-sdk-ts-115/updates";
@@ -186,7 +177,6 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             const userId =
                 (opts.user as string | undefined) ||
                 (await requireCurrentUserId(client, "pass --user"));
-            // Create is a POST: unlike the expense PUT it needs no changeFields list.
             const fields: ExpenseUpdateFields = {
                 amount: opts.amount,
                 categoryId: opts.category,
@@ -196,8 +186,6 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             if (opts.task) fields.taskId = opts.task;
             if (opts.notes !== undefined) fields.notes = opts.notes;
             if (opts.billable !== undefined) fields.billable = opts.billable;
-            // No cast needed: the create request's multipart `file` is optional, so
-            // the scalar body type-checks directly (unlike the expense PUT).
             const created = (await dispatchedWrite(this, client.expenses.create({
                 ...fields,
                 userId,

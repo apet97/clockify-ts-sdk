@@ -16,6 +16,7 @@ MCP hosts use `@apet97/clockify-mcp-115`. Keys come from the environment or the 
 ## Reference
 
 - [Operations](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/openapi-operations.md): every operation with its method and path
+- [API behavior](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/api-behavior.md): what the live API does that its documentation does not say
 - [Error codes](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/error-codes.md): the shared codes, their meaning and their recovery
 - [SDK README](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/wrapper/README.md)
 - [CLI README](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/cli/README.md)

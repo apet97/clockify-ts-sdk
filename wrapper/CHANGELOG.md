@@ -17,6 +17,7 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 - `clockify-sdk-ts-115/operations`: the catalog of all 175 operations. Search it, check input against its schemas and call an operation chosen at run time.
 - `clockify-sdk-ts-115/requests`: `defined` drops undefined members at every depth, `typedApprovalRequest` names the approval type, and `DAYS_OF_WEEK` and `SHARED_REPORT_TYPES` list their values.
 - `mapPage` and `readPage` on `clockify-sdk-ts-115/iter`: page through an envelope without losing the `Last-Page` header.
+- `docs/api-behavior.md`: what the live API does that its documentation does not say, and the helper for each case.
 
 ### Changed
 

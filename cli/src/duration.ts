@@ -1,14 +1,5 @@
 import { UsageError } from "./failure.js";
 
-/**
- * Parse a human-friendly duration string into seconds.
- *
- * Accepts:
- *   - "30s" / "45m" / "2h" / "1d"
- *   - "1h30m" / "1h30m15s"
- *   - "90" — bare number, interpreted as minutes
- *   - ISO 8601 "PT1H30M" / "PT45M" — Clockify wire format
- */
 export function parseDuration(input: string): number {
     const trimmed = input.trim();
     if (trimmed === "") {

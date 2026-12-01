@@ -204,13 +204,6 @@ export function reportPaging(
     };
 }
 
-/**
- * Rows this page can hold out of a whole-report `total`: `limits.omitted` is
- * shown-vs-available for THIS page, so the multi-page total must not be used
- * directly (page 3 of 150 would announce "100 rows omitted"). A total that is
- * not a non-negative safe integer is unknown (`null`), which also keeps the
- * model inside its own client validator.
- */
 export function pageAvailable(total: number | null, page: number, pageSize: number): number | null {
     if (total === null || !Number.isSafeInteger(total) || total < 0) return null;
     return Math.min(Math.max(total - (page - 1) * pageSize, 0), pageSize);

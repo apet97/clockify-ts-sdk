@@ -145,9 +145,6 @@ export function createMcpPostPipeline(
         }
     }
 
-    // SDK v2 emits a construction-time warning for JSON response mode and has
-    // no logger hook for it. Keep the process-wide console untouched; the
-    // warning is safer than temporarily replacing another component's sink.
     const mcp = createMcpHandler(requestServer, {
         legacy: "stateless",
         responseMode: "json",

@@ -27,7 +27,6 @@ export function credentialHost({ baseUrl, region, subdomain }: CliConfig): strin
     return subdomain === undefined ? (region ?? "global") : `${subdomain}.${region ?? "global"}`;
 }
 
-/** The host is part of the account, so a stored key is never found for another host. */
 export function credentialAccount(config: CliConfig): string {
     const account = `${config.profile ?? ""}@${credentialHost(config)}`;
     if (!/^[A-Za-z0-9_-]+@[A-Za-z0-9.:[\]-]+$/.test(account)) {

@@ -99,8 +99,6 @@ export function toClockifyMcpNodeHandler(
                 try {
                     decodeUtf8Strict(collected.body);
                 } catch {
-                    // Preserve handler ordering (auth -> media -> parse) while preventing
-                    // the SDK adapter from replacing malformed UTF-8 before JSON parsing.
                     forwardedBody = new Uint8Array([0x7b]);
                     syntheticLength = forwardedBody.byteLength;
                 }
@@ -214,7 +212,6 @@ function closeIteratorWithoutWaiting(iterator: AsyncIterator<unknown>): void {
     try {
         void Promise.resolve(iterator.return()).catch(() => {});
     } catch {
-        // Cleanup must not replace or delay the bounded-read outcome.
     }
 }
 

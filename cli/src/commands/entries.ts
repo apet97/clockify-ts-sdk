@@ -97,9 +97,6 @@ export const registerEntriesCommand: Registrar = (program, services) => {
             const timeEntryIds = splitList(opts.ids);
             if (timeEntryIds.length === 0) throw new UsageError("--ids needs at least one time-entry ID");
             const { client, workspaceId, output } = await resolveContext(this, services);
-            // The endpoint is a POST that only reads. It returns the entries it
-            // finds and silently omits IDs it cannot resolve, so the response
-            // can be shorter than the request.
             const items = await client.timeEntries.getMultipleTimeEntries({
                 workspaceId,
                 body: { timeEntryIds, hydrated: opts.hydrated === true },

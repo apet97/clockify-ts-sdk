@@ -1,9 +1,3 @@
-/**
- * Invoice-document tools — wraps `client.invoices.{list, filter, get, create,
- * update, delete, updateStatus}` and `client.invoiceItems.import`.
- * `clockify_invoices_info` hits the richer POST /invoices/info projection.
- * Line items live in `./items.ts` and payments in `./payments.ts`.
- */
 import type { McpServer } from "@modelcontextprotocol/server";
 import { invoiceUpdateBodyFromExisting } from "clockify-sdk-ts-115/invoice-body";
 import { defined, type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
@@ -29,9 +23,6 @@ function sameInvoiceBody(left: InvoiceUpdateBody, right: InvoiceUpdateBody): boo
     return JSON.stringify(left) === JSON.stringify(right);
 }
 
-// Clockify invoice endpoints require RFC3339 datetimes; promote
-// date-only input (YYYY-MM-DD) to midnight UTC so CLI users typing
-// natural dates don't 400.
 function normaliseInvoiceDate(value: string): string {
     const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
     const rfc3339 = /^\d{4}-\d{2}-\d{2}[Tt](?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:[Zz]|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(
@@ -39,8 +30,6 @@ function normaliseInvoiceDate(value: string): string {
     );
     if (!dateOnly && !rfc3339) throw new TypeError("not a date or RFC3339 datetime");
 
-    // Validate the calendar prefix separately. Date.parse accepts full values
-    // such as 2026-02-30T00:00:00Z and silently rolls them into March.
     normalizeDate(value.slice(0, 10));
     return dateOnly ? `${value}T00:00:00Z` : value;
 }
@@ -83,10 +72,6 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
             },
         },
         async (args) => {
-            // ListInvoicesRequest is typed for the live GET route: `statuses` is an
-            // InvoiceStatus[] and `sort-column`/`sort-order` are first-class query params,
-            // so no untyped escape is needed. Merge single `status` + `statuses[]` and
-            // dedupe so callers can use either shape.
             const statuses = [
                 ...(args.status ? [args.status] : []),
                 ...(args.statuses ?? []),
@@ -233,11 +218,6 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         },
         {
             preview: async (args) => {
-                // PUT /invoices REPLACES the document, and tax/discount are asymmetric
-                // on the wire (GET returns discount/tax/tax2 ×100 ints; PUT wants
-                // *Percent). Read the current invoice and rebuild a clean body so a
-                // sparse update never wipes untouched fields or silently zeroes
-                // tax/discount.
                 const existing = (await ctx.client.invoices.get({
                     workspaceId: ctx.workspaceId,
                     invoiceId: args.invoiceId,

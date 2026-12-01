@@ -13,22 +13,6 @@ import type { OutputOptions } from "../output.js";
 
 import type { Services } from "./types.js";
 
-/**
- * Strict numeric parse shared by every `--limit`/`--amount`/`--balance`-style
- * flag. `Number.parseInt`/`Number.parseFloat` only consume a *leading*
- * numeric run, so `"1abc"` silently becomes `1` instead of being rejected —
- * a pasted value with trailing garbage would reach the wire truncated,
- * not refused. `Number(value)` requires the whole trimmed string to be
- * numeric, so `"1abc"` is `NaN`.
- *
- * Two `Number()` quirks would otherwise widen what a bare-decimal flag
- * accepts, so both are excluded explicitly: an empty/whitespace-only string
- * is `0` (a value the user never typed), and `"0x10"`/`"0o17"`/`"0b101"` are
- * ES2015 numeric-literal syntax that `Number` parses but `parseInt`/
- * `parseFloat` (radix 10) do not — a CLI user typing a decimal flag has no
- * reason to type hex/octal/binary, and the old parsers rejected it.
- * Ordinary decimals (`".5"`, `"1e3"`, `" 1 "`) are unaffected.
- */
 function parseStrictNumber(value: string): number {
     const trimmed = value.trim();
     if (trimmed === "" || /^[+-]?0[xXoObB]/.test(trimmed)) {
@@ -37,8 +21,6 @@ function parseStrictNumber(value: string): number {
     return Number(trimmed);
 }
 
-/** The wire enum for every `timeViewMode` (query parameter and invoice body).
- *  The `satisfies` clause makes a future spec change red the type-check. */
 export const TIME_VIEW_MODES = [
     "TIME_SENSITIVE_VIEW",
     "AGGREGATED_TIME_VIEW",
@@ -47,8 +29,6 @@ export const TIME_VIEW_MODES = [
 export const TIME_VIEW_MODE_HELP =
     "Time view mode: TIME_SENSITIVE_VIEW (server default) or AGGREGATED_TIME_VIEW (needs Original time view enabled on the workspace).";
 
-/** Validate `--time-view-mode` (case-insensitive) before any request; a value
- *  outside the wire enum is a local usage error (exit code 2). */
 export function parseTimeViewMode(value: unknown): ClockifyApi.TimeViewMode {
     const mode = String(value).toUpperCase();
     if (!(TIME_VIEW_MODES as readonly string[]).includes(mode)) {
@@ -57,14 +37,6 @@ export function parseTimeViewMode(value: unknown): ClockifyApi.TimeViewMode {
     return mode as ClockifyApi.TimeViewMode;
 }
 
-/**
- * Commander option parser for integer flags like `--limit` / `--page`.
- * A non-numeric, non-integer, or non-positive value previously flowed
- * straight to the wire — `Math.max(1, NaN)` is `NaN`, so `page-size: NaN`
- * reached Clockify. Reject it at parse time, raising
- * `commander.InvalidArgumentError` so commander reports a clean usage
- * error (exit code 2) instead of an opaque downstream failure.
- */
 export function parseIntArg(value: string): number {
     const parsed = parseStrictNumber(value);
     if (!Number.isInteger(parsed) || parsed <= 0) {
@@ -73,12 +45,6 @@ export function parseIntArg(value: string): number {
     return parsed;
 }
 
-/**
- * Commander option parser for positive decimal flags like `--amount` /
- * `--hours-per-day`. Mirrors {@link parseIntArg}: a non-numeric value
- * would otherwise serialize to `null` on the wire and 400 opaquely, so
- * reject it at parse time with `commander.InvalidArgumentError` (exit code 2).
- */
 export function parseFloatArg(value: string): number {
     const parsed = parseStrictNumber(value);
     if (!Number.isFinite(parsed) || parsed <= 0) {
@@ -240,11 +206,6 @@ export interface ResolvedContext {
     output: OutputOptions;
 }
 
-/**
- * Walk the commander tree to find the root program (where the global
- * flags live). Subcommands are nested via `addCommand`, so we hop
- * up parents until parent is null.
- */
 export function rootProgram(cmd: Command): Command {
     let current: Command = cmd;
     while (current.parent != null) {

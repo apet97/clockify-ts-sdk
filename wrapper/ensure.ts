@@ -1,19 +1,3 @@
-/**
- * Safe "create or reuse" helpers for the Clockify entities where the API lets you
- * duplicate-name collisions bite (tags, projects, clients). Clockify rejects a
- * create whose name is already held — archived entities included — with a 400
- * ("... with this name already exists", code 501), so a naive "create" re-run
- * fails instead of reusing. These helpers list + case-insensitively match BEFORE
- * creating, so a re-run reuses the existing record, and re-list once when a
- * create loses a race to another writer. Plus `archiveThenDeleteProject`, which encodes the
- * live-verified rule that deleting an ACTIVE project returns 400 — you must
- * archive it first.
- *
- * Pure except for the injected `list`/`create`/`archive`/`delete` callbacks, so
- * the layer is client-agnostic and unit-testable with fixtures — the same shape
- * as `resolve.ts`, whose `matchByName` (case-insensitive, exact, archived-aware)
- * is reused here.
- */
 import { nameKey } from "./internal/name-key.js";
 import { matchByName } from "./resolve.js";
 
@@ -40,17 +24,6 @@ export interface FindOrCreateOptions<T extends NamedRecord> {
 const ensureFlights = new Map<string, Promise<EnsureResult<NamedRecord>>>();
 const FLIGHT_KEY_SEPARATOR = "\u0000";
 
-/**
- * Namespace a caller's `scopeKey` by the discriminants that decide the
- * find-or-create result: `noun`, the name's `nameKey` (the same NFC +
- * whitespace-folded, case-folded key `matchByName` compares), and `includeArchived`.
- * `scopeKey` alone lets two concurrent calls that pass the SAME key but
- * different names coalesce onto one flight — the second caller silently gets
- * the first caller's entity instead of its own. `Workspace`'s scoped
- * `flightKey` already encodes noun+name for its own callers; this makes the
- * same guarantee hold for the public `ensureTag`/`ensureProject`/
- * `ensureClient` API, where the caller supplies `scopeKey` directly.
- */
 function flightKeyFor(scopeKey: string, noun: string, name: string, includeArchived: boolean | undefined): string {
     // Stryker disable next-line EqualityOperator: `!== true` yields the same two
     return [scopeKey, noun, nameKey(name), includeArchived === true].join(
@@ -73,7 +46,6 @@ async function findOrCreate<T extends NamedRecord>(
             return await flight;
         } finally {
             // Stryker disable next-line ConditionalExpression: no caller replaces a
-            // live entry, so this cannot differ from `true` today. It stays so a
             if (ensureFlights.get(effectiveKey) === flight) ensureFlights.delete(effectiveKey);
         }
     }
@@ -83,11 +55,6 @@ async function findOrCreate<T extends NamedRecord>(
     try {
         entity = await opts.create(opts.name);
     } catch (err) {
-        // Another writer (another process, or a request this one cannot see)
-        // created the name between our list and our create: the server answers
-        // with a 400/409 name conflict. Re-list once and reuse the winner; if it
-        // still is not a usable match (e.g. an archived holder under the default
-        // active-only matching) surface the original error.
         if (!isConflict(err)) throw err;
         const winner = await findExisting(noun, opts);
         if (winner) return winner;
@@ -189,22 +156,6 @@ async function archiveIfActive<TCurrent extends object>(
     return "archived-by-call";
 }
 
-/**
- * The full archive-then-delete sequence, the way the live Clockify API actually
- * allows it: GET the current replacement state → archive (replace-PUT
- * `archived: true`) → DELETE.
- *
- * Deleting an ACTIVE project/client returns HTTP 400 ("Cannot delete an active
- * …", live-verified 2026-06-15/17) and the dedicated `/archive` routes 404, so a
- * direct SDK caller must archive first. The archive is a *replace*-PUT, so the
- * sequence GETs the current state and carries editable fields through — erroring
- * clearly when the entity has no name (otherwise the PUT would blank it). The
- * resource-specific request translation lives in the adapter; this core owns the
- * current-state guard, ordering, and delete receipt.
- *
- * A fetched `archived: true` also skips the archive write.
- * @throws if an entity requiring archive has no name to carry through its replace-PUT.
- */
 async function archiveThenDelete<TCurrent extends object>(
     opts: ArchiveThenDeleteOptions<TCurrent>,
 ): Promise<ArchiveThenDeleteResult> {
@@ -230,17 +181,6 @@ export interface ArchiveThenDeleteEntityOptions<TCurrent extends object> {
     alreadyArchived?: boolean;
 }
 
-/**
- * Delete a project the live-allowed way: get current state → archive → delete.
- * Owns the empty-name guard and ordering; the adapter translates those steps to
- * the project's generated request shapes. See `spec/evidence/discrepancies.md`
- * `deletes.archive-first.*`.
- *
- * @example
- * ```ts
- * await archiveThenDeleteProject({ workspaceId, id: projectId, adapter });
- * ```
- */
 export function archiveThenDeleteProject<TCurrent extends object>(
     opts: ArchiveThenDeleteEntityOptions<TCurrent>,
 ): Promise<ArchiveThenDeleteResult> {
@@ -253,18 +193,6 @@ export function archiveThenDeleteProject<TCurrent extends object>(
     });
 }
 
-/**
- * Delete a client the live-allowed way: get current state → archive → delete.
- * Owns the empty-name guard and ordering; the adapter is responsible for the
- * endpoint's replacement semantics and must carry untouched editable values
- * into its archive write. See
- * `spec/evidence/discrepancies.md` `deletes.archive-first.clients-blocked`.
- *
- * @example
- * ```ts
- * await archiveThenDeleteClient({ workspaceId, id: clientId, adapter });
- * ```
- */
 export function archiveThenDeleteClient<TCurrent extends object>(
     opts: ArchiveThenDeleteEntityOptions<TCurrent>,
 ): Promise<ArchiveThenDeleteResult> {

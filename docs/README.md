@@ -21,6 +21,7 @@ Then:
 - [`cookbook.md`](./cookbook.md) — compile-checked SDK helper snippets (ensure, resolve, money, dates, reports, bulk).
 - [`migration-guide.md`](./migration-guide.md) — package naming, import, auth, CLI, and MCP migration notes.
 - [`troubleshooting.md`](./troubleshooting.md) and [`error-codes.md`](./error-codes.md) — every stable error code with recovery steps (generated).
+- [`api-behavior.md`](./api-behavior.md) — what the live API does that its documentation does not say, and the helper for it.
 - [`../spec/evidence/discrepancies.md`](../spec/evidence/discrepancies.md) — the live-verified Clockify wire-shape evidence ledger.
 
 ## Operating the repo

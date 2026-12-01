@@ -15,19 +15,6 @@ interface DoctorCheck {
     remediation?: string;
 }
 
-/**
- * `clockify_doctor` — a read-only live connection preflight. Unlike the
- * no-network `clockify://mcp/doctor` resource, this actually reaches Clockify:
- * it validates the API key against `/user`, confirms the pinned workspace is
- * reachable for that key, reports base-URL posture (host only), and estimates
- * clock skew. The tool *call itself succeeds* even when a check fails — it
- * returns a `successResult` whose `data.ok` is the overall verdict and whose
- * `data.checks[]` carry per-check `ok` + `remediation`, so an agent gets the
- * full diagnostic instead of one short-circuited error. Each network call is
- * wrapped so the handler never throws into `defineTool`'s catch. Per-failure
- * remediation reuses the shared failure-class hints in `diagnose.ts` rather
- * than duplicating strings, so renaming an error code updates both surfaces.
- */
 export function registerDoctorTool(server: McpServer, ctx: Context): void {
     defineTool(
         server,

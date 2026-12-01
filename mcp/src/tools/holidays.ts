@@ -25,10 +25,6 @@ import { listGroupRefs, userRefHelpers } from "./user-refs.js";
 
 const HOLIDAY_CREATE_NAME_MAX_LENGTH = 100;
 const HOLIDAY_UPDATE_NAME_MAX_LENGTH = 50;
-// Matches projects.ts's PROJECT_COLOR_SCHEMA: pre-validate the same hex shape
-// client-side so a bad value fails fast with a stable message instead of an
-// opaque 400 from the wire — holidays gained a color field without the guard
-// projects already had.
 const HOLIDAY_COLOR_SCHEMA = z.string().regex(/^#[0-9A-Fa-f]{6}$/, "color must be #RRGGBB");
 
 export function registerHolidaysTools(server: McpServer, ctx: Context): void {
@@ -212,9 +208,6 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: async (args) => {
-                // Resolve the EXPLICIT replacement assignment (a name in an id slot)
-                // before reconstructing scope. The carried-forward existing ids are
-                // already real and are NOT re-resolved.
                 let resolvedUserIds = args.userIds;
                 let resolvedGroupIds = args.userGroupIds;
                 if (args.userIds?.length) {

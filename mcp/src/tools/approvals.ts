@@ -8,12 +8,6 @@ import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult
 
 import { pageWithMeta } from "./paging.js";
 
-// Each value-set is pinned to the generated SDK enum via `satisfies` so it
-// cannot drift from the live Clockify contract: the three differ deliberately.
-//   - period (submit/resubmit): no BIWEEKLY exists on the wire.
-//   - update state: the two real withdrawn states, never a bare WITHDRAWN.
-//   - list filter: only these three are listable (see discrepancies.md
-//     `approvals.requests.list`); REJECTED/WITHDRAWN_SUBMISSION are not.
 const APPROVAL_PERIODS = [
     "WEEKLY",
     "SEMI_MONTHLY",

@@ -142,9 +142,6 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                 "  $ clk115 projects update project_123 --archived\n",
         )
         .action(async function (this: Command, id: string, opts) {
-            // Truthiness on name/client/color deliberately matches the
-            // `if (opts.x)` body build below, so `--name ""` alone cannot still
-            // send the empty replace-PUT this guard exists to prevent.
             const hasChanges =
                 Boolean(opts.name) ||
                 Boolean(opts.client) ||

@@ -126,15 +126,6 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
             if (args.billable !== undefined) body.billable = args.billable;
             const req: ClockifyApi.CreateTimeEntryRequest = { workspaceId: ctx.workspaceId, body };
             const entry = await dispatchedWrite(ctx.client.timeEntries.create(req));
-            // Return the wire entity as-is. The request body's flat fields
-            // (start/end/description/...) used to be spread on top of it,
-            // which both duplicated data.timeInterval as phantom top-level
-            // start/end fields (the response never has flat start/end -- only
-            // timeInterval) and could shadow entry's actual value with the
-            // pre-request one wherever the server normalizes on write (e.g.
-            // millisecond truncation). Live-verified 2026-08-07: creating a
-            // real entry, the wire timeInterval.start truncates milliseconds
-            // versus what was sent.
             return successResult(
                 "clockify_entries_log",
                 entry,
@@ -229,12 +220,6 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
         },
     );
 
-    // Guarded, not routine: this is an unconditional PUT-replace, so one call
-    // clears every field the caller omits. The description said so while the
-    // risk class let the call through with no dry_run — prose was the only
-    // thing standing between a caller and silent data loss. It stays a replace
-    // (clockify_fix_entry already owns the read-then-preserve path); the dry_run
-    // now shows the exact body before it lands.
     defineGuardedTool(
         server,
         ctx,

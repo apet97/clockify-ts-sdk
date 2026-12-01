@@ -18,17 +18,6 @@ export const SEARCH_TOOL_NAME = "clockify_tools_search";
 
 export const MAX_TOOLS_PER_SEARCH = 8;
 
-/**
- * The tools that stay advertised in discovery mode: the workflow tools, the
- * orientation tools a model needs before it can search usefully, and the
- * search tool itself.
- *
- * This list is the runtime mirror of the `group: "workflow"` set in
- * `docs/mcp-tool-manifest.json`, which is generated from
- * `docs/mcp-tools.json`. `tests/discovery.test.ts` asserts the two agree, so
- * adding a workflow tool without updating this list fails there rather than
- * silently hiding the new tool.
- */
 export const ALWAYS_ADVERTISED_TOOLS: readonly string[] = [
     "clockify_create_work_package",
     "clockify_demo_cleanup",
@@ -57,16 +46,6 @@ export const ALWAYS_ADVERTISED_TOOLS: readonly string[] = [
     "clockify_tools_write",
 ];
 
-/** Refuse to run against a surface this small. Discovery disables tools by
- *  name, so reading an empty or truncated registry would silently advertise
- *  nothing and look like a working server with no tools.
- *
- *  This is a safety floor, not the exact count, so it does not move on every
- *  tool addition. Its one job is to fail closed if central registration stops
- *  recording the public handles returned by the SDK. Exact-count regressions are caught elsewhere — the tool manifest
- *  drift gate and the hand anchors in `tests/server.test.ts` and
- *  `tests/tool-manifest.test.ts`. `tests/discovery.test.ts` keeps this floor
- *  strictly below the real registered count so it can never false-red. */
 export const MIN_REGISTERED_TOOLS = 150;
 
 const TOOL_TAXONOMY: ReadonlyArray<readonly [string, string, string]> = [

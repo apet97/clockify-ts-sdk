@@ -77,9 +77,6 @@ export function otelHooks(options: OtelHooksOptions): ComposedFetchHooks {
                 span.end();
             }
         },
-        // onRetry intentionally omitted — the next attempt's
-        // beforeRequest opens its own span. The previous attempt's
-        // span was already ended in afterResponse / onError.
     };
 }
 

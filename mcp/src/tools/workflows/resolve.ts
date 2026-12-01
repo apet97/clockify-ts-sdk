@@ -29,9 +29,6 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
     const tagIds = arrayOfStrings(args.tag_ids);
     const tags: unknown[] = [];
 
-    // Build the create-or-reuse steps and run them transactionally: if a later
-    // required step fails, the entities CREATED so far roll back (archive-first /
-    // DONE-first, since active deletes 400) so a partial run never orphans.
     const steps: CompositionStep[] = [];
 
     if (!clientId && str(args.client)) {
@@ -477,12 +474,7 @@ export function summarizeEntries(entries: ClockifyApi.TimeEntry[], args: AnyReco
         if (!str(entry.projectId)) issues.push({ code: "missing_project", entry_id: idOf(entry) });
         if (!endValue) issues.push({ code: "running_entry", entry_id: idOf(entry) });
     }
-    // `>= 0`, not `> 0`: the schema advertises `.int().min(0)`, so 0 is a valid
-    // "totals only" request and must not silently fall back to the 15 default.
     const maxRows = typeof args.max_rows === "number" && args.max_rows >= 0 ? args.max_rows : 15;
-    // `args` must mirror the target tool's inputSchema — the MCP SDK's z.object
-    // strips unknown keys, so an `entry_id` handed to clockify_stop_work (schema
-    // `{ end? }`) is silently dropped. Carry the id in `reason` on that branch.
     const returnedIssues = issues.slice(0, maxRows);
     const suggestedActions = returnedIssues.map((issue) => {
         const running = issue.code === "running_entry";
@@ -513,10 +505,6 @@ export function dateRange(action: string, args: AnyRecord): { start: string; end
         if (!str(args.start) || !str(args.end)) {
             throw new Error(`invalid range: ${!str(args.start) ? "start" : "end"} is required with the other boundary`);
         }
-        // Validate the explicit range the same way the single-date path
-        // does, instead of letting a date-only or malformed value reach
-        // the wire as an opaque 400. normalizeDate widens "YYYY-MM-DD" to
-        // a full ISO instant.
         const start = normalizeDate(str(args.start));
         const end = normalizeDate(str(args.end));
         for (const [field, value] of [
@@ -532,15 +520,6 @@ export function dateRange(action: string, args: AnyRecord): { start: string; end
         return { start, end, source: "range" };
     }
     const rawInput = str(args.date) || str(args.week_start);
-    // Resolve relative words ("yesterday", "last monday") + YYYY-MM-DD server-side;
-    // an empty input means today. resolveRelativeDay is the ONLY authority on what
-    // a day is, and every value it returns is already a real calendar day. Do not
-    // fall back to the raw input when it returns undefined: that reinstates the
-    // value it just rejected, and `new Date` does not reject an impossible day —
-    // it ROLLS it forward, so "2026-02-30" became a silent review of 2026-03-02.
-    // Only input that fails to parse at all raised an error, which left the
-    // dangerous half (a wrong but real day, reported under the requested date)
-    // passing silently.
     const raw = resolveRelativeDay(new Date(), rawInput ? { date: rawInput } : {});
     if (raw === undefined) {
         const field = str(args.date) ? "date" : "week_start";
@@ -562,13 +541,6 @@ export function dateRange(action: string, args: AnyRecord): { start: string; end
     return { start: day.toISOString(), end: end.toISOString(), source };
 }
 
-/**
- * Resolve a name to an id, or throw. A 24-hex value is trusted as an id (the
- * happy path, no list call). Otherwise the name is matched (case-insensitive via
- * findOneByName); a miss THROWS rather than shipping the unverified name to the
- * wire as an id — the old `?? { id: value }` fallback 404'd at best and could hit
- * a different entity at worst.
- */
 function notFound(noun: string, value: string): Error {
     return new Error(
         `no ${noun} named ${JSON.stringify(value)} (not found); pass a 24-character id or an exact name`,
@@ -735,10 +707,6 @@ async function findOneByName(
     label: string,
     keys = ["name"],
 ): Promise<AnyRecord | null> {
-    // Match through the SDK's canonical matchByName so name-matching semantics
-    // (case-insensitive exact, multi-key) live in ONE place across the SDK, CLI, and
-    // MCP — no parallel matcher to drift. includeArchived:true preserves this path's
-    // prior no-archived-filter behavior (the name-filtered lists are active-only anyway).
     const rows = (Array.isArray(items) ? items : []) as Array<{ name: string; archived?: boolean }>;
     const match = matchByName(rows, name, { includeArchived: true, matchKeys: keys });
     if (match.kind === "many") {
@@ -775,27 +743,11 @@ function entryStart(entry: AnyRecord): string {
     return str(entry.start) || str((entry.timeInterval as AnyRecord | undefined)?.start);
 }
 
-/**
- * Reject an impossible YYYY-MM-DD prefix, then widen a date-only value to
- * midnight UTC.
- *
- * `new Date("2026-02-30T00:00:00.000Z")` rolls over to 2 March rather than
- * failing, so a shape-valid but impossible date used to reach the wire as a
- * different day than the caller wrote. Full timestamps need the same prefix
- * check. The round-trip below is the same check the CLI's
- * `promoteDateBoundary` and the review workflow already apply. Invoice and
- * expense normalization uses it here; time-off reuses the exported prefix
- * validator without changing a DAYS-policy date-only value.
- *
- * "provide" keeps the receipt code `invalid_request`: the date is the caller's
- * to fix, not something to retry.
- */
 export function normalizeDate(value: string): string {
     validateDatePrefix(value);
     return /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00.000Z` : value;
 }
 
-/** Validate a leading calendar date without changing its wire representation. */
 export function validateDatePrefix(value: string): string {
     const date = /^(\d{4}-\d{2}-\d{2})/.exec(value)?.[1];
     if (!date) return value;

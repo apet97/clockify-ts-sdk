@@ -217,10 +217,6 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
             idempotent: true,
         },
         async (args) => {
-            // editProjectCustomFieldDefaultValue (PATCH project custom field) accepts ONLY
-            // defaultValue + status (CustomFieldProjectDefaultValuesRequest). allowedValues is
-            // not part of that body — it belongs to the workspace-level definition — so it is
-            // never sent here.
             if (args.status === undefined && args.defaultValue === undefined) {
                 throw new TypeError(
                     "Project custom field update is a no-op; provide a changed field.",

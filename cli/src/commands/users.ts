@@ -118,8 +118,6 @@ export const registerUsersCommand: Registrar = (program, services) => {
                 "  $ clk115 users update-profile user_123 --week-start MONDAY --work-capacity PT8H\n",
         )
         .action(async function (this: Command, userId: string, opts) {
-            // CLI-3: without this guard a zero-flag invocation sent an empty
-            // {} PATCH and printed success; copy the clients.update shape.
             const hasChanges =
                 opts.name !== undefined ||
                 opts.imageUrl !== undefined ||

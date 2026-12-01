@@ -1,10 +1,3 @@
-/**
- * No-network SDK diagnostics.
- *
- * `clockifyDiagnostics()` checks local SDK readiness without constructing
- * a client and without contacting Clockify. Pair it with `client.health()`
- * when you are ready for the first live credential probe.
- */
 import { classifyClockifyBaseUrl } from "./create-client.js";
 import { hostEnv, hostNodeVersion } from "./internal/host-env.js";
 import { buildServiceBaseUrlOverrides, validateRoutingOptions, type ClockifyRoutingOptions } from "./internal/routing.js";

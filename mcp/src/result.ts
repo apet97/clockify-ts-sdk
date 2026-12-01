@@ -1,23 +1,3 @@
-/**
- * Helpers for shaping MCP `CallToolResult` payloads. Every tool
- * surfaces the same JSON envelope so an LLM can pattern-match on it
- * regardless of which tool answered.
- *
- * Wire shape:
- *   { content: [{ type: "text", text: "<JSON-stringified envelope>" }] }
- *
- * Envelope shape (success):
- *   { ok: true, action: "<tool name>", data: ..., meta?: {...}, changed?: {...}, next?: [...] }
- *
- * Envelope shape (error):
- *   { ok: false, action: "<tool name>", error: { code, message, status?, serverCode? }, recovery?: { hint, tool, args } }
- *
- * `status` is the HTTP status and `serverCode` Clockify's numeric body code,
- * each present only when the failure carries one.
- *
- * Errors set `isError: true` on the CallToolResult so the MCP
- * transport flags the failure at the protocol level too.
- */
 import { AsyncLocalStorage } from "node:async_hooks";
 
 import { fromJsonSchema, type JsonSchemaType } from "@modelcontextprotocol/server";
@@ -100,14 +80,7 @@ type SuccessCallToolResult = CallToolResult & {
     structuredContent: SuccessEnvelope;
 };
 
-/**
- * A first-class "did you mean?" receipt for an ambiguous reference. When a name
- * matches more than one entity (or none), a tool returns a success envelope whose
- * `clarification` holds a grounded question plus the real candidate ids — never a
- * silently-wrong id. The caller re-invokes with the chosen id.
- */
 export interface Clarification {
-    /** The grounded question to put to the caller. */
     question: string;
     field?: string;
     candidates?: EntityRef[];
@@ -161,12 +134,6 @@ export interface RecoveryHint {
     retryAfterSeconds?: number;
 }
 
-/**
- * A failure-class-aware recovery resolver: given the thrown error and its
- * already-derived stable code, returns a tailored recovery hint. Lets a tool
- * emit a class-specific remediation (401 vs wrong-workspace vs network) without
- * owning its own try/catch — pass it as the `recovery` argument to defineTool.
- */
 export type RecoveryResolver = (err: unknown, code: ClockifyErrorCode) => string | RecoveryHint;
 
 export interface SuccessOptions {
@@ -201,14 +168,6 @@ export function successResult(
     };
 }
 
-/**
- * Build the `SuccessOptions` for a write that created / updated / deleted one
- * entity, so domain tools emit the same populated `entity` + `changed` receipt
- * the workflow tools do — an agent can chain on `changed.{created,updated,deleted}`
- * regardless of which tier answered. When the API supplies no id, keep the
- * entity label but omit `changed`; an empty id is not a chainable reference.
- * Pass `ids` / `next` / `warnings` via `extra`.
- */
 export function writeReceipt(
     kind: "created" | "updated" | "deleted",
     entity: string,
@@ -278,9 +237,6 @@ export function errorResult(
     err: unknown,
     recovery?: string | RecoveryHint | RecoveryResolver,
 ): CallToolResult {
-    // The agent reading this envelope is the caller that submitted the values
-    // Clockify echoes back, so it gets the full upstream explanation. The
-    // body stays off `err.message`, which is what a consumer would log.
     const partial = err instanceof PartialWorkflowError ? err : undefined;
     if (partial) err = partial.cause;
     const acknowledged = err instanceof AcknowledgedWriteError ? err : undefined;
@@ -675,8 +631,6 @@ function registerValidatedTool<Args>(
         }
         return callback(parsed.value, extra);
     });
-    // RegisteredTool.update is public. Forward metadata and listing invalidation to
-    // the SDK, keeping replacement callbacks behind the same strict parser.
     const update: RegisteredTool["update"] = ({ callback: replacement, paramsSchema, ...rest }) => {
         if (replacement) callback = async (args, extra) => replacement(args, extra);
         if (paramsSchema) {

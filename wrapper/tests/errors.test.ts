@@ -1299,7 +1299,6 @@ describe("promoteApiError keeps what the original error carried", () => {
         expect(promoted).toBeInstanceOf(ConflictError);
         expect(promoted).not.toBe(err);
         expect(classifyWriteOutcome(promoted)).toBe("possibly-committed");
-        // An outer retry layer latches the same error again.
         Object.defineProperty(promoted, AMBIGUOUS_WRITE, { value: true, configurable: true });
     });
 

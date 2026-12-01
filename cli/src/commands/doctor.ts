@@ -1,8 +1,3 @@
-/**
- * `clk115 doctor` — local, no-network diagnostics for non-coder
- * operators. It checks config readiness without contacting Clockify;
- * `clk115 status` remains the live credential/workspace probe.
- */
 import type { Command } from "commander";
 
 import { createRoutedClient } from "../client.js";

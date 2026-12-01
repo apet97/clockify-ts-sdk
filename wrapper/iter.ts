@@ -144,10 +144,6 @@ export async function* iterPages<TRequest, TItem>(
     if (!Number.isInteger(pageSize) || pageSize <= 0) {
         throw new RangeError(`iterPages: pageSize must be a positive integer (got ${pageSize})`);
     }
-    // SDK-3: agree with expense-list.ts (MAX_PAGE_SIZE = 200). Clockify's
-    // documented page-size maximum is 200; the server silently clamps larger
-    // values, which would desynchronize the `items.length === pageSize`
-    // fallback below (a server page of 200 never equals a requested 500).
     if (pageSize > MAX_PAGE_SIZE) {
         throw new RangeError(
             `iterPages: pageSize must be at most ${MAX_PAGE_SIZE} (the documented Clockify maximum; got ${pageSize})`,
@@ -193,30 +189,8 @@ export async function* iterPages<TRequest, TItem>(
             "page-size": pageSize,
         } as TRequest;
 
-        // Audited 2026-05-25 (re-counted 2026-06-21): 18 of the 21
-        // paginated Clockify list endpoints emit a `Last-Page: true|false`
-        // response header
-        // (see addons-me/fern/spec/evidence/discrepancies.md →
-        // `pagination.last-page-header.live-audit-2026-05-25`). When
-        // present, the header is the authoritative end-of-pages
-        // signal — more robust than the legacy
-        // `items.length === pageSize` heuristic, which fails when a
-        // final page coincidentally fills. We feature-detect
-        // `withRawResponse` on the fetcher return; the generated SDK
-        // methods always have it, but a custom fetcher passed by
-        // a test or a Speakeasy/Stainless variant might not.
         const { data: items, lastPageHeader: lastPageFromHeader } = await readPage(fetcher(request));
 
-        // The server is authoritative on BOTH ends: `Last-Page: true`
-        // stops, `Last-Page: false` continues (the server expects more,
-        // even if this page came back short — filtered/partial pages are
-        // legitimate, so trusting `false` avoids silently under-fetching).
-        // We only fall back to the legacy `items.length === pageSize`
-        // heuristic when the header is absent (`undefined`). An empty page
-        // (zero items) terminates the walk on EVERY branch, because the
-        // default `maxPages` is unbounded (`Number.POSITIVE_INFINITY`) and
-        // does NOT cap the walk — so a misbehaving server stuck on
-        // `Last-Page: false` cannot loop forever.
         const hasNextPage =
             lastPageFromHeader === true ? false
             : lastPageFromHeader === false ? items.length > 0

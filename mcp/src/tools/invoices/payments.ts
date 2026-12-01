@@ -9,7 +9,6 @@ import { dispatchedWrite, defineGuardedTool, defineTool, successResult, writeRec
 import { collectPagedList, pageMeta } from "../paging.js";
 
 const PAYMENT_PAGE_SIZE = 200;
-/** Backstop so a server that ignores paging cannot spin the id recovery forever. */
 const MAX_PAYMENT_PAGES = 25;
 
 function listPayments(ctx: Context, invoiceId: string) {

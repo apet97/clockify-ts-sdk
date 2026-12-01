@@ -1,10 +1,3 @@
-/**
- * `clk115 audit-log search` — query the workspace audit log.
- *
- * Clockify caps the audit window at 31 days and requires both
- * `actions` and `authors` filters; this surface mirrors that contract
- * so a missing flag fails locally instead of round-tripping to a 400.
- */
 import {
     AUDIT_LOG_ACTIONS,
     type AuditLogAction,

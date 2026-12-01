@@ -95,9 +95,6 @@ export async function reportFailure(
     const { classifyClockifyError, clockifyErrorDetail } = await import(
         "clockify-sdk-ts-115/errors"
     );
-    // The operator reading this is the caller that submitted the values
-    // Clockify echoes back, so this is the full detail string rather than the
-    // body-free message.
     const partial = err instanceof PartialDeleteError ? err : undefined;
     if (partial) err = partial.cause;
     const message = clockifyErrorDetail(err);

@@ -11,19 +11,19 @@ import { buildProgram, main } from "../src/index.js";
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
 const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
-const json = <T>(file: string) => JSON.parse(read(file)) as T;
+const json = (file: string): unknown => JSON.parse(read(file));
 
 const SKILLS = readdirSync(path.join(ROOT, "cli/plugin/skills")).map((name) => `cli/plugin/skills/${name}/SKILL.md`);
-const PAGES = [...SKILLS, "docs/recipes.md", "llms.txt"];
+const PAGES = [...SKILLS, "docs/recipes.md", "docs/api-behavior.md", "llms.txt"];
 
 const program = buildProgram();
 const leaves = new Map(collectClassifiedLeaves(program).map(({ path: names, command }) => [names.join(" "), command]));
 const groups = new Set([...leaves.keys()].map((name) => name.split(" ")[0]!));
-const tools = new Set(json<{ tools: Array<{ name: string }> }>("docs/mcp-tool-manifest.json").tools.map(({ name }) => name));
-const variables = new Set(json<{ variables: Array<{ name: string }> }>("docs/env-contract.json").variables.map(({ name }) => name));
+const tools = new Set((json("docs/mcp-tool-manifest.json") as { tools: Array<{ name: string }> }).tools.map(({ name }) => name));
+const variables = new Set((json("docs/env-contract.json") as { variables: Array<{ name: string }> }).variables.map(({ name }) => name));
 const packages = new Map(
     ["wrapper", "cli", "mcp"].map((directory) => {
-        const manifest = json<{ name: string; exports?: Record<string, unknown>; bin?: Record<string, string> }>(`${directory}/package.json`);
+        const manifest = json(`${directory}/package.json`) as { name: string; exports?: Record<string, unknown>; bin?: Record<string, string> };
         return [manifest.name, manifest] as const;
     }),
 );
@@ -143,12 +143,38 @@ describe("the skills", () => {
     });
 });
 
+describe("docs/api-behavior.md", () => {
+    const spans = [...read("docs/api-behavior.md").matchAll(/`([^`]+)`/g)].map(([, span = ""]) => span);
+
+    it("names helpers and fields that exist", async () => {
+        const subpaths = Object.keys(packages.get("clockify-sdk-ts-115")!.exports ?? {}).filter((name) => name !== "./package.json");
+        const modules: object[] = await Promise.all(subpaths.map((name) => import(`clockify-sdk-ts-115${name.slice(1)}`)));
+        const helpers = new Set(modules.flatMap((exports) => Object.keys(exports)));
+        const spec = read("spec/corrected/clockify.corrected.openapi.yaml");
+        const names = spans.filter((span) => /^[a-z]+[A-Z]\w*$/.test(span));
+        expect(names.filter((name) => helpers.has(name)).length).toBeGreaterThan(25);
+        expect(names.filter((name) => !helpers.has(name) && !new RegExp(`\\b${name}\\b`).test(spec))).toEqual([]);
+    });
+
+    it("names operations that exist", () => {
+        const resources = new Set([...operations().keys()].map((name) => name.split(".")[0]));
+        const named = spans.filter((span) => /^\w+\.\w+$/.test(span) && resources.has(span.split(".")[0]));
+        expect(named.length).toBeGreaterThan(5);
+        for (const name of named) expect([...operations().keys()]).toContain(name);
+    });
+
+    it("cites entries of the evidence ledger", () => {
+        const ledger = read("spec/evidence/discrepancies.md");
+        const cited = spans.filter((span) => /^[a-z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/.test(span) && span.includes("-"));
+        expect(cited.length).toBeGreaterThan(20);
+        expect(cited.filter((entry) => !ledger.includes(`### \`${entry}\``))).toEqual([]);
+    });
+});
+
 describe("the Claude plugin", () => {
-    const plugin = json<{ name: string; version: string; mcpServers: Record<string, { command: string; args: string[]; env?: object }> }>(
-        "cli/plugin/.claude-plugin/plugin.json",
-    );
-    const marketplace = json<{ plugins: Array<{ name: string; source: string }> }>(".claude-plugin/marketplace.json");
-    const cli = json<{ version: string; files: string[] }>("cli/package.json");
+    const plugin = json("cli/plugin/.claude-plugin/plugin.json") as { name: string; version: string; mcpServers: Record<string, { command: string; args: string[]; env?: object }> };
+    const marketplace = json(".claude-plugin/marketplace.json") as { plugins: Array<{ name: string; source: string }> };
+    const cli = json("cli/package.json") as { version: string; files: string[] };
 
     it("has the version of the command line and ships with it", () => {
         expect(plugin.version).toBe(cli.version);

@@ -164,9 +164,6 @@ function isDirectInvocation(argv1: string | undefined): boolean {
 }
 
 if (isDirectInvocation(process.argv[1])) {
-    // `clk115 … | head -1` closes the pipe while output is still being written.
-    // console.log already ignores that; this covers direct stream writes
-    // (commander's help, config warnings) so a closed reader is never a crash.
     for (const stream of [process.stdout, process.stderr]) {
         stream.on("error", (err: NodeJS.ErrnoException) => {
             if (!isClosedPipeError(err)) throw err;

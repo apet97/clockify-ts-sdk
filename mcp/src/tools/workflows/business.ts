@@ -168,12 +168,6 @@ export async function requestTimeOff(
     ctx: Context,
     args: AnyRecord,
 ): Promise<TimeOffRequestPreview | CallToolResult> {
-    // The submit period shape is policy-unit dependent: DAYS-unit policies reject
-    // {start,end} and want {start,days}; HOURS-unit policies want {start,end} and
-    // reject days (live-verified 2026-06-21). The tool can't see the policy unit,
-    // so require at least one of end / days before any mutation. Mirrors the
-    // domain tool clockify_time_off_requests_submit. See discrepancies.md
-    // `time-off.submit.period-shape-is-policy-type-dependent`.
     const end = str(args.end);
     const days = typeof args.days === "number" ? args.days : undefined;
     if (end && days !== undefined) {
@@ -324,8 +318,6 @@ export async function executeSetupWebhook(
     const webhook = await dispatchedWrite(ctx.client.webhooks.create(preview));
     return successResult(
         "clockify_setup_webhook",
-        // Redact the authToken shared-secret before it enters the result envelope —
-        // Clockify returns it on create, and an agent transcript would leak it.
         redactWebhook(webhook),
         { workspaceId: ctx.workspaceId },
         {

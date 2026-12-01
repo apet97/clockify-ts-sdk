@@ -49,10 +49,6 @@ export function registerEntityChangesTools(server: McpServer, ctx: Context): voi
                 ...(args.page !== undefined ? { page: args.page } : {}),
                 ...(args.limit !== undefined ? { limit: args.limit } : {}),
             };
-            // All three endpoints answer with a bare array (live-probed
-            // 2026-08-08). The spec previously typed created/updated as
-            // `string` and deleted as a paged wrapper, which is why this used
-            // to branch on the response shape as well as the change type.
             let data: ClockifyApi.EntityChangeDocument[];
             switch (args.changeType) {
                 case "created":

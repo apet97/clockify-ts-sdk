@@ -12,11 +12,6 @@ import type { Registrar } from "./types.js";
 
 const METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
 
-/**
- * The SDK sets these from the configured credential and silently overwrites
- * or deletes a caller's copy, so accepting them would only hide a no-op.
- * Credentials come from CLOCKIFY_API_KEY / CLOCKIFY_ADDON_TOKEN, never argv.
- */
 const CREDENTIAL_HEADERS = new Set(["x-api-key", "x-addon-token"]);
 const HEADER_NAME = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
 

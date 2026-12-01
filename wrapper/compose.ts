@@ -17,10 +17,6 @@ export interface StepResult {
     created?: EntityRef[];
     reused?: EntityRef[];
     warnings?: Warning[];
-    /** Compensating action to undo this step's creates if a later required step fails.
-     *  Omitting it on a step that returns `created` is allowed, but those creates can
-     *  never be rolled back: a later required failure reports them as a `no_undo`
-     *  rollback warning rather than pretending the workspace is clean. */
     undo?: () => Promise<void>;
 }
 
@@ -96,32 +92,6 @@ async function rollback(undos: Undoable[]): Promise<{ rolledBack: EntityRef[]; r
     return { rolledBack, rollbackWarnings };
 }
 
-/**
- * Run `steps` in order with transactional rollback. A failed required step rolls
- * back prior creates (in reverse) and returns `status.kind === "failed"`; a failed
- * best-effort step is collected as a warning and the run continues.
- *
- * @example
- * ```ts
- * const outcome = await runComposition([
- *   { label: "client", required: false, run: async () => {
- *       const c = await api.createClient(name);
- *       // Clockify refuses to delete an active client or project (400), so undo
- *       // archives first — see archiveThenDeleteClient / archiveThenDeleteProject.
- *       const undo = () => archiveThenDeleteClient({ workspaceId, id: c.id, adapter: clientAdapter });
- *       return { kind: "done", created: [{ type: "client", id: c.id, name }], undo };
- *   } },
- *   { label: "project", required: true, run: async () => {
- *       const p = await api.createProject(name);
- *       const undo = () => archiveThenDeleteProject({ workspaceId, id: p.id, adapter: projectAdapter });
- *       return { kind: "done", created: [{ type: "project", id: p.id, name }], undo };
- *   } },
- * ]);
- * if (outcome.status.kind === "failed") {
- *   console.error(outcome.status.message, leftBehindNote(outcome.status.rollbackWarnings));
- * }
- * ```
- */
 export async function runComposition(steps: CompositionStep[]): Promise<CompositionOutcome> {
     const created: EntityRef[] = [];
     const reused: EntityRef[] = [];

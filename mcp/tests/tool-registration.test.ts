@@ -45,7 +45,6 @@ function captureServer(): { server: McpServer; registrations: CapturedRegistrati
     return { server, registrations };
 }
 
-/** Module constants are read while the module loads, so a test of them loads it itself. */
 async function freshResult() {
     vi.resetModules();
     return import("../src/result.js");

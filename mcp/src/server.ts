@@ -1,8 +1,3 @@
-/**
- * Constructs the McpServer with every tool registered. Exported so
- * tests can wire a server against an injected Context, and so the
- * stdio entrypoint stays a thin shell.
- */
 import { McpServer, type McpServerOptions } from "@modelcontextprotocol/server";
 
 import type { Context } from "./client.js";
@@ -70,7 +65,6 @@ const TOOL_LISTINGS = initialListedSchemaCache();
 export interface BuildServerOptions {
     requestSelectedToolList?: boolean;
     discoveryEnv?: NodeJS.ProcessEnv;
-    /** Request-owned, sanitized tool outcome observer. Omit for local stdio. */
     toolObserver?: ToolObserver;
     statelessToolGroups?: ToolCategorySelection;
     advertiseListChanged?: boolean;

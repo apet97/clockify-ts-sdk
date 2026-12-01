@@ -1,30 +1,3 @@
-/**
- * Status-specific subclasses of `ClockifyApiError` + helpers.
- *
- * Lets callers narrow on `instanceof RateLimitError` (etc.) with
- * structured fields like `retryAfterMs`, instead of digging into
- * `err.statusCode === 429 && err.rawResponse.headers.get("retry-after")`.
- *
- * The generated client throws the base `ClockifyApiError` for any
- * status code that isn't documented in the OpenAPI spec for that
- * endpoint. To get the typed subclass, call `promoteApiError(err)` at
- * the catch site:
- *
- * ```ts
- * try { await client.tags.create(...); }
- * catch (err) {
- *     const e = promoteApiError(err);
- *     if (e instanceof RateLimitError) {
- *         await sleep(e.retryAfterMs ?? 1000);
- *         // retry
- *     } else { throw e; }
- * }
- * ```
- *
- * The subclasses extend `ClockifyApiError`, so existing
- * `catch (err) { if (err instanceof ClockifyApiError) ... }` patterns
- * keep working unchanged.
- */
 import {
     CLOCKIFY_ERROR_CODES,
     errorCodeForMessage,
@@ -93,22 +66,8 @@ export interface ClockifyErrorClassification {
     message: string;
 }
 
-/**
- * Thrown / promoted when the server replies `429 Too Many Requests`.
- *
- * Parses `Retry-After` (seconds or HTTP-date) and `X-RateLimit-Reset`
- * (epoch seconds) into structured fields. `retryAfterMs` is the
- * ms-until-retry; `rateLimitResetAt` is the absolute reset time.
- */
 export class RateLimitError extends ClockifyApiError {
-    /** Time to wait before retrying, in ms. Parsed from `Retry-After`
-     *  (seconds or HTTP-date) or `X-RateLimit-Reset` (epoch seconds).
-     *  `undefined` if neither header was present or parseable. */
     public readonly retryAfterMs: number | undefined;
-    /** Absolute time when the rate-limit window resets. Parsed from
-     *  `X-RateLimit-Reset` (epoch seconds) or `Retry-After` (HTTP-date,
-     *  or "now + N seconds" for the seconds form). `undefined` if
-     *  neither header was present or parseable. */
     public readonly rateLimitResetAt: Date | undefined;
 
     constructor(opts: SubclassOpts) {
@@ -122,7 +81,6 @@ export class RateLimitError extends ClockifyApiError {
     }
 }
 
-/** Thrown / promoted when the server replies `409 Conflict`. */
 export class ConflictError extends ClockifyApiError {
     constructor(opts: SubclassOpts) {
         super(generatedErrorOptions(opts, opts.message ?? "ConflictError"));
@@ -150,32 +108,6 @@ export class ServiceUnavailableError extends ClockifyApiError {
     }
 }
 
-/**
- * Thrown / promoted when the underlying `fetch` reports a network
- * failure with no HTTP response (e.g. DNS failure, connection
- * reset, TLS handshake failure, `TypeError: fetch failed` in
- * Node's built-in fetch).
- *
- * The generated client wraps these as a base
- * `ClockifyApiError` with `statusCode == null` and `cause` set to
- * the underlying `TypeError` / `Error`. `promoteApiError(err)`
- * detects this shape and returns a `ClockifyConnectionError` so
- * callers can do `if (err instanceof ClockifyConnectionError)`
- * instead of inspecting `err.cause?.name`.
- *
- * @example
- * ```ts
- * import { isConnectionError, createClockifyClient } from "clockify-sdk-ts-115";
- *
- * try { await client.tags.list({...}); }
- * catch (err) {
- *   if (isConnectionError(err)) {
- *     // retry with exponential backoff, or fail fast and surface
- *     // a user-facing "offline?" message
- *   } else { throw err; }
- * }
- * ```
- */
 export class ClockifyConnectionError extends ClockifyApiError {
     constructor(opts: SubclassOpts) {
         super(generatedErrorOptions(opts, opts.message ?? "ClockifyConnectionError"));
@@ -194,18 +126,6 @@ export class ClockifyAbortError extends ClockifyApiError {
     }
 }
 
-/**
- * Thrown by {@link mapAddonTokenRestriction} when an `X-Addon-Token` request
- * gets a 401 whose body says the endpoint is not accessible to add-ons.
- *
- * Clockify refuses some endpoint FAMILIES for add-on tokens regardless of
- * manifest scopes — no scope exists to grant them (live-probed: webhooks,
- * custom-field management, account-level `GET /workspaces`). This names the
- * restriction instead of surfacing a bare 401, so an addon backend can tell a
- * genuine auth failure (bad/expired token) apart from a structural "add-ons
- * can never call this" wall. Subclasses `ClockifyApiError` so existing
- * `catch (err) { if (err instanceof ClockifyApiError) ... }` sites still match.
- */
 export class AddonTokenRestrictionError extends ClockifyApiError {
     public readonly method: string;
     public readonly path: string;
@@ -240,23 +160,6 @@ const STATUS_TO_CTOR = new Map<number, new (o: SubclassOpts) => ClockifyApiError
     [503, ServiceUnavailableError],
 ]);
 
-/**
- * If `err` is a base `ClockifyApiError` and its `statusCode` matches a
- * known subclass, return a new instance of that subclass (preserving
- * `body`, `rawResponse`, `cause`). Otherwise return `err` unchanged.
- *
- * The generated client already throws typed subclasses for status
- * codes documented in the OpenAPI spec (e.g., 400 BadRequestError,
- * 401 UnauthorizedError). This helper fills the gaps for codes the
- * spec didn't document — currently 409, 429, 500, 503 — plus the
- * non-status-code cases:
- *
- * - `cause.name === "AbortError"` → promoted to `ClockifyAbortError`
- * - any other non-null `cause` with no status code → promoted to
- *   `ClockifyConnectionError` (DNS failure, TCP reset, TLS error, etc.)
- *
- * Existing subclass instances pass through unchanged (idempotent).
- */
 export function promoteApiError(err: unknown): unknown {
     return preserveAmbiguousAttempt(err, promoteUnlatched(err));
 }
@@ -329,48 +232,8 @@ export function getStableErrorCode(err: unknown): ClockifyErrorCode | undefined 
     return classifyClockifyError(err)?.code;
 }
 
-/**
- * Whether a failed write (POST/PUT/PATCH/DELETE) might have reached and
- * been applied by the server, or definitely never touched workspace state.
- * Consumer-derived taxonomy: classification only, no retry behavior --
- * the wrapper's own retries stay read-only by default (RETRY-001).
- */
 export type WriteOutcomeClassification = "possibly-committed" | "definitely-failed" | "unknown";
 
-/**
- * - `"possibly-committed"` -- a `ClockifyApiTimeoutError`, a connection
- *   failure or abort (no HTTP response at all, `statusCode` is
- *   `undefined`), or a 5xx. The request may have reached the server and
- *   been applied before the response was lost or given up on; treat a
- *   blind retry as a potential duplicate unless the write is idempotent
- *   by design (e.g. a deterministic PUT replacement).
- * - `"definitely-failed"` -- a 4xx. The server rejected the request
- *   outright (validation, auth, not-found, conflict) before applying
- *   anything; safe to retry after fixing the request, or to surface as-is.
- *   Never returned after an opted-in write retry (`retryMutationMethods`, or
- *   `retryPolicy.retryableMethods` including PUT/DELETE): when an earlier
- *   attempt had an ambiguous outcome (5xx, timeout or transport failure), the
- *   final 4xx (e.g. DELETE: 502 then 404) is `"possibly-committed"`.
- * - `"unknown"` -- not a recognized SDK error shape (a non-Clockify error,
- *   or a status this SDK does not classify, e.g. a 3xx). A blocked
- *   redirect surfaces as `RedirectNotAllowedError` and lands here.
- *
- * @example
- * ```ts
- * try { await client.timeEntries.create({ workspaceId, body }); }
- * catch (err) {
- *   switch (classifyWriteOutcome(err)) {
- *     case "possibly-committed":
- *       // check whether the entry actually landed before retrying
- *       break;
- *     case "definitely-failed":
- *       throw err; // fix the request and retry freely
- *     case "unknown":
- *       throw err;
- *   }
- * }
- * ```
- */
 export function classifyWriteOutcome(err: unknown): WriteOutcomeClassification {
     if (hadAmbiguousAttempt(err)) return "possibly-committed";
     if (err instanceof ClockifyApiTimeoutError) return "possibly-committed";
@@ -397,9 +260,6 @@ function stableCodeForClockifyError(err: ClockifyApiError): ClockifyErrorCode {
         return "addon_token_restricted";
     }
 
-    // Clockify returns HTTP 401 {"message":"Wrong subscription plan"} on
-    // Enterprise-only endpoints (live-probed on audit-log against a Trial/Pro
-    // workspace) instead of 402. Classify before the generic 401/403 status map.
     if (
         (err.statusCode === 401 || err.statusCode === 403) &&
         mentionsSubscriptionPlanRestriction(err.message, err.body)
@@ -415,11 +275,6 @@ function stableCodeForClockifyError(err: ClockifyApiError): ClockifyErrorCode {
         return "active_resource_delete_blocked";
     }
 
-    // Workspace-setting 403s that are not a role problem (live audit 2026-11-15,
-    // every role): Force timer rejects any manual write -- `end` on create, a
-    // `start` edit, a duplicate -- with body code 4030; a locked period rejects
-    // non-admin writes with "Can't edit locked time entry." (1003) or the
-    // expense equivalents (1006); rates switched off rejects rate writes (501).
     if (err.statusCode === 403) {
         if (getErrorCode(err) === "4030" || /manual time tracking disabled/i.test(errorText(err.message, err.body))) {
             return "manual_time_tracking_disabled";
@@ -428,9 +283,6 @@ function stableCodeForClockifyError(err: ClockifyApiError): ClockifyErrorCode {
         if (/enable rates in your workspace settings/i.test(errorText(err.message, err.body))) return "feature_unavailable";
     }
 
-    // Settings/plan-gated 400s (live audit 2026-11-15): a switched-off feature
-    // (Original time view, Breaks), an export type off-plan, or a plan quota
-    // by numeric code -- 4000 seats, 4033 custom fields, 40999 workspaces.
     if (
         err.statusCode === 400 &&
         (mentionsDisabledWorkspaceFeature(err.message, err.body) || /^(4000|4033|40999)$/.test(getErrorCode(err) ?? ""))
@@ -438,9 +290,6 @@ function stableCodeForClockifyError(err: ClockifyApiError): ClockifyErrorCode {
         return "feature_unavailable";
     }
 
-    // A wrong/missing id 400s with a code:501 "X doesn't belong to Workspace" /
-    // "... doesn't exist" body — semantically a not_found, classified before the
-    // generic 400 -> invalid_request status mapping so agents get the right hint.
     if (err.statusCode === 400 && mentionsResourceNotFound(err.message, err.body)) {
         return "not_found";
     }
@@ -451,17 +300,6 @@ function stableCodeForClockifyError(err: ClockifyApiError): ClockifyErrorCode {
     return errorCodeForMessage(errorText(err.message, err.body));
 }
 
-/**
- * Combine an error's thrown `message` with its response-body message so a
- * single regex test covers both. Clockify surfaces the meaningful text only in
- * the JSON body (`{ "message": "...", "code": 501 }`) while `err.message` is a
- * generic "BadRequestError\nStatus code: 400".
- *
- * The nested `body.error.message` arm mirrors {@link getErrorCode}, which reads
- * `body.error.code` for the same envelope. Both arms matter here: until 4.0.0
- * the whole body was serialized into `message`, so a nested envelope's text was
- * visible to these matchers by accident. Reading it deliberately keeps that.
- */
 function errorText(message: string, body: unknown): string {
     const text = bodyText(body);
     return text === undefined ? message : `${message}\n${text}`;
@@ -522,17 +360,10 @@ export function isClockifyApiError(err: unknown): err is ClockifyApiError {
     return err instanceof ClockifyApiError;
 }
 
-/** Type guard: `true` if `err` is a `ClockifyApiError` with status 429.
- *  Classifies by STATUS, not class: a live 429 arrives as a BASE
- *  `ClockifyApiError` (the generated client emits no 429 subclass), so
- *  `retryAfterMs` / `rateLimitResetAt` are `undefined` until you call
- *  `promoteApiError(err)`. To read the window without re-allocating, use
- *  `getRateLimitFromError(err)` from the `rate-limit` subpath. */
 export function isRateLimitError(err: unknown): err is RateLimitError {
     return err instanceof ClockifyApiError && err.statusCode === 429;
 }
 
-/** Type guard: `true` if `err` is a `ClockifyApiError` with status 409. */
 export function isConflictError(err: unknown): err is ConflictError {
     return err instanceof ClockifyApiError && err.statusCode === 409;
 }
@@ -599,41 +430,6 @@ function parseRateLimitResetAt(headers: HeaderReader | undefined): Date | undefi
     return undefined;
 }
 
-/**
- * Extract a stable `code` string from a `ClockifyApiError`'s body
- * (Stripe / OpenAI / Anthropic SDK convention — server-side error
- * codes that survive translation regardless of locale).
- *
- * Probes `body.code`, then the nested-envelope `body.error.code`.
- *
- * **Clockify sends `code` as a JSON number** (`{"code":501}`), so
- * both arms stringify a finite number. Live codes: `501` validation,
- * `1000` missing auth, `4003` bad API key, `4017` bad add-on token,
- * `3000` malformed request (generic — read the status too).
- *
- * Returns `undefined` for a non-`ClockifyApiError`, a non-object
- * body, or a body with no usable `code`. Reports what the server
- * said; for the SDK's recovery vocabulary use
- * {@link classifyClockifyError}.
- *
- * Safe to log: this code, `err.message`, and every
- * `classifyClockifyError` field carry no caller-submitted text.
- * {@link clockifyErrorDetail} is the one string that does.
- *
- * @example
- * ```ts
- * import { getErrorCode, isClockifyApiError } from "clockify-sdk-ts-115";
- *
- * try { await client.tags.create({ workspaceId, name: "" }); }
- * catch (err) {
- *   // 501 is Clockify's catch-all validation code.
- *   if (isClockifyApiError(err) && getErrorCode(err) === "501") {
- *     return existing;
- *   }
- *   throw err;
- * }
- * ```
- */
 export function getErrorCode(err: unknown): string | undefined {
     if (!(err instanceof ClockifyApiError)) return undefined;
     const body = err.body;
@@ -643,15 +439,6 @@ export function getErrorCode(err: unknown): string | undefined {
     return normalizeBodyCode((body as { error?: { code?: unknown } }).error?.code);
 }
 
-/**
- * The full diagnostic for any thrown value: the error's `message` plus
- * Clockify's upstream explanation from the body ("Client name is required").
- *
- * **The one string that can carry request data** — Clockify echoes submitted
- * values into its error text. Use it where the reader is the caller that
- * submitted them; for logs use `err.message`, {@link getErrorCode}, or
- * {@link classifyClockifyError}, which are body-free.
- */
 export function clockifyErrorDetail(err: unknown): string {
     if (!(err instanceof ClockifyApiError)) return err instanceof Error ? err.message : String(err);
     return errorText(err.message, err.body);
@@ -663,8 +450,6 @@ function normalizeBodyCode(value: unknown): string | undefined {
     return undefined;
 }
 
-/** The marker phrase Clockify returns when an endpoint family is structurally
- *  off-limits to add-on tokens (vs. a generic bad/expired-token 401). */
 const ADDON_RESTRICTION_MARKER = "API is not accessible" as const;
 
 function bodyMentionsAddonRestriction(body: unknown): boolean {
@@ -678,52 +463,6 @@ function bodyMentionsAddonRestriction(body: unknown): boolean {
     return false;
 }
 
-/**
- * Map an `X-Addon-Token` 401 whose body says the endpoint is not accessible to
- * add-ons into a named {@link AddonTokenRestrictionError}; otherwise return the
- * error UNCHANGED.
- *
- * Clockify walls off some endpoint families from add-on tokens regardless of
- * manifest scopes. **Which families is not fixed — treat any list as an
- * observation, not a contract.** Add-on backends have reported webhooks,
- * custom-field create/update, and account-level `workspaces.list` refused,
- * with reads still reachable. This repo's ledger also records a
- * maintainer-confirmed add-on webhook-create path, so "webhooks are
- * restricted" is not universal. Probe your own add-on rather than reasoning
- * by analogy. A bare 401 reads like a bad token; this names the
- * structural restriction so an addon backend stops retrying / re-issuing the
- * token. **API-key auth keeps the raw 401** (so dev scripts and personal-token
- * callers see the unmapped truth) — pass `authScheme: "apiKey"` and the input
- * is returned as-is.
- *
- * The SDK error does not record which auth header it sent, so the caller — which
- * constructed the client and therefore knows — must pass `authScheme`. Use it at
- * a catch site (it is pure / non-throwing; it RETURNS the error to throw):
- *
- * @example
- * ```ts
- * import { createClockifyClient, mapAddonTokenRestriction } from "clockify-sdk-ts-115";
- * const client = createClockifyClient({ addonToken });
- * try {
- *   await client.workspaces.list();
- * } catch (err) {
- *   throw mapAddonTokenRestriction(err, {
- *     authScheme: "addonToken",
- *     method: "GET",
- *     path: "/v1/workspaces",
- *   });
- * }
- * ```
- *
- * @param err the caught error (any value; non-`ClockifyApiError` values pass through).
- * @param opts.authScheme which header the client used (`"addonToken"` or `"apiKey"`).
- *   Only `"addonToken"` triggers mapping.
- * @param opts.method optional HTTP method for the message; defaults to `"?"`.
- * @param opts.path optional request path for the message; defaults to `"?"`.
- * @returns an {@link AddonTokenRestrictionError} when (and only when) the error is
- *   a 401 `ClockifyApiError`, `authScheme === "addonToken"`, and the body carries
- *   the marker phrase; otherwise `err` unchanged.
- */
 export function mapAddonTokenRestriction(
     err: unknown,
     opts: { authScheme: "addonToken" | "apiKey"; method?: string; path?: string },

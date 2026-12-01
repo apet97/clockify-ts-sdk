@@ -46,14 +46,6 @@ export function assertSafeWebhookUrl(candidate: string): URL {
 }
 
 function classifyHost(host: string): string | null {
-    // Node's WHATWG URL parser folds only a SINGLE trailing dot into the IPv4
-    // form (127.0.0.1. -> 127.0.0.1); two or more are preserved verbatim
-    // (127.0.0.1.. stays 127.0.0.1..). Such a host slips past parseIpv4
-    // (split('.') yields length != 4), leaking a loopback/metadata IPv4
-    // literal. Collapse all trailing dots once before classification — this is
-    // the ONLY trailing-dot normalization, which is why classifyHostname needs
-    // none of its own. (Leading/internal empty labels make
-    // `new URL()` itself throw, so trailing dots are the only live vector.)
     const normalized = host.replace(/\.+$/, "");
     if (normalized.length === 0) return "empty host";
 
@@ -143,18 +135,6 @@ function ipv4Reason([a, b, c]: [number, number, number, number]): string | null 
 function classifyIpv6(host: string): string | null {
     if (!host.includes(":")) return "not-ipv6";
 
-    // No dotted-tail ("::ffff:10.0.0.1") arm here. The WHATWG parser
-    // canonicalizes every bracketed IPv6 literal to pure lowercase hex groups
-    // before url.hostname reaches this guard, so that arm was URL-unreachable
-    // dead code (classifyIpv6 is module-private with this single URL-derived
-    // call chain) and generated permanent unkillable mutation survivors. The
-    // live embedded-IPv4 defence is the hex-group decode in ipv6Reason.
-    //
-    // The null guard below stays. It is also URL-unreachable today — a
-    // malformed literal throws inside new URL() first — but it keeps the
-    // fail-closed contract of this function: validateWebhookUrl must RETURN a
-    // reason, never throw. Its mutants are documented as equivalent in the
-    // ledger in wrapper/tests/webhook-url.test.ts.
     const groups = expandIpv6(host);
     if (!groups) return "malformed IPv6 literal";
     return ipv6Reason(groups);

@@ -21,11 +21,6 @@ export function zNumberLike<S extends z.ZodType = z.ZodNumber>(
     }, inner);
 }
 
-/**
- * Optional `timeViewMode` query value shared by the time-entry list and the
- * summary/detailed/weekly/attendance report tools (the operations that declare
- * it upstream). Omitted means the server default.
- */
 export const zTimeViewMode = z
     .enum(["TIME_SENSITIVE_VIEW", "AGGREGATED_TIME_VIEW"])
     .describe(

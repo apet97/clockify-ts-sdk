@@ -1,9 +1,3 @@
-/**
- * Scheduling assignments. The Clockify scheduling addon needs to be
- * enabled and the user typically needs admin/manager role; both
- * preconditions surface as upstream 403/404 which we expose verbatim
- * through errorResult.
- */
 import type { McpServer } from "@modelcontextprotocol/server";
 import { classifyWriteOutcome, clockifyErrorDetail } from "clockify-sdk-ts-115/errors";
 import { defined, type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
@@ -182,13 +176,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
-            // A single project's totals live at GET .../projects/totals/{projectId}.
-            // The all-projects search is a POST whose body has NO projectId field —
-            // sending one was silently dropped and returned ALL projects, so route
-            // by presence of projectId instead.
             if (args.projectId) {
-                // The single-project GET also REQUIRES start/end live (400s code
-                // 3001 without them); forward them like the all-projects branch.
                 const one = await ctx.client.scheduling.listOnProject({
                     workspaceId: ctx.workspaceId,
                     projectId: args.projectId,
@@ -200,11 +188,6 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                     projectId: args.projectId,
                 });
             }
-            // The all-projects totals search REQUIRES start+end (omitting them
-            // 400s) and reads camel `pageSize` off the body whitelist — kebab
-            // `page-size` is silently ignored and returns ALL projects
-            // (live-verified 2026-06-18). Send the flattened request with camel
-            // pageSize; the response is a real ProjectAssignmentsTotal[].
             const req: ClockifyApi.ListPerProjectSchedulingRequest = {
                 workspaceId: ctx.workspaceId,
                 start: args.start,
@@ -265,9 +248,6 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                         "project",
                         p.clarify,
                     );
-                // Single-assignment create (POST /scheduling/assignments) 404s on live Clockify;
-                // the recurring endpoint is the real create path (one-off when recurringAssignment
-                // is omitted). args.published maps to the separate range-based publish op.
                 const body: ClockifyRequestBody<ClockifyApi.CreateRecurringSchedulingRequest> = {
                     userId: u.userId,
                     projectId: p.id,
@@ -402,8 +382,6 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: (args) => {
-                // The live edit route is PATCH /scheduling/assignments/recurring/{id}
-                // (the bare PUT /assignments/{id} returns a static-resource 404).
                 if (args.userId !== undefined || args.projectId !== undefined) {
                     return errorResult(
                         "clockify_scheduling_assignments_update",

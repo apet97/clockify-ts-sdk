@@ -141,11 +141,6 @@ function sharedReportValidationError(
     return new UsageError(`${label}: ${issue.message}`);
 }
 
-/**
- * Validate the `--name` / `--type` / `--filter` / `--public` options of one
- * create or update invocation and return the wire body. Both operations take
- * the same full-replace body, so they share one schema.
- */
 export function parseSharedReportBody(
     opts: Record<string, unknown>,
     operation: string,
@@ -154,9 +149,6 @@ export function parseSharedReportBody(
         name: opts.name,
         type: opts.type,
         filter: parseFilterJson(opts.filter),
-        // `!== undefined`, not `=== true`: `--no-public` must be able to turn a
-        // public link OFF on this full-replace PUT. Neither flag given leaves
-        // `opts.public` undefined, so `isPublic` stays omitted as before.
         ...(opts.public !== undefined ? { isPublic: opts.public } : {}),
     };
     const result = sharedReportBodySchema.safeParse(candidate);

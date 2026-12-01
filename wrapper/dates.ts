@@ -1,20 +1,3 @@
-/**
- * Server-side date/period resolution — the calendar math a Clockify client (CLI,
- * MCP, agent) should do for the *user* instead of trusting a model or a remote
- * clock to compute dates. Ported from the ai-assistant addon, where letting the
- * model compute "yesterday" / "next Monday" repeatedly sent literal strings or a
- * fabricated year to the wire.
- *
- * Everything here is pure and deterministic given an explicit `now: Date` — no
- * I/O, no hidden `Date.now()`. Callers pass the current instant so the behaviour
- * is testable and reproducible.
- *
- * - {@link resolveRelativeDay}: a relative word / weekday / offset → `YYYY-MM-DD`.
- * - {@link resolveInstant}: a day / ISO datetime / period keyword → the UTC
- *   instant (`…Z`) the API wants, anchored to the start or end edge.
- * - {@link resolvePeriod} + {@link REPORT_PERIODS}: a named period → a UTC range.
- */
-
 const DAY_MS = 86_400_000;
 
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
@@ -34,11 +17,6 @@ const MONTHS = [
     "december",
 ];
 
-/**
- * A calendar day that exists. `Date.parse` NaNs an impossible MONTH (2026-13-99)
- * but silently ROLLS a bad day forward (2026-02-30 -> Mar 2), so round-trip the
- * parse and require the same literal back for ISO days and month-name inputs.
- */
 function isRealDay(day: string): boolean {
     const ms = Date.parse(`${day}T00:00:00Z`);
     return !Number.isNaN(ms) && new Date(ms).toISOString().slice(0, 10) === day;
@@ -48,11 +26,6 @@ function addDays(isoDay: string, days: number): string {
     return new Date(Date.parse(`${isoDay}T00:00:00.000Z`) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
-/**
- * Build a `YYYY-MM-DD` from year / 0-based month / day, rejecting overflow (e.g.
- * Feb 30 — which `Date.UTC` silently rolls into March) so an impossible day
- * clarifies instead of being sent.
- */
 function buildDay(year: number, monthIndex: number, day: number): string | undefined {
     const yyyy = String(year).padStart(4, "0");
     const mm = String(monthIndex + 1).padStart(2, "0");
@@ -70,22 +43,9 @@ function parseMonthNameDay(now: Date, raw: string): string | undefined {
     return buildDay(now.getUTCFullYear(), monthIndex, Number(dayStr));
 }
 
-/**
- * Resolve a day (`YYYY-MM-DD`) from a relative word (`today`/`yesterday`/
- * `tomorrow`), a weekday (bare AND `this <weekday>` = next occurrence with today
- * counting; `next <weekday>` = strictly after today; `last <weekday>` = strictly
- * before), a month-name partial ("June 1"), or a numeric `dayOffset` (0 = today,
- * -1 = yesterday). A literal `YYYY-MM-DD…` wins; absent everything, today.
- * Anything else returns `undefined` — the caller must clarify rather than send an
- * unresolved date to the wire.
- */
 export function resolveRelativeDay(now: Date, args: { date?: string; dayOffset?: number }): string | undefined {
     const today = now.toISOString().slice(0, 10);
     const raw = args.date?.trim().toLowerCase();
-    // A literal day, alone or as the date part of an ISO datetime (`T` or, per
-    // RFC 3339 §5.6, a space before the time). Anything else
-    // after the day (a range "…/2026-06-30", "… to …", a typo) is not ONE day:
-    // taking its first ten characters silently answered a different question.
     const literal = raw?.match(
         /^(\d{4}-\d{2}-\d{2})(?:[t ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:z|[+-](\d{2}):?(\d{2}))?)?$/,
     );
@@ -243,22 +203,8 @@ export function resolvePeriod(now: Date, period: ReportPeriod): { dateRangeStart
 export function resolveInstant(
     now: Date, raw: string, edge: "start" | "end", grammar: "compatible" | "strict" = "compatible",
 ): string | undefined {
-    // RFC 3339 §5.6 NOTE lets applications replace the `T` separator with a
-    // space ("2026-06-01 10:30:00") — the spelling humans and models reach for
-    // most often. Normalize that one separator to `T` before the gate below so
-    // it takes the datetime branch instead of being truncated to a day edge
-    // (which silently discarded the time, and on the `end` edge WIDENED the
-    // bound to 23:59:59.999). A non-time remainder ("2026-06-01 to 2026-06-05")
-    // then fails Date.parse and is refused, never truncated to its first day.
     const trimmed = raw.trim().replace(/^(\d{4}-\d{2}-\d{2}) /, "$1T");
     if (/^\d{4}-\d{2}-\d{2}[Tt]/.test(trimmed)) {
-        // The separator accepts `t` as well as `T` (RFC 3339 §5.6 permits either,
-        // exactly as the `hasZone` check below accepts `z` as well as `Z`).
-        // The date part must be a real calendar day: Date.parse rolls 2026-02-30
-        // forward to Mar 2, which would silently SHIFT the caller's instant.
-        // Validate ONLY the literal date part, never the re-derived instant — an
-        // explicit offset may legitimately move the UTC day (2026-06-09T23:30:00-05:00
-        // genuinely IS 2026-06-10T04:30:00.000Z).
         const valid = grammar === "strict"
             ? resolveRelativeDay(now, { date: trimmed }) !== undefined
             : isRealDay(trimmed.slice(0, 10));
@@ -289,20 +235,6 @@ const WEEKLY_DATE_TIME_MAX_LENGTH = 30;
 const WEEKLY_DATE_TIME =
     /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,9}))?(Z)?$/u;
 
-/**
- * Parse a weekly report bound without normalising its wall-clock spelling.
- *
- * Accepted forms match the reports host's weekly wire grammar: full
- * `HH:MM:SS` precision, an optional 1–9 digit fraction, an optional uppercase
- * `Z`, and either `T` or the lowercase `t` separator. The host rejects
- * date-only, minute-only, space-separated, lowercase-`z`, numeric-offset, and
- * ten-or-more-digit fractional forms, so they are rejected here too. The
- * parser is deliberately strict about the complete string (including
- * surrounding whitespace) so a value accepted here can be forwarded unchanged.
- *
- * Calendar, time, and offset fields are checked independently of `Date.parse`;
- * impossible dates such as 2026-02-30 therefore cannot roll into another week.
- */
 export function parseWeeklyDateTime(value: unknown): WeeklyDateTime | undefined {
     if (
         typeof value !== "string" ||

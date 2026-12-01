@@ -5,9 +5,6 @@ export interface WithResponseResult<T> {
     data: T;
     response: RawResponse;
     headers: RawResponse["headers"];
-    /** The request or server correlation ID, when present. Clockify's
-     *  live response fallback is `x-amz-cf-id`; `undefined` means neither
-     *  response header was available. */
     requestId: string | undefined;
     status: number;
 }

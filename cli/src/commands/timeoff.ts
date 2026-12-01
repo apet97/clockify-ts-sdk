@@ -57,8 +57,6 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
         )
         .option("--user <ids>", "Comma-separated user IDs to scope the search.")
         .action(async function (this: Command, opts) {
-            // CLI-4: promote bare dates and reject junk locally, as
-            // entries.ts does — an unparseable value must not 400 on the wire.
             const start = opts.start ? promoteDateBoundary(opts.start, "start", "start") : undefined;
             const end = opts.end ? promoteDateBoundary(opts.end, "end", "end") : undefined;
             const statuses = opts.status
@@ -137,16 +135,11 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
             "Half-day period (FIRST_HALF, SECOND_HALF, NOT_DEFINED).",
         )
         .action(async function (this: Command, opts) {
-            // The submit period shape is policy-unit dependent (DAYS-unit wants
-            // start+days, HOURS-unit wants start+end, live-verified 2026-06-21);
-            // the CLI can't see the unit, so require one of --end / --days.
             if (opts.end === undefined && !Number.isFinite(opts.days)) {
                 throw new UsageError(
                     "provide --end (date-range / HOURS-unit policies) or --days (DAYS-unit policies)",
                 );
             }
-            // CLI-5: the two encode the SAME period edge for different policy
-            // units; sending both lets the server pick one silently.
             if (opts.end !== undefined && Number.isFinite(opts.days)) {
                 throw new UsageError(
                     "--end and --days are mutually exclusive: --end for HOURS-unit policies, --days for DAYS-unit policies",

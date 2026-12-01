@@ -22,11 +22,6 @@ export const GUARDED_TOOL_RISKS = [
 type UnguardedToolRisk = (typeof UNGUARDED_TOOL_RISKS)[number];
 type GuardedToolRisk = (typeof GUARDED_TOOL_RISKS)[number];
 
-/**
- * The single governed classification for all tools exposed by buildServer().
- * Runtime registration tests require this key set to equal the live tool set,
- * so adding or removing a tool cannot silently bypass risk review.
- */
 export const TOOL_RISK_BY_NAME = {
     clockify_approvals_list: "read",
     clockify_approvals_resubmit: "business_write",
@@ -110,7 +105,6 @@ export const TOOL_RISK_BY_NAME = {
     clockify_projects_get: "read",
     clockify_projects_list: "read",
     clockify_projects_memberships_list: "read",
-    // Replaces the WHOLE membership list: members you omit lose access.
     clockify_projects_memberships_update: "destructive",
     clockify_projects_set_member_rate: "business_write",
     clockify_projects_templates_list: "read",
@@ -198,7 +192,6 @@ export const TOOL_RISK_BY_NAME = {
 
 export const TOOL_HINT_ESCALATIONS = {
     clockify_tools_write: { openWorldHint: true },
-    // PUT full replace: every omitted optional field is cleared on the entry.
     clockify_entries_update: { destructiveHint: true },
     clockify_users_invite: { openWorldHint: true },
 } as const satisfies Partial<

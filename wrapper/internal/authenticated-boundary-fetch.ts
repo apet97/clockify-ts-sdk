@@ -128,8 +128,6 @@ export function authenticatedBoundaryFetch(
         if (redirect === "follow") {
             throw RedirectNotAllowedError.followNotAllowed();
         }
-        // An omitted mode means the platform default `follow`, which would
-        // re-send credentials to wherever the server points; pin `manual`.
         if (redirect === undefined) return await dispatch(input, { ...init, redirect: "manual" });
         return await dispatch(input, init);
     };

@@ -9,6 +9,7 @@
 On the npm page, this README's relative links do not resolve. Use these
 absolute pointers:
 
+- API behavior the specification does not state: <https://github.com/apet97/clockify-ts-sdk/blob/main/docs/api-behavior.md>
 - SDK Helper Cookbook: <https://github.com/apet97/clockify-ts-sdk/blob/main/docs/cookbook.md>
 - Runnable examples: <https://github.com/apet97/clockify-ts-sdk/tree/main/wrapper/examples>
 - Per-resource method docs: <https://github.com/apet97/clockify-ts-sdk/tree/main/wrapper/docs/resources>

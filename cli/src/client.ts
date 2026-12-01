@@ -53,15 +53,6 @@ export function buildRoutingOptions(
     };
 }
 
-/**
- * Describe the routing the CLI resolved when it is not the live-confirmed
- * `global` profile. `buildRoutingOptions` supplies
- * `acknowledgeUnconfirmedRegion` on the operator's behalf, and `region` can
- * arrive from `~/.clockifyrc.json` or `CLOCKIFY_REGION` rather than an
- * explicit `--region`, so without this line a shared config could send
- * authenticated traffic to an unproven host with nothing on the record.
- * Returns `undefined` for `global` and for unrouted defaults.
- */
 export function unconfirmedRegionNotice(
     routing: ClockifyRoutingOptions | undefined,
 ): string | undefined {
@@ -98,12 +89,6 @@ export async function createRoutedClient(
 ) {
     const routing = buildRoutingOptions(config.region, config.subdomain, config.baseUrl);
     const { createClockifyClient } = await import("clockify-sdk-ts-115");
-    // Strict by default: createClockifyClient enforces the Clockify host
-    // allowlist (official Clockify API hosts + loopback) on `--base-url`
-    // / CLOCKIFY_BASE_URL, so an arbitrary host is rejected with a clear
-    // message rather than silently sending the API key off-host. `routing`
-    // and `baseUrl` are mutually exclusive at the type level, so build
-    // whichever arm applies rather than spreading both into one literal.
     const options = { apiKey, allowNonClockifyHttpsHost: false, ...(transport && { fetch: transport }) };
     const client = routing === undefined
         ? createClockifyClient({ ...options, ...(config.baseUrl !== undefined && { environment: config.baseUrl }) })

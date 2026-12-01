@@ -1,8 +1,3 @@
-/**
- * Webhook subscription tools. List normalises the upstream envelope
- * ({workspaceWebhookCount, webhooks: [...]}) so consumers don't need
- * to know the wire shape.
- */
 import type { McpServer } from "@modelcontextprotocol/server";
 import { webhooksOf } from "clockify-sdk-ts-115/lookup";
 import { defined, type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
@@ -15,15 +10,6 @@ import { zNumberLike, zStringList } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
 
-/**
- * A webhook's `authToken` is the static shared-secret token Clockify echoes in
- * the `Clockify-Signature-Token` header of every outbound delivery — it is a
- * bearer-style comparison value, NOT an HMAC signature (the repo threat model
- * explicitly forbids describing it as one). It must NEVER leave the tool result
- * envelope (an agent log would expose it). Redact it (and any token-ish sibling) to a sentinel while
- * keeping every other field (id, name, url, webhookEvent, enabled, ...) intact.
- * Accepts a single webhook object or a list; non-objects pass through unchanged.
- */
 const WEBHOOK_SECRET_FIELDS = ["authToken"] as const;
 export function redactWebhook<T>(value: T): T {
     if (Array.isArray(value)) return value.map((item) => redactWebhook(item)) as unknown as T;

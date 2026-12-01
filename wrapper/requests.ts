@@ -66,7 +66,6 @@ export type Defined<T> = T extends readonly (infer Item)[]
           }
         : T;
 
-/** Copies a plain value without its `undefined` members, so it satisfies request types under `exactOptionalPropertyTypes`. */
 export function defined<T>(value: T): Defined<T> {
     const copy = (item: unknown): unknown => {
         if (Array.isArray(item)) return item.map(copy);

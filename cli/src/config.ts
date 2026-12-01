@@ -123,7 +123,6 @@ export function requireProfile(profiles: Profiles["profiles"], name: string): Ro
     );
 }
 
-/** `auth login` reads flags and the stored profile only: what it saves must not depend on the environment. */
 export function loginConfig(profile: string, flags: GlobalFlags, profiles: Profiles["profiles"]): CliConfig {
     return { profile, ...routed(routingFlags(flags), profiles[profile] ?? {}) };
 }

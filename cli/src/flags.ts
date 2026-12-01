@@ -18,15 +18,6 @@ export function colorEnabled(
     return stream.isTTY === true && env.TERM !== "dumb";
 }
 
-/**
- * Resolve the global output flags into the shared {@link OutputOptions} shape.
- * stdout and stderr are decided independently: `clk115 … 2> err.log` must not
- * write escape codes into the log just because stdout is a terminal.
- *
- * `--select` and `--compact` only shape JSON, so on their own they imply
- * `--output json` rather than being silently dropped by the table renderer.
- * Pairing either with an explicit `--output table` is a usage error.
- */
 export function resolveFlags(program: Command): OutputOptions {
     const opts = program.opts<{
         json?: boolean;

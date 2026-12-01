@@ -1,12 +1,3 @@
-/**
- * Shell completion scripts for zsh, bash, and fish.
- *
- * Every script is generated from the live Commander tree, so a new command,
- * subcommand, or flag completes the moment it is registered — there is no
- * hand-maintained list to drift. Each shell gets the same model: the words
- * typed so far select a node of the tree, and that node offers its
- * subcommands, its own flags, and the global flags.
- */
 import { InvalidArgumentError, type Command, type Option } from "commander";
 
 import { KNOWN_REGIONS } from "./client.js";

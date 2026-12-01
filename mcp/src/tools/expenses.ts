@@ -1,8 +1,3 @@
-/**
- * Expense + expense-category tools. Create POST/update PUT multipart
- * form-data upstream. Receipt files are optional on the live create/update
- * contract, and the generated update type models that optionality directly.
- */
 import type { McpServer } from "@modelcontextprotocol/server";
 import { listExpensesFiltered } from "clockify-sdk-ts-115/expense-list";
 import { expenseCategoriesOf, findExpenseCategory } from "clockify-sdk-ts-115/lookup";
@@ -20,15 +15,6 @@ import { resolveExpenseCategoryId, validateDatePrefix } from "./workflows/resolv
 
 type ExpenseUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateExpensesRequest>;
 
-// The expense create/update wire requires `date` as RFC3339 (yyyy-MM-ddThh:mm:ssZ)
-// and 400s "invalid value for field: [date]" on a bare YYYY-MM-DD (live-verified).
-// Promote a date-only value to midnight UTC; pass any other value through. (The
-// record_expense workflow already normalizes via the resolve helper; these domain
-// tools forwarded the raw arg.) Before promoting, validate the calendar day the
-// same way the CLI's promoteDateBoundary and the review workflow do: a
-// shape-valid but impossible date ("2026-02-30", "2026-13-01") must fail loudly
-// here, not roll over or 400 opaquely on the wire. "provide" keeps the receipt
-// code invalid_request (errorCodeForMessage token) — the date is the caller's fix.
 function normaliseExpenseDate(value: string): string {
     validateDatePrefix(value);
     return /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00Z` : value;

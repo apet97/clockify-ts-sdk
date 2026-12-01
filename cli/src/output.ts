@@ -130,17 +130,6 @@ export function printWarning(message: string, opts: Pick<OutputOptions, "color" 
 
 const ARCHIVED_BY = { archived_by_call: " by this call", already_archived: " before this call" } as const;
 
-/**
- * Print an error to stderr: one JSON envelope in the machine modes, or an
- * `ERR` line plus a recovery hint in table mode. The process exit code is
- * decided by the caller (see failure.ts).
- *
- * `classified` wins when the thrower already knows the stable code (an SDK
- * error, a usage error). Otherwise the HTTP status decides, then the message
- * heuristic. Exception: a 400 "X doesn't belong to Workspace/Project" body is
- * really a not_found (the id is wrong), so a not_found message classification
- * overrides the generic 400 -> invalid_request status mapping.
- */
 export function printError(
     message: string,
     opts: OutputOptions,

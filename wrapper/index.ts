@@ -1,13 +1,3 @@
-/**
- * Package root entry for `clockify-sdk-ts-115`. Re-exports the locally
- * generated SDK surface (from `./src/index.js`) plus the
- * hand-written ergonomic helpers that live alongside it.
- *
- * Per-subpath entries are still exported individually for tree-shake
- * and intent-revealing imports (`clockify-sdk-ts-115/create-client`,
- * `clockify-sdk-ts-115/pagination`). This file just gives a single import
- * site for the common case.
- */
 export * from "./src/index.js";
 export {
     BadRequestError,
@@ -173,9 +163,6 @@ export {
     toMinor,
     type AmountUnit,
 } from "./money.js";
-// Safe `PUT /invoices/{id}` body builder — guards the GET-then-PUT replace
-// semantics and the tax/discount name+scale asymmetry that otherwise silently
-// zero invoice tax/discount.
 export {
     INVOICE_EDITABLE_FIELDS,
     INVOICE_PERCENT_FIELD_MAP,
@@ -209,9 +196,6 @@ export {
     type ResolveEntityResult,
 } from "./resolve.js";
 
-// Safe create-or-reuse helpers for duplicate-name-prone entities (tags, projects,
-// clients) plus archive-then-delete for projects and clients (active delete 400s
-// on the wire; clients need the body-envelope archive quirk).
 export {
     archiveThenDeleteClient,
     archiveThenDeleteProject,

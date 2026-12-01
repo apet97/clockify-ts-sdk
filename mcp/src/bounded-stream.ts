@@ -4,7 +4,6 @@ export function cancelReaderWithoutWaiting<T>(
     try {
         void reader.cancel().catch(() => {});
     } catch {
-        // Cleanup must not replace the bounded-read result.
     }
 }
 
@@ -12,7 +11,6 @@ export function cancelStreamWithoutWaiting<T>(stream: ReadableStream<T>): void {
     try {
         void stream.cancel().catch(() => {});
     } catch {
-        // Cleanup must not replace the bounded-read result.
     }
 }
 

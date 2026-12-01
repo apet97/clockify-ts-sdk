@@ -1,14 +1,3 @@
-/**
- * Bounded-parallel bulk helpers. Pure and dependency-injected (no client
- * coupling, no network) so it's fixture-testable — the same shape as `ensure`.
- *
- * `mapBounded` runs `fn` over `items` with a capped number of in-flight calls,
- * collecting per-item failures (so one bad item doesn't tank the run) unless
- * `continueOnError` is false. The caller injects the real operation — e.g.
- * `client.projects.update({ ..., archived: true })` for archiving (the
- * dedicated `projects.archive` route is dead/404 on the live API).
- */
-
 export interface MapBoundedOptions {
     concurrency?: number;
     continueOnError?: boolean;
