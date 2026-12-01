@@ -1,4 +1,5 @@
-import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { type ClockifyApi } from "clockify-sdk-ts-115/requests";
+import { tagUpdate, type TagUpdateBody } from "clockify-sdk-ts-115/updates";
 import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
@@ -106,23 +107,10 @@ export const registerTagsCommand: Registrar = (program, services) => {
                 throw new UsageError("tags.update needs a change: provide at least one tag field.");
             }
             const { client, workspaceId, output } = await resolveContext(this, services);
-            // tags.update.replace-resets-archived (live-proven 2026-08-09):
-            // the tag PUT is a replace and omitting `archived` RESETS it to
-            // false, so `tags update <id> --name X` silently un-archived an
-            // archived tag. When any field is missing, read current state and
-            // reconstruct the full body; when both are explicit, no read is
-            // needed.
-            const current =
-                opts.name && opts.archived !== undefined
-                    ? {}
-                    : ((await client.tags.get({ workspaceId, tagId: id })) as {
-                          name?: string;
-                          archived?: boolean;
-                      });
-            const body: ClockifyRequestBody<ClockifyApi.UpdateTagsRequest> = {
-                name: opts.name ? opts.name : (current.name ?? ""),
-                archived: opts.archived ?? current.archived ?? false,
-            };
+            const patch: Partial<TagUpdateBody> = { name: opts.name || undefined, archived: opts.archived };
+            const complete = patch.name !== undefined && patch.archived !== undefined;
+            const current = complete ? {} : await client.tags.get({ workspaceId, tagId: id });
+            const body = tagUpdate.body(current, patch);
             const req: ClockifyApi.UpdateTagsRequest = { workspaceId, tagId: id, body };
             const updated = (await dispatchedWrite(this, client.tags.update(req))) as { id?: string; name?: string };
             const data = { id: updated.id ?? id, name: updated.name ?? "" };

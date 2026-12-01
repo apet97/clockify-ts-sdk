@@ -1,4 +1,5 @@
 import type { McpServer } from "@modelcontextprotocol/server";
+import { findTimeOffRequest } from "clockify-sdk-ts-115/lookup";
 import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import { resolveUserRefs } from "clockify-sdk-ts-115/resolve";
 import { z } from "zod";
@@ -92,26 +93,10 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
             idempotent: true,
         },
         async (args) => {
-            // GET /time-off/requests/{id} is a dead 404 route ("No static
-            // resource", live-verified 2026-06-15). The requests live behind
-            // the POST search (`timeOff.list`, an envelope {count, requests}).
-            // The search `statuses` filter accepts only [PENDING, APPROVED,
-            // REJECTED, ALL] (NOT the per-request WITHDRAWN status), so use
-            // ALL and walk pages (bounded) scanning by id.
-            const pageSize = 200;
-            let found: { id?: string } | undefined;
-            for (let page = 1; page <= 50; page++) {
-                const searchReq: ClockifyApi.ListTimeOffRequest = {
-                    workspaceId: ctx.workspaceId,
-                    page,
-                    pageSize,
-                    statuses: ["ALL"],
-                };
-                const res = await ctx.client.timeOff.list(searchReq);
-                const requests: Array<{ id?: string }> = res.requests ?? [];
-                found = requests.find((r) => (r.id ?? "") === args.requestId);
-                if (found || requests.length < pageSize) break;
-            }
+            const found = await findTimeOffRequest(ctx.client, {
+                workspaceId: ctx.workspaceId,
+                requestId: args.requestId,
+            });
             if (!found) {
                 return errorResult(
                     "clockify_time_off_requests_get",

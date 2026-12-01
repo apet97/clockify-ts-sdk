@@ -258,6 +258,35 @@
       "errorCodeForStatus",
       "recoveryForCode",
       "retryableForCode"
+    ],
+    "./lookup": [
+      "findHoliday",
+      "findCustomField",
+      "findUserGroup",
+      "findExpenseCategory",
+      "findTimeOffRequest",
+      "expenseCategoriesOf",
+      "webhooksOf"
+    ],
+    "./timer": [
+      "findRunningEntry",
+      "stopRunningEntry"
+    ],
+    "./updates": [
+      "UnsafeUpdateError",
+      "clientUpdate",
+      "taskUpdate",
+      "tagUpdate",
+      "projectUpdate",
+      "timeEntryUpdate",
+      "customFieldUpdate",
+      "expenseCategoryUpdate",
+      "timeOffPolicyUpdate",
+      "holidayUpdate",
+      "webhookUpdate",
+      "invoiceUpdate",
+      "webhookTriggerSource",
+      "expenseChangeFields"
     ]
   },
   "tsconfigAliases": {
@@ -347,6 +376,15 @@
     ],
     "clockify-sdk-ts-115/error-codes": [
       "./error-codes.ts"
+    ],
+    "clockify-sdk-ts-115/lookup": [
+      "./lookup.ts"
+    ],
+    "clockify-sdk-ts-115/timer": [
+      "./timer.ts"
+    ],
+    "clockify-sdk-ts-115/updates": [
+      "./updates.ts"
     ]
   },
   "packageMarkerScan": {
@@ -379,7 +417,10 @@
       "wrapper/requests.ts",
       "wrapper/tests/ensure.test.ts",
       "wrapper/tests/requests.test.ts",
-      "wrapper/error-codes.ts"
+      "wrapper/error-codes.ts",
+      "wrapper/lookup.ts",
+      "wrapper/timer.ts",
+      "wrapper/updates.ts"
     ]
   }
 }

@@ -316,6 +316,36 @@
         "types": "./dist/cjs/error-codes.d.ts",
         "default": "./dist/cjs/error-codes.js"
       }
+    },
+    "./lookup": {
+      "import": {
+        "types": "./dist/esm/lookup.d.ts",
+        "default": "./dist/esm/lookup.js"
+      },
+      "require": {
+        "types": "./dist/cjs/lookup.d.ts",
+        "default": "./dist/cjs/lookup.js"
+      }
+    },
+    "./timer": {
+      "import": {
+        "types": "./dist/esm/timer.d.ts",
+        "default": "./dist/esm/timer.js"
+      },
+      "require": {
+        "types": "./dist/cjs/timer.d.ts",
+        "default": "./dist/cjs/timer.js"
+      }
+    },
+    "./updates": {
+      "import": {
+        "types": "./dist/esm/updates.d.ts",
+        "default": "./dist/esm/updates.js"
+      },
+      "require": {
+        "types": "./dist/cjs/updates.d.ts",
+        "default": "./dist/cjs/updates.js"
+      }
     }
   },
   "files": [

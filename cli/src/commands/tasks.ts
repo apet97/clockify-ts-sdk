@@ -1,4 +1,5 @@
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { taskUpdate, type TaskUpdateBody } from "clockify-sdk-ts-115/updates";
 import type { Command } from "commander";
 
 import { PartialDeleteError, UsageError } from "../failure.js";
@@ -10,94 +11,12 @@ import { clampPageSize, parseIntArg, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
-type TaskUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateTasksRequest>;
-
-function requireTaskName(value: unknown, source: string): string {
-    if (typeof value !== "string" || value.trim() === "") {
-        throw new Error(`${source} is missing the required task name; refusing to mutate.`);
-    }
-    return value;
-}
-
-function taskStatus(
-    value: unknown,
-    source: string,
-    operatorInput = false,
-): ClockifyApi.TaskStatus {
+function taskStatus(value: unknown): ClockifyApi.TaskStatus {
     const status = String(value).toUpperCase();
     if (status !== "ACTIVE" && status !== "DONE") {
-        const message = `${source} has unknown task status: ${String(value)}; provide ACTIVE or DONE`;
-        throw operatorInput ? new UsageError(message) : new Error(message);
+        throw new UsageError(`Task update request has unknown task status: ${String(value)}; provide ACTIVE or DONE`);
     }
     return status;
-}
-
-function stringList(value: unknown, field: string): string[] | undefined {
-    if (value === undefined) return undefined;
-    if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) {
-        throw new Error(`Current task has invalid ${field}; refusing to mutate.`);
-    }
-    return [...value];
-}
-
-function optionalTaskString(value: unknown, field: string): string | undefined {
-    if (value === undefined) return undefined;
-    if (typeof value !== "string") {
-        throw new Error(`Current task has invalid ${field}; refusing to mutate.`);
-    }
-    return value;
-}
-
-function optionalNullableTaskString(value: unknown, field: string): string | undefined {
-    if (value === null) return undefined;
-    return optionalTaskString(value, field);
-}
-
-function requiredTaskBoolean(value: unknown, field: string): boolean {
-    if (typeof value !== "boolean") {
-        throw new Error(`Current task has invalid or missing ${field}; refusing to mutate.`);
-    }
-    return value;
-}
-
-function optionalTaskInteger(value: unknown, field: string): number | undefined {
-    if (value === undefined) return undefined;
-    if (typeof value !== "number" || !Number.isFinite(value) || !Number.isInteger(value)) {
-        throw new Error(`Current task has invalid ${field}; refusing to mutate.`);
-    }
-    return value;
-}
-
-function sameStringList(left: readonly string[] | undefined, right: readonly string[]): boolean {
-    return left !== undefined && left.length === right.length && left.every((item, i) => item === right[i]);
-}
-
-function reconstructTaskBody(
-    current: Partial<ClockifyApi.Task>,
-    suppliedName?: unknown,
-): TaskUpdateBody {
-    const body: TaskUpdateBody = {
-        name:
-            suppliedName !== undefined
-                ? requireTaskName(suppliedName, "Task update request")
-                : requireTaskName(current.name, "Current task"),
-    };
-    const assigneeId = optionalNullableTaskString(current.assigneeId, "assigneeId");
-    if (assigneeId !== undefined) body.assigneeId = assigneeId;
-    const assigneeIds = stringList(current.assigneeIds, "assigneeIds");
-    if (assigneeIds !== undefined) body.assigneeIds = assigneeIds;
-    body.billable = requiredTaskBoolean(current.billable, "billable");
-    const budgetEstimate = optionalTaskInteger(current.budgetEstimate, "budgetEstimate");
-    if (budgetEstimate !== undefined) body.budgetEstimate = budgetEstimate;
-    const estimate = optionalTaskString(current.estimate, "estimate");
-    if (estimate !== undefined) body.estimate = estimate;
-    if (current.status === undefined) {
-        throw new Error("Current task is missing the required status; refusing to mutate.");
-    }
-    body.status = taskStatus(current.status, "Current task");
-    const userGroupIds = stringList(current.userGroupIds, "userGroupIds");
-    if (userGroupIds !== undefined) body.userGroupIds = userGroupIds;
-    return body;
 }
 
 export const registerTasksCommand: Registrar = (program, services) => {
@@ -162,7 +81,7 @@ export const registerTasksCommand: Registrar = (program, services) => {
         )
         .action(async function (this: Command, projectId: string, name: string, opts) {
             const { client, workspaceId, output } = await resolveContext(this, services);
-            requireTaskName(name, "Task create request");
+            if (name.trim() === "") throw new Error("Task create request is missing the required task name.");
             const body: ClockifyRequestBody<ClockifyApi.TaskCreateRequest> & {
                 billable?: boolean;
             } = { name };
@@ -232,35 +151,17 @@ export const registerTasksCommand: Registrar = (program, services) => {
             if (!hasChanges) {
                 throw new UsageError("tasks.update needs a change: provide at least one task field.");
             }
-            const requestedStatus =
-                opts.status === undefined
-                    ? undefined
-                    : taskStatus(opts.status, "Task update request", true);
+            const patch: Partial<TaskUpdateBody> = {
+                name: opts.name,
+                estimate: opts.estimate,
+                billable: opts.billable,
+                assigneeIds: opts.assignee,
+                ...(opts.status === undefined ? {} : { status: taskStatus(opts.status) }),
+            };
             const { client, workspaceId, output } = await resolveContext(this, services);
-            const current = (await client.tasks.get({
-                workspaceId,
-                projectId,
-                taskId: id,
-            })) as Partial<ClockifyApi.Task>;
-            const body = reconstructTaskBody(current, opts.name);
-            let changed = opts.name !== undefined && opts.name !== current.name;
-            if (requestedStatus !== undefined) {
-                changed = changed || requestedStatus !== body.status;
-                body.status = requestedStatus;
-            }
-            if (opts.estimate !== undefined) {
-                changed = changed || opts.estimate !== body.estimate;
-                body.estimate = opts.estimate;
-            }
-            if (opts.billable !== undefined) {
-                changed = changed || opts.billable !== body.billable;
-                body.billable = opts.billable;
-            }
-            if (Array.isArray(opts.assignee)) {
-                changed = changed || !sameStringList(body.assigneeIds, opts.assignee);
-                body.assigneeIds = opts.assignee;
-            }
-            if (!changed) {
+            const current = await client.tasks.get({ workspaceId, projectId, taskId: id });
+            const body = taskUpdate.body(current, patch);
+            if (taskUpdate.changed(current, patch).length === 0) {
                 throw new Error("tasks.update values are unchanged; provide a different value.");
             }
             const req: ClockifyApi.UpdateTasksRequest = {
@@ -299,27 +200,11 @@ export const registerTasksCommand: Registrar = (program, services) => {
         .addHelpText("after", "\nExamples:\n" + "  $ clk115 tasks delete project_123 task_456\n")
         .action(async function (this: Command, projectId: string, id: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
-            // Clockify rejects DELETE of an ACTIVE task (400) — mark it DONE
-            // first via GET-then-PUT, carrying the name the replace-PUT
-            // requires, then DELETE. Mirrors the MCP tool.
-            const current = (await client.tasks.get({
-                workspaceId,
-                projectId,
-                taskId: id,
-            })) as Partial<ClockifyApi.Task>;
-            const originalBody = reconstructTaskBody(current);
-            if (originalBody.status === undefined) {
-                throw new Error("Current task is missing the required status for safe delete.");
-            }
-            const changedStatus = originalBody.status !== "DONE";
+            const current = await client.tasks.get({ workspaceId, projectId, taskId: id });
+            const changedStatus = taskUpdate.changed(current, { status: "DONE" }).length > 0;
+            const body = taskUpdate.body(current, { status: "DONE" });
             if (changedStatus) {
-                const doneRequest: ClockifyApi.UpdateTasksRequest = {
-                    workspaceId,
-                    projectId,
-                    taskId: id,
-                    body: { ...originalBody, status: "DONE" },
-                };
-                await dispatchedWrite(this, client.tasks.update(doneRequest));
+                await dispatchedWrite(this, client.tasks.update({ workspaceId, projectId, taskId: id, body }));
             }
             try {
                 await dispatchedWrite(this, client.tasks.delete({ workspaceId, projectId, taskId: id }));

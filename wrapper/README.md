@@ -65,6 +65,8 @@ See the [MCP host compatibility guide](../docs/mcp-host-compatibility.md) for cl
 - [Timeouts and abort signals](#timeouts-and-abort-signals)
 - [Per-request options](#per-request-options)
 - [Operation receipts](#operation-receipts)
+- [Safe updates](#safe-updates)
+- [Lookups and the running timer](#lookups-and-the-running-timer)
 - [Logging](#logging)
 - [Custom fetch and proxies](#custom-fetch-and-proxies)
 - [Webhooks](#webhooks)
@@ -1011,6 +1013,50 @@ try {
 }
 ```
 
+## Safe updates
+
+Most Clockify updates replace the whole record: a field you leave out is reset.
+`clockify-sdk-ts-115/updates` reads the current record, merges your change and
+sends the complete body. It sends nothing when nothing would change, and throws
+`UnsafeUpdateError` when the record cannot be written back.
+
+```typescript
+import { clientUpdate } from "clockify-sdk-ts-115/updates";
+
+const { entity, changed } = await clientUpdate.apply(
+    client,
+    { workspaceId, clientId },
+    { note: "Invoices go to accounting." }, // the CC list, address and e-mail are kept
+);
+console.log(changed); // ["note"]
+```
+
+There is one for each entity: `clientUpdate`, `customFieldUpdate`,
+`expenseCategoryUpdate`, `holidayUpdate`, `invoiceUpdate`, `projectUpdate`,
+`tagUpdate`, `taskUpdate`, `timeEntryUpdate`, `timeOffPolicyUpdate` and
+`webhookUpdate`. Use `update.changed(record, patch)` and
+`update.body(record, patch)` to preview a change or to send it yourself.
+
+Another write between the read and the update is overwritten: Clockify has no
+conditional writes.
+
+## Lookups and the running timer
+
+Some records have no route of their own. `clockify-sdk-ts-115/lookup` finds
+them in their list: `findCustomField`, `findExpenseCategory`, `findHoliday`,
+`findTimeOffRequest` and `findUserGroup`. `undefined` means that every page was
+read.
+
+`clockify-sdk-ts-115/timer` finds and stops the running timer of one user. The
+generated `timeEntries.stopTimer` route answers 404 even while a timer runs.
+
+```typescript
+import { stopRunningEntry } from "clockify-sdk-ts-115/timer";
+
+const stopped = await stopRunningEntry(client, { workspaceId, userId });
+console.log(stopped.running ? `stopped ${stopped.entry.id}` : "no timer was running");
+```
+
 ## Logging
 
 Feed a structured logger from `hooks`:
@@ -1390,7 +1436,7 @@ matches what Speakeasy / Stainless SDKs ship:
 | Lint            | ESLint 10 flat config (typescript-eslint recommended-type-checked + import-x order + no-floating-promises + consistent-type-imports) | Workspace CI `packages` job             |
 | Format          | Prettier 3 (4-space, semi, LF, 100-col)                                                                                             | `npm run format:check`                  |
 | Bundle ceiling  | `size-limit` per-entrypoint file-size ceilings (no bundling)                                                                        | `make size` (standalone; not in CI)     |
-| Dual build      | `tsc` ESM + `tsc` CJS + per-format smoke verifying 97 governed root names + 28 subpaths                                             | `build:smoke`                           |
+| Dual build      | `tsc` ESM + `tsc` CJS + per-format smoke verifying 101 governed root names + 33 subpaths                                            | `build:smoke`                           |
 | Tarball gate    | Golden-file snapshot (`.packsnapshot`) of every file that ships in `npm pack`                                                       | Workspace CI (Node 22.13)               |
 | Provenance      | Tag-gated npm publish with OIDC provenance on a pushed `wrapper-v*` tag                                                             | CI `release.yml`                        |
 | Static analysis | CodeQL (security-and-quality) on hand-written modules + workflows                                                                   | CI `codeql`                             |

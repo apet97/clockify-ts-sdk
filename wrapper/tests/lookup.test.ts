@@ -1,0 +1,173 @@
+import { describe, expect, it } from "vitest";
+
+import { createClockifyClient } from "../create-client.js";
+import {
+    expenseCategoriesOf,
+    findCustomField,
+    findExpenseCategory,
+    findHoliday,
+    findTimeOffRequest,
+    findUserGroup,
+    webhooksOf,
+} from "../lookup.js";
+import { findRunningEntry, stopRunningEntry } from "../timer.js";
+
+interface Sent {
+    method: string;
+    path: string;
+    query: Record<string, string>;
+    body: unknown;
+}
+
+function clientFor(answer: (request: Sent) => unknown) {
+    const sent: Sent[] = [];
+    const client = createClockifyClient({
+        apiKey: "k",
+        fetch: async (input, init) => {
+            const request = new Request(input, init);
+            const url = new URL(request.url);
+            const text = await request.text();
+            const record: Sent = {
+                method: request.method,
+                path: url.pathname,
+                query: Object.fromEntries(url.searchParams),
+                body: text === "" ? undefined : JSON.parse(text),
+            };
+            sent.push(record);
+            return Response.json(answer(record));
+        },
+    });
+    return { client, sent };
+}
+
+const page = (from: number, count: number) => Array.from({ length: count }, (_, i) => ({ id: `id-${from + i}` }));
+
+type Find = (client: never, ref: never, options?: { maxPages?: number }) => Promise<{ id?: string } | undefined>;
+
+const LISTS: ReadonlyArray<readonly [string, Find, string, (items: unknown) => unknown]> = [
+    ["findHoliday", findHoliday, "holidayId", (items) => items],
+    ["findCustomField", findCustomField, "customFieldId", (items) => items],
+    ["findUserGroup", findUserGroup, "userGroupId", (items) => items],
+    ["findExpenseCategory", findExpenseCategory, "categoryId", (categories) => ({ categories })],
+    ["findTimeOffRequest", findTimeOffRequest, "requestId", (requests) => ({ requests })],
+];
+
+describe.each(LISTS)("%s", (_name, find, key, envelope) => {
+    const pageOf = ({ query, body }: Sent) => Number(query.page ?? (body as { page: number }).page);
+    const run = (client: unknown, id: string, options?: { maxPages?: number }) =>
+        find(client as never, { workspaceId: "w", [key]: id } as never, options);
+
+    it("finds an item past the first page and stops there", async () => {
+        const { client, sent } = clientFor((request) => envelope(page((pageOf(request) - 1) * 200, 200)));
+        await expect(run(client, "id-350")).resolves.toEqual({ id: "id-350" });
+        expect(sent.map(pageOf)).toEqual([1, 2]);
+    });
+
+    it("answers undefined only after the last page", async () => {
+        const { client, sent } = clientFor((request) => envelope(pageOf(request) === 1 ? page(0, 200) : page(200, 3)));
+        await expect(run(client, "missing")).resolves.toBeUndefined();
+        expect(sent.map(pageOf)).toEqual([1, 2]);
+    });
+
+    it("fails instead of answering when the page limit stops the search", async () => {
+        const { client, sent } = clientFor((request) => envelope(page((pageOf(request) - 1) * 200, 200)));
+        await expect(run(client, "missing", { maxPages: 2 })).rejects.toThrow(
+            "Lookup of missing stopped after 2 pages; the result is unknown.",
+        );
+        expect(sent).toHaveLength(2);
+    });
+});
+
+it("asks the time-off search for requests of every status", async () => {
+    const { client, sent } = clientFor(() => ({ requests: [{ id: "r" }] }));
+    await findTimeOffRequest(client, { workspaceId: "w", requestId: "r" });
+    expect(sent[0]).toMatchObject({ method: "POST", body: { statuses: ["ALL"], page: 1, pageSize: 200 } });
+});
+
+it("treats a time-off search without requests as empty", async () => {
+    const { client } = clientFor(() => ({ count: 0 }));
+    await expect(findTimeOffRequest(client, { workspaceId: "w", requestId: "r" })).resolves.toBeUndefined();
+});
+
+describe.each([
+    ["expenseCategoriesOf", expenseCategoriesOf, "categories"],
+    ["webhooksOf", webhooksOf, "webhooks"],
+] as const)("%s", (_name, of, key) => {
+    const items = [{ id: "a" }];
+    it("reads a list with or without its envelope", () => {
+        expect(of(items as never)).toBe(items);
+        expect(of({ [key]: items } as never)).toBe(items);
+        expect(of({ [key]: [] } as never)).toEqual([]);
+    });
+
+    it.each([undefined, null, { [key]: "text" }, { [key]: null }, "text", 1])("refuses %j", (response) => {
+        expect(() => of(response as never)).toThrow("response is not a list.");
+    });
+});
+
+it("reads a webhook envelope without its list as empty, and refuses one for categories", () => {
+    expect(webhooksOf({ workspaceWebhookCount: 0 })).toEqual([]);
+    expect(() => expenseCategoriesOf({ count: 0 })).toThrow("response is not a list.");
+});
+
+describe("the running timer", () => {
+    const running = { id: "e", userId: "u", timeInterval: { start: "2026-01-01T09:00:00Z", end: null } };
+    const ref = { workspaceId: "w", userId: "u" };
+
+    it("is looked up for one user", async () => {
+        const { client, sent } = clientFor(() => [running]);
+        await expect(findRunningEntry(client, ref)).resolves.toEqual(running);
+        expect(sent).toEqual([
+            {
+                method: "GET",
+                path: "/api/v1/workspaces/w/user/u/time-entries",
+                query: { "in-progress": "true", "page-size": "1" },
+                body: undefined,
+            },
+        ]);
+    });
+
+    it.each([
+        ["another user's entry", { ...running, userId: "v" }],
+        ["a finished entry", { ...running, timeInterval: { start: "s", end: "e" } }],
+        ["an entry without an id", { ...running, id: "" }],
+        ["an entry without an owner", { id: "e" }],
+    ])("is not %s", async (_label, entry) => {
+        const { client, sent } = clientFor(() => [entry]);
+        await expect(findRunningEntry(client, ref)).resolves.toBeUndefined();
+        await expect(stopRunningEntry(client, ref)).resolves.toEqual({ running: false });
+        expect(sent.every(({ method }) => method === "GET")).toBe(true);
+    });
+
+    it("needs a user", async () => {
+        const { client, sent } = clientFor(() => [running]);
+        await expect(findRunningEntry(client, { workspaceId: "w", userId: " " })).rejects.toThrow("userId");
+        expect(sent).toEqual([]);
+    });
+
+    it.each([
+        [new Date("2026-01-01T10:00:00Z"), "2026-01-01T10:00:00.000Z"],
+        ["2026-01-01T10:00:00Z", "2026-01-01T10:00:00Z"],
+    ])("stops at %s on the route Clockify serves", async (end, sentEnd) => {
+        const { client, sent } = clientFor(({ method }) => (method === "GET" ? [running] : { id: "e", description: "x" }));
+        await expect(stopRunningEntry(client, { ...ref, end })).resolves.toEqual({
+            running: true,
+            entry: { id: "e", description: "x" },
+        });
+        expect(sent[1]).toEqual({
+            method: "PATCH",
+            path: "/api/v1/workspaces/w/user/u/time-entries",
+            query: {},
+            body: { end: sentEnd },
+        });
+    });
+
+    it("stops now unless told otherwise, and keeps the id when the answer has none", async () => {
+        const before = Date.now();
+        const { client, sent } = clientFor(({ method }) => (method === "GET" ? [running] : {}));
+        await expect(stopRunningEntry(client, ref)).resolves.toEqual({ running: true, entry: { id: "e" } });
+        const end = Date.parse((sent[1]?.body as { end: string }).end);
+        expect(end).toBeGreaterThanOrEqual(before);
+        expect(end).toBeLessThanOrEqual(Date.now());
+    });
+});

@@ -42,6 +42,9 @@
     "requests.ts",
     "reports.ts",
     "bulk.ts",
+    "updates.ts",
+    "timer.ts",
+    "lookup.ts",
     "compose.ts"
   ],
   "exclude": [

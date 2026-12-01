@@ -1,5 +1,7 @@
+import { webhooksOf } from "clockify-sdk-ts-115/lookup";
 import { requestOptions } from "clockify-sdk-ts-115/request-options";
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { WEBHOOK_TRIGGER_SOURCE_TYPES, webhookTriggerSource } from "clockify-sdk-ts-115/updates";
 import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "clockify-sdk-ts-115/webhook-events";
 import { assertSafeWebhookUrl } from "clockify-sdk-ts-115/webhooks";
 import type { Command } from "commander";
@@ -15,26 +17,19 @@ import type { Registrar } from "./types.js";
 
 const WEBHOOK_LIST_TYPES = ["USER_CREATED", "SYSTEM", "ADDON"] as const satisfies readonly ClockifyApi.WebhookType[];
 
-const WEBHOOK_TRIGGER_SOURCE_TYPES = [
-    "PROJECT_ID",
-    "USER_ID",
-    "TAG_ID",
-    "TASK_ID",
-    "WORKSPACE_ID",
-    "ASSIGNMENT_ID",
-    "EXPENSE_ID",
-] as const satisfies readonly ClockifyApi.WebhookEventTriggerSourceType[];
-
-const USER_ID_TRIGGER_EVENTS = new Set<ClockifyApi.WebhookEventType>([
-    "USER_EMAIL_CHANGED",
-    "USER_UPDATED",
-]);
-
 function nonEmptyString(value: unknown, field: string): string {
     if (typeof value !== "string" || value.trim() === "") {
         throw new UsageError(`webhooks.create: ${field} must be a non-empty string.`);
     }
     return value;
+}
+
+function usage<T>(check: () => T): T {
+    try {
+        return check();
+    } catch (error) {
+        throw new UsageError(`webhooks.create: ${error instanceof Error ? error.message : String(error)}`);
+    }
 }
 
 function webhookEvent(value: unknown): ClockifyApi.WebhookEventType {
@@ -52,10 +47,11 @@ function webhookTriggerSourceType(value: unknown): ClockifyApi.WebhookEventTrigg
         throw new UsageError("Unknown trigger source type. Provide one of: PROJECT_ID, USER_ID, TAG_ID, TASK_ID, WORKSPACE_ID, ASSIGNMENT_ID, EXPENSE_ID.");
     }
     const type = raw.toUpperCase();
-    if (!WEBHOOK_TRIGGER_SOURCE_TYPES.includes(type as ClockifyApi.WebhookEventTriggerSourceType)) {
+    const match = WEBHOOK_TRIGGER_SOURCE_TYPES.find((candidate) => candidate === type);
+    if (match === undefined) {
         throw new UsageError(`Unknown trigger source type: ${raw}. Provide one of: PROJECT_ID, USER_ID, TAG_ID, TASK_ID, WORKSPACE_ID, ASSIGNMENT_ID, EXPENSE_ID.`);
     }
-    return type as ClockifyApi.WebhookEventTriggerSourceType;
+    return match;
 }
 
 export const registerWebhooksCommand: Registrar = (program, services) => {
@@ -82,16 +78,8 @@ export const registerWebhooksCommand: Registrar = (program, services) => {
                 type = candidate as (typeof WEBHOOK_LIST_TYPES)[number];
             }
             const { client, workspaceId, output } = await resolveContext(this, services);
-            // Live Clockify returns {workspaceWebhookCount, webhooks: [...]};
-            // the typed SDK return is wider than the runtime shape, so we
-            // normalise here rather than upstream.
-            // The list filter is a typed per-request query seam because this
-            // operation's generated request body does not own the filter.
             const options = type ? requestOptions({ queryParams: { type } }) : undefined;
-            const response = (await client.webhooks.list({ workspaceId }, options)) as
-                | unknown[]
-                | { webhooks?: unknown[] };
-            const items = Array.isArray(response) ? response : (response.webhooks ?? []);
+            const items = webhooksOf(await client.webhooks.list({ workspaceId }, options));
             const rows = items.map((raw) => {
                 const w = raw as {
                     id?: string;
@@ -135,30 +123,21 @@ export const registerWebhooksCommand: Registrar = (program, services) => {
         .action(async function (this: Command, opts) {
             const name = nonEmptyString(opts.name, "name");
             const url = nonEmptyString(opts.url, "url");
-            try {
-                assertSafeWebhookUrl(url);
-            } catch (err) {
-                throw new UsageError(
-                    `webhooks.create: ${err instanceof Error ? err.message : String(err)}`,
-                );
-            }
+            usage(() => assertSafeWebhookUrl(url));
             const event = webhookEvent(opts.event);
             const triggerSourceType = webhookTriggerSourceType(opts.triggerSourceType);
-            if (USER_ID_TRIGGER_EVENTS.has(event) && triggerSourceType !== "USER_ID") {
-                throw new UsageError(`webhooks.create: ${event} requires USER_ID trigger sources.`);
-            }
             const { client, workspaceId, output } = await resolveContext(this, services);
-            const triggerSource =
-                triggerSourceType === "WORKSPACE_ID"
-                    ? [workspaceId]
-                    : opts.triggerSource
-                      ? splitList(String(opts.triggerSource))
-                      : [];
-            if (triggerSource.length === 0) {
-                throw new UsageError(
-                    `webhooks.create: trigger source is required for ${triggerSourceType}.`,
-                );
-            }
+            const triggerSource = usage(() =>
+                webhookTriggerSource({
+                    workspaceId,
+                    webhookEvent: event,
+                    triggerSourceType,
+                    triggerSource:
+                        triggerSourceType !== "WORKSPACE_ID" && opts.triggerSource
+                            ? splitList(String(opts.triggerSource))
+                            : [],
+                }),
+            );
             const body: ClockifyRequestBody<ClockifyApi.WebhookRequest> = {
                 name,
                 url,

@@ -5,69 +5,24 @@
  */
 import type { McpServer } from "@modelcontextprotocol/server";
 import { listExpensesFiltered } from "clockify-sdk-ts-115/expense-list";
+import { expenseCategoriesOf, findExpenseCategory } from "clockify-sdk-ts-115/lookup";
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { expenseCategoryUpdate, expenseChangeFields } from "clockify-sdk-ts-115/updates";
 import { z } from "zod";
 
 import { zNumberLike } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { deleteAfterUpdateError, dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
 
-import { collectPagedList, pageWithMeta } from "./paging.js";
+import { pageWithMeta } from "./paging.js";
 import { UnresolvedCurrentUserError, userRefHelpers } from "./user-refs.js";
 import { resolveExpenseCategoryId, validateDatePrefix } from "./workflows/resolve.js";
 
-// Clockify's expense PUT needs an explicit list of which fields to apply;
-// derive it from the scalar fields the caller actually supplied.
 type ExpenseUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateExpensesRequest>;
-type ExpenseChangeField = NonNullable<ExpenseUpdateBody["changeFields"]>[number];
 type ExpenseFields = Pick<ExpenseUpdateBody, "amount" | "categoryId" | "date"> &
     Partial<
         Pick<ExpenseUpdateBody, "billable" | "file" | "notes" | "projectId" | "taskId" | "userId">
     >;
-type ExpenseCategoryUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateExpenseCategoriesRequest>;
-
-function expenseCategoryItems(
-    data: ClockifyApi.ExpenseCategoriesDtoV1,
-): readonly ClockifyApi.ExpenseCategoryDtoV1[] {
-    if (Array.isArray(data)) return data;
-    if (data == null || typeof data !== "object") {
-        throw new TypeError("Cannot read expense categories: category list is invalid.");
-    }
-    if (!Array.isArray(data.categories)) {
-        throw new TypeError("Cannot read expense categories: category list is invalid.");
-    }
-    return data.categories;
-}
-
-function expenseCategoryUpdateBody(current: unknown): ExpenseCategoryUpdateBody {
-    if (current == null || typeof current !== "object") {
-        throw new TypeError("Cannot update expense category: current state is unavailable.");
-    }
-    const value = current as Record<string, unknown>;
-    if (typeof value.name !== "string" || value.name.length === 0) {
-        throw new TypeError("Cannot update expense category: current name is missing.");
-    }
-    const body: ExpenseCategoryUpdateBody = { name: value.name };
-    if (value.unit !== undefined && value.unit !== null) {
-        if (typeof value.unit !== "string") {
-            throw new TypeError("Cannot update expense category: current unit is invalid.");
-        }
-        body.unit = value.unit;
-    }
-    if (value.priceInCents !== undefined && value.priceInCents !== null) {
-        if (typeof value.priceInCents !== "number" || !Number.isFinite(value.priceInCents)) {
-            throw new TypeError("Cannot update expense category: current priceInCents is invalid.");
-        }
-        body.priceInCents = value.priceInCents;
-    }
-    if (value.hasUnitPrice !== undefined) {
-        if (typeof value.hasUnitPrice !== "boolean") {
-            throw new TypeError("Cannot update expense category: current hasUnitPrice is invalid.");
-        }
-        body.hasUnitPrice = value.hasUnitPrice;
-    }
-    return body;
-}
 
 // The expense create/update wire requires `date` as RFC3339 (yyyy-MM-ddThh:mm:ssZ)
 // and 400s "invalid value for field: [date]" on a bare YYYY-MM-DD (live-verified).
@@ -81,20 +36,6 @@ function expenseCategoryUpdateBody(current: unknown): ExpenseCategoryUpdateBody 
 function normaliseExpenseDate(value: string): string {
     validateDatePrefix(value);
     return /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00Z` : value;
-}
-
-function expenseChangeFields(fields: ExpenseFields): ExpenseChangeField[] {
-    const changes: ExpenseChangeField[] = [];
-    if (fields.amount !== undefined) changes.push("AMOUNT");
-    if (fields.date !== undefined) changes.push("DATE");
-    if (fields.projectId !== undefined) changes.push("PROJECT");
-    if (fields.taskId !== undefined) changes.push("TASK");
-    if (fields.categoryId !== undefined) changes.push("CATEGORY");
-    if (fields.notes !== undefined) changes.push("NOTES");
-    if (fields.billable !== undefined) changes.push("BILLABLE");
-    if (fields.file !== undefined) changes.push("FILE");
-    if (fields.userId !== undefined) changes.push("USER");
-    return changes;
 }
 
 export function totalUnitOf(rows: ReadonlyArray<{ total?: unknown } | null | undefined>): { totalUnit?: "minor" } {
@@ -385,7 +326,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                     page,
                     "page-size": pageSize,
                 }),
-                { workspaceId: ctx.workspaceId, page, pageSize, getItems: expenseCategoryItems },
+                { workspaceId: ctx.workspaceId, page, pageSize, getItems: expenseCategoriesOf },
             );
             return successResult("clockify_expenses_categories_list", items, {
                 ...meta,
@@ -456,40 +397,23 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: async (args) => {
-                const categories = await collectPagedList(
-                    (page) =>
-                        ctx.client.expenseCategories.list({
-                            workspaceId: ctx.workspaceId,
-                            page,
-                            "page-size": 200,
-                        }),
-                    { pageSize: 200, getItems: expenseCategoryItems },
-                );
-                const current = categories.find((item) => item.id === args.categoryId);
+                const current = await findExpenseCategory(ctx.client, {
+                    workspaceId: ctx.workspaceId,
+                    categoryId: args.categoryId,
+                });
                 if (current === undefined) {
                     throw new TypeError(
                         "Cannot update expense category: current category was not found.",
                     );
                 }
-                const body = expenseCategoryUpdateBody(current);
-                let changed = false;
-                if (args.name !== undefined) {
-                    changed ||= body.name !== args.name;
-                    body.name = args.name;
-                }
-                if (args.unit !== undefined) {
-                    changed ||= body.unit !== args.unit;
-                    body.unit = args.unit;
-                }
-                if (args.priceInCents !== undefined) {
-                    changed ||= body.priceInCents !== args.priceInCents;
-                    body.priceInCents = args.priceInCents;
-                }
-                if (args.hasUnitPrice !== undefined) {
-                    changed ||= body.hasUnitPrice !== args.hasUnitPrice;
-                    body.hasUnitPrice = args.hasUnitPrice;
-                }
-                if (!changed) {
+                const patch = {
+                    name: args.name,
+                    unit: args.unit,
+                    priceInCents: args.priceInCents,
+                    hasUnitPrice: args.hasUnitPrice,
+                };
+                const body = expenseCategoryUpdate.body(current, patch);
+                if (expenseCategoryUpdate.changed(current, patch).length === 0) {
                     throw new TypeError(
                         "Expense category update is a no-op; provide a changed field.",
                     );

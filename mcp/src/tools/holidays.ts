@@ -1,6 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/server";
+import { findHoliday } from "clockify-sdk-ts-115/lookup";
 import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import { resolveGroupRefs, resolveUserFilter, resolveUserRefs } from "clockify-sdk-ts-115/resolve";
+import { holidayUpdate } from "clockify-sdk-ts-115/updates";
 import { z } from "zod";
 
 import { zStringList } from "../arg-shapes.js";
@@ -28,21 +30,6 @@ const HOLIDAY_UPDATE_NAME_MAX_LENGTH = 50;
 // opaque 400 from the wire — holidays gained a color field without the guard
 // projects already had.
 const HOLIDAY_COLOR_SCHEMA = z.string().regex(/^#[0-9A-Fa-f]{6}$/, "color must be #RRGGBB");
-
-function requiredHolidayString(value: unknown, field: string, holidayId: string): string {
-    if (typeof value !== "string" || value.length === 0) {
-        throw new TypeError(`Holiday ${holidayId} required ${field} is missing or invalid.`);
-    }
-    return value;
-}
-
-function holidayIds(value: unknown, field: string, holidayId: string): string[] {
-    if (value === undefined) return [];
-    if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) {
-        throw new TypeError(`Holiday ${holidayId} ${field} is invalid.`);
-    }
-    return [...value];
-}
 
 export function registerHolidaysTools(server: McpServer, ctx: Context): void {
     const { listUsers, meUserId } = userRefHelpers(ctx);
@@ -260,106 +247,33 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                         );
                     resolvedGroupIds = r.groupIds;
                 }
-                // PUT /holidays/{id} REPLACES the document (omitted fields 400 "must
-                // not be null"), and there is no single-GET route — list then scan
-                // EVERY page, so a holiday past row 50 is not a false "not found".
-                // The read-back exposes the assignment FLAT (userIds/userGroupIds);
-                // re-send it in the {contains,ids,status} filter form or the PUT
-                // drops the (required) assignment.
-                const all = (await collectPagedList((page) =>
-                    ctx.client.holidays.list({
-                        workspaceId: ctx.workspaceId,
-                        page,
-                        "page-size": 200,
-                    }),
-                )) as Array<Record<string, unknown>>;
-                const existing = (Array.isArray(all) ? all : []).find(
-                    (holiday) => holiday.id === args.holidayId,
-                );
-                if (!existing) {
+                const ref = { workspaceId: ctx.workspaceId, holidayId: args.holidayId };
+                const existing = await findHoliday(ctx.client, ref);
+                if (existing === undefined) {
                     throw new TypeError(`Holiday ${args.holidayId} was not found.`);
                 }
-                if (
-                    existing.datePeriod == null ||
-                    typeof existing.datePeriod !== "object" ||
-                    Array.isArray(existing.datePeriod)
-                ) {
-                    throw new TypeError(
-                        `Holiday ${args.holidayId} required datePeriod is missing or invalid.`,
-                    );
-                }
-                const existingPeriod = existing.datePeriod as Record<string, unknown>;
-                const name = requiredHolidayString(
-                    args.name ?? existing.name,
-                    "name",
-                    args.holidayId,
-                );
-                if (name.length > HOLIDAY_UPDATE_NAME_MAX_LENGTH) {
+                const scope = (ids: string[] | undefined) =>
+                    ids === undefined ? undefined : ids.length > 0 ? scopeFilter(ids) : null;
+                const users = scope(resolvedUserIds);
+                const userGroups = scope(resolvedGroupIds);
+                const patch = {
+                    name: args.name,
+                    datePeriod:
+                        args.startDate === undefined && args.endDate === undefined
+                            ? undefined
+                            : { startDate: args.startDate, endDate: args.endDate },
+                    occursAnnually: args.occursAnnually,
+                    color: args.color,
+                    users: users ?? undefined,
+                    userGroups: userGroups ?? undefined,
+                };
+                const body = holidayUpdate.body(existing, patch);
+                if (users === null) delete body.users;
+                if (userGroups === null) delete body.userGroups;
+                if (body.name.length > HOLIDAY_UPDATE_NAME_MAX_LENGTH) {
                     throw new TypeError(
                         `Holiday update name must contain at most ${HOLIDAY_UPDATE_NAME_MAX_LENGTH} characters; provide a shorter name.`,
                     );
-                }
-                const startDate = requiredHolidayString(
-                    args.startDate ?? existingPeriod.startDate,
-                    "startDate",
-                    args.holidayId,
-                );
-                const endDate = requiredHolidayString(
-                    args.endDate ?? existingPeriod.endDate,
-                    "endDate",
-                    args.holidayId,
-                );
-                const currentBody: Record<string, unknown> = {
-                    name: existing.name,
-                    datePeriod: {
-                        startDate: existingPeriod.startDate,
-                        endDate: existingPeriod.endDate,
-                    },
-                };
-                const occursAnnually = args.occursAnnually ?? existing.occursAnnually;
-                if (typeof occursAnnually !== "boolean") {
-                    throw new TypeError(
-                        `Holiday ${args.holidayId} required occursAnnually is missing or invalid.`,
-                    );
-                }
-                const body: ClockifyRequestBody<ClockifyApi.UpdateHolidaysRequest> = {
-                    name,
-                    datePeriod: { startDate, endDate },
-                    occursAnnually,
-                };
-                if (existing.occursAnnually !== undefined) {
-                    currentBody.occursAnnually = existing.occursAnnually;
-                }
-                const color = args.color ?? existing.color;
-                if (color !== undefined) {
-                    if (typeof color !== "string") {
-                        throw new TypeError(`Holiday ${args.holidayId} color is invalid.`);
-                    }
-                    body.color = color;
-                }
-                if (existing.color !== undefined) currentBody.color = existing.color;
-                const existingUserIds = holidayIds(existing.userIds, "userIds", args.holidayId);
-                const existingGroupIds = holidayIds(
-                    existing.userGroupIds,
-                    "userGroupIds",
-                    args.holidayId,
-                );
-                if (existingUserIds.length) currentBody.users = scopeFilter(existingUserIds);
-                if (existingGroupIds.length) currentBody.userGroups = scopeFilter(existingGroupIds);
-                if (args.userIds !== undefined) {
-                    if (resolvedUserIds?.length) body.users = scopeFilter(resolvedUserIds);
-                } else if (existingUserIds.length) body.users = scopeFilter(existingUserIds);
-                if (args.userGroupIds !== undefined) {
-                    if (resolvedGroupIds?.length) body.userGroups = scopeFilter(resolvedGroupIds);
-                } else if (existingGroupIds.length) body.userGroups = scopeFilter(existingGroupIds);
-                if (existing.everyoneIncludingNew !== undefined) {
-                    if (typeof existing.everyoneIncludingNew !== "boolean") {
-                        throw new TypeError(
-                            `Holiday ${args.holidayId} everyoneIncludingNew is invalid.`,
-                        );
-                    }
-                    body.everyoneIncludingNew = existing.everyoneIncludingNew;
-                    currentBody.everyoneIncludingNew = existing.everyoneIncludingNew;
                 }
                 if (!body.users && !body.userGroups && body.everyoneIncludingNew !== true) {
                     return errorResult(
@@ -369,7 +283,7 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                         ),
                     );
                 }
-                if (canonicalJson(currentBody) === canonicalJson(body)) {
+                if (canonicalJson(holidayUpdate.body(existing)) === canonicalJson(body)) {
                     throw new TypeError(
                         "Holiday update is a no-op: the supplied fields match current state; provide a changed field.",
                     );

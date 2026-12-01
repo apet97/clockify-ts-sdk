@@ -530,7 +530,7 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
             tasksContext({
                 get: async () => {
                     calls.push("get");
-                    return { id: "t-1", name: "Task" };
+                    return { id: "t-1", name: "Task", billable: false, status: "ACTIVE" };
                 },
                 update: async () => {
                     calls.push("update");
@@ -576,7 +576,7 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
             tasksContext({
                 get: async () => {
                     calls.push("get");
-                    return { id: "t-1", name: "Task" };
+                    return { id: "t-1", name: "Task", billable: false, status: "ACTIVE" };
                 },
                 update: async () => {
                     calls.push("update");
@@ -604,7 +604,7 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
     it("a confirm_token minted for a different taskId does not satisfy this call", async () => {
         const client = await connect(
             tasksContext({
-                get: async () => ({ id: "t-1", name: "Task" }),
+                get: async () => ({ id: "t-1", name: "Task", billable: false, status: "ACTIVE" }),
                 update: async () => ({}),
                 delete: async () => ({}),
             }),
@@ -632,7 +632,7 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
             tasksContext({
                 get: async () => {
                     calls.push("get");
-                    return { id: "t-1", name: "Task" };
+                    return { id: "t-1", name: "Task", billable: false, status: "ACTIVE" };
                 },
                 update: async () => {
                     calls.push("update");
@@ -667,7 +667,7 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
             tasksContext({
                 get: async () => {
                     calls.push("get");
-                    return { id: "t-1", name: "Important task" };
+                    return { id: "t-1", name: "Important task", billable: false, status: "ACTIVE" };
                 },
                 update: async (req) => {
                     const body = (req as { body?: { status?: string; name?: string } }).body ?? {};

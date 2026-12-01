@@ -1,5 +1,5 @@
+import { findRunningEntry } from "clockify-sdk-ts-115/timer";
 import type { Command } from "commander";
-
 
 import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
@@ -7,10 +7,6 @@ import { dispatchedWrite } from "../write-outcome.js";
 import { requireCurrentUserId, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
-
-type CliTimerStopState =
-    | { readonly kind: "idle" }
-    | { readonly kind: "running"; readonly entry: { id: string; userId: string } };
 
 export const registerStopCommand: Registrar = (program, services) => {
     leafCommand(program, "stop", "write")
@@ -25,28 +21,8 @@ export const registerStopCommand: Registrar = (program, services) => {
             const { client, workspaceId, output } = await resolveContext(this, services);
             const userId = await requireCurrentUserId(client);
 
-            // The dedicated /stop route (timeEntries.stopTimer) is dead (404 code 3000);
-            // look the caller's running entry up, then stop it through the bound bare
-            // route (timeEntries.updateForUser with { end }). Looking up first means we
-            // never report "no timer was running" while a real timer keeps ticking. The
-            // lookup is self-scoped: the workspace-wide in-progress list 403s (code 501)
-            // for non-admins when the workspace sets onlyAdminsSeeAllTimeEntries.
-            let timerState: CliTimerStopState = { kind: "idle" };
-            // Wire-shaped: a mocked or partial entry may omit timeInterval.
-            const entries: ReadonlyArray<{ id?: string; userId?: string; timeInterval?: { end?: string | null } }> =
-                await client.timeEntries.listForUser({
-                    workspaceId,
-                    userId,
-                    "in-progress": true,
-                    "page-size": 1,
-                });
-            const running = entries.find(
-                (entry) => entry.userId === userId && entry.id && entry.timeInterval?.end == null,
-            );
-            if (running?.id && running.userId) {
-                timerState = { kind: "running", entry: { id: running.id, userId: running.userId } };
-            }
-            if (timerState.kind === "idle") {
+            const running = await findRunningEntry(client, { workspaceId, userId });
+            if (running === undefined) {
                 printReceipt(
                     {
                         ok: true,

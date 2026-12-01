@@ -26,7 +26,7 @@ function capturingContext(calls: string[]): Context {
                 },
             },
             tasks: {
-                get: async () => ({ id: "t1", name: "Task" }),
+                get: async () => ({ id: "t1", name: "Task", billable: false, status: "ACTIVE" }),
                 update: async (req: { body?: { status?: string } }) => {
                     calls.push(`task.update:status=${req.body?.status}`);
                     return req;
@@ -37,7 +37,7 @@ function capturingContext(calls: string[]): Context {
                 },
             },
             clients: {
-                get: async () => ({ id: "c1", name: "Client" }),
+                get: async () => ({ id: "c1", name: "Client", archived: false }),
                 update: async (req: { body?: { archived?: boolean } }) => {
                     calls.push(`client.update:archived=${req.body?.archived === true}`);
                     return req;

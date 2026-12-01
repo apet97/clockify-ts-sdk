@@ -1,4 +1,5 @@
 import { ClockifyApiError, createClockifyClient } from "clockify-sdk-ts-115";
+import { stopRunningEntry } from "clockify-sdk-ts-115/timer";
 
 const apiKey = process.env.CLOCKIFY_API_KEY;
 const workspaceId = process.env.CLOCKIFY_WORKSPACE_ID;
@@ -27,8 +28,8 @@ try {
     if (!entryId) throw new Error("server did not return an entry id");
     console.log(`Started timer ${entryId}`);
 
-    await client.timeEntries.updateForUser({ workspaceId, userId, end: new Date().toISOString() });
-    console.log(`Stopped timer ${entryId}`);
+    const stopped = await stopRunningEntry(client, { workspaceId, userId });
+    console.log(stopped.running ? `Stopped timer ${stopped.entry.id}` : "No timer was running.");
 
     await client.timeEntries.delete({ workspaceId, timeEntryId: entryId });
     console.log(`Deleted timer ${entryId}`);

@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
-import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { type ClockifyApi } from "clockify-sdk-ts-115/requests";
+import { clientUpdate } from "clockify-sdk-ts-115/updates";
 import { z } from "zod";
 
 import { zNumberLike } from "../arg-shapes.js";
@@ -15,52 +16,6 @@ import {
 } from "../result.js";
 
 import { pageWithMeta } from "./paging.js";
-
-type ClientUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateClientsRequest>;
-
-function isStringArray(value: unknown): value is string[] {
-    return Array.isArray(value) && value.every((item) => typeof item === "string");
-}
-
-function clientUpdateBody(current: unknown): ClientUpdateBody {
-    if (current == null || typeof current !== "object") {
-        throw new TypeError("Cannot update client: current client state is unavailable.");
-    }
-    const value = current as Record<string, unknown>;
-    if (typeof value.name !== "string" || value.name.length === 0) {
-        throw new TypeError("Cannot update client: current client name is missing.");
-    }
-    const body: ClientUpdateBody = { name: value.name };
-    for (const field of ["address", "email", "note"] as const) {
-        const fieldValue = value[field];
-        if (fieldValue === undefined || fieldValue === null) continue;
-        if (typeof fieldValue !== "string") {
-            throw new TypeError(`Cannot update client: current ${field} is invalid.`);
-        }
-        body[field] = fieldValue;
-    }
-    // A client update is a replacing PUT, so an omitted `ccEmails` clears the
-    // stored list. Carrying it across is the whole reason this builder reads the
-    // current record first. The currency needs no such care: it is the one field
-    // Clockify keeps under omission (live-probed 2026-08-08).
-    if (value.ccEmails !== undefined && value.ccEmails !== null) {
-        if (!isStringArray(value.ccEmails)) {
-            throw new TypeError("Cannot update client: current ccEmails is invalid.");
-        }
-        body.ccEmails = value.ccEmails;
-    }
-    if (value.archived !== undefined) {
-        if (typeof value.archived !== "boolean") {
-            throw new TypeError("Cannot update client: current archived state is invalid.");
-        }
-        body.archived = value.archived;
-    }
-    return body;
-}
-
-function sameClientField(left: unknown, right: unknown): boolean {
-    return left === right;
-}
 
 export function registerClientsTools(server: McpServer, ctx: Context): void {
     defineTool(
@@ -182,25 +137,9 @@ export function registerClientsTools(server: McpServer, ctx: Context): void {
                 workspaceId: ctx.workspaceId,
                 clientId: args.clientId,
             });
-            const body = clientUpdateBody(current);
-            let changed = false;
-            if (args.name !== undefined) {
-                changed ||= !sameClientField(body.name, args.name);
-                body.name = args.name;
-            }
-            if (args.note !== undefined) {
-                changed ||= !sameClientField(body.note, args.note);
-                body.note = args.note;
-            }
-            if (args.address !== undefined) {
-                changed ||= !sameClientField(body.address, args.address);
-                body.address = args.address;
-            }
-            if (args.archived !== undefined) {
-                changed ||= !sameClientField(body.archived, args.archived);
-                body.archived = args.archived;
-            }
-            if (!changed) {
+            const patch = { name: args.name, note: args.note, address: args.address, archived: args.archived };
+            const body = clientUpdate.body(current, patch);
+            if (clientUpdate.changed(current, patch).length === 0) {
                 throw new TypeError("Client update is a no-op; provide at least one changed field.");
             }
             const req: ClockifyApi.UpdateClientsRequest = {
@@ -238,14 +177,11 @@ export function registerClientsTools(server: McpServer, ctx: Context): void {
                     clientId: args.clientId,
                 };
                 const current = await ctx.client.clients.get(deleteRequest);
-                const body = clientUpdateBody(current);
+                const body = clientUpdate.body(current, { archived: true });
                 const archiveRequest =
-                    body.archived === true
+                    clientUpdate.changed(current, { archived: true }).length === 0
                         ? undefined
-                        : ({
-                              ...deleteRequest,
-                              body: { ...body, archived: true },
-                          } satisfies ClockifyApi.UpdateClientsRequest);
+                        : ({ ...deleteRequest, body } satisfies ClockifyApi.UpdateClientsRequest);
                 return {
                     action: "delete",
                     entity: "client",

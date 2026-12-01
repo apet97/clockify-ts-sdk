@@ -39,6 +39,7 @@ type FakeState = {
         billable?: boolean | null;
         budgetEstimate?: number | null;
         estimate?: string | null;
+        status?: string;
     }>;
     tags: Array<{ id: string; name: string }>;
     entries: Array<Record<string, unknown>>;
@@ -1537,7 +1538,8 @@ describe("workflow tools", () => {
                     assigneeId: null,
                     assigneeIds: null,
                     userGroupIds: null,
-                    billable: null,
+                    billable: false,
+                    status: "ACTIVE",
                     budgetEstimate: null,
                     estimate: null,
                 },
@@ -1636,7 +1638,7 @@ describe("workflow tools", () => {
                     body: expect.objectContaining({
                         projectId: "p-demo",
                         taskId: "ta-demo",
-                        body: { name: "DEMO-clean-task", status: "DONE" },
+                        body: { name: "DEMO-clean-task", billable: false, status: "DONE" },
                     }),
                 },
                 { type: "task.delete", body: expect.objectContaining({ taskId: "ta-demo" }) },
@@ -1894,6 +1896,7 @@ describe("P0 correctness — pagination + validation", () => {
                 {
                     id: "e1",
                     description: "Work",
+                    billable: false,
                     projectId: "p9",
                     timeInterval: { start: "2026-06-15T09:00:00.000Z" },
                 },
@@ -1914,7 +1917,7 @@ describe("P0 correctness — pagination + validation", () => {
     });
 
     it("clears an explicitly empty entry description", async () => {
-        const ctx = fakeContext({ entries: [{ id: "entry", description: "old", timeInterval: { start: "2000-01-01T10:00:00Z" } }] });
+        const ctx = fakeContext({ entries: [{ id: "entry", description: "old", billable: false, timeInterval: { start: "2000-01-01T10:00:00Z" } }] });
         const client = await connect(ctx);
         const result = await client.callTool({ name: "clockify_fix_entry", arguments: {entry_id: "entry", description: ""} });
         expect(result.isError).toBeFalsy();
@@ -2007,6 +2010,7 @@ describe("P0 correctness — pagination + validation", () => {
                     {
                         id: "e1",
                         description: "Work",
+                        billable: false,
                         tagIds: ["tg1", "tg2"],
                         timeInterval: { start: "2026-06-15T09:00:00.000Z" },
                     },
@@ -2075,7 +2079,10 @@ describe("P0 correctness — pagination + validation", () => {
         expect(res.isError).toBe(true);
         expect(parse(res)).toMatchObject({
             ok: false,
-            error: { code: "invalid_request", message: expect.stringMatching(/customFieldId/) },
+            error: {
+                code: "invalid_request",
+                message: expect.stringMatching(/customFieldValues\[0\]\.customFieldId/),
+            },
         });
         expect(updates).toBe(0);
         expect(ctx.state.entries[0]?.description).toBe("Original");
@@ -2112,7 +2119,7 @@ describe("P0 correctness — pagination + validation", () => {
             ok: false,
             error: {
                 code: "invalid_request",
-                message: expect.stringMatching(/duplicate.*customFieldId.*cf1/i),
+                message: expect.stringMatching(/customFieldValues\[1\]\.customFieldId/),
             },
         });
         expect(updates).toBe(0);

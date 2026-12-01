@@ -1,4 +1,4 @@
-import { iterPages } from "clockify-sdk-ts-115/iter";
+import { iterPages, mapPage, readPage } from "clockify-sdk-ts-115/iter";
 
 const DEFAULT_MAX_PAGES = 1000;
 
@@ -11,10 +11,6 @@ interface PageMeta {
     lastPageHeader?: boolean;
 }
 
-interface HeadersLike {
-    get(name: string): string | null;
-}
-
 interface CollectPageOptions {
     pageSize?: number;
     maxPages?: number;
@@ -22,25 +18,6 @@ interface CollectPageOptions {
 
 interface ExtractPageOptions<TPage, T> extends CollectPageOptions {
     getItems(data: TPage): readonly T[];
-}
-
-interface ResponseAware<T> extends PromiseLike<T> {
-    withRawResponse(): Promise<{
-        readonly data: T;
-        readonly rawResponse: { readonly headers: HeadersLike };
-    }>;
-}
-
-function hasWithRawResponse<T>(value: PromiseLike<T>): value is ResponseAware<T> {
-    return typeof (value as { withRawResponse?: unknown }).withRawResponse === "function";
-}
-
-function parseLastPageHeader(value: string | null | undefined): boolean | undefined {
-    if (value == null) return undefined;
-    const normalized = value.trim().toLowerCase();
-    if (normalized === "true") return true;
-    if (normalized === "false") return false;
-    return undefined;
 }
 
 export function pageWithMeta<T>(
@@ -113,30 +90,9 @@ export async function collectPagedList<TPage, T>(
     return rows;
 }
 
-function mapPage<TPage, T>(
-    response: PromiseLike<TPage>, getItems: (data: TPage) => readonly T[],
-): PromiseLike<readonly T[]> {
-    if (!hasWithRawResponse(response)) return response.then(getItems);
-    const projected: ResponseAware<readonly T[]> = {
-        then: (resolve, reject) => response.then(getItems).then(resolve, reject),
-        async withRawResponse() {
-            const { data, rawResponse } = await response.withRawResponse();
-            return { data: getItems(data), rawResponse };
-        },
-    };
-    return projected;
-}
-
 function arrayPageItems(data: unknown) {
     if (!Array.isArray(data)) {
         throw new TypeError("pagination response is not an array");
     }
     return data;
-}
-
-export async function readPage<T>(response: PromiseLike<T>): Promise<{ data: T; lastPageHeader?: boolean }> {
-    if (!hasWithRawResponse(response)) return { data: await response };
-    const { data, rawResponse } = await response.withRawResponse();
-    const lastPageHeader = parseLastPageHeader(rawResponse.headers.get("Last-Page"));
-    return { data, ...(lastPageHeader !== undefined && { lastPageHeader }) };
 }

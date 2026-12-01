@@ -64,10 +64,14 @@ export async function* iterAll<TRequest, TItem>(
     }
 }
 
+interface HeadersLike {
+    get(name: string): string | null;
+}
+
 interface RawResponseAware<T> extends PromiseLike<T> {
     withRawResponse(): Promise<{
         readonly data: T;
-        readonly rawResponse: { readonly headers: { get(name: string): string | null } };
+        readonly rawResponse: { readonly headers: HeadersLike };
     }>;
 }
 
@@ -75,12 +79,36 @@ function hasWithRawResponse<T>(value: PromiseLike<T>): value is RawResponseAware
     return typeof (value as { withRawResponse?: unknown }).withRawResponse === "function";
 }
 
-function parseLastPageHeader(value: string | null | undefined): boolean | undefined {
-    if (value == null) return undefined;
-    const normalized = value.trim().toLowerCase();
-    if (normalized === "true") return true;
-    if (normalized === "false") return false;
-    return undefined;
+function lastPageOf(headers: HeadersLike): boolean | undefined {
+    const value = headers.get("Last-Page")?.trim().toLowerCase();
+    return value === "true" ? true : value === "false" ? false : undefined;
+}
+
+export interface ReadPage<T> {
+    data: T;
+    lastPageHeader?: boolean;
+}
+
+export async function readPage<T>(response: PromiseLike<T>): Promise<ReadPage<T>> {
+    if (!hasWithRawResponse(response)) return { data: await response };
+    const { data, rawResponse } = await response.withRawResponse();
+    const lastPageHeader = lastPageOf(rawResponse.headers);
+    return { data, ...(lastPageHeader !== undefined && { lastPageHeader }) };
+}
+
+export function mapPage<Page, Item>(
+    response: PromiseLike<Page>,
+    itemsOf: (data: Page) => readonly Item[],
+): PromiseLike<readonly Item[]> {
+    if (!hasWithRawResponse(response)) return response.then(itemsOf);
+    const mapped: RawResponseAware<readonly Item[]> = {
+        then: (resolve, reject) => response.then(itemsOf).then(resolve, reject),
+        async withRawResponse() {
+            const { data, rawResponse } = await response.withRawResponse();
+            return { data: itemsOf(data), rawResponse };
+        },
+    };
+    return mapped;
 }
 
 const MAX_PAGE_SIZE = 200;
@@ -177,16 +205,7 @@ export async function* iterPages<TRequest, TItem>(
         // `withRawResponse` on the fetcher return; the generated SDK
         // methods always have it, but a custom fetcher passed by
         // a test or a Speakeasy/Stainless variant might not.
-        const result = fetcher(request);
-        let items: readonly TItem[];
-        let lastPageFromHeader: boolean | undefined;
-        if (hasWithRawResponse(result)) {
-            const wrapped = await result.withRawResponse();
-            items = wrapped.data;
-            lastPageFromHeader = parseLastPageHeader(wrapped.rawResponse.headers.get("Last-Page"));
-        } else {
-            items = await result;
-        }
+        const { data: items, lastPageHeader: lastPageFromHeader } = await readPage(fetcher(request));
 
         // The server is authoritative on BOTH ends: `Last-Page: true`
         // stops, `Last-Page: false` continues (the server expects more,

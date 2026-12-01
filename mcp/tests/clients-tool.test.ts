@@ -300,6 +300,7 @@ describe("clockify_clients_update", () => {
                 getResult: {
                     id: "c-1",
                     name: "Acme",
+                    archived: false,
                     ccEmails: ["cc1@example.com", "cc2@example.com"],
                 },
             }),
@@ -311,6 +312,7 @@ describe("clockify_clients_update", () => {
         expect(res.isError).toBeFalsy();
         expect((captured.update as { body?: Record<string, unknown> }).body).toEqual({
             name: "Acme",
+            archived: false,
             ccEmails: ["cc1@example.com", "cc2@example.com"],
             note: "changed",
         });
@@ -318,9 +320,9 @@ describe("clockify_clients_update", () => {
     });
 
     it.each([
-        ["absent", { id: "c-1", name: "Acme" }, false],
-        ["null", { id: "c-1", name: "Acme", ccEmails: null }, false],
-        ["an empty list", { id: "c-1", name: "Acme", ccEmails: [] }, true],
+        ["absent", { id: "c-1", name: "Acme", archived: false }, false],
+        ["null", { id: "c-1", name: "Acme", archived: false, ccEmails: null }, false],
+        ["an empty list", { id: "c-1", name: "Acme", archived: false, ccEmails: [] }, true],
     ] as const)(
         "handles a client whose CC email list is %s",
         async (_label, getResult, resent) => {

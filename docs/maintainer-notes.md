@@ -181,7 +181,7 @@ and a human approves the exact artifact hashes.
   annotations, and enforces the registration boundary. `operation-parity-drift` runs in
   `contract-gates` after `mcp-tool-manifest-drift` re-checks the manifest.
 - CLI and MCP validate callback URLs through `assertSafeWebhookUrl`
-  (`clockify-sdk-ts-115/webhook-url`). The guard is offline: it rejects
+  (`clockify-sdk-ts-115/webhooks`). The guard is offline: it rejects
   non-HTTPS, embedded credentials, private/loopback/link-local/CGNAT/metadata
   IPs (including IPv4-mapped and NAT64 `64:ff9b::/96` embeddings), and
   localhost-ish hostnames, but not DNS rebinding.

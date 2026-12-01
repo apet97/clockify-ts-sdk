@@ -40,7 +40,7 @@ function tagsContext(
         },
         get: async (req: unknown) => {
             captured.get = req;
-            return { id: TAG_ID, name: "Billable" };
+            return { id: TAG_ID, name: "Billable", archived: false };
         },
         update: async (req: unknown) => {
             captured.update = req;

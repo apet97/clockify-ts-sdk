@@ -73,7 +73,7 @@ const INVOICE_PATCH_FIELDS: ReadonlySet<string> = new Set([
  */
 export function invoiceUpdateBodyFromExisting(
     existing: ClockifyApi.InvoiceDtoFull | Record<string, unknown>,
-    patch: Partial<InvoiceUpdateBody> = {},
+    patch: { [Key in keyof InvoiceUpdateBody]?: InvoiceUpdateBody[Key] | undefined } = {},
 ): InvoiceUpdateBody {
     const taxType = INVOICE_TAX_TYPES.has(existing.taxType as ClockifyApi.TaxType)
         ? (existing.taxType as ClockifyApi.TaxType)
@@ -125,7 +125,7 @@ export function invoiceUpdateBodyFromExisting(
  * read-only GET fields from leaking into the replacement body. Clearing a field is
  * expressed as `""`, which is a string and therefore preserved.
  */
-function definedOnly(patch: Partial<InvoiceUpdateBody>): Partial<InvoiceUpdateBody> {
+function definedOnly(patch: object): Partial<InvoiceUpdateBody> {
     const entries = Object.entries(patch) as Array<[string, unknown]>;
     return Object.fromEntries(
         entries.filter(([key, value]) => value !== undefined && INVOICE_PATCH_FIELDS.has(key)),

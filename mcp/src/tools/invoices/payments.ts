@@ -1,11 +1,12 @@
 import type { McpServer } from "@modelcontextprotocol/server";
+import { readPage } from "clockify-sdk-ts-115/iter";
 import { type ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { z } from "zod";
 
 import { zNumberLike } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, successResult, writeReceipt } from "../../result.js";
-import { collectPagedList, pageMeta, readPage } from "../paging.js";
+import { collectPagedList, pageMeta } from "../paging.js";
 
 const PAYMENT_PAGE_SIZE = 200;
 /** Backstop so a server that ignores paging cannot spin the id recovery forever. */

@@ -212,7 +212,7 @@ describe("typed task replacement requests", () => {
 
         await expect(
             run(registerTasksCommand, client, "tasks", "update", "p-1", "t-1", "--status", "done"),
-        ).rejects.toThrow(/current task.*name/i);
+        ).rejects.toThrow(/update the task safely: name/);
         expect(updates).toBe(0);
     });
 
@@ -442,7 +442,7 @@ describe("typed client replacement requests", () => {
 
         await expect(
             run(registerClientsCommand, client, "clients", "update", "c-1", "--archived"),
-        ).rejects.toThrow(/current client.*name/i);
+        ).rejects.toThrow(/update the client safely: name/);
         expect(updates).toBe(0);
     });
 
@@ -678,7 +678,7 @@ describe("typed webhook create requests", () => {
         [
             "missing non-workspace source",
             ["--event", "NEW_PROJECT", "--trigger-source-type", "PROJECT_ID"],
-            /trigger source.*required/i,
+            /triggerSource is required/,
         ],
     ])("rejects %s before create", async (_label, extra, message) => {
         let creates = 0;
@@ -733,7 +733,7 @@ describe("typed webhook create requests", () => {
                     "--event",
                     event,
                 ),
-            ).rejects.toThrow(/requires USER_ID/i);
+            ).rejects.toThrow(/requires triggerSourceType USER_ID/);
             expect(creates).toBe(0);
         },
     );

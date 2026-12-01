@@ -2,8 +2,9 @@ import { leftBehindNote, runComposition, type CompositionStep } from "clockify-s
 import { resolveRelativeDay } from "clockify-sdk-ts-115/dates";
 import { classifyWriteOutcome, type WriteOutcomeClassification } from "clockify-sdk-ts-115/errors";
 import { iterAll } from "clockify-sdk-ts-115/iter";
-import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { type ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { looksLikeClockifyId, matchByName } from "clockify-sdk-ts-115/resolve";
+import { clientUpdate, taskUpdate } from "clockify-sdk-ts-115/updates";
 
 import { dispatchedWrite, PartialWorkflowError, successResult } from "../../result.js";
 import { collectPagedList } from "../paging.js";
@@ -79,18 +80,7 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                             workspaceId: ctx.workspaceId,
                             clientId: cid,
                         });
-                        if (typeof current.name !== "string" || current.name.length === 0) {
-                            throw new Error("client rollback requires the current client name");
-                        }
-                        const body: ClockifyRequestBody<ClockifyApi.UpdateClientsRequest> = {
-                            name: current.name,
-                            archived: true,
-                            ...(typeof current.address === "string"
-                                ? { address: current.address }
-                                : {}),
-                            ...(typeof current.email === "string" ? { email: current.email } : {}),
-                            ...(typeof current.note === "string" ? { note: current.note } : {}),
-                        };
+                        const body = clientUpdate.body(current, { archived: true });
                         const request: ClockifyApi.UpdateClientsRequest = {
                             workspaceId: ctx.workspaceId,
                             clientId: cid,
@@ -217,58 +207,7 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                             projectId: pid,
                             taskId: tid,
                         });
-                        const currentName =
-                            typeof current.name === "string" && current.name.length > 0
-                                ? current.name
-                                : taskName;
-                        if (!currentName) {
-                            throw new Error("task rollback requires the current task name");
-                        }
-                        if (
-                            current.assigneeIds !== undefined &&
-                            !isStringArray(current.assigneeIds)
-                        ) {
-                            throw new Error(
-                                "task rollback requires assigneeIds to contain only strings",
-                            );
-                        }
-                        if (
-                            current.userGroupIds !== undefined &&
-                            !isStringArray(current.userGroupIds)
-                        ) {
-                            throw new Error(
-                                "task rollback requires userGroupIds to contain only strings",
-                            );
-                        }
-                        if (
-                            current.budgetEstimate !== undefined &&
-                            (!Number.isFinite(current.budgetEstimate) ||
-                                typeof current.budgetEstimate !== "number")
-                        ) {
-                            throw new Error("task rollback requires budgetEstimate to be finite");
-                        }
-                        const body: ClockifyRequestBody<ClockifyApi.UpdateTasksRequest> = {
-                            name: currentName,
-                            status: "DONE",
-                            ...(typeof current.assigneeId === "string"
-                                ? { assigneeId: current.assigneeId }
-                                : {}),
-                            ...(isStringArray(current.assigneeIds)
-                                ? { assigneeIds: current.assigneeIds }
-                                : {}),
-                            ...(typeof current.billable === "boolean"
-                                ? { billable: current.billable }
-                                : {}),
-                            ...(typeof current.budgetEstimate === "number"
-                                ? { budgetEstimate: current.budgetEstimate }
-                                : {}),
-                            ...(typeof current.estimate === "string"
-                                ? { estimate: current.estimate }
-                                : {}),
-                            ...(isStringArray(current.userGroupIds)
-                                ? { userGroupIds: current.userGroupIds }
-                                : {}),
-                        };
+                        const body = taskUpdate.body(current, { status: "DONE" });
                         const request: ClockifyApi.UpdateTasksRequest = {
                             workspaceId: ctx.workspaceId,
                             projectId: pid,
@@ -914,10 +853,6 @@ function validatedProjectColor(value: unknown): string | undefined {
         throw new TypeError("invalid color: provide a six-digit RGB hex value such as #4caf50");
     }
     return value;
-}
-
-function isStringArray(value: unknown): value is string[] {
-    return Array.isArray(value) && value.every((item) => typeof item === "string");
 }
 
 export function arrayOfStrings(value: unknown): string[] {

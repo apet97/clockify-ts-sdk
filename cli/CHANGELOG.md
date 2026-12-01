@@ -4,6 +4,7 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 
 ## [Unreleased]
 
+- `tags update` and `tasks delete` refuse to replace a record whose current state is incomplete. A tag read without `archived` was silently un-archived.
 - `webhooks create` and `webhooks update` accept every event the specification lists, including the two time-off request events, and no longer accept `TIME_ENTRY_BATCH_DELETED`.
 
 ## [6.0.0] — 2026-11-29

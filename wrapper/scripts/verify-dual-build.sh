@@ -103,6 +103,13 @@ if (typeof it.RepeatedPageError !== 'function') { console.error('CJS subpath ite
 if (typeof it.iterAll !== 'function') { console.error('CJS subpath iter broken'); process.exit(1); }
 if (typeof ex.listExpensesFiltered !== 'function') { console.error('CJS subpath expense-list broken'); process.exit(1); }
 if (typeof wh.verifyClockifyWebhook !== 'function') { console.error('CJS subpath webhooks broken'); process.exit(1); }
+const named = (subpath, exported, names) => {
+  const missing = names.split(' ').filter(name => typeof exported[name] !== 'function' && typeof exported[name]?.apply !== 'function');
+  if (missing.length) { console.error('CJS subpath', subpath, 'missing:', missing); process.exit(1); }
+};
+named('updates', require('./dist/cjs/updates.js'), 'UnsafeUpdateError clientUpdate taskUpdate tagUpdate projectUpdate timeEntryUpdate customFieldUpdate expenseCategoryUpdate timeOffPolicyUpdate holidayUpdate webhookUpdate invoiceUpdate webhookTriggerSource expenseChangeFields');
+named('lookup', require('./dist/cjs/lookup.js'), 'findHoliday findCustomField findUserGroup findExpenseCategory findTimeOffRequest expenseCategoriesOf webhooksOf');
+named('timer', require('./dist/cjs/timer.js'), 'findRunningEntry stopRunningEntry');
 if (typeof wh.createWebhookReceiver !== 'function') { console.error('CJS subpath webhooks.createWebhookReceiver broken'); process.exit(1); }
 if (typeof pg.paginate !== 'function') { console.error('CJS subpath pagination broken'); process.exit(1); }
 const pl = require('./dist/cjs/paginated-list.js');

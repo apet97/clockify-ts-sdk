@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import type { ClockifyApi } from "clockify-sdk-ts-115";
-import { iterAll } from "clockify-sdk-ts-115/iter";
+import { findUserGroup } from "clockify-sdk-ts-115/lookup";
 import { resolveUserRef } from "clockify-sdk-ts-115/resolve";
 import { z } from "zod";
 
@@ -59,18 +59,15 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
-            const listGroups = ctx.client.userGroups.list.bind(ctx.client.userGroups);
-            for await (const g of iterAll(
-                listGroups,
-                { workspaceId: ctx.workspaceId },
-                { pageSize: 200, maxPages: 1000 },
-            )) {
-                if (((g as { id?: string }).id ?? "") === args.groupId) {
-                    return successResult("clockify_groups_get", g, {
-                        workspaceId: ctx.workspaceId,
-                        groupId: args.groupId,
-                    });
-                }
+            const group = await findUserGroup(ctx.client, {
+                workspaceId: ctx.workspaceId,
+                userGroupId: args.groupId,
+            });
+            if (group !== undefined) {
+                return successResult("clockify_groups_get", group, {
+                    workspaceId: ctx.workspaceId,
+                    groupId: args.groupId,
+                });
             }
             return errorResult(
                 "clockify_groups_get",

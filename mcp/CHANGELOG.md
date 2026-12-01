@@ -4,6 +4,8 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 
 ## [Unreleased]
 
+- `clockify_holidays_update` keeps the holiday's automatic time-entry creation. `clockify_demo_cleanup` and the rollback of `clockify_create_work_package` keep a client's CC list when they archive it.
+- `clockify_fix_entry`, `clockify_tags_update` and the task and client tools refuse to replace a record whose current state is incomplete instead of resetting the missing fields.
 - Webhook tools accept every event the specification lists, including the two time-off request events, and no longer accept `TIME_ENTRY_BATCH_DELETED`.
 
 ## [7.0.0] — 2026-11-29

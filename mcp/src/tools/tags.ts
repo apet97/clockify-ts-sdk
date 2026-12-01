@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
-import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { type ClockifyApi } from "clockify-sdk-ts-115/requests";
+import { tagUpdate } from "clockify-sdk-ts-115/updates";
 import { z } from "zod";
 
 import { zNumberLike } from "../arg-shapes.js";
@@ -106,23 +107,12 @@ export function registerTagsTools(server: McpServer, ctx: Context): void {
             if (!args.name && args.archived === undefined) {
                 throw new Error("at least one tag update field is required");
             }
-            // tags.update.replace-resets-archived (live-proven 2026-08-09):
-            // the tag PUT is a replace and omitting `archived` RESETS it to
-            // false, so a name-only rename silently un-archived archived
-            // tags. When any field is missing, read current state and
-            // reconstruct the full body; when both are explicit, no read is
-            // needed.
-            const current =
-                args.name && args.archived !== undefined
-                    ? {}
-                    : ((await ctx.client.tags.get({
-                          workspaceId: ctx.workspaceId,
-                          tagId: args.tagId,
-                      })) as { name?: string; archived?: boolean });
-            const body: ClockifyRequestBody<ClockifyApi.UpdateTagsRequest> = {
-                name: args.name ? args.name : (current.name ?? ""),
-                archived: args.archived ?? current.archived ?? false,
-            };
+            const patch = { name: args.name || undefined, archived: args.archived };
+            const complete = patch.name !== undefined && patch.archived !== undefined;
+            const current = complete
+                ? {}
+                : await ctx.client.tags.get({ workspaceId: ctx.workspaceId, tagId: args.tagId });
+            const body = tagUpdate.body(current, patch);
             const req: ClockifyApi.UpdateTagsRequest = {
                 workspaceId: ctx.workspaceId,
                 tagId: args.tagId,

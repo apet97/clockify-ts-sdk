@@ -67,6 +67,7 @@ function ctxWith(wire: (client: Record<string, Record<string, unknown>>) => void
         }),
         clients: resource({ delete: async () => ({}) }),
         tasks: resource({
+            get: async () => ({ id: "x1", name: "Existing", billable: true, status: "ACTIVE" }),
             delete: async () => ({}),
             updateBillableRate: async () => ({}),
             updateCostRate: async () => ({}),

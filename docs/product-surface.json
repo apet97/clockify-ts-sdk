@@ -35,6 +35,7 @@
         "./health",
         "./invoice-body",
         "./iter",
+        "./lookup",
         "./money",
         "./operation-receipt",
         "./otel-hooks",
@@ -46,6 +47,8 @@
         "./requests",
         "./resolve",
         "./scoped-client",
+        "./timer",
+        "./updates",
         "./webhook-events",
         "./webhooks",
         "./with-response"

@@ -1,6 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { toMinor } from "clockify-sdk-ts-115/money";
-import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { type ClockifyApi } from "clockify-sdk-ts-115/requests";
+import { taskUpdate } from "clockify-sdk-ts-115/updates";
 import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../arg-shapes.js";
@@ -8,64 +9,6 @@ import type { Context } from "../client.js";
 import { dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
 
 import { pageWithMeta } from "./paging.js";
-
-type TaskUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateTasksRequest>;
-
-function taskUpdateBody(current: unknown): TaskUpdateBody {
-    if (current == null || typeof current !== "object") {
-        throw new TypeError("Cannot update task: current task state is unavailable.");
-    }
-    const value = current as Record<string, unknown>;
-    if (typeof value.name !== "string" || value.name.length === 0) {
-        throw new TypeError("Cannot update task: current task name is missing.");
-    }
-    const body: TaskUpdateBody = { name: value.name };
-    if (value.assigneeId !== undefined && value.assigneeId !== null) {
-        if (typeof value.assigneeId !== "string") {
-            throw new TypeError("Cannot update task: current assigneeId is invalid.");
-        }
-        body.assigneeId = value.assigneeId;
-    }
-    if (value.billable !== undefined) {
-        if (typeof value.billable !== "boolean") {
-            throw new TypeError("Cannot update task: current billable state is invalid.");
-        }
-        body.billable = value.billable;
-    }
-    for (const field of ["estimate"] as const) {
-        const fieldValue = value[field];
-        if (fieldValue === undefined || fieldValue === null) continue;
-        if (typeof fieldValue !== "string") {
-            throw new TypeError(`Cannot update task: current ${field} is invalid.`);
-        }
-        body[field] = fieldValue;
-    }
-    for (const field of ["assigneeIds", "userGroupIds"] as const) {
-        const fieldValue = value[field];
-        if (fieldValue === undefined || fieldValue === null) continue;
-        if (!Array.isArray(fieldValue) || fieldValue.some((item) => typeof item !== "string")) {
-            throw new TypeError(`Cannot update task: current ${field} is invalid.`);
-        }
-        body[field] = [...fieldValue];
-    }
-    if (value.budgetEstimate !== undefined && value.budgetEstimate !== null) {
-        if (typeof value.budgetEstimate !== "number" || !Number.isFinite(value.budgetEstimate)) {
-            throw new TypeError("Cannot update task: current budgetEstimate is invalid.");
-        }
-        body.budgetEstimate = value.budgetEstimate;
-    }
-    if (value.status !== undefined && value.status !== null) {
-        if (value.status !== "ACTIVE" && value.status !== "DONE" && value.status !== "ALL") {
-            throw new TypeError("Cannot update task: current status is invalid.");
-        }
-        body.status = value.status;
-    }
-    return body;
-}
-
-function equalTaskField(left: unknown, right: unknown): boolean {
-    return JSON.stringify(left) === JSON.stringify(right);
-}
 
 export function registerTasksTools(server: McpServer, ctx: Context): void {
     defineTool(
@@ -209,29 +152,15 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
                 projectId: args.projectId,
                 taskId: args.taskId,
             });
-            const body = taskUpdateBody(current);
-            let changed = false;
-            if (args.name !== undefined) {
-                changed ||= !equalTaskField(body.name, args.name);
-                body.name = args.name;
-            }
-            if (args.billable !== undefined) {
-                changed ||= !equalTaskField(body.billable, args.billable);
-                body.billable = args.billable;
-            }
-            if (args.estimate !== undefined) {
-                changed ||= !equalTaskField(body.estimate, args.estimate);
-                body.estimate = args.estimate;
-            }
-            if (args.status !== undefined) {
-                changed ||= !equalTaskField(body.status, args.status);
-                body.status = args.status;
-            }
-            if (args.assigneeIds !== undefined) {
-                changed ||= !equalTaskField(body.assigneeIds, args.assigneeIds);
-                body.assigneeIds = args.assigneeIds;
-            }
-            if (!changed) {
+            const patch = {
+                name: args.name,
+                billable: args.billable,
+                estimate: args.estimate,
+                status: args.status,
+                assigneeIds: args.assigneeIds,
+            };
+            const body = taskUpdate.body(current, patch);
+            if (taskUpdate.changed(current, patch).length === 0) {
                 throw new TypeError("Task update is a no-op; provide at least one changed field.");
             }
             const req: ClockifyApi.UpdateTasksRequest = {
@@ -275,14 +204,11 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
                     taskId: args.taskId,
                 };
                 const current = await ctx.client.tasks.get(deleteRequest);
-                const body = taskUpdateBody(current);
+                const body = taskUpdate.body(current, { status: "DONE" });
                 const archiveRequest =
-                    body.status === "DONE"
+                    taskUpdate.changed(current, { status: "DONE" }).length === 0
                         ? undefined
-                        : ({
-                              ...deleteRequest,
-                              body: { ...body, status: "DONE" },
-                          } satisfies ClockifyApi.UpdateTasksRequest);
+                        : ({ ...deleteRequest, body } satisfies ClockifyApi.UpdateTasksRequest);
                 return {
                     action: "delete",
                     entity: "task",

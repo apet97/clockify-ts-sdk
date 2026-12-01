@@ -9,6 +9,7 @@
  */
 import { listExpensesFiltered } from "clockify-sdk-ts-115/expense-list";
 import { expenseAmountToWire } from "clockify-sdk-ts-115/money";
+import { expenseChangeFields } from "clockify-sdk-ts-115/updates";
 import { InvalidArgumentError, type Command } from "commander";
 
 import { UsageError } from "../failure.js";
@@ -27,21 +28,6 @@ import {
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
-// Clockify's expense PUT needs an explicit list of which fields to apply;
-// derive it from the scalar fields the caller actually supplied (mirrors
-// the MCP `clockify_expenses_update` tool).
-const EXPENSE_CHANGE_FIELDS = {
-    amount: "AMOUNT",
-    date: "DATE",
-    projectId: "PROJECT",
-    taskId: "TASK",
-    categoryId: "CATEGORY",
-    notes: "NOTES",
-    billable: "BILLABLE",
-} as const;
-
-type ExpenseChangeField = (typeof EXPENSE_CHANGE_FIELDS)[keyof typeof EXPENSE_CHANGE_FIELDS];
-
 interface ExpenseUpdateFields {
     amount: number;
     categoryId: string;
@@ -50,12 +36,6 @@ interface ExpenseUpdateFields {
     taskId?: string;
     notes?: string;
     billable?: boolean;
-}
-
-function expenseChangeFields(fields: ExpenseUpdateFields): ExpenseChangeField[] {
-    return Object.entries(EXPENSE_CHANGE_FIELDS)
-        .filter(([key]) => fields[key as keyof ExpenseUpdateFields] !== undefined)
-        .map(([, value]) => value);
 }
 
 function parseExpenseAmount(value: string): number {

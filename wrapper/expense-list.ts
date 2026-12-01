@@ -1,5 +1,5 @@
 import { pageFingerprint } from "./internal/page-fingerprint.js";
-import { RepeatedPageError } from "./iter.js";
+import { readPage, RepeatedPageError } from "./iter.js";
 import type { ClockifyApi } from "./requests.js";
 
 export interface ExpenseListEnvelope<TExpense> {
@@ -185,15 +185,7 @@ export async function listExpensesFiltered<TExpense extends { date?: string }>(
     while (scanState.kind === "scanning") {
         const { currentPage } = scanState;
         const pending = fetcher({ ...request, page: currentPage, "page-size": pageSize });
-        let envelope: ExpenseListEnvelope<TExpense>;
-        let lastPageHeader: boolean | undefined;
-        if (typeof pending.withRawResponse === "function") {
-            const wrapped = await pending.withRawResponse();
-            envelope = wrapped.data;
-            lastPageHeader = parseLastPage(wrapped.rawResponse.headers.get("Last-Page"));
-        } else {
-            envelope = await pending;
-        }
+        const { data: envelope, lastPageHeader } = await readPage(pending);
 
         const pageItems = envelope.expenses?.expenses ?? [];
         const fingerprint = pageItems.length ? pageFingerprint(pageItems) : undefined;
@@ -376,9 +368,3 @@ function utcTimestamp(
     return date.getTime();
 }
 
-function parseLastPage(value: string | null): boolean | undefined {
-    const normalized = value?.trim().toLowerCase();
-    if (normalized === "true") return true;
-    if (normalized === "false") return false;
-    return undefined;
-}

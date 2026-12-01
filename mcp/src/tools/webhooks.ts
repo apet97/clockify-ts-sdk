@@ -4,7 +4,9 @@
  * to know the wire shape.
  */
 import type { McpServer } from "@modelcontextprotocol/server";
+import { webhooksOf } from "clockify-sdk-ts-115/lookup";
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { WEBHOOK_TRIGGER_SOURCE_TYPES, webhookTriggerSource, webhookUpdate } from "clockify-sdk-ts-115/updates";
 import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "clockify-sdk-ts-115/webhook-events";
 import { assertSafeWebhookUrl } from "clockify-sdk-ts-115/webhooks";
 import { z } from "zod";
@@ -57,104 +59,6 @@ function projectWebhookDeliveryStatus(
     };
 }
 
-const WEBHOOK_TRIGGER_SOURCE_TYPES = [
-    "PROJECT_ID",
-    "USER_ID",
-    "TAG_ID",
-    "TASK_ID",
-    "WORKSPACE_ID",
-    "ASSIGNMENT_ID",
-    "EXPENSE_ID",
-] as const satisfies readonly ClockifyApi.WebhookEventTriggerSourceType[];
-type WebhookUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateWebhooksRequest>;
-
-function webhookEvent(value: unknown): ClockifyApi.WebhookEventType {
-    const match = CLOCKIFY_WEBHOOK_EVENT_NAMES.find((candidate) => candidate === value);
-    if (match === undefined) {
-        throw new TypeError("Cannot update webhook: current event is missing or invalid.");
-    }
-    return match;
-}
-
-function webhookTriggerSourceType(value: unknown): ClockifyApi.WebhookEventTriggerSourceType {
-    const match = WEBHOOK_TRIGGER_SOURCE_TYPES.find((candidate) => candidate === value);
-    if (match === undefined) {
-        throw new TypeError(
-            "Cannot update webhook: current trigger source type is missing or invalid.",
-        );
-    }
-    return match;
-}
-
-function normalizeWebhookTrigger(
-    workspaceId: string,
-    event: ClockifyApi.WebhookEventType,
-    triggerSourceType: ClockifyApi.WebhookEventTriggerSourceType,
-    triggerSource: readonly string[],
-): string[] {
-    if (
-        (event === "USER_EMAIL_CHANGED" || event === "USER_UPDATED") &&
-        (triggerSourceType !== "USER_ID" || triggerSource.length === 0)
-    ) {
-        throw new TypeError(
-            `${event} requires triggerSourceType USER_ID and a nonempty triggerSource.`,
-        );
-    }
-    if (triggerSourceType === "WORKSPACE_ID") {
-        if (triggerSource.some((source) => source !== workspaceId)) {
-            throw new TypeError(
-                "WORKSPACE_ID triggerSource must not contain a foreign workspace ID.",
-            );
-        }
-        return [workspaceId];
-    }
-    if (triggerSource.length === 0 || triggerSource.some((source) => source.trim() === "")) {
-        throw new TypeError(
-            "triggerSource is required for non-WORKSPACE_ID scopes and every value must be nonempty.",
-        );
-    }
-    if (triggerSource.includes(workspaceId)) {
-        throw new TypeError(
-            "A non-WORKSPACE_ID triggerSource must not contain the pinned workspace ID.",
-        );
-    }
-    return [...triggerSource];
-}
-
-function webhookUpdateBody(current: unknown): WebhookUpdateBody {
-    if (current == null || typeof current !== "object") {
-        throw new TypeError("Cannot update webhook: current webhook state is missing or invalid.");
-    }
-    const value = current as Record<string, unknown>;
-    if (typeof value.name !== "string" || value.name.length < 2 || value.name.length > 30) {
-        throw new TypeError(
-            "Cannot update webhook: current name is invalid — a webhook name must contain 2 to 30 characters.",
-        );
-    }
-    if (typeof value.url !== "string") {
-        throw new TypeError("Cannot update webhook: current URL is missing.");
-    }
-    const event = webhookEvent(value.webhookEvent);
-    const triggerSourceType = webhookTriggerSourceType(value.triggerSourceType);
-    if (
-        !Array.isArray(value.triggerSource) ||
-        value.triggerSource.some((item) => typeof item !== "string")
-    ) {
-        throw new TypeError("Cannot update webhook: current trigger source is missing or invalid.");
-    }
-    return {
-        name: value.name,
-        url: value.url,
-        webhookEvent: event,
-        triggerSourceType,
-        triggerSource: [...value.triggerSource],
-    };
-}
-
-function sameWebhookField(left: unknown, right: unknown): boolean {
-    return JSON.stringify(left) === JSON.stringify(right);
-}
-
 export function registerWebhooksTools(server: McpServer, ctx: Context): void {
     defineTool(
         server,
@@ -166,10 +70,9 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async () => {
-            const response = (await ctx.client.webhooks.list({
-                workspaceId: ctx.workspaceId,
-            })) as unknown[] | { webhooks?: unknown[]; workspaceWebhookCount?: number };
-            const rawItems = Array.isArray(response) ? response : (response.webhooks ?? []);
+            const response: ClockifyApi.WebhookCollectionDtoV1 | ClockifyApi.WebhookDtoV1[] =
+                await ctx.client.webhooks.list({ workspaceId: ctx.workspaceId });
+            const rawItems = [...webhooksOf(response)];
             const total = Array.isArray(response)
                 ? rawItems.length
                 : (response.workspaceWebhookCount ?? rawItems.length);
@@ -282,12 +185,12 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
             preview: (args) => {
                 assertSafeWebhookUrl(args.url);
                 const triggerSourceType = args.triggerSourceType ?? "WORKSPACE_ID";
-                const triggerSource = normalizeWebhookTrigger(
-                    ctx.workspaceId,
-                    args.webhookEvent,
+                const triggerSource = webhookTriggerSource({
+                    workspaceId: ctx.workspaceId,
+                    webhookEvent: args.webhookEvent,
                     triggerSourceType,
-                    args.triggerSource ?? [],
-                );
+                    triggerSource: args.triggerSource,
+                });
                 const body: ClockifyRequestBody<ClockifyApi.WebhookRequest> = {
                     name: args.name,
                     url: args.url,
@@ -345,36 +248,19 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
                     webhookId: args.webhookId,
                 } satisfies ClockifyApi.GetWebhooksRequest;
                 const current = await ctx.client.webhooks.get(getRequest);
-                const body = webhookUpdateBody(current);
-                const originalBody: WebhookUpdateBody = {
-                    ...body,
-                    triggerSource: [...body.triggerSource],
+                const merged = webhookUpdate.body(current, {
+                    name: args.name,
+                    url: args.url,
+                    webhookEvent: args.webhookEvent,
+                    triggerSourceType: args.triggerSourceType,
+                    triggerSource: args.triggerSource,
+                });
+                const body = {
+                    ...merged,
+                    triggerSource: webhookTriggerSource({ workspaceId: ctx.workspaceId, ...merged }),
                 };
-                if (args.name !== undefined) {
-                    body.name = args.name;
-                }
-                if (args.url !== undefined) {
-                    body.url = args.url;
-                }
-                if (args.webhookEvent !== undefined) {
-                    body.webhookEvent = args.webhookEvent;
-                }
-                if (args.triggerSourceType !== undefined) {
-                    body.triggerSourceType = args.triggerSourceType;
-                }
-                if (args.triggerSource !== undefined) {
-                    body.triggerSource = args.triggerSource;
-                }
-                const normalizedTriggerSource = normalizeWebhookTrigger(
-                    ctx.workspaceId,
-                    body.webhookEvent,
-                    body.triggerSourceType,
-                    body.triggerSource,
-                );
-                body.triggerSource = normalizedTriggerSource;
                 assertSafeWebhookUrl(body.url);
-                const changed = !sameWebhookField(originalBody, body);
-                if (!changed) {
+                if (webhookUpdate.changed(current, body).length === 0) {
                     throw new TypeError(
                         "Webhook update is a no-op; provide at least one changed field.",
                     );
