@@ -163,7 +163,10 @@ if (shapeFailures.length > 0) {
 
 function git(args) {
     const result = spawnSync("git", args, { encoding: "utf8" });
-    if (result.status !== 0) return [];
+    if (result.status !== 0) {
+        console.error(`changelog coverage: \`git ${args.join(" ")}\` failed: ${String(result.stderr || result.error).trim()}`);
+        process.exit(1);
+    }
     return result.stdout.split("\n").map((line) => line.trim()).filter(Boolean);
 }
 

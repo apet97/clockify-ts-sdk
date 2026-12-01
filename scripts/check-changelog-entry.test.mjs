@@ -67,6 +67,17 @@ test("committed source change with a changelog entry passes against the base ref
     }
 });
 
+test("a base ref that git cannot resolve fails instead of passing unchecked", async () => {
+    const { dir } = await makeRepo();
+    try {
+        const result = runChecker(dir, "no-such-ref");
+        assert.equal(result.status, 1, result.stdout + result.stderr);
+        assert.match(result.stderr, /git diff --name-only no-such-ref\.\.\.HEAD/);
+    } finally {
+        await rm(dir, { recursive: true, force: true });
+    }
+});
+
 test("clean tree with no base ref stays green (local pre-commit behaviour preserved)", () => {
     const result = spawnSync(process.execPath, [checker], {
         cwd: root,
