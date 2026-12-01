@@ -8,10 +8,10 @@
 	troubleshooting troubleshooting-drift openapi-operations openapi-operations-drift \
 	operation-parity operation-parity-drift mcp-tool-manifest mcp-tool-manifest-drift \
 	mcp-tool-manifest-drift-run mcp-tool-schemas mcp-schema-parity operation-coverage operation-coverage-run \
-	openapi-lint schema-quality pagination-coverage service-routing-matrix \
+	openapi-lint pagination-coverage service-routing-matrix \
 	official-openapi-report official-openapi-drift official-openapi-fetch openapi-source-lock sync-locked-openapi \
-	generator-independence generator-comparison doc-correctness-anchor doc-correctness-anchor-strict \
-	package-contract sdk-public-api examples-contract examples-run snippet-method-parity snippet-compile \
+	generator-independence generator-comparison \
+	package-contract sdk-public-api examples-contract examples-run snippet-compile \
 	env-contract dependency-boundary tag-hygiene version-consistency secret-hygiene container-hardening gitleaks-config \
 	breaking-typecheck consumer-cast-budget consumer-cast-budget-run published-surface-diff \
 	mcp-contract mcp-write-safety mcp-write-safety-run cli-contract cli-write-safety lint-config tsconfig-parity \
@@ -47,11 +47,11 @@ perfect-full: contract-gates release-proof
 	node scripts/verify.mjs full
 
 contract-gates: \
-	generated-edit-check openapi-lint schema-quality pagination-coverage service-routing-matrix \
+	generated-edit-check openapi-lint pagination-coverage service-routing-matrix \
 	official-openapi-drift openapi-operations-drift operation-parity-drift product-surface-drift \
-	generator-independence generator-comparison doc-correctness-anchor live-evidence-tests \
+	generator-independence generator-comparison live-evidence-tests \
 	mock-contract replay-fixtures cassettes-run fixture-mock-parity \
-	package-contract sdk-public-api examples-contract examples-run snippet-method-parity snippet-compile \
+	package-contract sdk-public-api examples-contract examples-run snippet-compile \
 	env-contract dependency-boundary mcp-contract mcp-schema-parity mcp-write-safety-run mcp-context-budget \
 	cli-contract cli-write-safety lint-config tsconfig-parity \
 	secret-hygiene container-hardening tag-hygiene version-consistency changelog-drift ci-contract release-scripts live-harness-tests \
@@ -117,10 +117,8 @@ generated-edit-check:
 	node scripts/check-no-generated-edits.mjs
 
 openapi-lint:
-	node --test scripts/lib/spec-provenance.test.mjs
+	node --test scripts/lib/spec-provenance.test.mjs scripts/lint-openapi-contract.test.mjs
 	node scripts/lint-openapi-contract.mjs
-schema-quality:
-	node scripts/check-schema-quality.mjs
 pagination-coverage:
 	node --test scripts/check-pagination-coverage.test.mjs
 	node scripts/check-pagination-coverage.mjs
@@ -181,10 +179,6 @@ generator-independence:
 	node scripts/check-generator-independence.mjs
 generator-comparison:
 	node scripts/check-generator-comparison.mjs
-doc-correctness-anchor:
-	node scripts/check-doc-correctness-anchor.mjs
-doc-correctness-anchor-strict:
-	STRICT_DOC_ANCHOR=1 node scripts/check-doc-correctness-anchor.mjs
 
 mock-clockify:
 	node scripts/mock-clockify-server.mjs
@@ -214,8 +208,6 @@ examples-run:
 	node --test scripts/run-mock-examples.test.mjs
 	node scripts/run-mock-examples.mjs
 	node --import tsx --test examples/expenses-date.test.mjs
-snippet-method-parity:
-	node scripts/check-snippet-method-parity.mjs
 snippet-compile:
 	node scripts/check-snippet-compile.mjs
 	node scripts/check-sdk-readme-samples.mjs

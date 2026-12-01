@@ -82,9 +82,7 @@ catalogue is [`quality-gates.md`](./quality-gates.md).
 - When the operation total moves, re-pin
   `scripts/lib/operation-parity-contract.mjs`
   (`CANONICAL_SDK_OPERATION_COUNTS`), `scripts/lint-openapi-contract.mjs`,
-  `docs/operation-coverage-contract.json`,
-  `docs/generator-comparison-contract.json`, `docs/schema-quality-contract.json`,
-  `docs/openapi-source-lock.json`, and the
+  `docs/operation-coverage-contract.json`, `docs/openapi-source-lock.json`, and the
   index-based fixtures in `scripts/generate-operation-parity.test.mjs` and
   `scripts/operation-evidence-semantics.test.mjs`.
 

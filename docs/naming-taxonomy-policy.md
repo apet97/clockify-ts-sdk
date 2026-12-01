@@ -36,7 +36,7 @@ These are vocabulary drift, not cosmetic noise:
 
 - `make product-surface-drift`, `make operation-parity-drift`, and `make readme-tables-drift` keep generated naming surfaces current.
 - `make sdk-public-api`, `make cli-contract`, and `make mcp-contract` check the public package surfaces.
-- `make examples-contract` and `make snippet-method-parity` check that examples and snippets use real SDK names.
+- `make examples-contract` and `make generator-comparison` check that examples and snippets use real SDK names.
 
 ## If Clockify adopts the project
 

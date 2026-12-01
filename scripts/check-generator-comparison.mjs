@@ -1,204 +1,73 @@
 #!/usr/bin/env node
+// The generated client has the operations of the inventory, the READMEs call methods that exist, and model
+// problems that were fixed in the corrected spec stay fixed.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const resources = "wrapper/src/api/resources";
+const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
+const exists = (file) => fs.existsSync(path.join(root, file));
 const failures = [];
-const contract = readJson("docs/generator-comparison-contract.json", "contract") ?? {};
+const fail = (message) => failures.push(message);
 
-function fail(message) {
-    failures.push(message);
+if (!exists(resources)) {
+    console.error(`generator comparison: no generated client at ${resources}; run \`make sdk-codegen\``);
+    process.exit(1);
 }
 
-function isObject(value) {
-    return value != null && typeof value === "object" && !Array.isArray(value);
+const methods = new Map();
+for (const group of fs.readdirSync(path.join(root, resources))) {
+    const file = `${resources}/${group}/client/Client.ts`;
+    if (!exists(file)) continue;
+    const names = [...read(file).matchAll(/public\s+(?:async\s+)?([A-Za-z_]\w*)\s*\(/g)].map(([, name]) => name);
+    methods.set(group, new Set(names));
 }
 
-function safeRelativePath(label, relativePath) {
-    if (typeof relativePath !== "string" || relativePath.trim() === "") {
-        fail(`${label}: must be a non-empty repo-relative path`);
-        return "";
+const { operationCount, operations } = JSON.parse(read("docs/openapi-operations.json"));
+for (const { operationId, sdkGroup, sdkMethod } of operations) {
+    if (sdkGroup && sdkMethod && !methods.get(sdkGroup)?.has(sdkMethod)) {
+        fail(`${operationId}: the generated client has no ${sdkGroup}.${sdkMethod}`);
     }
-
-    const normalized = path.normalize(relativePath).replace(/\\/g, "/");
-    const segments = relativePath.split(/[\\/]+/);
-    if (path.isAbsolute(relativePath) || segments.includes("..") || normalized.startsWith("../")) {
-        fail(`${label}: must not escape the repository root: ${relativePath}`);
-        return "";
-    }
-
-    return normalized;
+}
+const methodCount = [...methods.values()].reduce((total, names) => total + names.size, 0);
+if (methodCount !== operationCount) {
+    fail(`the inventory has ${operationCount} operations, the generated client has ${methodCount} methods`);
 }
 
-function readRelative(relativePath, label = relativePath) {
-    const safePath = safeRelativePath(label, relativePath);
-    if (safePath === "") return "";
-
-    const absolutePath = path.join(root, safePath);
-    if (!fs.existsSync(absolutePath)) {
-        fail(`${label}: missing`);
-        return "";
-    }
-
-    return fs.readFileSync(absolutePath, "utf8");
-}
-
-function readJson(relativePath, label = relativePath) {
-    const text = readRelative(relativePath, label);
-    if (text === "") return null;
-
-    try {
-        return JSON.parse(text);
-    } catch (error) {
-        fail(`${label}: invalid JSON: ${error.message}`);
-        return null;
+// These belong to the client itself, not to a resource group.
+const CLIENT_MEMBERS = new Set(["fetch", "health", "workspace", "bind"]);
+for (const file of ["README.md", "wrapper/README.md", "mcp/README.md", "mcp/src/tools/agent-docs.ts"]) {
+    for (const [, group, member] of read(file).matchAll(/(?:clockify|client)\.([A-Za-z_]\w*)\.([A-Za-z_]\w*)/g)) {
+        if (CLIENT_MEMBERS.has(group) || CLIENT_MEMBERS.has(member)) continue;
+        if (!methods.get(group)?.has(member)) fail(`${file}: the generated client has no ${group}.${member}`);
     }
 }
 
-function assertObject(label, value) {
-    if (!isObject(value)) {
-        fail(`${label}: must be an object`);
-        return false;
-    }
-    return true;
+if (read("spec/corrected/clockify.corrected.openapi.yaml").includes("Type_42")) {
+    fail("the corrected spec has the anonymous schema name Type_42 again");
+}
+const tagCreate = read(`${resources}/tags/client/requests/TagCreate.ts`);
+if (!tagCreate.includes("export interface TagCreate") || !tagCreate.includes("name")) fail("TagCreate has no name");
+if (/page(?:Size)?\?:/.test(tagCreate)) fail("TagCreate has the list operation's page fields again");
+if (!read(`${resources}/timeOff/client/requests/SubmitTimeOffRequest.ts`).includes("export interface SubmitTimeOffRequest")) {
+    fail("SubmitTimeOffRequest is missing");
 }
 
-function assertNonEmptyString(label, value) {
-    if (typeof value !== "string" || value.trim() === "") {
-        fail(`${label}: must be a non-empty string`);
-        return false;
-    }
-    return true;
+const ledger = read("spec/evidence/discrepancies.md");
+for (const id of [
+    "time-off.request.status.schema-collision",
+    "time-off.request.missing-top-level-fields",
+    "gen-clockify-openapi.merge_parameters.destructive-concat",
+    "routes.literal-vs-parameterized.collisions",
+]) {
+    if (!ledger.includes(id)) fail(`spec/evidence/discrepancies.md: ${id} is missing`);
 }
-
-function assertPositiveInteger(label, value) {
-    if (!Number.isInteger(value) || value < 1) {
-        fail(`${label}: must be a positive integer`);
-        return false;
-    }
-    return true;
-}
-
-function assertUnique(label, values) {
-    const duplicates = values.filter((value, index) => values.indexOf(value) !== index);
-    if (duplicates.length > 0) fail(`${label}: must be unique; duplicates: ${[...new Set(duplicates)].join(", ")}`);
-}
-
-function assertStringArray(label, values, { min = 0 } = {}) {
-    if (!Array.isArray(values)) {
-        fail(`${label}: must be an array`);
-        return [];
-    }
-    if (values.length < min) fail(`${label}: must contain at least ${min} item(s)`);
-    for (const [index, value] of values.entries()) {
-        if (typeof value !== "string" || value.trim() === "") {
-            fail(`${label}[${index}]: must be a non-empty string`);
-        }
-    }
-    assertUnique(label, values);
-    return values.filter((value) => typeof value === "string" && value.trim() !== "");
-}
-
-function validateContractShape() {
-    if (contract.schemaVersion !== 1) fail("schemaVersion: must be 1");
-    assertNonEmptyString("purpose", contract.purpose);
-
-    if (assertObject("operationInventory", contract.operationInventory)) {
-        safeRelativePath("operationInventory.path", contract.operationInventory.path);
-        assertNonEmptyString("operationInventory.arrayField", contract.operationInventory.arrayField);
-        assertStringArray("operationInventory.requiredStampedFields", contract.operationInventory.requiredStampedFields, {
-            min: 1,
-        });
-    }
-
-    if (assertObject("generatedRoots", contract.generatedRoots)) {
-        for (const [index, relativePath] of assertStringArray("generatedRoots.candidates", contract.generatedRoots.candidates, {
-            min: 1,
-        }).entries()) {
-            safeRelativePath(`generatedRoots.candidates[${index}]`, relativePath);
-        }
-        safeRelativePath("generatedRoots.resourcesPath", contract.generatedRoots.resourcesPath);
-    }
-
-    if (assertObject("clientScan", contract.clientScan)) {
-        safeRelativePath("clientScan.clientPath", contract.clientScan.clientPath);
-        assertNonEmptyString("clientScan.methodRegex", contract.clientScan.methodRegex);
-        try {
-            new RegExp(contract.clientScan.methodRegex, "g");
-        } catch (error) {
-            fail(`clientScan.methodRegex: invalid regex: ${error.message}`);
-        }
-    }
-
-    if (assertObject("thresholds", contract.thresholds)) {
-        assertPositiveInteger("thresholds.minimumStampedOperations", contract.thresholds.minimumStampedOperations);
-        assertPositiveInteger("thresholds.minimumGeneratedMethods", contract.thresholds.minimumGeneratedMethods);
-    }
-
-}
-
-validateContractShape();
 
 if (failures.length > 0) {
-    console.error("generator comparison contract shape failed");
+    console.error("generator comparison failed");
     for (const failure of failures) console.error(`- ${failure}`);
     process.exit(1);
 }
-
-const inventory = readJson(contract.operationInventory.path, "operationInventory.path") ?? {};
-const generatedRoot = contract.generatedRoots.candidates
-    .map((candidate) => path.join(root, candidate))
-    .find((candidate) => fs.existsSync(path.join(candidate, contract.generatedRoots.resourcesPath)));
-
-if (!generatedRoot) {
-    fail(`no generated SDK at ${contract.generatedRoots.candidates.join(" or ")}; run \`make sdk-codegen\``);
-} else {
-    const methodsByGroup = new Map();
-    const resourcesRoot = path.join(generatedRoot, contract.generatedRoots.resourcesPath);
-    const methodRegex = new RegExp(contract.clientScan.methodRegex, "g");
-    for (const group of fs.readdirSync(resourcesRoot)) {
-        const clientPath = path.join(resourcesRoot, group, contract.clientScan.clientPath);
-        if (!fs.existsSync(clientPath)) continue;
-        const text = fs.readFileSync(clientPath, "utf8");
-        const methods = new Set([...text.matchAll(methodRegex)].map((match) => match[1]));
-        methodsByGroup.set(group, methods);
-    }
-
-    let stamped = 0;
-    for (const op of inventory[contract.operationInventory.arrayField] ?? []) {
-        if (!op.sdkGroup || !op.sdkMethod) continue;
-        for (const field of contract.operationInventory.requiredStampedFields) {
-            if (typeof op[field] !== "string" || op[field].trim() === "") {
-                fail(`${op.operationId ?? "operation"}: stamped operation missing ${field}`);
-            }
-        }
-        stamped += 1;
-        const methods = methodsByGroup.get(op.sdkGroup);
-        if (!methods) {
-            fail(`${op.operationId}: generated group missing: ${op.sdkGroup}`);
-            continue;
-        }
-        if (!methods.has(op.sdkMethod)) {
-            fail(`${op.operationId}: generated method missing: client.${op.sdkGroup}.${op.sdkMethod}`);
-        }
-    }
-
-    const generatedMethodCount = [...methodsByGroup.values()].reduce((total, methods) => total + methods.size, 0);
-    if (stamped < contract.thresholds.minimumStampedOperations) {
-        fail(`expected at least ${contract.thresholds.minimumStampedOperations} stamped SDK operations, got ${stamped}`);
-    }
-    if (generatedMethodCount < contract.thresholds.minimumGeneratedMethods) {
-        fail(`expected at least ${contract.thresholds.minimumGeneratedMethods} generated SDK methods, got ${generatedMethodCount}`);
-    }
-    console.log(`Generator comparison inspected ${stamped} stamped operations against ${generatedMethodCount} generated methods in ${path.relative(root, generatedRoot)}.`);
-}
-
-if (failures.length > 0) {
-    console.error("generator comparison contract failed");
-    for (const failure of failures) console.error(failure);
-    process.exit(1);
-}
-
-console.log("generator comparison passed");
+console.log(`generator comparison passed (${operationCount} operations)`);

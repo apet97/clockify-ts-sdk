@@ -55,7 +55,7 @@ Then:
 | [`receipts-policy.md`](./receipts-policy.md) / [`receipt-examples.md`](./receipt-examples.md) | Cross-surface receipts and golden examples. |
 | [`schema-quality-policy.md`](./schema-quality-policy.md) | OpenAPI model-quality rules. |
 | [`service-routing-matrix-policy.md`](./service-routing-matrix-policy.md) | Evidence-backed service host routing. |
-| [`snippet-compile-policy.md`](./snippet-compile-policy.md) / [`snippet-method-parity-policy.md`](./snippet-method-parity-policy.md) | README snippets pinned to compiled examples and real generated methods. |
+| [`snippet-compile-policy.md`](./snippet-compile-policy.md) | README snippets pinned to compiled examples. |
 | [`operation-coverage-policy.md`](./operation-coverage-policy.md) | Operation coverage thresholds. |
 | [`openapi-source-lock-policy.md`](./openapi-source-lock-policy.md) | How the corrected OpenAPI is pinned to an exact public commit of this repository. |
 | [`acceptance-scenarios.md`](./acceptance-scenarios.md) / [`examples-matrix.md`](./examples-matrix.md) | User journeys and the cross-surface examples matrix. |

@@ -40,7 +40,6 @@ Before accepting schema or generator changes, inspect:
 
 Before claiming schema/model quality readiness, run or cite:
 
-- `make schema-quality`
 - `make openapi-lint`
 - `make generator-comparison`
 - `make generator-independence`
