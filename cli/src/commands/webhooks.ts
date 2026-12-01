@@ -42,15 +42,11 @@ function webhookEvent(value: unknown): ClockifyApi.WebhookEventType {
     return match;
 }
 
-function webhookTriggerSourceType(value: unknown): ClockifyApi.WebhookEventTriggerSourceType {
-    const raw = value ?? "WORKSPACE_ID";
-    if (typeof raw !== "string") {
-        throw new UsageError("Unknown trigger source type. Provide one of: PROJECT_ID, USER_ID, TAG_ID, TASK_ID, WORKSPACE_ID, ASSIGNMENT_ID, EXPENSE_ID.");
-    }
-    const type = raw.toUpperCase();
+function webhookTriggerSourceType(value = "WORKSPACE_ID"): ClockifyApi.WebhookEventTriggerSourceType {
+    const type = value.toUpperCase();
     const match = WEBHOOK_TRIGGER_SOURCE_TYPES.find((candidate) => candidate === type);
     if (match === undefined) {
-        throw new UsageError(`Unknown trigger source type: ${raw}. Provide one of: PROJECT_ID, USER_ID, TAG_ID, TASK_ID, WORKSPACE_ID, ASSIGNMENT_ID, EXPENSE_ID.`);
+        throw new UsageError(`Unknown trigger source type: ${value}. Provide one of: ${WEBHOOK_TRIGGER_SOURCE_TYPES.join(", ")}.`);
     }
     return match;
 }

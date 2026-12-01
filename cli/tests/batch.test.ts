@@ -27,9 +27,10 @@ vi.mock("node:timers/promises", async (original) => ({
 
 let dir: string;
 let sent: string[];
-let answer: (name: string) => Response | Promise<Response>;
+let answer: (name: string, signal: AbortSignal) => Response | Promise<Response>;
 let out: string[];
 let err: string[];
+let full: number;
 
 beforeEach(() => {
     dir = mkdtempSync(path.join(tmpdir(), "clk115-"));
@@ -38,8 +39,16 @@ beforeEach(() => {
     err = [];
     waits.length = 0;
     holdWaits = false;
+    full = Infinity;
     answer = (name) => Response.json({ id: `id-${name}`, name });
-    vi.spyOn(console, "log").mockImplementation((line: unknown) => void out.push(String(line)));
+    vi.spyOn(process.stdout, "write").mockImplementation(((line: string, done: (err?: Error) => void) => {
+        const fits = out.length < full;
+        if (fits) out.push(line.replace(/\n$/, ""));
+        setImmediate(() => {
+            done(fits ? undefined : new Error("write EPIPE"));
+        });
+        return fits;
+    }) as typeof process.stdout.write);
     vi.spyOn(console, "error").mockImplementation((line: unknown) => void err.push(String(line)));
 });
 
@@ -53,12 +62,12 @@ const services: Services = {
     buildClient: () =>
         createClockifyClient({
             apiKey: "k",
-            maxRetries: 0,
             fetch: async (input, init) => {
-                const text = await new Request(input, init).text();
+                const request = new Request(input, init);
+                const text = await request.text();
                 const name = text === "" ? "read" : (JSON.parse(text) as { name: string }).name;
                 sent.push(name);
-                return answer(name);
+                return answer(name, request.signal);
             },
         }),
 };
@@ -111,6 +120,35 @@ describe("a valid batch", () => {
         expect(out).toEqual(["index,outcome,data.id", "0,ok,id-a"]);
     });
 
+    it.each([["table"], ["ndjson"], ["json"], ["csv"]])("warns about a field that no answer has, and still succeeds: %s", async (mode) => {
+        const { code, err: text } = await run([tag("a")], "--output", mode, "--fields", "index,data.nme");
+        expect(code).toBe(0);
+        expect(sent).toEqual(["a"]);
+        expect(text).toContain("Unknown --fields data.nme.");
+        expect(out.join("\n")).toMatch(/0/);
+    });
+
+    it("never prints the signing token of a webhook", async () => {
+        answer = () => Response.json({ id: "h", authToken: "the-token", nested: [{ authToken: "the-token" }] });
+        await batch([{ operation: "webhooks.get", path: { webhookId: "h" } }]);
+        expect(results()).toEqual([{ index: 0, operation: "webhooks.get", outcome: "ok", data: { id: "h", nested: [{}] } }]);
+    });
+
+    it("decodes an answer that is JSON where a file was possible", async () => {
+        answer = () => Response.json({ id: "r" });
+        await batch([{ operation: "sharedReports.view", path: { sharedReportId: "r" } }]);
+        expect(results()).toMatchObject([{ outcome: "ok", data: { id: "r" } }]);
+    });
+
+    it("fails a row whose answer turns out to be a file", async () => {
+        answer = () => new Response(new Uint8Array([0xff, 0xd8]), { headers: { "content-type": "application/pdf" } });
+        const { code } = await batch([{ operation: "sharedReports.view", path: { sharedReportId: "r" } }]);
+        expect(code).toBe(1);
+        expect(results()).toEqual([
+            { index: 0, operation: "sharedReports.view", outcome: "failed", error: expect.stringContaining("--output-file") as unknown, code: "error" },
+        ]);
+    });
+
     it("keeps at most --concurrency requests in flight", async () => {
         let flying = 0;
         let most = 0;
@@ -137,6 +175,7 @@ describe("an invalid batch", () => {
         ["an id that is not text", { operation: "tags.list", id: 1 }, "line 2: id is not a string"],
         ["input that breaks the schema", { operation: "tags.create", body: {} }, "line 2: body.name is missing"],
         ["a missing path parameter", { operation: "tags.delete" }, "line 2: path.tagId is missing"],
+        ["an answer that is a file", { operation: "expenses.downloadReceipt", path: { expenseId: "e", fileId: "f" } }, "line 2: The response is a file"],
     ])("with %s sends nothing", async (_label, row, message) => {
         const { code, err: text } = await batch([tag("a"), row, tag("b")]);
         expect(code).toBe(2);
@@ -159,6 +198,17 @@ describe("an invalid batch", () => {
         const { code, err: text } = await batch(rows, ...options);
         expect({ code, sent }).toEqual({ code: 2, sent: [] });
         expect(text).toContain(message);
+    });
+
+    it.each([
+        [[], "outcom", "index, id, operation, outcome, data, error, code, retryAfterSeconds, recovery"],
+        [["--dry-run"], "outcome", "index, id, operation, effect, method, path, query, body, dryRun"],
+    ])("is refused when --fields names no column: %j", async (options, field, columns) => {
+        const source = path.join(dir, "rows.ndjson");
+        writeFileSync(source, JSON.stringify(tag("a")));
+        const code = await main(["node", "clk115", "--fields", `index,${field}`, "batch", `@${source}`, ...options], services);
+        expect({ code, sent, out }).toEqual({ code: 2, sent: [], out: [] });
+        expect(err.join("\n")).toContain(`Unknown --fields ${field}. Provide any of: ${columns}.`);
     });
 
     it("is refused when the source is neither a file nor stdin", async () => {
@@ -206,6 +256,13 @@ describe("a failing row", () => {
         answer = () => Response.json({ message: "no" }, { status: 500 });
         await batch([{ operation: "tags.list" }, tag("b")]);
         expect(outcomes()).toEqual([[0, "failed"], [1, "skipped"]]);
+        expect(sent).toEqual(["read"]);
+    });
+
+    it("that replaces or deletes a record is not sent again either", async () => {
+        answer = () => Response.json({ message: "no" }, { status: 503 });
+        await batch([{ operation: "tags.delete", path: { tagId: "t" } }]);
+        expect({ sent, outcomes: outcomes() }).toEqual({ sent: ["read"], outcomes: [[0, "unknown"]] });
     });
 });
 
@@ -250,7 +307,7 @@ describe("a rate limit", () => {
 
     it("of a minute is waited out, and counts for one row only", async () => {
         refusing("a", 1, "60");
-        answer = ((first) => (name) => (name === "b" && waits.length === 1 ? limited("60") : first(name)))(answer);
+        answer = ((first) => (name, signal) => (name === "b" && waits.length === 1 ? limited("60") : first(name, signal)))(answer);
         expect((await batch([tag("a"), tag("b")])).code).toBe(0);
         expect({ sent, waits }).toEqual({ sent: ["a", "a", "b", "b"], waits: [60_000, 60_000] });
     });
@@ -289,7 +346,6 @@ describe("a rate limit", () => {
 });
 
 describe("an interrupted batch", () => {
-    const closedPipe = () => process.stdout.emit("error", Object.assign(new Error("write EPIPE"), { code: "EPIPE" }));
     const interrupting = (interrupt: () => unknown) => {
         answer = async (name) => {
             if (name === "a") interrupt();
@@ -297,17 +353,15 @@ describe("an interrupted batch", () => {
             return Response.json({ id: name });
         };
     };
-    const listeners = () => [
-        process.listenerCount("SIGINT"), process.listenerCount("SIGTERM"), process.stdout.listenerCount("error"),
-    ];
+    const listeners = () => (["SIGINT", "SIGTERM", "SIGHUP"] as const).map((signal) => process.listenerCount(signal));
 
     it.each([
-        ["SIGINT", () => process.emit("SIGINT", "SIGINT"), 130],
-        ["SIGTERM", () => process.emit("SIGTERM", "SIGTERM"), 143],
-        ["a closed stdout", closedPipe, 1],
-    ])("lets the requests in flight finish and reports every row: %s", async (_name, interrupt, expected) => {
+        ["SIGINT" as const, 130],
+        ["SIGTERM" as const, 143],
+        ["SIGHUP" as const, 129],
+    ])("lets the requests in flight finish and reports every row: %s", async (signal, expected) => {
         const before = listeners();
-        interrupting(interrupt);
+        interrupting(() => process.emit(signal, signal));
         const { code, err: text } = await batch([tag("a"), tag("b"), tag("c")], "--on-error", "continue");
         expect({ code, sent }).toEqual({ code: expected, sent: ["a"] });
         expect(outcomes()).toEqual([[0, "ok"], [1, "skipped"], [2, "skipped"]]);
@@ -343,15 +397,97 @@ describe("an interrupted batch", () => {
         expect((await batch([tag("a")])).code).toBe(0);
     });
 
-    it("leaves a second interrupt to the default handler", async () => {
-        const before = process.listenerCount("SIGINT");
-        let during: number | undefined;
+    const hanging = (interrupt: () => void) => {
+        answer = (_name, signal) =>
+            new Promise((_resolve, reject) => {
+                signal.addEventListener("abort", () => {
+                    reject(signal.reason as Error);
+                });
+                interrupt();
+            });
+    };
+
+    it.each([
+        ["SIGINT" as const, "SIGINT" as const, 130],
+        ["SIGINT" as const, "SIGTERM" as const, 130],
+        ["SIGHUP" as const, "SIGINT" as const, 129],
+    ])("gives up the requests in flight on a second interrupt: %s, then %s", async (first, second, expected) => {
+        const before = listeners();
+        let afterwards: number[] = [];
+        hanging(() => {
+            if (sent.length < 2) return;
+            process.emit(first, first);
+            process.emit(second, second);
+            afterwards = listeners();
+        });
+        const rows = [{ operation: "tags.list" }, tag("a"), tag("b")];
+        const { code, err: text } = await batch(rows, "--concurrency", "2", "--on-error", "continue");
+        expect({ code, sent }).toEqual({ code: expected, sent: ["read", "a"] });
+        expect(results().sort((a, b) => a.index - b.index)).toMatchObject([
+            { outcome: "failed" },
+            { outcome: "unknown", recovery: expect.stringContaining("Read the record back") as unknown },
+            { outcome: "skipped" },
+        ]);
+        expect(text).toContain("1 unknown, 1 failed, 1 skipped");
+        expect([afterwards, listeners()]).toEqual([before, before]);
+    });
+
+    it("does not take a closing terminal for a second interrupt", async () => {
         interrupting(() => {
             process.emit("SIGINT", "SIGINT");
-            during = process.listenerCount("SIGINT");
+            process.emit("SIGHUP", "SIGHUP");
         });
+        expect((await batch([tag("a"), tag("b")])).code).toBe(130);
+        expect(outcomes()).toEqual([[0, "ok"], [1, "skipped"]]);
+    });
+
+    it("has the interrupt's exit code even when the request given up was the last row", async () => {
+        hanging(() => {
+            process.emit("SIGINT", "SIGINT");
+            process.emit("SIGINT", "SIGINT");
+        });
+        expect((await batch([tag("a")])).code).toBe(130);
+        expect(outcomes()).toEqual([[0, "unknown"]]);
+    });
+});
+
+describe("an output that cannot be written", () => {
+    const reported = () =>
+        err.filter((line) => line.startsWith("{")).map((line) => JSON.parse(line) as { index: number; outcome: string; data?: unknown });
+
+    it.each([0, 1])("after %i lines stops the batch, and every result goes to stderr", async (lines) => {
+        full = lines;
+        const { code, err: text } = await batch([tag("a"), tag("b"), tag("c")], "--on-error", "continue");
+        expect({ code, sent, printed: out.length }).toEqual({ code: 1, sent: ["a", "b"].slice(0, lines + 1), printed: lines });
+        expect(text).toContain("The output could not be written. Every result:");
+        expect(reported().map(({ index, outcome }) => [index, outcome])).toEqual(
+            [[0, "ok"], [1, "ok"], [2, "ok"]].map(([index, ok]) => [index, Number(index) <= lines ? ok : "skipped"]),
+        );
+        expect(reported()[0]).toMatchObject({ data: { id: "id-a" } });
+    });
+
+    it.each(["json", "csv"])("after the last row is a failure that still names every result: %s", async (mode) => {
+        full = 0;
+        const { code } = await run([tag("a"), tag("b")], "--output", mode);
+        expect({ code, sent }).toEqual({ code: 1, sent: ["a", "b"] });
+        expect(reported().map(({ outcome }) => outcome)).toEqual(["ok", "ok"]);
+    });
+
+    it("waits for one line before it starts the next row", async () => {
+        const order: string[] = [];
+        vi.spyOn(process.stdout, "write").mockImplementation(((line: string, done: () => void) => {
+            setTimeout(() => {
+                order.push(`printed ${(JSON.parse(line) as { index: number }).index}`);
+                done();
+            }, 5);
+            return true;
+        }) as typeof process.stdout.write);
+        answer = (name) => {
+            order.push(`sent ${name}`);
+            return Response.json({ id: name });
+        };
         await batch([tag("a"), tag("b")]);
-        expect(during).toBe(before);
+        expect(order).toEqual(["sent a", "printed 0", "sent b", "printed 1"]);
     });
 });
 
@@ -370,11 +506,23 @@ describe("a dry run", () => {
                 operation: "tags.create",
                 effect: "business_write",
                 method: "POST",
-                url: "https://api.clockify.me/api/v1/workspaces/w/tags",
+                path: "/workspaces/w/tags",
                 body: { name: "a" },
                 dryRun: true,
             },
         ]);
+    });
+
+    it("prints one document with --json and one sheet with --output csv", async () => {
+        const source = path.join(dir, "rows.ndjson");
+        writeFileSync(source, [tag("a"), tag("b")].map((row) => JSON.stringify(row)).join("\n"));
+        const dryRun = (...options: string[]) => main(["node", "clk115", ...options, "--fields", "index,path", "batch", `@${source}`, "--dry-run"], services);
+        expect(await dryRun("--json")).toBe(0);
+        expect(JSON.parse(out.join("\n"))).toEqual([0, 1].map((index) => ({ index, path: "/workspaces/w/tags" })));
+        out.length = 0;
+        expect(await dryRun("--output", "csv")).toBe(0);
+        expect(out.join("\n").split("\n")).toEqual(["index,path", "0,/workspaces/w/tags", "1,/workspaces/w/tags"]);
+        expect(sent).toEqual([]);
     });
 
     it("still refuses invalid rows", async () => {

@@ -4,21 +4,17 @@ import type { Command } from "commander";
 import {
     AlreadyReportedError,
     printError,
+    UsageError,
     type ErrorClassification,
     type OutputOptions,
 } from "./output.js";
 import { failureStatus, writeFailure } from "./write-outcome.js";
 
+export { UsageError } from "./output.js";
+
 export class LookupError extends Error {
     constructor(readonly lookupState: "not_found" | "ambiguous" | "capped", message: string) {
         super(message);
-    }
-}
-
-export class UsageError extends Error {
-    constructor(message: string) {
-        super(message);
-        this.name = "UsageError";
     }
 }
 

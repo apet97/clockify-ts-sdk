@@ -27,6 +27,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
     rmSync(dir, { recursive: true, force: true });
@@ -120,20 +121,36 @@ describe("a key that is stored", () => {
         }
     });
 
-    it("is read back, and removed again when the store answers something else", async () => {
-        const removed = vi.fn<CredentialStore["delete"]>(async () => true);
-        const store = (answer: string | undefined): CredentialStore => ({
+    const damaging = (damage: (secret: string) => string | undefined, before?: string) => {
+        const kept = new Map(before === undefined ? [] : [["work@global", before]]);
+        const store: CredentialStore = {
             name: "a test store",
-            set: async () => undefined,
-            get: async () => answer,
-            delete: removed,
-        });
-        await storeVerified(store(KEY), "work@global", KEY);
-        expect(removed).not.toHaveBeenCalled();
-        for (const answer of [undefined, "", `${KEY}x`]) {
-            await expect(storeVerified(store(answer), "work@global", KEY)).rejects.toThrow(/Could not read the API key back from a test store/);
+            get: async (account) => kept.get(account),
+            set: async (account, secret) => {
+                const written = secret === KEY ? damage(secret) : secret;
+                if (written !== undefined) kept.set(account, written);
+            },
+            delete: async (account) => kept.delete(account),
+        };
+        return { kept, store };
+    };
+
+    it("is read back", async () => {
+        const { kept, store } = damaging((secret) => secret);
+        await storeVerified(store, "work@global", KEY);
+        expect([...kept]).toEqual([["work@global", KEY]]);
+    });
+
+    it.each([
+        ["nothing", () => undefined],
+        ["an empty key", () => ""],
+        ["another key", (secret: string) => `${secret}x`],
+    ])("is not kept when the store kept %s, and the one before it stays", async (_label, damage) => {
+        for (const before of [undefined, "key-before"]) {
+            const { kept, store } = damaging(damage, before);
+            await expect(storeVerified(store, "work@global", KEY)).rejects.toThrow(/Could not read the API key back from a test store/);
+            expect(kept.get("work@global")).toBe(before);
         }
-        expect(removed).toHaveBeenCalledTimes(3);
     });
 });
 
@@ -163,6 +180,17 @@ describe("the key prompt", () => {
         stream.write(`${KEY}\r`);
         expect(await answer).toBe(KEY);
         expect(printed.join("")).toBe("Clockify API key (hidden): \n");
+    });
+
+    it.each([
+        ["Ctrl-C", "abc\u0003", { name: "AlreadyReportedError", exitCode: 130 }],
+        ["Ctrl-D", "\u0004", { name: "UsageError", message: expect.stringContaining("No API key was read") as string }],
+    ])("ends with an error on %s", async (_label, keys, failure) => {
+        const stream = stdin(true);
+        vi.spyOn(process.stderr, "write").mockReturnValue(true);
+        const answer = readSecret();
+        stream.write(keys);
+        await expect(answer).rejects.toMatchObject(failure);
     });
 });
 
@@ -214,8 +242,21 @@ describe("the macOS keychain", () => {
         await expect(storeVerified(forgetful, "work@global", KEY)).rejects.toThrow(/Could not read the API key back/);
     });
 
-    it("fails when its program is missing", async () => {
-        await expect(macosKeychain(path.join(dir, "absent")).get("work@global")).rejects.toThrow(/ENOENT/);
+    it("names its program when that is missing, and leaves no timer behind", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        const absent = path.join(dir, "absent");
+        await expect(macosKeychain(absent).get("work@global")).rejects.toThrow(
+            `Could not run ${absent}: spawn ${absent} ENOENT. Set CLOCKIFY_API_KEY instead.`,
+        );
+        expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it("ends a program that does not answer", async () => {
+        vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+        const silent = macosKeychain(program("setInterval(() => undefined, 1000);")).get("work@global");
+        const failure = expect(silent).rejects.toThrow(/Could not read .* exit by signal$/);
+        await vi.advanceTimersByTimeAsync(120_000);
+        await failure;
     });
 
     describe.runIf(process.platform === "darwin")("with a real, temporary keychain", () => {
@@ -274,6 +315,16 @@ describe("the Secret Service keyring", () => {
         await expect(store.get("a@global")).rejects.toThrow(/Cannot autolaunch D-Bus/);
         await expect(store.set("a@global", KEY)).rejects.toThrow(/Could not store/);
         await expect(store.delete("a@global")).rejects.toThrow(/Could not read/);
+    });
+
+    it.each([
+        ["was killed", 'process.kill(process.pid, "SIGKILL"); setInterval(() => undefined, 1000);', /exit by signal$/],
+        ["failed without a reason", "process.exit(2);", /exit 2$/],
+        ["answered nothing", "process.exit(0);", /exit 0$/],
+    ])("does not take a program that %s for a key that is not stored", async (_label, source, message) => {
+        const store = secretService(program(source));
+        await expect(store.get("a@global")).rejects.toThrow(message);
+        await expect(store.delete("a@global")).rejects.toThrow(message);
     });
 
     it("reports a key it could not clear", async () => {

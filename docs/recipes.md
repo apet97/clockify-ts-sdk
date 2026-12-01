@@ -45,10 +45,11 @@ clk115 webhooks recover 64c777ddd3fcab07cfbb210c --forward http://localhost:3000
 
 ## Export every night
 
-From the shell, one CSV or NDJSON file per day:
+From the shell, one CSV or NDJSON file per day. One page holds at most 1,000 entries, and a warning says when it is full:
 
 ```sh
-clk115 reports detailed --from 2026-01-01 --to 2026-01-01 --output csv > entries.csv
+clk115 reports detailed --from 2026-01-01 --to 2026-01-01 --page-size 1000 --output csv > entries.csv
+clk115 reports detailed --from 2026-01-01 --to 2026-01-01 --page-size 1000 --output ndjson --select timeentries > entries.ndjson
 ```
 
 From code, every page of yesterday's detailed report as NDJSON:

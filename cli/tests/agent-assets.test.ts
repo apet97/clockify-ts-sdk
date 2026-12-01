@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
+import { createClockifyClient } from "clockify-sdk-ts-115";
 import { operations } from "clockify-sdk-ts-115/operations";
 import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "clockify-sdk-ts-115/webhook-events";
 import type { Command } from "commander";
@@ -90,6 +91,23 @@ describe.each(PAGES)("%s", (page) => {
         for (const [, name = "", subpath] of text.matchAll(/(clockify-sdk-ts-115|@apet97\/clockify-(?:cli|mcp)-115)(\/[a-z-]+)?/g)) {
             expect([...packages.keys()]).toContain(name);
             if (subpath) expect(Object.keys(packages.get(name)!.exports ?? {})).toContain(`.${subpath}`);
+        }
+    });
+
+    it("names fields that the command prints", async () => {
+        const entry = { id: "e", description: "d", timeInterval: { start: "2026-01-01T09:00:00Z", end: "2026-01-01T10:00:00Z", duration: "PT1H" } };
+        const answer = (input: string | URL | Request) => {
+            const url = input instanceof Request ? input.url : String(input);
+            return Promise.resolve(Response.json(url.includes("/time-entries") ? [entry] : { id: "u" }));
+        };
+        const services = {
+            loadConfig: () => ({ workspaceId: "w" }),
+            buildClient: () => createClockifyClient({ apiKey: "k", fetch: answer }),
+        };
+        vi.spyOn(console, "log").mockImplementation(() => undefined);
+        for (const line of commandLines(text).filter((command) => command.includes(" --fields "))) {
+            const [, ...args] = words(line);
+            expect(await main(["node", "clk115", ...args], services), line).toBe(0);
         }
     });
 

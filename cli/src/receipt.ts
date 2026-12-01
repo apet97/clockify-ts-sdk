@@ -41,5 +41,5 @@ export function printReceipt(receipt: CliReceipt, output: OutputOptions): void {
         next: receipt.next ?? [],
     };
 
-    printObject(output.mode === "json" || output.mode === "ndjson" ? payload : receipt.data, output);
+    printObject(output.mode === "json" || output.mode === "ndjson" ? payload : receipt.data, { ...output, applied: true });
 }

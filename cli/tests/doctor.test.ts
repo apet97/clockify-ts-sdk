@@ -1,3 +1,7 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { main } from "../src/index.js";
@@ -53,6 +57,74 @@ describe("CLI doctor", () => {
         const out = logged.join("\n");
         expect(out).toMatch(/apiKey[\s\S]*Set CLOCKIFY_API_KEY/);
         expect(out).not.toContain('"checks":{');
+    });
+
+    it("picks the columns of the checks with --fields, and still prints the verdict", async () => {
+        expect(await main(["node", "clk115", "--fields", "check,source", "doctor"])).toBe(0);
+        const out = logged.join("\n");
+        expect(out).toMatch(/check[^\n]*source/);
+        expect(out).not.toContain("recovery");
+        expect(out).toContain("configuration_incomplete");
+    });
+
+    it("refuses a field that no check has", async () => {
+        expect(await main(["node", "clk115", "--fields", "check,readiness", "doctor"])).toBe(2);
+        expect(errored.join("\n")).toContain("Unknown --fields readiness. Provide any of: check, ok, status, source, value, recovery.");
+    });
+
+    describe("names the source of each setting", () => {
+        const url = "http://127.0.0.1:1/api/v1";
+        let home: string;
+
+        beforeEach(() => {
+            home = mkdtempSync(path.join(tmpdir(), "clk115-"));
+            vi.stubEnv("CLOCKIFY_HOME", home);
+        });
+
+        afterEach(() => {
+            rmSync(home, { recursive: true, force: true });
+        });
+
+        async function sources(rc: object, env: Record<string, string>, ...flags: string[]) {
+            writeFileSync(path.join(home, ".clockifyrc.json"), JSON.stringify(rc));
+            for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+            expect(await main(["node", "clk115", "--json", ...flags, "doctor"])).toBe(0);
+            const { checks } = JSON.parse(logged.join("\n")) as { checks: Record<string, { source?: string }> };
+            return ["workspaceId", "baseUrl", "region", "subdomain"].map((name) => checks[name]?.source);
+        }
+
+        it("from the rc file", async () => {
+            expect(await sources({ workspaceId: "w", region: "eu", subdomain: "acme" }, {})).toEqual(["rc", "default", "rc", "rc"]);
+            logged.length = 0;
+            expect(await sources({ baseUrl: url }, {})).toEqual([undefined, "rc", "default", "default"]);
+        });
+
+        it("from the environment, before the rc file", async () => {
+            const env = { CLOCKIFY_WORKSPACE_ID: "w", CLOCKIFY_REGION: "eu", CLOCKIFY_SUBDOMAIN: "acme" };
+            expect(await sources({ workspaceId: "v", region: "us" }, env)).toEqual(["env", "default", "env", "env"]);
+        });
+
+        it("each on its own", async () => {
+            expect(await sources({}, { CLOCKIFY_REGION: "eu" })).toEqual([undefined, "default", "env", "default"]);
+            logged.length = 0;
+            expect(await sources({ region: "eu" }, { CLOCKIFY_REGION: "" }, "--subdomain", "acme")).toEqual([undefined, "default", "rc", "flag"]);
+        });
+
+        it("from the flags, before the environment", async () => {
+            const env = { CLOCKIFY_WORKSPACE_ID: "w", CLOCKIFY_REGION: "us", CLOCKIFY_SUBDOMAIN: "acme" };
+            const flags = ["--workspace", "v", "--region", "eu", "--subdomain", "other"];
+            expect(await sources({}, env, ...flags)).toEqual(["flag", "default", "flag", "flag"]);
+            logged.length = 0;
+            expect(await sources({}, { CLOCKIFY_REGION: "", CLOCKIFY_SUBDOMAIN: "", CLOCKIFY_BASE_URL: url }, "--base-url", url)).toEqual(
+                ["env", "flag", "default", "default"],
+            );
+        });
+
+        it("from the profile that a flag selects, which no variable changes", async () => {
+            const rc = { profiles: { work: { workspaceId: "w", region: "eu", subdomain: "acme" } } };
+            const env = { CLOCKIFY_WORKSPACE_ID: "v", CLOCKIFY_REGION: "us", CLOCKIFY_SUBDOMAIN: "other" };
+            expect(await sources(rc, env, "--profile", "work")).toEqual(["rc", "default", "rc", "rc"]);
+        });
     });
 
     it("redacts credentials and reports readiness when config is present", async () => {

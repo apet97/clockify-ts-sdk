@@ -19,7 +19,7 @@ interface FetchCall {
 type PageFixture =
     | unknown[]
     | {
-          body: unknown[];
+          body: unknown;
           headers?: Record<string, string>;
       };
 
@@ -59,6 +59,7 @@ function makeClient(
 function makeProgram(client: ClockifyClient): Command {
     const program = new Command();
     program.exitOverride();
+    program.option("--output <mode>").option("--fields <names>", "", (value) => value.split(","));
     const services: Services = {
         loadConfig: () => ({ apiKey: "k", workspaceId: "ws-1" }),
         buildClient: () => client,
@@ -495,4 +496,17 @@ it("stops before appending an exact repeated page", async () => {
     expect(calls).toHaveLength(2);
     expect(errored.join(" ")).toMatch(/ignores pagination/);
     expect(errored.join(" ")).not.toContain("--max-pages");
+});
+
+it.each(["table", "json", "ndjson", "csv"])("warns about an unknown field after a write, and refuses it for a read: %s", async (mode) => {
+    const call = (client: ClockifyClient, ...args: string[]) =>
+        makeProgram(client).parseAsync(["node", "clk115", "--output", mode, "--fields", "id,nme", "api", ...args]);
+    const write = makeClient([{ body: { id: "t" } }]);
+    await call(write.client, "POST", "/x", "--body", "{}");
+    expect(errored.join("\n")).toContain("Unknown --fields nme. Provide any of: id.");
+    expect(logged.join("\n")).toContain("nme");
+    logged.length = 0;
+    const read = makeClient([{ body: { id: "t" } }]);
+    await expect(call(read.client, "GET", "/x")).rejects.toThrow("Unknown --fields nme. Provide any of: id.");
+    expect(logged).toEqual([]);
 });

@@ -465,6 +465,31 @@ it.each(["json", "ndjson"])("opts into stable expense metadata in %s for either 
     }
 });
 
+it("applies --fields to the rows, not to the metadata around them, and refuses an unknown one", async () => {
+    const services = expensePages([{ id: "a", date: "2026-06-01" }]);
+    const args = ["node", "clk115", "--json", "expenses", "list", "--with-meta"];
+    expect(await main([...args, "--fields", "id,date"], services)).toBe(0);
+    expect(JSON.parse(logged.join("\n"))).toEqual({ items: [{ id: "a", date: "2026-06-01" }], meta: expect.objectContaining({ hasMore: false }) as unknown });
+    logged = [];
+    expect(await main([...args, "--fields", "id,meta"], services)).toBe(2);
+    expect(errored.join("\n")).toContain("Unknown --fields meta.");
+    expect(logged).toEqual([]);
+});
+
+it("prints expenses without metadata as a sheet", async () => {
+    const args = ["node", "clk115", "expenses", "list", "--output", "csv", "--fields", "id,date"];
+    expect(await main(args, expensePages([{ id: "a", date: "2026-06-01" }]))).toBe(0);
+    expect(logged).toEqual(["id,date", "a,2026-06-01"]);
+});
+
+it("refuses metadata in a sheet before it reads anything", async () => {
+    const list = vi.fn();
+    const args = ["node", "clk115", "expenses", "list", "--with-meta", "--output", "csv"];
+    expect(await main(args, offline({ expenses: { list } }))).toBe(2);
+    expect(errored.join("\n")).toContain("--with-meta needs --output json or ndjson.");
+    expect(list).not.toHaveBeenCalled();
+});
+
 it("prints only the metadata line when a capped NDJSON scan has zero matching expenses", async () => {
     const services = expensePages([{ id: "old", date: "2026-05-01" }]);
     const args = ["node", "clk115", "expenses", "list", "--output", "ndjson", "--start", "2026-06-01",

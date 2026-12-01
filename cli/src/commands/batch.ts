@@ -7,11 +7,21 @@ import type { ClockifyClient } from "../client.js";
 import { requireWorkspaceId } from "../config.js";
 import { UsageError } from "../failure.js";
 import { globalFlags, resolveFlags } from "../flags.js";
-import { AlreadyReportedError, printData, printNdjson, printWarning } from "../output.js";
+import { watchInterrupts } from "../interrupts.js";
+import {
+    AlreadyReportedError,
+    checkFields,
+    dataLines,
+    printWarning,
+    requireColumns,
+    rowLine,
+    writeLine,
+    type OutputRecord,
+} from "../output.js";
 
 import { parseIntArg, readTextInput, rootProgram } from "./helpers.js";
 import { declareMutation, leafCommand } from "./leaf-command.js";
-import { requireOperation, resolvedRequest } from "./operations.js";
+import { answersWithFile, requireOperation, resolvedRequest, responseData } from "./operations.js";
 import type { Registrar } from "./types.js";
 
 interface Row {
@@ -24,10 +34,12 @@ interface Row {
 type Outcome = "ok" | "rejected" | "unknown" | "failed" | "skipped";
 
 const ROW_KEYS = new Set(["operation", "path", "query", "body", "id"]);
+const RESULT_KEYS = ["index", "id", "operation", "outcome", "data", "error", "code", "retryAfterSeconds", "recovery"];
+const DRY_RUN_KEYS = ["index", "id", "operation", "effect", "method", "path", "query", "body", "dryRun"];
 const SHOWN_PROBLEMS = 20;
 const RATE_LIMIT_WAITS = 3;
 const LONGEST_WAIT_MS = 60_000;
-const EXIT_CODES = { SIGINT: 130, SIGTERM: 143 } as const;
+const IS_A_FILE = "The response is a file; use `clk115 operations call --output-file`.";
 
 async function parseRows(text: string, workspaceId: () => string): Promise<Row[]> {
     const { operationInputProblems } = await import("clockify-sdk-ts-115/operations");
@@ -51,6 +63,7 @@ async function parseRows(text: string, workspaceId: () => string): Promise<Row[]
         }
         try {
             const operation = await requireOperation(value.operation);
+            if (answersWithFile(operation)) throw new UsageError(IS_A_FILE);
             const input = {
                 ...(operation.path.includes("{workspaceId}") && { workspaceId: workspaceId() }),
                 ...(value.path !== undefined && { path: value.path as Record<string, unknown> }),
@@ -81,10 +94,17 @@ async function loadSdk() {
     return { ...operations, ...(await import("clockify-sdk-ts-115/errors")) };
 }
 
-async function attempt(sdk: Awaited<ReturnType<typeof loadSdk>>, client: ClockifyClient, row: Row, stop: AbortController) {
+interface Control {
+    readonly stop: AbortController;
+    readonly quit: AbortController;
+}
+
+async function attempt(sdk: Awaited<ReturnType<typeof loadSdk>>, client: ClockifyClient, row: Row, { stop, quit }: Control) {
     for (let waits = 0; ; waits += 1) {
         try {
-            const data = await sdk.callOperation(client, row.operation.name, row.input);
+            const options = { maxRetries: 0, abortSignal: quit.signal };
+            const data = await responseData(row.operation, await sdk.callOperation(client, row.operation.name, row.input, options));
+            if (Buffer.isBuffer(data)) return { ...described(row), outcome: "failed" as Outcome, error: IS_A_FILE, code: "error" };
             return { ...described(row), outcome: "ok" as Outcome, data: data ?? null };
         } catch (err) {
             const promoted = sdk.promoteApiError(err);
@@ -143,8 +163,8 @@ export const registerBatchCommand: Registrar = (program, services) => {
                 "\nA row is {operation, path?, query?, body?, id?}. A result is {index, id?, operation, outcome, data | error}.\n" +
                 "Outcomes: ok, rejected (nothing changed), unknown (read back first), failed (a read), skipped (not sent).\n" +
                 "A row is sent again only after a 429, up to three times, when the wait is at most a minute. Interrupting the\n" +
-                "batch lets the requests in flight finish and reports every row. Exit code 1 means that at least one row is\n" +
-                "not ok; 2 means that nothing was sent.\n",
+                "batch lets the requests in flight finish; interrupting it again gives them up. Every row is reported either\n" +
+                "way. Exit code 1 means that at least one row is not ok; 2 means that nothing was sent.\n",
         )
         .action(async function (this: Command, source: string, opts: BatchOptions) {
             declareMutation(this, false);
@@ -152,62 +172,74 @@ export const registerBatchCommand: Registrar = (program, services) => {
             const output = resolveFlags(root);
             if (opts.concurrency > 8) throw new UsageError("--concurrency must be at most 8.");
             if (source !== "-" && !source.startsWith("@")) throw new UsageError("Provide the rows as @file or - for stdin.");
+            requireColumns(opts.dryRun ? DRY_RUN_KEYS : RESULT_KEYS, output);
             const config = services.loadConfig(globalFlags(root));
             const rows = await parseRows(readTextInput(source, "batch") ?? "", () => requireWorkspaceId(config));
             if (rows.length > opts.maxRequests) {
                 throw new UsageError(`Nothing was sent. The batch has ${rows.length} rows; pass --max-requests ${rows.length} to allow it.`);
             }
-            const lines = output.mode === "table" || output.mode === "ndjson";
-            const results: object[] = [];
-            const emit = (result: object) => {
-                if (lines) printNdjson(result, output);
-                else results.push(result);
-            };
+            const streams = output.mode === "table" || output.mode === "ndjson";
+            const shape = { ...output, applied: true };
             if (opts.dryRun) {
-                for (const row of rows) emit({ ...described(row), ...resolvedRequest(row.operation, row.input), dryRun: true });
-                if (!lines) printData(results, output);
+                const requests = rows.map((row) => ({ ...described(row), ...resolvedRequest(row.operation, row.input), dryRun: true }));
+                for (const line of streams ? requests.map((request) => rowLine(request, output)) : dataLines(requests, shape)) {
+                    await writeLine(line);
+                }
                 return;
             }
 
             const client = await services.buildClient(config, this);
             const sdk = await loadSdk();
             const counts: Record<Outcome, number> = { ok: 0, rejected: 0, unknown: 0, failed: 0, skipped: 0 };
-            const stop = new AbortController();
-            let exitCode = 1;
+            const results: OutputRecord[] = [];
+            let unwritten = 0;
+            const control = { stop: new AbortController(), quit: new AbortController() };
+            const { stop, quit } = control;
+            const report = async (lines: readonly string[]) => {
+                try {
+                    for (const line of lines) await writeLine(line);
+                } catch {
+                    unwritten += 1;
+                    stop.abort();
+                }
+            };
             let next = 0;
             const worker = async (): Promise<void> => {
                 while (next < rows.length) {
                     const row = rows[next++]!;
                     const result = stop.signal.aborted
                         ? { ...described(row), outcome: "skipped" as Outcome }
-                        : await attempt(sdk, client, row, stop);
+                        : await attempt(sdk, client, row, control);
                     counts[result.outcome] += 1;
                     if (result.outcome === "unknown" || (result.outcome !== "ok" && opts.onError === "stop")) stop.abort();
-                    emit(result);
+                    results.push(result);
+                    if (streams) await report([rowLine(result, output)]);
                 }
             };
-            const interrupt = (signal: keyof typeof EXIT_CODES) => {
-                exitCode = EXIT_CODES[signal];
-                printWarning("Waiting for the requests in flight. Interrupt again to quit without their results.", output);
-                stop.abort();
-            };
-            const closed = () => {
-                stop.abort();
-            };
-            process.once("SIGINT", interrupt).once("SIGTERM", interrupt);
-            process.stdout.once("error", closed);
+            const interrupts = watchInterrupts(
+                () => {
+                    printWarning("Waiting for the requests in flight. Interrupt again to give them up.", output);
+                    stop.abort();
+                },
+                () => {
+                    quit.abort();
+                },
+            );
             try {
                 await Promise.all(Array.from({ length: Math.min(opts.concurrency, rows.length) }, worker));
+                if (!streams) await report(dataLines(results, shape));
             } finally {
-                process.off("SIGINT", interrupt).off("SIGTERM", interrupt);
-                process.stdout.off("error", closed);
+                interrupts.release();
             }
-            if (!lines) printData(results, output);
-            if (counts.ok === rows.length) return;
+            if (unwritten > 0) {
+                printWarning("The output could not be written. Every result:", output);
+                for (const result of results) console.error(JSON.stringify(result));
+            } else if (streams) checkFields(results, shape);
+            if (counts.ok === rows.length && unwritten === 0) return;
             printWarning(
                 Object.entries(counts).filter(([, count]) => count > 0).map(([outcome, count]) => `${count} ${outcome}`).join(", "),
                 output,
             );
-            throw new AlreadyReportedError(exitCode);
+            throw new AlreadyReportedError(counts.skipped > 0 || quit.signal.aborted ? (interrupts.exitCode() ?? 1) : 1);
         });
 };

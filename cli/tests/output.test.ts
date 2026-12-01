@@ -1,16 +1,21 @@
 import { ClockifyApiError } from "clockify-sdk-ts-115";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { reportFailure } from "../src/failure.js";
+import { reportFailure, UsageError } from "../src/failure.js";
 import {
+    dataLines,
+    printData,
     printError,
-    printJson,
-    printNdjson,
     printObject,
     printRecords,
     printWarning,
+    requireColumns,
+    rowLine,
     selectValue,
+    writeLine,
+    type OutputOptions,
 } from "../src/output.js";
+import { printReceipt } from "../src/receipt.js";
 
 let logSpy: ReturnType<typeof vi.spyOn>;
 let errorSpy: ReturnType<typeof vi.spyOn>;
@@ -45,9 +50,17 @@ describe("CSV output", () => {
         expect(logged).toEqual(["a,b,c", '"x,y","say ""hi""",', ',"two\nlines",']);
     });
 
-    it.each(["=1+1", "+1", "-1", "@SUM(A1)", "\t=1", "\r=1"])("keeps a spreadsheet from running the text %j", (text) => {
-        printRecords([{ cell: text }], csv);
-        expect(logged[1]!.replace(/^"/, "")).toMatch(/^'/);
+    it.each([
+        "=1+1", "+1", "-1", "@SUM(A1)", "\t=1", "\r=1", "\n=1", "\r\n=1", "\uff1d1", "\uff0b1", "\uff0d1", "\uff20A1",
+        "\u0001=1", "\u001b[0m=1", "\u009b1m+1", "\u0007@A1",
+    ])("keeps a spreadsheet from running the text %j, as a value and as a column", (text) => {
+        printRecords([{ cell: text }, { [text]: "x" }], csv);
+        for (const line of [logged[1]!, logged[0]!.slice("cell,".length)]) expect(line.replace(/^"/, "")).toMatch(/^'/);
+    });
+
+    it("keeps line breaks, whichever way they are written", () => {
+        printRecords([{ cell: "a\rb" }, { cell: "a\r\nb" }, { cell: "a\nb" }], csv);
+        expect(logged.slice(1)).toEqual(['"a\nb"', '"a\nb"', '"a\nb"']);
     });
 
     it("leaves numbers, booleans and nested values alone", () => {
@@ -97,11 +110,76 @@ describe("--fields", () => {
         expect(logged.join("\n")).not.toContain("nested");
     });
 
-    it("refuses a field that no row has, and names the ones they have", () => {
-        expect(() => printRecords(rows, { ...json, fields: ["id", "nme"] })).toThrow(
-            "Unknown --fields nme. Provide any of: id, name, nested.",
+    describe.each([
+        ["printRecords", (opts: OutputOptions) => { printRecords(rows, opts); }],
+        ["printObject", (opts: OutputOptions) => { printObject(rows[0]!, opts); }],
+        ["printData of rows", (opts: OutputOptions) => { printData(rows, opts); }],
+        ["printData of one record", (opts: OutputOptions) => { printData(rows[0], opts); }],
+    ])("%s", (_label, print) => {
+        it.each([json, ndjson, csv, plain])("refuses a field that no row has, and names the ones they have: $mode", (mode) => {
+            expect(() => { print({ ...mode, fields: ["id", "nme", "nested.deap"] }); }).toThrow(
+                new UsageError("Unknown --fields nme, nested.deap. Provide any of: id, name, nested."),
+            );
+            expect(logged).toEqual([]);
+        });
+
+        it.each([json, ndjson, csv])("warns about it, and prints null, after a write was applied: $mode", (mode) => {
+            print({ ...mode, fields: ["id", "nme"], applied: true });
+            expect(errored.join("\n")).toContain("WARN Unknown --fields nme. Provide any of: id, name, nested.");
+            expect(logged.join("\n")).toMatch(mode.mode === "csv" ? /^id,nme\n1,(\n|$)/ : /"nme": ?null/);
+        });
+    });
+
+    it("has nothing to check when there is no record", () => {
+        for (const value of [[], undefined, null, "text", 7]) printData(value, { ...json, fields: ["nme"] });
+        expect(logged.map((line) => JSON.parse(line) as unknown)).toEqual([[], null, null, "text", 7]);
+    });
+
+    it("counts a field that only one of the rows has", () => {
+        printRecords(rows, { ...csv, fields: ["nested.deep"] });
+        expect(logged).toEqual(["nested.deep", "7", ""]);
+    });
+
+    it("never fails a receipt, whose write was applied", () => {
+        const receipt = { ok: true as const, action: "tags.create", entity: "tag", ids: {}, data: { id: "t1" } };
+        printReceipt(receipt, { ...json, fields: ["id", "nme"] });
+        expect(JSON.parse(logged.join("\n"))).toEqual({ id: "t1", nme: null });
+        expect(errored.join("\n")).toContain("Unknown --fields nme.");
+    });
+
+    it("can be checked by its column before there is a record", () => {
+        const check = (fields: string[]) => {
+            requireColumns(["event", "payload"], { ...ndjson, fields });
+        };
+        expect(() => { check(["event", "payload.id"]); }).not.toThrow();
+        expect(() => { check(["event", "pay", "id"]); }).toThrow(
+            new UsageError("Unknown --fields pay, id. Provide any of: event, payload."),
         );
-        expect(logged).toEqual([]);
+        expect(() => { requireColumns(["event"], ndjson); }).not.toThrow();
+    });
+});
+
+describe("a row of a stream", () => {
+    it("is one line with the chosen fields, or the selected part", () => {
+        const row = { id: "1", nested: { deep: [1, 2] } };
+        expect(rowLine(row, ndjson)).toBe('{"id":"1","nested":{"deep":[1,2]}}');
+        expect(rowLine(row, { ...json, fields: ["nested.deep", "none"] })).toBe('{"nested.deep":[1,2],"none":null}');
+        expect(rowLine(row, { ...ndjson, select: "nested.deep" })).toBe("[1,2]");
+        expect(rowLine(row, { ...ndjson, select: "none" })).toBe("null");
+    });
+
+    it.each([
+        ["is written", undefined],
+        ["cannot be written", new Error("write EPIPE")],
+    ])("says when it %s", async (_label, failure) => {
+        const write = vi.spyOn(process.stdout, "write").mockImplementation(((_text: string, done: (err?: Error) => void) => {
+            setTimeout(() => { done(failure); }, 1);
+            return true;
+        }) as typeof process.stdout.write);
+        const line = writeLine("x");
+        await (failure === undefined ? expect(line).resolves.toBeUndefined() : expect(line).rejects.toBe(failure));
+        expect(write.mock.calls.map(([text]) => text)).toEqual(["x\n"]);
+        write.mockRestore();
     });
 });
 
@@ -210,37 +288,37 @@ describe("selectValue", () => {
     });
 });
 
-describe("printJson / printNdjson", () => {
+describe("printData", () => {
     it("prints compact json with a selected path", () => {
-        printJson({ data: { id: "tag-1" } }, { compact: true, select: "data" });
+        printData({ data: { id: "tag-1" } }, { ...json, compact: true, select: "data" });
         expect(logged[0]).toBe('{"id":"tag-1"}');
     });
 
     it("prints arrays as one json object per line", () => {
-        printNdjson([{ id: "a" }, { id: "b" }]);
+        printData([{ id: "a" }, { id: "b" }], ndjson);
         expect(logged).toEqual(['{"id":"a"}', '{"id":"b"}']);
     });
 
     it("prints a non-array ndjson value as a single line", () => {
-        printNdjson({ id: "x" });
+        printData({ id: "x" }, ndjson);
         expect(logged).toEqual(['{"id":"x"}']);
     });
 
     it("emits valid JSON null (not bare undefined) for a missing --select path in json mode", () => {
-        printJson({ data: {} }, { select: "data.missing" });
+        printData({ data: {} }, { ...json, select: "data.missing" });
         expect(logged).toEqual(["null"]);
         expect(() => JSON.parse(logged[0] ?? "")).not.toThrow();
     });
 
     it("emits valid JSON null (not bare undefined) for a missing --select path in ndjson mode", () => {
-        printNdjson({ data: {} }, { select: "data.missing" });
+        printData({ data: {} }, { ...ndjson, select: "data.missing" });
         expect(logged).toEqual(["null"]);
         expect(() => JSON.parse(logged[0] ?? "")).not.toThrow();
     });
 
     it("emits JSON null for inherited --select paths in both machine modes", () => {
-        printJson({}, { select: "toString" });
-        printNdjson({ data: {} }, { select: "data.constructor" });
+        printData({}, { ...json, select: "toString" });
+        printData({ data: {} }, { ...ndjson, select: "data.constructor" });
         expect(logged).toEqual(["null", "null"]);
         for (const line of logged) {
             expect(JSON.parse(line)).toBeNull();
@@ -248,8 +326,12 @@ describe("printJson / printNdjson", () => {
     });
 
     it("passes legitimate falsy selected values through unchanged (does not coerce to null)", () => {
-        printJson({ data: 0 }, { compact: true, select: "data" });
+        printData({ data: 0 }, { ...json, compact: true, select: "data" });
         expect(logged[0]).toBe("0");
+    });
+
+    it("prints nothing for no rows in ndjson", () => {
+        expect(dataLines([], ndjson)).toEqual([]);
     });
 });
 

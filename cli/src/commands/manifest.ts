@@ -36,7 +36,14 @@ export function commandManifest(program: Command) {
     return {
         name: program.name(),
         version: PACKAGE_VERSION,
-        exitCodes: { 0: "success", 1: "runtime or API error", 2: "usage error; nothing was sent" },
+        exitCodes: {
+            0: "success",
+            1: "runtime or API error",
+            2: "usage error; nothing was sent",
+            129: "interrupted (SIGHUP)",
+            130: "interrupted (SIGINT)",
+            143: "interrupted (SIGTERM)",
+        },
         globalOptions: program.options.map(describeOption),
         commands: collectClassifiedLeaves(program).map(({ path, risk, command }) => ({
             command: path.join(" "),

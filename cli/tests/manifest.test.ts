@@ -58,7 +58,7 @@ describe("the command manifest", () => {
 
     it("states the exit codes and the global options", async () => {
         const { exitCodes, globalOptions } = await manifest();
-        expect(Object.keys(exitCodes)).toEqual(["0", "1", "2"]);
+        expect(Object.keys(exitCodes)).toEqual(["0", "1", "2", "129", "130", "143"]);
         expect(globalOptions.map(({ name }) => name)).toEqual(expect.arrayContaining(["--workspace", "--json", "--output", "--fields"]));
     });
 

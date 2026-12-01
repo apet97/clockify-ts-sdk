@@ -4,7 +4,8 @@ import { expenseChangeFields } from "clockify-sdk-ts-115/updates";
 import { InvalidArgumentError, type Command } from "commander";
 
 import { UsageError } from "../failure.js";
-import { printNdjson, printObject, printRecords, printWarning } from "../output.js";
+import { resolveFlags } from "../flags.js";
+import { checkFields, pickFields, printObject, printRecords, printWarning } from "../output.js";
 import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
@@ -16,6 +17,7 @@ import {
     promoteDateBoundary,
     requireCurrentUserId,
     resolveContext,
+    rootProgram,
 } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
@@ -83,6 +85,9 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             "Inclusive end bound (YYYY-MM-DD or RFC3339 with explicit Z/offset).",
         )
         .action(async function (this: Command, opts) {
+            if (opts.withMeta && resolveFlags(rootProgram(this)).mode === "csv") {
+                throw new UsageError("--with-meta needs --output json or ndjson.");
+            }
             const { client, workspaceId, output } = await resolveContext(this, services);
             let requested = false;
             const result = await listExpensesFiltered(
@@ -150,11 +155,13 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             }
             printScan(() => {
                 if (opts.withMeta && output.mode === "json") {
-                    printObject({ items: rows, meta }, output);
+                    const { fields, ...shape } = output;
+                    checkFields(rows, output);
+                    printObject({ items: rows.map((row) => pickFields(row, fields)), meta }, shape);
                     return;
                 }
                 printRecords(rows, output);
-                if (opts.withMeta && output.mode === "ndjson") printNdjson({ meta });
+                if (opts.withMeta && output.mode === "ndjson") console.log(JSON.stringify({ meta }));
             }, gap, opts.requireComplete as boolean, output);
         });
 

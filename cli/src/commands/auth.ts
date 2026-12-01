@@ -1,13 +1,20 @@
-import { constants } from "node:os";
-
 import { entityId } from "clockify-sdk-ts-115/operation-receipt";
 import type { Command } from "commander";
 
 import type { ClockifyClient } from "../client.js";
-import { loadProfiles, loginConfig, missingApiKey, requireProfile, requireProfileName, saveProfiles } from "../config.js";
+import {
+    loadProfiles,
+    loginConfig,
+    missingApiKey,
+    requireProfile,
+    requireProfileName,
+    saveProfiles,
+    selectedProfile,
+} from "../config.js";
 import type { CliConfig } from "../config.js";
 import { UsageError } from "../failure.js";
 import { globalFlags, resolveFlags } from "../flags.js";
+import { signalExitCode } from "../interrupts.js";
 import { AlreadyReportedError, printObject, printRecords, printWarning } from "../output.js";
 import { printReceipt } from "../receipt.js";
 
@@ -32,25 +39,26 @@ async function reachableWorkspace(client: ClockifyClient, wanted: string | undef
     );
 }
 
-function childEnvironment(config: CliConfig, apiKey: string): NodeJS.ProcessEnv {
+function childEnvironment({ workspaceId, baseUrl, region, subdomain }: CliConfig, apiKey: string): NodeJS.ProcessEnv {
     const env = Object.fromEntries(
         Object.entries(process.env).filter(([name]) => !/^CLOCKIFY_(?:API_KEY|ADDON_TOKEN|WORKSPACE_ID|BASE_URL|REGION|SUBDOMAIN|PROFILE)$/.test(name)),
     );
     return {
         ...env,
         CLOCKIFY_API_KEY: apiKey,
-        ...(config.workspaceId !== undefined && { CLOCKIFY_WORKSPACE_ID: config.workspaceId }),
-        ...(config.baseUrl !== undefined && { CLOCKIFY_BASE_URL: config.baseUrl }),
-        ...(config.region !== undefined && { CLOCKIFY_REGION: config.region }),
-        ...(config.subdomain !== undefined && { CLOCKIFY_SUBDOMAIN: config.subdomain }),
+        ...(workspaceId !== undefined && { CLOCKIFY_WORKSPACE_ID: workspaceId }),
+        ...(baseUrl !== undefined && { CLOCKIFY_BASE_URL: baseUrl }),
+        ...((region !== undefined || baseUrl === undefined) && { CLOCKIFY_REGION: region ?? "global" }),
+        ...(subdomain !== undefined && { CLOCKIFY_SUBDOMAIN: subdomain }),
     };
 }
 
 async function runChild(command: string, args: readonly string[], env: NodeJS.ProcessEnv): Promise<number> {
     const { spawn } = await import("node:child_process");
     const child = spawn(command, args, { env, stdio: "inherit" });
+    const onTerminal = [process.stdin, process.stdout, process.stderr].some(({ isTTY }) => isTTY);
     const forward = (signal: NodeJS.Signals) => {
-        child.kill(signal);
+        if (signal !== "SIGINT" || !onTerminal) child.kill(signal);
     };
     const signals = ["SIGTERM", "SIGHUP", "SIGINT"] as const;
     for (const signal of signals) process.on(signal, forward);
@@ -60,7 +68,7 @@ async function runChild(command: string, args: readonly string[], env: NodeJS.Pr
                 reject(new Error(`Could not run ${command}: ${err.message}`));
             });
             child.on("close", (code, signal) => {
-                resolve(code ?? 128 + (signal === null ? 0 : constants.signals[signal]));
+                resolve(code ?? (signal === null ? 1 : signalExitCode(signal)));
             });
         });
     } finally {
@@ -79,15 +87,16 @@ export const registerAuthCommand: Registrar = (program, services) => {
                 "  $ clk115 auth login\n" +
                 "  $ pass show clockify/sandbox | clk115 auth login --profile sandbox --workspace 64c777ddd3fcab07cfbb210c\n" +
                 "\nThe key is read from stdin, or from a hidden prompt in a terminal. It is never an argument and never in the rc file.\n" +
-                "The first profile becomes the current one. CLOCKIFY_API_KEY in the environment wins over the current profile.\n",
+                "The first profile becomes the current one. CLOCKIFY_API_KEY in the environment wins over the current profile.\n" +
+                "A new profile uses the global host unless you pass --region, --subdomain or --base-url.\n",
         )
         .action(async function (this: Command) {
             const root = rootProgram(this);
             const flags = globalFlags(root);
             const output = resolveFlags(root);
-            const { current, profiles } = loadProfiles();
-            const name = requireProfileName(flags.profile ?? current ?? "default");
-            const config = loginConfig(name, flags, profiles);
+            const known = loadProfiles();
+            const name = requireProfileName(selectedProfile(flags, known.current) ?? "default");
+            const config = loginConfig(name, flags, known.profiles);
             const { credentialAccount, credentialHost, readSecret, requireStorableKey, store, storeVerified } = await keychain(services);
             const account = credentialAccount(config);
             const credentials = store();
@@ -97,10 +106,11 @@ export const registerAuthCommand: Registrar = (program, services) => {
             const user = await client.users.getCurrentUser();
             const workspace = await reachableWorkspace(client, config.workspaceId ?? user.activeWorkspace ?? user.defaultWorkspace);
 
+            await storeVerified(credentials, account, apiKey);
+            const { current, profiles } = loadProfiles();
             const { profile: _name, ...routing } = { ...config, workspaceId: workspace.id };
             const selected = current ?? name;
             saveProfiles({ current: selected, profiles: { ...profiles, [name]: routing } });
-            await storeVerified(credentials, account, apiKey);
             const replaced = profiles[name] && credentialAccount({ profile: name, ...profiles[name] });
             if (replaced !== undefined && replaced !== account) await credentials.delete(replaced);
 
@@ -201,7 +211,7 @@ export const registerAuthCommand: Registrar = (program, services) => {
             const root = rootProgram(this);
             const output = resolveFlags(root);
             const { current, profiles } = loadProfiles();
-            const name = globalFlags(root).profile ?? current;
+            const name = selectedProfile(globalFlags(root), current);
             if (name === undefined) throw new UsageError("No profile is selected; pass --profile <name>.");
             const { [name]: _removed, ...rest } = profiles;
             const { credentialAccount, store } = await keychain(services);
@@ -227,7 +237,8 @@ export const registerAuthCommand: Registrar = (program, services) => {
             "\nExamples:\n" +
                 "  $ clk115 auth exec -- clockify115-mcp\n" +
                 "  $ clk115 auth exec --profile sandbox -- node nightly-export.mjs\n" +
-                "\nThe program gets CLOCKIFY_API_KEY and the profile's workspace and host, and no other Clockify variable.\n",
+                "\nThe program gets CLOCKIFY_API_KEY with the workspace and host it belongs to. The key, add-on token, profile,\n" +
+                "workspace and host variables of this environment are not passed on.\n",
         )
         .action(async function (this: Command, [command = "", ...args]: string[]) {
             const config = services.loadConfig(globalFlags(rootProgram(this)));

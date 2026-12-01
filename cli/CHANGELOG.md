@@ -6,16 +6,22 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 
 - `auth login|status|list|use|logout|exec` keep API keys in the OS keychain, one per named profile. `--profile` and `CLOCKIFY_PROFILE` select one. A stored key belongs to one host and is never sent to another. `CLOCKIFY_API_KEY` still wins over the current profile.
 - `operations list|show|call` search, describe and call every public API operation from the SDK's catalog. The input is checked before anything is sent.
-- `batch` runs NDJSON rows. Every row is checked before the first request, and each gets one result with an `outcome`. A row is sent again only after a 429, after a wait of at most a minute. A write with an unknown outcome stops the batch and is never retried. An interrupt lets the requests in flight finish and reports every row.
+- `batch` runs NDJSON rows. Every row is checked before the first request, and each gets one result with an `outcome`. A row is sent again only after a 429, after a wait of at most a minute. A write with an unknown outcome stops the batch and is never retried. An interrupt lets the requests in flight finish, a second one gives them up, and an output that cannot be written stops the batch. Each way every row is reported.
 - `commands --json` describes every command with its options, defaults and risk.
 - `webhooks events|listen|trigger|recover` receive, send and recover deliveries on this machine.
 - `skill list|show|install` bring agent skills. The package also contains them as a Claude Code plugin.
-- `--output csv` and `--fields` work for every command that prints records.
+- `--output csv` and `--fields` work for every command that prints records. A field that no record has is a usage error, and after a write a warning. Reports print their rows as CSV.
+- A route is used as a whole. When a flag or a variable names a base URL or a region, the rc file's `baseUrl`, `region` and `subdomain` no longer apply. They were merged key by key, so `CLOCKIFY_REGION=eu` kept the rc file's subdomain.
+- Output that cannot be written exits 1 with one `fatal:` line. It was an unhandled exception.
+- `reports detailed` warns when its page is full.
+- An API key that no request header can carry is refused before anything is sent (exit 2).
+- `completion --output csv` prints the script. `doctor --fields` applies to its checks.
 - `api --all --require-complete` and `expenses list --require-complete` print the rows and exit 1 when the collection is not known to be complete. Without the flag both still exit 0 and warn.
 - `api --all` reads lists whose first page is 0 or whose page size has another name (entity changes, a webhook's delivery log, shared reports). It left out the first page of the first two and could stop early on the third, as on any list without `Last-Page` when `--page-size` was above 200.
 - `doctor` names the profile as the source of the key, and no longer reports environment variables that an explicit `--profile` ignores.
 - `tags update` and `tasks delete` refuse to replace a record whose current state is incomplete. A tag read without `archived` was silently un-archived.
-- `webhooks create` and `webhooks update` accept every event the specification lists, including the two time-off request events, and no longer accept `TIME_ENTRY_BATCH_DELETED`.
+- `webhooks create` accepts every event the specification lists, including the two time-off request events, and no longer accepts `TIME_ENTRY_BATCH_DELETED`. It refuses a trigger source that contains the workspace ID when its type is not `WORKSPACE_ID`.
+- This version needs the next SDK release: it imports `clockify-sdk-ts-115/error-codes`, `/lookup`, `/operations`, `/timer` and `/updates`, which 6.0.0 does not have. The peer range has to follow when the SDK version is set.
 
 ## [6.0.0] — 2026-11-29
 

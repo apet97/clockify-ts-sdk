@@ -42,7 +42,8 @@ export const registerDoctorCommand: Registrar = (program, services) => {
                 })),
                 output,
             );
-            printObject({ ok: receipt.ok, readiness: receipt.readiness }, output);
+            const { fields: _fields, ...summary } = output;
+            printObject({ ok: receipt.ok, readiness: receipt.readiness }, summary);
             for (const step of receipt.next) console.log(step);
         });
 };
@@ -222,35 +223,23 @@ function nextSteps(input: {
     return steps;
 }
 
+const SOURCES = {
+    workspaceId: { flag: "workspace", env: "CLOCKIFY_WORKSPACE_ID" },
+    baseUrl: { flag: "baseUrl", env: "CLOCKIFY_BASE_URL" },
+    region: { flag: "region", env: "CLOCKIFY_REGION" },
+    subdomain: { flag: "subdomain", env: "CLOCKIFY_SUBDOMAIN" },
+} as const;
+
 function sourceFor(
     field: "workspaceId" | "baseUrl" | "region" | "subdomain",
     config: CliConfig,
     flags: GlobalFlags,
     processEnv: NodeJS.ProcessEnv,
 ): DoctorCheck["source"] | undefined {
-    const env = flags.profile === undefined ? processEnv : {};
-    if (field === "workspaceId") {
-        if (isPresent(flags.workspace)) return "flag";
-        if (isPresent(env.CLOCKIFY_WORKSPACE_ID)) return "env";
-        if (isPresent(config.workspaceId)) return "rc";
-        return undefined;
-    }
-    if (field === "baseUrl") {
-        if (isPresent(flags.baseUrl)) return "flag";
-        if (isPresent(env.CLOCKIFY_BASE_URL)) return "env";
-        if (isPresent(config.baseUrl)) return "rc";
-        return undefined;
-    }
-    if (field === "region") {
-        if (isPresent(flags.region)) return "flag";
-        if (isPresent(env.CLOCKIFY_REGION)) return "env";
-        if (isPresent(config.region)) return "rc";
-        return undefined;
-    }
-    if (isPresent(flags.subdomain)) return "flag";
-    if (isPresent(env.CLOCKIFY_SUBDOMAIN)) return "env";
-    if (isPresent(config.subdomain)) return "rc";
-    return undefined;
+    if (!isPresent(config[field])) return undefined;
+    const { flag, env } = SOURCES[field];
+    if (isPresent(flags[flag])) return "flag";
+    return flags.profile === undefined && isPresent(processEnv[env]) ? "env" : "rc";
 }
 
 function isPresent(value: unknown): value is string {

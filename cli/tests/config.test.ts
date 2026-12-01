@@ -158,6 +158,22 @@ describe("loadConfig", () => {
         expect(config.region).toBe("eu");
     });
 
+    it.each([
+        ["--region", { region: "us" }, {}, { region: "us" }],
+        ["--base-url", { baseUrl: "http://localhost:1" }, {}, { baseUrl: "http://localhost:1" }],
+        ["CLOCKIFY_REGION", {}, { CLOCKIFY_REGION: "global" }, { region: "global" }],
+        ["CLOCKIFY_BASE_URL", {}, { CLOCKIFY_BASE_URL: "http://localhost:1" }, { baseUrl: "http://localhost:1" }],
+        ["a flag and a variable, which stay in conflict", { region: "us" }, { CLOCKIFY_BASE_URL: "http://localhost:1" }, { region: "us", baseUrl: "http://localhost:1" }],
+        ["a blank variable", {}, { CLOCKIFY_REGION: " " }, { region: "eu", subdomain: "acme" }],
+        ["--subdomain, which keeps the region", { subdomain: "other" }, {}, { region: "eu", subdomain: "other" }],
+        ["--workspace, which keeps the route", { workspace: "flag-ws" }, {}, { region: "eu", subdomain: "acme" }],
+    ])("never mixes the route of the rc file into another: %s", (_label, flags, env, route) => {
+        writeFileSync(join(home, "clockifyrc.json"), JSON.stringify({ workspaceId: "rc-ws", region: "eu", subdomain: "acme" }));
+        const { workspaceId, ...rest } = loadConfig(flags, envWithHome(env));
+        expect(workspaceId).toBe("workspace" in flags ? "flag-ws" : "rc-ws");
+        expect(rest).toEqual(route);
+    });
+
     it("rejects legacy rc-file apiKey secrets with migration guidance", () => {
         writeFileSync(join(home, "clockifyrc.json"), JSON.stringify({ apiKey: "legacy-secret" }));
         expect(() => loadConfig({}, envWithHome())).toThrow(/remove apiKey.*CLOCKIFY_API_KEY/i);
@@ -327,6 +343,11 @@ describe("profiles", () => {
     it("logs in from flags and the stored profile only", () => {
         vi.stubEnv("CLOCKIFY_WORKSPACE_ID", "env-ws");
         expect(loginConfig("work", { workspace: "flag-ws" }, profiles)).toEqual({ profile: "work", workspaceId: "flag-ws", region: "eu" });
+        expect(loginConfig("work", { baseUrl: "http://localhost:1" }, profiles)).toEqual({
+            profile: "work",
+            workspaceId: "work-ws",
+            baseUrl: "http://localhost:1",
+        });
         expect(loginConfig("new", {}, profiles)).toEqual({ profile: "new" });
         vi.unstubAllEnvs();
     });

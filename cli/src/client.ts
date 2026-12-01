@@ -6,6 +6,7 @@ import { isMutationCommand } from "./commands/leaf-command.js";
 import type { CliConfig } from "./config.js";
 import { missingApiKey } from "./config.js";
 import type { CredentialStore } from "./credentials.js";
+import { UsageError } from "./failure.js";
 import { observeWriteTransport } from "./write-outcome.js";
 
 export type ClockifyClient = ReturnType<typeof createClockifyClient>;
@@ -63,9 +64,17 @@ export function unconfirmedRegionNotice(
 }
 
 async function profileApiKey(config: CliConfig, store: (() => CredentialStore) | undefined): Promise<string | undefined> {
-    if (config.profile === undefined) return undefined;
     const credentials = await import("./credentials.js");
     return await credentials.storedApiKey(config, store ?? credentials.systemCredentialStore);
+}
+
+function requireHeaderValue(apiKey: string): string {
+    try {
+        new Headers().set("X-Api-Key", apiKey);
+        return apiKey;
+    } catch {
+        throw new UsageError("The API key has a character that no request header can carry. Provide the key exactly as Clockify shows it.");
+    }
 }
 
 export async function buildClient(
@@ -76,7 +85,7 @@ export async function buildClient(
     const apiKey = config.apiKey ?? (await profileApiKey(config, credentials));
     if (apiKey === undefined) throw missingApiKey(config);
     const transport = command && isMutationCommand(command) ? observeWriteTransport(command) : undefined;
-    const { client, routing } = await createRoutedClient(config, apiKey, transport);
+    const { client, routing } = await createRoutedClient(config, requireHeaderValue(apiKey), transport);
     const notice = unconfirmedRegionNotice(routing);
     if (notice !== undefined) process.stderr.write(`${notice}\n`);
     return client;

@@ -27,7 +27,7 @@ function applied(progress: WriteProgress): boolean {
     return progress.kind === "resolved" || (progress.kind === "answered" && isSuccess(progress.status));
 }
 
-function isSuccess(status: number): boolean {
+export function isSuccess(status: number): boolean {
     return status >= 200 && status < 300;
 }
 

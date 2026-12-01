@@ -10,8 +10,21 @@ import {
     unconfirmedRegionNotice,
 } from "../src/client.js";
 import type { CliConfig } from "../src/config.js";
+import { UsageError } from "../src/failure.js";
 
 const base: CliConfig = { apiKey: "k", workspaceId: "ws" };
+
+describe("the API key", () => {
+    it.each(["made\nup", "made\u0000up", "made\u2028up"])("is refused before anything is sent, without being repeated, when no header can carry it: %j", async (apiKey) => {
+        const refused = buildClient({ ...base, apiKey });
+        await expect(refused).rejects.toThrow(UsageError);
+        await expect(refused).rejects.toThrow(/^The API key has a character that no request header can carry\. Provide the key exactly as Clockify shows it\.$/);
+    });
+
+    it("may end in a line break, which a header drops", async () => {
+        expect(await buildClient({ ...base, apiKey: "k\n" })).toBeDefined();
+    });
+});
 
 describe("buildClient base URL allowlist (H1)", () => {
     it("rejects an arbitrary --base-url / CLOCKIFY_BASE_URL host by default", async () => {

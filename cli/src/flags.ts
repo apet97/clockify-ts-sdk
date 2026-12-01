@@ -4,7 +4,7 @@ import type { GlobalFlags } from "./config.js";
 import { UsageError } from "./failure.js";
 import type { OutputMode, OutputOptions } from "./output.js";
 
-const OUTPUT_MODES: readonly OutputMode[] = ["table", "json", "ndjson", "csv"];
+export const OUTPUT_MODES: readonly OutputMode[] = ["table", "json", "ndjson", "csv"];
 
 export function colorEnabled(
     colorFlag: boolean | undefined,

@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { collectClassifiedLeaves } from "../src/commands/leaf-command.js";
 import { COMPLETION_SHELLS, collectNodes, parseCompletionShell, renderCompletion } from "../src/completions.js";
@@ -46,6 +46,20 @@ function bashComplete(shellPath: string, words: string[]): string[] {
     return result.stdout.split("\n").filter((line) => line !== "");
 }
 
+describe("clk115 completion", () => {
+    it.each([
+        [["--output", "csv"], (text: string) => text],
+        [[], (text: string) => text],
+        [["--json"], (text: string) => JSON.parse(text) as string],
+        [["--output", "ndjson"], (text: string) => JSON.parse(text) as string],
+    ])("prints the script, as a JSON string only when JSON is asked for: %j", async (flags, read) => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+        expect(await main(["node", "clk115", ...flags, "completion", "zsh"])).toBe(0);
+        expect(read(String(log.mock.calls[0]![0]))).toBe(renderCompletion("zsh", buildProgram()));
+        log.mockRestore();
+    });
+});
+
 describe("shell completions", () => {
     it("renders zsh completion for both binaries", () => {
         const script = renderCompletion("zsh", program);
@@ -68,7 +82,7 @@ describe("shell completions", () => {
         expect(script).toContain("complete -c clockify115 -n '__clk115_at \\'\\'' -a 'completion'");
         expect(script).toContain("-n '__clk115_at \\'entries\\'' -a 'list'");
         expect(script).toContain("-n '__clk115_at \\'entries list\\'' -l limit -r");
-        expect(script).toContain("complete -c clk115 -l output -x -a 'table json ndjson'");
+        expect(script).toContain("complete -c clk115 -l output -x -a 'table json ndjson csv'");
     });
 
     it("completes the expense cursor and metadata flags", () => {
@@ -128,7 +142,7 @@ describe("shell completions", () => {
         };
         expect(flag("", "--json").takesValue).toBe(false);
         expect(flag("", "--workspace").takesValue).toBe(true);
-        expect(flag("", "--output").values).toEqual(["table", "json", "ndjson"]);
+        expect(flag("", "--output").values).toEqual(["table", "json", "ndjson", "csv"]);
         expect(flag("", "--region").values).toContain("eu");
         for (const path of ["entries list", "reports summary", "shared-reports view", "invoices create"]) {
             expect(flag(path, "--time-view-mode").values, path).toEqual(["TIME_SENSITIVE_VIEW", "AGGREGATED_TIME_VIEW"]);
@@ -203,7 +217,7 @@ describe("shell completions", () => {
             "list",
         ]);
         expect(names(complete(["clk115", "entries", "list", "--"]))).toContain("--limit");
-        expect(complete(["clk115", "--output", ""]).sort()).toEqual(["json", "ndjson", "table"]);
+        expect(complete(["clk115", "--output", ""]).sort()).toEqual(["csv", "json", "ndjson", "table"]);
         expect(complete(["clk115", "reports", "weekly", "--time-view-mode", ""]).sort()).toEqual([
             "AGGREGATED_TIME_VIEW",
             "TIME_SENSITIVE_VIEW",
@@ -236,6 +250,7 @@ describe("shell completions", () => {
             ).toEqual(["create", "delete", "get", "list", "update"]);
 
             expect(bashComplete(shellPath, ["clk115", "--output", ""]).sort()).toEqual([
+                "csv",
                 "json",
                 "ndjson",
                 "table",

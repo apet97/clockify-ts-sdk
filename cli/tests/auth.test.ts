@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Services } from "../src/commands/types.js";
 import { loadConfig } from "../src/config.js";
-import type { CredentialStore } from "../src/credentials.js";
+import { credentialAccount, type CredentialStore } from "../src/credentials.js";
 import { main } from "../src/index.js";
 
 const KEY = "YWJjZGVmZ2hpamtsbW5vcA==";
@@ -180,14 +180,42 @@ describe("auth login", () => {
         expect({ sent: sent.length, keys: keys.size }).toEqual({ sent: 0, keys: 0 });
     });
 
-    it("fails when the key cannot be read back", async () => {
-        const forgetful: Services = { ...services, credentials: () => ({ ...store, set: async () => undefined }) };
-        expect(await main(["node", "clk115", "auth", "login"], forgetful)).toBe(1);
+    it("leaves everything as it was when the key cannot be stored", async () => {
+        const failing = (set: CredentialStore["set"]): Services => ({ ...services, credentials: () => ({ ...store, set }) });
+        const locked = failing(() => Promise.reject(new Error("locked")));
+        expect(await main(["node", "clk115", "auth", "login"], locked)).toBe(1);
+        expect(await main(["node", "clk115", "auth", "login"], failing(async () => undefined))).toBe(1);
         expect(err.join("\n")).toContain("Could not read the API key back");
+        expect({ keys: keys.size, rc: rcText() }).toEqual({ keys: 0, rc: "" });
+        await run("auth", "login");
+        const before = rcText();
+        expect(await main(["node", "clk115", "--base-url", "http://localhost:4010/api/v1", "auth", "login"], locked)).toBe(1);
+        expect({ keys: [...keys], rc: rcText() }).toEqual({ keys: [["default@global", KEY]], rc: before });
     });
 
-    it("refuses a profile name that could end its quoting", async () => {
-        expect((await run("auth", "login", "--profile", 'a" -w "b')).code).toBe(2);
+    it("keeps a profile that another login added while the prompt was open", async () => {
+        const overlapped: Services = {
+            ...services,
+            readSecret: async () => {
+                await main(["node", "clk115", "auth", "login", "--profile", "other"], services);
+                return typed;
+            },
+        };
+        expect(await main(["node", "clk115", "auth", "login", "--profile", "work"], overlapped)).toBe(0);
+        expect(rc()).toMatchObject({ profile: "other", profiles: { other: { workspaceId: "ws-a" }, work: { workspaceId: "ws-a" } } });
+    });
+
+    it("logs in to the profile that CLOCKIFY_PROFILE selects", async () => {
+        await run("auth", "login", "--profile", "work");
+        vi.stubEnv("CLOCKIFY_PROFILE", "play");
+        expect(await json("auth", "login")).toMatchObject({ profile: "play", current: false });
+        expect([...keys.keys()]).toEqual(["work@global", "play@global"]);
+    });
+
+    it.each(['a" -w "b', "", " "])("refuses the profile name %j before it asks for a key", async (name) => {
+        const { code, err: text } = await run("auth", "login", "--profile", name);
+        expect({ code, sent: sent.length }).toEqual({ code: 2, sent: 0 });
+        expect(text).toContain("is not a profile name");
     });
 });
 
@@ -259,6 +287,14 @@ describe("the other auth commands", () => {
         expect((await run("auth", "logout")).code).toBe(2);
     });
 
+    it("logout takes the profile that CLOCKIFY_PROFILE selects, and never the current one for an empty --profile", async () => {
+        vi.stubEnv("CLOCKIFY_PROFILE", "play");
+        expect(await json("auth", "logout")).toMatchObject({ profile: "play", key: "deleted" });
+        vi.stubEnv("CLOCKIFY_PROFILE", "");
+        expect((await run("auth", "logout", "--profile", "")).code).toBe(2);
+        expect([[...keys.keys()], rc()]).toEqual([["work@global"], { profile: "work", profiles: { work: { workspaceId: "ws-a" } } }]);
+    });
+
     it("logout keeps the profile when its key could not be deleted", async () => {
         const failing: Services = { ...services, credentials: () => ({ ...store, delete: () => Promise.reject(new Error("locked")) }) };
         expect(await main(["node", "clk115", "auth", "logout"], failing)).toBe(1);
@@ -274,12 +310,34 @@ describe("the other auth commands", () => {
         const { code } = await run("auth", "exec", "--", process.execPath, "-e", source, seen, "--json", "two words");
         const { args, env } = JSON.parse(readFileSync(seen, "utf8")) as { args: string[]; env: Record<string, string> };
         expect({ code, args }).toEqual({ code: 0, args: ["--json", "two words"] });
-        expect(Object.entries(env).filter(([name]) => name.startsWith("CLOCKIFY_"))).toEqual(
-            expect.arrayContaining([["CLOCKIFY_API_KEY", KEY], ["CLOCKIFY_WORKSPACE_ID", "ws-b"], ["CLOCKIFY_HOME", home]]),
-        );
-        expect(Object.keys(env).filter((name) => name.startsWith("CLOCKIFY_"))).toHaveLength(3);
+        expect(Object.fromEntries(Object.entries(env).filter(([name]) => name.startsWith("CLOCKIFY_")))).toEqual({
+            CLOCKIFY_API_KEY: KEY,
+            CLOCKIFY_WORKSPACE_ID: "ws-b",
+            CLOCKIFY_REGION: "global",
+            CLOCKIFY_HOME: home,
+        });
         expect(env.UNRELATED).toBe("kept");
         expect(out).toEqual([]);
+    });
+
+    it.each([
+        ["no route", {}, { region: "global" }],
+        ["a region", { region: "eu" }, { region: "eu" }],
+        ["a subdomain", { region: "eu", subdomain: "acme" }, { region: "eu", subdomain: "acme" }],
+        ["a base URL", { baseUrl: "http://localhost:4010/api/v1" }, { baseUrl: "http://localhost:4010/api/v1" }],
+        ["two routes, which every command refuses", { baseUrl: "http://localhost:1", region: "eu" }, { baseUrl: "http://localhost:1", region: "eu" }],
+    ])("exec sends a program that is this command line to the host of the key: %s", async (_label, route, expected) => {
+        const seen = path.join(home, "seen.json");
+        const profiles = { work: { workspaceId: "ws-a", ...route } };
+        for (const elsewhere of [{ region: "us", subdomain: "other" }, { baseUrl: "http://localhost:9/api/v1" }, { subdomain: "other" }]) {
+            writeFileSync(path.join(home, ".clockifyrc.json"), JSON.stringify({ ...elsewhere, profile: "work", profiles }));
+            const config = loadConfig();
+            keys.set(credentialAccount(config), KEY);
+            const source = `require("fs").writeFileSync(process.argv[1], JSON.stringify(process.env))`;
+            expect((await run("auth", "exec", "--", process.execPath, "-e", source, seen)).code).toBe(0);
+            const childEnv = JSON.parse(readFileSync(seen, "utf8")) as NodeJS.ProcessEnv;
+            expect(loadConfig({}, childEnv)).toEqual({ apiKey: KEY, workspaceId: "ws-a", ...expected });
+        }
     });
 
     it.each([
@@ -308,6 +366,31 @@ describe("the other auth commands", () => {
         }, { timeout: 15_000, interval: 25 });
         cli.kill("SIGTERM");
         expect(await exited).toBe(9);
+    }, 20_000);
+
+    it.each([
+        ["a terminal delivered it to both", true, "0"],
+        ["nobody else did", false, "1"],
+    ])("exec passes an interrupt on only when %s", async (_label, isTTY, interrupts) => {
+        const ready = path.join(home, "ready");
+        const child = `
+            const { writeFileSync } = require("fs");
+            let interrupts = 0;
+            process.on("SIGINT", () => (interrupts += 1));
+            process.on("SIGTERM", () => process.exit(10 + interrupts));
+            setInterval(() => undefined, 1000);
+            writeFileSync(process.argv[1], "");`;
+        for (const name of ["stdin", "stdout", "stderr"] as const) {
+            vi.spyOn(process, name, "get").mockReturnValue({ ...process[name], isTTY: isTTY && name === "stderr" } as never);
+        }
+        const running = run("auth", "exec", "--", process.execPath, "-e", child, ready);
+        await vi.waitFor(() => {
+            expect(existsSync(ready)).toBe(true);
+        }, { timeout: 15_000, interval: 25 });
+        process.emit("SIGINT", "SIGINT");
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        process.emit("SIGTERM", "SIGTERM");
+        expect((await running).code).toBe(10 + Number(interrupts));
     }, 20_000);
 
     it("exec fails when the program does not exist, and does not start without a key", async () => {

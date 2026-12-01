@@ -13,13 +13,27 @@ import { InvalidArgumentError, Option, type Command } from "commander";
 import type { ClockifyClient } from "../client.js";
 import { UsageError } from "../failure.js";
 import { resolveFlags } from "../flags.js";
-import { AlreadyReportedError, printNdjson, printObject, printRecords, printWarning } from "../output.js";
+import { watchInterrupts } from "../interrupts.js";
+import {
+    AlreadyReportedError,
+    printObject,
+    printRecords,
+    printWarning,
+    requireColumns,
+    rowLine,
+    writeLine,
+    type OutputRecord,
+} from "../output.js";
+import { isSuccess } from "../write-outcome.js";
 
 import { parseIntArg, parseJson, readTextInput, resolveContext, rootProgram } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Services } from "./types.js";
 
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
+const LISTEN_KEYS = ["event", "payload", "forwarded"];
+const TRIGGER_KEYS = ["ok", "event", "url", "status"];
+const RECOVER_KEYS = ["id", "event", "status", "statusCode", "retryCount", "respondedAt", "payload", "forwarded"];
 
 interface SecretOptions {
     webhook?: string;
@@ -53,6 +67,7 @@ async function signingSecret(command: Command, services: Services, { webhook, se
     if (webhook === undefined) {
         const secret = (readTextInput("-", "--secret-stdin") ?? "").trim();
         if (secret === "") throw new UsageError("--secret-stdin read nothing; provide the webhook's signing secret on stdin.");
+        if (!/^[\x20-\x7e]+$/.test(secret)) throw new UsageError("--secret-stdin must be one line of printable ASCII.");
         return secret;
     }
     const { client, workspaceId } = await resolveContext(command, services);
@@ -67,11 +82,18 @@ async function webhookSecret(client: ClockifyClient, workspaceId: string, webhoo
 
 const reason = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-async function deliver(url: string, event: string | undefined, secret: string, body: string): Promise<number> {
+async function deliver(
+    url: string,
+    event: string | undefined,
+    secret: string,
+    body: string,
+    signal?: AbortSignal,
+): Promise<number> {
     try {
         const response = await fetch(url, {
             method: "POST",
             redirect: "manual",
+            ...(signal && { signal }),
             headers: {
                 "Content-Type": "application/json",
                 [CLOCKIFY_SIGNATURE_HEADER]: secret,
@@ -87,37 +109,40 @@ async function deliver(url: string, event: string | undefined, secret: string, b
     }
 }
 
-const accepted = (status: number) => status >= 200 && status < 300;
-
 async function serve(
     port: number,
+    quit: AbortController,
     handle: (request: IncomingMessage, response: ServerResponse) => Promise<boolean>,
-): Promise<void> {
+): Promise<number | undefined> {
     const { createServer } = await import("node:http");
-    await new Promise<void>((resolve, reject) => {
-        const stop = () => {
-            process.off("SIGINT", stop);
-            process.off("SIGTERM", stop);
-            server.close(() => {
-                resolve();
-            });
-            server.closeIdleConnections();
-        };
-        const server = createServer((request, response) => {
-            response.setHeader("Connection", "close");
-            handle(request, response).then((more) => {
-                if (!more) stop();
-            }, reject);
-        });
-        server.on("error", (err) => {
-            reject(new Error(`Could not listen on 127.0.0.1:${port}: ${err.message}`));
-        });
-        server.listen(port, "127.0.0.1", () => {
-            process.stderr.write(`Listening on http://127.0.0.1:${(server.address() as AddressInfo).port}\n`);
-        });
-        process.on("SIGINT", stop);
-        process.on("SIGTERM", stop);
+    const server = createServer();
+    const stop = () => {
+        server.close();
+    };
+    const interrupts = watchInterrupts(stop, () => {
+        quit.abort();
+        server.closeAllConnections();
     });
+    try {
+        await new Promise<void>((resolve, reject) => {
+            server.on("close", resolve);
+            server.on("error", (err) => {
+                reject(new Error(`Could not listen on 127.0.0.1:${port}: ${err.message}`));
+            });
+            server.on("request", (request, response) => {
+                handle(request, response).then((more) => {
+                    if (!more) stop();
+                }, reject);
+            });
+            server.listen(port, "127.0.0.1", () => {
+                process.stderr.write(`Listening on http://127.0.0.1:${(server.address() as AddressInfo).port}\n`);
+            });
+        });
+        return interrupts.exitCode();
+    } finally {
+        interrupts.release();
+        server.close();
+    }
 }
 
 const secretOptions = (command: Command): Command =>
@@ -139,37 +164,62 @@ export function registerWebhookDeliveryCommands(webhooks: Command, services: Ser
         .addOption(
             new Option("--forward <url>", "Pass each verified delivery to this loopback URL and answer as it does.").argParser(parseLoopbackUrl),
         )
-        .option("--max <n>", "Stop after this many verified deliveries.", parseIntArg)
+        .option("--max <n>", "Stop after printing this many verified deliveries.", parseIntArg)
         .addHelpText(
             "after",
             "\nExamples:\n" +
                 "  $ clk115 webhooks listen --webhook 64c777ddd3fcab07cfbb210c --forward http://localhost:3000/hooks\n" +
                 "  $ echo local-secret | clk115 webhooks listen --secret-stdin --max 1 > delivery.json\n" +
                 "\nClockify delivers to public https:// URLs only, so put your own tunnel in front of the port.\n" +
-                "A delivery the handler does not accept is answered with 500, and Clockify sends it again.\n",
+                "A delivery that the handler does not accept, or that cannot be printed, is answered with 500, and Clockify\n" +
+                "sends it again. An interrupt before --max deliveries exits with 128 plus the signal number.\n",
         )
         .action(async function (this: Command, opts: SecretOptions & { port: number; forward?: string; max?: number }) {
             const output = resolveFlags(rootProgram(this));
+            if (output.mode === "csv") throw new UsageError("webhooks listen prints JSON lines; --output csv does not apply.");
+            requireColumns(LISTEN_KEYS, output);
             const secret = await signingSecret(this, services, opts);
-            let received = 0;
+            const quit = new AbortController();
+            const { forward, max } = opts;
+            let taken = 0;
+            let printed = 0;
+            let unwritten = 0;
+            const print = async (delivery: OutputRecord) => {
+                try {
+                    await writeLine(rowLine(delivery, output));
+                } catch (error) {
+                    unwritten += 1;
+                    throw new Error(`The delivery could not be printed: ${reason(error)}`);
+                }
+                printed += 1;
+            };
             const receiver = createWebhookReceiver({
                 expectedToken: secret,
                 handlers: {},
                 onUnhandled: async ({ event, payload }) => {
-                    received += 1;
-                    const forwarded = opts.forward && (await deliver(opts.forward, event, secret, JSON.stringify(payload)));
-                    printNdjson({ event: event ?? null, payload, ...(forwarded && { forwarded }) }, output);
-                    if (forwarded && !accepted(forwarded)) throw new Error(`${opts.forward ?? ""} answered ${forwarded}`);
+                    if (taken === max) throw new Error(`--max ${max} was reached.`);
+                    taken += 1;
+                    let status: number | undefined;
+                    try {
+                        if (forward !== undefined) status = await deliver(forward, event, secret, JSON.stringify(payload), quit.signal);
+                        await print({ event: event ?? null, payload, ...(status !== undefined && { forwarded: status }) });
+                    } catch (error) {
+                        taken -= 1;
+                        throw error;
+                    }
+                    if (status !== undefined && !isSuccess(status)) throw new Error(`${forward ?? ""} answered ${status}`);
                 },
                 onError: (error) => {
                     printWarning(reason(error), output);
                 },
             });
-            await serve(opts.port, async (request, response) => {
+            const interrupted = await serve(opts.port, quit, async (request, response) => {
                 await receiver.node(request, response);
                 if (response.statusCode !== 200) printWarning(`Answered ${response.statusCode} to ${request.method ?? ""}.`, output);
-                return opts.max === undefined || received < opts.max;
+                return unwritten === 0 && printed !== max;
             });
+            if (unwritten > 0) throw new AlreadyReportedError();
+            if (interrupted !== undefined && max !== undefined && printed < max) throw new AlreadyReportedError(interrupted);
         });
 
     secretOptions(leafCommand(webhooks, "trigger <event>", "local"))
@@ -184,6 +234,7 @@ export function registerWebhookDeliveryCommands(webhooks: Command, services: Ser
         )
         .action(async function (this: Command, name: string, opts: SecretOptions & { data: string; url: string }) {
             const output = resolveFlags(rootProgram(this));
+            requireColumns(TRIGGER_KEYS, output);
             const event = name.toUpperCase();
             if (!(CLOCKIFY_WEBHOOK_EVENT_NAMES as readonly string[]).includes(event)) {
                 throw new UsageError(`Unknown webhook event: ${name}. Run \`clk115 webhooks events\` for the names.`);
@@ -197,8 +248,8 @@ export function registerWebhookDeliveryCommands(webhooks: Command, services: Ser
             }
             const secret = await signingSecret(this, services, opts);
             const status = await deliver(opts.url, event, secret, JSON.stringify(payload));
-            printObject({ ok: accepted(status), event, url: opts.url, status }, output);
-            if (!accepted(status)) throw new AlreadyReportedError();
+            printObject({ ok: isSuccess(status), event, url: opts.url, status }, { ...output, applied: true });
+            if (!isSuccess(status)) throw new AlreadyReportedError();
         });
 
     leafCommand(webhooks, "recover <id>", "local")
@@ -212,31 +263,61 @@ export function registerWebhookDeliveryCommands(webhooks: Command, services: Ser
                 "  $ clk115 webhooks recover 64c777ddd3fcab07cfbb210c\n" +
                 "  $ clk115 webhooks recover 64c777ddd3fcab07cfbb210c --forward http://localhost:3000/hooks --json\n" +
                 "\nClockify keeps its delivery log for 7 days. The log does not change when a delivery is forwarded,\n" +
-                "so a handler that runs twice must recognise a record it already has.\n",
+                "so a handler that runs twice must recognise a record it already has. An interrupt, or a failure after the\n" +
+                "first delivery, still prints what was listed and forwarded until then.\n",
         )
         .action(async function (
             this: Command,
             id: string,
             opts: { status: "FAILED" | "RETRYING"; forward?: string; limit: number },
         ) {
+            requireColumns(RECOVER_KEYS, resolveFlags(rootProgram(this)));
             const { client, workspaceId, output } = await resolveContext(this, services);
-            const { forward } = opts;
+            const { forward, limit, status } = opts;
             const secret = forward === undefined ? "" : await webhookSecret(client, workspaceId, id);
-            const rows = [];
+            const rows: OutputRecord[] = [];
             let refused = 0;
-            for await (const { body, payload, ...row } of undeliveredWebhookEvents(client, { workspaceId, webhookId: id, status: opts.status })) {
-                let forwarded: number | string | undefined;
-                if (forward !== undefined) {
-                    forwarded = body === undefined ? "no recorded body" : await deliver(forward, row.event, secret, body).catch(reason);
-                    if (typeof forwarded !== "number" || !accepted(forwarded)) refused += 1;
+            const print = () => {
+                printRecords(rows, { ...output, applied: forward !== undefined });
+            };
+            const quit = new AbortController();
+            const interrupts = watchInterrupts(
+                () => {
+                    printWarning("Finishing the delivery in progress. Interrupt again to give it up.", output);
+                },
+                () => {
+                    quit.abort();
+                },
+            );
+            const events = undeliveredWebhookEvents(client, { workspaceId, webhookId: id, status, signal: quit.signal });
+            try {
+                for await (const { body, payload, ...row } of events) {
+                    if (interrupts.exitCode() !== undefined) break;
+                    if (rows.length === limit) {
+                        printWarning(`--limit ${limit} was reached; there are more deliveries.`, output);
+                        break;
+                    }
+                    let forwarded: number | string | undefined;
+                    if (forward !== undefined) {
+                        forwarded = body === undefined
+                            ? "no recorded body"
+                            : await deliver(forward, row.event, secret, body, quit.signal).catch(reason);
+                        if (typeof forwarded !== "number" || !isSuccess(forwarded)) refused += 1;
+                    }
+                    const recorded = output.mode !== "table" && { payload: payload ?? body ?? null };
+                    rows.push({ ...row, ...recorded, ...(forwarded !== undefined && { forwarded }) });
                 }
-                rows.push({ ...row, ...(output.mode !== "table" && { payload: payload ?? body ?? null }), ...(forwarded !== undefined && { forwarded }) });
-                if (rows.length >= opts.limit) break;
+            } catch (err) {
+                if (interrupts.exitCode() === undefined) {
+                    if (rows.length > 0) print();
+                    throw err;
+                }
+            } finally {
+                interrupts.release();
             }
-            printRecords(rows, output);
-            if (refused > 0) {
-                printWarning(`${refused} of ${rows.length} deliveries were not accepted.`, output);
-                throw new AlreadyReportedError();
-            }
+            const interrupted = interrupts.exitCode();
+            if (interrupted === undefined || rows.length > 0) print();
+            if (refused > 0) printWarning(`${refused} of ${rows.length} deliveries were not accepted.`, output);
+            if (refused > 0 || interrupted !== undefined) throw new AlreadyReportedError(interrupted);
         });
 }

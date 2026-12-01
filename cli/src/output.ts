@@ -36,6 +36,7 @@ export interface OutputOptions {
     compact?: boolean;
     select?: string;
     fields?: readonly string[];
+    applied?: boolean;
 }
 
 export interface ErrorClassification {
@@ -52,49 +53,89 @@ export class AlreadyReportedError extends Error {
     }
 }
 
-function pickFields(row: object, fields: readonly string[] | undefined): OutputRecord {
-    if (fields === undefined) return row as OutputRecord;
+export class UsageError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = "UsageError";
+    }
+}
+
+const isRecord = (row: unknown): row is OutputRecord => row !== null && typeof row === "object";
+
+function refuseUnknownFields(unknown: readonly string[], known: readonly string[], opts: OutputOptions): void {
+    if (unknown.length === 0) return;
+    const message = `Unknown --fields ${unknown.join(", ")}. Provide any of: ${known.join(", ")}.`;
+    if (opts.applied !== true) throw new UsageError(message);
+    printWarning(message, opts);
+}
+
+export function requireColumns(columns: readonly string[], opts: OutputOptions): void {
+    const unknown = (opts.fields ?? []).filter((field) => !columns.includes(field.split(".")[0]!));
+    refuseUnknownFields(unknown, columns, opts);
+}
+
+export function checkFields(rows: readonly unknown[], opts: OutputOptions): void {
+    const records = rows.filter(isRecord);
+    if (records.length === 0) return;
+    const missing = (field: string) => records.every((row) => selectPath(row, field.split(".")) === undefined);
+    refuseUnknownFields((opts.fields ?? []).filter(missing), collectHeaders(records), opts);
+}
+
+export function pickFields(row: OutputRecord, fields: readonly string[] | undefined): OutputRecord {
+    if (fields === undefined) return row;
     return Object.fromEntries(fields.map((field) => [field, selectPath(row, field.split(".")) ?? null]));
 }
 
-const FORMULA = /^[=+\-@\t\r]/;
+const FORMULA = /^[=+\-@\t\n\uff0b\uff0d\uff1d\uff20]/;
 
 function csvCell(value: unknown): string {
-    const text = terminalSafe(typeof value === "string" && FORMULA.test(value) ? `'${value}` : rawCellText(value));
-    return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+    const text = terminalSafe(rawCellText(value).replace(/\r\n?/g, "\n"));
+    const cell = typeof value === "string" && FORMULA.test(text) ? `'${text}` : text;
+    return /[",\n]/.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell;
 }
 
-function printCsv(rows: readonly OutputRecord[], fields: readonly string[] | undefined): void {
+function csvLines(rows: readonly OutputRecord[], fields: readonly string[] | undefined): string[] {
     const headers = fields ?? collectHeaders(rows);
-    if (headers.length === 0) return;
-    for (const line of [headers, ...rows.map((row) => headers.map((header) => row[header]))]) {
-        console.log(line.map(csvCell).join(","));
+    if (headers.length === 0) return [];
+    return [headers, ...rows.map((row) => headers.map((header) => row[header]))].map((line) => line.map(csvCell).join(","));
+}
+
+export function dataLines(value: unknown, opts: OutputOptions): string[] {
+    const rows: readonly unknown[] = Array.isArray(value) ? value : [value];
+    checkFields(rows, opts);
+    if (opts.mode === "csv") {
+        return csvLines(rows.map((row) => (isRecord(row) ? pickFields(row, opts.fields) : { value: row })), opts.fields);
     }
+    const picked = rows.map((row) => (isRecord(row) ? pickFields(row, opts.fields) : row));
+    const selected = selectValue(Array.isArray(value) ? picked : picked[0], opts.select) ?? null;
+    if (opts.mode !== "ndjson") return [JSON.stringify(selected, null, opts.compact ? 0 : 2)];
+    return (Array.isArray(selected) ? selected : [selected]).map((item) => JSON.stringify(item));
+}
+
+export function rowLine(row: OutputRecord, opts: OutputOptions): string {
+    return JSON.stringify(selectValue(pickFields(row, opts.fields), opts.select) ?? null);
+}
+
+export function writeLine(line: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+        process.stdout.write(`${line}\n`, (err) => {
+            if (err) reject(err);
+            else resolve();
+        });
+    });
 }
 
 export function printData(value: unknown, opts: OutputOptions): void {
-    const rows = Array.isArray(value) ? value : [value];
-    const isRecord = (row: unknown): row is object => row !== null && typeof row === "object";
-    if (opts.mode === "csv") {
-        printCsv(rows.map((row) => (isRecord(row) ? pickFields(row, opts.fields) : { value: row })), opts.fields);
-        return;
-    }
-    const picked = rows.map((row: unknown) => (isRecord(row) ? pickFields(row, opts.fields) : row));
-    const shown = Array.isArray(value) ? picked : picked[0];
-    if (opts.mode === "ndjson") printNdjson(shown, opts);
-    else printJson(shown, opts);
+    for (const line of dataLines(value, opts)) console.log(line);
 }
 
 export function printRecords(allRows: OutputRecord[], opts: OutputOptions): void {
-    const unknown = opts.fields?.filter((field) => allRows.every((row) => selectPath(row, field.split(".")) === undefined));
-    if (unknown !== undefined && unknown.length > 0 && allRows.length > 0) {
-        throw new Error(`Unknown --fields ${unknown.join(", ")}. Provide any of: ${collectHeaders(allRows).join(", ")}.`);
-    }
-    const rows = allRows.map((row) => pickFields(row, opts.fields));
     if (opts.mode !== "table") {
         printData(allRows, opts);
         return;
     }
+    checkFields(allRows, opts);
+    const rows = allRows.map((row) => pickFields(row, opts.fields));
     if (rows.length === 0) {
         console.log(opts.color ? paint.dim("(no rows)") : "(no rows)");
         return;
@@ -113,7 +154,8 @@ export function printObject(whole: object, opts: OutputOptions): void {
         printData(whole, opts);
         return;
     }
-    const obj = pickFields(whole, opts.fields);
+    checkFields([whole], opts);
+    const obj = pickFields(whole as OutputRecord, opts.fields);
     const table = newTable(
         opts.color ? [paint.bold("field"), paint.bold("value")] : ["field", "value"],
     );
@@ -212,25 +254,6 @@ function selectPath(value: unknown, parts: readonly string[]): unknown {
         return undefined;
     }
     return current;
-}
-
-export function printJson(
-    value: unknown,
-    options: Pick<OutputOptions, "compact" | "select"> = {},
-): void {
-    const selected = selectValue(value, options.select) ?? null;
-    console.log(JSON.stringify(selected, null, options.compact ? 0 : 2));
-}
-
-export function printNdjson(value: unknown, options: Pick<OutputOptions, "select"> = {}): void {
-    const selected = selectValue(value, options.select) ?? null;
-    if (Array.isArray(selected)) {
-        for (const item of selected) {
-            console.log(JSON.stringify(item));
-        }
-        return;
-    }
-    console.log(JSON.stringify(selected));
 }
 
 function collectHeaders(rows: readonly OutputRecord[]): string[] {

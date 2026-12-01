@@ -113,7 +113,7 @@ export const registerApiCommand: Registrar = (program, services) => {
             }
             if (response.ok) {
                 const data = await readResponseData(response);
-                printData(responsePayload(response, data, options.includeHeaders), output);
+                printData(responsePayload(response, data, options.includeHeaders), { ...output, applied: method !== "GET" });
                 return;
             }
             const { data, readError } = await readErrorData(response);

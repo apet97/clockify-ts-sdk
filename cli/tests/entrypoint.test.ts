@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { writeFileSync, mkdtempSync, rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -14,9 +15,10 @@ const servers: Server[] = [];
 function runNode(
     args: string[],
     env: NodeJS.ProcessEnv,
+    command = process.execPath,
 ): Promise<{ code: number | null; stderr: string; stdout: string }> {
     return new Promise((resolve, reject) => {
-        const child = spawn(process.execPath, args, {
+        const child = spawn(command, args, {
             cwd: path.resolve(import.meta.dirname, "../.."),
             env,
         });
@@ -185,5 +187,43 @@ describe("CLI process entrypoint", () => {
         expect(firstChunk.startsWith('{"id":0,')).toBe(true);
         expect(stderr).toBe("");
         expect(code).toBe(0);
+    });
+
+    it.skipIf(process.platform === "win32")("fails, and says so once, when the output file cannot grow", async () => {
+        const directory = mkdtempSync(path.join(tmpdir(), "clockify-cli-full-"));
+        temporaryDirectories.push(directory);
+        const command = [process.execPath, "--import", "tsx", CLI_ENTRY, "--output", "ndjson", "operations", "list", "--all"];
+        const script = 'ulimit -f 4; exec "$@" > "$0"';
+        const { code, stderr } = await runNode(["-c", script, path.join(directory, "full.ndjson"), ...command], process.env, "/bin/bash");
+        expect(code).toBe(1);
+        expect(stderr).toMatch(/^fatal: the output could not be written: EFBIG[^\n]*\n$/);
+    });
+
+    it.skipIf(process.platform === "win32")("names every row of a batch whose output file cannot grow", async () => {
+        const server = createServer((_request, response) => {
+            response.writeHead(200, { "content-type": "application/json" });
+            response.end(JSON.stringify({ id: "t", name: "x".repeat(400) }));
+        });
+        servers.push(server);
+        const port = await new Promise<number>((resolve) => {
+            server.listen(0, "127.0.0.1", () => {
+                resolve((server.address() as AddressInfo).port);
+            });
+        });
+        const directory = mkdtempSync(path.join(tmpdir(), "clockify-cli-full-"));
+        temporaryDirectories.push(directory);
+        const rows = path.join(directory, "rows.ndjson");
+        writeFileSync(rows, '{"operation":"tags.create","body":{"name":"focus"}}\n'.repeat(40));
+        const command = [process.execPath, "--import", "tsx", CLI_ENTRY, "batch", `@${rows}`, "--concurrency", "8"];
+        const { code, stderr } = await runNode(
+            ["-c", 'ulimit -f 4; exec "$@" > "$0"', path.join(directory, "full.ndjson"), ...command],
+            { ...process.env, CLOCKIFY_API_KEY: "test-key", CLOCKIFY_WORKSPACE_ID: "w", CLOCKIFY_BASE_URL: `http://127.0.0.1:${port}/api/v1` },
+            "/bin/bash",
+        );
+        expect(code).toBe(1);
+        const lines = stderr.split("\n");
+        expect(lines.filter((line) => line.startsWith("fatal:"))).toHaveLength(1);
+        const reported = lines.filter((line) => line.startsWith("{")).map((line) => JSON.parse(line) as { index: number });
+        expect(reported.map(({ index }) => index).sort((a, b) => a - b)).toEqual(Array.from({ length: 40 }, (_, index) => index));
     });
 });

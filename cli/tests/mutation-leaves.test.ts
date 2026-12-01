@@ -989,6 +989,11 @@ function captureOutput(): { logged: string[]; errored: string[] } {
     vi.spyOn(console, "log").mockImplementation((value?: unknown) => {
         logged.push(String(value ?? ""));
     });
+    vi.spyOn(process.stdout, "write").mockImplementation(((line: string, done: () => void) => {
+        logged.push(line);
+        done();
+        return true;
+    }) as typeof process.stdout.write);
     vi.spyOn(console, "error").mockImplementation((value?: unknown) => {
         errored.push(String(value ?? ""));
     });

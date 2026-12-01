@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -82,6 +82,40 @@ describe("skill", () => {
             ["clockify-sdk", "created"],
         ]);
         expect(installed("clockify-cli")).toBe(shipped("clockify-cli"));
+    });
+
+    it.each([
+        ["a skill directory that is a link", "clockify-mcp"],
+        ["a SKILL.md that is a link", "clockify-mcp/SKILL.md"],
+        ["a link to nothing", "clockify-sdk"],
+    ])("install refuses %s, even with --force, and writes nothing", async (_label, link) => {
+        const outside = path.join(dir, "outside");
+        const root = path.join(dir, "skills");
+        mkdirSync(path.join(root, path.dirname(link)), { recursive: true });
+        if (link !== "clockify-sdk") mkdirSync(outside);
+        if (link.endsWith("SKILL.md")) writeFileSync(path.join(outside, "SKILL.md"), "theirs");
+        symlinkSync(link.endsWith("SKILL.md") ? path.join(outside, "SKILL.md") : outside, path.join(root, link));
+        const { code, err: text } = await run("install", "--dir", root, "--force");
+        expect(code).toBe(2);
+        expect(text).toContain(`Nothing was written. ${path.join(root, link)} is a symbolic link`);
+        expect(existsSync(path.join(root, "clockify-cli"))).toBe(false);
+        expect(existsSync(outside) ? readdirSync(outside).map((name) => readFileSync(path.join(outside, name), "utf8")) : []).toEqual(
+            link.endsWith("SKILL.md") ? ["theirs"] : [],
+        );
+    });
+
+    it("install follows the directory the user names, link or not", async () => {
+        mkdirSync(path.join(dir, "real"));
+        symlinkSync(path.join(dir, "real"), path.join(dir, "link"));
+        expect((await run("install", "clockify-cli", "--dir", path.join(dir, "link"))).code).toBe(0);
+        expect(readdirSync(path.join(dir, "real"))).toEqual(["clockify-cli"]);
+    });
+
+    it("install refuses an unknown column before it writes", async () => {
+        const { code, err: text } = await run("install", "--dir", dir, "--fields", "name,path");
+        expect(code).toBe(2);
+        expect(text).toContain("Unknown --fields path. Provide any of: name, state, file.");
+        expect(readdirSync(dir)).toEqual([]);
     });
 
     it("install --personal writes to the home directory, and not together with --dir", async () => {

@@ -40,7 +40,7 @@ A token works once, for exactly those arguments, for a short time.
 
 ## Read the answer
 
-Every result has `ok`, `changed`, `ids`, `warnings` and `next`; errors have a stable `code` and `recovery`.
+Every result has `ok` and `action`. A write adds `changed` and `ids`; `warnings` and `next` appear when there is something to say. An error has a stable `error.code` and `recovery`.
 
 - `recovery.retryable: false` after a write: it may have applied. Read the record back before anything else.
 - `rate_limited_retry_after`: wait for `recovery.retryAfterSeconds`. Free workspaces have a small hourly quota.

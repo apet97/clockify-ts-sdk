@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { closeSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import type { Operation, OperationEffect, OperationInput, OperationSchema } from "clockify-sdk-ts-115/operations";
@@ -7,7 +7,7 @@ import { Option, type Command } from "commander";
 import { requireWorkspaceId } from "../config.js";
 import { UsageError } from "../failure.js";
 import { globalFlags, resolveFlags } from "../flags.js";
-import { printData, printObject, printRecords, type OutputOptions, type OutputRecord } from "../output.js";
+import { printData, printObject, printRecords, type OutputRecord } from "../output.js";
 import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
@@ -40,7 +40,7 @@ export function resolvedRequest(operation: Operation, { workspaceId, path: param
         operation: operation.name,
         effect: operation.effect,
         method: operation.method,
-        url: operation.server + operation.path.replace(/\{(\w+)\}/g, (_, name: string) => encodeURIComponent(String(values[name]))),
+        path: operation.path.replace(/\{(\w+)\}/g, (_, name: string) => encodeURIComponent(String(values[name]))),
         ...(query && Object.keys(query).length > 0 && { query }),
         ...(body !== undefined && { body: describeBody(body) }),
     };
@@ -158,7 +158,7 @@ export const registerOperationsCommand: Registrar = (program, services) => {
         .option("-q, --query <name=value>", "Query parameter (repeatable).", collect, [])
         .option("--body <json|@file|->", "JSON body: inline, @file, or - for stdin.")
         .option("--file <path>", "File to upload, for the operations that take one.")
-        .option("--output-file <path>", "Write a file response here instead of stdout.")
+        .option("--output-file <path>", "Write the response to this new file instead of stdout.")
         .option("--dry-run", "Print the request without sending it. Needs no credentials.", false)
         .addHelpText(
             "after",
@@ -194,36 +194,66 @@ export const registerOperationsCommand: Registrar = (program, services) => {
                 printObject({ ok: true, dryRun: true, ...resolvedRequest(operation, input) }, output);
                 return;
             }
+            const fileFitsStdout = !process.stdout.isTTY && output.mode === "table";
+            if (opts.outputFile === undefined && answersWithFile(operation) && !fileFitsStdout) throw new UsageError(IS_A_FILE);
             const client = await services.buildClient(config, this);
-            const call = callOperation(client, operation.name, input) as PromiseLike<unknown>;
-            const data = await decoded(reads ? await call : await dispatchedWrite(this, call), opts.outputFile, output);
-            if (data === WRITTEN) return;
-            if (reads) printData(data, output);
+            const answer = async () => {
+                const call = callOperation(client, operation.name, input) as PromiseLike<unknown>;
+                return await responseData(operation, reads ? await call : await dispatchedWrite(this, call));
+            };
+            const data = opts.outputFile === undefined ? await answer() : await written(opts.outputFile, answer);
+            if (Buffer.isBuffer(data)) {
+                if (!fileFitsStdout) throw new Error(IS_A_FILE);
+                process.stdout.write(data);
+            } else if (reads) printData(data, output);
             else printReceipt(operationReceipt(operation, input, data), output);
         });
 };
 
-const WRITTEN = Symbol("written");
+const IS_A_FILE = "The response is a file: pass --output-file, or redirect stdout without an output flag.";
+
+export function answersWithFile({ responseMedia = [] }: Operation): boolean {
+    return responseMedia.includes("application/octet-stream");
+}
 
 function isFileResponse(value: unknown): value is { arrayBuffer: () => Promise<ArrayBuffer> } {
     return value !== null && typeof value === "object" && "arrayBuffer" in value && typeof value.arrayBuffer === "function";
 }
 
-async function decoded(value: unknown, outputFile: string | undefined, output: OutputOptions): Promise<unknown> {
-    if (!isFileResponse(value)) return value;
-    const bytes = Buffer.from(await value.arrayBuffer());
-    if (outputFile !== undefined) {
-        writeFileSync(outputFile, bytes, { flag: "wx" });
-        return { written: outputFile, bytes: bytes.length };
+function withoutSigningToken({ returnsSigningToken }: Operation, data: unknown): unknown {
+    if (!returnsSigningToken || data === undefined) return data;
+    return JSON.parse(JSON.stringify(data, (key, value: unknown) => (key === "authToken" ? undefined : value))) as unknown;
+}
+
+export async function responseData(operation: Operation, answer: unknown): Promise<unknown> {
+    if (!isFileResponse(answer)) return withoutSigningToken(operation, answer);
+    const bytes = Buffer.from(await answer.arrayBuffer());
+    try {
+        return withoutSigningToken(operation, JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)));
+    } catch {
+        return bytes;
+    }
+}
+
+async function written(file: string, answer: () => Promise<unknown>): Promise<{ written: string; bytes: number }> {
+    let descriptor: number;
+    try {
+        descriptor = openSync(file, "wx");
+    } catch (err) {
+        throw new UsageError(
+            `--output-file ${JSON.stringify(file)} could not be created: ${(err as Error).message}; provide a path that does not exist yet`,
+        );
     }
     try {
-        return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as unknown;
-    } catch {
-        if (process.stdout.isTTY || output.mode !== "table") {
-            throw new Error("The response is a file: pass --output-file, or redirect stdout without an output flag.");
-        }
-        process.stdout.write(bytes);
-        return WRITTEN;
+        const data = await answer();
+        const bytes = Buffer.isBuffer(data) ? data : Buffer.from(`${JSON.stringify(data ?? null, null, 2)}\n`);
+        writeFileSync(descriptor, bytes);
+        return { written: file, bytes: bytes.length };
+    } catch (err) {
+        rmSync(file, { force: true });
+        throw err;
+    } finally {
+        closeSync(descriptor);
     }
 }
 

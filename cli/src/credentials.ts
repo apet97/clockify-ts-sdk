@@ -1,9 +1,11 @@
 import { spawn } from "node:child_process";
-import { createInterface } from "node:readline/promises";
+import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
 
 import type { CliConfig } from "./config.js";
 import { UsageError } from "./failure.js";
+import { signalExitCode } from "./interrupts.js";
+import { AlreadyReportedError } from "./output.js";
 
 export interface CredentialStore {
     readonly name: string;
@@ -21,6 +23,7 @@ interface Finished {
 const SERVICE = "clockify115-cli";
 const ITEM_NOT_FOUND = 44;
 const PROMPT_TIMEOUT_MS = 120_000;
+const NOTHING_READ = "No API key was read; provide it on stdin or at the prompt.";
 
 export function credentialHost({ baseUrl, region, subdomain }: CliConfig): string {
     if (baseUrl !== undefined) return URL.canParse(baseUrl) ? new URL(baseUrl).host : "invalid-base-url";
@@ -37,19 +40,26 @@ export function credentialAccount(config: CliConfig): string {
 
 async function run(command: string, args: readonly string[], input = ""): Promise<Finished> {
     const { CLOCKIFY_API_KEY: _key, CLOCKIFY_ADDON_TOKEN: _token, ...env } = process.env;
-    const child = spawn(command, args, { env, stdio: ["pipe", "pipe", "pipe"], timeout: PROMPT_TIMEOUT_MS });
+    const child = spawn(command, args, { env, stdio: ["pipe", "pipe", "pipe"] });
+    const timer = setTimeout(() => child.kill(), PROMPT_TIMEOUT_MS);
     let stdout = "";
     let stderr = "";
     child.stdout.setEncoding("utf8").on("data", (text: string) => (stdout += text));
     child.stderr.setEncoding("utf8").on("data", (text: string) => (stderr += text));
     child.stdin.on("error", () => undefined);
     child.stdin.end(input);
-    return await new Promise((resolve, reject) => {
-        child.on("error", reject);
-        child.on("close", (code) => {
-            resolve({ code, stdout, stderr });
+    try {
+        return await new Promise((resolve, reject) => {
+            child.on("error", (err) => {
+                reject(new Error(`Could not run ${command}: ${err.message}. Set CLOCKIFY_API_KEY instead.`));
+            });
+            child.on("close", (code) => {
+                resolve({ code, stdout, stderr });
+            });
         });
-    });
+    } finally {
+        clearTimeout(timer);
+    }
 }
 
 function failed(store: string, action: string, { code, stderr }: Finished): Error {
@@ -88,8 +98,8 @@ export function secretService(command = "secret-tool"): CredentialStore {
     const get = async (account: string) => {
         const result = await run(command, ["lookup", ...item(account)]);
         if (result.code === 0 && result.stdout !== "") return result.stdout;
-        if (result.stderr.trim() !== "") throw failed(name, "read", result);
-        return undefined;
+        if (result.code === 1 && result.stderr.trim() === "") return undefined;
+        throw failed(name, "read", result);
     };
     return {
         name,
@@ -115,7 +125,7 @@ export function systemCredentialStore(platform: NodeJS.Platform = process.platfo
 
 export function requireStorableKey(text: string): string {
     const key = text.trim();
-    if (key === "") throw new UsageError("No API key was read; provide it on stdin or at the prompt.");
+    if (key === "") throw new UsageError(NOTHING_READ);
     if (!/^[A-Za-z0-9+/=_.-]{8,512}$/.test(key)) {
         throw new UsageError("That does not look like a Clockify API key; provide the key exactly as Clockify shows it.");
     }
@@ -123,9 +133,10 @@ export function requireStorableKey(text: string): string {
 }
 
 export async function storeVerified(store: CredentialStore, account: string, key: string): Promise<void> {
+    const previous = await store.get(account);
     await store.set(account, key);
     if ((await store.get(account)) === key) return;
-    await store.delete(account).catch(() => undefined);
+    await (previous === undefined ? store.delete(account) : store.set(account, previous)).catch(() => undefined);
     throw new Error(`Could not read the API key back from ${store.name}, so it was not kept. Set CLOCKIFY_API_KEY instead.`);
 }
 
@@ -147,7 +158,15 @@ export async function readSecret(): Promise<string> {
     const reader = createInterface({ input: process.stdin, output: silent, terminal: true });
     process.stderr.write("Clockify API key (hidden): ");
     try {
-        return await reader.question("");
+        return await new Promise((resolve, reject) => {
+            reader.once("line", resolve);
+            reader.once("SIGINT", () => {
+                reject(new AlreadyReportedError(signalExitCode("SIGINT")));
+            });
+            reader.once("close", () => {
+                reject(new UsageError(NOTHING_READ));
+            });
+        });
     } finally {
         reader.close();
         process.stderr.write("\n");

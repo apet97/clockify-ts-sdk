@@ -6,17 +6,22 @@ import {
     resolveInstant,
     resolvePeriod,
 } from "clockify-sdk-ts-115/dates";
-import { detailedFilter, summaryFilter, weeklyFilter } from "clockify-sdk-ts-115/reports";
+import { detailedEntries, detailedFilter, summaryFilter, summaryGroups, weeklyFilter } from "clockify-sdk-ts-115/reports";
 import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
-import { printObject } from "../output.js";
+import { printData, printObject, printWarning, type OutputOptions } from "../output.js";
 
 import { clampPageSize, parseIntArg, parseTimeViewMode, resolveContext, TIME_VIEW_MODE_HELP } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import { resolveClientId, resolveProjectId } from "./resolve-refs.js";
 import type { Registrar } from "./types.js";
+
+function printReport(report: object, rows: readonly object[], output: OutputOptions): void {
+    if (output.mode === "csv") printData(rows, output);
+    else printObject(report, output);
+}
 
 interface RangeOpts {
     period?: string;
@@ -230,7 +235,7 @@ export const registerReportsCommand: Registrar = (program, services) => {
                 req.clients = idFilter(ids);
             }
             const data = await client.reports.summary(req);
-            printObject(data, output);
+            printReport(data, summaryGroups(data), output);
         });
 
     leafCommand(reports, "detailed", "read")
@@ -249,18 +254,24 @@ export const registerReportsCommand: Registrar = (program, services) => {
             const timeViewMode = optionalTimeViewMode(opts);
             const { client, workspaceId, output } = await resolveContext(this, services);
             const { dateRangeStart, dateRangeEnd } = resolveRange(opts);
+            const { page } = opts as { page: number };
+            const pageSize = clampPageSize(opts.pageSize, 1000);
             const req: ClockifyApi.DetailedReportsRequest = {
                 workspaceId,
                 dateRangeStart,
                 dateRangeEnd,
                 detailedFilter: detailedFilter({
-                    page: opts.page,
-                    pageSize: clampPageSize(opts.pageSize, 1000),
+                    page,
+                    pageSize,
                 }),
                 ...(timeViewMode !== undefined ? { timeViewMode } : {}),
             };
             const data = await client.reports.detailed(req);
-            printObject(data, output);
+            const entries = detailedEntries(data);
+            printReport(data, entries, output);
+            if (entries.length >= pageSize) {
+                printWarning(`Page ${page} is full (${entries.length} entries). Read on with --page ${page + 1}.`, output);
+            }
         });
 
     leafCommand(reports, "weekly", "read")
@@ -285,7 +296,7 @@ export const registerReportsCommand: Registrar = (program, services) => {
                 ...(timeViewMode !== undefined ? { timeViewMode } : {}),
             };
             const data = await client.reports.weekly(req);
-            printObject(data, output);
+            printReport(data, data.groupOne ?? [], output);
         });
 
     leafCommand(reports, "attendance", "read")
@@ -310,6 +321,6 @@ export const registerReportsCommand: Registrar = (program, services) => {
                 ...(timeViewMode !== undefined ? { timeViewMode } : {}),
             };
             const data = await client.reports.attendance(req);
-            printObject(data, output);
+            printReport(data, data.groupOne ?? data.entities ?? [], output);
         });
 };

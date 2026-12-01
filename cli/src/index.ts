@@ -35,11 +35,11 @@ import type { Services } from "./commands/types.js";
 import { registerUsersCommand } from "./commands/users.js";
 import { registerWebhooksCommand } from "./commands/webhooks.js";
 import { COMPLETION_SHELLS, parseCompletionShell, renderCompletion } from "./completions.js";
-import { loadConfig } from "./config.js";
+import { loadConfig, requireProfileName } from "./config.js";
 import { reportFailure } from "./failure.js";
 import { parseFields, parseOutputMode, resolveFlags, resolveFlagsSafe } from "./flags.js";
 import { PACKAGE_VERSION } from "./generated/version.js";
-import { printJson } from "./output.js";
+import { printData } from "./output.js";
 
 export { globalFlags, resolveFlags } from "./flags.js";
 
@@ -67,7 +67,7 @@ export function buildProgram(services: Services = defaultServices): Command {
             "--subdomain <label>",
             "Workspace subdomain for reports routing; requires --region eu/us/uk/au (or CLOCKIFY_SUBDOMAIN env var).",
         )
-        .option("--profile <name>", "Profile from `clk115 auth login` (or CLOCKIFY_PROFILE env var).")
+        .option("--profile <name>", "Profile from `clk115 auth login` (or CLOCKIFY_PROFILE env var).", requireProfileName)
         .option("--json", "Emit machine-readable JSON instead of human-friendly tables.", false)
         .option("--output <mode>", "Output mode: table, json, ndjson, or csv.", parseOutputMode)
         .option("--fields <list>", "Comma-separated fields to print, in that order; dots reach nested fields.", parseFields)
@@ -123,8 +123,8 @@ export function buildProgram(services: Services = defaultServices): Command {
         .action((shell: string) => {
             const output = resolveFlags(program);
             const script = renderCompletion(parseCompletionShell(shell), program);
-            if (output.mode === "table") console.log(script);
-            else printJson(script, output);
+            if (output.mode === "json" || output.mode === "ndjson") printData(script, output);
+            else console.log(script);
         });
 
     return program;
@@ -164,14 +164,15 @@ function isDirectInvocation(argv1: string | undefined): boolean {
 }
 
 if (isDirectInvocation(process.argv[1])) {
-    for (const stream of [process.stdout, process.stderr]) {
-        stream.on("error", (err: NodeJS.ErrnoException) => {
-            if (!isClosedPipeError(err)) throw err;
-        });
-    }
+    process.stderr.on("error", () => undefined);
+    process.stdout.on("error", (err: NodeJS.ErrnoException) => {
+        if (isClosedPipeError(err) || process.exitCode === 1) return;
+        console.error(`fatal: the output could not be written: ${err.message}`);
+        process.exitCode = 1;
+    });
     main(process.argv).then(
         (code) => {
-            process.exitCode = code;
+            process.exitCode ||= code;
         },
         (err: unknown) => {
             console.error(`fatal: ${err instanceof Error ? err.message : String(err)}`);

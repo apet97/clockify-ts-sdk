@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,7 +7,7 @@ import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
 import { resolveFlags } from "../flags.js";
-import { printObject, printRecords } from "../output.js";
+import { printObject, printRecords, requireColumns } from "../output.js";
 
 import { rootProgram } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
@@ -61,9 +61,15 @@ export const registerSkillCommand: Registrar = (program) => {
             const output = resolveFlags(rootProgram(this));
             if (opts.personal && this.getOptionValueSource("dir") !== "default") throw new UsageError("Provide only one of --personal and --dir.");
             const root = opts.personal ? path.join(homedir(), ".claude", "skills") : opts.dir;
+            requireColumns(["name", "state", "file"], output);
             const planned = (names.length > 0 ? names : skillNames()).map((name) => {
                 const text = readSkill(name);
                 const file = path.resolve(root, name, "SKILL.md");
+                for (const target of [path.dirname(file), file]) {
+                    if (lstatSync(target, { throwIfNoEntry: false })?.isSymbolicLink()) {
+                        throw new UsageError(`Nothing was written. ${target} is a symbolic link; remove it, or pass another --dir.`);
+                    }
+                }
                 const before = existsSync(file) ? readFileSync(file, "utf8") : undefined;
                 return { name, text, file, state: before === undefined ? "created" : before === text ? "unchanged" : "replaced" };
             });

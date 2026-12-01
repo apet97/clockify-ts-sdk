@@ -71,10 +71,11 @@ function warnUnknownKeys(value: Record<string, unknown>, known: readonly string[
     }
 }
 
-function routed(...sources: readonly Routing[]): Routing {
+function routed(flags: Routing, env: Routing, file: Routing): Routing {
+    const named = firstPresent(flags.baseUrl, env.baseUrl, flags.region, env.region) !== undefined;
     const out: Routing = {};
     for (const key of ROUTING_KEYS) {
-        const value = firstPresent(...sources.map((source) => source[key]));
+        const value = firstPresent(flags[key], env[key], named && key !== "workspaceId" ? undefined : file[key]);
         if (value !== undefined) out[key] = value;
     }
     return out;
@@ -98,17 +99,24 @@ function routingEnv(env: NodeJS.ProcessEnv): Routing {
     };
 }
 
+export function selectedProfile(
+    flags: GlobalFlags,
+    current: string | undefined,
+    env: NodeJS.ProcessEnv = process.env,
+): string | undefined {
+    return firstPresent(flags.profile, env.CLOCKIFY_PROFILE, current);
+}
+
 export function loadConfig(flags: GlobalFlags = {}, env: NodeJS.ProcessEnv = process.env): CliConfig {
     const file = loadRcFile(env);
     const apiKey = firstPresent(env.CLOCKIFY_API_KEY);
-    const profileEnv = firstPresent(env.CLOCKIFY_PROFILE);
     if (flags.profile === undefined && apiKey !== undefined) {
-        if (profileEnv !== undefined) {
+        if (selectedProfile(flags, undefined, env) !== undefined) {
             throw new Error("CLOCKIFY_API_KEY and CLOCKIFY_PROFILE are both set; provide only one of them.");
         }
         return { apiKey, ...routed(routingFlags(flags), routingEnv(env), file) };
     }
-    const profile = firstPresent(flags.profile, profileEnv, file.profile);
+    const profile = selectedProfile(flags, file.profile, env);
     if (profile === undefined) return routed(routingFlags(flags), routingEnv(env), file);
     const ambient = flags.profile === undefined ? routingEnv(env) : {};
     return { profile, ...routed(routingFlags(flags), ambient, requireProfile(file.profiles, profile)) };
@@ -124,7 +132,7 @@ export function requireProfile(profiles: Profiles["profiles"], name: string): Ro
 }
 
 export function loginConfig(profile: string, flags: GlobalFlags, profiles: Profiles["profiles"]): CliConfig {
-    return { profile, ...routed(routingFlags(flags), profiles[profile] ?? {}) };
+    return { profile, ...routed(routingFlags(flags), {}, profiles[profile] ?? {}) };
 }
 
 export function loadProfiles(env: NodeJS.ProcessEnv = process.env): Profiles {

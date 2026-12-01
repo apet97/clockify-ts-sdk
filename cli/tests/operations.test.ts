@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -181,7 +181,7 @@ describe("operations call", () => {
                 operation: "tags.delete",
                 effect: "destructive",
                 method: "DELETE",
-                url: "https://api.clockify.me/api/v1/workspaces/w/tags/a%2Fb",
+                path: "/workspaces/w/tags/a%2Fb",
             },
         });
         expect(buildClient).not.toHaveBeenCalled();
@@ -224,18 +224,100 @@ describe("operations call", () => {
         const { code, out: text } = await run(...args);
         expect({ code, printed: JSON.parse(text) as unknown }).toEqual({ code: 0, printed: { written: target, bytes: 3 } });
         expect([...readFileSync(target)]).toEqual([0xff, 0xd8, 0xff]);
-        expect((await run(...args)).code).toBe(1);
+        const again = await run(...args);
+        expect(again).toMatchObject({ code: 2, err: expect.stringContaining("provide a path that does not exist yet") as unknown });
         expect(readFileSync(target)).toHaveLength(3);
+        expect(sent).toHaveLength(1);
+    });
+
+    it.each([
+        ["is not in an existing directory", (target: string) => path.join(target, "none", "file")],
+        ["is a link to a file that does not exist", (target: string) => {
+            symlinkSync(path.join(target, "elsewhere"), path.join(target, "link"));
+            return path.join(target, "link");
+        }],
+    ])("sends nothing when --output-file %s", async (_label, name) => {
+        const { code } = await run("operations", "call", "tags.create", "--body", '{"name":"x"}', "--output-file", name(dir));
+        expect({ code, sent, files: readdirSync(dir).filter((entry) => entry !== "link") }).toEqual({ code: 2, sent: [], files: [] });
+    });
+
+    it("leaves no file behind when the request fails", async () => {
+        answer = () => Response.json({ message: "no" }, { status: 404 });
+        const target = path.join(dir, "receipt.jpg");
+        const { code } = await run("operations", "call", "expenses.downloadReceipt", "-p", "expenseId=e", "-p", "fileId=f", "--output-file", target);
+        expect({ code, sent: sent.length, files: readdirSync(dir) }).toEqual({ code: 1, sent: 1, files: [] });
+    });
+
+    it("writes a JSON answer to --output-file too, and the receipt of a write names the file", async () => {
+        const read = path.join(dir, "tags.json");
+        answer = () => Response.json([{ id: "t" }]);
+        expect(JSON.parse((await run("--json", "operations", "call", "tags.list", "--output-file", read)).out)).toEqual({ written: read, bytes: 26 });
+        expect(readFileSync(read, "utf8")).toBe('[\n  {\n    "id": "t"\n  }\n]\n');
+        out.length = 0;
+        const write = path.join(dir, "tag.json");
+        answer = () => Response.json({ id: "new-1" });
+        const { code, out: text } = await run("--json", "operations", "call", "tags.create", "--body", '{"name":"x"}', "--output-file", write);
+        expect(code).toBe(0);
+        expect(JSON.parse(text)).toMatchObject({ ok: true, action: "tags.create", written: write, bytes: 20 });
+        expect(JSON.parse(readFileSync(write, "utf8"))).toEqual({ id: "new-1" });
     });
 
     it("refuses to print a file answer into structured output, and streams it otherwise", async () => {
         answer = () => new Response(new Uint8Array([0xff, 0xd8]), { headers: { "content-type": "image/jpeg" } });
         const args = ["operations", "call", "expenses.downloadReceipt", "-p", "expenseId=e", "-p", "fileId=f"];
         const refused = await run("--json", ...args);
-        expect(refused.code).toBe(1);
+        expect(refused.code).toBe(2);
         expect(refused.err).toContain("--output-file");
+        expect(sent).toEqual([]);
         const write = vi.spyOn(process.stdout, "write").mockReturnValue(true);
         expect((await run(...args)).code).toBe(0);
         expect(write.mock.calls.map(([bytes]) => [...(bytes as Buffer)])).toEqual([[0xff, 0xd8]]);
+        vi.spyOn(process, "stdout", "get").mockReturnValue(Object.create(process.stdout, { isTTY: { value: true } }) as typeof process.stdout);
+        expect((await run(...args)).code).toBe(2);
+        expect(sent).toHaveLength(1);
+    });
+
+    it.each([
+        ["is not text", [0xff, 0xd8]],
+        ["would be JSON if it were text", [0x22, 0xff, 0x22]],
+    ])("refuses a file that arrives where JSON was possible, after the call: one that %s", async (_label, bytes) => {
+        answer = () => new Response(new Uint8Array(bytes), { headers: { "content-type": "application/pdf" } });
+        const { code, err: text, out: printed } = await run("--json", "operations", "call", "sharedReports.view", "-p", "sharedReportId=r");
+        expect({ code, printed, sent: sent.length }).toEqual({ code: 1, printed: "", sent: 1 });
+        expect(text).toContain("--output-file");
+    });
+
+    it.each(["application/json", "application/octet-stream"])("prints JSON that arrives where a file was possible, as %s", async (type) => {
+        answer = () => new Response('{"id":"r","totals":[]}', { headers: { "content-type": type } });
+        const { code, out: text } = await run("--json", "operations", "call", "sharedReports.view", "-p", "sharedReportId=r");
+        expect({ code, data: JSON.parse(text) as unknown }).toEqual({ code: 0, data: { id: "r", totals: [] } });
+    });
+
+    it.each([
+        ["webhooks.get", ["-p", "webhookId=h"], { id: "h", authToken: "the-token" }],
+        ["webhooks.list", [], { webhooks: [{ id: "h", authToken: "the-token" }] }],
+        ["webhooks.create", ["--body", '{"name":"hook","triggerSourceType":"WORKSPACE_ID","triggerSource":[],"url":"https://example.com/","webhookEvent":"NEW_TAG"}'], { id: "h", authToken: "the-token" }],
+        ["webhooks.updateToken", ["-p", "webhookId=h"], { id: "h", authToken: "the-token" }],
+    ])("%s never prints the signing token", async (name, args, record) => {
+        answer = () => Response.json(record);
+        const { code, out: text } = await run("--json", "operations", "call", name, ...args);
+        expect(code).toBe(0);
+        expect(text).toContain('"h"');
+        expect(text).not.toContain("the-token");
+        expect(text).not.toContain("authToken");
+    });
+
+    it("keeps a field called authToken that is not a webhook's", async () => {
+        answer = () => Response.json([{ id: "t", authToken: "a tag's own" }]);
+        expect((await run("--json", "operations", "call", "tags.list")).out).toContain("a tag's own");
+    });
+
+    it("warns about an unknown field after a write, and fails a read", async () => {
+        const write = await run("--json", "--fields", "nme", "operations", "call", "tags.create", "--body", '{"name":"x"}');
+        expect({ code: write.code, data: JSON.parse(write.out) as unknown }).toEqual({ code: 0, data: { nme: null } });
+        expect(write.err).toContain("Unknown --fields nme.");
+        out.length = 0;
+        answer = () => Response.json([{ id: "t" }]);
+        expect(await run("--json", "--fields", "nme", "operations", "call", "tags.list")).toMatchObject({ code: 2, out: "" });
     });
 });

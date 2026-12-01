@@ -16,7 +16,7 @@ interface Captured {
     clientLists: Record<string, unknown>[];
 }
 
-function makeClient(overrides: { projects?: unknown[]; clients?: unknown[] } = {}): {
+function makeClient(overrides: { projects?: unknown[]; clients?: unknown[]; report?: unknown } = {}): {
     client: ClockifyClient;
     captured: Captured;
 } {
@@ -44,19 +44,19 @@ function makeClient(overrides: { projects?: unknown[]; clients?: unknown[] } = {
         reports: {
             summary: async (req: Record<string, unknown>) => {
                 captured.summary.push(req);
-                return { totals: { duration: 1 } };
+                return overrides.report ?? { totals: { duration: 1 } };
             },
             detailed: async (req: Record<string, unknown>) => {
                 captured.detailed.push(req);
-                return { timeentries: [] };
+                return overrides.report ?? { timeentries: [] };
             },
             weekly: async (req: Record<string, unknown>) => {
                 captured.weekly.push(req);
-                return { weekly: [] };
+                return overrides.report ?? { weekly: [] };
             },
             attendance: async (req: Record<string, unknown>) => {
                 captured.attendance.push(req);
-                return { rows: [] };
+                return overrides.report ?? { rows: [] };
             },
         },
     };
@@ -66,7 +66,7 @@ function makeClient(overrides: { projects?: unknown[]; clients?: unknown[] } = {
 function makeProgram(client: ClockifyClient): Command {
     const program = new Command();
     program.exitOverride();
-    program.option("--json", "Emit JSON.", false);
+    program.option("--json", "Emit JSON.", false).option("--output <mode>", "Output mode.").option("--select <path>", "Part to print.");
     const services: Services = {
         loadConfig: () => ({ apiKey: "k", workspaceId: "ws-1" }),
         buildClient: () => client,
@@ -563,6 +563,51 @@ describe("reports command", () => {
         expect(captured.attendance[0]!.dateRangeStart).toBeTypeOf("string");
         expect(captured.attendance[0]!.dateRangeEnd).toBeTypeOf("string");
         expect(captured.attendance[0]!.attendanceFilter).toEqual({});
+    });
+});
+
+describe("report output", () => {
+    const rows = [{ _id: "a", duration: 1 }, { _id: "b", duration: 2 }];
+    const printed = () => logSpy.mock.calls.map((call: unknown[]) => String(call[0]));
+    const report = async (command: string, data: unknown, ...options: string[]) => {
+        const { client } = makeClient({ report: data });
+        await makeProgram(client).parseAsync(["node", "clk115", "reports", command, ...options]);
+        return printed();
+    };
+
+    it.each([
+        ["summary", { totals: [], groupOne: rows }],
+        ["detailed", { totals: [], timeentries: rows }],
+        ["detailed", { totals: [], timeEntries: rows }],
+        ["weekly", { totals: [], groupOne: rows }],
+        ["attendance", { totals: [], groupOne: rows }],
+        ["attendance", { totals: [], entities: rows }],
+    ])("%s prints its rows, not the report around them, as csv: %j", async (command, data) => {
+        expect(await report(command, data, "--output", "csv")).toEqual(["_id,duration", "a,1", "b,2"]);
+    });
+
+    it.each(["summary", "detailed", "weekly", "attendance"])("%s without rows prints none as csv", async (command) => {
+        expect(await report(command, { totals: [{ totalTime: 0 }] }, "--output", "csv")).toEqual([]);
+    });
+
+    it.each(["json", "ndjson"])("stays one report as %s, whose rows can be selected", async (mode) => {
+        const data = { totals: [], timeentries: rows };
+        expect(JSON.parse((await report("detailed", data, "--output", mode)).join("\n"))).toEqual(data);
+        logSpy.mockClear();
+        const lines = await report("detailed", data, "--output", mode, "--select", "timeentries");
+        expect(mode === "ndjson" ? lines.map((line: string) => JSON.parse(line) as unknown) : JSON.parse(lines.join("\n"))).toEqual(rows);
+    });
+
+    it.each([
+        [["--page-size", "2"], "Page 1 is full (2 entries). Read on with --page 2."],
+        [["--page-size", "2", "--page", "3"], "Page 3 is full (2 entries). Read on with --page 4."],
+        [["--page-size", "3"], undefined],
+        [[], undefined],
+    ])("detailed says when the page may not be the last: %j", async (options, warning) => {
+        const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        await report("detailed", { timeentries: rows }, "--output", "csv", ...options);
+        expect(error.mock.calls.map(([line]) => String(line))).toEqual(warning === undefined ? [] : [`WARN ${warning}`]);
+        error.mockRestore();
     });
 });
 
