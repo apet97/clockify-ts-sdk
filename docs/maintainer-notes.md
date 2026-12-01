@@ -237,7 +237,7 @@ and a human approves the exact artifact hashes.
   `vX.Y.Z` tag is rejected by `make tag-hygiene`. `release.yml` publishes only
   on a tag whose version matches `wrapper/package.json`.
 - Tag the SDK first. Both consumers declare a `clockify-sdk-ts-115` peer floor
-  matching the SDK surface they import (`^6.0.0`), so `cli-v*` and `mcp-v*`
+  matching the SDK surface they import (`^7.0.0`), so `cli-v*` and `mcp-v*`
   must follow `wrapper-v*` on the registry.
 - A red release run usually means the publish worked: the workflow's
   registry-propagation check can 404 before npm catches up. Query

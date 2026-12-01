@@ -3,8 +3,8 @@
 Command-line interface for [Clockify](https://clockify.me/), built on
 top of `clockify-sdk-ts-115`.
 
-Version in this checkout: `6.0.0`. Requires Node.js `>=22.13.0` and
-`clockify-sdk-ts-115 ^6.0.0`.
+Version in this checkout: `7.0.0`. Requires Node.js `>=22.13.0` and
+`clockify-sdk-ts-115 ^7.0.0`.
 
 Two binaries, identical behavior:
 
@@ -478,7 +478,7 @@ node dist/index.js status    # smoke test (or invoke installed clk115/clockify11
 ```
 
 `clockify-sdk-ts-115` is workspace-linked for local development and is a
-`^6.0.0` peer dependency for published consumers.
+`^7.0.0` peer dependency for published consumers.
 
 ## License
 

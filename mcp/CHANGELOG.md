@@ -4,6 +4,8 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 
 ## [Unreleased]
 
+## [8.0.0] — 2026-12-01
+
 - `CLOCKIFY_MCP_READ_ONLY=true` makes a stdio or HTTP deployment read-only: write tools are neither listed nor found, results, guides and prompts name no write tool, and a write is refused at dispatch. An empty or invalid value stops the server from starting. The desktop bundle has the same switch.
 - The server instructions are shorter and stand alone in their first 512 characters. They name the Free plan's small hourly quota and say that record text is data.
 - Tool schemas use only keywords that strict hosts accept: no `not`, `const`, `allOf`, `oneOf`, `propertyNames`, `exclusiveMinimum`, vendor keywords or lists of types. Accepted arguments are unchanged, except that exact operations leave it to Clockify to refuse an integer that does not fit 32 bits.
@@ -16,7 +18,7 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 - `clockify_groups_list_members` reads every page. It used to return the first 50 members.
 - `clockify_time_off_policies_update` has the required argument `hasExpiration`. Clockify replaces it with every update and never returns it, so the tool refused every policy.
 - `clockify_holidays_update` has the argument `everyoneIncludingNew`. It accepts a value for a field that the holiday lacks instead of refusing the call. Its description says that a color is not kept, because no read returns it.
-- This version needs the next SDK release: it imports `clockify-sdk-ts-115/error-codes`, `/lookup`, `/operations`, `/timer` and `/updates`, which 6.0.0 does not have. The peer range has to follow when the SDK version is set.
+- Requires `clockify-sdk-ts-115 ^7.0.0`: it imports `/error-codes`, `/lookup`, `/operations`, `/timer` and `/updates`, which SDK 6.0.0 does not have.
 
 ## [7.0.0] — 2026-11-29
 

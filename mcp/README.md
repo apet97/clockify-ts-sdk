@@ -7,8 +7,8 @@ serves one user and one pinned `CLOCKIFY_WORKSPACE_ID`; the optional remote
 binary accepts each caller’s Clockify API key over stateless HTTP. Both keep
 workflow tools first and domain CRUD second.
 
-Version in this checkout: `7.0.0`. Requires Node.js `>=22.13.0` and
-`clockify-sdk-ts-115 ^6.0.0`.
+Version in this checkout: `8.0.0`. Requires Node.js `>=22.13.0` and
+`clockify-sdk-ts-115 ^7.0.0`.
 
 This checkout ships MCP `2026-07-28`, the remote HTTP/admin service, and the
 Reports App. Remote mode is self-hosted. An internet-facing API-key deployment needs a TLS proxy with per-IP rate limiting.
@@ -60,7 +60,7 @@ config, and a build-from-source flow follow for other setups.
 npm i -g @apet97/clockify-mcp-115
 ```
 
-Unofficial, published under the personal `@apet97` scope. Version 7.0.0 installs
+Unofficial, published under the personal `@apet97` scope. Version 8.0.0 installs
 `clockify115-mcp`, `clockify115-mcp-http`, and `clockify115-mcp-admin`.
 
 ### One-click bundle

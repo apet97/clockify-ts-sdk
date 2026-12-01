@@ -25,7 +25,7 @@ naming explicitly governed on 149 operations with 26 governed
 operationId-derived methods, and dual ESM + CJS. All 175 methods are generated
 and reachable according to the local codegen receipt.
 
-Version in this checkout: `6.0.0`. Requires Node.js `>=22.13.0`.
+Version in this checkout: `7.0.0`. Requires Node.js `>=22.13.0`.
 
 - `createClockifyClient()` — single-import factory, env-var
   fallback (`CLOCKIFY_API_KEY` / `CLOCKIFY_ADDON_TOKEN`), no

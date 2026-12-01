@@ -7,15 +7,15 @@ use.
 
 The [vendor adoption procedure](./naming-taxonomy-policy.md#if-clockify-adopts-the-project) defines the ownership and naming changes and the public interfaces to preserve.
 
-## 2026-11-29 release candidate
+## 2026-12-01 release candidate
 
 | Package | Candidate | Change requiring a major |
 |---|---|---|
-| SDK | 6.0.0 | Rounding and redirect errors change existing call results. |
-| CLI | 6.0.0 | Local validation exits 2 and projection selects JSON output. |
-| MCP | 7.0.0 | Discovery defaults to lean and HTTP defaults to caller API keys. |
+| SDK | 7.0.0 | The webhook signature header constant and the event list change. |
+| CLI | 7.0.0 | Invalid routes exit 2 and incomplete records are refused. |
+| MCP | 8.0.0 | `clockify_time_off_policies_update` requires `hasExpiration`. |
 
-Both consumers require SDK `^6.0.0`. Review the [migration instructions](./migration-guide.md) and the [host evidence](./mcp-host-compatibility.md) for supported configurations. Publication requires a current human-approved live campaign. Reviewer-supplied container evidence and local host handshakes cover different checks from hosted CI, role-specific live acceptance and the pending model benchmarks.
+Both consumers require SDK `^7.0.0`. Review the [migration instructions](./migration-guide.md) and the [host evidence](./mcp-host-compatibility.md) for supported configurations. Publication requires a current human-approved live campaign. Reviewer-supplied container evidence and local host handshakes cover different checks from hosted CI, role-specific live acceptance and the pending model benchmarks.
 
 The [instruction verification receipt](./release-instruction-receipt-2026-11-29.md) records the commands, fixture substitutions, and remaining release blockers. It covers the tree at `a33c4987` and predates later SDK, CLI and MCP changes. Rerun its checks on the release commit.
 

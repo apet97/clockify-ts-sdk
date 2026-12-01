@@ -6,6 +6,8 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [7.0.0] — 2026-12-01
+
 ### Added
 
 - `createWebhookReceiver`: one typed handler per event, for Fetch and Node servers. It checks the secret before it reads the body, limits the body size and accepts several secrets during a rotation.

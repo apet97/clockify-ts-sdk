@@ -2,6 +2,40 @@
 
 This project intentionally uses package names with `115` suffixes for trademark distance from Clockify.
 
+## SDK 7.0.0
+
+Install SDK 7.0.0 together with CLI 7.0.0 or MCP 8.0.0.
+
+| If your SDK 6 code… | In SDK 7… |
+|---|---|
+| Uses `CLOCKIFY_SIGNATURE_HEADER` | Its value and literal type are `"Clockify-Signature"`, the header Clockify sends. `Clockify-Signature-Token` is still accepted. |
+| Names the event `TIME_ENTRY_BATCH_DELETED` | Remove it. Clockify does not offer the event. |
+| Writes to `CLOCKIFY_WEBHOOK_EVENT_NAMES` | It is a readonly list. |
+| Reads `expectedToken` as a string | It is `string \| readonly string[]`, for a rotation. |
+| Treats a request timeout as unclassified | `classifyClockifyError` returns `connection_error`. |
+
+## CLI 7.0.0
+
+Install with SDK `^7.0.0`. For scripts upgrading from CLI 6.0.0:
+
+| Before | After |
+|---|---|
+| A bad region, a subdomain without a region, or a region with a base URL exits 1 | Exits 2, like every invalid value. |
+| `CLOCKIFY_REGION=eu` keeps the rc file's subdomain | A base URL or region from a flag or variable replaces the whole route of the rc file. |
+| `tags update` and the other replacing updates send a record whose read lacks a field | Refused before anything is sent. |
+| A request timeout has the code `error` | `connection_error`. |
+
+## MCP 8.0.0
+
+Install with SDK `^7.0.0`. For hosts upgrading from MCP 7.0.0:
+
+| Before | After |
+|---|---|
+| `clockify_time_off_policies_update` refuses every policy | `hasExpiration` is a required argument. |
+| An update sent from an incomplete record resets the missing fields | The tool refuses it. `clockify_invoices_update` needs `taxPercent` when an item would lose or gain a tax. |
+| Exact operations refuse an integer above 32 bits | The argument is sent and Clockify refuses it. |
+| A request timeout has the code `error` | `connection_error`. |
+
 ## SDK 6.0.0
 
 Upgrade SDK 5.x callers and rebuild TypeScript consumers against the new declarations.
@@ -129,11 +163,11 @@ For older embedder behavior pin MCP 6.0.1 and SDK 5.2.0. See the
 |---|---|
 | `clockify-sdk-ts` | `clockify-sdk-ts-115` |
 | `clockify` CLI | `@apet97/clockify-cli-115`, binaries `clockify115` and `clk115` |
-| Clockify MCP server | `@apet97/clockify-mcp-115`; version `7.0.0` provides `clockify115-mcp`, `clockify115-mcp-http`, and `clockify115-mcp-admin` |
+| Clockify MCP server | `@apet97/clockify-mcp-115`; version `8.0.0` provides `clockify115-mcp`, `clockify115-mcp-http`, and `clockify115-mcp-admin` |
 
 ## Version alignment
 
-The coordinated package set is SDK `6.0.0`, CLI `6.0.0`, and MCP `7.0.0`. All three require Node.js `>=22.13.0`. Install SDK `^6.0.0` alongside either consumer.
+The coordinated package set is SDK `7.0.0`, CLI `7.0.0`, and MCP `8.0.0`. All three require Node.js `>=22.13.0`. Install SDK `^7.0.0` alongside either consumer.
 
 ### Migrating to SDK 5.2.0, CLI 5.0.4, and MCP 6.0.1
 

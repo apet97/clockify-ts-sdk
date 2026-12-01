@@ -4,6 +4,8 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 
 ## [Unreleased]
 
+## [7.0.0] — 2026-12-01
+
 - `auth login|status|list|use|logout|exec` keep API keys in the OS keychain, one per named profile. `--profile` and `CLOCKIFY_PROFILE` select one. A stored key belongs to one route (a base URL, or a region and subdomain) and is never sent to another. `CLOCKIFY_API_KEY` still wins over the current profile.
 - `operations list|show|call` search, describe and call every public API operation from the SDK's catalog. The input is checked before anything is sent.
 - `batch` runs NDJSON rows. Every row is checked before the first request, and each gets one result with an `outcome`. A row is sent again only after a 429, after a wait of at most a minute. A write with an unknown outcome stops the batch and is never retried. An interrupt lets the requests in flight finish, a second one gives them up, and an output that cannot be written, or that nobody reads after the second interrupt, stops the batch. Each way every row is reported.
@@ -25,7 +27,7 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 - `tags`, `clients`, `projects` and `tasks update`, and `tasks delete`, refuse to replace a record whose current state is incomplete. A tag read without `archived` was silently un-archived.
 - `webhooks create` refuses a trigger source that contains the workspace ID when its type is not `WORKSPACE_ID`.
 - A build starts from an empty `dist`, as in the SDK and the MCP server, so the package cannot carry a module that was removed.
-- This version needs the next SDK release: it imports `clockify-sdk-ts-115/error-codes`, `/lookup`, `/operations`, `/timer` and `/updates`, which 6.0.0 does not have. The peer range has to follow when the SDK version is set.
+- Requires `clockify-sdk-ts-115 ^7.0.0`: it imports `/error-codes`, `/lookup`, `/operations`, `/timer` and `/updates`, which SDK 6.0.0 does not have.
 
 ## [6.0.0] — 2026-11-29
 
