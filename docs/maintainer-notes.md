@@ -158,7 +158,6 @@ and a human approved its exact hashes.
 - `docs/troubleshooting.md` is generated from `docs/error-codes.json`; run
   `make troubleshooting` after error-registry changes.
 - `docs/ci-contract.json` is enforced by `check-ci-contract.mjs`
-  (`workflows[]`, `supportingDocs[]`, `retiredWorkflows[]`,
-  `actionPinning`, `crossWorkflowNodeVersion`). `actionPinning.enforcedFor` ∪ `knownUnpinned` must name
-  every file in `.github/workflows`; the pin regex matches both `uses:` and
-  `- uses:`.
+  (`workflows[]`, `supportingDocs[]`, `retiredWorkflows[]`, `crossWorkflowNodeVersion`).
+  `workflows[]` must name every file in `.github/workflows`, and every action in those
+  files must be pinned; the pin regex matches both `uses:` and `- uses:`.

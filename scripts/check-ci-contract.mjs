@@ -256,56 +256,16 @@ const pinnedUse = /@[0-9a-f]{40}(?:\s+#\s+v\d+(?:\.\d+)*)?\s*$/;
 const isUsesLine = (line) => /^-?\s*uses:\s/.test(line.trim());
 const usesLines = (path) => readFileSync(path, "utf8").split("\n").filter(isUsesLine);
 
-const { enforcedFor, knownUnpinned } = contract.actionPinning;
-const unpinnedByPath = new Map(knownUnpinned.map((entry) => [entry.path, entry]));
-
+const listed = new Set(contract.workflows.map(({ path }) => path));
 const onDisk = readdirSync(".github/workflows")
     .filter((name) => /\.ya?ml$/.test(name))
     .map((name) => `.github/workflows/${name}`)
     .sort();
 for (const path of onDisk) {
-    const governed = enforcedFor.includes(path) || unpinnedByPath.has(path);
-    if (!governed) {
-        failures.push(
-            `actionPinning: ${path} exists but is in neither enforcedFor nor knownUnpinned; add it to one`,
-        );
-    }
-}
-for (const path of [...enforcedFor, ...unpinnedByPath.keys()]) {
-    if (!onDisk.includes(path))
-        failures.push(`actionPinning: ${path} is governed but does not exist`);
-}
-for (const path of enforcedFor) {
-    if (unpinnedByPath.has(path)) {
-        failures.push(`actionPinning: ${path} cannot be both enforcedFor and knownUnpinned`);
-        continue;
-    }
-    if (!existsSync(path)) continue;
+    if (!listed.has(path)) failures.push(`workflows: ${path} exists but ${contractPath} does not list it`);
     for (const line of usesLines(path)) {
         if (!pinnedUse.test(line)) {
-            failures.push(
-                `actionPinning: ${path} action is not SHA pinned with a version comment: ${line.trim()}`,
-            );
-        }
-    }
-}
-for (const entry of unpinnedByPath.values()) {
-    for (const field of ["openRisk", "closureTarget", "discoveredBy"]) {
-        if (!entry[field])
-            failures.push(`actionPinning: knownUnpinned ${entry.path} must record ${field}`);
-    }
-    if (!existsSync(entry.path)) continue;
-    const stillUnpinned = usesLines(entry.path).filter((line) => !pinnedUse.test(line));
-    if (stillUnpinned.length === 0) {
-        failures.push(
-            `actionPinning: ${entry.path} is now fully SHA pinned; move it from knownUnpinned to enforcedFor`,
-        );
-    }
-    for (const declared of entry.unpinnedUses ?? []) {
-        if (!stillUnpinned.some((line) => line.includes(declared))) {
-            failures.push(
-                `actionPinning: ${entry.path} no longer has unpinned ${declared}; update its knownUnpinned record`,
-            );
+            failures.push(`workflows: ${path} action is not SHA pinned with a version comment: ${line.trim()}`);
         }
     }
 }
@@ -316,6 +276,5 @@ if (failures.length > 0) {
     process.exit(1);
 }
 console.log(
-    `CI contract passed (${contract.workflows.length} workflows, ${contract.retiredWorkflows.length} retired, ` +
-        `${enforcedFor.length} pin-enforced, ${knownUnpinned.length} recorded pin gaps)`,
+    `CI contract passed (${contract.workflows.length} workflows with pinned actions, ${contract.retiredWorkflows.length} retired)`,
 );

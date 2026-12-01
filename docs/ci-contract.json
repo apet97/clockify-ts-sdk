@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "purpose": "CI/workflow posture contract. Checks workflow safety rails, package pack guards, and local documentation.",
+  "purpose": "Every workflow, with the safety rails of each one. The steps of the mutation workflow are in scripts/lib/mutation-ci-workflow-contract.mjs.",
   "workflows": [
     {
       "path": ".github/workflows/ci.yml",
@@ -214,6 +214,9 @@
     },
     {
       "path": ".github/workflows/mutation.yml"
+    },
+    {
+      "path": ".github/workflows/workers-compat.yml"
     }
   ],
   "retiredWorkflows": [
@@ -230,22 +233,6 @@
       "reason": "release-please.yml was retired 2026-07-27: it anchored on GitHub Releases and ignored .release-please-manifest.json, so every PR walked the packages backwards (0.13.0 -> 0.12.1, below what is already on npm). Releases are cut by pushing a prefixed wrapper-v*/cli-v*/mcp-v* tag."
     }
   ],
-  "actionPinning": {
-    "purpose": "Governs which workflows are held to immutable 40-hex SHA action pins. enforcedFor and knownUnpinned must together name every file in .github/workflows, so a NEW workflow cannot silently escape pinning by simply not being listed. knownUnpinned is a recorded gap with a closure target, NOT a standing exemption.",
-    "enforcedFor": [
-      ".github/workflows/ci.yml",
-      ".github/workflows/release.yml",
-      ".github/workflows/ci-cli-release.yml",
-      ".github/workflows/ci-mcp-release.yml",
-      ".github/workflows/mutation.yml",
-      ".github/workflows/codeql.yml",
-      ".github/workflows/docs.yml",
-      ".github/workflows/sandbox-key-health.yml",
-      ".github/workflows/workers-compat.yml"
-    ],
-    "knownUnpinnedClosureHistory": "The last three recorded gaps (codeql.yml, docs.yml, sandbox-key-health.yml -- 7 unpinned uses) were closed on 2026-07-28 with explicit maintainer approval for the .github/workflows/** change, and promoted into enforcedFor. Every workflow in the repo is now SHA-pinned, so knownUnpinned is empty by achievement rather than by omission. Re-adding an entry here is a regression that needs a recorded openRisk and closureTarget.",
-    "knownUnpinned": []
-  },
   "supportingDocs": [
     {
       "path": ".github/dependabot.yml",
