@@ -4,6 +4,8 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 
 ## [Unreleased]
 
+- Internal: lint finds import cycles again. The rule was on, but it could not resolve `./x.js` to `./x.ts`.
+
 ## [8.0.0] — 2026-12-01
 
 - `CLOCKIFY_MCP_READ_ONLY=true` makes a stdio or HTTP deployment read-only: write tools are neither listed nor found, results, guides and prompts name no write tool, and a write is refused at dispatch. An empty or invalid value stops the server from starting. The desktop bundle has the same switch.

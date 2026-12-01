@@ -14,7 +14,7 @@
  * Type-aware rules use `projectService: true` so tsconfig.json is
  * auto-discovered (no static `project` path or `tsconfigRootDir` needed).
  */
-import importPlugin from "eslint-plugin-import-x";
+import importPlugin, { createNodeResolver } from "eslint-plugin-import-x";
 import tseslint from "typescript-eslint";
 
 export default [
@@ -41,6 +41,13 @@ export default [
         },
         plugins: {
             "import-x": importPlugin,
+        },
+        settings: {
+            // Sources import "./x.js". Without this the import rules do not find "./x.ts" and check nothing.
+            "import-x/extensions": [".ts"],
+            "import-x/resolver-next": [
+                createNodeResolver({ extensions: [".ts", ".js"], extensionAlias: { ".js": [".ts", ".js"] } }),
+            ],
         },
         rules: {
             // strictTypeChecked defaults restrict-template-expressions to

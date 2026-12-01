@@ -5,7 +5,7 @@
  * `project: ["./tsconfig.lint.json"]` (which includes tests/**). dist/,
  * node_modules/, and scripts/ are excluded.
  */
-import importPlugin from "eslint-plugin-import-x";
+import importPlugin, { createNodeResolver } from "eslint-plugin-import-x";
 import tseslint from "typescript-eslint";
 
 export default [
@@ -29,6 +29,13 @@ export default [
         },
         plugins: {
             "import-x": importPlugin,
+        },
+        settings: {
+            // Sources import "./x.js". Without this the import rules do not find "./x.ts" and check nothing.
+            "import-x/extensions": [".ts"],
+            "import-x/resolver-next": [
+                createNodeResolver({ extensions: [".ts", ".js"], extensionAlias: { ".js": [".ts", ".js"] } }),
+            ],
         },
         rules: {
             // strictTypeChecked defaults restrict-template-expressions to

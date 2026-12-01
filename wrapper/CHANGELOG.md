@@ -6,6 +6,8 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Internal: lint finds import cycles again. The rule was on, but it could not resolve `./x.js` to `./x.ts`.
+
 ## [7.0.0] — 2026-12-01
 
 ### Added

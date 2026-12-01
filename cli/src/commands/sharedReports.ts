@@ -27,19 +27,7 @@ async function readReportBody(response: {
     }
 }
 
-export const SHARED_REPORT_FILTER_EXPORT_TYPES = ["JSON_V1", "JSON", "CSV", "XLSX", "PDF"] as const;
 const SHARED_REPORT_VIEW_EXPORT_TYPES = ["JSON_V1", "JSON", "CSV"] as const;
-export const SUMMARY_GROUPS = [
-    "CLIENT",
-    "PROJECT",
-    "TASK",
-    "DATE",
-    "WEEK",
-    "MONTH",
-    "TIMEENTRY",
-    "USER",
-    "TAG",
-] as const satisfies readonly ClockifyApi.SummaryGroup[];
 
 export const registerSharedReportsCommand: Registrar = (program, services) => {
     const shared = program

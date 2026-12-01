@@ -4,6 +4,8 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 
 ## [Unreleased]
 
+- Internal: lint finds import cycles again. The rule was on, but it could not resolve `./x.js` to `./x.ts`. One cycle between two command modules is gone.
+
 ## [7.0.0] — 2026-12-01
 
 - `auth login|status|list|use|logout|exec` keep API keys in the OS keychain, one per named profile. `--profile` and `CLOCKIFY_PROFILE` select one. A stored key belongs to one route (a base URL, or a region and subdomain) and is never sent to another. `CLOCKIFY_API_KEY` still wins over the current profile.

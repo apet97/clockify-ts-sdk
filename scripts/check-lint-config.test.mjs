@@ -22,6 +22,24 @@ function runChecker() {
     });
 }
 
+for (const [packageName, file] of [["cli", "src/failure.ts"], ["mcp", "src/client.ts"], ["wrapper", "money.ts"]]) {
+    test(`${packageName} lint finds an import cycle between TypeScript sources`, () => {
+        const lint = spawnSync(
+            process.execPath,
+            [path.join(root, "node_modules/eslint/bin/eslint.js"), "--stdin", "--stdin-filename", file, "--format", "json"],
+            // The input replaces the file on disk, so the parser must not reuse a program built from the disk.
+            {
+                cwd: path.join(root, packageName),
+                input: 'import "./index.js";\n',
+                encoding: "utf8",
+                env: { ...process.env, TSESTREE_SINGLE_RUN: "false" },
+            },
+        );
+        const [{ messages }] = JSON.parse(lint.stdout);
+        assert.deepEqual(messages.filter(({ ruleId }) => ruleId === "import-x/no-cycle").map(({ line }) => line), [1]);
+    });
+}
+
 test("isTestScopeBlock is true only for a files glob targeting tests/**", () => {
     assert.equal(isTestScopeBlock({ files: ["tests/**/*.ts"] }), true);
     assert.equal(isTestScopeBlock({ files: ["src/tools/**/*.ts"] }), false);
