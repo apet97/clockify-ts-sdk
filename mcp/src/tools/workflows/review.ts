@@ -22,8 +22,7 @@ const DAY_DESCRIPTION =
 
 export function reviewInputSchema({ week }: { week: boolean }) {
     return {
-        date: week ? z.never().optional() : z.string().optional().describe(DAY_DESCRIPTION),
-        week_start: week ? z.string().optional().describe(DAY_DESCRIPTION) : z.never().optional(),
+        [week ? "week_start" : "date"]: z.string().optional().describe(DAY_DESCRIPTION),
         start: z.string().optional(),
         end: z.string().optional(),
         include_entries: z.boolean().optional(),

@@ -27,10 +27,24 @@ function resolve(node) {
         .reduce((part, key) => part[key], document);
 }
 
+function include(schema, { properties, required, ...rest }) {
+    for (const [key, value] of Object.entries(rest)) {
+        schema[key] ??= value;
+        if (key !== "description" && JSON.stringify(schema[key]) !== JSON.stringify(value))
+            throw Error("Conflicting allOf " + key);
+    }
+    if (properties) schema.properties = { ...schema.properties, ...properties };
+    if (required) schema.required = [...new Set([...(schema.required ?? []), ...required])];
+}
+
+const line = (text) => text?.replace(/\s+/g, " ").trim();
+
 function inline(node) {
     if (typeof node !== "object" || node === null) return node;
-    const { $ref, example, nullable, ...own } = node;
+    const { $ref, example, nullable, allOf = [], oneOf, anyOf = oneOf, ...own } = node;
+    for (const key of Object.keys(own)) if (key.startsWith("x-")) delete own[key];
     const schema = { ...($ref ? inline(resolve(node)) : {}), ...own };
+    if (schema.description) schema.description = line(schema.description);
     if (schema.properties)
         schema.properties = Object.fromEntries(
             Object.entries(schema.properties).map(([name, child]) => [name, inline(child)]),
@@ -38,12 +52,12 @@ function inline(node) {
     for (const key of ["items", "additionalProperties"]) {
         if (schema[key] !== undefined) schema[key] = inline(schema[key]);
     }
-    for (const key of ["allOf", "oneOf", "anyOf"]) {
-        if (schema[key]) schema[key] = schema[key].map(inline);
-    }
-    if (nullable && schema.type) schema.type = [schema.type, "null"];
-    else if (nullable && schema.oneOf) schema.oneOf.push({ type: "null" });
-    return schema;
+    for (const part of allOf) include(schema, inline(part));
+    if (anyOf) schema.anyOf = anyOf.map(inline);
+    if (!nullable || (schema.type === undefined && schema.anyOf === undefined)) return schema;
+    const { description, ...form } = schema;
+    const forms = Object.keys(form).join() === "anyOf" ? form.anyOf : [form];
+    return { ...(description === undefined ? {} : { description }), anyOf: [...forms, { type: "null" }] };
 }
 
 function hasSigningField(schema, seen = new Set()) {
@@ -77,7 +91,7 @@ function inputSchema(item, op, operationId) {
         if (!["path", "query", "header"].includes(parameter.in))
             throw Error("Unsupported parameter " + parameter.in);
         const group = (groups[parameter.in] ??= objectSchema());
-        const { description } = parameter;
+        const description = line(parameter.description);
         const value = { ...inline(parameter.schema), ...(description === undefined ? {} : { description }) };
         property(group, parameter.name, value, parameter.required);
     }
@@ -123,7 +137,7 @@ for (const [path, item] of Object.entries(document.paths))
             server,
             tags,
             summary,
-            description,
+            description: line(description),
             deprecated,
             effect,
             destructiveHint: twin?.destructiveHint || undefined,

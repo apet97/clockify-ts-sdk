@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import type { CallToolResult } from "@modelcontextprotocol/server";
-import { ClockifyApiError } from "clockify-sdk-ts-115";
+import { ClockifyApiError, ClockifyApiTimeoutError } from "clockify-sdk-ts-115";
 import { ClockifyConnectionError, ConflictError } from "clockify-sdk-ts-115/errors";
 import { describe, expect, it } from "vitest";
 
@@ -398,6 +398,16 @@ describe("errorCodeForError", () => {
             "auth_or_permission",
         );
         expect(errorCodeForError("plain string")).toBe("error");
+    });
+
+    it.each([
+        [402, "feature_unavailable"], [404, "not_found"], [405, "error"], [429, "rate_limited"], [502, "clockify_upstream_error"],
+    ])("names HTTP %i %s", (statusCode, code) => {
+        expect(errorCodeForError(new ClockifyApiError({ statusCode, message: "x" }))).toBe(code);
+    });
+
+    it("calls a timeout a connection error, as the SDK does", () => {
+        expect(errorCodeForError(new ClockifyApiTimeoutError("Timeout exceeded"))).toBe("connection_error");
     });
 });
 

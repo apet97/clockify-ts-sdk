@@ -8,14 +8,13 @@ export type OperationName = (typeof OPERATION_NAMES)[number];
 export type OperationEffect = "read" | "business_write" | "external_side_effect" | "privileged" | "destructive";
 
 export interface OperationSchema {
-    readonly type?: string | readonly string[];
+    readonly type?: string;
     readonly properties?: Readonly<Record<string, OperationSchema>>;
     readonly required?: readonly string[];
     readonly additionalProperties?: boolean | OperationSchema;
     readonly items?: OperationSchema;
     readonly enum?: readonly unknown[];
-    readonly allOf?: readonly OperationSchema[];
-    readonly oneOf?: readonly OperationSchema[];
+    readonly anyOf?: readonly OperationSchema[];
     readonly minLength?: number;
     readonly maxLength?: number;
     readonly pattern?: string;
@@ -27,6 +26,7 @@ export interface OperationSchema {
     readonly format?: string;
     readonly default?: unknown;
     readonly description?: string;
+    readonly deprecated?: boolean;
 }
 
 export interface Operation {
@@ -109,8 +109,8 @@ const words = (text: string): string[] =>
     (text.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().match(/[a-z0-9]+/g) ?? []).map(stem);
 
 function vocabulary(schema: OperationSchema): string[] {
-    const { properties = {}, items, allOf = [], oneOf = [] } = schema;
-    const children = [...Object.values(properties), ...allOf, ...oneOf, ...(items === undefined ? [] : [items])];
+    const { properties = {}, items, anyOf = [] } = schema;
+    const children = [...Object.values(properties), ...anyOf, ...(items === undefined ? [] : [items])];
     return [...Object.keys(properties), ...(schema.enum ?? []).map(String), ...children.flatMap(vocabulary)];
 }
 
@@ -190,23 +190,17 @@ function limitProblem(schema: OperationSchema, value: unknown): string | undefin
 
 function problemsIn(schema: OperationSchema, value: unknown, at: string): string[] {
     if (schema.format === "binary") return value == null ? [`${at} must hold a file`] : [];
-    if (schema.oneOf !== undefined && !schema.oneOf.some((form) => problemsIn(form, value, at).length === 0))
+    if (schema.anyOf !== undefined && !schema.anyOf.some((form) => problemsIn(form, value, at).length === 0))
         return [`${at} has none of the accepted forms`];
-    const combined = (schema.allOf ?? []).flatMap((part) => problemsIn(part, value, at));
-    const types = typeof schema.type === "string" ? [schema.type] : (schema.type ?? []);
-    if (types.length > 0 && !types.some((type) => IS_TYPE[type]?.(value) === true))
-        return [...combined, `${at} must be ${types.join(" or ")}`];
+    if (schema.type !== undefined && IS_TYPE[schema.type]?.(value) !== true) return [`${at} must be ${schema.type}`];
     if (schema.enum !== undefined && !schema.enum.includes(value))
-        return [...combined, `${at} must be one of ${schema.enum.join(", ")}`];
+        return [`${at} must be one of ${schema.enum.join(", ")}`];
     const limit = limitProblem(schema, value);
-    if (limit !== undefined) combined.push(`${at} ${limit}`);
-    if (Array.isArray(value)) {
-        const { items } = schema;
-        return items === undefined
-            ? combined
-            : [...combined, ...value.flatMap((item, index) => problemsIn(items, item, `${at}[${index}]`))];
-    }
-    return isObject(value) ? [...combined, ...fieldProblems(schema, value, at)] : combined;
+    const found = limit === undefined ? [] : [`${at} ${limit}`];
+    const { items } = schema;
+    if (Array.isArray(value) && items !== undefined)
+        found.push(...value.flatMap((item, index) => problemsIn(items, item, `${at}[${index}]`)));
+    return isObject(value) ? [...found, ...fieldProblems(schema, value, at)] : found;
 }
 
 function fieldProblems(schema: OperationSchema, value: Record<string, unknown>, at: string): string[] {

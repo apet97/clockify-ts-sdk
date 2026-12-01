@@ -25,17 +25,15 @@ const parity = JSON.parse(readFileSync(new URL("../../docs/operation-parity.json
 };
 
 function sample(schema: OperationSchema, full: boolean): unknown {
-    const type = typeof schema.type === "string" ? schema.type : schema.type?.[0];
+    const { type } = schema;
     if (schema.format === "binary") return new Blob(["bytes"]);
-    if (schema.oneOf) return sample(schema.oneOf[0]!, full);
+    if (schema.anyOf) return sample(schema.anyOf[0]!, full);
     if (schema.enum) return schema.enum[0];
-    if (type === "object" || schema.properties || schema.allOf) {
-        const parts = (schema.allOf ?? []).map((part) => sample(part, full));
-        if (parts.length === 1 && !schema.properties) return parts[0];
+    if (type === "object" || schema.properties) {
         const own = Object.entries(schema.properties ?? {}).filter(
             ([name]) => full || schema.required?.includes(name),
         );
-        return Object.assign({}, ...parts, Object.fromEntries(own.map(([name, child]) => [name, sample(child, full)])));
+        return Object.fromEntries(own.map(([name, child]) => [name, sample(child, full)]));
     }
     if (type === "array") {
         const length = Math.max(schema.minItems ?? 0, full ? 1 : 0);
@@ -197,6 +195,38 @@ describe("operationInputProblems", () => {
             problems("invoices.update", { workspaceId: "w", path: { invoiceId: "i" }, body: { ...body, visibleZeroFields } });
         expect(given(["TAX"])).toEqual([]);
         expect(given(["VAT"])).toEqual(["body.visibleZeroFields has none of the accepted forms"]);
+    });
+
+    it("accepts null exactly where the API does", () => {
+        const logs = (sortByNewest: unknown) =>
+            problems("webhooks.searchLogs", { workspaceId: "w", path: { webhookId: "h" }, body: { sortByNewest } });
+        expect(logs(null)).toEqual([]);
+        expect(logs(true)).toEqual([]);
+        expect(logs("yes")).toEqual(["body.sortByNewest has none of the accepted forms"]);
+        const field = { workspaceId: "w", path: { userId: "u", customFieldId: "f" } };
+        expect(problems("users.updateUserCustomFieldValue", { ...field, body: { value: null } })).toEqual([]);
+        expect(problems("tags.create", { workspaceId: "w", body: { name: null } })).toEqual(["body.name must be string"]);
+    });
+
+    it("checks a body the spec assembles from two schemas", () => {
+        const update = (body: object) => problems("clients.update", { workspaceId: "w", path: { clientId: "c" }, body });
+        expect(update({ name: "Acme", ccEmails: ["a@example.com"] })).toEqual([]);
+        expect(update({ ccEmails: "a@example.com" })).toEqual(["body.name is missing", "body.ccEmails must be array"]);
+    });
+
+    it("describes inputs with one small set of keywords", () => {
+        const known = new Set([
+            "type", "properties", "required", "additionalProperties", "items", "enum", "anyOf", "minLength", "maxLength", "pattern",
+            "minimum", "maximum", "minItems", "maxItems", "uniqueItems", "format", "default", "description", "deprecated",
+        ]);
+        const unknown: string[] = [];
+        const visit = (schema: OperationSchema, at: string): void => {
+            for (const key of Object.keys(schema)) if (!known.has(key)) unknown.push(`${at}.${key}`);
+            for (const [name, child] of Object.entries(schema.properties ?? {})) visit(child, `${at}.${name}`);
+            for (const child of [...(schema.anyOf ?? []), ...(schema.items ? [schema.items] : [])]) visit(child, at);
+        };
+        for (const { name, input } of all) visit(input, name);
+        expect(unknown).toEqual([]);
     });
 
     it("accepts an empty group the operation does not declare, and an undefined field", () => {

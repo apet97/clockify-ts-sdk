@@ -235,8 +235,8 @@ async function responseResult(op: ExactOperation, preview: Awaited<ReturnType<ty
 export function registerExactOperation(server: McpServer, ctx: Context, op: ExactOperation): void {
     const { name, operationId, method, path, server: origin, tags, summary, description, deprecated, risk, curatedTool } = op;
     const config = {
-        title: summary ?? "",
-        description: description ?? "",
+        title: summary ?? operationId,
+        description: description ?? `${method} ${path}`,
         operationSchema: op.schema,
         _meta: {
             operationId,

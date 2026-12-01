@@ -108,6 +108,7 @@ claude mcp add clockify -- clk115 auth exec -- clockify115-mcp
 clk115 skill install
 ```
 
+- Give an agent that only reports a server that cannot write: set `CLOCKIFY_MCP_READ_ONLY=true`.
 - Writes to business data, people and money need a preview and a confirmation token. The agent shows the preview; a
   person decides.
 - In Claude Code the skills and the server also come as one plugin, from the marketplace file in this repository.

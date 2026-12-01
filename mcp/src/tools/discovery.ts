@@ -167,6 +167,13 @@ export function selectToolSurface(env: NodeJS.ProcessEnv): ToolCategorySelection
     return mergeToolSelections(base === "full" ? "all" : new Set(), mergeToolSelections(selected, extra));
 }
 
+export function selectReadOnly(env: NodeJS.ProcessEnv): boolean {
+    const value = env.CLOCKIFY_MCP_READ_ONLY?.trim().toLowerCase() ?? "";
+    if (["", "0", "false", "no", "off"].includes(value)) return false;
+    if (["1", "true", "yes", "on"].includes(value)) return true;
+    throw new Error("Invalid CLOCKIFY_MCP_READ_ONLY. Use true or false.");
+}
+
 function readRegistry(server: McpServer): ReadonlyMap<string, RegisteredTool> {
     const registered = registeredToolsFor(server);
     if (registered.size < MIN_REGISTERED_TOOLS) {
@@ -256,7 +263,7 @@ function readFilterTerms(schema: z.core.JSONSchema.JSONSchema): FilterTerms {
             else if (field === "group" || field === "groups") terms.set("by " + term, true);
             else if (!terms.has(term)) terms.set(term, false);
         }
-        for (const child of [node.items ?? [], node.anyOf ?? [], node.oneOf ?? [], node.allOf ?? []].flat()) {
+        for (const child of [node.items ?? [], node.anyOf ?? []].flat()) {
             visit(child, field);
         }
     }
@@ -454,10 +461,11 @@ export function rankTools(targets: ReadonlyMap<string, RegisteredTool>, query: s
 }
 
 export function registerDiscoveryTools(server: McpServer, selection: ToolCategorySelection,
-    resolveExact: (name: string) => RegisteredTool | undefined): void {
-    const registry = readRegistry(server);
-    const targets = new Map([...registry].filter(([name]) => !name.startsWith("clockify_api_")));
-    const advertised = new Set(ALWAYS_ADVERTISED_TOOLS);
+    resolveExact: (name: string) => RegisteredTool | undefined, readOnly = false): void {
+    const offered = (name: string) => !readOnly || riskForTool(name) === "read";
+    const curated = [...readRegistry(server)].filter(([name]) => !name.startsWith("clockify_api_"));
+    const targets = new Map(curated.filter(([name]) => offered(name)));
+    const advertised = new Set(ALWAYS_ADVERTISED_TOOLS.filter(offered));
     for (const name of targets.keys()) {
         if (advertised.has(name)) continue;
         const taxonomy = toolTaxonomyFor(name);
@@ -466,13 +474,12 @@ export function registerDiscoveryTools(server: McpServer, selection: ToolCategor
     }
 
     if (selection !== "all" && selection.has("api")) {
-        for (const op of exactOperations().values()) {
-            resolveExact(op.name);
-            advertised.add(op.name);
+        for (const { name } of exactOperations().values()) {
+            if (resolveExact(name)) advertised.add(name);
         }
     }
     defineDelegatingTool(server, "clockify_tools_read", targets, resolveExact);
-    defineDelegatingTool(server, "clockify_tools_write", targets, resolveExact);
+    if (!readOnly) defineDelegatingTool(server, "clockify_tools_write", targets, resolveExact);
     defineTool(
         server,
         SEARCH_TOOL_NAME,
@@ -486,7 +493,7 @@ export function registerDiscoveryTools(server: McpServer, selection: ToolCategor
             },
         },
         ({ query, limit }) => {
-            const names = rankTools(targets, query).slice(0, limit ?? DEFAULT_SEARCH_LIMIT);
+            const names = rankTools(targets, query).filter(offered).slice(0, limit ?? DEFAULT_SEARCH_LIMIT);
             let remainingBytes = 10_000;
             const matches = names.map((tool) => {
                 const operation = tool.startsWith("clockify_api_") ? exactOperations().get(tool) : undefined;
@@ -535,7 +542,8 @@ export function registerDiscoveryTools(server: McpServer, selection: ToolCategor
         },
     );
 
-    for (const [name, handle] of targets) {
-        if (!advertised.has(name)) handle.disable();
+    for (const [name, handle] of curated) {
+        if (!targets.has(name)) handle.remove();
+        else if (!advertised.has(name)) handle.disable();
     }
 }

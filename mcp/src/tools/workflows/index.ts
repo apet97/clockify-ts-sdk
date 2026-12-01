@@ -468,7 +468,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
                 run_id: z.string().min(1).max(48).regex(/^[A-Za-z0-9._-]+$/).optional(),
                 prefix: z.string().min(5).max(64).regex(/^(DEMO-|sdk-demo-)/).optional(),
                 date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-                upsert: z.literal(true).optional(),
+                upsert: z.boolean().refine((value) => value, "demo seeding always reuses what exists").optional(),
             },
             idempotent: true,
         },

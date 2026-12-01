@@ -76,6 +76,9 @@ if (!isObject(manifest.server)) {
             if (config.env.CLOCKIFY_WORKSPACE_ID !== "${user_config.workspace_id}") {
                 fail("server.mcp_config.env.CLOCKIFY_WORKSPACE_ID must come from user_config.workspace_id");
             }
+            if (config.env.CLOCKIFY_MCP_READ_ONLY !== "${user_config.read_only}") {
+                fail("server.mcp_config.env.CLOCKIFY_MCP_READ_ONLY must come from user_config.read_only");
+            }
         }
     }
 }
@@ -101,6 +104,15 @@ if (!isObject(userConfig)) {
             fail("user_config.workspace_id.required must be true");
         }
         requireString(workspaceId.title, "user_config.workspace_id.title");
+    }
+
+    const readOnly = userConfig.read_only;
+    if (!isObject(readOnly)) {
+        fail("user_config.read_only must be an object");
+    } else {
+        if (readOnly.type !== "boolean") fail("user_config.read_only.type must be boolean");
+        if (readOnly.default !== false) fail("user_config.read_only.default must be false, or the value is not substituted");
+        requireString(readOnly.title, "user_config.read_only.title");
     }
 }
 

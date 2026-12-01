@@ -1,6 +1,6 @@
 ---
 name: clockify-mcp
-description: Set up and use the Clockify MCP server (@apet97/clockify-mcp-115) - tool choice, the preview and confirmation flow, and recovery. Use when Clockify tools named clockify_* are available, or when an MCP host has to be connected to Clockify.
+description: Set up and use the Clockify MCP server (@apet97/clockify-mcp-115) - tool choice, the preview and confirmation flow, read-only deployment and recovery. Use when Clockify tools named clockify_* are available, or when an MCP host has to be connected to Clockify.
 ---
 
 # Clockify through MCP
@@ -15,6 +15,9 @@ claude mcp add clockify -- clk115 auth exec -- clockify115-mcp
 
 `auth exec` hands the key from the OS keychain to the server, so no host configuration holds it. The server also reads
 `CLOCKIFY_API_KEY` and `CLOCKIFY_WORKSPACE_ID` from its environment. One server serves one workspace.
+
+For a deployment that must not change anything, set `CLOCKIFY_MCP_READ_ONLY=true`. Write tools are then absent, and a
+call to one is refused.
 
 ## Choose a tool
 

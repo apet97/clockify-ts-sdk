@@ -20,7 +20,8 @@
       "env": {
         "CLOCKIFY_API_KEY": "${user_config.api_key}",
         "CLOCKIFY_WORKSPACE_ID": "${user_config.workspace_id}",
-        "CLOCKIFY_MCP_TOOLS": "lean,group:reports"
+        "CLOCKIFY_MCP_TOOLS": "lean,group:reports",
+        "CLOCKIFY_MCP_READ_ONLY": "${user_config.read_only}"
       }
     }
   },
@@ -37,6 +38,12 @@
       "title": "Clockify workspace ID",
       "description": "The 24-char workspace id (the part of the workspace URL after /workspaces/).",
       "required": true
+    },
+    "read_only": {
+      "type": "boolean",
+      "title": "Read-only",
+      "description": "Offer no tool that changes data in Clockify.",
+      "default": false
     }
   }
 }

@@ -26,6 +26,7 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 
 - Webhook verification rejected every real delivery. Clockify sends `Clockify-Signature`; the SDK read only `Clockify-Signature-Token`, which is still accepted.
 - `Retry-After` values with a decimal fraction are honoured.
+- `classifyClockifyError` classifies a request timeout as `connection_error`. It returned `undefined`, so the CLI and MCP reported the code `error`.
 
 ## [6.0.0] — 2026-11-29
 

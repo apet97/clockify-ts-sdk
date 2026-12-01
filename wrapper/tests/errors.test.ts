@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { errorCodeForMessage } from "../error-codes.js";
+import { errorCodeForMessage, recoveryForCode } from "../error-codes.js";
 import {
     AddonTokenRestrictionError,
     BadRequestError,
@@ -651,6 +651,15 @@ describe("stable SDK error classification", () => {
             statusCode: 402,
         });
         expect(getStableErrorCode(err)).toBe("feature_unavailable");
+    });
+
+    it("classifies a request timeout as a connection error", () => {
+        expect(classifyClockifyError(new ClockifyApiTimeoutError("Timeout exceeded"))).toEqual({
+            code: "connection_error",
+            recovery: recoveryForCode("connection_error"),
+            retryable: true,
+            message: "Timeout exceeded",
+        });
     });
 
     it("keeps retry guidance for rate limits and upstream errors", () => {

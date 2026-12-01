@@ -307,16 +307,16 @@ function withoutStatusLine(message: string, statusCode: number): string | undefi
 
 export function classifyClockifyError(err: unknown): ClockifyErrorClassification | undefined {
     const promoted = promoteApiError(err);
-    if (!(promoted instanceof ClockifyApiError)) return undefined;
-
-    const code = stableCodeForClockifyError(promoted);
-    const classification: ClockifyErrorClassification = {
+    const classify = (code: ClockifyErrorCode, message: string): ClockifyErrorClassification => ({
         code,
         recovery: recoveryForCode(code),
         retryable: retryableForCode(code),
-        message: promoted.message,
-    };
+        message,
+    });
+    if (promoted instanceof ClockifyApiTimeoutError) return classify("connection_error", promoted.message);
+    if (!(promoted instanceof ClockifyApiError)) return undefined;
 
+    const classification = classify(stableCodeForClockifyError(promoted), promoted.message);
     if (promoted.statusCode != null) classification.statusCode = promoted.statusCode;
 
     const serverCode = getErrorCode(promoted);

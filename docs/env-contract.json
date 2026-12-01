@@ -252,6 +252,13 @@
       "evidence": ["mcp/src/tools/discovery.ts", "mcp/README.md"]
     },
     {
+      "name": "CLOCKIFY_MCP_READ_ONLY",
+      "surfaces": ["mcp", "mcp-remote"],
+      "secret": false,
+      "requiredFor": ["read-only stdio and HTTP deployment (true or false, default false)"],
+      "evidence": ["mcp/src/tools/discovery.ts", "mcp/README.md"]
+    },
+    {
       "name": "CLOCKIFY_MCP_DISCOVERY",
       "surfaces": [
         "mcp", "mcp-remote"

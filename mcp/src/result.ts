@@ -40,7 +40,7 @@ import { ConfirmationError, ConfirmationTokenStore, type ConfirmationScope } fro
 import { MCP_RESULT_OUTPUT_SCHEMA } from "./output-schema.js";
 import { throwIfRequestAborted, withRequestSignal } from "./request-cancellation.js";
 import { MissingCredentialsError } from "./setup-error.js";
-import { authorizeToolRequest, ToolAuthorizationError } from "./tool-authorization.js";
+import { authorizeToolRequest, isReadOnly, ToolAuthorizationError } from "./tool-authorization.js";
 import {
     delegatedInvocation,
     observeToolInvocation,
@@ -193,7 +193,8 @@ export function successResult(
     if (changed) envelope.changed = changed;
     if (options.warnings && options.warnings.length > 0) envelope.warnings = options.warnings;
     if (options.clarification) envelope.clarification = options.clarification;
-    if (options.next && options.next.length > 0) envelope.next = options.next.map(routeDelegatedAction);
+    const next = offeredActions(options.next);
+    if (next.length > 0) envelope.next = next.map(routeDelegatedAction);
     return {
         content: [{ type: "text", text: JSON.stringify(envelope) }],
         structuredContent: envelope,
@@ -269,24 +270,7 @@ export function errorCodeForError(err: unknown): ClockifyErrorCode {
     }
     if (err instanceof InvalidToolArguments || err instanceof ConfirmationError) return "invalid_request";
     if (err instanceof ToolAuthorizationError) return "auth_or_permission";
-    // The SDK classifier's catch-all "error" is a non-answer here: it means the
-    // classifier recognized a ClockifyApiError but had no specific code for it.
-    // The clearest case is a real 402, whose feature_unavailable code is
-    // cli/mcp-only and therefore invisible to the SDK-surface status map the
-    // classifier consults — so the classifier falls through to "error". Treat
-    // that "error" as undefined so the unfiltered HTTP-status map can supply the
-    // cross-surface code (402 -> feature_unavailable) before the message matcher.
-    // Cause-aware codes (connection_error/aborted) are non-"error", so they still
-    // win first. Blast radius is exactly 402: it is the only status-bearing
-    // error-code entry lacking the "sdk" surface, so for every other "error"-
-    // classified ClockifyApiError errorCodeForStatus(status) stays undefined and
-    // the message matcher reproduces the prior "error" result unchanged.
-    const classified = classifyClockifyError(err)?.code;
-    return (
-        (classified !== undefined && classified !== "error" ? classified : undefined) ??
-        errorCodeForStatus(status) ??
-        errorCodeForMessage(message)
-    );
+    return classifyClockifyError(err)?.code ?? errorCodeForStatus(status) ?? errorCodeForMessage(message);
 }
 
 export function errorResult(
@@ -381,15 +365,7 @@ function cleanChangeSet(changed: ChangeSet | undefined): ChangeSet | undefined {
         const refs = changed[kind]?.filter((ref) => ref.id.trim().length > 0);
         if (refs && refs.length > 0) out[kind] = refs;
     }
-    return hasChangeSet(out) ? out : undefined;
-}
-
-function hasChangeSet(changed: ChangeSet | undefined): changed is ChangeSet {
-    if (!changed) return false;
-    return ["created", "updated", "deleted", "reused"].some((key) => {
-        const values = changed[key as keyof ChangeSet];
-        return Array.isArray(values) && values.length > 0;
-    });
+    return Object.keys(out).length > 0 ? out : undefined;
 }
 
 export interface ToolConfig<InputArgs extends ZodRawShape = ZodRawShape> {
@@ -424,6 +400,11 @@ export function defineTool<InputArgs extends ZodRawShape = ZodRawShape>(
 }
 
 const delegatingSurface = new AsyncLocalStorage<McpServer>();
+const readOnlyCall = new AsyncLocalStorage<boolean>();
+
+function offeredActions(next: readonly NextAction[] = []): readonly NextAction[] {
+    return readOnlyCall.getStore() ? next.filter(({ tool }) => riskForTool(tool) === "read") : next;
+}
 
 function routeDelegatedAction(action: NextAction): NextAction {
     const server = delegatingSurface.getStore();
@@ -659,7 +640,8 @@ async function invokeTool(
         }
         return result;
     };
-    return withRequestSignal(extra, () => risk === "read" ? run() : writeOutcome.run({ needsVerification: false }, run));
+    const call = () => readOnlyCall.run(isReadOnly(server), run);
+    return withRequestSignal(extra, () => risk === "read" ? call() : writeOutcome.run({ needsVerification: false }, call));
 }
 
 function registerValidatedTool<Args>(
@@ -727,8 +709,8 @@ function registrationConfig<InputArgs extends ZodRawShape>(
     const ui = canonicalUiMetadata(_meta);
     const hints = hintsForTool(name, risk);
     return {
-        ...(!operationSchema || title ? { title } : {}),
-        ...(!operationSchema || description ? { description } : {}),
+        title,
+        description,
         inputSchema: listedInputSchema<unknown, ShapeOutput<InputArgs>>(
             server,
             name,

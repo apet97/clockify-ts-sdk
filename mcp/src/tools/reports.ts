@@ -75,7 +75,7 @@ const customFieldFilterSchema = z
                 z.number(),
                 z.boolean(),
                 z.array(z.unknown()),
-                z.record(z.string(), z.unknown()),
+                z.looseObject({}),
             ])
             .optional(),
     })
@@ -217,7 +217,7 @@ const detailedFilterSchema = z
     })
     .strict();
 const weeklyFilterSchema = z
-    .object({ group: z.enum(["USER", "PROJECT"]), subgroup: z.literal("TIME").describe("Daily time totals within each group.") })
+    .object({ group: z.enum(["USER", "PROJECT"]), subgroup: z.enum(["TIME"]).describe("Daily time totals within each group.") })
     .strict();
 
 function resolveWeeklyRange(

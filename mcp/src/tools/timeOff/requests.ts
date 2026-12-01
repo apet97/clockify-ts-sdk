@@ -320,7 +320,7 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
                     .min(1)
                     .describe("Period start: YYYY-MM-DD for a DAYS-unit policy, RFC3339 for HOURS."),
                 end: z.string().min(1).optional().describe("Period end (RFC3339); HOURS-unit policies need it."),
-                days: zNumberLike(z.number().int().positive())
+                days: zNumberLike(z.number().int().min(1))
                     .optional()
                     .describe("Days requested; DAYS-unit policies need it."),
                 note: z.string().optional(),

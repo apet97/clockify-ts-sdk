@@ -28,8 +28,8 @@ const sharedAttendanceFilterSchema = z
     .strict();
 const sharedDetailedFilterSchema = z
     .object({
-        auditFilter: z.record(z.string(), z.unknown()).optional(),
-        options: z.record(z.string(), z.unknown()).optional(),
+        auditFilter: z.looseObject({}).optional(),
+        options: z.looseObject({}).optional(),
         page: zNumberLike(z.number().int().min(1)).optional(),
         pageSize: zNumberLike(z.number().int().min(1)).optional(),
         sortColumn: z.string().optional(),
@@ -60,7 +60,7 @@ const sharedSummaryFilterSchema = z
 const sharedWeeklyFilterSchema = z
     .object({
         group: z.enum(["PROJECT", "USER"]),
-        subgroup: z.literal("TIME"),
+        subgroup: z.enum(["TIME"]),
     })
     .strict();
 const sharedReportFilterSchema = z

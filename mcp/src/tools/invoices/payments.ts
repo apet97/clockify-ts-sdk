@@ -76,7 +76,7 @@ export function registerInvoicePaymentTools(server: McpServer, ctx: Context): vo
                 "Record one payment against an invoice. `amount` is in MINOR units (cents). Payments are additive and the API does not deduplicate, so a repeated call records a second payment. The API answers with the updated invoice, so `data.paymentId` is recovered by diffing the payments list around the write and is null when the diff names no single new payment. Run dry_run first, then retry with the returned confirm_token.",
             inputSchema: {
                 invoiceId: z.string().min(1),
-                amount: zNumberLike(z.number().int().positive()).describe(
+                amount: zNumberLike(z.number().int().min(1)).describe(
                     "Payment amount in minor units (cents).",
                 ),
                 paymentDate: z

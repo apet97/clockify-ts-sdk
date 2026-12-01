@@ -191,8 +191,6 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 projectId: z.string().min(1),
                 memberships: z.array(PROJECT_MEMBERSHIP_SCHEMA).min(1),
                 userGroups: PROJECT_MEMBERSHIP_GROUPS_SCHEMA.optional(),
-                workspaceId: z.never().optional(),
-                body: z.never().optional(),
             },
         },
         {

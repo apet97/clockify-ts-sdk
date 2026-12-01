@@ -99,6 +99,7 @@ interface CreateMcpPostPipelineOptions {
     bodyLimitBytes?: number;
     maxConcurrentRequests?: number;
     defaultToolCategories?: ToolCategorySelection;
+    readOnly?: boolean;
     observeTool(requestId: string, outcome: ToolOutcome): void;
 }
 
@@ -125,6 +126,7 @@ export function createMcpPostPipeline(
             const { selection: groups, fromHeader } = authInfo[REQUEST_TOOL_GROUPS];
             return buildServer(context, {
                 advertiseListChanged: false,
+                readOnly: options.readOnly ?? false,
                 requestSelectedToolList: fromHeader,
                 toolObserver: (outcome) => {
                     options.observeTool(requestId, outcome);

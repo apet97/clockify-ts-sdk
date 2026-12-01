@@ -76,6 +76,7 @@ interface HttpOptions {
     bodyLimitBytes?: number;
     maxConcurrentMcpRequests?: number;
     defaultToolCategories?: ToolCategorySelection;
+    readOnly?: boolean;
     readinessCacheMs?: number;
 }
 
@@ -122,6 +123,7 @@ export function createClockifyMcpHttpHandler(
         ...(options.defaultToolCategories === undefined
             ? {}
             : { defaultToolCategories: options.defaultToolCategories }),
+        readOnly: options.readOnly ?? false,
         observeTool(requestId, outcome): void {
             emitRemoteLog(logger, {
                 event: "mcp_tool_outcome",

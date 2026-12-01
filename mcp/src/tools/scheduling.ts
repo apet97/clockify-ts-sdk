@@ -39,7 +39,7 @@ const schedulingUserFilterSchema = z
     .object({
         contains: containsFilterSchema.optional(),
         ids: z.array(z.string()).optional(),
-        sourceType: z.literal("USER_GROUP").optional(),
+        sourceType: z.enum(["USER_GROUP"]).optional(),
         status: membershipStatusSchema.optional(),
         statuses: z.array(membershipStatusSchema).optional(),
     })

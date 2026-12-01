@@ -10,7 +10,7 @@ MCP hosts use `@apet97/clockify-mcp-115`. Keys come from the environment or the 
 
 - [Skill for the command line](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/cli/plugin/skills/clockify-cli/SKILL.md): discovery, reads, writes, batches, exit codes
 - [Skill for the SDK](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/cli/plugin/skills/clockify-sdk/SKILL.md): operation catalog, safe updates, webhooks, errors
-- [Skill for the MCP server](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/cli/plugin/skills/clockify-mcp/SKILL.md): setup, tool choice, confirmation, recovery
+- [Skill for the MCP server](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/cli/plugin/skills/clockify-mcp/SKILL.md): setup, tool choice, confirmation, read-only mode, recovery
 - [Recipes](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/recipes.md): webhooks, nightly export, bulk import, agent setup
 
 ## Reference
