@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-// Behavioral proof for wrapper/scripts/verify-dual-build.sh: copies the
-// REAL, already-built wrapper/dist/{esm,cjs} trees (not a hand-authored
-// stub -- a stub would have to duplicate the curated public surface list
-// and would drift from it silently) into an isolated temp fixture shaped
-// like the wrapper root, runs the unmodified script against the pristine
-// copy as a happy-path control, then mutates ONE curated export out of the
-// ESM copy and re-runs to prove the script reds on exactly that gap.
-// Nothing under wrapper/ is ever touched -- the mutation lives entirely in
-// the temp copy, so there is no revert step.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -20,14 +11,6 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const wrapperDist = path.join(root, "wrapper", "dist");
 const scriptSource = path.join(root, "wrapper", "scripts", "verify-dual-build.sh");
 
-// `make sdk-public-api` can run standalone on a fresh checkout, so the
-// test builds the wrapper itself when dist/ is missing rather than adding a
-// sdk-wrapper-build prerequisite (contract-gates already builds it once).
-// The build is an idempotent compile, safe to call repeatedly.
-// node --test runs top-level tests with some concurrency; a bare boolean
-// flag set only after the build finishes would let two concurrent calls
-// both observe "not built yet" and both spawn a build. Caching the
-// in-flight promise itself closes that race.
 let ensureWrapperBuiltPromise = null;
 function ensureWrapperBuilt() {
     if (ensureWrapperBuiltPromise == null) {

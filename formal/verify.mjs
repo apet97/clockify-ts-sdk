@@ -1,32 +1,4 @@
 #!/usr/bin/env node
-// Formal verification runner for clockify-ts-sdk (TLA+ / TLC).
-//
-//   node formal/verify.mjs              current-code suite (default)
-//   node formal/verify.mjs --mutants    check broken variants and defence-in-depth controls
-//   node formal/verify.mjs --deep       larger SDK and SQL bounds
-//   node formal/verify.mjs --all        default + mutants + deep
-//   node formal/verify.mjs --only ID    one run by id (any suite)
-//   node formal/verify.mjs --coverage   list covered sources, functions and model actions
-//   node formal/verify.mjs --list       list run ids
-//   node formal/verify.mjs --trace      print the full TLC counterexample of every violation
-//
-// Exit codes (highest-priority condition wins):
-//   1  unexpected result: a property that should hold is violated (new bug or
-//      model error), a known finding stopped reproducing, a mutant was not
-//      caught, a proposed fix did not pass, a parse error, a deadlock, or a crash
-//   4  drift: sync pins, covered sources or code anchors have drifted
-//   2  only the documented open findings (FINDINGS) reproduced; none is open
-//      at the sync commit, so the expected result there is 0
-//   3  toolchain missing or wrong version (checked first; nothing runs)
-//   0  everything passed and no finding is open
-//
-// Toolchain: Java 11+ and tla2tools.jar v1.7.4 (TLC 2.19, 08 August 2024),
-// sha256 936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88.
-// Default jar path: ~/.cache/tla2tools/v1.7.4/tla2tools.jar; override with
-// TLA2TOOLS_JAR=/path/to/tla2tools.jar (a different sha256 is then a warning,
-// not an error).  Install:
-//   mkdir -p ~/.cache/tla2tools/v1.7.4 && curl -fsSL -o ~/.cache/tla2tools/v1.7.4/tla2tools.jar \
-//     https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools.jar
 import { generatedRequestMatches, syncIssues } from "./sync.mjs";
 import { spawn, execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -55,16 +27,8 @@ const RECOVERY_CFG = "mcp/write-recovery.cfg";
 const API_KEY_CFG = "mcp/api-key-confirm.cfg";
 const DRAIN = "mcp/HttpDrain.tla";
 
-// ---------------------------------------------------------------------------
-// Open findings: the current code violates these properties.  A finding run
-// must keep reproducing until the code is fixed; then flip it to "pass".
-// None is open at the sync commit.  F1-F5 (found at 305c0fd7) were fixed in
-// 1c628266 (F1, F2), 6a60b553 (F3), d6c0d67a (F4) and 561b9691 (F5); each fix
-// is folded into its model and the pre-fix code survives as a REVERT_* constant,
-// so the revert-* mutant runs below prove that undoing a fix breaks its property.
 const FINDINGS = {};
 
-// Default suite: the code at the sync commit.
 const DEFAULT_RUNS = [
     { id: "key-verification", spec: VERIFY_KEY, cfg: VERIFY_CFG, expect: "pass" },
     { id: "write-recovery", spec: RECOVERY, cfg: RECOVERY_CFG, expect: "pass" },
@@ -79,9 +43,6 @@ const DEFAULT_RUNS = [
     { id: "drain-current", spec: DRAIN, cfg: "mcp/drain-current.cfg", expect: "pass" },
 ];
 
-// Mutant suite: each guard removed in the model, and each fix reverted, must
-// break exactly the named property; each layer run must still hold.
-// `set` overrides CONSTANTS of `base`; `only` replaces its INVARIANTS.
 const MUTANT_RUNS = [
     m("mut-verification-slots", VERIFY_KEY, VERIFY_CFG, { IgnoreSlots: "TRUE" }, "ProbeSlotBound", "start a fifth key probe"),
     m("mut-duplicate-probe", VERIFY_KEY, VERIFY_CFG, { DuplicateProbe: "TRUE" }, "SingleFlight", "probe a fingerprint that already has a pending verification"),
@@ -113,7 +74,6 @@ const MUTANT_RUNS = [
     m("mut-key-foreign", API_KEY, API_KEY_CFG, { IgnoreBinding: "TRUE" }, "BindingIsolation", "delete a foreign binding's token"),
     m("mut-key-expiry", API_KEY, API_KEY_CFG, { IgnoreExpiry: "TRUE" }, "ExpiryRespected", "dispatch an expired preview"),
     m("mut-key-capacity", API_KEY, API_KEY_CFG, { IgnoreCapacity: "TRUE" }, "CapacityBound", "insert without checking capacity"),
-    // ---- SDK ----
     m("mut-raw-response-latch", SDK, "sdk/sdk-full.cfg", { MUT_RawResponseDropsLatch: "TRUE" }, "WriteOutcomeSound",
         "generated retry drops ambiguity before the caller wraps a raw response"),
     m("mut-strict-json-success", SDK, "sdk/sdk-full.cfg", { MUT_StrictJsonReturnsText: "TRUE" }, "StrictDecodeKeepsStatus",
@@ -181,7 +141,6 @@ const MUTANT_RUNS = [
     links("strong-map", "map is weak", "NothingOutlivesTheBody", "the links are kept in a Map"),
     layer("layer-core-eager", LINKS, LINKS_CFG, { Broken: '{"core keeps eager"}' }, "RetriedBodySurvives",
         "the generated replay check's clone is superseded by the attempt's in the same synchronous section"),
-    // ---- composition ----
     m("mut-skip-rollback", COMPOSE, "sdk/compose-current.cfg", { MUT_SkipRollback: "TRUE" }, "CleanNoteIsTruthful",
         "compose.ts rollback(undos) never runs the undos"),
     m("mut-drop-no-undo", COMPOSE, "sdk/compose-current.cfg", { MUT_DropNoUndoWarning: "TRUE" }, "CleanNoteIsTruthful",
@@ -194,7 +153,6 @@ const MUTANT_RUNS = [
         "compose.ts `if (ambiguous) warnings.push(ambiguous)` removed (1edf8485 reverted): an ok run reports a possibly-committed best-effort step only as step_failed"),
     m("mut-classifier-throw-escapes", COMPOSE, "sdk/compose-ambiguous.cfg", { MUT_ClassifierThrowEscapes: "TRUE" }, "StepFailureSettles",
         "compose.ts classifyStepFailure try/catch removed (1edf8485 reverted): a throwing classifyFailure escapes runComposition before rollback"),
-    // ---- confirmation ----
     m("mut-split-consume", CONFIRM, "mcp/confirm-race.cfg", { MUT_SplitSelectDelete: "TRUE" }, "SingleUse",
         "confirmations.ts DELETE ... RETURNING split into SELECT then DELETE"),
     m("mut-no-burn", CONFIRM, "mcp/confirm-race.cfg", { MUT_DeleteOnlyOnMatch: "TRUE" }, "WrongCallBurnsToken",
@@ -215,7 +173,6 @@ const MUTANT_RUNS = [
         "revision guard removed: confirmations.ts workspace check alone keeps P10b"),
     layer("layer-revision-guard-alone", CONFIRM, "mcp/confirm-admin.cfg", { MUT_NoWorkspaceCheck: "TRUE" }, "CrossWorkspaceIsolation",
         "workspace check removed: revision check + rotation DELETE alone keep P10b"),
-    // ---- drain ----
     m("mut-no-entry-gate", DRAIN, "mcp/drain-current.cfg", { MUT_NoEntryGate: "TRUE" }, "LateArrivalsRejected",
         "every lifecycle read removed: http.ts `handlerState !== \"ready\"` and both isReady() reads in currentReadiness"),
     layer("layer-no-entry-check", DRAIN, "mcp/drain-current.cfg", { MUT_NoEntryCheck: "TRUE" }, "LateArrivalsRejected",
@@ -244,23 +201,13 @@ const DEEP_RUNS = [
 function m(id, spec, base, set, invariant, breaks) {
     return { id, spec, base, set, only: [invariant], breaks, expect: { mutant: true, invariant } };
 }
-// One fact about what keeps a Request alive, removed from RequestLinks.
 function links(id, fact, invariant, breaks) {
     return m(`links-${id}`, LINKS, LINKS_CFG, { Broken: `{"${fact}"}` }, invariant, breaks);
 }
-// A defence-in-depth layer: with one guard removed, the property must still hold.
 function layer(id, spec, base, set, invariant, breaks) {
     return { id, spec, base, set, only: [invariant], breaks, layer: true, expect: "pass" };
 }
 
-// ---------------------------------------------------------------------------
-// Code anchors: facts the models encode.  Each entry is a list of fragments
-// that must appear in this order (whitespace-insensitive) in the file.  When
-// one disappears, the covered code changed: re-derive the named model action
-// before trusting a pass.  A line that occurs twice is pinned twice, with a
-// distinct fragment between the copies, so deleting either copy is drift.
-// wrapper/src/core/request.ts is generated and gitignored; every anchor on it
-// is also checked against its tracked source, scripts/sdk-codegen/emitter.mjs.
 const GENERATED = "wrapper/src/core/request.ts";
 const EMITTER = "scripts/sdk-codegen/emitter.mjs";
 const ANCHORS = [
@@ -586,13 +533,10 @@ const ANCHORS = [
 function a(file, model, fragments) {
     return { file, model, fragments };
 }
-// One anchor on the generated request.ts and the same one on its emitter.
 function gen(model, fragments) {
     return [a(GENERATED, model, fragments), a(EMITTER, model, fragments)];
 }
 
-// Coverage describes the code-to-model correspondence. Anchors above pin the
-// fragile steps within it; git checks whole source files, including between anchors.
 const COVERAGE = [
     [GENERATED, "request, makePassthroughRequest, executeRequest, dispatchTemplate, isBlockedRedirectError, attemptOf, cloneOf, releaseReplay, keepAbortable, discardBody, abortable, abortableDelay, validatedBaseUrl", SDK, "GStart, GCatch, GRetry, GAbandonOnSignal, GLateResponse, GOnCResolved, GOnCRejected, GConsumeDone, GStrictDecodeFailed, GStrictBodyReadFailed, GErrorBodyReadFailed, GSettle, GSleepDone, GSleepAbort, TimerFires, Abort, BodyReadDone, BodyReadCancelled, WrapCause"],
     [EMITTER, "requestRuntimeSourceWithTimeoutAndRetry (source of generated request.ts)", SDK, "GenMayRetry, GAmbigNext, FinalLatched, BodySigAborted"],
@@ -622,7 +566,6 @@ const COVERAGE = [
 ];
 const COVERED_FILES = [...new Set([...COVERAGE.map(([file]) => file), ...ANCHORS.map(anchor => anchor.file)])];
 
-// ---------------------------------------------------------------------------
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
 if (flag("--help") || flag("-h")) {
@@ -659,7 +602,6 @@ function die(code, message) {
     process.exit(code);
 }
 
-// ---- toolchain -------------------------------------------------------------
 function checkToolchain() {
     try {
         const out = execFileSync("java", ["-version"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
@@ -684,7 +626,6 @@ function checkToolchain() {
     return jar;
 }
 
-// ---- anchors ---------------------------------------------------------------
 const norm = (text) => text.replace(/\s+/g, " ");
 function checkAnchors() {
     const drift = [];
@@ -714,10 +655,6 @@ function checkAnchors() {
     return drift;
 }
 
-// ---- TLC ---------------------------------------------------------------------
-// TLC 2.19 only reads a -config that sits next to the spec, so every run gets
-// a scratch directory holding a copy of the spec and its (possibly generated)
-// config; nothing is ever written inside the repository.
 function cfgFor(run, scratch) {
     const specName = path.basename(run.spec, ".tla");
     const file = path.join(scratch, `${specName}.cfg`);
@@ -746,9 +683,6 @@ function runTlc(jar, run, workers) {
     const started = Date.now();
     return new Promise((resolve) => {
         const child = spawn("java", [
-            // Per-run java.io.tmpdir: SANY extracts the standard modules (TLC.tla, ...)
-            // into the tmpdir, and concurrent JVMs sharing one would read each other's
-            // half-written copy ("Lexical error ... Encountered: <EOF>").
             `-Djava.io.tmpdir=${scratch}`,
             "-XX:+UseParallelGC", "-cp", jar, "tlc2.TLC",
             "-workers", String(workers), "-metadir", path.join(scratch, "states"),
@@ -803,14 +737,12 @@ function traceExcerpt(out) {
     return tail.slice(0, end === -1 ? 200 : end).join("\n");
 }
 
-// ---- main ------------------------------------------------------------------------
 const jar = checkToolchain();
 const drift = checkAnchors();
 const skill = path.join(ROOT, ".claude/skills/verify-clockify-invariants/SKILL.md");
 const sync = syncIssues(ROOT, SYNC_COMMIT, existsSync(skill) ? readFileSync(skill, "utf8") : "", COVERED_FILES);
 console.log(`TLC: ${jar} (${JAR_VERSION})   sync commit: ${SYNC_COMMIT}   runs: ${runs.length}`);
 const t0 = Date.now();
-// Core budget scheduler: the big state spaces get more TLC workers.
 const CORES = Math.max(2, cpus().length);
 const HEAVY = new Set(["sdk-full", "sdk-deep", "confirm-deep", "confirm-race", "confirm-clients"]);
 const want = (run) => Math.min(CORES, HEAVY.has(run.id) ? Math.max(2, Math.floor(CORES / 2)) : 2);

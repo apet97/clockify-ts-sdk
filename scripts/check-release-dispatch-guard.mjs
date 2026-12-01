@@ -67,12 +67,6 @@ function strictTagGuard(step) {
     return step?.if === tagOnlyGuard.slice(4);
 }
 
-/**
- * Validate the exact-artifact release contract. The function is exported so
- * the regression suites can exercise each failure against small fixtures; the
- * workflow-specific validators below opt into it when a release workflow
- * declares the state engine.
- */
 export function validateReleaseWorkflowInvariants(
     workflow,
     { label = "release workflow", expectedJobName, expectedTagPattern } = {},

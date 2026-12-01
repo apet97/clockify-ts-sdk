@@ -1,11 +1,4 @@
 #!/usr/bin/env node
-// Networked proof (NOT part of ordinary offline verification): fetches the
-// exact commit recorded in docs/openapi-source-lock.json from the real
-// public upstream and confirms repository/commit existence, source
-// byte-for-byte identity, and composer identity. Prints only safe metadata
-// (labels, pass/fail, byte counts, hashes) -- never raw file contents or
-// credentials. Exit 0 means the exact immutable bytes were observed; any
-// network failure or mismatch is a nonzero, explicit exit.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

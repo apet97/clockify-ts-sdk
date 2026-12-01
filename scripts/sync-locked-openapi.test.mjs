@@ -158,10 +158,6 @@ test("an ambient sibling with different bytes cannot affect the synchronized out
     const { dir, targetPath } = makeTempTarget();
     const siblingRoot = fs.mkdtempSync(path.join(os.tmpdir(), "fake-goclmcp-sibling-"));
     try {
-        // Place a sibling checkout at the conventional relative location with
-        // DIFFERENT content, and even chdir next to it, to prove the sync
-        // never reads it: only the injected fetcher's response can end up
-        // in the written file.
         const siblingSourceDir = path.join(siblingRoot, "docs", "openapi");
         fs.mkdirSync(siblingSourceDir, { recursive: true });
         fs.writeFileSync(path.join(siblingSourceDir, "clockify-openapi.yaml"), "sibling has completely different bytes\n");

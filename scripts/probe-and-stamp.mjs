@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-/**
- * Read-only, credentials-optional live probe helper.
- *
- * With CLOCKIFY_API_KEY/CLOCKIFY_WORKSPACE_ID unset, exits 0 as an offline-safe
- * no-op. With sandbox credentials, captures safe read probes to git-ignored
- * spec/evidence/probes/*.json, redacts them into committed fixtures, and prints
- * ledger rows for docs/live-probe-ledger.json. Only an HTTP 200 of the expected
- * shape replaces a capture or fixture. Any other status is recorded as a row
- * without one.
- */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";

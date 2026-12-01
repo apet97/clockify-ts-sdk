@@ -1,15 +1,4 @@
 #!/usr/bin/env node
-// ensure-generated-sdk: make a fresh clone able to run wrapper tests and
-// type-checks with no extra step (SDK-7). wrapper/src/** is generated and
-// gitignored, but wrapper/index.ts re-exports from it, so `npm test` and
-// `npm run type-check` failed on a fresh clone until someone knew to run
-// `make sdk-codegen`. Wired as `pretest` / `pretype-check` in
-// wrapper/package.json.
-//
-// When the generated tree is already present this is a no-op, so warm runs
-// pay one existsSync and aggregate gates never see a mid-run diff. When it
-// is absent, the same codegen+sync pipeline `make sdk-codegen` runs is
-// invoked (offline; it reads the committed corrected spec).
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -17,10 +6,6 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const srcMarker = path.join(root, "wrapper", "src", "index.ts");
-// Tests import the package by name (e.g. `clockify-sdk-ts-115/ensure` from
-// the compile-checked examples), and every package export maps into dist/,
-// so a fresh clone needs the dual build too — this was the PR #78 session's
-// second fresh-clone failure after the missing src tree.
 const distMarker = path.join(root, "wrapper", "dist", "esm", "index.js");
 
 if (!fs.existsSync(srcMarker)) {

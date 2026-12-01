@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-// check-tsconfig-parity: wrapper, cli, and mcp each carry their own
-// tsconfig.json rather than extending a shared base (see
-// docs/tsconfig-parity-contract.json's purpose -- no shared base config
-// migration is in scope). This is the declared-equivalence proof that
-// stands in for a shared base: every flag that must be identical is
-// asserted equal, every flag that legitimately differs is named with a
-// reason and checked against the real file, and verbatimModuleSyntax's
-// compiler-side equivalence claim (lint half lives in check-lint-config.mjs)
-// is swept across every tsconfig*.json in the repo.
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -61,11 +52,6 @@ if (failures.length === 0) {
         );
     }
 
-    // paths aliasing: special-cased rather than folded into allowedDiffs
-    // because wrapper's `paths` map is a large, generated-adjacent object
-    // that would have to be duplicated verbatim in the contract to compare
-    // by value -- a second copy that could itself drift. Presence/absence
-    // is the invariant that matters here, not the map's exact contents.
     const pathsRule = contract.pathsAliasing ?? {};
     const wrapperPaths = configsByPackage.wrapper?.compilerOptions?.paths;
     if (pathsRule.wrapperMustDeclarePaths) {
@@ -81,7 +67,6 @@ if (failures.length === 0) {
     }
 }
 
-// verbatimModuleSyntax equivalence sweep across every discovered tsconfig.
 const discovered = await discoverTsconfigs(root, contract.packageDirs ?? []);
 const pinnedFalsePaths = new Set((contract.verbatimModuleSyntaxEquivalence?.pinnedFalse ?? []).map((entry) => entry.path));
 for (const relativePath of discovered) {

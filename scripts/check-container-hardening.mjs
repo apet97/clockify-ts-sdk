@@ -1,19 +1,4 @@
 #!/usr/bin/env node
-// Offline hardening contract for the remote MCP service container. Parses the
-// real deploy/mcp-remote/compose.yaml and mcp/Dockerfile.remote (no Docker
-// daemon, no network) and fails if a hardening invariant is dropped:
-//
-// - compose: the MCP-image services (`mcp`, `admin`) run `read_only: true` with
-//   `cap_drop: [ALL]`; every service sets `no-new-privileges:true`; the
-//   `postgres` image and the `mcp` build's `NODE_IMAGE` arg DEFAULT to a
-//   digest-pinned reference (an override env var may replace them, the
-//   committed default may not float).
-// - Dockerfile: `ARG NODE_IMAGE` defaults to a digest-pinned reference, every
-//   `FROM` builds on it (or on another digest-pinned image), the final stage
-//   runs as `USER node`, and `STOPSIGNAL SIGTERM` keeps the graceful drain.
-//
-// The container smoke/service proofs exercise the built image; this gate is
-// the cheap PR-time guard that the committed files still ask for it.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,8 +14,6 @@ export const DOCKERFILE_PATH = "mcp/Dockerfile.remote";
 const MCP_IMAGE_SERVICES = ["mcp", "admin"];
 const DIGEST_PINNED = /^[^\s@]+@sha256:[0-9a-f]{64}$/;
 
-/** The committed default of a compose value: `${VAR:-default}` -> `default`,
- *  a literal stays itself. `${VAR}` / `${VAR:?msg}` have no default. */
 export function composeDefault(value) {
     if (typeof value !== "string") return undefined;
     const interpolated = value.match(/^\$\{[A-Za-z_][A-Za-z0-9_]*(?::?-)(.*)\}$/);
@@ -38,7 +21,6 @@ export function composeDefault(value) {
     return value.includes("${") ? undefined : value;
 }
 
-/** @returns {{ failures: string[], checks: number }} */
 export function checkCompose(source, composePath = OAUTH_COMPOSE_PATH) {
     const failures = [];
     let checks = 0;
@@ -98,7 +80,6 @@ export function checkCompose(source, composePath = OAUTH_COMPOSE_PATH) {
     return { failures, checks };
 }
 
-/** Dockerfile instructions with line continuations joined and comments dropped. */
 function instructions(source) {
     const joined = source.replace(/\\\r?\n/g, " ");
     return joined
@@ -111,7 +92,6 @@ function instructions(source) {
         });
 }
 
-/** @returns {{ failures: string[], checks: number }} */
 export function checkDockerfile(source) {
     const failures = [];
     const steps = instructions(source);

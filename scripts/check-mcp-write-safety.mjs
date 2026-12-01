@@ -100,11 +100,6 @@ function validateManifest() {
         fail("toolManifest.tools", "must be an array");
         return;
     }
-    // The manifest is the single count source: runtime introspection writes
-    // it and mcp-tool-manifest-drift keeps it honest, so this gate checks the
-    // manifest's own summary against a recount of its tool rows instead of a
-    // hand-typed contract copy. Exact tool-count anchors live in
-    // mcp/tests/server.test.ts and mcp/tests/tool-manifest.test.ts.
     if (manifest.tools.length !== manifest.summary?.totalTools) {
         fail(
             "toolManifest.summary.totalTools",
@@ -148,9 +143,6 @@ function validateManifest() {
         if (annotations.readOnlyHint !== (tool?.risk === "read")) {
             fail(name, `readOnlyHint must be ${tool?.risk === "read"} for risk ${JSON.stringify(tool?.risk)}`);
         }
-        // destructiveHint/openWorldHint are risk-derived and raise-only
-        // (TOOL_HINT_ESCALATIONS in mcp/src/tool-risk.ts): the risk class sets
-        // the floor, and only a confirmation-guarded tool may claim more.
         for (const [key, requiredByRisk] of [
             ["destructiveHint", tool?.risk === "destructive"],
             ["openWorldHint", tool?.risk === "external_side_effect"],

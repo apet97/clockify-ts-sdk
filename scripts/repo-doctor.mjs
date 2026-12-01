@@ -57,7 +57,6 @@ async function readJson(relPath) {
     return JSON.parse(await readText(relPath));
 }
 
-// Script names each workspace must define so the root gates can drive it.
 const REQUIRED_SCRIPT_NAMES = {
     wrapper: ["sync", "type-check", "build", "build:smoke", "test", "prepublishOnly"],
     cli: ["type-check", "build", "test", "prepublishOnly"],

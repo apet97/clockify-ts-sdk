@@ -1,22 +1,3 @@
-// Live-evidence manifest generator for docs/live-evidence-manifest.schema.json.
-//
-// Runs a real, credentialed probe campaign against the pinned sacrificial
-// Clockify sandbox workspace and produces one sanitized row per canonical
-// operation in docs/openapi-operations.json. Read-only operations are
-// called directly; write operations create/mutate/delete throwaway,
-// uniquely-named entities (prefix "clockify115-live-<runId>-") and are
-// cleaned up in the same run. Operations that are confirmed dead, gated by
-// plan/seat limits, irreversible (workspace creation, real user invites,
-// token rotation), or that mutate persistent/shared state without a
-// safe, symmetric read-back are deliberately left at "documented" /
-// "probe-documented" rather than fabricated as "live-success" -- see
-// docs/openapi-source-lock-policy.md and spec/evidence/discrepancies.md
-// for the evidence this campaign was designed against.
-//
-// This script never prints credential values, never writes raw response
-// bodies to the manifest (only structural shape hashes), and requires
-// the same live-environment safety gate (CLOCKIFY_LIVE_WORKSPACE_CONFIRM
-// + workspace fingerprint pin) as scripts/live/orchestrator.mjs.
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -54,24 +35,14 @@ import {
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const FAR_FUTURE_DATE = "2099-06-01T00:00:00Z";
 const FAR_FUTURE_DATE_END = "2099-06-08T00:00:00Z";
-// Some report endpoints (e.g. generateWeeklyReport, generateAttendanceReport)
-// require an exact start-of-day / end-of-day boundary, confirmed live 2026-07-26.
 const FAR_FUTURE_DAY_START = "2099-06-01T00:00:00.000Z";
 const FAR_FUTURE_DAY_END = "2099-06-07T23:59:59.999Z";
-// generateAttendanceReport: when the workspace overtime calculation period is
-// MONTHLY, the reports host 400s (code 501) unless the range covers whole
-// month(s) -- confirmed live 2026-11-12 against the pinned sandbox. A whole
-// past UTC month satisfies that rule and returns 200.
 const PAST_UTC_MONTH_START = "2026-01-01T00:00:00.000Z";
 const PAST_UTC_MONTH_END = "2026-01-31T23:59:59.999Z";
 const contract = JSON.parse(
     fs.readFileSync(path.join(root, "docs", "live-evidence-currentness-contract.json"), "utf8"),
 );
 
-// ---------------------------------------------------------------------
-// Deterministic, order-independent structural shape hashing.
-// Never hashes real values -- only type markers and (sorted) key names.
-// ---------------------------------------------------------------------
 function shapeOf(value) {
     if (value === null || value === undefined) return { t: "null" };
     if (Array.isArray(value)) {
@@ -111,9 +82,6 @@ function httpClassOf(status) {
     return `${digit}xx`;
 }
 
-// ---------------------------------------------------------------------
-// Row bookkeeping
-// ---------------------------------------------------------------------
 const CANONICAL_OPERATIONS = JSON.parse(
     fs.readFileSync(new URL("../../docs/openapi-operations.json", import.meta.url), "utf8"),
 ).operations;
@@ -121,7 +89,6 @@ const OPERATION_ID_BY_KEY = new Map(
     CANONICAL_OPERATIONS.map((op) => [`${op.method} ${op.path}`, op.operationId]),
 );
 
-/** Look up the real canonical operationId for a fallback pushDocumented(key, ...) call. */
 function operationIdFor(operationKey) {
     const operationId = OPERATION_ID_BY_KEY.get(operationKey);
     if (!operationId) throw new Error(`no canonical operationId for ${operationKey}`);
@@ -183,7 +150,6 @@ function pushLiveSuccess(
     return row;
 }
 
-/** Read-only single-call probe: no cleanup concerns. */
 async function liveReadOnly(operationKey, operationId, argsForShape, exec) {
     try {
         const { data, status } = await exec();
@@ -204,12 +170,6 @@ async function liveReadOnly(operationKey, operationId, argsForShape, exec) {
     }
 }
 
-/**
- * Mutation-family probe: pushes a live-success/sandbox-mutation row.
- * Mutation rows remain internally pending until every exact-id fallback and
- * aggregate prefix rescan has completed. Only the final all-clear path
- * promotes them to the schema-visible `cleanup: "passed"` state.
- */
 async function liveMutation(operationKey, operationId, argsForShape, exec) {
     try {
         const { data, status } = await exec();
@@ -231,18 +191,10 @@ async function liveMutation(operationKey, operationId, argsForShape, exec) {
     }
 }
 
-/**
- * DELETE (and other void-responseType) calls resolve their body to
- * `undefined` on success, identical to liveMutation's failure return --
- * a raw `=== undefined` check on the return value cannot distinguish
- * "deleted cleanly" from "delete threw". Check the row's actual recorded
- * status instead.
- */
 function wasLiveSuccess(operationKey) {
     return rows.find((row) => row.operationKey === operationKey)?.status === "live-success";
 }
 
-/** Keep a family pending until the final aggregate cleanup proves it absent. */
 function downgradeFamilyCleanup(operationKeys) {
     const keySet = new Set(operationKeys);
     for (const row of rows) {
@@ -254,9 +206,6 @@ function downgradeFamilyCleanup(operationKeys) {
 
 const cleanupStack = new Map();
 function registerCleanup(label, fn) {
-    // Keep the first callback: it is often the richer archive-then-delete
-    // fallback, while later registrations merely record that normal cleanup
-    // failed. One live entity must correspond to one cleanup attempt.
     if (!cleanupStack.has(label)) cleanupStack.set(label, { label, fn });
 }
 function retireCleanup(label) {
@@ -289,22 +238,11 @@ async function runRegisteredCleanup(deadlineMs) {
     return receipt;
 }
 
-// ---------------------------------------------------------------------
-// Safety gate: identical posture to scripts/live/orchestrator.mjs.
-// ---------------------------------------------------------------------
 let workspaceId;
 let testUserId = process.env.CLOCKIFY_TEST_USER_ID;
 let testProjectId = process.env.CLOCKIFY_TEST_PROJECT_ID;
 let client;
 
-/**
- * The pinned CLOCKIFY_TEST_USER_ID / CLOCKIFY_TEST_PROJECT_ID env values
- * are not guaranteed to be members of the currently-configured
- * CLOCKIFY_WORKSPACE_ID (confirmed live: both 400 "doesn't belong to
- * Workspace" against the pinned sandbox). Resolve real, current
- * workspace-member ids instead of trusting stale env values; fall back
- * to the env value only if live discovery itself fails.
- */
 async function resolveRealIds() {
     const me = await client.users.getCurrentUser();
     if (!/^[0-9a-fA-F]{24}$/.test(me?.id ?? "")) {
@@ -318,7 +256,6 @@ async function resolveRealIds() {
         if (Array.isArray(projects) && projects[0]?.id) testProjectId = projects[0].id;
     } catch {
         cancellation.throwIfRequested();
-        // keep env fallback
     }
 }
 
@@ -349,9 +286,6 @@ async function cleanupTimeEntry(timeEntryId) {
     await client.timeEntries.delete({ workspaceId, timeEntryId });
 }
 
-// =======================================================================
-// TIER A -- read-only operations (no mutation, no cleanup)
-// =======================================================================
 async function tierAReadOnly() {
     await liveReadOnly("GET /user", "getCurrentUser", { self: "string" }, () =>
         withResponse(client.users.getCurrentUser()),
@@ -599,7 +533,6 @@ async function tierAReadOnly() {
                 }),
             ),
     );
-    // Requires an exact 7-day range and a weeklyFilter, confirmed live.
     await liveReadOnly(
         "POST /workspaces/{workspaceId}/reports/weekly",
         "generateWeeklyReport",
@@ -705,8 +638,6 @@ async function tierAReadOnly() {
         { workspaceId },
         () => withResponse(client.timeEntries.listInProgress({ workspaceId })),
     );
-    // getBalancesForPolicy is probed in tierBTimeOffPolicies() once a
-    // throwaway policy exists -- it needs a real policyId path param.
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/time-off/balance/user/{userId}",
         "getBalanceForUser",
@@ -773,9 +704,6 @@ async function tierAReadOnly() {
         { workspaceId },
         () => withResponse(client.webhooks.list({ workspaceId })),
     );
-    // No real addon installation exists in this sandbox to supply a
-    // genuine addonId -- attempt honestly; a 4xx here just means this
-    // isn't verifiable without an installed addon, not a fabricated pass.
     await liveReadOnly(
         "GET /workspaces/{workspaceId}/addons/{addonId}/webhooks",
         "getAddonWebhooksOnWorkspace",
@@ -789,10 +717,6 @@ async function tierAReadOnly() {
         () => withResponse(client.memberProfiles.get({ workspaceId, userId: testUserId })),
     );
 }
-
-// =======================================================================
-// TIER B -- write-op families (throwaway, uniquely-named entities)
-// =======================================================================
 
 async function tierBTags() {
     const tagName = name("tags");
@@ -872,7 +796,7 @@ async function tierBProjects() {
             "PUT /workspaces/{workspaceId}/projects/{projectId}/users/{userId}/cost-rate",
             "PUT /workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate",
         ]) {
-            pushDocumented(key, operationIdFor(key)); // operationId unknown here but every remaining key still needs a row
+            pushDocumented(key, operationIdFor(key));
         }
         return;
     }
@@ -888,8 +812,6 @@ async function tierBProjects() {
     });
     let residual = false;
 
-    // Permission/plan-gated per prior evidence (403 "project templates" on
-    // this API key's plan) -- attempt anyway, honestly falls back if gated.
     const templateProject = await liveMutation(
         "POST /workspaces/{workspaceId}/projects/from-template",
         "createProjectFromTemplate",
@@ -997,10 +919,6 @@ async function tierBProjects() {
             ),
     );
 
-    // updateProjectCustomField / removeProjectCustomField -- explicitly
-    // unprobed anywhere per prior evidence. Attempt against a throwaway
-    // workspace custom field scoped to this throwaway project; both are
-    // deleted with the project regardless of outcome.
     let customFieldId;
     try {
         const { data: field } = await withResponse(
@@ -1073,9 +991,6 @@ async function tierBProjects() {
         );
     }
 
-    // updateProject (PUT, full-replace) -- also probed here with a real
-    // field change (not the archive step, which reuses this same wire
-    // operation but is applied separately below without a second row).
     await liveMutation(
         "PUT /workspaces/{workspaceId}/projects/{projectId}",
         "updateProject",
@@ -1091,10 +1006,6 @@ async function tierBProjects() {
             ),
     );
 
-    // Archive-then-delete: archiving reuses the same wire operation as the
-    // updateProject probe above, so it is applied directly (not through
-    // liveMutation) to avoid a duplicate operationKey; deleteProject is
-    // itself the terminal probe AND the cleanup step.
     try {
         await withResponse(
             client.projects.update({ workspaceId, projectId, name: projectName, archived: true }),
@@ -1186,11 +1097,6 @@ async function tierBClients() {
             ),
     );
 
-    // Dedicated /archive route is unconfirmed/likely-dead per prior
-    // evidence -- archiving is done via the update body-envelope bypass
-    // (core.bodyFromRequest returns `body` verbatim when present), which
-    // is the confirmed live mechanism. This reuses the update wire
-    // operation, so it is applied directly (not through liveMutation).
     try {
         await withResponse(
             client.clients.update({
@@ -1353,9 +1259,6 @@ async function tierBTasks() {
             ),
     );
 
-    // Deleting an active task 400s; mark DONE first (replace-PUT, status
-    // field not archived boolean) -- this reuses the updateTaskOnProject
-    // wire operation, applied directly to avoid a duplicate row.
     try {
         await withResponse(
             client.tasks.update({
@@ -1472,12 +1375,6 @@ async function tierBCustomFieldsWorkspace() {
 }
 
 async function tierBTimeEntries() {
-    // markInvoicedBulk (PATCH .../time-entries/invoiced/bulk) was quarantined
-    // upstream in GOCLMCP PHANTOM_PATHS on 2026-08-04/05: every method
-    // (GET/POST/PUT/PATCH/DELETE/OPTIONS) 404s on the route. It no longer
-    // exists in the canonical operation inventory, so there is nothing left
-    // to document here. See spec/evidence/discrepancies.md
-    // `time-entries.mark-invoiced.bulk-route-404-deferred`.
     if (!testProjectId || !testUserId) {
         for (const key of [
             "POST /workspaces/{workspaceId}/time-entries",
@@ -1541,8 +1438,6 @@ async function tierBTimeEntries() {
     } else {
         const timeEntryId = entry.id;
         registerCleanup(`time entry ${timeEntryId}`, () => cleanupTimeEntry(timeEntryId));
-        // A POST that only reads: the id list is too large for a query string,
-        // so it travels in the request body. No cleanup concern.
         await liveReadOnly(
             "POST /workspaces/{workspaceId}/time-entries/batch",
             "getMultipleTimeEntries",
@@ -1604,7 +1499,6 @@ async function tierBTimeEntries() {
                     }),
                 ),
         );
-        // Un-invoice before delete -- an invoiced entry may not be deletable.
         try {
             await withResponse(
                 client.timeEntries.markInvoiced({
@@ -1632,7 +1526,6 @@ async function tierBTimeEntries() {
         }
     }
 
-    // createForUser + duplicate -- both cleaned up via deleteMany below.
     familyKeys.push(
         "POST /workspaces/{workspaceId}/user/{userId}/time-entries",
         "POST /workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
@@ -1691,12 +1584,6 @@ async function tierBTimeEntries() {
         );
     }
 
-    // PUT on this route is genuinely "Bulk edit time entries" per the
-    // corrected OpenAPI spec (x-fern-sdk-method-name "startTimer" is a
-    // misleading SDK method name, not the wire semantic) -- each array
-    // item requires a real existing id/start/end, confirmed live
-    // 2026-07-26 ("Time entry id cannot have a null value" on a null
-    // id). Bulk-edit the entries already created above.
     familyKeys.push("PUT /workspaces/{workspaceId}/user/{userId}/time-entries");
     if (createdIds.length > 0) {
         await liveMutation(
@@ -1737,9 +1624,6 @@ async function tierBTimeEntries() {
         );
     }
 
-    // PATCH on this route is genuinely "Stop running timer" per the
-    // corrected spec -- needs a real running entry (create() without an
-    // `end` starts one), then stop it via {end}.
     familyKeys.push("PATCH /workspaces/{workspaceId}/user/{userId}/time-entries");
     let runningEntryId;
     try {
@@ -1779,9 +1663,6 @@ async function tierBTimeEntries() {
         );
     }
 
-    // deleteMany -- scoped strictly to the ids this run created (per
-    // prior evidence this op has no probe history; never scope a bulk
-    // delete to anything but entries this run itself created).
     familyKeys.push("DELETE /workspaces/{workspaceId}/user/{userId}/time-entries");
     if (createdIds.length > 0) {
         await liveMutation(
@@ -1875,8 +1756,6 @@ async function tierBExpenses() {
             ),
     );
 
-    // createExpense -- MAJOR units per prior evidence (float dollars in
-    // "total", not "amount"); date must be full ISO8601 with Z.
     familyKeys.push(
         "POST /workspaces/{workspaceId}/expenses",
         "GET /workspaces/{workspaceId}/expenses/{expenseId}",
@@ -1945,8 +1824,6 @@ async function tierBExpenses() {
                     }),
                 ),
         );
-        // No file was attached to this throwaway expense -- downloadReceipt
-        // is genuinely inapplicable here (prior evidence: no probe either).
         pushDocumented(
             "GET /workspaces/{workspaceId}/expenses/{expenseId}/files/{fileId}",
             "downloadExpenseReceipt",
@@ -1976,8 +1853,6 @@ async function tierBExpenses() {
         }
     }
 
-    // Archive-then-delete for the category (soft archive is the real
-    // mechanism per prior evidence; reuses no other op's wire call).
     familyKeys.push(
         "PATCH /workspaces/{workspaceId}/expenses/categories/{categoryId}/status",
         "DELETE /workspaces/{workspaceId}/expenses/categories/{categoryId}",
@@ -2010,9 +1885,6 @@ async function tierBExpenses() {
 }
 
 async function tierBInvoices() {
-    // These writes can move a draft into a state whose cleanup cannot be
-    // proven, or can create a response-lost duplicate whose server-selected
-    // number is not guaranteed to retain the campaign prefix.
     pushProbeDocumented(
         "POST /workspaces/{workspaceId}/invoices/{invoiceId}/payments",
         "addInvoicePayment",
@@ -2042,10 +1914,6 @@ async function tierBInvoices() {
         }
         return;
     }
-    // Deliberately left unpromoted upstream (needs a real payable invoice
-    // with real time/expense entries) and no proven direct delete path
-    // for a post-payment invoice -- both stay probe-documented, not
-    // fabricated as freshly live-verified.
     pushProbeDocumented(
         "POST /workspaces/{workspaceId}/invoices/{invoiceId}/items/import",
         "importInvoiceItems",
@@ -2140,8 +2008,6 @@ async function tierBInvoices() {
         { workspaceId, invoiceId },
         () => withResponse(client.invoices.get({ workspaceId, invoiceId })),
     );
-    // updateInvoice is a full-replace, MAJOR footgun per prior evidence --
-    // percent fields, not the GET's ×100-scaled ints.
     await liveMutation(
         "PUT /workspaces/{workspaceId}/invoices/{invoiceId}",
         "updateInvoice",
@@ -2166,9 +2032,6 @@ async function tierBInvoices() {
             ),
     );
 
-    // itemType must name an existing workspace invoice item-type -- since
-    // that's workspace-config-dependent and unresolved here, this stays
-    // probe-documented rather than guessing a name that 404s.
     pushProbeDocumented(
         "POST /workspaces/{workspaceId}/invoices/{invoiceId}/items",
         "addInvoiceItem",
@@ -2206,9 +2069,6 @@ async function tierBInvoices() {
         );
     }
 
-    // The throwaway invoice client is archive-then-delete like any other
-    // client (reuses the same wire operation already probed in
-    // tierBClients, so applied directly rather than through liveMutation).
     if (invoiceClientId) {
         try {
             await withResponse(
@@ -2235,16 +2095,9 @@ async function tierBInvoices() {
 
 async function tierBWebhooks() {
     const webhookUrl = "https://example.invalid/clockify115-live-evidence-probe";
-    // Webhook names are capped at 30 characters. The per-run short prefix is
-    // passed to aggregate cleanup alongside the standard run prefix, so an
-    // ambiguous create remains discoverable without a dangerous broad match.
     const webhookName = `${webhookPrefix}wh`;
     const webhookUpdatedName = `${webhookPrefix}wh-up`;
     let residual = false;
-    // GET .../webhooks/{webhookId}/logs was quarantined upstream in GOCLMCP
-    // PHANTOM_PATHS on 2026-08-04/05: it was a wrong-verb duplicate of this
-    // same POST, which was already live-success. See
-    // spec/evidence/discrepancies.md `webhooks.logs.method-is-post-not-get`.
     const familyKeys = [
         "GET /workspaces/{workspaceId}/webhooks/{webhookId}",
         "PUT /workspaces/{workspaceId}/webhooks/{webhookId}",
@@ -2283,9 +2136,6 @@ async function tierBWebhooks() {
     registerCleanup(`webhook ${webhookId}`, () =>
         client.webhooks.delete({ workspaceId, webhookId }),
     );
-    // Webhook persistence is eventually consistent: a successful create can
-    // be followed immediately by GET 400 / PUT 404. Poll only the safe list
-    // read; the create and every subsequent mutation remain single-attempt.
     await waitForWebhookVisibility(webhookId);
 
     await liveMutation(
@@ -2356,17 +2206,6 @@ async function tierBWebhooks() {
         downgradeFamilyCleanup(["POST /workspaces/{workspaceId}/webhooks", ...familyKeys]);
 }
 
-/**
- * Balance assignments for the freshly created policy. A fresh policy has no
- * assignment for any user, so the pre-read must return an empty list; if it
- * does not, the workspace already carried state and the family stays
- * probe-documented rather than mutating shared data.
- *
- * Live-verified 2026-08-05: create answers 201 with an empty body and is
- * additive (it adds to an existing assignment and keeps its id), so the
- * assignment id can only come from a read-back. Update applies a delta.
- * Delete needs a note in the request body.
- */
 async function probeBalanceAssignments(policyId) {
     const createKey = "POST /workspaces/{workspaceId}/time-off/balance/assignment";
     const readKey =
@@ -2391,8 +2230,6 @@ async function probeBalanceAssignments(policyId) {
         return;
     }
     if (Array.isArray(before) && before.length > 0) {
-        // Shared pre-existing balance: a delete would destroy real state and
-        // still look clean, so do not mutate it.
         for (const key of [createKey, readKey, updateKey, deleteKey]) {
             pushProbeDocumented(key, operationIdFor(key));
         }
@@ -2470,20 +2307,11 @@ async function tierBTimeOff() {
         }
         return;
     }
-    // Terminal/undeletable per prior evidence -- do not create more
-    // permanent litter (only PENDING requests are deletable; a REJECTED
-    // or APPROVED status is a one-way door).
     pushProbeDocumented(
         "PATCH /workspaces/{workspaceId}/time-off/policies/{policyId}/requests/{requestId}",
         "changeTimeOffRequestStatus",
     );
     const policyName = name("timeoffpolicy");
-    // Confirmed live 2026-07-26: a sparse create body 400s "must not be
-    // null" with no field name -- contrary to the spec's only-`name`-
-    // required claim, the server needs negativeBalance, approve, and
-    // automaticTimeEntryCreation (with defaultEntities, even all-null)
-    // fully populated. Reverse-engineered by mimicking an existing real
-    // policy's GET shape field-for-field until create stopped 400ing.
     const policyBody = {
         name: policyName,
         timeUnit: "DAYS",
@@ -2556,11 +2384,6 @@ async function tierBTimeOff() {
         { workspaceId, policyId },
         () => withResponse(client.timeOffPolicies.get({ workspaceId, policyId })),
     );
-    // Full-replace PUT -- needs the same fully-populated shape as create
-    // (negativeBalance/approve/automaticTimeEntryCreation), confirmed live
-    // 2026-07-26; users/userGroups would be sent FLAT as
-    // {contains,ids,status} filter shapes (not the GET's flat userIds[])
-    // if used instead of everyoneIncludingNew.
     const policyUpdateBody = { ...policyBody, name: `${policyName}-updated` };
     await liveMutation(
         "PUT /workspaces/{workspaceId}/time-off/policies/{policyId}",
@@ -2587,8 +2410,6 @@ async function tierBTimeOff() {
         { workspaceId, policyId },
         () => withResponse(client.balances.listForPolicy({ workspaceId, policyId })),
     );
-    // Mutates a real balance for testUserId with no proven revert path --
-    // stays probe-documented rather than a fresh live mutation.
     pushProbeDocumented(
         "PATCH /workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
         "updateBalance",
@@ -2596,8 +2417,6 @@ async function tierBTimeOff() {
 
     await probeBalanceAssignments(policyId);
 
-    // Far-future dates avoid real approval-notification side effects
-    // (per prior evidence); DAYS-unit policy wants {start,days}.
     const requestNote = name("time-off-request");
     const request = await liveMutation(
         "POST /workspaces/{workspaceId}/time-off/policies/{policyId}/requests",
@@ -2693,10 +2512,6 @@ async function tierBTimeOff() {
         }
     }
 
-    // Archive first -- confirmed live 2026-07-26 that an immediate
-    // delete of an active policy 400s; ARCHIVED is the real enum value
-    // (not "INACTIVE"). This reuses the changeTimeOffPolicyStatus wire
-    // operation already probed above, so it's applied directly.
     try {
         await withResponse(
             client.timeOffPolicies.updateStatus({ workspaceId, policyId, status: "ARCHIVED" }),
@@ -2725,10 +2540,6 @@ async function tierBTimeOff() {
 }
 
 async function tierBScheduling() {
-    // changeRecurringPeriod 400s "cannot be longer than one week" against
-    // a full 7-day assignment (confirmed live 2026-07-26) -- use a short
-    // span for this family's assignment instead of the shared 7-day
-    // FAR_FUTURE_DATE_END.
     const SCHED_END = "2099-06-03T00:00:00Z";
 
     if (!testUserId || !testProjectId) {
@@ -2756,10 +2567,6 @@ async function tierBScheduling() {
         "DELETE /workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
     ];
 
-    // testProjectId (the first project discovered live) is archived --
-    // confirmed live 2026-07-26 "You can not create entities for
-    // archived project" -- so scheduling needs its own active throwaway
-    // project rather than reusing it.
     let schedulingProjectId;
     try {
         const { data: schedulingProject } = await withResponse(
@@ -2787,8 +2594,6 @@ async function tierBScheduling() {
         await client.projects.delete({ workspaceId, projectId: schedulingProjectId });
     });
 
-    // createRecurring's 201 returns an ARRAY of SchedulingAssignment (even
-    // for one-off creates) per prior evidence.
     const created = await liveMutation(
         "POST /workspaces/{workspaceId}/scheduling/assignments/recurring",
         "createRecurringAssignment",
@@ -2854,9 +2659,6 @@ async function tierBScheduling() {
                 }),
             ),
     );
-    // changeRecurringPeriod's real body is {repeat, weeks} (a different
-    // shape from what its SDK method name implies) per the generated
-    // request whitelist, confirmed against wrapper/src directly.
     await liveMutation(
         "PUT /workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
         "changeRecurringPeriod",
@@ -2871,9 +2673,6 @@ async function tierBScheduling() {
                 }),
             ),
     );
-    // Publishing is user-and-range scoped, not assignment scoped. Even with
-    // notifications disabled it could publish a pre-existing assignment for
-    // the sacrificial user, and there is no symmetric unpublish operation.
     pushProbeDocumented(
         "PUT /workspaces/{workspaceId}/scheduling/assignments/publish",
         "publishAssignments",
@@ -2959,8 +2758,6 @@ async function tierBSharedReports() {
         "DELETE /workspaces/{workspaceId}/shared-reports/{sharedReportId}",
     ];
     const reportName = name("sharedreport");
-    // Field names are `type` (not reportType) and `filter` singular
-    // (not filters) per prior evidence.
     const report = await liveMutation(
         "POST /workspaces/{workspaceId}/shared-reports",
         "postWorkspacesWorkspaceIdSharedReports",
@@ -3001,8 +2798,6 @@ async function tierBSharedReports() {
         client.sharedReports.delete({ workspaceId, sharedReportId }),
     );
 
-    // Bare-id GET (no /workspaces/{id} prefix) is the real single-report
-    // read route per prior evidence -- the workspace-prefixed GET is 405.
     await liveMutation(
         "GET /shared-reports/{sharedReportId}",
         "getSharedReportsSharedReportId",
@@ -3010,7 +2805,6 @@ async function tierBSharedReports() {
         () => withResponse(client.sharedReports.view({ sharedReportId, exportType: "JSON_V1" })),
     );
 
-    // Merge semantics per prior evidence -- a name-only PUT keeps filter.
     await liveMutation(
         "PUT /workspaces/{workspaceId}/shared-reports/{sharedReportId}",
         "putWorkspacesWorkspaceIdSharedReportsSharedReportId",
@@ -3041,11 +2835,6 @@ async function tierBSharedReports() {
     if (residual)
         downgradeFamilyCleanup(["POST /workspaces/{workspaceId}/shared-reports", ...familyKeys]);
 
-    // Bare-id GET/export -- read-only, safe against the entity that just
-    // existed above; probe it before delete would be ideal but the
-    // schema/list route already gives broad read coverage, so this
-    // dedicated single-report GET stays documented if not separately
-    // exercised (no canonical op depends on it beyond what's covered).
 }
 
 async function tierBUserGroups() {
@@ -3144,9 +2933,6 @@ async function tierBHolidays() {
         "PUT /workspaces/{workspaceId}/holidays/{holidayId}",
         "DELETE /workspaces/{workspaceId}/holidays/{holidayId}",
     ];
-    // Live boundary, re-confirmed 2026-08-04: update accepts 50 characters
-    // and rejects 51, even though create accepts longer names. Keep both
-    // uniquely-prefixed campaign names below that undocumented PUT limit.
     const holidayName = name("h");
     const updatedHolidayName = name("u");
     const datePeriod = { startDate: "2099-06-01", endDate: "2099-06-01" };
@@ -3180,7 +2966,6 @@ async function tierBHolidays() {
         client.holidays.delete({ workspaceId, holidayId }),
     );
 
-    // Full-replace PUT per prior evidence -- omitted fields 400.
     await liveMutation(
         "PUT /workspaces/{workspaceId}/holidays/{holidayId}",
         "updateHoliday",
@@ -3223,10 +3008,6 @@ async function tierBHolidays() {
 }
 
 async function tierBApprovals() {
-    // Approval submission/resubmission changes shared workflow state and an
-    // ambiguous POST cannot be discovered reliably by the governed prefix
-    // cleanup. Keep these operations explicitly unpromoted until an exact
-    // absence query is available.
     for (const [operationKey, operationId] of [
         ["POST /workspaces/{workspaceId}/approval-requests", "submitApprovalRequest"],
         [
@@ -3245,8 +3026,6 @@ async function tierBApprovals() {
             "POST /workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval",
             "resubmitEntriesForApprovalForUser",
         ],
-        // The two typed submits have the same ambiguous-POST shape as the
-        // untyped ones above and share their cleanup problem.
         [
             "POST /workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
             "createApprrovalRequest_1",
@@ -3261,9 +3040,6 @@ async function tierBApprovals() {
 }
 
 async function tierBFiles() {
-    // The API exposes no delete or expiry contract for a successful upload.
-    // A fresh campaign therefore must not create persistent file litter; the
-    // prior live-success is an explicit safety demotion in the receipt.
     pushProbeDocumented("POST /file/image", "uploadImage");
 }
 
@@ -3281,10 +3057,6 @@ async function tierBUserRoles() {
         );
         return;
     }
-    // The role endpoints expose no direct read-back for this exact
-    // user/entity/role tuple. A successful DELETE is not enough to distinguish
-    // absence from idempotent acceptance, so the former live rows are
-    // deliberately safety-demoted instead of repeating an unverifiable write.
     pushProbeDocumented(
         "POST /workspaces/{workspaceId}/users/{userId}/roles",
         "giveUserManagerRole",
@@ -3294,11 +3066,6 @@ async function tierBUserRoles() {
         "removeUserManagerRole",
     );
 
-    // updateUserCustomFieldValue -- prior evidence flags this as a
-    // sandbox-data gap (no USER-entity field existed), not a dead route.
-    // Create a throwaway USER-entity field, set its value on the pinned
-    // test user, then delete the field entirely (fully reversible: the
-    // value is metadata scoped to a field this run also destroys).
     let userFieldId;
     try {
         const { data: field } = await withResponse(
@@ -3357,15 +3124,6 @@ async function tierBUserRoles() {
     }
 }
 
-/**
- * Operations deliberately left at "documented"/"probe-documented" rather
- * than freshly live-verified: irreversible or high-blast-radius
- * (new-workspace creation, real user invites, one-way webhook token
- * rotation), or mutating persistent/shared state (the workspace itself,
- * or the pinned real test user's account-level settings) without a
- * proven-safe, field-symmetric revert. See docs/openapi-source-lock-
- * policy.md and this campaign's provenance note for the reasoning.
- */
 function tierCDeliberatelyNotLive() {
     pushDocumented("POST /workspaces", "addWorkspace");
     pushDocumented("PUT /workspaces/{workspaceId}/cost-rate", "updateWorkspaceCostRate");
@@ -3387,10 +3145,6 @@ function tierCDeliberatelyNotLive() {
         "PATCH /workspaces/{workspaceId}/webhooks/{webhookId}/token",
         "patchWorkspacesWorkspaceIdWebhooksWebhookIdToken",
     );
-    // Seven deprecated documented-only operations ingested in
-    // official-openapi.deprecated-surface-refresh-2026-09-11; recorded as
-    // documented so manifest coverage matches the 175-operation inventory
-    // without fabricating live-success claims for deprecated/non-functional routes.
     pushDocumented(
         "GET /workspaces/{workspaceId}/scheduling/assignments/projects/totals",
         "getProjectTotals",
@@ -3525,9 +3279,6 @@ async function runCampaignWorker() {
         cancellation.beginCleanup();
         const cleanupDeadlineMs = Date.now() + LIVE_CLEANUP_BUDGET_MS;
         try {
-            // Reassignment is deliberate: registered callbacks close over this
-            // binding, so every aggregate and exact-id cleanup request shares
-            // one deadline instead of receiving a fresh budget per phase.
             client = guardCleanupClientForDeadline(client, { deadlineMs: cleanupDeadlineMs });
             const prefixes = [livePrefix, webhookPrefix, ...GOVERNED_LEGACY_PREFIXES];
             const cleanupOptions = {
@@ -3540,9 +3291,6 @@ async function runCampaignWorker() {
                 deadlineMs: cleanupDeadlineMs,
             };
             registeredCleanup = await runRegisteredCleanup(cleanupDeadlineMs);
-            // Exact-id callbacks handle known creates first. One exhaustive,
-            // dependency-ordered pass then catches ambiguous creates and
-            // proves zero prefixed entities remain.
             const rawCleanup = await cleanupLivePrefixes(cleanupOptions);
             cleanupReceipt = normalizeCleanup(rawCleanup, prefixes.length);
             cleanupReceipt.actions.push({

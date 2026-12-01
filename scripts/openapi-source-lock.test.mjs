@@ -198,7 +198,7 @@ test("rejects a placeholder-bracketed source path", () => {
 });
 
 test("rejects supplying both composer pin forms at once", () => {
-    const candidate = withField({ composerVersion: "1.0.0" }); // VALID_LOCK already has composerSha256
+    const candidate = withField({ composerVersion: "1.0.0" });
     const errors = validateOpenApiSourceLockShape(candidate);
     assert.ok(
         errors.some((message) => message.startsWith("composer:")),

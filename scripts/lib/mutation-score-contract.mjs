@@ -30,11 +30,6 @@ function isSourcePath(packageId, value) {
     );
 }
 
-/**
- * The only permitted zero global floor is the explicit, temporary CLI first
- * calibration. Module-zero validation remains coupled to Stryker source scope
- * below; this function prevents a global zero from slipping past that rule.
- */
 export function validateMutationCalibration({
     packageId,
     globalFloor,
@@ -66,11 +61,6 @@ export function validateMutationCalibration({
     return failures;
 }
 
-/**
- * Require an exact one-to-one mapping between positive Stryker mutation
- * sources and the floor-bearing hand-written modules. Exclusions remain in
- * Stryker config but cannot silently become a governed module floor.
- */
 export function validateMutationModuleFloorScope({
     packageId,
     moduleFloors,

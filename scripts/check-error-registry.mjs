@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// Integrity anchor for the shared error-code registry. The error-docs drift
-// gate catches generated-copy drift, but it trusts docs/error-codes.json. This
-// gate pins that source registry's semantic shape.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -71,13 +68,6 @@ function validateRequiredField(entry, field) {
 }
 
 function groundedBySource(code, haystack) {
-    // Whitespace-tolerant: Prettier wraps a long `expect(...).toBe(` call
-    // onto its own line, putting the string literal on the NEXT line
-    // (`.toBe(\n    "code",\n)`). A plain substring needle misses that
-    // shape entirely -- found while wiring V1's per-code test references,
-    // where wrapper/tests/error-code-wiring.test.ts's own assertions for
-    // "invalid_request" and "auth_or_permission" are formatted exactly
-    // this way and were false-negatives under the old substring check.
     const escaped = code.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const needles = [
         String.raw`return\s*"${escaped}"`,
@@ -170,13 +160,6 @@ for (const id of reachableCodes) {
         fail(`contract.reachableCodes id "${id}" is not in ${contract.registry}`);
         continue;
     }
-    // A non-empty httpStatus array skips this whole-haystack pass: several
-    // codes (e.g. "conflict") are only provoked in mcp/tests/*.test.ts files
-    // outside reachabilitySources' 5-file list, so this check alone cannot
-    // ground them. The testReferences block below is the real, per-code,
-    // file-scoped closer for every reachable code -- it does not carry this
-    // skip, so a code cannot pass V1's traceability requirement by declaring
-    // an httpStatus array alone.
     if (Array.isArray(entry.httpStatus) && entry.httpStatus.length > 0) continue;
     if (!groundedBySource(id, reachabilityHaystack)) {
         fail(
@@ -186,17 +169,6 @@ for (const id of reachableCodes) {
     }
 }
 
-// Per-code test-reference mapping (V1). The whole-haystack check above skips
-// verification entirely for any code with a non-empty httpStatus array,
-// which made roughly half of "reachable codes grounded" a self-declared
-// JSON fact rather than a verified one (found while sizing V1: "conflict"'s
-// only provoking test lives in mcp/tests/tasks-tool.test.ts, outside
-// reachabilitySources). This section requires, for EVERY reachable code
-// regardless of httpStatus, a file + code-literal marker naming the
-// specific test that provokes it -- semantic proof lives in the referenced
-// test file's own content (re-checked here via groundedBySource), never in
-// the marker text itself, so a renamed test title cannot silently rot the
-// reference.
 const testReferences = contract.testReferences && typeof contract.testReferences === "object"
     ? contract.testReferences
     : {};

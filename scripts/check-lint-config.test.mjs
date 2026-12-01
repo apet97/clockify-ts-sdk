@@ -22,8 +22,6 @@ function runChecker() {
     });
 }
 
-// --- lib/lint-config.mjs: pure structural helpers -----------------------
-
 test("isTestScopeBlock is true only for a files glob targeting tests/**", () => {
     assert.equal(isTestScopeBlock({ files: ["tests/**/*.ts"] }), true);
     assert.equal(isTestScopeBlock({ files: ["src/tools/**/*.ts"] }), false);
@@ -44,8 +42,6 @@ test("findContiguousRange finds a preset spread by reference, not by shape", () 
     assert.equal(range.has(configArray[0]), false);
     assert.equal(range.has(configArray[3]), false);
 
-    // A shape-identical but reference-distinct pair must NOT match: this is
-    // the exact case a dropped-and-hand-copied preset would produce.
     const lookalike = [{ rules: { "eslint-rule-a": "error" } }, { rules: { "eslint-rule-b": "error" } }];
     assert.equal(findContiguousRange(lookalike, preset), null);
 });
@@ -96,8 +92,6 @@ test("findOffRuleLines stops at real code and reports no rationale", () => {
     assert.equal(hits[0].rationaleText, "");
 });
 
-// --- scripts/check-lint-config.mjs: real-repo integration ---------------
-
 test("lint config check passes against the real repo's three configs", () => {
     const result = runChecker();
     assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
@@ -105,10 +99,6 @@ test("lint config check passes against the real repo's three configs", () => {
 });
 
 test("lint config check reds when strictTypeChecked is dropped from a real config", async () => {
-    // Mutates the real wrapper/eslint.config.js on disk, runs the real
-    // checker, and restores the file in `finally` no matter what -- the
-    // same mutate-and-check pass used to author the gate, not a fixture
-    // double (see scripts/check-cli-write-safety.test.mjs for precedent).
     const testPath = path.join(root, "wrapper", "eslint.config.js");
     const original = await readFile(testPath, "utf8");
     const needle = "...tseslint.configs.strictTypeChecked,";

@@ -1,16 +1,4 @@
 #!/usr/bin/env node
-// Downstream validator for the operation-level sanitized live-evidence
-// manifest (docs/live-evidence-manifest.schema.json). A credentialed sandbox
-// campaign produces a sanitized candidate; this validator checks the exact
-// human-approved candidate again before and after import.
-//
-// Validates: shape, exact operation-set equality with
-// docs/openapi-operations.json, canonical commit/hash equality with the
-// current docs/openapi-source-lock.json (a stale manifest is rejected, not
-// silently accepted), allowed status/proofKind/cleanup values, every
-// live-success row has evidence id + timestamp + shape hashes, every
-// sandbox-mutation row has a cleanup state, and no forbidden sensitive
-// data pattern (24-hex ID, email, URL) anywhere in the document.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -72,7 +60,6 @@ function isStrictUtcInstant(value) {
     );
 }
 
-/** Pure shape validation, no filesystem/cross-reference checks. */
 export function validateLiveEvidenceManifestShape(manifest, { nowMs = Date.now() } = {}) {
     const errors = [];
 
@@ -226,7 +213,6 @@ const SENSITIVE_PATTERNS = [
     { name: "URL", re: /https?:\/\//i },
 ];
 
-/** Recursively scan every string leaf value for forbidden sensitive-data patterns. */
 export function scanForSensitiveData(value, pathLabel = "$") {
     const findings = [];
     if (typeof value === "string") {
@@ -245,25 +231,6 @@ export function scanForSensitiveData(value, pathLabel = "$") {
     return findings;
 }
 
-/**
- * Full semantic validation: shape, sensitive-data scan, source-lock
- * fingerprint currency, and exact operation-set equality against the
- * canonical operation inventory.
- */
-/**
- * Validate a live-evidence manifest.
- *
- * `requireInventoryCoverage: false` keeps every structural, attestation, and
- * operationId check but drops the "one row per canonical operation" rule.
- * `requireSourceLockCurrency: false` drops only the lock-fingerprint equality
- * check against the current `sourceLock` (while still requiring a valid
- * `sourceLock` object and full 40-hex/64-hex shape on the manifest).
- * The campaign launcher needs those relaxations only for the tracked baseline
- * manifest it is about to replace when `docs/openapi-source-lock.json` and
- * `docs/openapi-operations.json` have advanced. The manifest the campaign emits
- * is still validated with both checks on, and `check-live-evidence-currentness`
- * enforces both on the committed result.
- */
 export function validateLiveEvidenceManifest(
     manifest,
     {
@@ -341,7 +308,6 @@ export function validateLiveEvidenceManifest(
     return errors;
 }
 
-/** Derive headline counts from imported rows only -- never from prose/YAML markers. */
 export function deriveHeadlineCounts(manifest) {
     const rows = Array.isArray(manifest?.operations) ? manifest.operations : [];
     const counts = { total: rows.length, documented: 0, "probe-documented": 0, "live-success": 0 };

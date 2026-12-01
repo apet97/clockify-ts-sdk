@@ -17,8 +17,6 @@ function runChecker() {
     });
 }
 
-// --- lib/tsconfig-parity.mjs: pure structural helpers -------------------
-
 test("checkRequiredFlags reports every package whose value diverges", () => {
     const configs = {
         a: { compilerOptions: { strict: true, isolatedModules: true } },
@@ -60,8 +58,6 @@ test("discoverTsconfigs finds every tsconfig*.json file in the given package dir
     assert.ok(found.includes("mcp/tsconfig.lint.json"));
     assert.ok(found.every((relativePath) => /^tsconfig.*\.json$/.test(path.basename(relativePath))));
 });
-
-// --- scripts/check-tsconfig-parity.mjs: real-repo integration -----------
 
 test("tsconfig parity check passes against the real repo's three packages", () => {
     const result = runChecker();

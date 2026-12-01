@@ -103,13 +103,6 @@ const behavioralTests = stringArray("behavioralTests", contract.behavioralTests)
 const behavioralTestSources = new Map();
 for (const testPath of behavioralTests) behavioralTestSources.set(testPath, await readRel(testPath));
 
-// The behavioral proof below only checks that the mutation-leaves suite
-// EXITS zero -- a suite pinned to the wrong case count still exits zero as
-// long as its own internal `toHaveLength` assertion agrees with itself. That
-// let the pinned count (30) and this contract's `expected.mutatingLeaves`
-// (35) drift apart silently for a release cycle: five leaves shipped with no
-// behavioral test, and nothing here noticed. Cross-check the suite's own
-// pinned count against the contract instead of trusting exit-status alone.
 const mutationLeavesTestPath = behavioralTests.find((testPath) =>
     path.basename(testPath) === "mutation-leaves.test.ts",
 );

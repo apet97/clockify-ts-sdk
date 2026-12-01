@@ -148,8 +148,6 @@ test("rejects conflicting profile templates for the same profile/service", () =>
     assert.ok(result.reasons.some((r) => r.includes("conflicting")), JSON.stringify(result.reasons));
 });
 
-// --- H02-ROUTING approval gate ---
-
 test("rejects a matrix that is not approved:true", () => {
     const matrix = minimalValidMatrix();
     matrix.approved = false;
@@ -191,8 +189,6 @@ test("rejects a lingering pending-review marker anywhere in an approved matrix",
     }
 });
 
-// --- subdomain label validation ---
-
 test("validateSubdomainLabel accepts a plain lowercase alphanumeric-hyphen label", () => {
     assert.equal(validateSubdomainLabel("acme-corp").ok, true);
     assert.equal(validateSubdomainLabel("a").ok, true);
@@ -218,8 +214,6 @@ test("validateSubdomainLabel rejects leading or trailing hyphen", () => {
 test("validateSubdomainLabel rejects the empty label", () => {
     assert.equal(validateSubdomainLabel("").ok, false);
 });
-
-// --- operation -> service derivation ---
 
 function op(operationId, method, path, serversOverride) {
     return { operationId, method, path, servers: serversOverride };

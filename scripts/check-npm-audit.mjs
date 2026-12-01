@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// Governed full-dependency npm audit gate. Runs `npm audit --json` and
-// fails closed on every advisory that is not covered by a current, justified,
-// expiring exception in docs/npm-audit-exceptions.json. Exceptions expire, must name
-// upstream tracking, and go stale-red the moment the advisory disappears.
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";

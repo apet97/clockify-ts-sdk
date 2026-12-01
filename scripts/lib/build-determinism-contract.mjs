@@ -1,13 +1,5 @@
-// Shape and wiring rules for docs/build-determinism-contract.json.
-//
-// Until 2026-07-28 that contract was read by nothing: check-build-determinism.mjs
-// hardcoded the package name and the dist path, so `scope` and `requiredBehavior`
-// were decorative prose that could contradict the checker indefinitely. The
-// contract now supplies the checker's two real inputs — which workspace to build
-// and which tree to hash — so editing it changes behaviour rather than nothing.
 export const CONTRACT_PATH = "docs/build-determinism-contract.json";
 
-/** The build inputs the checker takes from the contract. Throws on a bad shape. */
 export function resolveBuildDeterminismConfig(contract) {
     const failures = validateContractShape(contract);
     if (failures.length > 0) {
@@ -46,12 +38,6 @@ function validateContractShape(contract) {
     return failures;
 }
 
-/**
- * Wiring rules that need the repo around them: the checker exists, the make
- * target runs it, and `fullGateOnly` matches where the verify plan actually
- * schedules the gate. The verify plan — not the Makefile layout — owns aggregate
- * membership, so that is what gets asked.
- */
 export function validateBuildDeterminismContract({
     contract,
     makefile,

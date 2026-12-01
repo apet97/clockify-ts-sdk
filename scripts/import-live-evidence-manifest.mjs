@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-// Import a freshly generated, human-approved live-evidence manifest
-// (H01-LIVE) into spec/evidence/live-evidence-manifest.json. The sandbox
-// campaign writes a sanitized candidate outside the tracked evidence tree;
-// this separate step binds the exact approved bytes before import.
-//
-// Requires the exact expected SHA-256 of the source artifact bytes (H01-LIVE
-// must supply this) so a swapped or tampered file cannot be imported
-// silently. Refuses to write when hash verification, shape validation,
-// source-lock fingerprint currency, or exact operation-set coverage fails.
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -30,13 +21,6 @@ import {
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-/**
- * Verify an upstream manifest artifact's bytes against an expected SHA-256,
- * validate it, and atomically write it to targetPath only on success.
- * Never accepts a headline count as input -- counts are always derived
- * from validated operation rows after the fact. Returns
- * { ok, errors, changed, counts? } and never touches targetPath on failure.
- */
 export function importLiveEvidenceManifest({
     sourceBytes,
     expectedSha256,

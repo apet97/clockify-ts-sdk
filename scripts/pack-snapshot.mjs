@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-// Generate or verify <pkg>/.packsnapshot — the sorted `npm pack --dry-run`
-// file list. Run `node scripts/pack-snapshot.mjs --pkg=wrapper|cli|mcp`
-// after a package's public surface or generated file names change (build
-// first); `--check` verifies the committed baseline still matches the built
-// tarball.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";

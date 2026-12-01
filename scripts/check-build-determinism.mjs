@@ -1,10 +1,4 @@
 #!/usr/bin/env node
-// Build the wrapper twice and fail if dist bytes differ. This catches
-// nondeterministic emit before it reaches npm pack snapshots or consumer smoke.
-//
-// The workspace to build and the tree to hash come from
-// docs/build-determinism-contract.json, so that contract is load-bearing rather
-// than decorative; see scripts/lib/build-determinism-contract.mjs.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -22,7 +16,6 @@ import { makeStepGroupsForPhase } from "./lib/verify-plan.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const contract = JSON.parse(readFileSync(path.join(root, CONTRACT_PATH), "utf8"));
 
-// Validate the wiring before spending two full builds on it.
 const wiringFailures = validateBuildDeterminismContract({
     contract,
     makefile: readFileSync(path.join(root, "Makefile"), "utf8"),

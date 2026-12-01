@@ -28,8 +28,6 @@ function safeOptions(overrides = {}) {
     return { expectedWorkspaceFingerprint: SAFE_FINGERPRINT, ...overrides };
 }
 
-// --- prefix enforcement ---
-
 test("createLivePrefix output is accepted by buildProbePlan", () => {
     const prefix = createLivePrefix();
     const plan = buildProbePlan({ prefix });
@@ -54,8 +52,6 @@ test("maps request isPublic to the project's public response field", () => {
     assert.equal(GET_FIELD_KEYS.isPublic, "public");
     assert.ok(PROBED_FIELDS.includes("billable"));
 });
-
-// --- field restoration/cleanup planning ---
 
 test("buildProbePlan describes the full create -> hydrate -> minimal-update -> re-fetch -> compare -> cleanup sequence", () => {
     const plan = buildProbePlan({ prefix: createLivePrefix() });
@@ -112,8 +108,6 @@ test("runProbe refuses to create anything when cleanup cannot be planned (fail c
     assert.equal(created, false);
 });
 
-// --- redaction ---
-
 test("buildReceipt records only booleans per probed field, never raw values", () => {
     const hydrated = { color: "#00FF00", note: "clockify115-live-probe-note", public: true, billable: true };
     const afterMinimalUpdate = { color: "#00FF00", note: null, public: false, billable: false };
@@ -157,8 +151,6 @@ test("runProbe's returned receipt never contains the created project id or name"
     assert.ok(!serialized.includes(projectName));
 });
 
-// --- missing credentials ---
-
 test("validateProbeEnvironment rejects missing credentials", () => {
     assert.throws(() => validateProbeEnvironment({}, safeOptions()), /live_configuration_invalid/);
 });
@@ -183,8 +175,6 @@ test("validateProbeEnvironment accepts full credentials + ack against the pinned
     assert.equal(result.apiKey, SAFE_ENV.CLOCKIFY_API_KEY);
     assert.equal(result.workspaceId, SAFE_ENV.CLOCKIFY_WORKSPACE_ID);
 });
-
-// --- refusal outside a sacrificial workspace marker ---
 
 test("validateProbeEnvironment refuses an unconfirmed workspace even with ack set", () => {
     assert.throws(

@@ -70,7 +70,7 @@ test("accepts a well-formed manifest covering the full canonical inventory", () 
 });
 
 test("rejects a manifest missing a required operation row", () => {
-    const manifest = validManifest([validRow()]); // missing the second canonical operation
+    const manifest = validManifest([validRow()]);
     const errors = validateLiveEvidenceManifest(manifest, {
         sourceLock: SOURCE_LOCK,
         operationInventory: OPERATION_INVENTORY,
@@ -166,7 +166,6 @@ test("rejects a live-success row missing evidence id or verified time", () => {
             observedHttpClass: "2xx",
             requestShapeSha256: "c".repeat(64),
             responseShapeSha256: "d".repeat(64),
-            // evidenceId and verifiedAt deliberately omitted
         },
     ]);
     const errors = validateLiveEvidenceManifestShape(manifest);
@@ -272,9 +271,6 @@ test("requires canonical source-lock and operation-inventory references", () => 
 });
 
 test("requireInventoryCoverage:false drops only the coverage rule", () => {
-    // A stale baseline: one canonical row missing, one row for an operation
-    // the inventory no longer has. This is exactly the shape the campaign
-    // launcher must accept for the manifest it is about to replace.
     const stale = validManifest([
         validRow(),
         validLiveSuccessRow({
@@ -293,7 +289,6 @@ test("requireInventoryCoverage:false drops only the coverage rule", () => {
         [],
     );
 
-    // Structure, attestation, and operationId agreement still fail closed.
     const mismatched = validManifest([
         validRow({ operationId: "wrongOperationId" }),
         validLiveSuccessRow(),
@@ -333,7 +328,6 @@ test("requireSourceLockCurrency:false drops only the lock-fingerprint currency r
         [],
     );
 
-    // Shape, missing sourceLock object, and operationId agreement still fail closed.
     const malformedCommit = validManifest([validRow(), validLiveSuccessRow()]);
     malformedCommit.canonicalCommit = "not-a-sha";
     assert.ok(

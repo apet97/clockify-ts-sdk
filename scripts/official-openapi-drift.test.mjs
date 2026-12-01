@@ -31,15 +31,9 @@ test("a successful fetch that finds no new official operations resolves without 
 
 test("malformed JSON from a successful fetch does not silently succeed", async () => {
     const fetcher = async () => ({ ok: true, status: 200, text: async () => "{not valid json" });
-    // Constrain the reason like the three siblings above: the body reaches
-    // `parseSpec` -> `JSON.parse` outside the fetch try/catch, so `SyntaxError`
-    // is the exact failure. A bare `rejects` would also pass if the module
-    // threw before ever parsing.
     await assert.rejects(() => fetchLiveAndCompare({ fetchImpl: fetcher }), SyntaxError);
 });
 
-// A parameter the official surface declares and the custom spec does not is the
-// class of regression that stayed green through every gate until 2026-08-07.
 test("a query parameter dropped from a shared operation is reported", () => {
     const withParams = (params) => ({
         paths: {

@@ -1,16 +1,4 @@
 #!/usr/bin/env node
-// Binds the already-imported live-evidence manifest's trustworthiness to the
-// exact governed inputs that determine whether it is still current: the
-// upstream OpenAPI source lock, the downstream corrected snapshot, the
-// canonical operation inventory, and the local live-harness generator
-// (docs/live-evidence-currentness-contract.json names the exact list).
-//
-// A manifest that predates a change to any governed input is stale and must
-// be rejected as release evidence -- staleness is fixed only by a genuine
-// re-verification against the real governed inputs, never by hand-editing
-// docs/live-evidence-currentness.json to match. This module also re-runs the
-// existing manifest-vs-source-lock/operation-inventory cross-check
-// (check-live-evidence-manifest.mjs) instead of duplicating that logic.
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -50,18 +38,11 @@ function isSafeRelativePath(value) {
     return !path.isAbsolute(value) && normalized !== ".." && !normalized.startsWith("../");
 }
 
-/** Deterministic combined fingerprint over an ordered list of governed inputs and their hashes. */
 export function computeInputFingerprint(governedInputs, inputHashes) {
     const lines = governedInputs.map((inputPath) => `${inputPath}:${inputHashes[inputPath] ?? ""}`);
     return sha256Hex(Buffer.from(lines.join("\n"), "utf8"));
 }
 
-/**
- * Hash every governed input via the injected reader (testable without real
- * files). Returns { hashes, missing } -- missing lists inputs the reader
- * could not resolve, so callers can classify them as stale instead of
- * throwing.
- */
 export function hashGovernedInputs(governedInputs, readFileBytes) {
     const hashes = {};
     const missing = [];
@@ -81,11 +62,6 @@ export function hashGovernedInputs(governedInputs, readFileBytes) {
     return { hashes, missing };
 }
 
-/**
- * Read each input once and retain an immutable byte snapshot. Callers can then
- * parse and hash the same bytes instead of reopening mutable files between
- * validation steps.
- */
 export function captureInputSnapshot(inputPaths, readFileBytes) {
     const bytesByPath = new Map();
     for (const inputPath of new Set(inputPaths)) {
@@ -93,7 +69,6 @@ export function captureInputSnapshot(inputPaths, readFileBytes) {
             const bytes = readFileBytes(inputPath);
             if (Buffer.isBuffer(bytes)) bytesByPath.set(inputPath, Buffer.from(bytes));
         } catch {
-            // The snapshot reader below reports missing inputs to the validator.
         }
     }
     return (inputPath) => {
@@ -103,12 +78,6 @@ export function captureInputSnapshot(inputPaths, readFileBytes) {
     };
 }
 
-/**
- * Pure currentness check: recomputes governed-input hashes and the combined
- * fingerprint, compares them against the recorded currentness record, and
- * (when a manifest is supplied) re-validates it against the current source
- * lock and operation inventory. Returns { ok, staleReasons, errors }.
- */
 export function checkLiveEvidenceCurrentness({
     governedInputs,
     campaignInputs,
@@ -251,13 +220,6 @@ export function checkLiveEvidenceCurrentness({
             ...validateLiveEvidenceManifest(manifest, { sourceLock, operationInventory, nowMs }),
         );
 
-    // The manifest-vs-lock cross-check above only proves internal
-    // consistency: that the manifest agrees with whatever the lock claims.
-    // It never proves the lock itself tells the truth about the bytes this
-    // repo actually ships. Compare the lock's attested hash/size directly
-    // against the shipped snapshot's real, freshly-computed hash (audit
-    // S-01/finding F1: the lock attested a stale GOCLMCP commit while every
-    // other gate passed because nothing made this comparison).
     const shippedSpecPath = "spec/corrected/clockify.corrected.openapi.yaml";
     if (sourceLock !== undefined && validInputs.includes(shippedSpecPath)) {
         const actualSpecSha256 = actualHashes[shippedSpecPath];

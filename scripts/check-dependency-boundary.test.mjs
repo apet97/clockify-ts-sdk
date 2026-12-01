@@ -1,12 +1,3 @@
-// Tests for the forbidden-import-marker scan used by
-// scripts/check-dependency-boundary.mjs.
-//
-// The marker direction here is FORBIDDEN: presence fails the gate. The
-// false-* risk is therefore inverted relative to required-identifier gates
-// like check-replay-fixtures: a doc comment that merely *mentions* a marker
-// must not red the gate (false RED), while a real import of the marker must
-// keep failing. Do not require call/import position beyond that — weakening
-// the code-side match would turn this into a false-green gate.
 import assert from "node:assert/strict";
 import test from "node:test";
 
@@ -86,7 +77,6 @@ test("an escaped quote does not end a string early", () => {
 });
 
 test("markers split across a comment boundary do not match", () => {
-    // "wrapper/" in code + "src" only inside a comment must not concatenate.
     const text = 'const a = "wrapper/"; /* src */\n';
     assert.deepEqual(forbiddenMarkerFindings(text, MARKERS), []);
 });

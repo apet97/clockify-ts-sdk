@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// Guards that the three token-bearing release workflows pin actions/checkout and
-// actions/setup-node to immutable 40-hex commit SHAs (not mutable major tags).
-// See finding ci-rel-3 / CVE-2025-30066.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";

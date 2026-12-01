@@ -4,7 +4,6 @@ import fs from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import test from "node:test";
 
-/** Run one probe against a canned response and report everything it did. */
 async function probe(t, name, body, { status = 200, redactStatus = 0 } = {}) {
     const args = process.argv;
     const env = process.env;
@@ -70,11 +69,9 @@ for (const [status, bucket] of [
     [405, "unsupported"],
     [429, "workspace-state-limited"],
     [500, "workspace-state-limited"],
-    // Not the expected success status, so not evidence for the fixture either.
     [204, "workspace-state-limited"],
     [206, "workspace-state-limited"],
 ]) {
-    // An array body would match the success shape, and HTML would not decode.
     for (const body of status === 204 ? [null] : ["[]", '{"message":"refused"}', "<html></html>"]) {
         const name = `HTTP ${status} with ${body}`;
         test("fixture kept: " + name, async t => {

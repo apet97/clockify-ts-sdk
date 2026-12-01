@@ -27,7 +27,6 @@ const safeCommandHints = [
     "make perfect-full",
 ];
 
-// Fields a maintainer needs to triage an escalation; paired with this bundle.
 const escalationTemplateFields = [
     "Surface",
     "Package/version",

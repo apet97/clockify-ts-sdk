@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-// Synchronize the downstream OpenAPI snapshot (spec/corrected/clockify.corrected.openapi.yaml)
-// from the immutable, network-verified upstream lock (docs/openapi-source-lock.json).
-//
-// The only input to what gets written is the real public upstream, fetched
-// through an immutable commit-addressed URL -- never an ambient sibling
-// checkout (e.g. ../GOCLMCP). A sibling comparison is available only as an
-// explicit, separately labeled developer convenience (--dev-compare-sibling)
-// that never influences what gets written.
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -16,15 +8,6 @@ import { ownerRepoFromUrl, validateOpenApiSourceLockShape } from "./lib/openapi-
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-/**
- * Download the exact locked source, verify it against the lock's claims,
- * and atomically replace targetPath if (and only if) verification passes.
- * Never reads targetPath's sibling directories or any ambient checkout --
- * the written bytes come solely from fetchImpl's response to the exact,
- * commit-addressed immutable URL. Returns
- * { ok, errors, changed, bytes?, sha256? } and never touches targetPath on
- * a verification failure.
- */
 export async function syncLockedOpenApi({ lock, targetPath, fetchImpl } = {}) {
     const fetcher = fetchImpl ?? globalThis.fetch;
 
@@ -116,12 +99,6 @@ export async function syncLockedOpenApi({ lock, targetPath, fetchImpl } = {}) {
     return { ok: true, errors: [], changed, bytes: bytes.length, sha256: digest };
 }
 
-/**
- * Developer convenience only, NOT release proof: compares an ambient sibling
- * checkout's file against the same locked path, purely for local debugging
- * before a real upstream fix lands. Never called by syncLockedOpenApi and
- * never influences what gets written.
- */
 export function compareSiblingDeveloperConvenienceOnly(lock, siblingRepoRoot) {
     const siblingPath = path.join(siblingRepoRoot, lock.sourcePath);
     if (!fs.existsSync(siblingPath)) {

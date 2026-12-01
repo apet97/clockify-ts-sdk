@@ -1,16 +1,3 @@
-// MCP surface extractor. Current builds expose the registry owned by
-// buildServer(). Older published builds predate that API, so they are queried
-// through tools/list and reconciled with their exhaustive risk registry. The
-// only permitted risk-only name is that package's declared, disabled discovery
-// tool. Private SDK state is never inspected on either path.
-//
-// `fakeContext()` (mcp/scripts/introspect-harness.mjs) is reused AS-IS from
-// this repo's own scripts/ -- not shipped by either package, and
-// deliberately version-independent: it is a plain `{ workspaceId, client }`
-// object with a throw-on-any-access Proxy for `client`, so it registers
-// every tool structurally without a network/SDK call regardless of which
-// buildServer() (candidate or published) consumes it. See that file's own
-// header comment.
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import fs from "node:fs";
@@ -90,20 +77,12 @@ async function listLegacyRegisteredTools(packageRoot, server) {
     return governedNames;
 }
 
-/**
- * @param {string} packageRoot absolute path to the package root
- * @returns {Promise<{ version: string, tools: string[] }>} `tools` is the
- *   sorted list of registered MCP tool names.
- */
 export async function extractMcpSurface(packageRoot) {
     const pkg = JSON.parse(fs.readFileSync(path.join(packageRoot, "package.json"), "utf8"));
 
     const serverPath = path.join(packageRoot, "dist", "server.js");
     const { buildServer, registeredToolsFor } = await import(pathToFileURL(serverPath).href);
 
-    // Surface extraction must not inherit a developer's local stdio setting.
-    // Published builds that predate BuildServerOptions read process.env and
-    // ignore the extra argument, so clear the setting while registration runs.
     const ambientDiscovery = process.env.CLOCKIFY_MCP_DISCOVERY;
     delete process.env.CLOCKIFY_MCP_DISCOVERY;
     let server;

@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// update-readme-tables: regenerates the generated:cli-commands and
-// generated:mcp-workflow-tools blocks in cli/README.md and mcp/README.md
-// from docs/cli-commands.json and docs/mcp-tools.json.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

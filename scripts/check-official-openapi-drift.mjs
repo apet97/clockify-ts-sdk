@@ -1,11 +1,4 @@
 #!/usr/bin/env node
-// official-openapi-drift contract checker.
-//
-// Validates the official-vs-custom drift contract shape, that the three generated
-// trust surfaces exist and carry the generator banner, and that no CLI/MCP
-// consumer calls an SDK method bound to a live-dead route. The staleness of the
-// generated surfaces themselves is enforced by
-// `node scripts/official-openapi-drift.mjs --check`.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -51,7 +44,6 @@ function assertStringArray(label, value, { min = 1 } = {}) {
 
 const contract = readJson("docs/official-openapi-drift-contract.json", "contract") ?? {};
 
-// --- shape ---
 if (contract.schemaVersion !== 1) fail("schemaVersion: must be 1");
 assertNonEmptyString("purpose", contract.purpose);
 assertNonEmptyString("generatedBanner", contract.generatedBanner);
@@ -66,7 +58,6 @@ if (failures.length > 0) {
     process.exit(1);
 }
 
-// --- generated surfaces exist + carry the banner ---
 for (const surface of generatedSurfaces) {
     const text = readRelative(surface);
     if (text && !text.includes(contract.generatedBanner)) {
@@ -74,18 +65,9 @@ for (const surface of generatedSurfaces) {
     }
 }
 
-// --- report library + driver exist ---
 readRelative(contract.reportLibrary);
 readRelative(contract.driver);
 
-// --- no consumer advertises a phantom/dead-route SDK method ---
-// The generated SDK still exposes methods bound to routes that are DEAD live
-// (404 "No static resource" / 405 — the official OpenAPI omits them and the spec
-// quarantines them). A CLI command or MCP tool that calls one fails on every
-// invocation, so none may. This makes the "phantom routes are quarantined, not
-// advertised as tools" conformance claim ENFORCED rather than merely asserted.
-// Each entry is live-verified (2026-06-22) with its live replacement; see
-// spec/evidence/discrepancies.md.
 const DEAD_ROUTE_METHODS = {
     "scheduling.update": "PUT /scheduling/assignments/{id} dead — use scheduling.updateRecurring",
     "scheduling.delete": "DELETE /scheduling/assignments/{id} dead — use scheduling.deleteRecurring",

@@ -5,32 +5,7 @@ import ts from "typescript";
 
 const MAX_TRACE_DEPTH = 24;
 const MAX_STATIC_ALTERNATIVES = 64;
-// Scaling guard, not a security invariant: it stops the synthetic-invocation
-// walk from growing without bound. Recalibrated 2026-08-05 from 256 after the
-// CLI gained approvals.ts and balanceAssignment.ts for the 7 newly ingested
-// operations, which took the measured count to 257. Re-pinned to 270 (a tight
-// ~5% margin). `analysisStats.syntheticInvocations` reports the measured value
-// so the next recalibration measures rather than guesses.
-// Recalibrated 2026-11-30 from 270 to 305 (a tight ~5% margin over 290 measured).
 const MAX_SYNTHETIC_INVOCATIONS = 305;
-// Complexity canary, not the zero-cast security invariant. Recalibrated after
-// the remote MCP boundary added auth, database, and transport code: with the
-// App-only sources excluded; complete production analysis measures
-// 11,544 work units after the demo workflow added bounded, read-before-write
-// idempotency checks. Keep about 0.6% correction headroom. Recalibrated
-// 2026-11-11 from 11,865 to 12,152 (~0.6% headroom over 12,079 measured work
-// units after stateless tool-category filtering and shared search normalization
-// in mcp/src). Recalibrated 2026-11-29 from 12,152 to 13,408 (~0.6% headroom
-// over 13,328 measured): the Wave 1/2 CLI and MCP merges had already moved main
-// to 13,275, past the old canary; the F3/F5 fixes add 20 and making
-// cli/src/commands/tasks.ts statically resolvable adds 33. Recalibrated
-// 2026-11-29 (W8) from 13,408 to 13,660 (~0.57% headroom over 13,583 measured):
-// --time-view-mode on six CLI commands and timeViewMode on six MCP tools.
-// Recalibrated 2026-11-30 from 13,660 to 16,100 (~0.58% headroom over 16,007
-// measured; main measures 13,644): the lean and exact-operation MCP tiers and
-// API-key admission. Two constructs the analysis could not follow (a runtime
-// spread into a rest parameter and a class built from a dynamic import) were
-// rewritten rather than exempted.
 const MAX_ANALYSIS_WORK = 16100;
 const THIS_SUBSTITUTION = Symbol("this receiver substitution");
 const REST_ARGUMENTS_SUBSTITUTION = Symbol("rest arguments substitution");
@@ -9873,12 +9848,6 @@ function analyzeProgram({
         return writePath === leafPath || leafPath.startsWith(`${writePath}/`);
     }
 
-    /**
-     * Latest definite write that dominates a later use: the last unconditional
-     * write, promoted by the earliest per-path write of any alternative group
-     * whose every path writes. Shared by the cross-statement and same-invocation
-     * cutoffs so the two analyses can never drift apart.
-     */
     function definiteWriteCutoff(definiteWrites) {
         let cutoff = definiteWrites
             .filter((write) => write.alternativeGroup == null)
@@ -10235,10 +10204,6 @@ function analyzeProgram({
             }
             const accessPath = context.accessPath ?? [];
             const projection = [...(write.projection ?? []), ...accessPath];
-            // Preserve a requested result projection through ordinary initializers and
-            // aliases. Calls consume it at their returned expressions; literals consume
-            // it at the selected property/element. Destructuring writes still apply their
-            // own indexed projection first.
             const deferAccessPath = accessPath.length > 0 && (write.projection?.length ?? 0) === 0;
             const values = deferAccessPath
                 ? [write.value]
@@ -11649,8 +11614,6 @@ function analyzeProgram({
                     )
                 ) {
                     const paths = rootProjectionPaths.length > 0 ? rootProjectionPaths : [[]];
-                    // The existing trace/depth accounting covers the single-path walk;
-                    // charge only the additional alternatives materialized here.
                     chargeAnalysisWork(Math.max(0, paths.length - 1));
                     if (paths.length > maxAlternatives) {
                         analysisFailures.add(

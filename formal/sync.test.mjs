@@ -21,7 +21,6 @@ test("an edit outside the anchors still invalidates the reviewed source", (t) =>
     git("init", "--quiet");
     writeFileSync(source, "function covered() { return 1; }\n");
     git("add", "source.ts");
-    // A tree object gives git diff a real baseline without creating a commit.
     const baseline = git("write-tree");
     const check = () => syncIssues(root, baseline, `Sync commit: \`${baseline}\``, ["source.ts"]);
     assert.deepEqual(check(), []);

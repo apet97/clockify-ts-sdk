@@ -1,12 +1,3 @@
-// Networked verification for the immutable OpenAPI source lock
-// (docs/openapi-source-lock.json / docs/openapi-source-lock.schema.json).
-//
-// This module never trusts the lock's own claims: it fetches the exact
-// locked commit through immutable GitHub URLs (raw content addressed by
-// full commit SHA, never a branch/tag) and an explicit repository/commit
-// existence check, then compares byte counts and SHA-256 digests against
-// what the lock claims. A fetcher is always injected so offline tests never
-// touch the network; production wiring passes the real global fetch.
 import { createHash } from "node:crypto";
 
 import { ownerRepoFromUrl, validateOpenApiSourceLockShape } from "./openapi-source-lock.mjs";
@@ -31,12 +22,6 @@ async function fetchExactBytes(fetcher, label, url, errors) {
     return buffer;
 }
 
-/**
- * Verify a shape-valid OpenAPI source lock against the real, publicly
- * hosted upstream commit. Returns { ok, errors, checks } where checks is a
- * list of { label, ok, bytes? } entries safe to print (byte counts and
- * pass/fail only -- never raw file contents or credentials).
- */
 export async function verifyOpenApiSourceLock(lock, { fetchImpl } = {}) {
     const fetcher = fetchImpl ?? globalThis.fetch;
     const errors = [];
@@ -52,7 +37,6 @@ export async function verifyOpenApiSourceLock(lock, { fetchImpl } = {}) {
         return { ok: false, errors: [`repositoryUrl: could not derive owner/repo from ${lock.repositoryUrl}`], checks: [] };
     }
 
-    // 1. The commit must exist and belong to this exact repository.
     const commitApiUrl = `https://api.github.com/repos/${ownerRepo}/commits/${lock.commit}`;
     let commitResponse;
     try {
@@ -77,7 +61,6 @@ export async function verifyOpenApiSourceLock(lock, { fetchImpl } = {}) {
     }
     checks.push({ label: "commit-exists", ok: !errors.some((message) => message.startsWith("commit:")) });
 
-    // 2. Source file: exact byte count and SHA-256.
     const rawBase = `https://raw.githubusercontent.com/${ownerRepo}/${lock.commit}`;
     const sourceUrl = `${rawBase}/${lock.sourcePath}`;
     const sourceBytes = await fetchExactBytes(fetcher, "source", sourceUrl, errors);
@@ -96,8 +79,6 @@ export async function verifyOpenApiSourceLock(lock, { fetchImpl } = {}) {
         checks.push({ label: "source-bytes", ok: false });
     }
 
-    // 3. Composer identity: always fetched (composerPath is always present);
-    //    hash-compared only when composerSha256 was the pinning form.
     const composerUrl = `${rawBase}/${lock.composerPath}`;
     const composerBytes = await fetchExactBytes(fetcher, "composer", composerUrl, errors);
     if (composerBytes) {

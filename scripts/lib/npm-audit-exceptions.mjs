@@ -1,6 +1,3 @@
-// Governed npm-audit exception evaluation. Pure logic so the checker and its
-// tests share one implementation (mirrors scripts/lib/mutation-score.mjs).
-
 const SEVERITIES = new Set(["info", "low", "moderate", "high", "critical"]);
 const SUPPORTED_AUDIT_REPORT_VERSIONS = new Set([2]);
 
@@ -19,13 +16,6 @@ function sanitizeDiagnosticText(value) {
         .slice(0, 2_000);
 }
 
-/**
- * Validate the top-level shape emitted by `npm audit --json`.
- *
- * npm can return a parseable `{ error: ... }` object for registry and
- * transport failures. That is not an audit report and must never be treated
- * as an empty vulnerability set.
- */
 export function validateAuditReport(report) {
     const failures = [];
     if (!isRecord(report)) {
@@ -51,7 +41,6 @@ export function validateAuditReport(report) {
     return failures;
 }
 
-/** Parse and validate raw stdout from `npm audit --json`. */
 export function parseAuditReport(stdout) {
     if (typeof stdout !== "string" || stdout.trim() === "") {
         return { report: null, failures: ["report: npm returned empty stdout"] };
@@ -66,12 +55,6 @@ export function parseAuditReport(stdout) {
     return { report: failures.length === 0 ? report : null, failures };
 }
 
-/**
- * Return safe process evidence for a governed audit command.
- * stdout is intentionally represented only by its byte count; stderr and
- * spawn errors are bounded and stripped of control characters/credential-like
- * values before they can enter a receipt or terminal log.
- */
 export function auditCommandDiagnostics(result) {
     return {
         status: Number.isInteger(result?.status) ? result.status : null,
@@ -88,7 +71,6 @@ function advisoryIdFromUrl(url) {
     return match === null ? null : match[1];
 }
 
-/** Collect the distinct advisories (id, module, severity) an npm audit --json report observes. */
 export function observedAdvisories(report) {
     const observed = new Map();
     for (const vulnerability of Object.values(report?.vulnerabilities ?? {})) {
@@ -101,10 +83,6 @@ export function observedAdvisories(report) {
                 severity: via.severity ?? "unknown",
                 title: via.title ?? "",
             };
-            // `advisoryIdFromUrl` returns a non-empty string or `null` (never
-            // `undefined`), so the `??` picks the id key in exactly the cases an
-            // explicit `id === null` branch would not. Advisories without a GHSA
-            // id de-duplicate on module+title instead.
             observed.set(id ?? `unidentified:${entry.module}:${entry.title}`, entry);
         }
     }
@@ -154,11 +132,6 @@ function validateRegisterShape(register, failures) {
     return register.exceptions;
 }
 
-/**
- * Evaluate an npm audit report against the exception register. Fails closed:
- * unexcepted, expired, severity-drifted, unidentifiable, and stale entries
- * are all failures. Returns { failures, observed }.
- */
 export function evaluateAudit(report, register, now = new Date()) {
     const failures = validateAuditReport(report);
     if (failures.length > 0) return { failures, observed: [] };
@@ -207,13 +180,6 @@ export function evaluateAudit(report, register, now = new Date()) {
     return { failures, observed };
 }
 
-/**
- * Evaluate one spawnSync-like `npm audit --json` result.
- *
- * Exit status 1 is valid when npm found advisories, so status alone is not a
- * failure. Spawn errors, signals, unsupported statuses, malformed/error
- * envelopes, and status/report contradictions all fail closed.
- */
 export function evaluateAuditCommand(result, register, now = new Date()) {
     const diagnostics = auditCommandDiagnostics(result);
     const failures = [];

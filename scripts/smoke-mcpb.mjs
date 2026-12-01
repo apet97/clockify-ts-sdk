@@ -222,8 +222,6 @@ try {
         readFileSync(path.join(root, "docs", "mcp-tool-manifest.json"), "utf8"),
     );
     const registeredTools = toolManifest.tools.map((tool) => tool.name);
-    // The MCP contract carries no hand count since 2026-08-09; the manifest
-    // is the count source, so check its own summary against its rows here.
     if (registeredTools.length !== toolManifest.summary?.totalTools) {
         fail("committed MCP manifest summary and its tool rows disagree");
     }

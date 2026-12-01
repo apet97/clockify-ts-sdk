@@ -1,11 +1,4 @@
 #!/usr/bin/env node
-// check-coverage-floor: compares each package's measured coverage-summary.json
-// against the pinned floors in docs/coverage-contract.json. Floors ratchet
-// monotonically upward (raise after a real improvement; never silently lower).
-// This is a separate authority from Vitest's in-config thresholds so one root
-// `make coverage` gate proves all three packages at once and asserts the
-// ratchet direction. Run the three `npm run test:coverage` scripts first so the
-// summary files exist; `make coverage` does that for you.
 import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
@@ -47,7 +40,6 @@ function readJson(relPath, label) {
         fail(label, `invalid JSON: ${error.message}`);
         return null;
     }
-    // Callers read null as "already reported", so a JSON null must be reported here.
     if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
         fail(label, `${relPath} must contain a JSON object`);
         return null;

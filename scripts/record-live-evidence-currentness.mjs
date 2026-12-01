@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// Record currentness only after the imported manifest, campaign receipt, and
-// exact human approval all validate against the bytes that actually ran.
-// baseCommit is intentionally descriptive: content hashes bind uncommitted
-// governed bytes without pretending they already exist in that commit.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";

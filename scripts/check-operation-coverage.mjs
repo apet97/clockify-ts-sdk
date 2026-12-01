@@ -156,11 +156,6 @@ function validateContractShape() {
         safeRelativePath("reportInputs.sdkCodegenReceipt", contract.reportInputs.sdkCodegenReceipt);
     }
 
-    // Each threshold is a dated, reasoned decision, not a bare number: a
-    // structural check like this one only proves the value is well-formed. It
-    // does not prove -- and does not attempt to prove -- that `reason` stays
-    // fresh when `value` changes; that freshness stays human-reviewed on
-    // purpose (a named residual, not an oversight).
     if (assertObject("thresholds", contract.thresholds)) {
         for (const key of [
             "operations",
@@ -294,14 +289,6 @@ for (const failure of validateOperationDisposition({
     fail("generated operation truth", failure);
 }
 
-// Each key's direction is asserted twice, deliberately: the schema check
-// above requires it to be present and well-formed, and this map is the
-// independent expectation a threshold entry is compared against below. A
-// bare `entry.direction` read here (with no independent expectation) would
-// let someone silently loosen an "exact" metric to a "floor" -- e.g. quietly
-// widen "operations" from must-equal to must-at-least -- and nothing would
-// catch it. Comparing against a fixed expectation keeps direction
-// load-bearing, not merely descriptive.
 const EXPECTED_DIRECTIONS = {
     operations: "exact",
     sdkGenerated: "exact",
@@ -351,10 +338,6 @@ for (const key of ["tsMcpExact", "goMcpExact", "curated"]) {
     }
 }
 
-// TS MCP silent-drop accountability: an operation the TS MCP does not cover
-// is a deliberate, explained decision, never an accident. Every tsMcp:null
-// parity row must carry a curated overrideReason, so a future drop reds here
-// naming the operation instead of hiding inside the aggregate floor.
 for (const row of Array.isArray(parity.operations) ? parity.operations : []) {
     if (!isObject(row) || row.tsMcp !== null) continue;
     if (typeof row.overrideReason !== "string" || row.overrideReason.trim() === "") {
@@ -365,15 +348,6 @@ for (const row of Array.isArray(parity.operations) ? parity.operations : []) {
     }
 }
 
-// GOCLMCP sibling-fallback freshness (W5): CI has no GOCLMCP checkout, so
-// docs/operation-parity.json's goMcp values are routinely carried forward
-// from the last sibling-present regeneration -- a circular fallback that,
-// left unchecked, could carry stale data indefinitely. This assertion is
-// release-proof-tier ONLY (reached via operation-coverage-run ->
-// release-proof/perfect-full, never contract-gates): CI staying
-// green on a carried-forward stamp is by design, but a RELEASE must reflect
-// a real GOCLMCP comparison from within the freshness window. The window
-// (90 days) is a bootstrap default, not a measured policy figure.
 const GOMCP_FRESHNESS_WINDOW_DAYS = 90;
 const goMcpSource = parity.sources?.goMcp;
 if (!isObject(goMcpSource)) {
@@ -401,11 +375,6 @@ if (!isObject(goMcpSource)) {
     }
 }
 
-// The policy document's coverage table is derived, not hand-maintained: every
-// row must render exactly from contract.thresholds and the current parity
-// summary, so a stale or hand-edited number reds this gate instead of rotting.
-// `kind` renders from thresholds[key].direction (validated above against
-// EXPECTED_DIRECTIONS), not a second hardcoded literal here.
 const policyTableRows = [
     ["operations", "OpenAPI operations"],
     ["sdkGenerated", "Generated SDK operations"],

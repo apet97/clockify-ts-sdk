@@ -1,16 +1,4 @@
 #!/usr/bin/env node
-// check-ci-contract: enforces docs/ci-contract.json against the repository.
-//
-// Until 2026-07-28 this script hardcoded every assertion and never opened the
-// contract at all, so `policyDocument`, `workflows[]` and `supportingDocs[]`
-// were inert data that merely looked enforced. They drifted, undetected: the
-// `ci.yml` entry still demanded `name: CI` and `node-version: ["20", "22"]`
-// long after the workflow became `Workspace CI` on `["22.13.0", "24"]`, and it
-// still listed `ci-cli.yml`/`ci-mcp.yml` — the very files this script asserts
-// must NOT exist. A contract that contradicts its own checker is the
-// false-green class this repo was hardened against, so the contract is now the
-// single source of truth for text-presence assertions and the script keeps only
-// the structural logic that cannot be expressed as `mustContain`.
 import { readFileSync, existsSync, readdirSync } from "node:fs";
 import YAML from "yaml";
 
@@ -18,7 +6,6 @@ const contractPath = "docs/ci-contract.json";
 const contract = JSON.parse(readFileSync(contractPath, "utf8"));
 const failures = [];
 
-/** Assert a file exists and satisfies its declared markers. */
 const requireMarkers = (label, entry) => {
     const { path, mustContain = [], forbiddenMarkers = [] } = entry;
     if (!existsSync(path)) {
@@ -143,11 +130,6 @@ const requireWorkflowSemantics = (label, entry) => {
         }
     }
 
-    // `mustContain` only proves every marker is present SOMEWHERE in the file;
-    // it does not prove they run in the order CI depends on. A job whose steps
-    // got reordered (e.g. a drift check moved ahead of the codegen step it
-    // depends on) still satisfies every `mustContain` entry and stayed green
-    // until this ordering was added as its own assertion (T9).
     for (const entry of semantic.jobStepOrder ?? []) {
         const { job: jobName, require: requiredOrder = [] } = entry;
         const job = workflow?.jobs?.[jobName];
@@ -183,12 +165,6 @@ for (const entry of contract.workflows) {
 }
 for (const entry of contract.supportingDocs ?? []) requireMarkers("supportingDocs", entry);
 
-// R3b: the pack-snapshot leg runs on exactly one Node version out of the CI
-// matrix, and that CHOICE is the load-bearing part -- a pack-snapshot proof
-// gathered at any Node version other than what release actually publishes
-// with says nothing about what gets published. mustContain only proves the
-// leg exists; it does not prove its chosen version still matches release, so
-// a version bump to one side without the other used to drift silently.
 if (contract.crossWorkflowNodeVersion) {
     const {
         sourceWorkflow,
@@ -263,9 +239,6 @@ if (contract.crossWorkflowNodeVersion) {
     }
 }
 
-// Retired workflows must be gone AND must not be resurrected as live contract
-// entries. The second half is the check that was missing: the contract listed
-// two files whose absence this script separately required.
 const retiredPaths = new Set();
 for (const { path, reason } of contract.retiredWorkflows) {
     retiredPaths.add(path);
@@ -279,23 +252,13 @@ for (const { path } of contract.workflows) {
     }
 }
 
-// The 40-hex SHA pin is the load-bearing part. The trailing version comment is
-// cosmetic, so accept every shape Dependabot emits: it writes the full release
-// tag (`# v7.0.0`), while hand-edits here have used the bare major (`# v7`).
-// Matching only `v\d+` silently failed every Dependabot action bump.
 const pinnedUse = /@[0-9a-f]{40}(?:\s+#\s+v\d+(?:\.\d+)*)?\s*$/;
-// Both YAML step forms count. Matching only a bare `uses:` — as this gate did
-// until 2026-07-28 — silently skipped every `- uses:` line, i.e. the first step
-// of every job, which is exactly where `actions/checkout` lives.
 const isUsesLine = (line) => /^-?\s*uses:\s/.test(line.trim());
 const usesLines = (path) => readFileSync(path, "utf8").split("\n").filter(isUsesLine);
 
 const { enforcedFor, knownUnpinned } = contract.actionPinning;
 const unpinnedByPath = new Map(knownUnpinned.map((entry) => [entry.path, entry]));
 
-// Coverage is total by construction: every workflow on disk is either
-// pin-enforced or a recorded gap. A new workflow cannot escape pinning by
-// simply not being mentioned.
 const onDisk = readdirSync(".github/workflows")
     .filter((name) => /\.ya?ml$/.test(name))
     .map((name) => `.github/workflows/${name}`)
@@ -326,8 +289,6 @@ for (const path of enforcedFor) {
         }
     }
 }
-// A recorded gap ratchets shut: once the actions are pinned, the record is
-// stale and must move to enforcedFor rather than linger as a soft exemption.
 for (const entry of unpinnedByPath.values()) {
     for (const field of ["openRisk", "closureTarget", "discoveredBy"]) {
         if (!entry[field])

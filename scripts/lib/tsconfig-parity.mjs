@@ -1,7 +1,3 @@
-// Structural introspection of the repo's tsconfig files, used by
-// scripts/check-tsconfig-parity.mjs. All committed tsconfig*.json files in
-// this repo are plain JSON (no comments, no trailing commas), so a plain
-// JSON.parse is sufficient -- no jsonc parser needed.
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 
@@ -10,7 +6,6 @@ export async function loadTsconfig(root, relativePath, readImpl = readFile) {
     return JSON.parse(text);
 }
 
-/** Find every tsconfig*.json file directly inside the given package directories (non-recursive: this repo keeps them flat per package). */
 export async function discoverTsconfigs(root, packageDirs, readdirImpl = readdir) {
     const found = [];
     for (const dir of packageDirs) {
@@ -24,7 +19,6 @@ export async function discoverTsconfigs(root, packageDirs, readdirImpl = readdir
     return found.sort();
 }
 
-/** Compare a required flag's value across configs; returns a list of {package, expected, actual} mismatches (empty when all match). */
 export function checkRequiredFlags(configsByPackage, requiredFlags) {
     const mismatches = [];
     for (const [flag, expected] of Object.entries(requiredFlags)) {
@@ -38,7 +32,6 @@ export function checkRequiredFlags(configsByPackage, requiredFlags) {
     return mismatches;
 }
 
-/** Compare a declared allowedDiffs entry's per-package expected values against the actual configs; returns mismatches (empty when the declaration is honest). */
 export function checkAllowedDiffs(configsByPackage, allowedDiffs) {
     const mismatches = [];
     for (const [flag, declaration] of Object.entries(allowedDiffs)) {

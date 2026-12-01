@@ -972,9 +972,6 @@ test("generator keeps ambiguous creates prefix-discoverable and demotes unsafe i
         source,
         /if \(!cleanupStack\.has\(label\)\) cleanupStack\.set\(label, \{ label, fn \}\);/,
     );
-    // One helper definition plus 27 normal-cleanup retirement sites. The
-    // template-project callback intentionally has no normal retirement: its
-    // plan-gated create has no canonical delete probe in this family.
     assert.equal((source.match(/\bretireCleanup\(/gu) ?? []).length, 28);
     assert.equal(source.includes("retireCleanup(`template project"), false);
     const cleanupPhase = source.slice(
@@ -1073,7 +1070,6 @@ test("preflights every replacement body before mutating any candidate in that en
                 projectId: id(10),
                 name: `${prefix}malformed-task`,
                 status: "ACTIVE",
-                // billable is deliberately absent: replacement state is incomplete.
             });
         },
     });

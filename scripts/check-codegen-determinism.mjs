@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// Generate the SDK twice into throwaway directories and fail if the two trees
-// differ. Catches nondeterministic codegen (locale/Node-version skew, unstable
-// iteration order) before it reaches wrapper/.packsnapshot and reddens CI.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
@@ -38,8 +35,6 @@ async function hashTree(dir) {
 }
 
 function generateInto(dir) {
-    // Keep the receipt out of the hashed ts-sdk tree so the check is strictly
-    // over generated SDK content.
     const out = path.join(dir, "ts-sdk");
     const receipt = path.join(dir, "codegen-receipt.json");
     execFileSync("node", [generator, "--write", "--out", out, "--receipt", receipt], {

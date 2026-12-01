@@ -475,9 +475,6 @@ function fsyncDirectory(directory) {
         fd = fs.openSync(directory, "r");
         fs.fsyncSync(fd);
     } catch {
-        // Some filesystems do not permit fsync on a directory. The receipt is
-        // still durable at the file level; do not make a successful rename
-        // look like a state transition failure for that platform detail.
     } finally {
         if (fd !== undefined) {
             try { fs.closeSync(fd); } catch {}
@@ -568,25 +565,11 @@ export function isTerminalState(state) {
     return state.finalStatus === "failed" || state.finalStatus === "integrity_mismatch";
 }
 
-/**
- * One-line "published: yes|no (+integrity)" headline for `release-state.mjs`'s
- * human-facing CLI output, printed before the full JSON receipt so the
- * single fact that matters most on a red CI run is not buried in it.
- *
- * "published" reuses the exact `publication.mode` check `validateState`
- * uses to require matching local/remote integrity (published_now /
- * already_present_matching) -- not `finalStatus`, which can be
- * published_unverified or verified while still counting as published here,
- * and not proof_only / not_attempted / failed / mismatch, which do not.
- */
 export function publishedHeadline(state) {
     validateState(state);
     const published =
         state.publication.mode === "published_now" ||
         state.publication.mode === "already_present_matching";
     if (!published) return "published: no";
-    // validateState already enforces localArtifact.integrity ===
-    // publication.remoteIntegrity (both non-empty) whenever published is
-    // true, so either field is equally correct here.
     return `published: yes (integrity ${state.publication.remoteIntegrity})`;
 }

@@ -14,9 +14,6 @@ function fail(message) {
     failures.push(message);
 }
 
-// Keep the lint gate aligned with the reviewed operation-coverage baseline.
-// The baseline is intentionally updated with a spec refresh; duplicating its
-// count here made this checker stale after the last upstream snapshot change.
 const expectedOperations = coverageContract?.thresholds?.operations?.value;
 const expectedSdkExplicitlyNamed = coverageContract?.thresholds?.sdkExplicitlyNamed?.value;
 if (!Number.isInteger(expectedOperations)) {

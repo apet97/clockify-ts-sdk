@@ -5,13 +5,6 @@ import { bodyFields, fieldLine, requestFields, requestNonBodyFields, schemaToDec
 
 let activeModel;
 
-// These four names are shadow schemas the upstream OpenAPI merge can leave
-// behind. The real report request types resolve to AttendanceFilter/
-// DetailedFilter/SummaryFilter/WeeklyFilter, so emitting both surfaces
-// creates dead, looser public types consumers can import by mistake. The
-// current corrected spec contains none of them (verified 2026-08-09), but
-// the codegen fixture pins the prune so the defense stays alive for a
-// future re-merge.
 const PRUNED_SCHEMA_NAMES = new Set([
     "OpenapiAttendanceFilter",
     "OpenapiDetailedFilter",
@@ -19,21 +12,8 @@ const PRUNED_SCHEMA_NAMES = new Set([
     "OpenapiWeeklyFilter",
 ]);
 
-/** Openapi*-prefixed schemas that DO have a bare-named sibling but are real,
- *  referenced, shape-distinct types — not shadow twins. OpenapiRateDto is
- *  $ref'd by TimeEntry/TimeEntryWithRatesDtoV1 while RateDto is a different
- *  shape; pruning it would break generated references. Every entry here is a
- *  deliberate classification. */
 const DISTINCT_OPENAPI_SCHEMA_NAMES = new Set(["OpenapiRateDto", "OpenapiRateDto2"]);
 
-/** GEN-5: the failure mode of a name-keyed prune list is a RENAMED or NEW
- *  shadow twin — the list silently misses it and the loose duplicate joins
- *  the public surface. An existence assertion cannot catch that (absence is
- *  the healthy state today), so instead fail loudly on any UNCLASSIFIED
- *  twin pair: an `Openapi<Name>` schema whose bare `<Name>` sibling also
- *  exists and that neither the prune list nor the distinct list accounts
- *  for. Openapi*-prefixed schemas without a bare sibling are ordinary
- *  standalone types and pass. */
 function assertNoUnclassifiedShadowSchemas(schemaNames) {
     const names = new Set(schemaNames);
     const unclassified = [...names].filter((name) => {
@@ -175,12 +155,6 @@ export function retryAfterDelayMs(value: string): number | undefined {
     await write(outDir, "core/request.ts", requestRuntimeSourceWithTimeoutAndRetry());
     await write(outDir, "core/fetcher/index.ts", `${GENERATED_BANNER}export * from "./Headers.js";\nexport * from "./RawResponse.js";\nexport * from "./HttpResponsePromise.js";\nexport * from "./BinaryResponse.js";\nexport * from "./Supplier.js";\n`);
     await write(outDir, "core/auth/index.ts", `${GENERATED_BANNER}export { NoOpAuthProvider } from "../index.js";\nexport type { AuthProvider, AuthRequest } from "../index.js";\n`);
-    // core/base64.ts, core/form-data-utils/index.ts, and core/runtime/index.ts
-    // are deliberately NOT emitted: zero importers anywhere in wrapper/src,
-    // wrapper/*.ts (hand-written root), wrapper/tests/, or core/index.ts's own
-    // barrel re-exports (verified 2026-08-07, re-verified 2026-08-09; audit
-    // W-09). core/file/{index,exports}.ts IS kept: api/resources/index.ts
-    // imports `Uploadable` from it for the file-upload operation.
     await write(outDir, "core/file/index.ts", `${GENERATED_BANNER}export type Uploadable = Blob | File | Buffer | Uint8Array | string;\n`);
     await write(outDir, "core/file/exports.ts", `${GENERATED_BANNER}export * from "./index.js";\n`);
 }
@@ -1051,17 +1025,6 @@ async function writeTypes(model, outDir) {
     await write(outDir, "api/types/index.ts", `${GENERATED_BANNER}${exported.join("\n")}\n`);
 }
 
-/**
- * Barrel line for one generated type module.
- *
- * A module that declares only types compiles to `export {};`, yet `export *`
- * still made the runtime resolve, read and link it -- 335 empty files on every
- * `import "clockify-sdk-ts-115"`. A type-only re-export is erased from the
- * emitted JavaScript, so the barrel loads only modules that carry a value
- * (today just AuditLogAction's AUDIT_LOG_ACTIONS). The named form is used
- * rather than `export type *` so the published .d.ts needs no newer
- * TypeScript than before.
- */
 export function typeBarrelLine(name, declaration) {
     if (/^export (?:declare )?(?:const|let|var|function|class|enum)\b/m.test(declaration)) {
         return `export * from "./${name}.js";`;
@@ -1085,8 +1048,6 @@ async function writeResources(model, outDir) {
     for (const resource of model.resources) {
         const operations = operationsByResource.get(resource) ?? [];
         const requestNames = await writeResource(model, outDir, resource, operations);
-        // Request modules are type-only; a named type re-export keeps the
-        // runtime from loading an empty requests/index.js per resource.
         if (requestNames.length > 0) {
             resourceIndex.push(`export type { ${requestNames.join(", ")} } from "./${resource}/client/requests/index.js";`);
         }
@@ -1124,10 +1085,6 @@ export function requestTypeSource(model, operation) {
     const body = bodyFields(model, operation);
     const envelopeName = `${operation.requestType}BodyEnvelope`;
     const bodyName = `${operation.requestType}Body`;
-    // GEN-4 (documented, deliberate): `|| body.some(required)` makes the
-    // envelope's `body` required whenever ANY body field is required, even if
-    // the spec marks the requestBody itself optional. Stricter than the spec
-    // and safe — an omitted body cannot satisfy a required field anyway.
     const bodyRequired = operation.requestBody.required === true || body.some((field) => field.required);
     const bodyType = body.length > 0 ? bodyName : typeFromSchema(operation.requestBody.schema, model);
     const envelopeFields = [
@@ -1136,11 +1093,6 @@ export function requestTypeSource(model, operation) {
     ];
     const envelope = `export interface ${envelopeName} {\n${envelopeFields.join("\n")}\n}\n`;
 
-    // The flattened arm carries the body as its own named properties, and the
-    // client reads them back by name (`core.bodyFromRequest`). A body schema
-    // that contributes no named properties -- an array payload, say -- cannot be
-    // spread that way, so a flattened arm would declare no `body` at all and the
-    // union would accept a call that silently sends nothing. Envelope only.
     if (body.length === 0) {
         return requestFileSource(`export type ${operation.requestType} = ${envelopeName};\n\n${envelope}`);
     }
@@ -1157,10 +1109,6 @@ function interfaceBody(fields) {
     return fields.map(fieldLine).join("\n") || "    [key: string]: unknown;";
 }
 
-/**
- * Prefix a generated type file with the banner, and with the ClockifyApi import
- * only when the declaration actually references it. See requestFileSource.
- */
 function typeFileSource(declaration) {
     const imports = /\bClockifyApi\./.test(declaration)
         ? 'import type * as ClockifyApi from "../index.js";\n\n'
@@ -1168,12 +1116,6 @@ function typeFileSource(declaration) {
     return `${GENERATED_BANNER}${imports}${declaration}\n`;
 }
 
-/**
- * Prefix a generated request file with the banner, and with the ClockifyApi
- * import only when the declarations actually reference it. Emitting the
- * import unconditionally left ~130 of the 198 request files carrying an
- * unused import, which noUnusedLocals reports.
- */
 function requestFileSource(declarations) {
     const needsApiImport = /\bClockifyApi\./.test(declarations);
     const imports = needsApiImport

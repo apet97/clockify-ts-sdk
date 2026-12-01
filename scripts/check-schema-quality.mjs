@@ -160,10 +160,6 @@ if (failures.length > 0) {
 checkEntry(contract.policyDocument);
 const specText = checkEntry(contract.correctedSpec);
 checkEntry(contract.evidenceLedger);
-// wrapper/src is gitignored and populated by `make sdk-codegen` from the
-// local TypeScript generator output. If it's absent, skip the generated
-// evidence checks with a warning so perfect-fast can still run on non-SDK
-// workflows.
 if (fs.existsSync(path.join(root, "wrapper/src"))) {
     for (const entry of contract.generatedSdkEvidence ?? []) checkEntry(entry);
 } else {

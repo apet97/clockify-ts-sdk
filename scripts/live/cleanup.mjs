@@ -245,9 +245,6 @@ async function collectPages({ list, request, unwrap, maxPages }) {
             collected.push(item);
         }
         if (response.lastPage === true) return collected;
-        // Clockify pages can overlap completely before a later page contributes
-        // new IDs. Only an empty page proves exhaustion; a paging-blind endpoint
-        // that repeats forever still fails closed at maxPages below.
     }
     throw new MalformedCleanupState();
 }
@@ -428,9 +425,6 @@ async function runAction({
         return incompleteAction(entityType, error);
     }
 
-    // The first complete discovery is already proof of zero leftovers. Avoid
-    // immediately repeating every paginated scan when there is nothing to
-    // mutate; non-empty actions still rescan after their removals below.
     if (candidates.length === 0) {
         return {
             entityType,
@@ -450,14 +444,11 @@ async function runAction({
         try {
             remainingCount = (await discover()).length;
         } catch {
-            // Unknown remains fail-closed; the stable failure code below exposes no SDK detail.
         }
         return {
             entityType,
             sanitizedIdCount: candidates.length,
             deletedCount: 0,
-            // No replacement write is allowed until every candidate validates;
-            // a failed preflight leaves every candidate unprocessed.
             failedCount: candidates.length,
             remainingCount,
             complete: remainingCount !== null,
@@ -681,9 +672,6 @@ function actionDefinitions(ctx) {
         });
 
     const discoverTasks = async () => {
-        // Every governed live task is created as part of a prefixed project
-        // chain. Enumerating tasks for unrelated projects is both unnecessary
-        // and unbounded in a long-lived sacrificial workspace.
         const projects = await discoverProjects();
         const tasks = [];
         for (const project of projects) {
@@ -735,10 +723,6 @@ function actionDefinitions(ctx) {
             prefixes,
         );
 
-    // A balance assignment has no name and no list-all route: it is readable
-    // only per (user, policy). Scope discovery to the prefixed policies this
-    // campaign created, for the campaign user, and run it before those
-    // policies are deleted.
     const discoverBalanceAssignments = async () => {
         const read = requireMethod(client, "balanceAssignment", "getBalanceAssignmentsForUserAndPolicy");
         const rows = [];
@@ -781,9 +765,6 @@ function actionDefinitions(ctx) {
             prefixes,
         );
 
-    // These two legacy endpoints accept page parameters but ignore them and
-    // return the full collection on every page (documented in the discrepancy
-    // ledger). One complete response is exhaustive; paging would loop forever.
     const discoverHolidays = async () =>
         selectCandidates(
             unwrapArray(
@@ -954,7 +935,6 @@ function actionDefinitions(ctx) {
                                 body: originalBody,
                             });
                         } catch {
-                            // The count-only receipt records the failed cleanup; it never exposes either error.
                         }
                     }
                     throw error;
@@ -1001,7 +981,6 @@ function actionDefinitions(ctx) {
                                 body: originalBody,
                             });
                         } catch {
-                            // The rescan below retains the leftover and the receipt remains failed.
                         }
                     }
                     throw error;
@@ -1048,7 +1027,6 @@ function actionDefinitions(ctx) {
                                 body: originalBody,
                             });
                         } catch {
-                            // The rescan below retains the leftover and the receipt remains failed.
                         }
                     }
                     throw error;
@@ -1077,7 +1055,6 @@ function actionDefinitions(ctx) {
                     userId: ctx.userId,
                     policyId: candidate.policyId,
                     balanceAssignmentId: candidate.id,
-                    // The API rejects an empty note on delete (HTTP 400, code 501).
                     note: "live-evidence campaign cleanup",
                 }),
         },

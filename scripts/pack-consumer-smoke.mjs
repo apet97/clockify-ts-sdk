@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-// pack-consumer-smoke: the shared exact-artifact engine. Runs npm pack for
-// clockify-sdk-ts-115, @apet97/clockify-cli-115, and @apet97/clockify-mcp-115,
-// prints each tarball's exact-artifact name and sha512 integrity digest, then
-// installs the tarballs into temp consumer projects to verify the packed
-// artifacts work end-to-end (ESM/CJS import smoke, CLI bin smoke, MCP import
-// + stdio smoke). `--package=wrapper|cli|mcp` runs the single-package
-// release-proof mode used by each package's prepublishOnly gate; with no
-// argument it runs the full three-package proof (`make pack-smoke`).
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -21,9 +13,6 @@ const packed = [];
 const tempRoots = [];
 const contractFailures = [];
 
-// Single-package release-proof modes. Each mode packs the exact tarball set
-// its consumer contract installs and runs only that consumer. Unknown
-// arguments and unknown package ids fail closed before any packing.
 const SINGLE_PACKAGE_MODES = {
     wrapper: { packageIds: ["wrapper"], consumerIds: ["sdk"] },
     cli: { packageIds: ["wrapper", "cli"], consumerIds: ["cli"] },
@@ -306,9 +295,6 @@ assert.equal(new http.PrincipalNotProvisionedError().name, "PrincipalNotProvisio
             throw new Error(`${binary} did not execute through its packed npm bin symlink`);
         }
     }
-    // stdio smoke: start the packed server binary over stdio with blank
-    // credentials (graceful no-credential startup), then complete a real MCP
-    // initialize -> initialized -> tools/list exchange before killing it.
     writeAndRun(mcpConsumer, "mcp-stdio.mjs", `
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";

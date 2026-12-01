@@ -97,7 +97,6 @@ function validateObjectFields(value, label, allowedFields, requiredFields = allo
     return errors;
 }
 
-/** Recursively reject credential-bearing keys and sensitive string leaves. */
 export function scanForSecretLikeData(value, pathLabel = "$") {
     const findings = [];
     if (typeof value === "string") {
@@ -133,7 +132,6 @@ function canonicalJsonValue(value) {
     );
 }
 
-/** Stable UTF-8 JSON representation used for every approved/imported artifact. */
 export function canonicalJsonBytes(value) {
     return Buffer.from(`${JSON.stringify(canonicalJsonValue(value), null, 2)}\n`, "utf8");
 }
@@ -183,7 +181,6 @@ function walkRegularFiles(rootDir, currentDir, output) {
     }
 }
 
-/** Hash the path and bytes of every regular file in a generated artifact tree. */
 export function hashArtifactTree(rootDir) {
     const files = [];
     walkRegularFiles(rootDir, rootDir, files);
@@ -204,9 +201,6 @@ export function safeErrorSummary(error) {
         typeof error?.code === "string" && /^(?:live_[a-z0-9_]+|ERR_[A-Z0-9_]+)$/.test(error.code)
             ? error.code
             : "operation_failed";
-    // Class names and Clockify's integer body code are fixed vocabularies, never
-    // response text, ids, or credentials; they disambiguate a 400 or a
-    // status-less (timeout/connection/parse) failure without leaking data.
     const errorName =
         typeof error?.name === "string" && /^[A-Z][A-Za-z0-9]{0,63}Error$/.test(error.name)
             ? error.name
@@ -510,10 +504,6 @@ export function validateApprovalReceipt(
     return errors;
 }
 
-/**
- * Build the two immutable campaign candidates only after every lifecycle
- * invariant is known. No filesystem write occurs on failure.
- */
 export function createCampaignArtifacts({
     manifest,
     previousManifest,

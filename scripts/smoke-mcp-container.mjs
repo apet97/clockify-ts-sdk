@@ -18,7 +18,6 @@ import {
 import { createProofProcessRunner } from "../mcp/scripts/container-service-proof-process.mjs";
 
 const REPOSITORY_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-// This mode needs only the Compose CLI and the already-built service.
 if (process.argv.includes("--compose-config-only")) {
     await proveDefaultComposeEnvironment();
     console.log("Rendered default Compose service reached readiness on loopback and drained");
