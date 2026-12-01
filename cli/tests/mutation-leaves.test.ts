@@ -3,8 +3,9 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ClockifyClient } from "../src/client.js";
+import { collectClassifiedLeaves } from "../src/commands/leaf-command.js";
 import type { Services } from "../src/commands/types.js";
-import { main } from "../src/index.js";
+import { buildProgram, main } from "../src/index.js";
 
 import { taskRecord } from "./records.js";
 
@@ -911,10 +912,13 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-describe("all 37 mutating CLI leaves", () => {
-    it("keeps the mutation inventory pinned to thirty-seven", () => {
-        expect(cases).toHaveLength(37);
-        expect(new Set(cases.map(({ name }) => name)).size).toBe(37);
+describe("every mutating CLI leaf", () => {
+    it("has one case that runs it", () => {
+        const leaves = collectClassifiedLeaves(buildProgram());
+        const mutating = leaves.filter(({ risk }) => risk === "write" || risk === "destructive");
+        const names = mutating.map(({ path: leafPath }) => leafPath.join(" "));
+        expect(cases.map(({ name }) => name).sort()).toEqual(names.sort());
+        for (const { name, argv } of cases) expect(argv.slice(0, name.split(" ").length).join(" ")).toBe(name);
     });
 
     describe.each(cases)("$name", (testCase) => {

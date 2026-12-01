@@ -86,7 +86,7 @@ alongside the behavior they pin.
 |---|---|
 | [`package-contract.json`](./package-contract.json) | `check-package-contract`, `repo-doctor` |
 | [`sdk-public-api.json`](./sdk-public-api.json) | `check-sdk-public-api`, `wrapper/tests/dual-build.test.ts` |
-| [`cli-commands.json`](./cli-commands.json), [`cli-contract.json`](./cli-contract.json), [`cli-write-safety-contract.json`](./cli-write-safety-contract.json) | CLI completions/exit-code tests, `check-cli-contract`, `check-cli-write-safety` |
+| [`cli-commands.json`](./cli-commands.json), [`cli-write-safety-contract.json`](./cli-write-safety-contract.json) | CLI completions/exit-code tests, `check-cli-contract`, `check-cli-write-safety` |
 | [`mcp-tools.json`](./mcp-tools.json), [`mcp-contract.json`](./mcp-contract.json), [`mcp-write-safety-contract.json`](./mcp-write-safety-contract.json) | MCP discovery, `check-mcp-contract`, `check-mcp-write-safety` |
 | [`env-contract.json`](./env-contract.json) | `check-env-contract`, support bundle |
 | [`mock-clockify-contract.json`](./mock-clockify-contract.json), [`fixture-mock-parity-map.json`](./fixture-mock-parity-map.json), [`replay-fixtures-contract.json`](./replay-fixtures-contract.json) | mock, fixture, and replay gates |

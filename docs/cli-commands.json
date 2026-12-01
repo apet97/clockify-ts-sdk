@@ -1,5 +1,6 @@
 {
   "schemaVersion": 1,
+  "globalFlags": ["--workspace", "--base-url", "--region", "--subdomain", "--profile", "--json", "--output", "--fields", "--compact", "--select", "--no-color"],
   "commands": [
     {
       "command": "clk115 status",

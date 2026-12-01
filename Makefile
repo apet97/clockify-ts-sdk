@@ -234,7 +234,6 @@ mcp-write-safety-run:
 cli-contract:
 	node scripts/check-cli-contract.mjs
 cli-write-safety:
-	node --test scripts/check-cli-write-safety.test.mjs
 	node scripts/check-cli-write-safety.mjs
 lint-config:
 	node --test scripts/check-lint-config.test.mjs

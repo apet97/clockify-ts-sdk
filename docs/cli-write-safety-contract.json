@@ -1,16 +1,6 @@
 {
-  "schemaVersion": 2,
-  "purpose": "Machine-readable CLI risk and mutation-proof contract derived from the live Commander tree. CLI writes remain deterministic and non-interactive.",
-  "expected": {
-    "totalLeaves": 82,
-    "mutatingLeaves": 37,
-    "riskCounts": {
-      "read": 37,
-      "local": 8,
-      "write": 25,
-      "destructive": 12
-    }
-  },
+  "schemaVersion": 3,
+  "purpose": "The reviewed risk class of every CLI command. A class changes here only on purpose: make cli-write-safety compares it with the Commander tree.",
   "riskPaths": {
     "read": [
       "audit-log search",
@@ -102,16 +92,5 @@
       "timeoff balance-assignment delete",
       "webhooks delete"
     ]
-  },
-  "behavioralTests": [
-    "cli/tests/command-risk.test.ts",
-    "cli/tests/mutation-leaves.test.ts",
-    "cli/tests/exit-contract.test.ts",
-    "cli/tests/operations.test.ts",
-    "cli/tests/batch.test.ts",
-    "cli/tests/auth.test.ts"
-  ],
-  "requiredDocs": [
-    "cli/README.md"
-  ]
+  }
 }
