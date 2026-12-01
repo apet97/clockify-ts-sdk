@@ -8,10 +8,9 @@ catalogue is [`quality-gates.md`](./quality-gates.md).
 ## Running `perfect-fast` cleanly
 
 - **Blank the credentials:**
-  `CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' make perfect-fast`. With
-  credentials set, the live `sandbox.test.ts` suites run and fail (401) on an
-  expired or absent sandbox key; blanked, they self-skip (`describe.skip`), so
-  the run is offline and deterministic.
+  `CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' make perfect-fast`. The live
+  `sandbox.test.ts` suites skip unless `CLOCKIFY_RUN_LIVE_E2E=1` is set, and
+  blank credentials keep every other test offline too.
 - **Run it solo, without `-j`.** The `performance-budgets` sub-gate measures
   CLI/MCP startup time (`cli-version` ≤600ms, `mcp-tools-list` ≤1200ms). Under
   CPU contention it reports false reds 6–10× over budget. These checks live
@@ -75,10 +74,10 @@ catalogue is [`quality-gates.md`](./quality-gates.md).
 - Look-alike counts are different metrics. The live-evidence manifest's row
   count, the spec's live-success count, and the operation total each answer a
   different question; never copy one into another's slot.
-- `docs/README.md`'s *Generated truth surfaces* table mixes generated and
-  hand-maintained files. The `Regenerate` column is authoritative: a command
-  means machine-written (never hand-edit); `edit intentionally` means a
-  hand-maintained contract you edit alongside its checker and test.
+- `docs/README.md` lists both kinds of files. *Generated truth surfaces* are
+  written by the target in the `Regenerate` column, so never hand-edit them.
+  *Machine-read contracts* are edited by hand with the checker and the test
+  that read them.
 - When the operation total moves, re-pin `docs/operation-coverage-contract.json`,
   `docs/openapi-source-lock.json`, and `scripts/operation-evidence-semantics.test.mjs`.
 

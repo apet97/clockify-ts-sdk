@@ -25,8 +25,7 @@ npm run type-check -w clockify-sdk-ts-115
 npm run build -w clockify-sdk-ts-115
 npm run build:smoke -w clockify-sdk-ts-115
 
-# Test (unit tests + live sandbox flows; live ones skip if
-# CLOCKIFY_API_KEY / CLOCKIFY_WORKSPACE_ID are absent)
+# Test (the live suites need CLOCKIFY_RUN_LIVE_E2E=1, which only `make perfect-live` sets)
 npm test -w clockify-sdk-ts-115
 ```
 
@@ -441,8 +440,7 @@ The factory hides the addonToken cast workaround...
 
 ### Pull requests
 
-- Run `npm run type-check && npm run build && npm run build:smoke
-  && npm test && npm pack --dry-run` locally before opening a PR.
+- Run the gates for what you changed (the table above) before opening a PR.
 - Reference the relevant section of this guide in the description.
 - For any spec/runtime discrepancy your change touches, add or
   update an entry in
@@ -524,9 +522,8 @@ sequencing is human.
    empty `[Unreleased]` above it.
 2. **Bump the version** in `wrapper/package.json`. If the bump
    adds public API surface but no breaking changes, it's a SemVer
-   minor (`0.6.0 → 0.7.0`). If it changes default behavior or
-   removes any export, it's a major (`0.6.0 → 1.0.0` once we
-   leave the 0.x line).
+   minor (`7.0.0 → 7.1.0`). If it changes default behavior or
+   removes any export, it's a major (`7.0.0 → 8.0.0`).
 3. **Do not hand-edit `PACKAGE_VERSION`.** The `User-Agent` version comes
    from `wrapper/generated/version.ts`, which
    `scripts/generate-package-versions.mjs` derives from `package.json` and
@@ -536,8 +533,8 @@ sequencing is human.
    ```bash
    cd wrapper
    npm run prepublishOnly   # sync + type-check + clean + build + smoke
-   npm test                 # 55 test files under tests/
-   npm run test:types       # 4 type-assertion files under tests/types/
+   npm test                 # tests/
+   npm run test:types       # type assertions under tests/types/
    npm run lint             # eslint clean
    npm run size             # bundle ceilings green (local; not a CI job)
    ```
@@ -568,12 +565,9 @@ sequencing is human.
 
 ### Debugging tips
 
-- **Live test failures**: `tests/sandbox.test.ts` skips cleanly
-  when `CLOCKIFY_API_KEY` / `CLOCKIFY_WORKSPACE_ID` are absent.
-  When debugging a live failure, run only that file:
-  `npx vitest run tests/sandbox.test.ts -t "<test name>"`. The
-  test logs the workspace ID it's hitting; double-check it's a
-  sandbox before re-running.
+- **Live test failures**: `tests/sandbox.test.ts` skips cleanly unless
+  `CLOCKIFY_RUN_LIVE_E2E=1` is set. Rerun `make perfect-live`, never the
+  file alone.
 - **Correlating a failure with server logs**: every request
   carries an auto-generated `X-Request-Id`. Catch the error and
   extract it:

@@ -77,7 +77,7 @@ inputs, not stable public dependencies.
 
 The root `esbuild@0.28.1` compiles the self-contained Reports MCP App; it is
 build tooling and is not loaded by either MCP server entrypoint. The root
-development dependencies `markdown-it@14.3.0` and
+development dependencies `markdown-it@14.3.3` and
 `github-slugger@2.0.0` power the parser-backed Markdown link and heading
 integrity checks. They are repository validation tools only: they are not
 runtime dependencies of any workspace package, are not included in package

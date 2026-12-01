@@ -181,7 +181,7 @@ clockify-ts-sdk/
 | `@apet97/clockify-cli-115` | 7.0.0 | 84 commands incl. CRUD for `projects`/`clients`/`tags`/`tasks`/`expenses`, `reports`, `shared-reports`, `users`, every operation by name, NDJSON batches, webhook receiving and recovery, a raw `api`, keychain profiles, `--region`/`--subdomain` routing, `table`/`json`/`ndjson`/`csv` output, recovery hints, shell completion |
 | `@apet97/clockify-mcp-115` | 8.0.0 | 165 tools (25 workflow + 140 domain), dual-era stdio, stateless authenticated HTTP, read-only deployments, Reports App, guide resources, `changed`/`next` envelopes, dry-run confirmation |
 
-**Upgrading these three packages together.** Install SDK 6 alongside CLI 6 or MCP 7. Check money rounding and redirect error handling in SDK callers, exit-code handling in CLI scripts, and the tool selector and authentication mode in MCP hosts. The [migration guide](./docs/migration-guide.md) gives the previous and current behavior and the settings for retaining the full MCP catalog or an existing OAuth deployment.
+**Upgrading these three packages together.** Install SDK 7 alongside CLI 7 or MCP 8. The [migration guide](./docs/migration-guide.md) gives the previous and current behavior of each major and the settings for retaining the full MCP catalog or an existing OAuth deployment.
 
 Two defaults are worth knowing either way. **Routing:** a typed `routing`
 option selects a region, workspace subdomain, or per-service host; only the

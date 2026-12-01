@@ -18,7 +18,8 @@ node_modules
 .idea/
 .vscode/
 *.swp
-.claude/
+.claude/*
+!.claude/skills/
 
 /.worktrees/
 
