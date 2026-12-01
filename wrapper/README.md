@@ -1019,9 +1019,11 @@ try {
 
 Most Clockify updates replace the whole record: a field you leave out is reset.
 `clockify-sdk-ts-115/updates` reads the current record, merges your change and
-sends the complete body. It sends nothing when nothing would change, and throws
-`UnsafeUpdateError` when the record cannot be written back and `TypeError` for a
-field it does not know or a value of the wrong type.
+sends the complete body. It sends nothing when nothing would change, except for a
+policy, whose `hasExpiration` cannot be compared. It throws `UnsafeUpdateError`
+when the record cannot be written back, for example because it lacks a field that
+the update would reset, and `TypeError` for a field it does not know or a value of
+the wrong type.
 
 ```typescript
 import { clientUpdate } from "clockify-sdk-ts-115/updates";
@@ -1044,7 +1046,12 @@ A list in the patch replaces the list. An object is merged: the parts of a
 policy's `approve`, `automaticAccrual`, `automaticTimeEntryCreation` and
 `negativeBalance` and of a holiday's `datePeriod` that you leave out stay as they
 are. `timeOffPolicyUpdate` needs `hasExpiration` in every patch, because Clockify
-replaces it and never returns it.
+never returns it. It never returns the color of a holiday either, so pass `color`
+to `holidayUpdate` if it has one.
+
+`invoiceUpdate` adds `TAX` to `visibleZeroFields` when the invoice has a tax, and
+refuses an invoice whose items carry different taxes unless the patch sets
+`taxPercent`: the update would give all of them the same one.
 
 Another write between the read and the update is overwritten: Clockify has no
 conditional writes. An invoice is read back after its update. If only that fails,

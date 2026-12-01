@@ -68,7 +68,9 @@ codes, and receipts that can be logged by automation.
    after a 429, which changed nothing. A write whose outcome is unknown
    stops the batch, and its result says to read the record back. An
    interrupt lets the requests in flight finish and reports the rest as
-   skipped. `formal/cli/BatchRun.tla` states these rules and checks them.
+   skipped. A second one gives the requests in flight up and ends the batch
+   although nobody reads its output. `formal/cli/BatchRun.tla` states these
+   rules and checks them.
 
 ## Required proof
 

@@ -80,22 +80,24 @@ open questions; the names in parentheses are its entries. Clockify can change an
 ## Updates that replace the record
 
 A PUT replaces the record. A field that the body leaves out is cleared, reset, kept or refused, depending on the field.
-`clockify-sdk-ts-115/updates` reads the record, carries every field over in the form that the PUT accepts, and applies
-only your change.
+`clockify-sdk-ts-115/updates` reads the record, carries over every field that the read returns, in the form that the
+PUT accepts, and applies only your change. A record without a field that the live read always has is refused.
 
 | Record | A PUT without the field |
 |---|---|
 | Time entry | clears project, task, tags, description and custom fields |
 | Tag | resets `archived` to false, so a rename restores an archived tag |
-| Client | clears `ccEmails`, keeps the currency |
-| Project | resets `isPublic` and `billable` to false, keeps color, note, client, the archived flag and the rates |
+| Client | clears `ccEmails`. Two observations of the currency contradict each other, so it is carried |
+| Project | resets `isPublic` and `billable` to false and keeps the rates. Color, note, client and the archived flag are unconfirmed, so they are carried (`project.update.omitted-field-semantics-unconfirmed`) |
 | Invoice | clears note, subject and addresses, sets tax and discount to zero |
-| Holiday, time-off policy | refuses it ("must not be null"), and refuses a record that applies to nobody |
+| Holiday | refuses a missing name, period or recurrence ("must not be null") and a holiday that applies to nobody (`holidays.update.replace-and-scope-filter`). Whether a missing color is cleared is not known |
+| Time-off policy | accepts it without `hasExpiration`, `archived` and people. What it sets them to is not known |
 | Expense | changes only the fields named in `changeFields` |
 
 - A project's `public` is written as `isPublic`.
-- A policy's `hasExpiration` is required by the PUT and returned by no read (`schemas.minor-wire-mismatches`). Know it
-  before you update a policy: `timeOffPolicyUpdate` and `clockify_time_off_policies_update` ask for it.
+- A policy's `hasExpiration` is returned by no read (`schemas.minor-wire-mismatches`). Know it before you update a
+  policy: `timeOffPolicyUpdate` and `clockify_time_off_policies_update` ask for it.
+- A holiday's color is returned by no read either. Pass it with the update if the holiday has one.
 - An update of a client can archive its projects and finish their tasks (`archive-projects`, `mark-tasks-as-done`).
 - `projects.updateMemberships` replaces the whole list. A member you leave out loses access.
 - The PATCH of a project's custom field takes only `defaultValue` and `status`. The allowed values belong to the
@@ -161,6 +163,9 @@ only your change.
 - `tax`, `tax2` and `discount` are read as percent × 100 and written as `taxPercent`, `tax2Percent` and
   `discountPercent` in percent. Writing the read names sets them to zero. `invoiceUpdate` converts them.
 - A create ignores `note` and `subject`. Set them with an update (`invoices.create.note-subject-dropped`).
+- An update with a `taxPercent` sets `applyTaxes` of every item to `TAX1`, and the tax amount is 0 unless
+  `visibleZeroFields` contains `TAX`. This was seen on 2026-11-18 in another workspace and is not in the ledger.
+  `invoiceUpdate` adds `TAX`, and refuses an invoice whose items do not all apply that tax unless you set `taxPercent`.
 - The status has its own PATCH.
 - An item whose type does not exist answers 404 "Invoice item type with name X not found".
 - Recording a payment answers with the invoice, not the payment (`invoices.payments.post-returns-invoice`).

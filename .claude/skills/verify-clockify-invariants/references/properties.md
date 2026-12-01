@@ -50,6 +50,7 @@ These hold whatever a garbage collector takes, at any step, for typed calls, `cl
 | `SkippedWasNotSent` | A row reported as `skipped` was never sent. |
 | `OutcomeIsTruthful` | `ok` means that the write applied. `rejected` means that it did not, and that no answer to it was lost or given up. |
 | `EveryRowReportedOnce` | When the command ends, every row of a valid batch has exactly one result. |
+| `QuitEnds` | After the second interrupt some worker can always go on until the batch has ended, whether or not anyone reads the output. |
 
 ## PostgreSQL confirmation
 

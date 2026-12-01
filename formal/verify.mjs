@@ -87,6 +87,7 @@ const MUTANT_RUNS = [
     m("mut-batch-output-goes-on", BATCH, BATCH_CFG, { KeepGoingOnOutput: "TRUE" }, "StopIsFinal", "go on sending rows when the results cannot be written"),
     m("mut-batch-quit-rejected", BATCH, BATCH_CFG, { GivenUp: '"rejected"' }, "OutcomeIsTruthful", "report a write that the second interrupt gave up as rejected"),
     m("mut-batch-quit-skipped", BATCH, BATCH_CFG, { GivenUp: '"skipped"' }, "SkippedWasNotSent", "report a write that the second interrupt gave up as skipped"),
+    m("mut-batch-wait-for-reader", BATCH, BATCH_CFG, { WaitForReader: "TRUE" }, "QuitEnds", "wait for an output that nobody reads after the second interrupt"),
     m("mut-batch-quit-silent", BATCH, BATCH_CFG, { GivenUp: '"none"' }, "EveryRowReportedOnce", "end on the second interrupt without the rows in flight"),
     m("mut-read-only-executes", CONFIRM, READ_ONLY_CFG, { MUT_NoReadOnlyCheck: "TRUE" }, "ReadOnlyNeverDispatches", "tool-authorization.ts readOnly check removed on one replica of a mixed deployment"),
     m("mut-read-only-burns", CONFIRM, READ_ONLY_CFG, { MUT_ReadOnlyAfterConsume: "TRUE" }, "ReadOnlyKeepsTokens", "result.ts authorizes after the confirmation was consumed"),
@@ -548,28 +549,37 @@ const ANCHORS = [
         "const client = await services.buildClient(config, this);",
     ]),
     a("cli/src/commands/batch.ts", "taking a row, the stop check and the call share a synchronous section (Take)", [
-        "const row = rows[next++]!; const result = stop.signal.aborted ? { ...described(row), outcome: \"skipped\" as Outcome } : await attempt(sdk, client, row, control);",
+        "while (next < rows.length) { const row = rows[next++]!; const result = stop.signal.aborted ? { ...described(row), outcome: \"skipped\" as Outcome } : await attempt(sdk, client, row, control);",
     ]),
     a("cli/src/commands/batch.ts", "only a 429 is sent again, after a bounded wait which the stop signal ends (Answer, Wake)", [
+        "const RATE_LIMIT_WAITS = 3; const LONGEST_WAIT_MS = 60_000;",
         "for (let waits = 0; ; waits += 1) { try { const options = { maxRetries: 0, abortSignal: quit.signal }; const data = await responseData(row.operation, await sdk.callOperation(client, row.operation.name, row.input, options));",
         "if (promoted instanceof sdk.RateLimitError) {",
-        "if (waits < RATE_LIMIT_WAITS && wait <= LONGEST_WAIT_MS) { await delay(wait, undefined, { signal: stop.signal }).catch(() => undefined); if (!stop.signal.aborted) continue; } stop.abort(); }",
+        "if (waits < RATE_LIMIT_WAITS && wait <= LONGEST_WAIT_MS) { await delay(wait, undefined, { signal: stop.signal }).catch(() => undefined); if (!stop.signal.aborted) continue; if (interrupted(control)) control.cut += 1; } stop.abort(); } if (quit.signal.aborted) control.cut += 1;",
         'row.operation.effect === "read" ? "failed" : sdk.classifyWriteOutcome(err) === "definitely-failed" ? "rejected" : "unknown";',
     ]),
     a("cli/src/commands/batch.ts", "an unknown outcome stops both modes, and every result is reported (Answer, GiveUp, Report)", [
         'if (result.outcome === "unknown" || (result.outcome !== "ok" && opts.onError === "stop")) stop.abort(); results.push(result); if (streams) await report([rowLine(result, output)]);',
-        "if (!streams) await report(dataLines(results, shape));",
+        "if (!streams) await report(dataLines(results, output));",
     ]),
-    a("cli/src/commands/batch.ts", "an output that cannot be written stops the batch, and its results go to stderr (LoseOutput, Report)", [
-        "try { for (const line of lines) await writeLine(line); } catch { unwritten += 1; stop.abort(); }",
+    a("cli/src/commands/batch.ts", "an output that cannot be written, or that nobody reads after the second interrupt, stops the batch, and its results go to stderr (LoseOutput, Write)", [
+        "try { for (const line of lines) await writeLine(line, interrupts.abandoned); } catch { unwritten += 1; stop.abort(); }",
         "for (const result of results) console.error(JSON.stringify(result));",
     ]),
     a("cli/src/commands/batch.ts", "an interrupt stops the batch, the second aborts the requests in flight, and the command waits for every worker (Interrupt, GiveUp, Finish)", [
-        "stop.abort(); }, () => { quit.abort(); }, ); try { await Promise.all(",
+        "const interrupts = watchInterrupts( () => { printWarning(\"Waiting for the requests in flight. Interrupt again to give them up.\", output); stop.abort(INTERRUPTED); }, () => { quit.abort(); }, );",
+        "await Promise.all(Array.from({ length: Math.min(opts.concurrency, rows.length) }, worker));",
     ]),
-    a("cli/src/interrupts.ts", "the first signal stops, and the second gives up (Interrupt)", [
-        'if (exitCode === undefined) { exitCode = signalExitCode(signal); onStop(); } else if (signal !== "SIGHUP") { release(); onQuit(); }',
+    a("cli/src/interrupts.ts", "the first signal stops, and the second gives up and stops waiting for a reader (Interrupt, Write)", [
+        'const SIGNALS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;',
+        "const release = () => { for (const signal of SIGNALS) process.off(signal, handle); };",
+        'if (exitCode === undefined) { exitCode = signalExitCode(signal); onStop(); } else if (signal !== "SIGHUP") { release(); onQuit(); setTimeout(() => { abandoned.abort(); }, UNREAD_OUTPUT_MS).unref(); }',
         "for (const signal of SIGNALS) process.on(signal, handle);",
+    ]),
+    a("cli/src/stdout.ts", "a write ends when it is taken, fails or is abandoned (Write)", [
+        "if (abandoned?.aborted) { abandon(); return; }",
+        'abandoned?.addEventListener("abort", abandon);',
+        "if (err) reject(err); else resolve();",
     ]),
     a("mcp/src/remote/credentials.ts", "admin paths delete confirmations under the principal lock (AdminCommit)", [
         '"DELETE FROM mcp_confirmations WHERE principal_id = $1",',
@@ -643,8 +653,9 @@ const COVERAGE = [
     ["mcp/src/result.ts", "classifyGuardedCall, defineGuardedTool, confirmationStore", CONFIRM, "IssueCommit, ConsumeDelete, Execute"],
     ["mcp/src/tool-authorization.ts", "authorizeToolRequest, configureToolAuthorization", CONFIRM, "Load, RefusedAtOnce"],
     ["mcp/src/server.ts", "buildServer", CONFIRM, "Load, RefusedAtOnce"],
-    ["cli/src/commands/batch.ts", "parseRows, attempt, registerBatchCommand", BATCH, "Take, Answer, Wake, Interrupt, GiveUp, LoseOutput, Finish"],
-    ["cli/src/interrupts.ts", "watchInterrupts", BATCH, "Interrupt"],
+    ["cli/src/commands/batch.ts", "parseRows, attempt, registerBatchCommand", BATCH, "Take, Answer, Wake, Interrupt, GiveUp, LoseOutput, Write, Finish"],
+    ["cli/src/interrupts.ts", "watchInterrupts", BATCH, "Interrupt, Write"],
+    ["cli/src/stdout.ts", "writeLine", BATCH, "LoseOutput, Write"],
     ["mcp/src/remote/confirmations.ts", "issue, consume, verifyConsumedRow, pruneExpiredConfirmations, insertConfirmation", CONFIRM, "IssuePrune, IssueLock, IssueCred, IssueQuota, IssueCommit, ConsumeDelete, Verified, Execute, Sweep"],
     ["mcp/src/remote/credentials.ts", "load, disablePrincipal, setCredential, revokeCredential", CONFIRM, "Load, AdminLock, AdminCommit"],
     ["mcp/src/remote/context.ts", "createPostgresContextResolver", CONFIRM, "Load"],
