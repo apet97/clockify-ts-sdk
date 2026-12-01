@@ -76,6 +76,7 @@
       "files": [
         "dist",
         "LICENSE",
+        "plugin",
         "README.md"
       ],
       "prepublishOnly": "npm run type-check && npm test && npm run build && node ../scripts/pack-consumer-smoke.mjs --package=cli",

@@ -26,7 +26,7 @@ function terminalSafe(text: string): string {
     return text.replace(TERMINAL_SEQUENCE, "").replace(CONTROL_CHARACTER, "");
 }
 
-export type OutputMode = "table" | "json" | "ndjson";
+export type OutputMode = "table" | "json" | "ndjson" | "csv";
 export type OutputRecord = Record<string, unknown>;
 
 export interface OutputOptions {
@@ -35,6 +35,7 @@ export interface OutputOptions {
     errorColor?: boolean;
     compact?: boolean;
     select?: string;
+    fields?: readonly string[];
 }
 
 export interface ErrorClassification {
@@ -45,19 +46,53 @@ export interface ErrorClassification {
 }
 
 export class AlreadyReportedError extends Error {
-    constructor() {
+    constructor(readonly exitCode = 1) {
         super("Command failed after reporting the error response.");
         this.name = "AlreadyReportedError";
     }
 }
 
-export function printRecords(rows: OutputRecord[], opts: OutputOptions): void {
-    if (opts.mode === "json") {
-        printJson(rows, opts);
+function pickFields(row: object, fields: readonly string[] | undefined): OutputRecord {
+    if (fields === undefined) return row as OutputRecord;
+    return Object.fromEntries(fields.map((field) => [field, selectPath(row, field.split(".")) ?? null]));
+}
+
+const FORMULA = /^[=+\-@\t\r]/;
+
+function csvCell(value: unknown): string {
+    const text = terminalSafe(typeof value === "string" && FORMULA.test(value) ? `'${value}` : rawCellText(value));
+    return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
+
+function printCsv(rows: readonly OutputRecord[], fields: readonly string[] | undefined): void {
+    const headers = fields ?? collectHeaders(rows);
+    if (headers.length === 0) return;
+    for (const line of [headers, ...rows.map((row) => headers.map((header) => row[header]))]) {
+        console.log(line.map(csvCell).join(","));
+    }
+}
+
+export function printData(value: unknown, opts: OutputOptions): void {
+    const rows = Array.isArray(value) ? value : [value];
+    const isRecord = (row: unknown): row is object => row !== null && typeof row === "object";
+    if (opts.mode === "csv") {
+        printCsv(rows.map((row) => (isRecord(row) ? pickFields(row, opts.fields) : { value: row })), opts.fields);
         return;
     }
-    if (opts.mode === "ndjson") {
-        printNdjson(rows, opts);
+    const picked = rows.map((row: unknown) => (isRecord(row) ? pickFields(row, opts.fields) : row));
+    const shown = Array.isArray(value) ? picked : picked[0];
+    if (opts.mode === "ndjson") printNdjson(shown, opts);
+    else printJson(shown, opts);
+}
+
+export function printRecords(allRows: OutputRecord[], opts: OutputOptions): void {
+    const unknown = opts.fields?.filter((field) => allRows.every((row) => selectPath(row, field.split(".")) === undefined));
+    if (unknown !== undefined && unknown.length > 0 && allRows.length > 0) {
+        throw new Error(`Unknown --fields ${unknown.join(", ")}. Provide any of: ${collectHeaders(allRows).join(", ")}.`);
+    }
+    const rows = allRows.map((row) => pickFields(row, opts.fields));
+    if (opts.mode !== "table") {
+        printData(allRows, opts);
         return;
     }
     if (rows.length === 0) {
@@ -73,15 +108,12 @@ export function printRecords(rows: OutputRecord[], opts: OutputOptions): void {
     console.log(table.toString());
 }
 
-export function printObject(obj: object, opts: OutputOptions): void {
-    if (opts.mode === "json") {
-        printJson(obj, opts);
+export function printObject(whole: object, opts: OutputOptions): void {
+    if (opts.mode !== "table") {
+        printData(whole, opts);
         return;
     }
-    if (opts.mode === "ndjson") {
-        printNdjson(obj, opts);
-        return;
-    }
+    const obj = pickFields(whole, opts.fields);
     const table = newTable(
         opts.color ? [paint.bold("field"), paint.bold("value")] : ["field", "value"],
     );
@@ -212,7 +244,7 @@ export function printNdjson(value: unknown, options: Pick<OutputOptions, "select
     console.log(JSON.stringify(selected));
 }
 
-function collectHeaders(rows: OutputRecord[]): string[] {
+function collectHeaders(rows: readonly OutputRecord[]): string[] {
     const seen = new Set<string>();
     const ordered: string[] = [];
     for (const row of rows) {

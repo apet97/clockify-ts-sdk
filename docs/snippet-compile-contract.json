@@ -23,6 +23,14 @@
     {
       "readme": "docs/cookbook.md",
       "examplesDir": "wrapper/examples"
+    },
+    {
+      "readme": "cli/plugin/skills/clockify-sdk/SKILL.md",
+      "examplesDir": "wrapper/examples"
+    },
+    {
+      "readme": "docs/recipes.md",
+      "examplesDir": "wrapper/examples"
     }
   ],
   "compiledBy": "npm run type-check -w clockify-sdk-ts-115"

@@ -1,0 +1,93 @@
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { main } from "../src/index.js";
+
+const SKILLS = path.resolve(import.meta.dirname, "../plugin/skills");
+const NAMES = ["clockify-cli", "clockify-mcp", "clockify-sdk"];
+const shipped = (name: string) => readFileSync(path.join(SKILLS, name, "SKILL.md"), "utf8");
+
+let dir: string;
+let out: string[];
+let err: string[];
+
+beforeEach(() => {
+    dir = mkdtempSync(path.join(tmpdir(), "clk115-"));
+    out = [];
+    err = [];
+    vi.spyOn(console, "log").mockImplementation((line: unknown) => void out.push(String(line)));
+    vi.spyOn(console, "error").mockImplementation((line: unknown) => void err.push(String(line)));
+});
+
+afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    rmSync(dir, { recursive: true, force: true });
+});
+
+async function run(...args: string[]) {
+    out.length = 0;
+    const code = await main(["node", "clk115", "--json", "skill", ...args]);
+    return { code, data: out.length > 0 ? (JSON.parse(out.join("\n")) as unknown) : undefined, err: err.join("\n") };
+}
+
+const states = (data: unknown) => (data as Array<{ name: string; state: string }>).map(({ name, state }) => [name, state]);
+const installed = (name: string) => readFileSync(path.join(dir, name, "SKILL.md"), "utf8");
+
+describe("skill", () => {
+    it("list names every shipped skill with its description", async () => {
+        const { data } = await run("list");
+        const rows = data as Array<{ name: string; description: string }>;
+        expect(rows.map(({ name }) => name)).toEqual(NAMES);
+        for (const { name, description } of rows) {
+            expect(shipped(name)).toContain(`name: ${name}\ndescription: ${description}\n`);
+            expect(description.length).toBeGreaterThan(60);
+        }
+    });
+
+    it("show prints the skill, raw or as data", async () => {
+        const write = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+        expect(await main(["node", "clk115", "skill", "show", "clockify-cli"])).toBe(0);
+        expect(write.mock.calls.map(([text]) => text)).toEqual([shipped("clockify-cli")]);
+        expect((await run("show", "clockify-mcp")).data).toMatchObject({ name: "clockify-mcp", text: shipped("clockify-mcp") });
+    });
+
+    it.each([["show", "nope"], ["install", "nope"], ["install", "clockify-cli", ".."]])("refuses an unknown name: %s %s", async (...args) => {
+        const { code, err: text } = await run(...args, ...(args[0] === "install" ? ["--dir", dir] : []));
+        expect(code).toBe(2);
+        expect(text).toContain("Provide one of: clockify-cli, clockify-mcp, clockify-sdk.");
+        expect(NAMES.filter((name) => existsSync(path.join(dir, name)))).toEqual([]);
+    });
+
+    it("install copies all of them, and a second run changes nothing", async () => {
+        expect(states((await run("install", "--dir", dir)).data)).toEqual(NAMES.map((name) => [name, "created"]));
+        for (const name of NAMES) expect(installed(name)).toBe(shipped(name));
+        expect(states((await run("install", "--dir", dir)).data)).toEqual(NAMES.map((name) => [name, "unchanged"]));
+    });
+
+    it("install replaces a changed skill only with --force, and writes nothing before that", async () => {
+        await run("install", "clockify-cli", "--dir", dir);
+        writeFileSync(path.join(dir, "clockify-cli", "SKILL.md"), "mine");
+        const { code, err: text } = await run("install", "--dir", dir);
+        expect(code).toBe(2);
+        expect(text).toContain("pass --force");
+        expect(existsSync(path.join(dir, "clockify-sdk"))).toBe(false);
+        expect(installed("clockify-cli")).toBe("mine");
+        expect(states((await run("install", "--dir", dir, "--force")).data)).toEqual([
+            ["clockify-cli", "replaced"],
+            ["clockify-mcp", "created"],
+            ["clockify-sdk", "created"],
+        ]);
+        expect(installed("clockify-cli")).toBe(shipped("clockify-cli"));
+    });
+
+    it("install --personal writes to the home directory, and not together with --dir", async () => {
+        vi.stubEnv("HOME", dir);
+        const { data } = await run("install", "clockify-cli", "--personal");
+        expect(data).toEqual([{ name: "clockify-cli", state: "created", file: path.join(dir, ".claude/skills/clockify-cli/SKILL.md") }]);
+        expect((await run("install", "--personal", "--dir", dir)).code).toBe(2);
+    });
+});

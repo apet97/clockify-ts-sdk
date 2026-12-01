@@ -53,6 +53,10 @@ sandbox workspace — never run them against production data.**
 | [`handle-rate-limit.ts`](./handle-rate-limit.ts)            | `retryPolicy`, `isRateLimitError`, `getRateLimitFromError`   | no                               | Retry-on-429 policy plus classifying a surfaced 429 and reading the reset window.                                                                           |
 | [`invoice-client.ts`](./invoice-client.ts)                  | `invoiceUpdateBodyFromExisting`                              | no                               | Build a safe replace-semantics invoice `PUT` body that preserves tax/discount.                                                                              |
 | [`webhook-express.ts`](./webhook-express.ts)                | `createWebhookReceiver`, `createTestDelivery`                | no                               | Typed webhook receiver with one handler per event, exercised with a signed and an unsigned delivery.                                                        |
+| [`operation-catalog.ts`](./operation-catalog.ts) | `searchOperations`, `operationInputProblems`, `callOperation` | yes (read-only) / mock-safe | Find an operation by words, check its input against its schema, and call it by name. |
+| [`safe-update.ts`](./safe-update.ts) | `projectUpdate`, `UnsafeUpdateError` | yes (write) / mock-safe | Change one field of a project on a route that replaces the whole record. |
+| [`bulk-import.ts`](./bulk-import.ts) | `iterAll`, `classifyWriteOutcome` | yes (read; write with `--apply`) / mock-safe | Import NDJSON time entries; skips what is already there, so it can be run again after a failure. |
+| [`nightly-export.ts`](./nightly-export.ts) | `resolvePeriod`, `detailedFilter`, `detailedEntries` | yes (read-only) / mock-safe | Write every entry of yesterday's detailed report as NDJSON. |
 
 ## Discrepancy pointers
 

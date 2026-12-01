@@ -4,6 +4,14 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 
 ## [Unreleased]
 
+- `auth login|status|list|use|logout|exec` keep API keys in the OS keychain, one per named profile. `--profile` and `CLOCKIFY_PROFILE` select one. A stored key belongs to one host and is never sent to another. `CLOCKIFY_API_KEY` still wins over the current profile.
+- `operations list|show|call` search, describe and call every public API operation from the SDK's catalog. The input is checked before anything is sent.
+- `batch` runs NDJSON rows. Every row is checked before the first request, and each gets one result with an `outcome`. A write with an unknown outcome stops the batch and is never retried.
+- `commands --json` describes every command with its options, defaults and risk.
+- `webhooks events|listen|trigger|recover` receive, send and recover deliveries on this machine.
+- `skill list|show|install` bring agent skills. The package also contains them as a Claude Code plugin.
+- `--output csv` and `--fields` work for every command that prints records.
+- `doctor` names the profile as the source of the key, and no longer reports environment variables that an explicit `--profile` ignores.
 - `tags update` and `tasks delete` refuse to replace a record whose current state is incomplete. A tag read without `archived` was silently un-archived.
 - `webhooks create` and `webhooks update` accept every event the specification lists, including the two time-off request events, and no longer accept `TIME_ENTRY_BATCH_DELETED`.
 

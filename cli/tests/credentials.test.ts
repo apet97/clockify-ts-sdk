@@ -1,0 +1,283 @@
+import { execFileSync } from "node:child_process";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { PassThrough } from "node:stream";
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { buildClient } from "../src/client.js";
+import {
+    credentialAccount,
+    macosKeychain,
+    readSecret,
+    requireStorableKey,
+    secretService,
+    storedApiKey,
+    storeVerified,
+    systemCredentialStore,
+    type CredentialStore,
+} from "../src/credentials.js";
+
+const KEY = "YWJjZGVmZ2hpamtsbW5vcA==";
+let dir: string;
+
+beforeEach(() => {
+    dir = mkdtempSync(path.join(tmpdir(), "clk115-"));
+});
+
+afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+    rmSync(dir, { recursive: true, force: true });
+});
+
+function program(source: string): string {
+    const file = path.join(dir, "helper.mjs");
+    writeFileSync(file, `#!${process.execPath}\n${source}\n`);
+    chmodSync(file, 0o755);
+    return file;
+}
+
+describe("the account of a stored key", () => {
+    it.each([
+        [{ profile: "work" }, "work@global"],
+        [{ profile: "work", region: "eu" }, "work@eu"],
+        [{ profile: "work", region: "eu", subdomain: "acme" }, "work@acme.eu"],
+        [{ profile: "work", baseUrl: "http://localhost:4010/api/v1" }, "work@localhost:4010"],
+        [{ profile: "work", baseUrl: "http://[::1]:4010/api/v1" }, "work@[::1]:4010"],
+        [{ profile: "work", baseUrl: "not a url" }, "work@invalid-base-url"],
+    ])("of %j is %s", (config, account) => {
+        expect(credentialAccount(config)).toBe(account);
+    });
+
+    it.each([
+        { profile: 'work" -w "x' },
+        { profile: "work", region: 'eu" "' },
+        { profile: "work", region: "eu", subdomain: "a\nb" },
+        { profile: "work", region: "eu\\" },
+        { region: "eu" },
+    ])("refuses what could end its quoting: %j", (config) => {
+        expect(() => credentialAccount(config)).toThrow(/cannot name a stored key/);
+    });
+
+    it("is never found for another host", async () => {
+        const get = vi.fn<CredentialStore["get"]>(async (account) => (account === "work@global" ? KEY : undefined));
+        const store = () => ({ get }) as unknown as CredentialStore;
+        expect(await storedApiKey({ profile: "work" }, store)).toBe(KEY);
+        expect(await storedApiKey({ profile: "work", baseUrl: "https://api.clockify.me.evil.example" }, store)).toBeUndefined();
+        expect(await storedApiKey({}, store)).toBeUndefined();
+        expect(get).toHaveBeenCalledTimes(2);
+    });
+});
+
+describe("buildClient", () => {
+    const store = (key: string | undefined) => () => ({ get: async () => key }) as unknown as CredentialStore;
+
+    it("sends the profile's stored key", async () => {
+        let sent: string | null = null;
+        vi.stubGlobal("fetch", async (_url: unknown, init: RequestInit) => {
+            sent = new Headers(init.headers).get("x-api-key");
+            return Response.json([]);
+        });
+        const client = await buildClient({ profile: "work" }, undefined, store(KEY));
+        await client.workspaces.list();
+        vi.unstubAllGlobals();
+        expect(sent).toBe(KEY);
+    });
+
+    it("never reads the store when the configuration has a key", async () => {
+        const unread = vi.fn<() => CredentialStore>();
+        await buildClient({ apiKey: "k", profile: "work" }, undefined, unread);
+        expect(unread).not.toHaveBeenCalled();
+    });
+
+    it("says how to log in when the profile has no key", async () => {
+        await expect(buildClient({ profile: "work" }, undefined, store(undefined))).rejects.toThrow(/auth login --profile work/);
+        await expect(buildClient({})).rejects.toThrow(/Set CLOCKIFY_API_KEY/);
+    });
+});
+
+describe("a key that is stored", () => {
+    it.each([`${KEY}\n`, ` ${KEY}`, "abcdefgh"])("is trimmed and accepted: %j", (text) => {
+        expect(requireStorableKey(text)).toBe(text.trim());
+    });
+
+    it.each([
+        ["", /No API key was read/],
+        ["  \n", /No API key was read/],
+        ["short", /does not look like/],
+        ['abcdefgh" -T "', /does not look like/],
+        ["abcd efgh ijkl", /does not look like/],
+        ["abcdefgh\nijklmnop", /does not look like/],
+        ["x".repeat(513), /does not look like/],
+    ])("is refused, without being repeated: %j", (text, message) => {
+        expect(() => requireStorableKey(text)).toThrow(message);
+        try {
+            requireStorableKey(text);
+        } catch (err) {
+            if (text.trim() !== "") expect((err as Error).message).not.toContain(text.trim());
+        }
+    });
+
+    it("is read back, and removed again when the store answers something else", async () => {
+        const removed = vi.fn<CredentialStore["delete"]>(async () => true);
+        const store = (answer: string | undefined): CredentialStore => ({
+            name: "a test store",
+            set: async () => undefined,
+            get: async () => answer,
+            delete: removed,
+        });
+        await storeVerified(store(KEY), "work@global", KEY);
+        expect(removed).not.toHaveBeenCalled();
+        for (const answer of [undefined, "", `${KEY}x`]) {
+            await expect(storeVerified(store(answer), "work@global", KEY)).rejects.toThrow(/Could not read the API key back from a test store/);
+        }
+        expect(removed).toHaveBeenCalledTimes(3);
+    });
+});
+
+describe("the key prompt", () => {
+    const stdin = (tty: boolean) => {
+        const stream = Object.assign(new PassThrough(), { isTTY: tty, setRawMode: () => stream });
+        vi.spyOn(process, "stdin", "get").mockReturnValue(stream as unknown as typeof process.stdin);
+        return stream;
+    };
+
+    it("reads stdin to its end when it is not a terminal", async () => {
+        const stream = stdin(false);
+        stream.end(`${KEY}\n`);
+        expect(await readSecret()).toBe(`${KEY}\n`);
+    });
+
+    it("never echoes what is typed at a terminal", async () => {
+        const stream = stdin(true);
+        const printed: string[] = [];
+        const record = (chunk: unknown) => {
+            printed.push(String(chunk));
+            return true;
+        };
+        vi.spyOn(process.stderr, "write").mockImplementation(record);
+        vi.spyOn(process.stdout, "write").mockImplementation(record);
+        const answer = readSecret();
+        stream.write(`${KEY}\r`);
+        expect(await answer).toBe(KEY);
+        expect(printed.join("")).toBe("Clockify API key (hidden): \n");
+    });
+});
+
+describe("the system store", () => {
+    it.each([
+        ["darwin", "the macOS keychain"],
+        ["linux", "the Secret Service keyring"],
+    ] as const)("on %s is %s", (platform, name) => {
+        expect(systemCredentialStore(platform).name).toBe(name);
+    });
+
+    it("fails closed on a platform without one", () => {
+        expect(() => systemCredentialStore("win32")).toThrow(/no credential store on win32; set CLOCKIFY_API_KEY/);
+    });
+});
+
+describe("the macOS keychain", () => {
+    it("gets the secret on stdin, never as an argument or in the environment", async () => {
+        vi.stubEnv("CLOCKIFY_API_KEY", "ambient-key");
+        vi.stubEnv("CLOCKIFY_ADDON_TOKEN", "ambient-token");
+        const seen = path.join(dir, "seen.json");
+        const command = program(`
+            import { readFileSync, writeFileSync } from "node:fs";
+            writeFileSync(${JSON.stringify(seen)}, JSON.stringify({
+                args: process.argv.slice(2), stdin: readFileSync(0, "utf8"),
+                env: Object.keys(process.env).filter((name) => name.startsWith("CLOCKIFY_API") || name.startsWith("CLOCKIFY_ADDON")),
+            }));`);
+        await macosKeychain(command).set("work@global", KEY);
+        expect(JSON.parse(readFileSync(seen, "utf8"))).toEqual({
+            args: ["-i"],
+            stdin: `"add-generic-password" "-U" "-s" "clockify115-cli" "-a" "work@global" "-w" "${KEY}"\n`,
+            env: [],
+        });
+    });
+
+    it("tells a missing item from a failure", async () => {
+        const missing = macosKeychain(program("process.exit(44);"));
+        expect(await missing.get("work@global")).toBeUndefined();
+        expect(await missing.delete("work@global")).toBe(false);
+        const locked = macosKeychain(program('console.error("User interaction is not allowed."); process.exit(36);'));
+        await expect(locked.get("work@global")).rejects.toThrow("Could not read the API key in the macOS keychain: User interaction is not allowed.");
+        await expect(locked.delete("work@global")).rejects.toThrow(/Could not delete/);
+        await expect(locked.set("work@global", KEY)).rejects.toThrow(/Could not store/);
+        await expect(macosKeychain(program("process.exit(1);")).get("a@global")).rejects.toThrow(/exit 1$/);
+    });
+
+    it("notices that nothing was kept although the program exited 0", async () => {
+        const forgetful = macosKeychain(program('process.exit(process.argv[2] === "-i" ? 0 : 44);'));
+        await expect(storeVerified(forgetful, "work@global", KEY)).rejects.toThrow(/Could not read the API key back/);
+    });
+
+    it("fails when its program is missing", async () => {
+        await expect(macosKeychain(path.join(dir, "absent")).get("work@global")).rejects.toThrow(/ENOENT/);
+    });
+
+    describe.runIf(process.platform === "darwin")("with a real, temporary keychain", () => {
+        let file: string;
+
+        beforeEach(() => {
+            file = path.join(dir, "test.keychain-db");
+            execFileSync("/usr/bin/security", ["create-keychain", "-p", "test", file]);
+        });
+
+        afterEach(() => {
+            if (existsSync(file)) execFileSync("/usr/bin/security", ["delete-keychain", file]);
+        });
+
+        it("keeps, replaces, separates and deletes keys", async () => {
+            const store = macosKeychain("/usr/bin/security", [file]);
+            expect(await store.get("work@global")).toBeUndefined();
+            await storeVerified(store, "work@global", KEY);
+            await storeVerified(store, "work@eu", `${KEY}x`);
+            expect(await store.get("work@global")).toBe(KEY);
+            await storeVerified(store, "work@global", "replaced-key");
+            expect(await store.get("work@global")).toBe("replaced-key");
+            expect(await store.delete("work@global")).toBe(true);
+            expect(await store.delete("work@global")).toBe(false);
+            expect(await store.get("work@eu")).toBe(`${KEY}x`);
+        });
+    });
+});
+
+describe("the Secret Service keyring", () => {
+    const fake = () =>
+        secretService(
+            program(`
+                import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+                const [verb, ...args] = process.argv.slice(2);
+                const file = ${JSON.stringify(dir)} + "/" + args.slice(-4).join("_").replace(/[^a-z0-9_-]/gi, ".");
+                if (verb === "store") writeFileSync(file, readFileSync(0, "utf8"));
+                else if (!existsSync(file)) process.exit(1);
+                else if (verb === "lookup") process.stdout.write(readFileSync(file, "utf8"));
+                else rmSync(file);`),
+        );
+
+    it("keeps, replaces and deletes a key given on stdin", async () => {
+        const store = fake();
+        expect(await store.get("work@global")).toBeUndefined();
+        expect(await store.delete("work@global")).toBe(false);
+        await storeVerified(store, "work@global", KEY);
+        await storeVerified(store, "work@global", "replaced-key");
+        expect(await store.get("work@global")).toBe("replaced-key");
+        expect(await store.delete("work@global")).toBe(true);
+        expect(await store.get("work@global")).toBeUndefined();
+    });
+
+    it("reports a keyring that cannot be reached", async () => {
+        const store = secretService(program('console.error("Cannot autolaunch D-Bus"); process.exit(1);'));
+        await expect(store.get("a@global")).rejects.toThrow(/Cannot autolaunch D-Bus/);
+        await expect(store.set("a@global", KEY)).rejects.toThrow(/Could not store/);
+        await expect(store.delete("a@global")).rejects.toThrow(/Could not read/);
+    });
+
+    it("reports a key it could not clear", async () => {
+        const store = secretService(program('if (process.argv[2] === "lookup") process.stdout.write("k"); else process.exit(3);'));
+        await expect(store.delete("a@global")).rejects.toThrow(/Could not delete the API key in the Secret Service keyring: exit 3/);
+    });
+});

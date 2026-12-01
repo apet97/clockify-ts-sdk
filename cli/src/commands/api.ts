@@ -1,20 +1,12 @@
-import { readFileSync } from "node:fs";
-
 import type { Command } from "commander";
 
 import type { ClockifyClient } from "../client.js";
 import { UsageError } from "../failure.js";
 import { resolveFlags } from "../flags.js";
-import {
-    AlreadyReportedError,
-    printJson,
-    printNdjson,
-    printWarning,
-    type OutputOptions,
-} from "../output.js";
+import { AlreadyReportedError, printData, printWarning } from "../output.js";
 import { dispatchedWrite, writeFailure } from "../write-outcome.js";
 
-import { parseIntArg, resolveBaseContext, rootProgram } from "./helpers.js";
+import { collect, parseIntArg, parseJson, parsePair, readTextInput, resolveBaseContext, rootProgram, type QueryPair } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -37,8 +29,6 @@ interface ApiOptions {
     maxPages: number;
     includeHeaders: boolean;
 }
-
-type QueryPair = readonly [key: string, value: string];
 
 export const registerApiCommand: Registrar = (program, services) => {
     leafCommand(program, "api", "destructive")
@@ -78,12 +68,12 @@ export const registerApiCommand: Registrar = (program, services) => {
             const query = options.query.map((value) => parsePair(value, "--query"));
             const headers = parseHeaders(options.header);
             validatePagingFlags(this, method, options);
-            const body = readBody(options.body);
+            const body = readTextInput(options.body, "--body");
             if (body !== undefined && method === "GET") {
                 throw new UsageError("--body cannot be sent with GET; use POST, PUT, PATCH, or DELETE.");
             }
             if (body !== undefined && !hasHeader(headers, "content-type")) {
-                requireJson(body);
+                parseJson(body, "--body", "set a Content-Type header to send another format");
             }
 
             const output = resolveFlags(rootProgram(this));
@@ -112,7 +102,7 @@ export const registerApiCommand: Registrar = (program, services) => {
                         output,
                     );
                 }
-                printApiOutput(items, output);
+                printData(items, output);
                 return;
             }
 
@@ -129,7 +119,7 @@ export const registerApiCommand: Registrar = (program, services) => {
             }
             if (response.ok) {
                 const data = await readResponseData(response);
-                printApiOutput(responsePayload(response, data, options.includeHeaders), output);
+                printData(responsePayload(response, data, options.includeHeaders), output);
                 return;
             }
             const { data, readError } = await readErrorData(response);
@@ -147,27 +137,10 @@ export const registerApiCommand: Registrar = (program, services) => {
                 const classified = classifyClockifyError(cause);
                 Object.assign(payload, { retryable: classified?.retryable, recovery: classified?.recovery }, write);
             }
-            printApiOutput(payload, output);
+            printData(payload, output);
             throw new AlreadyReportedError();
         });
 };
-
-function collect(value: string, previous: string[]): string[] {
-    previous.push(value);
-    return previous;
-}
-
-function parsePair(value: string, flag: string): QueryPair {
-    const index = value.indexOf("=");
-    if (index <= 0) {
-        throw new UsageError(`${flag} expected key=value, received "${value}".`);
-    }
-    const key = value.slice(0, index).trim();
-    if (!key) {
-        throw new UsageError(`${flag} expected a non-empty key in "${value}".`);
-    }
-    return [key, value.slice(index + 1)];
-}
 
 function parseHeaders(values: readonly string[]): Record<string, string> {
     const headers: Record<string, string> = {};
@@ -230,17 +203,6 @@ function validatePagingFlags(command: Command, method: string, options: ApiOptio
     }
 }
 
-function requireJson(body: string): void {
-    try {
-        JSON.parse(body);
-    } catch (err) {
-        const detail = err instanceof Error ? err.message : String(err);
-        throw new UsageError(
-            `--body is not valid JSON (${detail}); provide valid JSON, or set a Content-Type header to send another format.`,
-        );
-    }
-}
-
 function resolvePath(path: string, workspaceId?: string): string {
     if (path.includes("{workspaceId}")) {
         if (!workspaceId) {
@@ -267,24 +229,6 @@ function requestInit(method: string, headers: Record<string, string>, body?: str
         }
     }
     return init;
-}
-
-function readBody(body?: string): string | undefined {
-    if (body === undefined) {
-        return undefined;
-    }
-    if (body === "-" || body.startsWith("@")) {
-        const source = body === "-" ? 0 : body.slice(1);
-        try {
-            return readFileSync(source, "utf8");
-        } catch (err) {
-            const detail = err instanceof Error ? err.message : String(err);
-            throw new UsageError(
-                `--body ${JSON.stringify(body)} could not be read: ${detail}; provide a readable JSON file path or pipe the body on stdin`,
-            );
-        }
-    }
-    return body;
 }
 
 type ApiPageWalkState =
@@ -405,12 +349,4 @@ function responsePayload(response: Response, data: unknown, includeHeaders: bool
         headers: Object.fromEntries(response.headers.entries()),
         data,
     };
-}
-
-function printApiOutput(value: unknown, output: OutputOptions): void {
-    if (output.mode === "ndjson") {
-        printNdjson(value, output);
-        return;
-    }
-    printJson(value, output);
 }

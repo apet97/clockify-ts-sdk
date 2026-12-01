@@ -1,0 +1,171 @@
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
+
+import { operations } from "clockify-sdk-ts-115/operations";
+import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "clockify-sdk-ts-115/webhook-events";
+import type { Command } from "commander";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { collectClassifiedLeaves } from "../src/commands/leaf-command.js";
+import { buildProgram, main } from "../src/index.js";
+
+const ROOT = path.resolve(import.meta.dirname, "../..");
+const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
+const json = <T>(file: string) => JSON.parse(read(file)) as T;
+
+const SKILLS = readdirSync(path.join(ROOT, "cli/plugin/skills")).map((name) => `cli/plugin/skills/${name}/SKILL.md`);
+const PAGES = [...SKILLS, "docs/recipes.md", "llms.txt"];
+
+const program = buildProgram();
+const leaves = new Map(collectClassifiedLeaves(program).map(({ path: names, command }) => [names.join(" "), command]));
+const groups = new Set([...leaves.keys()].map((name) => name.split(" ")[0]!));
+const tools = new Set(json<{ tools: Array<{ name: string }> }>("docs/mcp-tool-manifest.json").tools.map(({ name }) => name));
+const variables = new Set(json<{ variables: Array<{ name: string }> }>("docs/env-contract.json").variables.map(({ name }) => name));
+const packages = new Map(
+    ["wrapper", "cli", "mcp"].map((directory) => {
+        const manifest = json<{ name: string; exports?: Record<string, unknown>; bin?: Record<string, string> }>(`${directory}/package.json`);
+        return [manifest.name, manifest] as const;
+    }),
+);
+const binaries = new Set([...packages.values()].flatMap(({ bin = {} }) => Object.keys(bin)));
+
+function words(line: string): string[] {
+    return [...line.matchAll(/'([^']*)'|"([^"]*)"|(\S+)/g)].map(([, single, double, bare]) => single ?? double ?? bare ?? "");
+}
+
+function commandLines(text: string): string[] {
+    const fenced = [...text.matchAll(/```sh\n([\s\S]*?)```/g)].flatMap(([, body = ""]) => body.split("\n"));
+    const inline = [...text.matchAll(/`((?:clk115|clockify115)(?: [^`]+)?)`/g)].map(([, line = ""]) => line);
+    return [...fenced, ...inline]
+        .map((line) => line.replace(/\s+#.*$/, "").replace(/\s+>.*$/, ""))
+        .filter((line) => /(?:^|[|-] )(?:clk115|clockify115) /.test(line))
+        .map((line) => line.replace(/^.*?((?:clk115|clockify115) .*)$/, "$1"));
+}
+
+function resolve(line: string): { leaf: Command; args: string[] } {
+    const [, ...rest] = words(line);
+    for (const length of [2, 1]) {
+        const leaf = leaves.get(rest.slice(0, length).join(" "));
+        if (leaf) return { leaf, args: rest.slice(length) };
+    }
+    throw new Error(`no such command: ${line}`);
+}
+
+const options = (command: Command) => command.options.flatMap(({ short, long }) => [short, long]);
+
+afterEach(() => {
+    vi.restoreAllMocks();
+});
+
+describe.each(PAGES)("%s", (page) => {
+    const text = read(page);
+
+    it("names commands that exist, with options that exist", () => {
+        for (const line of commandLines(text)) {
+            const { leaf, args } = resolve(line);
+            const end = args.indexOf("--");
+            const known = [...options(leaf), ...options(program), "--help"];
+            for (const flag of (end === -1 ? args : args.slice(0, end)).filter((word) => /^-{1,2}[a-z]/.test(word))) {
+                expect(known, line).toContain(flag);
+            }
+        }
+    });
+
+    it("names operations that exist", () => {
+        const named = [...text.matchAll(/operations (?:show|call) (\S+?)(?:`|\s|$)/g)].map(([, name = ""]) => name);
+        const rows = [...text.matchAll(/"operation":"([^"]+)"/g)].map(([, name = ""]) => name);
+        for (const name of [...named, ...rows]) expect([...operations().keys()]).toContain(name);
+    });
+
+    it("names MCP tools, variables, events and binaries that exist", () => {
+        for (const [name] of text.matchAll(/\bclockify_[a-z_]+[a-z]\b(?!\*|_)/g)) expect(tools).toContain(name);
+        for (const [name] of text.matchAll(/\bCLOCKIFY_[A-Z_]+[A-Z]\b/g)) expect(variables).toContain(name);
+        for (const [, name] of text.matchAll(/--event (\S+)|webhooks trigger (\S+)/g)) {
+            if (name !== undefined) expect(CLOCKIFY_WEBHOOK_EVENT_NAMES).toContain(name);
+        }
+        for (const [name] of text.matchAll(/\bclockify115(?:-[a-z]+)*\b/g)) expect([...binaries, "clockify115"]).toContain(name);
+    });
+
+    it("names packages and subpaths that exist", () => {
+        for (const [, name = "", subpath] of text.matchAll(/(clockify-sdk-ts-115|@apet97\/clockify-(?:cli|mcp)-115)(\/[a-z-]+)?/g)) {
+            expect([...packages.keys()]).toContain(name);
+            if (subpath) expect(Object.keys(packages.get(name)!.exports ?? {})).toContain(`.${subpath}`);
+        }
+    });
+
+    it("links to files that exist", () => {
+        for (const [, target = ""] of text.matchAll(/\]\((?:https:\/\/raw\.githubusercontent\.com\/apet97\/clockify-ts-sdk\/main\/)([^)]+)\)/g)) {
+            expect(existsSync(path.join(ROOT, target)), target).toBe(true);
+        }
+        for (const [, target = ""] of text.matchAll(/\]\((\.[^)#]+)\)/g)) {
+            expect(existsSync(path.resolve(ROOT, path.dirname(page), target)), target).toBe(true);
+        }
+    });
+
+    it("shows operation calls whose input is valid", async () => {
+        const services = { loadConfig: () => ({ workspaceId: "w" }), buildClient: () => Promise.reject(new Error("no client")) };
+        vi.spyOn(console, "log").mockImplementation(() => undefined);
+        for (const line of commandLines(text)) {
+            if (!line.startsWith("clk115 operations call ")) continue;
+            const [, ...args] = words(line);
+            const dryRun = args.includes("--dry-run") ? [] : ["--dry-run"];
+            expect(await main(["node", "clk115", ...args, ...dryRun], services), line).toBe(0);
+        }
+    });
+});
+
+describe("the skills", () => {
+    it("name update helpers that exist", async () => {
+        const updates = Object.keys(await import("clockify-sdk-ts-115/updates"));
+        const named = [...read("cli/plugin/skills/clockify-sdk/SKILL.md").matchAll(/`(\w+Update)`/g)].map(([, name]) => name);
+        expect(named.length).toBeGreaterThan(5);
+        expect(named.sort()).toEqual(updates.filter((name) => name.endsWith("Update")).sort());
+    });
+
+    it("state the size of the catalog", () => {
+        for (const page of PAGES) {
+            for (const [, count] of read(page).matchAll(/\b(\d+) (?:public Clockify )?operations/g)) expect(Number(count)).toBe(operations().size);
+        }
+    });
+
+    it("name the first words of a command only when they exist", () => {
+        for (const page of SKILLS) {
+            for (const [, group = ""] of read(page).matchAll(/`clk115 ([a-z-]+)/g)) expect(groups).toContain(group);
+        }
+    });
+
+    it.each(SKILLS)("%s has the metadata an agent loads by", (page) => {
+        const [, name, description = ""] = /^---\nname: (.+)\ndescription: (.+)\n---\n/.exec(read(page)) ?? [];
+        expect(name).toBe(path.basename(path.dirname(page)));
+        expect(description).toMatch(/ Use when /);
+        expect(description.length).toBeLessThanOrEqual(1024);
+        expect(read(page).length).toBeLessThan(6000);
+    });
+});
+
+describe("the Claude plugin", () => {
+    const plugin = json<{ name: string; version: string; mcpServers: Record<string, { command: string; args: string[]; env?: object }> }>(
+        "cli/plugin/.claude-plugin/plugin.json",
+    );
+    const marketplace = json<{ plugins: Array<{ name: string; source: string }> }>(".claude-plugin/marketplace.json");
+    const cli = json<{ version: string; files: string[] }>("cli/package.json");
+
+    it("has the version of the command line and ships with it", () => {
+        expect(plugin.version).toBe(cli.version);
+        expect(cli.files).toContain("plugin");
+    });
+
+    it("is what the marketplace file offers", () => {
+        expect(marketplace.plugins).toHaveLength(1);
+        const [{ name, source }] = marketplace.plugins as [{ name: string; source: string }];
+        expect(name).toBe(plugin.name);
+        expect(existsSync(path.join(ROOT, source, ".claude-plugin/plugin.json"))).toBe(true);
+    });
+
+    it("starts the server through the keychain and holds no credential", () => {
+        const [server] = Object.values(plugin.mcpServers);
+        expect(server).toEqual({ command: "clk115", args: ["auth", "exec", "--", "clockify115-mcp"] });
+        expect(binaries).toContain(server!.args.at(-1));
+        expect(resolve([server!.command, ...server!.args].join(" ")).args.at(-1)).toBe("clockify115-mcp");
+    });
+});

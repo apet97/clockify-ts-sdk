@@ -230,6 +230,11 @@ export function createMockClockifyServer(options = {}) {
                     members.set(id, [...new Set([...(members.get(id) ?? []), body.userId])]);
                     return json(res, 200, { id, userIds: members.get(id) });
                 }
+                if (resource === "reports" && id === "detailed" && req.method === "POST") {
+                    const { page: number = 1, pageSize = 50 } = (await readBody(req)).detailedFilter ?? {};
+                    const timeentries = state.entries.slice((number - 1) * pageSize, number * pageSize);
+                    return json(res, 200, { totals: [], timeentries });
+                }
                 if (resource === "reports" && id === "summary" && req.method === "POST") {
                     return json(res, 200, { totals: [], groupOne: [] });
                 }

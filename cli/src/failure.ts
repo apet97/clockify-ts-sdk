@@ -86,7 +86,7 @@ export async function reportFailure(
         printError(message, output, undefined, usage(failedCommand), undefined, write);
         return 2;
     }
-    if (err instanceof AlreadyReportedError) return 1;
+    if (err instanceof AlreadyReportedError) return err.exitCode;
     if (err instanceof UsageError && (!write || write.stage === "before_dispatch")) {
         printError(err.message, output, undefined, usage(failedCommand), undefined, write);
         return 2;

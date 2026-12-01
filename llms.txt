@@ -1,0 +1,28 @@
+# Clockify TypeScript SDK, CLI and MCP server
+
+> Unofficial tooling for the Clockify public API: a typed SDK, the `clk115` command line and an MCP server over the same
+> 175 operations. Not affiliated with CAKE.com or Clockify.
+
+Pick the surface by the job: code uses `clockify-sdk-ts-115`, scripts and terminals use `@apet97/clockify-cli-115`, and
+MCP hosts use `@apet97/clockify-mcp-115`. Keys come from the environment or the OS keychain, never from arguments.
+
+## Start here
+
+- [Skill for the command line](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/cli/plugin/skills/clockify-cli/SKILL.md): discovery, reads, writes, batches, exit codes
+- [Skill for the SDK](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/cli/plugin/skills/clockify-sdk/SKILL.md): operation catalog, safe updates, webhooks, errors
+- [Skill for the MCP server](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/cli/plugin/skills/clockify-mcp/SKILL.md): setup, tool choice, confirmation, recovery
+- [Recipes](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/recipes.md): webhooks, nightly export, bulk import, agent setup
+
+## Reference
+
+- [Operations](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/openapi-operations.md): every operation with its method and path
+- [Error codes](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/error-codes.md): the shared codes, their meaning and their recovery
+- [SDK README](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/wrapper/README.md)
+- [CLI README](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/cli/README.md)
+- [MCP README](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/mcp/README.md)
+
+## Optional
+
+- [MCP host compatibility](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/mcp-host-compatibility.md)
+- [Remote MCP operations](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/mcp-remote-operations.md)
+- [Migration guide](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/migration-guide.md)

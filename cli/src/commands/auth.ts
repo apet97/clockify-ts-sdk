@@ -1,0 +1,240 @@
+import { constants } from "node:os";
+
+import { entityId } from "clockify-sdk-ts-115/operation-receipt";
+import type { Command } from "commander";
+
+import type { ClockifyClient } from "../client.js";
+import { loadProfiles, loginConfig, missingApiKey, requireProfile, requireProfileName, saveProfiles } from "../config.js";
+import type { CliConfig } from "../config.js";
+import { UsageError } from "../failure.js";
+import { globalFlags, resolveFlags } from "../flags.js";
+import { AlreadyReportedError, printObject, printRecords, printWarning } from "../output.js";
+import { printReceipt } from "../receipt.js";
+
+import { resolveBaseContext, rootProgram } from "./helpers.js";
+import { leafCommand } from "./leaf-command.js";
+import type { Registrar, Services } from "./types.js";
+
+async function keychain(services: Services) {
+    const credentials = await import("../credentials.js");
+    return { ...credentials, store: services.credentials ?? credentials.systemCredentialStore };
+}
+
+async function reachableWorkspace(client: ClockifyClient, wanted: string | undefined) {
+    const workspaces = (await client.workspaces.list()) as ReadonlyArray<{ id?: string; name?: string }>;
+    const found = workspaces.find(({ id }) => id === wanted);
+    if (found?.id !== undefined) return { id: found.id, name: found.name ?? "" };
+    const choices = workspaces.map(({ id, name }) => `${id ?? "?"} (${name ?? "unnamed"})`).join(", ");
+    throw new UsageError(
+        wanted === undefined
+            ? `Clockify names no current workspace for this key; pass --workspace with one of: ${choices}.`
+            : `This key cannot reach workspace ${wanted}; pass --workspace with one of: ${choices}.`,
+    );
+}
+
+function childEnvironment(config: CliConfig, apiKey: string): NodeJS.ProcessEnv {
+    const env = Object.fromEntries(
+        Object.entries(process.env).filter(([name]) => !/^CLOCKIFY_(?:API_KEY|ADDON_TOKEN|WORKSPACE_ID|BASE_URL|REGION|SUBDOMAIN|PROFILE)$/.test(name)),
+    );
+    return {
+        ...env,
+        CLOCKIFY_API_KEY: apiKey,
+        ...(config.workspaceId !== undefined && { CLOCKIFY_WORKSPACE_ID: config.workspaceId }),
+        ...(config.baseUrl !== undefined && { CLOCKIFY_BASE_URL: config.baseUrl }),
+        ...(config.region !== undefined && { CLOCKIFY_REGION: config.region }),
+        ...(config.subdomain !== undefined && { CLOCKIFY_SUBDOMAIN: config.subdomain }),
+    };
+}
+
+async function runChild(command: string, args: readonly string[], env: NodeJS.ProcessEnv): Promise<number> {
+    const { spawn } = await import("node:child_process");
+    const child = spawn(command, args, { env, stdio: "inherit" });
+    const forward = (signal: NodeJS.Signals) => {
+        child.kill(signal);
+    };
+    const signals = ["SIGTERM", "SIGHUP", "SIGINT"] as const;
+    for (const signal of signals) process.on(signal, forward);
+    try {
+        return await new Promise((resolve, reject) => {
+            child.on("error", (err) => {
+                reject(new Error(`Could not run ${command}: ${err.message}`));
+            });
+            child.on("close", (code, signal) => {
+                resolve(code ?? 128 + (signal === null ? 0 : constants.signals[signal]));
+            });
+        });
+    } finally {
+        for (const signal of signals) process.off(signal, forward);
+    }
+}
+
+export const registerAuthCommand: Registrar = (program, services) => {
+    const auth = program.command("auth").description("Keep API keys in the OS keychain, one per named profile.");
+
+    leafCommand(auth, "login", "local")
+        .description("Check an API key with Clockify, then keep it in the OS keychain under a profile.")
+        .addHelpText(
+            "after",
+            "\nExamples:\n" +
+                "  $ clk115 auth login\n" +
+                "  $ pass show clockify/sandbox | clk115 auth login --profile sandbox --workspace 64c777ddd3fcab07cfbb210c\n" +
+                "\nThe key is read from stdin, or from a hidden prompt in a terminal. It is never an argument and never in the rc file.\n" +
+                "The first profile becomes the current one. CLOCKIFY_API_KEY in the environment wins over the current profile.\n",
+        )
+        .action(async function (this: Command) {
+            const root = rootProgram(this);
+            const flags = globalFlags(root);
+            const output = resolveFlags(root);
+            const { current, profiles } = loadProfiles();
+            const name = requireProfileName(flags.profile ?? current ?? "default");
+            const config = loginConfig(name, flags, profiles);
+            const { credentialAccount, credentialHost, readSecret, requireStorableKey, store, storeVerified } = await keychain(services);
+            const account = credentialAccount(config);
+            const credentials = store();
+
+            const apiKey = requireStorableKey(await (services.readSecret ?? readSecret)());
+            const client = await services.buildClient({ ...config, apiKey });
+            const user = await client.users.getCurrentUser();
+            const workspace = await reachableWorkspace(client, config.workspaceId ?? user.activeWorkspace ?? user.defaultWorkspace);
+
+            const { profile: _name, ...routing } = { ...config, workspaceId: workspace.id };
+            const selected = current ?? name;
+            saveProfiles({ current: selected, profiles: { ...profiles, [name]: routing } });
+            await storeVerified(credentials, account, apiKey);
+            const replaced = profiles[name] && credentialAccount({ profile: name, ...profiles[name] });
+            if (replaced !== undefined && replaced !== account) await credentials.delete(replaced);
+
+            const overriding = process.env.CLOCKIFY_API_KEY?.trim() ? ["CLOCKIFY_API_KEY is set and wins unless you pass --profile."] : [];
+            for (const warning of overriding) printWarning(warning, output);
+            printReceipt(
+                {
+                    ok: true,
+                    action: "auth.login",
+                    entity: "profile",
+                    ids: { profile: name, workspaceId: workspace.id, userId: entityId(user) ?? "" },
+                    data: {
+                        profile: name,
+                        current: selected === name,
+                        host: credentialHost(config),
+                        workspaceId: workspace.id,
+                        workspace: workspace.name,
+                        user: user.name,
+                        storedIn: credentials.name,
+                    },
+                    warnings: overriding,
+                    next: [
+                        selected === name
+                            ? { command: "clk115 status", reason: "Show the workspace and the running timer." }
+                            : { command: `clk115 auth use ${name}`, reason: `The current profile is still ${selected}.` },
+                    ],
+                },
+                output,
+            );
+        });
+
+    leafCommand(auth, "status", "read")
+        .description("Show which credential is used, and check it with Clockify.")
+        .addHelpText("after", "\nExamples:\n  $ clk115 auth status\n  $ clk115 auth status --profile sandbox --json\n")
+        .action(async function (this: Command) {
+            const { client, config, output } = await resolveBaseContext(this, services);
+            const { credentialHost } = await keychain(services);
+            const user = await client.users.getCurrentUser();
+            printObject(
+                {
+                    ok: true,
+                    source: config.apiKey === undefined ? "profile" : "CLOCKIFY_API_KEY",
+                    ...(config.profile !== undefined && { profile: config.profile }),
+                    host: credentialHost(config),
+                    workspaceId: config.workspaceId ?? null,
+                    userId: entityId(user) ?? null,
+                    user: user.name,
+                },
+                output,
+            );
+        });
+
+    leafCommand(auth, "list", "read")
+        .description("List the profiles and whether each has a key in the keychain.")
+        .addHelpText("after", "\nExamples:\n  $ clk115 auth list\n  $ clk115 auth list --json\n")
+        .action(async function (this: Command) {
+            const output = resolveFlags(rootProgram(this));
+            const { current, profiles } = loadProfiles();
+            const { credentialHost, storedApiKey, store } = await keychain(services);
+            const rows = [];
+            for (const [profile, routing] of Object.entries(profiles)) {
+                const key = await storedApiKey({ ...routing, profile }, store);
+                rows.push({
+                    profile,
+                    current: profile === current,
+                    host: credentialHost(routing),
+                    workspaceId: routing.workspaceId ?? "",
+                    key: key === undefined ? "missing" : "stored",
+                });
+            }
+            printRecords(rows, output);
+        });
+
+    leafCommand(auth, "use <profile>", "local")
+        .description("Make a profile the current one.")
+        .addHelpText("after", "\nExamples:\n  $ clk115 auth use sandbox\n")
+        .action(function (this: Command, name: string) {
+            const output = resolveFlags(rootProgram(this));
+            const { profiles } = loadProfiles();
+            const { workspaceId } = requireProfile(profiles, name);
+            saveProfiles({ current: name, profiles });
+            printReceipt(
+                {
+                    ok: true,
+                    action: "auth.use",
+                    entity: "profile",
+                    ids: { profile: name },
+                    data: { profile: name, current: true, workspaceId: workspaceId ?? "" },
+                },
+                output,
+            );
+        });
+
+    leafCommand(auth, "logout", "local")
+        .description("Delete a profile and its key from the keychain. The key itself stays valid in Clockify.")
+        .addHelpText("after", "\nExamples:\n  $ clk115 auth logout\n  $ clk115 auth logout --profile sandbox\n")
+        .action(async function (this: Command) {
+            const root = rootProgram(this);
+            const output = resolveFlags(root);
+            const { current, profiles } = loadProfiles();
+            const name = globalFlags(root).profile ?? current;
+            if (name === undefined) throw new UsageError("No profile is selected; pass --profile <name>.");
+            const { [name]: _removed, ...rest } = profiles;
+            const { credentialAccount, store } = await keychain(services);
+            const deleted = await store().delete(credentialAccount({ ...requireProfile(profiles, name), profile: name }));
+            saveProfiles({ current: current === name ? undefined : current, profiles: rest });
+            printReceipt(
+                {
+                    ok: true,
+                    action: "auth.logout",
+                    entity: "profile",
+                    ids: { profile: name },
+                    data: { profile: name, key: deleted ? "deleted" : "was not stored" },
+                    changed: { deleted: [{ type: "profile", id: name }] },
+                },
+                output,
+            );
+        });
+
+    leafCommand(auth, "exec <command...>", "local")
+        .description("Run a program with the selected credential in its environment.")
+        .addHelpText(
+            "after",
+            "\nExamples:\n" +
+                "  $ clk115 auth exec -- clockify115-mcp\n" +
+                "  $ clk115 auth exec --profile sandbox -- node nightly-export.mjs\n" +
+                "\nThe program gets CLOCKIFY_API_KEY and the profile's workspace and host, and no other Clockify variable.\n",
+        )
+        .action(async function (this: Command, [command = "", ...args]: string[]) {
+            const config = services.loadConfig(globalFlags(rootProgram(this)));
+            const { storedApiKey, store } = await keychain(services);
+            const apiKey = config.apiKey ?? (await storedApiKey(config, store));
+            if (apiKey === undefined) throw missingApiKey(config);
+            const code = await runChild(command, args, childEnvironment(config, apiKey));
+            if (code !== 0) throw new AlreadyReportedError(code);
+        });
+};

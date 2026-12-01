@@ -9,6 +9,8 @@ import { isClosedPipeError } from "./closed-pipe.js";
 import { registerApiCommand } from "./commands/api.js";
 import { registerApprovalsCommand } from "./commands/approvals.js";
 import { registerAuditLogCommand } from "./commands/auditlog.js";
+import { registerAuthCommand } from "./commands/auth.js";
+import { registerBatchCommand } from "./commands/batch.js";
 import { registerClientsCommand } from "./commands/clients.js";
 import { registerDoctorCommand } from "./commands/doctor.js";
 import { registerEntriesCommand } from "./commands/entries.js";
@@ -16,10 +18,13 @@ import { registerExpensesCommand } from "./commands/expenses.js";
 import { registerInvoicesCommand } from "./commands/invoices.js";
 import { leafCommand } from "./commands/leaf-command.js";
 import { registerLogCommand } from "./commands/log.js";
+import { registerCommandsCommand } from "./commands/manifest.js";
+import { registerOperationsCommand } from "./commands/operations.js";
 import { registerProjectsCommand } from "./commands/projects.js";
 import { registerReportsCommand } from "./commands/reports.js";
 import { registerSchedulingCommand } from "./commands/scheduling.js";
 import { registerSharedReportsCommand } from "./commands/sharedReports.js";
+import { registerSkillCommand } from "./commands/skill.js";
 import { registerStartCommand } from "./commands/start.js";
 import { registerStatusCommand } from "./commands/status.js";
 import { registerStopCommand } from "./commands/stop.js";
@@ -32,7 +37,7 @@ import { registerWebhooksCommand } from "./commands/webhooks.js";
 import { COMPLETION_SHELLS, parseCompletionShell, renderCompletion } from "./completions.js";
 import { loadConfig } from "./config.js";
 import { reportFailure } from "./failure.js";
-import { parseOutputMode, resolveFlags, resolveFlagsSafe } from "./flags.js";
+import { parseFields, parseOutputMode, resolveFlags, resolveFlagsSafe } from "./flags.js";
 import { PACKAGE_VERSION } from "./generated/version.js";
 import { printJson } from "./output.js";
 
@@ -62,8 +67,10 @@ export function buildProgram(services: Services = defaultServices): Command {
             "--subdomain <label>",
             "Workspace subdomain for reports routing; requires --region eu/us/uk/au (or CLOCKIFY_SUBDOMAIN env var).",
         )
+        .option("--profile <name>", "Profile from `clk115 auth login` (or CLOCKIFY_PROFILE env var).")
         .option("--json", "Emit machine-readable JSON instead of human-friendly tables.", false)
-        .option("--output <mode>", "Output mode: table, json, or ndjson.", parseOutputMode)
+        .option("--output <mode>", "Output mode: table, json, ndjson, or csv.", parseOutputMode)
+        .option("--fields <list>", "Comma-separated fields to print, in that order; dots reach nested fields.", parseFields)
         .option("--compact", "Print compact JSON without indentation (implies --output json).", false)
         .option(
             "--select <path>",
@@ -72,7 +79,10 @@ export function buildProgram(services: Services = defaultServices): Command {
         .option("--no-color", "Disable ANSI color output (NO_COLOR and FORCE_COLOR are also honored).");
 
     registerApiCommand(program, services);
+    registerOperationsCommand(program, services);
+    registerBatchCommand(program, services);
     registerStatusCommand(program, services);
+    registerAuthCommand(program, services);
     registerDoctorCommand(program, services);
     registerStartCommand(program, services);
     registerStopCommand(program, services);
@@ -92,6 +102,9 @@ export function buildProgram(services: Services = defaultServices): Command {
     registerSharedReportsCommand(program, services);
     registerUsersCommand(program, services);
     registerApprovalsCommand(program, services);
+
+    registerCommandsCommand(program, services);
+    registerSkillCommand(program, services);
 
     leafCommand(program, "completion", "read")
         .addArgument(

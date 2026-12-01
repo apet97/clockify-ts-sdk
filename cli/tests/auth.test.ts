@@ -1,0 +1,364 @@
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { Services } from "../src/commands/types.js";
+import { loadConfig } from "../src/config.js";
+import type { CredentialStore } from "../src/credentials.js";
+import { main } from "../src/index.js";
+
+const KEY = "YWJjZGVmZ2hpamtsbW5vcA==";
+const WORKSPACES = [
+    { id: "ws-a", name: "Alpha" },
+    { id: "ws-b", name: "Beta" },
+];
+const USER = { id: "user-1", name: "Ada", activeWorkspace: "ws-a", defaultWorkspace: "ws-b" };
+
+let home: string;
+let keys: Map<string, string>;
+let typed: string;
+let sent: Array<{ path: string; key: string | null; host: string }>;
+let answer: (path: string) => Response;
+let out: string[];
+let err: string[];
+
+beforeEach(() => {
+    home = mkdtempSync(path.join(tmpdir(), "clk115-"));
+    for (const name of ["API_KEY", "ADDON_TOKEN", "WORKSPACE_ID", "BASE_URL", "REGION", "SUBDOMAIN", "PROFILE"]) vi.stubEnv(`CLOCKIFY_${name}`, "");
+    vi.stubEnv("CLOCKIFY_HOME", home);
+    keys = new Map();
+    typed = `${KEY}\n`;
+    sent = [];
+    out = [];
+    err = [];
+    answer = (at) => Response.json(at.endsWith("/user") ? USER : WORKSPACES);
+    vi.spyOn(console, "log").mockImplementation((line: unknown) => void out.push(String(line)));
+    vi.spyOn(console, "error").mockImplementation((line: unknown) => void err.push(String(line)));
+});
+
+afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    rmSync(home, { recursive: true, force: true });
+});
+
+const store: CredentialStore = {
+    name: "the test keychain",
+    get: async (account) => keys.get(account),
+    set: async (account, secret) => void keys.set(account, secret),
+    delete: async (account) => keys.delete(account),
+};
+
+const services: Services = {
+    loadConfig,
+    credentials: () => store,
+    readSecret: async () => typed,
+    buildClient: async (config) => {
+        const { buildClient } = await import("../src/client.js");
+        vi.stubGlobal("fetch", async (input: string | URL | Request, init?: RequestInit) => {
+            const request = new Request(input, init);
+            const { pathname, host } = new URL(request.url);
+            sent.push({ path: pathname, host, key: request.headers.get("x-api-key") });
+            return answer(pathname);
+        });
+        return await buildClient(config, undefined, () => store);
+    },
+};
+
+async function run(...args: string[]) {
+    out.length = 0;
+    err.length = 0;
+    const code = await main(["node", "clk115", ...args], services);
+    return { code, out: out.join("\n"), err: err.join("\n") };
+}
+
+async function json(...args: string[]): Promise<Record<string, unknown>> {
+    const { out: text } = await run("--json", ...args);
+    return JSON.parse(text) as Record<string, unknown>;
+}
+
+const rcText = () => {
+    const file = path.join(home, ".clockifyrc.json");
+    return existsSync(file) ? readFileSync(file, "utf8") : "";
+};
+const rc = () => JSON.parse(rcText()) as unknown;
+
+describe("auth login", () => {
+    it("checks the key before it keeps it, and answers without it", async () => {
+        const receipt = await json("auth", "login");
+        expect(sent.map(({ path: at, key }) => [at, key])).toEqual([["/api/v1/user", KEY], ["/api/v1/workspaces", KEY]]);
+        expect([...keys]).toEqual([["default@global", KEY]]);
+        expect(rc()).toEqual({ profile: "default", profiles: { default: { workspaceId: "ws-a" } } });
+        expect(receipt).toEqual({
+            profile: "default",
+            current: true,
+            host: "global",
+            workspaceId: "ws-a",
+            workspace: "Alpha",
+            user: "Ada",
+            storedIn: "the test keychain",
+            ok: true,
+            action: "auth.login",
+            entity: "profile",
+            ids: { profile: "default", workspaceId: "ws-a", userId: "user-1" },
+            changed: {},
+            warnings: [],
+            next: [{ command: "clk115 status", reason: "Show the workspace and the running timer." }],
+        });
+        expect([...out, ...err, rcText()].join("\n")).not.toContain(KEY);
+    });
+
+    it("keeps nothing when Clockify refuses the key", async () => {
+        answer = () => Response.json({ message: "Full authentication is required", code: 1000 }, { status: 401 });
+        const { code, err: text } = await run("--json", "auth", "login");
+        expect(code).toBe(1);
+        expect(JSON.parse(text)).toMatchObject({ code: "auth_or_permission", status: 401 });
+        expect({ keys: keys.size, rc: rcText() }).toEqual({ keys: 0, rc: "" });
+        expect(text).not.toContain(KEY);
+    });
+
+    it.each([
+        ["", /No API key was read/],
+        ["not a key at all", /does not look like a Clockify API key/],
+    ])("refuses %j before any request", async (text, message) => {
+        typed = text;
+        const { code, err: printed } = await run("auth", "login");
+        expect({ code, sent: sent.length }).toEqual({ code: 2, sent: 0 });
+        expect(printed).toMatch(message);
+    });
+
+    it("takes the workspace it is told, when the key can reach it", async () => {
+        await run("--workspace", "ws-b", "auth", "login");
+        expect(rc()).toMatchObject({ profiles: { default: { workspaceId: "ws-b" } } });
+        const { code, err: text } = await run("--workspace", "ws-z", "auth", "login", "--profile", "other");
+        expect(code).toBe(2);
+        expect(text).toContain("cannot reach workspace ws-z; pass --workspace with one of: ws-a (Alpha), ws-b (Beta)");
+        expect([...keys.keys()]).toEqual(["default@global"]);
+    });
+
+    it("asks for a workspace when Clockify names none", async () => {
+        answer = (at) => Response.json(at.endsWith("/user") ? { id: "user-1", name: "Ada" } : WORKSPACES);
+        const { code, err: text } = await run("auth", "login");
+        expect(code).toBe(2);
+        expect(text).toContain("names no current workspace for this key; pass --workspace");
+    });
+
+    it("does not read the environment, and says which variable would win", async () => {
+        vi.stubEnv("CLOCKIFY_API_KEY", "ambient-key");
+        vi.stubEnv("CLOCKIFY_WORKSPACE_ID", "ws-b");
+        const receipt = await json("auth", "login");
+        expect(rc()).toMatchObject({ profiles: { default: { workspaceId: "ws-a" } } });
+        expect(sent.every(({ key }) => key === KEY)).toBe(true);
+        expect(receipt.warnings).toEqual(["CLOCKIFY_API_KEY is set and wins unless you pass --profile."]);
+    });
+
+    it("keeps the current profile when it adds another one", async () => {
+        await run("auth", "login", "--profile", "work");
+        const receipt = await json("auth", "login", "--profile", "play");
+        expect(rc()).toMatchObject({ profile: "work" });
+        expect(receipt).toMatchObject({ current: false, next: [{ command: "clk115 auth use play" }] });
+    });
+
+    it("replaces the key and drops the one of the host it moved from", async () => {
+        await run("auth", "login");
+        typed = "replaced-key-value";
+        await run("auth", "login");
+        expect([...keys]).toEqual([["default@global", "replaced-key-value"]]);
+        await run("--base-url", "http://localhost:4010/api/v1", "auth", "login");
+        expect([...keys]).toEqual([["default@localhost:4010", "replaced-key-value"]]);
+        expect(sent.at(-1)!.host).toBe("localhost:4010");
+    });
+
+    it("refuses a host that is not Clockify's before the key is sent anywhere", async () => {
+        const { code, err: text } = await run("--base-url", "https://clockify.example/api/v1", "auth", "login");
+        expect(code).toBe(1);
+        expect(text).toContain("not an allowlisted Clockify host");
+        expect({ sent: sent.length, keys: keys.size }).toEqual({ sent: 0, keys: 0 });
+    });
+
+    it("fails when the key cannot be read back", async () => {
+        const forgetful: Services = { ...services, credentials: () => ({ ...store, set: async () => undefined }) };
+        expect(await main(["node", "clk115", "auth", "login"], forgetful)).toBe(1);
+        expect(err.join("\n")).toContain("Could not read the API key back");
+    });
+
+    it("refuses a profile name that could end its quoting", async () => {
+        expect((await run("auth", "login", "--profile", 'a" -w "b')).code).toBe(2);
+    });
+});
+
+describe("the other auth commands", () => {
+    beforeEach(async () => {
+        await run("auth", "login", "--profile", "work");
+        await run("--workspace", "ws-b", "auth", "login", "--profile", "play");
+        sent = [];
+    });
+
+    it("status checks the key of the current profile", async () => {
+        expect(await json("auth", "status")).toEqual({
+            ok: true,
+            source: "profile",
+            profile: "work",
+            host: "global",
+            workspaceId: "ws-a",
+            userId: "user-1",
+            user: "Ada",
+        });
+        expect(sent).toEqual([{ path: "/api/v1/user", host: "api.clockify.me", key: KEY }]);
+    });
+
+    it("status says when the environment is the source", async () => {
+        vi.stubEnv("CLOCKIFY_API_KEY", "ambient-key");
+        expect(await json("auth", "status")).toEqual({
+            ok: true, source: "CLOCKIFY_API_KEY", host: "global", workspaceId: null, userId: "user-1", user: "Ada",
+        });
+        expect(sent[0]!.key).toBe("ambient-key");
+    });
+
+    it("status fails without a key", async () => {
+        keys.clear();
+        const { code, err: text } = await run("auth", "status");
+        expect({ code, sent: sent.length }).toEqual({ code: 1, sent: 0 });
+        expect(text).toContain('profile "work" has no stored key for this host');
+    });
+
+    it("sends the key of a profile to no other host", async () => {
+        const { code } = await run("--base-url", "http://localhost:4010/api/v1", "auth", "status");
+        expect({ code, sent: sent.length }).toEqual({ code: 1, sent: 0 });
+    });
+
+    it("list shows every profile and whether its key is there", async () => {
+        keys.delete("play@global");
+        const { out: text } = await run("--json", "auth", "list");
+        expect(JSON.parse(text)).toEqual([
+            { profile: "work", current: true, host: "global", workspaceId: "ws-a", key: "stored" },
+            { profile: "play", current: false, host: "global", workspaceId: "ws-b", key: "missing" },
+        ]);
+        expect(text).not.toContain(KEY);
+    });
+
+    it("use selects a profile that exists", async () => {
+        expect(await json("auth", "use", "play")).toMatchObject({ action: "auth.use", ids: { profile: "play" }, workspaceId: "ws-b" });
+        expect(rc()).toMatchObject({ profile: "play" });
+        const { code, err: text } = await run("auth", "use", "nope");
+        expect(code).toBe(2);
+        expect(text).toContain("Provide one of: work, play.");
+        expect(rc()).toMatchObject({ profile: "play" });
+    });
+
+    it("logout deletes the key and the profile, and the selection when it was the current one", async () => {
+        expect(await json("auth", "logout", "--profile", "play")).toMatchObject({ key: "deleted", changed: { deleted: [{ id: "play" }] } });
+        expect([[...keys.keys()], rc()]).toEqual([["work@global"], { profile: "work", profiles: { work: { workspaceId: "ws-a" } } }]);
+        keys.clear();
+        expect(await json("auth", "logout")).toMatchObject({ profile: "work", key: "was not stored" });
+        expect(rc()).toEqual({});
+        expect((await run("auth", "logout")).code).toBe(2);
+    });
+
+    it("logout keeps the profile when its key could not be deleted", async () => {
+        const failing: Services = { ...services, credentials: () => ({ ...store, delete: () => Promise.reject(new Error("locked")) }) };
+        expect(await main(["node", "clk115", "auth", "logout"], failing)).toBe(1);
+        expect(rc()).toMatchObject({ profile: "work" });
+    });
+
+    it("exec gives the program the credential and only that", async () => {
+        const seen = path.join(home, "seen.json");
+        vi.stubEnv("CLOCKIFY_ADDON_TOKEN", "ambient-token");
+        vi.stubEnv("CLOCKIFY_PROFILE", "play");
+        vi.stubEnv("UNRELATED", "kept");
+        const source = `require("fs").writeFileSync(process.argv[1], JSON.stringify({ args: process.argv.slice(2), env: process.env }))`;
+        const { code } = await run("auth", "exec", "--", process.execPath, "-e", source, seen, "--json", "two words");
+        const { args, env } = JSON.parse(readFileSync(seen, "utf8")) as { args: string[]; env: Record<string, string> };
+        expect({ code, args }).toEqual({ code: 0, args: ["--json", "two words"] });
+        expect(Object.entries(env).filter(([name]) => name.startsWith("CLOCKIFY_"))).toEqual(
+            expect.arrayContaining([["CLOCKIFY_API_KEY", KEY], ["CLOCKIFY_WORKSPACE_ID", "ws-b"], ["CLOCKIFY_HOME", home]]),
+        );
+        expect(Object.keys(env).filter((name) => name.startsWith("CLOCKIFY_"))).toHaveLength(3);
+        expect(env.UNRELATED).toBe("kept");
+        expect(out).toEqual([]);
+    });
+
+    it.each([
+        ["process.exit(7)", 7],
+        ["process.kill(process.pid, 'SIGTERM'); setTimeout(() => {}, 5000)", 143],
+    ])("exec exits as the program did: %s", async (source, expected) => {
+        expect((await run("auth", "exec", "--", process.execPath, "-e", source)).code).toBe(expected);
+    });
+
+    it("exec passes a termination signal on to the program", async () => {
+        const ready = path.join(home, "ready");
+        const child = path.join(home, "child.mjs");
+        writeFileSync(child, `import { writeFileSync } from "node:fs";
+            process.on("SIGTERM", () => process.exit(9));
+            setInterval(() => undefined, 1000);
+            writeFileSync(${JSON.stringify(ready)}, "");`);
+        const repository = path.resolve(import.meta.dirname, "../..");
+        const cli = spawn(
+            process.execPath,
+            ["--import", "tsx", path.join(repository, "cli/src/index.ts"), "auth", "exec", "--", process.execPath, child],
+            { cwd: repository, env: { ...process.env, CLOCKIFY_API_KEY: "ambient-key", CLOCKIFY_HOME: home }, stdio: "ignore" },
+        );
+        const exited = new Promise((resolve) => cli.on("close", resolve));
+        await vi.waitFor(() => {
+            expect(existsSync(ready)).toBe(true);
+        }, { timeout: 15_000, interval: 25 });
+        cli.kill("SIGTERM");
+        expect(await exited).toBe(9);
+    }, 20_000);
+
+    it("exec fails when the program does not exist, and does not start without a key", async () => {
+        const missing = await run("auth", "exec", "--", path.join(home, "absent"));
+        expect(missing.code).toBe(1);
+        expect(missing.err).toMatch(/Could not run .*absent.*ENOENT/);
+        keys.clear();
+        const keyless = await run("auth", "exec", "--", process.execPath, "-e", "process.exit(7)");
+        expect(keyless.code).toBe(1);
+        expect(keyless.err).toContain("has no stored key");
+    });
+
+    it("doctor names the profile as the source of the key and contacts nobody", async () => {
+        const report = await json("doctor");
+        expect(report).toMatchObject({
+            ok: true,
+            checks: {
+                apiKey: { ok: true, source: "profile", value: "profile work (redacted)" },
+                workspaceId: { source: "rc" },
+            },
+        });
+        expect(sent).toEqual([]);
+        keys.clear();
+        expect(await json("doctor")).toMatchObject({
+            ok: false,
+            checks: { apiKey: { ok: false, source: "profile", recovery: "Run `clk115 auth login --profile work`." } },
+            next: ["Run `clk115 auth login --profile work`."],
+        });
+    });
+
+    it("doctor reports a keychain it cannot read", async () => {
+        const failing: Services = { ...services, credentials: () => ({ ...store, get: () => Promise.reject(new Error("locked.")) }) };
+        out.length = 0;
+        await main(["node", "clk115", "--json", "doctor"], failing);
+        expect(JSON.parse(out.join("\n"))).toMatchObject({
+            ok: false,
+            checks: { apiKey: { ok: false, recovery: "locked. Run `clk115 auth login --profile work`." } },
+        });
+    });
+
+    it("doctor does not name an environment variable that --profile ignores", async () => {
+        vi.stubEnv("CLOCKIFY_API_KEY", "ambient-key");
+        vi.stubEnv("CLOCKIFY_WORKSPACE_ID", "env-ws");
+        expect(await json("--profile", "work", "doctor")).toMatchObject({
+            checks: { apiKey: { source: "profile" }, workspaceId: { source: "rc" } },
+        });
+    });
+
+    it("every command takes the profile's key", async () => {
+        answer = () => Response.json([{ id: "t1", name: "focus" }]);
+        await run("--json", "tags", "list", "--profile", "play");
+        expect(sent).toEqual([{ path: "/api/v1/workspaces/ws-b/tags", host: "api.clockify.me", key: KEY }]);
+    });
+});

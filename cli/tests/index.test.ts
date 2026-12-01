@@ -16,17 +16,22 @@ describe("buildProgram", () => {
             "api",
             "approvals",
             "audit-log",
+            "auth",
+            "batch",
             "clients",
+            "commands",
             "completion",
             "doctor",
             "entries",
             "expenses",
             "invoices",
             "log",
+            "operations",
             "projects",
             "reports",
             "scheduling",
             "shared-reports",
+            "skill",
             "start",
             "status",
             "stop",
@@ -36,6 +41,6 @@ describe("buildProgram", () => {
             "users",
             "webhooks",
         ]);
-        expect(commandNames).toHaveLength(22);
+        expect(commandNames).toHaveLength(27);
     });
 });

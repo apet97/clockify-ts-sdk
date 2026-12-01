@@ -5,7 +5,9 @@ dist/closed-pipe.js
 dist/commands/api.js
 dist/commands/approvals.js
 dist/commands/auditlog.js
+dist/commands/auth.js
 dist/commands/balanceAssignment.js
+dist/commands/batch.js
 dist/commands/clients.js
 dist/commands/doctor.js
 dist/commands/entries.js
@@ -14,12 +16,15 @@ dist/commands/helpers.js
 dist/commands/invoices.js
 dist/commands/leaf-command.js
 dist/commands/log.js
+dist/commands/manifest.js
+dist/commands/operations.js
 dist/commands/projects.js
 dist/commands/reports.js
 dist/commands/resolve-refs.js
 dist/commands/scheduling.js
 dist/commands/shared-report-body.js
 dist/commands/sharedReports.js
+dist/commands/skill.js
 dist/commands/start.js
 dist/commands/status.js
 dist/commands/stop.js
@@ -28,9 +33,11 @@ dist/commands/tasks.js
 dist/commands/timeoff.js
 dist/commands/types.js
 dist/commands/users.js
+dist/commands/webhook-delivery.js
 dist/commands/webhooks.js
 dist/completions.js
 dist/config.js
+dist/credentials.js
 dist/duration.js
 dist/error-codes.js
 dist/failure.js
@@ -41,3 +48,7 @@ dist/output.js
 dist/receipt.js
 dist/write-outcome.js
 package.json
+plugin/.claude-plugin/plugin.json
+plugin/skills/clockify-cli/SKILL.md
+plugin/skills/clockify-mcp/SKILL.md
+plugin/skills/clockify-sdk/SKILL.md

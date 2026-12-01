@@ -1,6 +1,6 @@
 import type { Command } from "commander";
 
-export type CliCommandRisk = "read" | "write" | "destructive";
+export type CliCommandRisk = "read" | "local" | "write" | "destructive";
 
 interface ClassifiedLeafCommand {
     command: Command;
@@ -9,8 +9,15 @@ interface ClassifiedLeafCommand {
 }
 
 const commandRisks = new WeakMap<Command, CliCommandRisk>();
+const declaredMutations = new WeakMap<Command, boolean>();
+
+export function declareMutation(command: Command, mutates: boolean): void {
+    declaredMutations.set(command, mutates);
+}
 
 export function isMutationCommand(command: Command): boolean {
+    const declared = declaredMutations.get(command);
+    if (declared !== undefined) return declared;
     if (command.name() === "api") {
         const method = command.args[0]?.toUpperCase();
         return method !== undefined && ["POST", "PUT", "PATCH", "DELETE"].includes(method);

@@ -14,6 +14,7 @@ import { dispatchedWrite } from "../write-outcome.js";
 import { resolveContext, splitList } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
+import { registerWebhookDeliveryCommands } from "./webhook-delivery.js";
 
 const WEBHOOK_LIST_TYPES = ["USER_CREATED", "SYSTEM", "ADDON"] as const satisfies readonly ClockifyApi.WebhookType[];
 
@@ -204,4 +205,6 @@ export const registerWebhooksCommand: Registrar = (program, services) => {
                 output,
             );
         });
+
+    registerWebhookDeliveryCommands(webhooks, services);
 };

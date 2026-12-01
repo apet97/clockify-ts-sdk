@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { ClockifyClient } from "../src/client.js";
@@ -23,9 +25,10 @@ interface MutationCase {
     name: string;
     argv: readonly string[];
     action?: string;
-    output?: Record<string, unknown>;
+    output?: object;
     calls: readonly PlannedCall[];
     failureAt?: number;
+    failedOutput?: object;
 }
 
 interface RecordedCall {
@@ -34,6 +37,35 @@ interface RecordedCall {
 }
 
 const cases: readonly MutationCase[] = [
+    {
+        name: "operations call",
+        argv: ["operations", "call", "tags.create", "--body", '{"name":"focus"}'],
+        action: "tags.create",
+        calls: [
+            {
+                path: "tags.create",
+                result: { id: "tag-1", name: "focus" },
+                expected: { workspaceId: WORKSPACE_ID, body: { name: "focus" } },
+            },
+        ],
+    },
+    {
+        name: "batch",
+        argv: ["batch", `@${path.join(import.meta.dirname, "fixtures/batch.ndjson")}`],
+        output: [
+            { index: 0, operation: "tags.create", outcome: "ok", data: { id: "tag-1" } },
+            { index: 1, operation: "tags.delete", outcome: "ok", data: null },
+        ],
+        calls: [
+            { path: "tags.create", result: { id: "tag-1" }, expected: { workspaceId: WORKSPACE_ID, body: { name: "focus" } } },
+            { path: "tags.delete", expected: { workspaceId: WORKSPACE_ID, tagId: "tag-2" } },
+        ],
+        failureAt: 0,
+        failedOutput: [
+            { index: 0, operation: "tags.create", outcome: "unknown", error: "sentinel:batch" },
+            { index: 1, operation: "tags.delete", outcome: "skipped" },
+        ],
+    },
     {
         name: "api",
         argv: ["api", "DELETE", "/workspaces/{workspaceId}/tags/tag-1"],
@@ -876,10 +908,10 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-describe("all 35 mutating CLI leaves", () => {
-    it("keeps the mutation inventory pinned to thirty-five", () => {
-        expect(cases).toHaveLength(35);
-        expect(new Set(cases.map(({ name }) => name)).size).toBe(35);
+describe("all 37 mutating CLI leaves", () => {
+    it("keeps the mutation inventory pinned to thirty-seven", () => {
+        expect(cases).toHaveLength(37);
+        expect(new Set(cases.map(({ name }) => name)).size).toBe(37);
     });
 
     describe.each(cases)("$name", (testCase) => {
@@ -923,6 +955,10 @@ describe("all 35 mutating CLI leaves", () => {
                 testCase.calls.slice(0, failureAt + 1),
                 recorder.calls,
             );
+            if (testCase.failedOutput) {
+                expect(lastJson(output.logged)).toMatchObject(testCase.failedOutput);
+                return;
+            }
             expect(output.logged).toEqual([]);
             expect(lastJson(output.errored)).toMatchObject({
                 ok: false,

@@ -14,7 +14,8 @@ test("ALLOWLIST is non-empty and every entry points at a file that exists", asyn
     const { existsSync } = await import("node:fs");
     for (const entry of ALLOWLIST) {
         assert.ok(existsSync(path.join(root, entry.file)), `${entry.file} must exist`);
-        assert.ok(entry.expectedStdoutIncludes.length > 0, `${entry.id} needs at least one mandatory assertion`);
+        const needles = [...(entry.expectedStdoutIncludes ?? []), ...(entry.expectedStderrIncludes ?? [])];
+        assert.ok(needles.length > 0, `${entry.id} needs at least one mandatory assertion`);
     }
 });
 

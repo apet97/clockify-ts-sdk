@@ -10,6 +10,62 @@
       "description": "Check local CLI configuration without contacting Clockify."
     },
     {
+      "command": "clk115 auth login",
+      "description": "Check an API key with Clockify, then keep it in the OS keychain under a profile. The key is read from stdin or a hidden prompt."
+    },
+    {
+      "command": "clk115 auth status",
+      "description": "Show which credential is used, and check it with Clockify."
+    },
+    {
+      "command": "clk115 auth list",
+      "description": "List the profiles and whether each has a key in the keychain."
+    },
+    {
+      "command": "clk115 auth use <profile>",
+      "description": "Make a profile the current one."
+    },
+    {
+      "command": "clk115 auth logout",
+      "description": "Delete a profile and its key from the keychain."
+    },
+    {
+      "command": "clk115 auth exec -- <command…>",
+      "description": "Run a program with the selected credential in its environment."
+    },
+    {
+      "command": "clk115 operations list [words…] [--effect effect] [--tag tag] [--limit N] [--all]",
+      "description": "Search the catalog of every public API operation. Needs no credentials."
+    },
+    {
+      "command": "clk115 operations show <operation>",
+      "description": "Print the method, path, effect and input schema of an operation. Needs no credentials."
+    },
+    {
+      "command": "clk115 operations call <operation> [-p key=value…] [-q key=value…] [--body json] [--file path] [--output-file path] [--dry-run]",
+      "description": "Call any operation. The input is checked against its schema before anything is sent."
+    },
+    {
+      "command": "clk115 batch [@file|-] [--on-error stop|continue] [--concurrency N] [--max-requests N] [--dry-run]",
+      "description": "Run many operations from NDJSON rows. Every row is checked before the first request."
+    },
+    {
+      "command": "clk115 commands",
+      "description": "List every command with its arguments, options and risk, for scripts and agents."
+    },
+    {
+      "command": "clk115 skill list",
+      "description": "List the agent skills that come with this command line."
+    },
+    {
+      "command": "clk115 skill show <name>",
+      "description": "Print an agent skill."
+    },
+    {
+      "command": "clk115 skill install [names…] [--dir path] [--personal] [--force]",
+      "description": "Copy agent skills into a directory an agent reads."
+    },
+    {
       "command": "clk115 start [description] [-p project] [-t task] [--tag tag…] [--billable]",
       "description": "Start a timer. Resolves project, task, and tag names to IDs."
     },
@@ -124,6 +180,22 @@
     {
       "command": "clk115 webhooks delete <id>",
       "description": "Delete a webhook subscription."
+    },
+    {
+      "command": "clk115 webhooks events",
+      "description": "List the event names a webhook can subscribe to."
+    },
+    {
+      "command": "clk115 webhooks listen --webhook id|--secret-stdin [--port N] [--forward url] [--max N]",
+      "description": "Receive deliveries on a loopback port, verify each one and print it as a JSON line."
+    },
+    {
+      "command": "clk115 webhooks trigger <event> --data json --webhook id|--secret-stdin [--url url]",
+      "description": "Send a signed delivery to a handler on this machine."
+    },
+    {
+      "command": "clk115 webhooks recover <id> [--status FAILED|RETRYING] [--forward url] [--limit N]",
+      "description": "List the deliveries of a webhook that Clockify could not complete, and optionally hand them to a local handler."
     },
     {
       "command": "clk115 invoices list [--limit N] [--page N]",

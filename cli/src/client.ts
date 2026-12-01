@@ -4,7 +4,8 @@ import type { Command } from "commander";
 
 import { isMutationCommand } from "./commands/leaf-command.js";
 import type { CliConfig } from "./config.js";
-import { requireApiKey } from "./config.js";
+import { missingApiKey } from "./config.js";
+import type { CredentialStore } from "./credentials.js";
 import { observeWriteTransport } from "./write-outcome.js";
 
 export type ClockifyClient = ReturnType<typeof createClockifyClient>;
@@ -70,9 +71,21 @@ export function unconfirmedRegionNotice(
     return `clk115: using the unconfirmed "${host}" Clockify profile. Only the global profile is live-confirmed; drop --region/--subdomain (and CLOCKIFY_REGION/CLOCKIFY_SUBDOMAIN or the rc-file entry) to route to api.clockify.me.`;
 }
 
-export async function buildClient(config: CliConfig, command?: Command): Promise<ClockifyClient> {
+async function profileApiKey(config: CliConfig, store: (() => CredentialStore) | undefined): Promise<string | undefined> {
+    if (config.profile === undefined) return undefined;
+    const credentials = await import("./credentials.js");
+    return await credentials.storedApiKey(config, store ?? credentials.systemCredentialStore);
+}
+
+export async function buildClient(
+    config: CliConfig,
+    command?: Command,
+    credentials?: () => CredentialStore,
+): Promise<ClockifyClient> {
+    const apiKey = config.apiKey ?? (await profileApiKey(config, credentials));
+    if (apiKey === undefined) throw missingApiKey(config);
     const transport = command && isMutationCommand(command) ? observeWriteTransport(command) : undefined;
-    const { client, routing } = await createRoutedClient(config, requireApiKey(config), transport);
+    const { client, routing } = await createRoutedClient(config, apiKey, transport);
     const notice = unconfirmedRegionNotice(routing);
     if (notice !== undefined) process.stderr.write(`${notice}\n`);
     return client;

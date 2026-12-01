@@ -4,7 +4,7 @@ import type { GlobalFlags } from "./config.js";
 import { UsageError } from "./failure.js";
 import type { OutputMode, OutputOptions } from "./output.js";
 
-const OUTPUT_MODES: readonly OutputMode[] = ["table", "json", "ndjson"];
+const OUTPUT_MODES: readonly OutputMode[] = ["table", "json", "ndjson", "csv"];
 
 export function colorEnabled(
     colorFlag: boolean | undefined,
@@ -34,13 +34,14 @@ export function resolveFlags(program: Command): OutputOptions {
         output?: string;
         compact?: boolean;
         select?: string;
+        fields?: string[];
     }>();
     const jsonShaping = opts.select !== undefined || opts.compact === true;
     let mode = resolveMode(opts.output, opts.json);
-    if (jsonShaping && mode === "table") {
-        if (opts.output === "table") {
+    if (jsonShaping && (mode === "table" || mode === "csv")) {
+        if (opts.output !== undefined) {
             throw new UsageError(
-                "--select and --compact shape JSON output; use them with --output json or ndjson, not --output table.",
+                `--select and --compact shape JSON output; use them with --output json or ndjson, not --output ${mode}.`,
             );
         }
         mode = "json";
@@ -48,6 +49,7 @@ export function resolveFlags(program: Command): OutputOptions {
     const resolved: OutputOptions = { mode, ...colorOptions(opts.color) };
     if (opts.compact) resolved.compact = true;
     if (opts.select !== undefined) resolved.select = opts.select;
+    if (opts.fields !== undefined) resolved.fields = opts.fields;
     return resolved;
 }
 
@@ -87,17 +89,25 @@ function resolveMode(output: string | undefined, json: boolean | undefined): Out
     return match;
 }
 
+export function parseFields(value: string): string[] {
+    const fields = value.split(",").map((field) => field.trim()).filter(Boolean);
+    if (fields.length === 0) throw new InvalidArgumentError("Provide at least one field name.");
+    return fields;
+}
+
 export function globalFlags(program: Command): GlobalFlags {
     const opts = program.opts<{
         workspace?: string;
         baseUrl?: string;
         region?: string;
         subdomain?: string;
+        profile?: string;
     }>();
     const out: GlobalFlags = {};
     if (opts.workspace) out.workspace = opts.workspace;
     if (opts.baseUrl) out.baseUrl = opts.baseUrl;
     if (opts.region) out.region = opts.region;
     if (opts.subdomain) out.subdomain = opts.subdomain;
+    if (opts.profile) out.profile = opts.profile;
     return out;
 }

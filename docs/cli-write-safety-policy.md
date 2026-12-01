@@ -21,6 +21,9 @@ codes, and receipts that can be logged by automation.
    command may infer a target from a name search alone. The raw `api`
    command is conservatively classified as destructive because its single
    leaf permits `DELETE`; its explicit API path is the target boundary.
+   `operations call` and `batch` are destructive for the same reason. They
+   take an operation by its exact name, and they check every input against
+   its schema before the first request.
 
 3. Create commands must return identifiers.
 
@@ -44,6 +47,26 @@ codes, and receipts that can be logged by automation.
 
    `--json` errors must include stable error codes and recovery hints.
    Usage errors must keep the documented exit-code contract.
+
+7. `local` commands never write to Clockify.
+
+   They change only this machine: the keychain, the rc file, an agent's
+   skill directory, or a loopback address. `auth login` reads from Clockify
+   to check a key before it keeps it. `auth exec` runs the program it is
+   given; what that program does is not this command's risk class.
+
+8. A key is never an argument and never in a file.
+
+   `auth login` reads it from stdin or a hidden prompt, passes it to the OS
+   keychain on stdin, and fails closed where there is no keychain. The
+   keychain account contains the host, so a stored key is not found for
+   another one.
+
+9. A batch reports every row and repeats none.
+
+   All rows are checked before the first request. A write whose outcome is
+   unknown stops the batch, and its result says to read the record back.
+
 ## Required proof
 
 - `make cli-write-safety` checks the contract in this file.

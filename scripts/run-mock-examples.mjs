@@ -71,12 +71,37 @@ export const ALLOWLIST = [
         expectedStdoutIncludes: ["new entry: 65f7c3a4b8e8a31234567891", "signed: 200", "unsigned: 401"],
         expectExitCode: 0,
     },
+    {
+        id: "operation-catalog",
+        file: "wrapper/examples/operation-catalog.ts",
+        expectedStdoutIncludes: ["projects.list [read] GET", "body.name is missing", "callOperation: 1 project(s)"],
+        expectExitCode: 0,
+    },
+    {
+        id: "safe-update",
+        file: "wrapper/examples/safe-update.ts",
+        expectedStdoutIncludes: ["changed note on Website"],
+        expectExitCode: 0,
+    },
+    {
+        id: "bulk-import",
+        file: "wrapper/examples/bulk-import.ts",
+        args: ["wrapper/examples/bulk-import.ndjson", "--apply"],
+        expectedStdoutIncludes: ["row 0: created", "row 1: created", "row 2: already there"],
+        expectExitCode: 0,
+    },
+    {
+        id: "nightly-export",
+        file: "wrapper/examples/nightly-export.ts",
+        expectedStderrIncludes: ["entries of "],
+        expectExitCode: 0,
+    },
 ];
 
 function runOne(entry, env) {
     const filePath = path.join(root, entry.file);
     return new Promise((resolve) => {
-        const child = spawn(process.execPath, ["--import", "tsx", filePath], {
+        const child = spawn(process.execPath, ["--import", "tsx", filePath, ...(entry.args ?? [])], {
             cwd: root,
             env: { ...process.env, ...env },
         });
@@ -101,9 +126,12 @@ function runOne(entry, env) {
             } else if (status !== entry.expectExitCode) {
                 failures.push(`exit code ${status} !== expected ${entry.expectExitCode}`);
             }
-            for (const needle of entry.expectedStdoutIncludes) {
-                if (!stdout.includes(needle)) {
-                    failures.push(`stdout does not include ${JSON.stringify(needle)}`);
+            for (const [name, text, needles] of [
+                ["stdout", stdout, entry.expectedStdoutIncludes ?? []],
+                ["stderr", stderr, entry.expectedStderrIncludes ?? []],
+            ]) {
+                for (const needle of needles) {
+                    if (!text.includes(needle)) failures.push(`${name} does not include ${JSON.stringify(needle)}`);
                 }
             }
             resolve({ id: entry.id, ok: failures.length === 0, failures, stdout, stderr });
@@ -120,6 +148,7 @@ export async function runMockExamples() {
             CLOCKIFY_API_KEY: "mock-safe-demo-key",
             CLOCKIFY_BASE_URL: baseUrl,
             CLOCKIFY_WORKSPACE_ID: mock.workspaceId,
+            CLOCKIFY_PROJECT_ID: mock.state.projects[0].id,
         };
         const results = await Promise.all(ALLOWLIST.map((entry) => runOne(entry, env)));
         return { ok: results.every((r) => r.ok), results };

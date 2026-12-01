@@ -37,6 +37,74 @@ const plain = { mode: "table" as const, color: false };
 const json = { mode: "json" as const, color: false };
 const ndjson = { mode: "ndjson" as const, color: false };
 
+const csv = { mode: "csv" as const, color: false };
+
+describe("CSV output", () => {
+    it("quotes separators, quotes and line breaks, and keeps the column order of first appearance", () => {
+        printRecords([{ a: "x,y", b: 'say "hi"' }, { b: "two\nlines", c: null }], csv);
+        expect(logged).toEqual(["a,b,c", '"x,y","say ""hi""",', ',"two\nlines",']);
+    });
+
+    it.each(["=1+1", "+1", "-1", "@SUM(A1)", "\t=1", "\r=1"])("keeps a spreadsheet from running the text %j", (text) => {
+        printRecords([{ cell: text }], csv);
+        expect(logged[1]!.replace(/^"/, "")).toMatch(/^'/);
+    });
+
+    it("leaves numbers, booleans and nested values alone", () => {
+        printRecords([{ n: -1, b: false, o: { k: [1] } }], csv);
+        expect(logged[1]).toBe('-1,false,"{""k"":[1]}"');
+    });
+
+    it("strips terminal control sequences", () => {
+        printRecords([{ name: "\u001b[31mred\u0007" }], csv);
+        expect(logged[1]).toBe("red");
+    });
+
+    it("prints an object as one row and no rows as nothing", () => {
+        printObject({ id: "x", name: "n" }, csv);
+        printRecords([], csv);
+        expect(logged).toEqual(["id,name", "x,n"]);
+    });
+
+    it("prints a header for the requested fields even without rows", () => {
+        printRecords([], { ...csv, fields: ["id", "name"] });
+        expect(logged).toEqual(["id,name"]);
+    });
+});
+
+describe("--fields", () => {
+    const rows = [{ id: "1", name: "n", nested: { deep: 7 } }, { id: "2", name: "m" }];
+
+    it.each([
+        ["json", (text: string) => JSON.parse(text) as unknown],
+        ["ndjson", (text: string) => text.split("\n").map((line) => JSON.parse(line) as unknown)],
+    ] as const)("picks, orders and reaches into nested fields in %s", (mode, parse) => {
+        printRecords(rows, { mode, color: false, fields: ["nested.deep", "id"] });
+        expect(parse(logged.join("\n"))).toEqual([{ "nested.deep": 7, id: "1" }, { "nested.deep": null, id: "2" }]);
+    });
+
+    it("picks the columns of a table", () => {
+        printRecords(rows, { ...plain, fields: ["name"] });
+        expect(logged.join("\n")).toContain("name");
+        expect(logged.join("\n")).not.toContain("id");
+    });
+
+    it("picks the fields of an object", () => {
+        printObject(rows[0]!, { ...json, fields: ["name"] });
+        expect(JSON.parse(logged.join("\n"))).toEqual({ name: "n" });
+        logged.length = 0;
+        printObject(rows[0]!, { ...plain, fields: ["name"] });
+        expect(logged.join("\n")).not.toContain("nested");
+    });
+
+    it("refuses a field that no row has, and names the ones they have", () => {
+        expect(() => printRecords(rows, { ...json, fields: ["id", "nme"] })).toThrow(
+            "Unknown --fields nme. Provide any of: id, name, nested.",
+        );
+        expect(logged).toEqual([]);
+    });
+});
+
 describe("printRecords", () => {
     it("emits a table with headers in insertion order", () => {
         printRecords(

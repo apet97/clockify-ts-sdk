@@ -17,8 +17,7 @@ npm run build -w clockify-sdk-ts-115    # build the workspace-linked SDK
 cd cli
 npm run build
 npm link
-export CLOCKIFY_API_KEY=...      # from Clockify > Profile > API Keys
-export CLOCKIFY_WORKSPACE_ID=... # from a workspace URL
+clk115 auth login                # or: export CLOCKIFY_API_KEY=... and CLOCKIFY_WORKSPACE_ID=...
 
 clk115 status
 clk115 projects list --limit 5
@@ -28,13 +27,37 @@ clk115 stop
 
 See the [MCP host compatibility guide](../docs/mcp-host-compatibility.md) for client setup and Reports App support.
 
+## Credentials
+
+`clk115 auth login` reads the API key from stdin or a hidden prompt, checks it with Clockify, and keeps it in the OS
+keychain (macOS keychain, or the Secret Service through `secret-tool` on Linux). Other platforms have no store: set
+`CLOCKIFY_API_KEY` there. A key is never read from an argument and never written to a file.
+
+```sh
+clk115 auth login                                   # the first profile becomes the current one
+clk115 auth login --profile sandbox --workspace 64c777ddd3fcab07cfbb210c
+clk115 auth use sandbox
+clk115 auth status --json                           # which key is used, checked with Clockify
+clk115 auth exec -- clockify115-mcp                 # run a program with the credential in its environment
+```
+
+- `CLOCKIFY_API_KEY` in the environment wins over the current profile. An explicit `--profile` wins over the whole
+  environment: no `CLOCKIFY_*` key, workspace or route applies. `CLOCKIFY_API_KEY` and `CLOCKIFY_PROFILE` together are
+  an error.
+- A stored key belongs to one profile and one host. With another `--base-url`, `--region` or `--subdomain` it is not
+  found, so it is never sent there.
+- `auth logout` deletes the key from the keychain. It stays valid in Clockify until you replace it there.
+- Any program that runs as you can ask the keychain for the key. The gain over a shell profile is that the key is
+  encrypted at rest and appears in no file, argument or host configuration.
+
 ## Configuration
 
 In precedence order (highest wins):
 
-1. **Command-line flags:** `--workspace`, `--base-url`, `--region`, `--subdomain`
+1. **Command-line flags:** `--workspace`, `--base-url`, `--region`, `--subdomain`, `--profile`
    (credentials are never accepted on argv)
 2. **Environment variables:** `CLOCKIFY_API_KEY`, `CLOCKIFY_WORKSPACE_ID`,
+   `CLOCKIFY_PROFILE`,
    optional `CLOCKIFY_BASE_URL` for mock/replay or private gateway tests,
    optional `CLOCKIFY_REGION`/`CLOCKIFY_SUBDOMAIN` for regional routing
 3. **Rc file:** `clockifyrc.json`, then `.clockifyrc.json`, both looked up in
@@ -53,9 +76,14 @@ Rc file shape:
 {
     "workspaceId": "65b382b6…",
     "region": "eu",
-    "subdomain": "acme"
+    "subdomain": "acme",
+    "profile": "sandbox",
+    "profiles": { "sandbox": { "workspaceId": "64c777dd…" } }
 }
 ```
+
+`auth login`, `auth use` and `auth logout` maintain `profile` and `profiles`. A selected profile uses its own workspace
+and route, not the ones beside it in the file.
 
 For each unknown rc-file key, the CLI writes one warning to stderr, names the
 nearest known key, ignores the unknown key, and continues.
@@ -70,14 +98,19 @@ touching production credentials.
 ## Output modes
 
 - **Default:** human-friendly tables via `cli-table3`.
-- **`--output <mode>`:** `table`, `json`, or `ndjson`. `--json` is a
+- **`--output <mode>`:** `table`, `json`, `ndjson`, or `csv`. `--json` is a
   shortcut for `--output json`.
+- **`--fields <a,b.c>`:** print only these fields, in this order; dots reach nested fields. A field that no record has
+  is a usage error. Works in every mode.
 - **`--compact`:** single-line JSON without indentation.
 - **`--select <path>`:** print a dot-path (e.g. `--select data.id` or
   `--select 0.name`) before emitting JSON or NDJSON.
 
 With `--output ndjson`, the CLI writes each array item as one JSON value on its
 own line, without a wrapping array; a non-array result is one line.
+
+With `--output csv`, quoting follows RFC 4180, and text that a spreadsheet would run as a formula (it starts with `=`,
+`+`, `-`, `@`, a tab or a carriage return) gets a leading `'`.
 
 In `json` and `ndjson` modes, errors go to stderr as `{"ok": false, "error":
 "...", "code": "...", "recovery": "...", "retryable": true|false}`. An API
@@ -162,6 +195,20 @@ without unit conversion.
 |---|---|
 | `clk115 status` | Print workspace, current user, and running timer. |
 | `clk115 doctor` | Check local CLI configuration without contacting Clockify. |
+| `clk115 auth login` | Check an API key with Clockify, then keep it in the OS keychain under a profile. The key is read from stdin or a hidden prompt. |
+| `clk115 auth status` | Show which credential is used, and check it with Clockify. |
+| `clk115 auth list` | List the profiles and whether each has a key in the keychain. |
+| `clk115 auth use <profile>` | Make a profile the current one. |
+| `clk115 auth logout` | Delete a profile and its key from the keychain. |
+| `clk115 auth exec -- <command…>` | Run a program with the selected credential in its environment. |
+| `clk115 operations list [words…] [--effect effect] [--tag tag] [--limit N] [--all]` | Search the catalog of every public API operation. Needs no credentials. |
+| `clk115 operations show <operation>` | Print the method, path, effect and input schema of an operation. Needs no credentials. |
+| `clk115 operations call <operation> [-p key=value…] [-q key=value…] [--body json] [--file path] [--output-file path] [--dry-run]` | Call any operation. The input is checked against its schema before anything is sent. |
+| `clk115 batch [@file\|-] [--on-error stop\|continue] [--concurrency N] [--max-requests N] [--dry-run]` | Run many operations from NDJSON rows. Every row is checked before the first request. |
+| `clk115 commands` | List every command with its arguments, options and risk, for scripts and agents. |
+| `clk115 skill list` | List the agent skills that come with this command line. |
+| `clk115 skill show <name>` | Print an agent skill. |
+| `clk115 skill install [names…] [--dir path] [--personal] [--force]` | Copy agent skills into a directory an agent reads. |
 | `clk115 start [description] [-p project] [-t task] [--tag tag…] [--billable]` | Start a timer. Resolves project, task, and tag names to IDs. |
 | `clk115 stop` | Stop the running timer for the current user. |
 | `clk115 log <duration> <description> [-p project] [-t task] [--tag tag…] [--billable] [--end iso]` | Log a finished entry. Resolves project, task, and tag names to IDs. Duration accepts `1h30m`, `90m`, or `PT1H30M`. |
@@ -191,6 +238,10 @@ without unit conversion.
 | `clk115 webhooks list [--type type]` | List outbound webhooks. |
 | `clk115 webhooks create --name X --url U --event E [--trigger-source-type T --trigger-source ids]` | Create a webhook subscription. |
 | `clk115 webhooks delete <id>` | Delete a webhook subscription. |
+| `clk115 webhooks events` | List the event names a webhook can subscribe to. |
+| `clk115 webhooks listen --webhook id\|--secret-stdin [--port N] [--forward url] [--max N]` | Receive deliveries on a loopback port, verify each one and print it as a JSON line. |
+| `clk115 webhooks trigger <event> --data json --webhook id\|--secret-stdin [--url url]` | Send a signed delivery to a handler on this machine. |
+| `clk115 webhooks recover <id> [--status FAILED\|RETRYING] [--forward url] [--limit N]` | List the deliveries of a webhook that Clockify could not complete, and optionally hand them to a local handler. |
 | `clk115 invoices list [--limit N] [--page N]` | List invoices in the workspace. |
 | `clk115 invoices create --client id --number N --currency USD --issued YYYY-MM-DD --due YYYY-MM-DD [--time-view-mode mode]` | Create an invoice draft. |
 | `clk115 expenses list [--limit N] [--page-size N] [--max-pages N] [--page N] [--offset N] [--with-meta] [--start date] [--end date]` | List workspace expenses; date bounds are applied client-side across bounded pages. |
@@ -255,8 +306,60 @@ List the 50 most recent entries, filtered by description:
 clk115 entries list --limit 50 --description deploy
 ```
 
-Call a long-tail endpoint directly through the SDK client when no curated
-command exists yet:
+## Every operation
+
+When no command fits, search the catalog of all public API operations, read the schema, and call it. `list` and `show`
+need no credentials. The input of `call` is checked before anything is sent.
+
+```sh
+clk115 operations list archive a project
+clk115 operations show projects.update --json
+clk115 operations call tags.list -q archived=false --output csv --fields id,name
+clk115 operations call tags.create --body '{"name":"focus"}' --dry-run
+```
+
+`clk115 commands --json` describes every command, with its options, defaults and risk: `read`, `local` (changes only
+this machine), `write` or `destructive`.
+
+## Batches
+
+`batch` runs one operation per NDJSON row. Every row is checked before the first request, so one bad row means that
+nothing is sent (exit 2).
+
+```sh
+echo '{"operation":"tags.create","body":{"name":"focus"},"id":"row-1"}' | clk115 batch --dry-run
+clk115 batch @rows.ndjson --on-error continue > results.ndjson
+```
+
+Each row gets one result line with its `index`, `id`, `operation`, `outcome` and `data` or `error`:
+
+| Outcome | Meaning |
+|---|---|
+| `ok` | Clockify answered with success. |
+| `rejected` | Clockify refused the write. Nothing changed. |
+| `unknown` | The write may have applied. Read the record back before you send the row again. |
+| `failed` | A read failed. |
+| `skipped` | The row was not sent. |
+
+Rows are never retried. A write with an unknown outcome stops the batch, also with `--on-error continue`. Requests run
+one at a time unless `--concurrency` says otherwise (8 at most). `--max-requests` (1000) guards against a wrong file.
+
+## Webhooks on this machine
+
+`webhooks listen` verifies deliveries on a loopback port, prints each one as a JSON line, and can pass it to a local
+handler. Clockify delivers to public `https://` URLs only, so put your own tunnel in front. `webhooks trigger` sends a
+signed delivery to a local handler, and `webhooks recover` reads what Clockify could not deliver in the last 7 days.
+The signing secret comes from Clockify (`--webhook`) or from stdin (`--secret-stdin`), and goes to loopback addresses only.
+
+## Agent skills
+
+`clk115 skill install` copies the skills that come with this version to `.claude/skills` (`--personal` for your home,
+`--dir` for another agent). In Claude Code the skills and the MCP server also come as one plugin:
+`/plugin install clockify115 --marketplace apet97/clockify-ts-sdk`.
+
+## The raw API
+
+Call a path directly through the SDK client:
 
 ```sh
 clk115 api GET '/workspaces/{workspaceId}/tags' --query page-size=20 --output json
@@ -317,6 +420,8 @@ scripts.
 - `0` — success, including `--help` and `--version`
 - `1` — runtime or API failure (missing credentials, HTTP errors, network failures)
 - `2` — usage or local input validation error (unknown flag, missing required argument, invalid enum/date/filter rejected before any request is sent)
+
+`auth exec` exits as the program it ran, with `128` plus the signal number when a signal ended it.
 
 ## Development
 

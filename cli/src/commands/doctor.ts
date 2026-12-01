@@ -12,7 +12,7 @@ import { printObject, printRecords } from "../output.js";
 
 import { rootProgram } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
-import type { Registrar } from "./types.js";
+import type { Registrar, Services } from "./types.js";
 
 const DEFAULT_CLOCKIFY_BASE_URL = "https://api.clockify.me/api/v1";
 
@@ -30,7 +30,7 @@ export const registerDoctorCommand: Registrar = (program, services) => {
             const flags = globalFlags(root);
             const output = resolveFlags(root);
             const config = services.loadConfig(flags);
-            const receipt = await buildDoctorReceipt(config, flags, process.env);
+            const receipt = await buildDoctorReceipt(config, flags, process.env, services);
             if (output.mode !== "table") {
                 printObject(receipt, output);
                 return;
@@ -54,7 +54,7 @@ export const registerDoctorCommand: Registrar = (program, services) => {
 interface DoctorCheck {
     ok: boolean;
     status: "present" | "missing" | "supported" | "unsupported" | "default" | "override";
-    source?: "flag" | "env" | "rc" | "default";
+    source?: "flag" | "env" | "rc" | "profile" | "default";
     value?: string;
     recovery?: string;
 }
@@ -89,21 +89,37 @@ async function acceptsBaseUrl(baseUrl: string): Promise<boolean> {
     }
 }
 
+async function checkApiKey(config: CliConfig, services: Services): Promise<DoctorCheck> {
+    if (isPresent(config.apiKey)) return { ok: true, status: "present", source: "env", value: "configured (redacted)" };
+    if (config.profile === undefined) {
+        return { ok: false, status: "missing", recovery: "Set CLOCKIFY_API_KEY in the process environment, or run `clk115 auth login`." };
+    }
+    const { storedApiKey, systemCredentialStore } = await import("../credentials.js");
+    const login = `Run \`clk115 auth login --profile ${config.profile}\`.`;
+    try {
+        const key = await storedApiKey(config, services.credentials ?? systemCredentialStore);
+        if (key !== undefined) return { ok: true, status: "present", source: "profile", value: `profile ${config.profile} (redacted)` };
+        return { ok: false, status: "missing", source: "profile", recovery: login };
+    } catch (err) {
+        return { ok: false, status: "missing", source: "profile", recovery: `${err instanceof Error ? err.message : String(err)} ${login}` };
+    }
+}
+
 async function buildDoctorReceipt(
     config: CliConfig,
     flags: GlobalFlags,
     env: NodeJS.ProcessEnv,
+    services: Services,
 ): Promise<DoctorReceipt> {
     const [nodeMajor = 0, nodeMinor = 0] = process.versions.node
         .split(".")
         .map((part) => Number.parseInt(part, 10) || 0);
     const nodeOk = nodeMajor > 22 || (nodeMajor === 22 && nodeMinor >= 13);
-    const apiKeySource = sourceFor("apiKey", config, flags, env);
     const workspaceSource = sourceFor("workspaceId", config, flags, env);
     const baseUrlSource = sourceFor("baseUrl", config, flags, env) ?? "default";
     const regionSource = sourceFor("region", config, flags, env) ?? "default";
     const subdomainSource = sourceFor("subdomain", config, flags, env) ?? "default";
-    const apiKeyOk = isPresent(config.apiKey);
+    const apiKey = await checkApiKey(config, services);
     const workspaceOk = isPresent(config.workspaceId);
     const baseUrl = config.baseUrl === undefined
         ? DEFAULT_CLOCKIFY_BASE_URL
@@ -128,7 +144,7 @@ async function buildDoctorReceipt(
     const subdomainOk = regionOk;
     const readinessState: DoctorReadinessState = !nodeOk
         ? { kind: "runtime_unsupported", ok: false }
-        : apiKeyOk && workspaceOk && regionOk && baseUrlOk
+        : apiKey.ok && workspaceOk && regionOk && baseUrlOk
           ? { kind: "ready_for_status", ok: true }
           : { kind: "configuration_incomplete", ok: false };
 
@@ -142,15 +158,7 @@ async function buildDoctorReceipt(
                 value: process.versions.node,
                 ...(nodeOk ? {} : { recovery: "Install Node.js 22.13 or newer before using @apet97/clockify-cli-115." }),
             },
-            apiKey: {
-                ok: apiKeyOk,
-                status: apiKeyOk ? "present" : "missing",
-                ...(apiKeySource !== undefined ? { source: apiKeySource } : {}),
-                ...(apiKeyOk ? { value: "configured (redacted)" } : {}),
-                ...(apiKeyOk
-                    ? {}
-                    : { recovery: "Set CLOCKIFY_API_KEY in the process environment." }),
-            },
+            apiKey,
             workspaceId: {
                 ok: workspaceOk,
                 status: workspaceOk ? "present" : "missing",
@@ -194,19 +202,19 @@ async function buildDoctorReceipt(
                     : {}),
             },
         },
-        next: nextSteps({ nodeOk, apiKeyOk, workspaceOk, hasBaseUrlOverride: isPresent(config.baseUrl) }),
+        next: nextSteps({ nodeOk, apiKey, workspaceOk, hasBaseUrlOverride: isPresent(config.baseUrl) }),
     };
 }
 
 function nextSteps(input: {
     nodeOk: boolean;
-    apiKeyOk: boolean;
+    apiKey: DoctorCheck;
     workspaceOk: boolean;
     hasBaseUrlOverride: boolean;
 }): string[] {
     const steps: string[] = [];
     if (!input.nodeOk) steps.push("Install Node.js 22.13 or newer.");
-    if (!input.apiKeyOk) steps.push("Set CLOCKIFY_API_KEY in the process environment.");
+    if (!input.apiKey.ok && input.apiKey.recovery !== undefined) steps.push(input.apiKey.recovery);
     if (!input.workspaceOk) steps.push("Set CLOCKIFY_WORKSPACE_ID or pass --workspace.");
     if (input.hasBaseUrlOverride) {
         steps.push("Confirm CLOCKIFY_BASE_URL or --base-url is intentional before live work.");
@@ -219,15 +227,12 @@ function nextSteps(input: {
 }
 
 function sourceFor(
-    field: keyof CliConfig,
+    field: "workspaceId" | "baseUrl" | "region" | "subdomain",
     config: CliConfig,
     flags: GlobalFlags,
-    env: NodeJS.ProcessEnv,
+    processEnv: NodeJS.ProcessEnv,
 ): DoctorCheck["source"] | undefined {
-    if (field === "apiKey") {
-        if (isPresent(env.CLOCKIFY_API_KEY)) return "env";
-        return undefined;
-    }
+    const env = flags.profile === undefined ? processEnv : {};
     if (field === "workspaceId") {
         if (isPresent(flags.workspace)) return "flag";
         if (isPresent(env.CLOCKIFY_WORKSPACE_ID)) return "env";

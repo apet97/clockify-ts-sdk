@@ -252,6 +252,10 @@ import assert from "node:assert/strict";
 import * as sdk from "clockify-sdk-ts-115";
 import * as iter from "clockify-sdk-ts-115/iter";
 import * as webhooks from "clockify-sdk-ts-115/webhooks";
+import { operations } from "clockify-sdk-ts-115/operations";
+import { projectUpdate } from "clockify-sdk-ts-115/updates";
+assert.equal(operations().get("tags.create").method, "POST");
+assert.equal(typeof projectUpdate.apply, "function");
 assert.equal(typeof sdk.createClockifyClient, "function");
 assert.equal(typeof iter.iterAll, "function");
 assert.equal(typeof webhooks.verifyClockifyWebhook, "function");
@@ -269,6 +273,13 @@ function runCliConsumer(tgzByPackageId) {
     const cliConsumer = tempProject("cli");
     install(cliConsumer, packageFilesForConsumer("cli", tgzByPackageId));
     run("node", [path.join(cliConsumer, "node_modules", "@apet97", "clockify-cli-115", "dist", "index.js"), "--version"], { cwd: cliConsumer });
+    const clk115 = (...args) => JSON.parse(run(path.join(cliConsumer, "node_modules", ".bin", "clk115"), ["--json", ...args], { cwd: cliConsumer, capture: true }));
+    if (clk115("operations", "show", "tags.create").name !== clk115("operations", "list", "tags.create")[0].name) {
+        throw new Error("the packed CLI does not find tags.create");
+    }
+    for (const { name, state, file } of clk115("skill", "install")) {
+        if (state !== "created" || !fs.readFileSync(file, "utf8").includes(`name: ${name}`)) throw new Error(`skill ${name} was not installed`);
+    }
 }
 
 function runMcpConsumer(tgzByPackageId) {

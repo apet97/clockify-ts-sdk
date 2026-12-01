@@ -1,0 +1,2 @@
+{"operation":"tags.create","body":{"name":"focus"}}
+{"operation":"tags.delete","path":{"tagId":"tag-2"}}

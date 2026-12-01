@@ -12,25 +12,26 @@ import type { Services } from "../src/commands/types.js";
 import { buildProgram, main } from "../src/index.js";
 
 const expectedCounts: Record<CliCommandRisk, number> = {
-    read: 29,
+    read: 37,
+    local: 8,
     write: 25,
-    destructive: 10,
+    destructive: 12,
 };
 
 describe("CLI command risk registry", () => {
-    it("classifies every one of the 64 leaves exactly once", () => {
+    it("classifies every one of the 82 leaves exactly once", () => {
         const program = buildProgram();
         const leaves = collectClassifiedLeaves(program);
-        const counts = { read: 0, write: 0, destructive: 0 } satisfies Record<
+        const counts = { read: 0, local: 0, write: 0, destructive: 0 } satisfies Record<
             CliCommandRisk,
             number
         >;
 
         for (const leaf of leaves) counts[leaf.risk] += 1;
 
-        expect(leaves).toHaveLength(64);
+        expect(leaves).toHaveLength(82);
         expect(counts).toEqual(expectedCounts);
-        expect(new Set(leaves.map(({ path }) => path.join(" "))).size).toBe(64);
+        expect(new Set(leaves.map(({ path }) => path.join(" "))).size).toBe(82);
     });
 
     it("pins the previously missed and raw-command classifications", () => {
@@ -44,6 +45,9 @@ describe("CLI command risk registry", () => {
         expect(byPath.get("stop")).toBe("write");
         expect(byPath.get("expenses create")).toBe("write");
         expect(byPath.get("api")).toBe("destructive");
+        expect(byPath.get("operations call")).toBe("destructive");
+        expect(byPath.get("batch")).toBe("destructive");
+        expect(byPath.get("auth exec")).toBe("local");
     });
 
     it("rejects duplicate classifications under one parent", () => {

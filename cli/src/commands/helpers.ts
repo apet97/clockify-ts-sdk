@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { entityId } from "clockify-sdk-ts-115/operation-receipt";
 import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { InvalidArgumentError, type Command } from "commander";
@@ -102,6 +104,47 @@ export function splitList(value: string): string[] {
         .split(",")
         .map((s) => s.trim())
         .filter((s) => s.length > 0);
+}
+
+export type QueryPair = readonly [key: string, value: string];
+
+export function collect(value: string, previous: string[]): string[] {
+    return [...previous, value];
+}
+
+export function parsePair(value: string, flag: string): QueryPair {
+    const index = value.indexOf("=");
+    if (index <= 0) {
+        throw new UsageError(`${flag} expected key=value, received "${value}".`);
+    }
+    const key = value.slice(0, index).trim();
+    if (!key) {
+        throw new UsageError(`${flag} expected a non-empty key in "${value}".`);
+    }
+    return [key, value.slice(index + 1)];
+}
+
+export function readTextInput(value: string | undefined, flag: string): string | undefined {
+    if (value === undefined || (value !== "-" && !value.startsWith("@"))) return value;
+    try {
+        return readFileSync(value === "-" ? 0 : value.slice(1), "utf8");
+    } catch (err) {
+        const detail = err instanceof Error ? err.message : String(err);
+        throw new UsageError(
+            `${flag} ${JSON.stringify(value)} could not be read: ${detail}; provide a readable JSON file path or pipe the body on stdin`,
+        );
+    }
+}
+
+export function parseJson(text: string, flag: string, alternative?: string): unknown {
+    try {
+        return JSON.parse(text) as unknown;
+    } catch (err) {
+        const detail = err instanceof Error ? err.message : String(err);
+        throw new UsageError(
+            `${flag} is not valid JSON (${detail}); provide valid JSON${alternative === undefined ? "." : `, or ${alternative}.`}`,
+        );
+    }
 }
 
 const BARE_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;

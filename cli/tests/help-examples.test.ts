@@ -11,6 +11,8 @@ function exampleArgs(example: string): string[] {
     );
 }
 
+const readsThisMachine = new Set(["auth status", "auth list", "batch"]);
+
 it("parses and validates every example printed in leaf help without HTTP", async () => {
     const fetch = vi.fn(async () => Response.json({ message: "Offline example" }, { status: 403 }));
     const config = { apiKey: crypto.randomUUID(), workspaceId: crypto.randomUUID() };
@@ -21,7 +23,8 @@ it("parses and validates every example printed in leaf help without HTTP", async
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-        for (const { command, path } of collectClassifiedLeaves(buildProgram(services))) {
+        const program = buildProgram(services);
+        for (const { command, path, risk } of collectClassifiedLeaves(program)) {
             let help = "";
             command.configureOutput({ writeOut: (line) => { help += line; } });
             command.outputHelp();
@@ -30,6 +33,12 @@ it("parses and validates every example printed in leaf help without HTTP", async
             for (const [, example] of examples) {
                 const args = exampleArgs(example!);
                 expect(args.slice(0, path.length)).toEqual(path);
+                const readsFile = args.some((arg) => arg.startsWith("@") || arg === "--file");
+                if (risk === "local" || readsFile || readsThisMachine.has(path.join(" "))) {
+                    command.action(() => undefined).exitOverride();
+                    await expect(program.parseAsync(["node", "clk115", ...args]), example!).resolves.toBe(program);
+                    continue;
+                }
                 fetch.mockClear();
                 err.mockClear();
                 const code = await main(["node", "clk115", ...args], services);
