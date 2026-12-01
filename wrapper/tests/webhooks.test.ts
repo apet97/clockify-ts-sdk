@@ -155,6 +155,7 @@ describe("constructEvent", () => {
     ])("throws WebhookSignatureMismatchError on %s", (_name, headers, expectedToken, message) => {
         const construct = () => constructEvent({ headers, payload: PAYLOAD, expectedToken });
         expect(construct).toThrow(WebhookSignatureMismatchError);
+        expect(construct).toThrow(expect.objectContaining({ name: "WebhookSignatureMismatchError" }));
         expect(construct).toThrow(message);
     });
 

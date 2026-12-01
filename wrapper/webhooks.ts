@@ -36,24 +36,14 @@ export type WebhookToken = string | readonly string[];
 export class WebhookSignatureMismatchError extends Error {
     constructor(message: string) {
         super(message);
-        Object.setPrototypeOf(this, new.target.prototype);
-        if (Error.captureStackTrace) {
-            Error.captureStackTrace(this, this.constructor);
-        }
         this.name = "WebhookSignatureMismatchError";
     }
 }
 brandErrorClass(WebhookSignatureMismatchError, "WebhookSignatureMismatchError");
 
 function headerValue(headers: WebhookHeadersInput, name: string): string | undefined {
-    if (typeof Headers !== "undefined" && headers instanceof Headers) {
-        return headers.get(name) ?? undefined;
-    }
-    const entries: Iterable<readonly [string, unknown]> =
-        headers instanceof Map || Array.isArray(headers)
-            ? (headers as Iterable<readonly [string, unknown]>)
-            : Object.entries(headers);
-    for (const [key, value] of entries) {
+    const entries = Symbol.iterator in headers ? headers : Object.entries(headers);
+    for (const [key, value] of entries as Iterable<readonly [string, unknown]>) {
         if (key.toLowerCase() !== name.toLowerCase()) continue;
         const first: unknown = Array.isArray(value) ? value[0] : value;
         if (typeof first === "string") return first;
@@ -339,16 +329,8 @@ function undelivered(
     row: ClockifyApi.WebhookEventStatusWithLatestLogDtoV1,
     event: string | undefined,
 ): UndeliveredWebhookEvent {
-    return {
-        id: row.id,
-        event,
-        status: row.status,
-        statusCode: row.statusCode,
-        retryCount: row.retryCount,
-        respondedAt: row.respondedAt,
-        body: row.requestBody,
-        payload: parsed(row.requestBody),
-    };
+    const { id, status, statusCode, retryCount, respondedAt, requestBody: body } = row;
+    return { id, event, status, statusCode, retryCount, respondedAt, body, payload: parsed(body) };
 }
 
 function parsed(body: string | undefined): unknown {
@@ -366,7 +348,7 @@ function tokens(expected: WebhookToken): readonly string[] {
 }
 
 function text(payload: string | Uint8Array): string {
-    return typeof payload === "string" ? payload : Buffer.from(payload).toString("utf8");
+    return typeof payload === "string" ? payload : Buffer.from(payload).toString();
 }
 
 function named(payload: unknown, event: string | undefined): unknown {
@@ -391,7 +373,7 @@ async function readBounded(
         if (size > limit) return undefined;
         parts.push(part);
     }
-    return Buffer.concat(parts).toString("utf8");
+    return Buffer.concat(parts).toString();
 }
 
 async function* streamChunks(
@@ -414,8 +396,7 @@ async function* streamChunks(
 
 function constantTimeStringEqual(a: string, b: string): boolean {
     if (a.length === 0 || b.length === 0) return false;
-    const aBuf = Buffer.from(a, "utf8");
-    const bBuf = Buffer.from(b, "utf8");
-    if (aBuf.length !== bBuf.length) return false;
-    return timingSafeEqual(aBuf, bBuf);
+    const aBuf = Buffer.from(a);
+    const bBuf = Buffer.from(b);
+    return aBuf.length === bBuf.length && timingSafeEqual(aBuf, bBuf);
 }
