@@ -21,6 +21,7 @@ import {
     createMinimalServerEnvironment,
     EXPECTED_MCPB_PROMPT_COUNT,
     EXPECTED_MCPB_RESOURCE_COUNT,
+    expectedMcpbTools,
     findStaleArtifacts,
     validateArchiveEntries,
     validateArchiveFileContents,
@@ -215,7 +216,8 @@ try {
     };
     const receipt = JSON.parse(readFileSync(artifacts.receipt, "utf8"));
     validateBuildReceipt(receipt, version, actualArtifacts);
-    const surface = await probeExtractedServer(extractRoot, manifest.server.mcp_config.env.CLOCKIFY_MCP_TOOLS);
+    const toolSelector = manifest.server.mcp_config.env.CLOCKIFY_MCP_TOOLS;
+    const surface = await probeExtractedServer(extractRoot, toolSelector);
     const toolManifest = JSON.parse(
         readFileSync(path.join(root, "docs", "mcp-tool-manifest.json"), "utf8"),
     );
@@ -225,11 +227,6 @@ try {
     if (registeredTools.length !== toolManifest.summary?.totalTools) {
         fail("committed MCP manifest summary and its tool rows disagree");
     }
-    // The bundle is probed with a default environment, so it advertises the
-    // default surface, which is not the registered one: discovery-only tools
-    // are registered in every mode but disabled unless CLOCKIFY_MCP_DISCOVERY
-    // is set, and a disabled tool is absent from `tools/list`. Compare like
-    // with like — `docs/mcp-tools.json` carries the count of the difference.
     const toolSummary = JSON.parse(
         readFileSync(path.join(root, "docs", "mcp-tools.json"), "utf8"),
     ).summary;
@@ -243,7 +240,7 @@ try {
             `manifest marks ${discoveryOnly.size} discovery-only tools but docs/mcp-tools.json says ${toolSummary.discoveryOnlyTools}`,
         );
     }
-    const expectedTools = registeredTools.filter((name) => !discoveryOnly.has(name) || /^clockify_(shared_)?reports_/.test(name));
+    const expectedTools = expectedMcpbTools(toolManifest.tools, toolSelector);
     validateProtocolSurface({
         actualTools: surface.toolNames,
         expectedTools,

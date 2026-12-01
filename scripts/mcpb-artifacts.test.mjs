@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 import {
@@ -7,6 +7,7 @@ import {
     createBuildReceipt,
     createMinimalServerEnvironment,
     EXPECTED_MCPB_RESOURCE_COUNT,
+    expectedMcpbTools,
     findStaleArtifacts,
     MCPB_LOCAL_DIST_ENTRIES,
     MCPB_REMOTE_DIST_ENTRIES,
@@ -25,6 +26,45 @@ test("ships the runtime modules used for schema listing and setup receipts", () 
     for (const name of ["listed-schema", "setup-error"]) {
         assert.ok(MCPB_LOCAL_DIST_ENTRIES.includes(name + ".js"), name);
         assert.ok(MCPB_LOCAL_DIST_ENTRIES.includes(name + ".d.ts"), name);
+    }
+});
+
+test("classifies every entry that the MCP source compiles to", () => {
+    const compiled = readdirSync(new URL("../mcp/src/", import.meta.url))
+        .flatMap((name) =>
+            name.endsWith(".ts") ? [name.replace(/ts$/, "js"), name.replace(/ts$/, "d.ts")] : [name],
+        )
+        .sort();
+    assert.deepEqual([...MCPB_LOCAL_DIST_ENTRIES, ...MCPB_REMOTE_DIST_ENTRIES].sort(), compiled);
+});
+
+test("ships every module that the stdio entry point imports", () => {
+    const source = new URL("../mcp/src/", import.meta.url).href;
+    const runtimeImport =
+        /\b(?:import|export)\s+(?!type\b)(?:[^;"]*?\sfrom\s+)?"(\.[^"]+)\.js"|\bimport\("(\.[^"]+)\.js"\)/g;
+    const reached = new Set();
+    const pending = [`${source}index.ts`];
+    for (let file = pending.pop(); file !== undefined; file = pending.pop()) {
+        if (reached.has(file)) continue;
+        reached.add(file);
+        for (const [, imported, loaded] of readFileSync(new URL(file), "utf8").matchAll(runtimeImport)) {
+            pending.push(new URL(`${imported ?? loaded}.ts`, file).href);
+        }
+    }
+    const entries = new Set(
+        [...reached].map((file) => file.slice(source.length).split("/")[0].replace(/ts$/, "js")),
+    );
+    for (const entry of ["server.js", "exact", "http-context.js", "tools"]) assert.ok(entries.has(entry), entry);
+    assert.deepEqual([...entries].filter((entry) => !MCPB_LOCAL_DIST_ENTRIES.includes(entry)), []);
+});
+
+test("requires the exact operation catalog that the stdio server imports", () => {
+    for (const file of ["exact/catalog.js", "exact/dispatch.js", "exact/operations.json", "exact/search.js"]) {
+        assert.ok(MCPB_REQUIRED_DIST_FILES.includes(file), file);
+        assert.throws(
+            () => validateMcpbLocalDistFiles(MCPB_REQUIRED_DIST_FILES.filter((entry) => entry !== file)),
+            /missing required local files/i,
+        );
     }
 });
 
@@ -342,6 +382,22 @@ test("make mcpb and mcpb-smoke both execute the artifact unit tests", () => {
     assert.match(makefile, /^mcpb:\s+mcpb-validate\s*$/m);
     assert.match(makefile, /^mcpb-smoke:\s+mcpb(?:\s+mcpb-validate)?\s*$/m);
     assert.match(makefile, /^mcpb-validate:\n(?:\t.*\n)*\tnode --test scripts\/mcpb-artifacts\.test\.mjs/m);
+});
+
+test("expects the workflow tools plus the report group that the bundle selects", () => {
+    const readJson = (file) => JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8"));
+    const { summary, tools } = readJson("../docs/mcp-tool-manifest.json");
+    const selector = readJson("../mcp/manifest.json").server.mcp_config.env.CLOCKIFY_MCP_TOOLS;
+    const reports = ["attendance", "detailed", "expense", "summary", "weekly"].map(
+        (name) => `clockify_reports_${name}`,
+    );
+    const expected = expectedMcpbTools(tools, selector);
+    assert.deepEqual(expected.filter((name) => name.includes("reports_")), reports);
+    assert.equal(expected.length, summary.workflowTools + reports.length);
+    assert.deepEqual(expectedMcpbTools(tools, "lean,group:shared_reports").filter((name) => reports.includes(name)), []);
+    for (const unsupported of ["full", "lean,reports", "group:reports", "", "lean,group:", undefined]) {
+        assert.throws(() => expectedMcpbTools(tools, unsupported), /tool selector/i, String(unsupported));
+    }
 });
 
 test("requires the exact tool names and seven resources/two prompts", () => {

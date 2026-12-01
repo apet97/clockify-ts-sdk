@@ -5,13 +5,16 @@ const ARTIFACT = /^clockify115-mcp-(.+)\.(mcpb|spdx\.json)$/;
 const NESTED_ARCHIVE = /\.(?:7z|bz2|gz|mcpb|rar|tar|tgz|xz|zip)$/i;
 const PRIVATE_KEY = /\.(?:key|p12|pfx|pem)$/i;
 
-const LOCAL_DIST_DIRECTORIES = ["agent-docs", "apps", "generated", "orchestration", "tools"];
+const LOCAL_DIST_DIRECTORIES = ["agent-docs", "apps", "exact", "generated", "orchestration", "tools"];
 const LOCAL_DIST_MODULES = [
     "arg-shapes",
+    "bounded-stream",
     "client",
     "diagnose",
     "direct-invocation",
     "error-codes",
+    "http-context",
+    "http-limits",
     "index",
     "listed-schema",
     "output-schema",
@@ -30,11 +33,8 @@ const LOCAL_DIST_MODULES = [
 const REMOTE_DIST_DIRECTORIES = ["remote"];
 const REMOTE_DIST_MODULES = [
     "admin",
-    "bounded-stream",
     "http",
     "http-auth",
-    "http-context",
-    "http-limits",
     "http-main",
     "http-mcp-post",
     "http-node",
@@ -55,6 +55,10 @@ export const MCPB_REQUIRED_DIST_FILES = Object.freeze([
     "apps/report-app/resource.js",
     "apps/reports-dashboard.html",
     "client.js",
+    "exact/catalog.js",
+    "exact/dispatch.js",
+    "exact/operations.json",
+    "exact/search.js",
     "generated/tool-inputs.json",
     "index.js",
     "listed-schema.js",
@@ -359,6 +363,17 @@ export function validateBuildReceipt(receipt, version, actualArtifacts) {
 
 export const EXPECTED_MCPB_RESOURCE_COUNT = 7;
 export const EXPECTED_MCPB_PROMPT_COUNT = 2;
+
+export function expectedMcpbTools(tools, selector) {
+    const [base, ...groups] = String(selector).split(",");
+    if (base !== "lean" || groups.some((group) => !/^group:[a-z_]+$/.test(group))) {
+        throw new Error(`Unsupported MCPB tool selector: ${selector}`);
+    }
+    const prefixes = groups.map((group) => `clockify_${group.slice("group:".length)}_`);
+    return tools
+        .filter(({ name, discoveryOnly }) => !discoveryOnly || prefixes.some((prefix) => name.startsWith(prefix)))
+        .map(({ name }) => name);
+}
 
 export function validateProtocolSurface({ actualTools, expectedTools, resourceCount, promptCount }) {
     if (!Array.isArray(actualTools) || !Array.isArray(expectedTools)) {
