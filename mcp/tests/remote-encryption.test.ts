@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
     AesGcmKeyring,
+    confirmationAssociatedData,
     credentialAssociatedData,
 } from "../src/remote/crypto.js";
 import { PostgresEncryptionService } from "../src/remote/encryption.js";
@@ -213,6 +214,120 @@ describe("remote encryption rotation bounds", () => {
         );
         expect(pool.readOnlyTransactions).toBe(1);
         expect(pool.activeCredentialLimits).toEqual([1, 1]);
+    });
+});
+
+describe("a stored row and the data that it is bound to", () => {
+    const credential = {
+        credentialId: "00000000-0000-4000-8000-000000000001",
+        principalId: "principal",
+        workspaceId: "65b382b606de527a7ee2b60e",
+        revision: 3n,
+        region: "euc1",
+        subdomain: "acme",
+    };
+    const confirmation = {
+        tokenHash: "ab".repeat(32),
+        principalId: credential.principalId,
+        oauthClientId: "client",
+        credentialId: credential.credentialId,
+        credentialRevision: 3n,
+        toolName: "clockify_tags_delete",
+        risk: "destructive",
+        businessArgsHash: "cd".repeat(32),
+        workspaceId: credential.workspaceId,
+        previewHash: "ef".repeat(32),
+        previewBytes: 7,
+        expiresAt: "2026-12-01T10:00:00.000Z",
+    };
+    const keyring = (activeKeyId: string) =>
+        AesGcmKeyring.fromDocument({
+            version: 1,
+            activeKeyId,
+            keys: {
+                old: Buffer.alloc(32, 1).toString("base64"),
+                new: Buffer.alloc(32, 2).toString("base64"),
+            },
+        });
+    const apiKey = keyring("old").seal("api-key", credentialAssociatedData(credential));
+    const preview = keyring("old").seal("preview", confirmationAssociatedData(confirmation));
+
+    function storedRows(): { pool: SqlPool; updates: Array<readonly unknown[]> } {
+        const updates: Array<readonly unknown[]> = [];
+        const credentialRow = {
+            id: credential.credentialId,
+            principal_id: credential.principalId,
+            workspace_id: credential.workspaceId,
+            region: credential.region,
+            subdomain: credential.subdomain,
+            revision: "3",
+            api_key_ciphertext: apiKey.ciphertext,
+            api_key_iv: apiKey.iv,
+            api_key_tag: apiKey.tag,
+            key_id: apiKey.keyId,
+        };
+        const confirmationRow = {
+            token_hash: confirmation.tokenHash,
+            principal_id: confirmation.principalId,
+            oauth_client_id: confirmation.oauthClientId,
+            credential_id: confirmation.credentialId,
+            credential_revision: "3",
+            workspace_id: confirmation.workspaceId,
+            tool_name: confirmation.toolName,
+            risk: confirmation.risk,
+            business_args_hash: confirmation.businessArgsHash,
+            preview_hash: confirmation.previewHash,
+            preview_bytes: confirmation.previewBytes,
+            preview_ciphertext: preview.ciphertext,
+            preview_iv: preview.iv,
+            preview_tag: preview.tag,
+            key_id: preview.keyId,
+            expires_at: new Date(confirmation.expiresAt),
+        };
+        const query = async (text: string, values: readonly unknown[] = []) => {
+            let rows: Array<Record<string, unknown>> = [];
+            if (text.includes("UPDATE mcp_")) updates.push(values);
+            else if (text.includes("pg_try_advisory_lock")) rows = [{ locked: true }];
+            else if (text.includes("sum(row_count)")) rows = [{ key_id: "old", row_count: "2" }];
+            else if (text.includes("api_key_ciphertext")) rows = [credentialRow];
+            else if (text.includes("preview_ciphertext")) rows = [confirmationRow];
+            return { rows, rowCount: rows.length };
+        };
+        const connection = { query, release: () => {} };
+        const pool = { ...connection, connect: async () => connection, end: async () => {} };
+        return { pool: pool as never, updates };
+    }
+
+    it("is readable", async () => {
+        const { pool } = storedRows();
+        await expect(new PostgresEncryptionService(pool, keyring("old")).assertReadable()).resolves.toBeUndefined();
+    });
+
+    it("is resealed with the new key and the same data", async () => {
+        const { pool, updates } = storedRows();
+        const current = keyring("new");
+        await expect(new PostgresEncryptionService(pool, current).rotateBatch()).resolves.toBe(2);
+        const opened = updates.map(([id, ciphertext, iv, tag, keyId], index) => {
+            const data = index ? confirmationAssociatedData(confirmation) : credentialAssociatedData(credential);
+            return [id, keyId, current.open({ ciphertext, iv, tag, keyId } as never, data)];
+        });
+        expect(opened).toEqual([
+            [credential.credentialId, "new", "api-key"],
+            [confirmation.tokenHash, "new", "preview"],
+        ]);
+    });
+
+    it.each(["credential", "confirmation"])("is not readable when the %s is bound to other data", async (kind) => {
+        const { pool } = storedRows();
+        const query = pool.query.bind(pool);
+        pool.query = async (text: string, values?: readonly unknown[]) => {
+            const result = await query(text, values);
+            const column = kind === "credential" ? "subdomain" : "risk";
+            for (const row of result.rows) if (column in row) Object.assign(row, { [column]: "other" });
+            return result as never;
+        };
+        const service = new PostgresEncryptionService(pool, keyring("old"));
+        await expect(service.assertReadable()).rejects.toThrow(/cannot decrypt every persisted/u);
     });
 });
 
