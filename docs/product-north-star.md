@@ -92,26 +92,6 @@ The [vendor adoption procedure](./naming-taxonomy-policy.md#if-clockify-adopts-t
      `make perfect-live`) connect the package-specific proof chain into
      one operator-facing surface.
 
-## How Agents Should Code Here
-
-1. Read `CONTRIBUTING.md`, then the package README you are touching, then the
-   nearest tests.
-2. Check `git status --short --branch` and preserve user-owned dirty
-   changes.
-3. If the change is spec-shaped, start in `spec/corrected/`. If it is public SDK
-   ergonomics, start in `wrapper/`. If it is workflow/agent behavior,
-   compare `mcp/` with GOCLMCP's `docs/tool-catalog.json` and
-   `docs/agent-cookbook.md`.
-4. Write or update a focused failing test before behavior changes.
-5. Make the smallest durable implementation. Delete duplicated or
-   ornamental code when a simpler local pattern exists.
-6. Run the package gates for the touched area. Add live sandbox proof
-   when behavior claims depend on Clockify runtime behavior.
-7. Update docs and changelogs in the same change as user-visible
-   behavior.
-8. Finish with exact evidence: files changed, commands run, what passed,
-   and what remains risky.
-
 ## What To Remove, Not Add
 
 - Remove stale aliases, duplicate option spellings, and generated-output

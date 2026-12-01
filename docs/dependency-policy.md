@@ -21,15 +21,8 @@ Fern is **not a dependency** of this repo. The SDK generator was migrated to the
 repo-owned local generator in [ADR 0005](decisions/0005-local-typescript-generator.md);
 the `x-fern-sdk-*` keys that remain in the corrected OpenAPI are vendor-extension
 naming hints read by that local generator (`scripts/generate-sdk-from-openapi.mjs`),
-not a build- or runtime dependency on Fern. The table below records the last Fern
-versions used; the configuration itself is in git history.
-
-| Tool | Archived pin | Change rule |
-|---|---:|---|
-| Fern CLI | `5.37.9` | Historical evidence only; do not restore as a required SDK generation path without maintainer approval and full `make perfect-full` proof. |
-| Fern TypeScript generator | `fernapi/fern-typescript-node-sdk:3.71.2` | Historical evidence only; do not restore as a required SDK generation path without maintainer approval and SDK surface diff review. |
-| Fern Python generator | `fernapi/fern-python-sdk:5.14.3` | Historical evidence only; not part of the required TS SDK proof path. |
-| Fern Postman generator | `fernapi/fern-postman:0.6.1` | Historical evidence only; not part of the required TS SDK proof path. |
+not a build- or runtime dependency on Fern. The last Fern configuration is in git
+history. Do not restore it without the approval of a maintainer.
 
 ## Package runtime floors
 
