@@ -269,6 +269,34 @@ async function stageRootWithChangelog(text) {
     return stagedRoot;
 }
 
+const realPolicy = JSON.parse(await readFile(path.join(root, "docs/version-policy.json"), "utf8")).versionConsistency;
+for (const { id, manifest, runtimeVersionFile, changelog, additionalVersionManifests = [] } of realPolicy.packages) {
+    test(`a new version of ${id} needs its heading in the changelog`, async () => {
+        const stagedRoot = await stageRoot();
+        try {
+            await mutateJson(stagedRoot, "docs/version-policy.json", (policy) => {
+                policy.versionConsistency.packages.find((entry) => entry.id === id).changelog = changelog;
+            });
+            await copyFile(path.join(root, changelog), path.join(stagedRoot, changelog));
+            const setVersion = async (version) => {
+                for (const file of [manifest, ...additionalVersionManifests]) {
+                    await mutateJson(stagedRoot, file, (json) => { json.version = version; });
+                }
+                await mutateJson(stagedRoot, ".release-please-manifest.json", (json) => { json[id] = version; });
+                await writeFile(path.join(stagedRoot, runtimeVersionFile), `export const PACKAGE_VERSION = "${version}" as const;\n`);
+            };
+            const current = JSON.parse(await readFile(path.join(root, manifest), "utf8")).version;
+            await setVersion(current);
+            const unchanged = await runStagedScript(stagedRoot);
+            assert.equal(unchanged.code, 0, unchanged.stderr);
+            await setVersion("99.0.0");
+            await expectFailure(stagedRoot, new RegExp(`${id}-changelog: .* no ## \\[99\\.0\\.0\\] heading`));
+        } finally {
+            await rm(stagedRoot, { recursive: true, force: true });
+        }
+    });
+}
+
 test("passes when a declared changelog has Unreleased and the manifest-version heading", async () => {
     const stagedRoot = await stageRootWithChangelog(
         `# Changelog\n\n## [Unreleased]\n\n## [${packageVersions.wrapper}] - 2026-01-01\n`,
