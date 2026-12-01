@@ -65,7 +65,7 @@ export const registerApiCommand: Registrar = (program, services) => {
             const query = options.query.map((value) => parsePair(value, "--query"));
             const headers = parseHeaders(options.header);
             validatePagingFlags(this, method, options);
-            const body = readTextInput(options.body, "--body");
+            const body = await readTextInput(options.body, "--body");
             if (body !== undefined && method === "GET") {
                 throw new UsageError("--body cannot be sent with GET; use POST, PUT, PATCH, or DELETE.");
             }
@@ -113,7 +113,7 @@ export const registerApiCommand: Registrar = (program, services) => {
             }
             if (response.ok) {
                 const data = await readResponseData(response);
-                printData(responsePayload(response, data, options.includeHeaders), { ...output, applied: method !== "GET" });
+                printData(responsePayload(response, data, options.includeHeaders), output);
                 return;
             }
             const { data, readError } = await readErrorData(response);

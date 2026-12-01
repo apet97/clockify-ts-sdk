@@ -10,6 +10,7 @@ import type { CliConfig } from "../config.js";
 import { UsageError } from "../failure.js";
 import { globalFlags, resolveFlags } from "../flags.js";
 import { printWarning, type OutputOptions } from "../output.js";
+import { readStdin } from "../stdin.js";
 
 import type { Services } from "./types.js";
 
@@ -90,10 +91,10 @@ export function parsePair(value: string, flag: string): QueryPair {
     return [key, value.slice(index + 1)];
 }
 
-export function readTextInput(value: string | undefined, flag: string): string | undefined {
+export async function readTextInput(value: string | undefined, flag: string): Promise<string | undefined> {
     if (value === undefined || (value !== "-" && !value.startsWith("@"))) return value;
     try {
-        return readFileSync(value === "-" ? 0 : value.slice(1), "utf8");
+        return value === "-" ? await readStdin() : readFileSync(value.slice(1), "utf8");
     } catch (err) {
         const detail = err instanceof Error ? err.message : String(err);
         throw new UsageError(
@@ -232,8 +233,12 @@ export async function resolveBaseContext(
     return { client, config, output };
 }
 
-export async function resolveContext(cmd: Command, services: Services): Promise<ResolvedContext> {
-    const { client, config, output } = await resolveBaseContext(cmd, services);
+export async function resolveContext(
+    cmd: Command,
+    services: Services,
+    resolvedOutput?: OutputOptions,
+): Promise<ResolvedContext> {
+    const { client, config, output } = await resolveBaseContext(cmd, services, resolvedOutput);
     return { client, workspaceId: requireWorkspaceId(config), output };
 }
 

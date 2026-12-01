@@ -40,6 +40,7 @@ import { reportFailure } from "./failure.js";
 import { parseFields, parseOutputMode, resolveFlags, resolveFlagsSafe } from "./flags.js";
 import { PACKAGE_VERSION } from "./generated/version.js";
 import { printData } from "./output.js";
+import { outputWasAbandoned, writeFilesInFull } from "./stdout.js";
 
 export { globalFlags, resolveFlags } from "./flags.js";
 
@@ -163,7 +164,16 @@ function isDirectInvocation(argv1: string | undefined): boolean {
     }
 }
 
+function leaveAfterStderr(): void {
+    const leave = () => {
+        process.exit();
+    };
+    process.stderr.write("", leave);
+    setTimeout(leave, 3000);
+}
+
 if (isDirectInvocation(process.argv[1])) {
+    writeFilesInFull();
     process.stderr.on("error", () => undefined);
     process.stdout.on("error", (err: NodeJS.ErrnoException) => {
         if (isClosedPipeError(err) || process.exitCode === 1) return;
@@ -173,6 +183,7 @@ if (isDirectInvocation(process.argv[1])) {
     main(process.argv).then(
         (code) => {
             process.exitCode ||= code;
+            if (outputWasAbandoned()) leaveAfterStderr();
         },
         (err: unknown) => {
             console.error(`fatal: ${err instanceof Error ? err.message : String(err)}`);

@@ -498,15 +498,22 @@ it("stops before appending an exact repeated page", async () => {
     expect(errored.join(" ")).not.toContain("--max-pages");
 });
 
-it.each(["table", "json", "ndjson", "csv"])("warns about an unknown field after a write, and refuses it for a read: %s", async (mode) => {
+it.each(["table", "json", "ndjson", "csv"])("warns about an unknown field and prints it empty: %s", async (mode) => {
     const call = (client: ClockifyClient, ...args: string[]) =>
         makeProgram(client).parseAsync(["node", "clk115", "--output", mode, "--fields", "id,nme", "api", ...args]);
-    const write = makeClient([{ body: { id: "t" } }]);
-    await call(write.client, "POST", "/x", "--body", "{}");
-    expect(errored.join("\n")).toContain("Unknown --fields nme. Provide any of: id.");
-    expect(logged.join("\n")).toContain("nme");
-    logged.length = 0;
-    const read = makeClient([{ body: { id: "t" } }]);
-    await expect(call(read.client, "GET", "/x")).rejects.toThrow("Unknown --fields nme. Provide any of: id.");
-    expect(logged).toEqual([]);
+    for (const args of [["POST", "/x", "--body", "{}"], ["GET", "/x"]]) {
+        errored.length = 0;
+        logged.length = 0;
+        await call(makeClient([{ body: { id: "t" } }]).client, ...args);
+        expect(errored).toEqual(["WARN Unknown --fields nme. Provide any of: id."]);
+        expect(logged.join("\n")).toContain("nme");
+    }
+});
+
+it.each([["GET", []], ["POST", ["--body", "{}"]]])("reports the refusal of a %s, not the unknown field of its answer", async (method, options) => {
+    const { client } = makeClient([{ body: { message: "no" } }], 404);
+    const call = makeProgram(client).parseAsync(["node", "clk115", "--output", "json", "--fields", "id", "api", method, "/x", "--include-headers", ...options]);
+    await expect(call).rejects.toMatchObject({ name: "AlreadyReportedError", exitCode: 1 });
+    expect(errored.join("\n")).toContain("Unknown --fields id. Provide any of: status, headers, data");
+    expect(JSON.parse(logged.join(""))).toEqual({ id: null });
 });

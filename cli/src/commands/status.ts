@@ -4,9 +4,10 @@ import { runningEntryOf } from "clockify-sdk-ts-115/timer";
 import type { Command } from "commander";
 
 import { formatIsoDuration } from "../duration.js";
-import { printObject } from "../output.js";
+import { resolveFlags } from "../flags.js";
+import { fixedColumns, printObject } from "../output.js";
 
-import { resolveBaseContext } from "./helpers.js";
+import { resolveBaseContext, rootProgram } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -35,6 +36,18 @@ const TIMER_UNAVAILABLE = {
     response_unrecognized: "(timer state unknown: unrecognized response to the timer lookup)",
 } as const;
 
+const STATUS_KEYS = [
+    "workspaceId",
+    "userId",
+    "email",
+    "name",
+    "timerState",
+    "timerStateReason",
+    "runningEntry",
+    "availableWorkspaces",
+    "hint",
+];
+
 export const registerStatusCommand: Registrar = (program, services) => {
     leafCommand(program, "status", "read")
         .description("Show the configured workspace, current user, and running timer.")
@@ -45,7 +58,8 @@ export const registerStatusCommand: Registrar = (program, services) => {
                 "  $ clk115 status --json\n",
         )
         .action(async function (this: Command) {
-            const { client, config, output } = await resolveBaseContext(this, services);
+            const output = fixedColumns(STATUS_KEYS, resolveFlags(rootProgram(this)));
+            const { client, config } = await resolveBaseContext(this, services, output);
             const user = await client.users.getCurrentUser();
             let statusState: CliStatusState;
 

@@ -1,7 +1,6 @@
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { createServer, type IncomingHttpHeaders, type Server } from "node:http";
-import type { AddressInfo } from "node:net";
+import { connect, type AddressInfo, type Socket } from "node:net";
 import path from "node:path";
 
 import { createClockifyClient } from "clockify-sdk-ts-115";
@@ -11,11 +10,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Services } from "../src/commands/types.js";
 import { main } from "../src/index.js";
+import { readStdin } from "../src/stdin.js";
 
-vi.mock("node:fs", async (original) => {
-    const fs = await original<{ readFileSync: typeof readFileSync }>();
-    return { ...fs, readFileSync: vi.fn(fs.readFileSync) };
-});
+vi.mock("../src/stdin.js", () => ({ readStdin: vi.fn() }));
 
 const SECRET = "made-up-signing-secret-".repeat(2);
 const ENTRY = { id: "t1", name: "focus", workspaceId: "w", archived: false };
@@ -135,8 +132,24 @@ describe("webhooks listen", () => {
         });
         const post = async (headers: Record<string, string>, body: string, method = "POST") =>
             (await fetch(url, { method, headers, ...(method === "POST" && { body }) })).status;
-        return { exit, post };
+        const open = async (text: string) => {
+            const socket = connect(Number(new URL(url).port), "127.0.0.1");
+            sockets.push(socket);
+            socket.on("error", () => undefined).resume();
+            await new Promise<void>((resolve) => socket.on("connect", resolve));
+            if (text !== "") await new Promise<void>((resolve) => socket.write(text, () => { resolve(); }));
+            return socket;
+        };
+        return { exit, post, open };
     }
+
+    const sockets: Socket[] = [];
+    afterEach(() => {
+        for (const socket of sockets.splice(0)) socket.destroy();
+    });
+
+    const head = (length: number) =>
+        `POST / HTTP/1.1\r\nHost: x\r\n${Object.entries(signed).map(([name, value]) => `${name}: ${value}\r\n`).join("")}Content-Length: ${length}\r\n\r\n`;
 
     it("prints a verified delivery as one line and stops after --max", async () => {
         const { exit, post } = await listening("--max", "2");
@@ -175,6 +188,22 @@ describe("webhooks listen", () => {
         expect(err.join("\n")).toContain("answered 503");
     });
 
+    it("forwards the bytes it received", async () => {
+        const odd = '{ "id" : "t1", "big": 12345678901234567890, "big": 1e3, "text": "\\u0041\u00e9" }';
+        const { exit, post } = await listening("--max", "1", "--forward", handlerUrl);
+        expect(await post(signed, odd)).toBe(200);
+        expect(await exit).toBe(0);
+        expect(received.map(({ body }) => body)).toEqual([odd]);
+    });
+
+    it("keeps refusing a delivery that is too large, without reading all of it", async () => {
+        const { exit, post } = await listening("--max", "1", "--forward", handlerUrl);
+        expect(await post(signed, JSON.stringify("x".repeat(1024 * 1024)))).toBe(413);
+        expect(await post(signed, entryBody)).toBe(200);
+        expect(await exit).toBe(0);
+        expect(received).toHaveLength(1);
+    });
+
     it("does not follow a redirect with the signing secret", async () => {
         handlerStatus = 307;
         const { exit, post } = await listening("--max", "1", "--forward", handlerUrl);
@@ -186,10 +215,116 @@ describe("webhooks listen", () => {
     it("answers 500 when the handler cannot be reached, and does not count the delivery", async () => {
         const { exit, post } = await listening("--max", "1", "--forward", "http://127.0.0.1:1/");
         expect(await post(signed, entryBody)).toBe(500);
-        expect(err.join("\n")).toContain("Could not reach http://127.0.0.1:1/");
+        expect(err.join("\n")).toMatch(/Could not reach http:\/\/127\.0\.0\.1:1\/: \S/);
         process.emit("SIGINT", "SIGINT");
         expect(await exit).toBe(130);
         expect(out).toEqual([]);
+    });
+
+    it("names the reason when the one error has no message of its own", async () => {
+        vi.spyOn(globalThis, "fetch").mockRejectedValue(
+            new TypeError("fetch failed", { cause: Object.assign(new AggregateError([]), { code: "ECONNREFUSED" }) }),
+        );
+        vi.mocked(readStdin).mockResolvedValueOnce(SECRET);
+        const { code, err: text } = await run("webhooks", "trigger", "NEW_TAG", "--secret-stdin", "--data", "{}", "--url", "http://localhost:1/");
+        expect(code).toBe(1);
+        expect(text).toContain("Could not reach http://localhost:1/: ECONNREFUSED");
+    });
+
+    describe.each([
+        ["sent nothing", ""],
+        ["sent part of its headers", "POST / HTTP/1.1\r\nHost: x\r\n"],
+        ["sent part of its body", `${head(entryBody.length)}${entryBody.slice(0, 5)}`],
+        ["keeps its connection after an answer", `${head(entryBody.length)}${entryBody}`],
+    ])("with a sender that %s", (_label, text) => {
+        it.each([
+            ["SIGINT" as const],
+            ["SIGTERM" as const],
+            ["SIGHUP" as const],
+        ])("ends on %s", async (signal) => {
+            const { exit, open } = await listening();
+            const socket = await open(text);
+            const closed = new Promise((resolve) => socket.on("close", resolve));
+            await vi.waitFor(() => {
+                expect(out).toHaveLength(text.endsWith(entryBody) ? 1 : 0);
+            });
+            process.emit(signal, signal);
+            expect(await exit).toBe(0);
+            await closed;
+        });
+
+        it("ends after --max", async () => {
+            const { exit, open, post } = await listening("--max", text.endsWith(entryBody) ? "2" : "1");
+            await open(text);
+            await vi.waitFor(() => {
+                expect(out).toHaveLength(text.endsWith(entryBody) ? 1 : 0);
+            });
+            expect(await post(signed, entryBody)).toBe(200);
+            expect(await exit).toBe(0);
+        });
+    });
+
+    it("waits for the delivery in progress although its sender is gone", async () => {
+        let release: () => void = () => undefined;
+        const held = new Promise<void>((resolve) => (release = resolve));
+        reached = () => held;
+        const { exit, open } = await listening("--max", "1", "--forward", handlerUrl);
+        const socket = await open(`${head(entryBody.length)}${entryBody}`);
+        await vi.waitFor(() => {
+            expect(received).toHaveLength(1);
+        });
+        socket.resetAndDestroy();
+        process.emit("SIGINT", "SIGINT");
+        let ended = 0;
+        void exit.then(() => (ended += 1));
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        expect(ended).toBe(0);
+        release();
+        expect(await exit).toBe(0);
+        expect(out).toHaveLength(1);
+    });
+
+    it("ends although it was interrupted before it listened", async () => {
+        const on = process.on.bind(process) as (event: string, listener: () => void) => NodeJS.Process;
+        vi.spyOn(process, "on").mockImplementation(((event: string, listener: () => void) => {
+            on(event, listener);
+            if (event === "SIGHUP") process.emit("SIGINT", "SIGINT");
+            return process;
+        }) as typeof process.on);
+        expect((await run("webhooks", "listen", "--webhook", "hook", "--port", "0")).code).toBe(0);
+        expect(progress).toContain("Listening on");
+    });
+
+    it("fails, and frees the port, when a request cannot be handled", async () => {
+        const { exit, post } = await listening("--port", "0");
+        vi.spyOn(console, "error").mockImplementationOnce(() => {
+            throw new Error("no console");
+        });
+        await expect(post(signed, "", "GET")).resolves.toBe(405);
+        expect(await exit).toBe(1);
+        await expect(post(signed, entryBody)).rejects.toThrow();
+    });
+
+    it("fails with 1 when it is interrupted once and a delivery cannot be printed", async () => {
+        full = 0;
+        reached = () => process.emit("SIGINT", "SIGINT");
+        const { exit, post } = await listening("--forward", handlerUrl);
+        expect(await post(signed, entryBody)).toBe(500);
+        expect(await exit).toBe(1);
+    });
+
+    it("ends on the second interrupt although nobody reads what it printed", async () => {
+        const { exit, post } = await listening();
+        vi.spyOn(process.stdout, "write").mockReturnValue(false);
+        const answered = post(signed, entryBody).catch(() => "cut off");
+        await vi.waitFor(() => {
+            expect(vi.spyOn(process.stdout, "write")).toHaveBeenCalledTimes(1);
+        });
+        process.emit("SIGTERM", "SIGTERM");
+        process.emit("SIGTERM", "SIGTERM");
+        expect(await answered).toBe("cut off");
+        expect(await exit).toBe(143);
+        expect(err.join("\n")).toContain("The delivery could not be printed: nothing reads the output");
     });
 
     it("never prints more than --max, and answers 500 to what it did not print", async () => {
@@ -344,7 +479,7 @@ describe("webhooks listen", () => {
         ["a control character", "made-up\u0000secret", "one line of printable ASCII"],
         ["text a header cannot carry", "s\u00e9cret", "one line of printable ASCII"],
     ])("refuses a secret that is %s, without repeating it", async (_label, secret, message) => {
-        vi.mocked(readFileSync).mockReturnValueOnce(secret);
+        vi.mocked(readStdin).mockResolvedValueOnce(secret);
         const { code, err: text } = await run("webhooks", "listen", "--secret-stdin");
         expect(code).toBe(2);
         expect(text).toContain(message);
@@ -371,6 +506,17 @@ describe("webhooks trigger", () => {
         const { code, err: text } = await run("--json", "--fields", "status,url.host", "webhooks", "trigger", "NEW_TAG", "--webhook", "hook", "--data", "{}", "--url", handlerUrl);
         expect({ code, received: received.length }).toEqual({ code: 0, received: 1 });
         expect(text).toContain("Unknown --fields url.host.");
+    });
+
+    it.each([
+        ["listen", []],
+        ["trigger", ["NEW_TAG", "--data", "{}"]],
+    ])("%s does not print a secret that no header can carry", async (command, args) => {
+        webhook = { id: "hook", authToken: "SIGNING-SECRET\n-AAAA" };
+        const { code, out: text, err: told } = await run("--json", "webhooks", command, ...args, "--webhook", "hook");
+        expect({ code, text, received }).toEqual({ code: 1, text: "", received: [] });
+        expect(told).toContain("The signing secret of webhook hook does not fit into a header.");
+        expect(told).not.toContain("AAAA");
     });
 
     it.each([
@@ -428,6 +574,18 @@ describe("webhooks recover", () => {
         expect(text).toContain("Provide any of: id, event, status, statusCode, retryCount, respondedAt, payload, forwarded.");
     });
 
+    it("prints a column that no delivery has as empty", async () => {
+        pages = [[{ id: "d1", status: "FAILED" }]];
+        const { code, out: text, err: warned } = await run("--json", "--fields", "id,statusCode,forwarded", "webhooks", "recover", "hook");
+        expect({ code, rows: JSON.parse(text) as unknown, warned }).toEqual({ code: 0, rows: [{ id: "d1", statusCode: null, forwarded: null }], warned: "" });
+    });
+
+    it("prints the payload in a table only when it is asked for", async () => {
+        pages = [[failed("d1")]];
+        expect((await run("webhooks", "recover", "hook")).out).not.toContain("focus");
+        expect(await run("--fields", "id,payload", "webhooks", "recover", "hook")).toMatchObject({ code: 0, out: expect.stringContaining("focus") as unknown });
+    });
+
     it("prints what it forwarded although a chosen part is unknown", async () => {
         pages = [[failed("d1")]];
         const { code, out: text, err: warned } = await run("--json", "--fields", "id,payload.nme", "webhooks", "recover", "hook", "--forward", handlerUrl);
@@ -461,16 +619,38 @@ describe("webhooks recover", () => {
         expect(process.listenerCount(signal)).toBe(before);
     });
 
-    it("gives up the delivery in progress on a second interrupt, and says so", async () => {
+    it.each([[204, 0], [500, 1]])("ends as without the interrupt when it came during the last delivery, answered with %i", async (status, expected) => {
+        pages = [[failed("d1"), failed("d2")]];
+        handlerStatus = status;
+        reached = () => received.length === 2 && process.emit("SIGINT", "SIGINT");
+        const { code, out: text } = await run("--json", "webhooks", "recover", "hook", "--forward", handlerUrl);
+        expect({ code, received: received.length }).toEqual({ code: expected, received: 2 });
+        expect(JSON.parse(text)).toMatchObject([{ forwarded: status }, { forwarded: status }]);
+    });
+
+    it("reports a log that cannot be read although it was interrupted once", async () => {
+        pages = [[failed("d1")], undefined as unknown as unknown[], []];
+        reached = () => process.emit("SIGINT", "SIGINT");
+        const { code, out: text, err: told } = await run("--json", "webhooks", "recover", "hook", "--forward", handlerUrl);
+        expect(code).toBe(1);
+        expect(JSON.parse(text)).toMatchObject([{ id: "d1", forwarded: 204 }]);
+        expect(told).toContain('"status":500');
+    });
+
+    it.each([1, 2])("gives up delivery %i of 2 on a second interrupt, and says so", async (last) => {
         pages = [[failed("d1"), failed("d2")]];
         reached = () => {
+            if (received.length < last) return undefined;
             process.emit("SIGINT", "SIGINT");
             process.emit("SIGINT", "SIGINT");
             return new Promise(() => undefined);
         };
         const { code, out: text } = await run("--json", "webhooks", "recover", "hook", "--forward", handlerUrl);
-        expect({ code, received: received.length }).toEqual({ code: 130, received: 1 });
-        expect(JSON.parse(text)).toMatchObject([{ id: "d1", forwarded: expect.stringContaining("Could not reach") as unknown }]);
+        expect({ code, received: received.length }).toEqual({ code: 130, received: last });
+        expect((JSON.parse(text) as Array<{ forwarded: unknown }>).map(({ forwarded }) => forwarded)).toEqual([
+            ...Array.from({ length: last - 1 }, () => 204),
+            expect.stringContaining("Could not reach"),
+        ]);
     });
 
     it("prints nothing when it is interrupted before the first delivery", async () => {

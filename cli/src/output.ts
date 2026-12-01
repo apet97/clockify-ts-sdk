@@ -36,7 +36,7 @@ export interface OutputOptions {
     compact?: boolean;
     select?: string;
     fields?: readonly string[];
-    applied?: boolean;
+    columns?: readonly string[];
 }
 
 export interface ErrorClassification {
@@ -62,28 +62,76 @@ export class UsageError extends Error {
 
 const isRecord = (row: unknown): row is OutputRecord => row !== null && typeof row === "object";
 
-function refuseUnknownFields(unknown: readonly string[], known: readonly string[], opts: OutputOptions): void {
+type Presence = "found" | "absent" | "unknown";
+
+const INDEX = /^\d+$/;
+const pathParts = (path: string) => path.split(".").filter(Boolean);
+const rootOf = (path: string) => pathParts(path).find((part) => !INDEX.test(part));
+const recordsOf = (value: unknown) => (Array.isArray(value) ? (value as unknown[]) : [value]).filter(isRecord);
+
+function strongest(seen: readonly Presence[]): Presence {
+    return seen.includes("found") ? "found" : seen.includes("absent") ? "absent" : "unknown";
+}
+
+function presence(value: unknown, parts: readonly string[]): Presence {
+    const [part, ...rest] = parts;
+    if (part === undefined) return "found";
+    if (value === null || value === undefined) return "unknown";
+    if (Array.isArray(value)) {
+        if (!INDEX.test(part)) return strongest(value.map((item) => presence(item, parts)));
+        return Number(part) < value.length ? presence(value[Number(part)], rest) : "unknown";
+    }
+    if (!isRecord(value)) return "absent";
+    if (Object.hasOwn(value, parts.join("."))) return "found";
+    return Object.hasOwn(value, part) ? presence(value[part], rest) : "absent";
+}
+
+function unknownPaths(option: PathOption, paths: readonly string[], known: readonly string[]): string {
+    const names = known.length > 0 ? `Provide any of: ${known.join(", ")}.` : "The result has no fields.";
+    return `Unknown ${option} ${paths.join(", ")}. ${names}`;
+}
+
+type PathOption = "--fields" | "--select";
+
+export function fixedColumns(columns: readonly string[], opts: OutputOptions): OutputOptions {
+    const outside = (path: string) => {
+        const root = rootOf(path);
+        return root !== undefined && !columns.includes(root);
+    };
+    const fields = (opts.fields ?? []).filter(outside);
+    if (fields.length > 0) throw new UsageError(unknownPaths("--fields", fields, columns));
+    if (opts.select !== undefined && outside(opts.select)) throw new UsageError(unknownPaths("--select", [opts.select], columns));
+    return { ...opts, columns };
+}
+
+function warnUnknown(option: PathOption, paths: readonly string[], values: readonly unknown[], opts: OutputOptions): void {
+    const { columns = [] } = opts;
+    const records = values.flatMap(recordsOf);
+    const unknown = paths.filter((path) => {
+        const root = rootOf(path) ?? "";
+        if (columns.includes(root) && !records.some((record) => Object.hasOwn(record, root))) return false;
+        return strongest(values.map((value) => presence(value, pathParts(path)))) === "absent";
+    });
     if (unknown.length === 0) return;
-    const message = `Unknown --fields ${unknown.join(", ")}. Provide any of: ${known.join(", ")}.`;
-    if (opts.applied !== true) throw new UsageError(message);
-    printWarning(message, opts);
+    printWarning(unknownPaths(option, unknown, columns.length > 0 ? columns : collectHeaders(records)), opts);
 }
 
-export function requireColumns(columns: readonly string[], opts: OutputOptions): void {
-    const unknown = (opts.fields ?? []).filter((field) => !columns.includes(field.split(".")[0]!));
-    refuseUnknownFields(unknown, columns, opts);
+export function warnUnknownFields(rows: readonly unknown[], opts: OutputOptions): void {
+    warnUnknown("--fields", opts.fields ?? [], rows, opts);
 }
 
-export function checkFields(rows: readonly unknown[], opts: OutputOptions): void {
-    const records = rows.filter(isRecord);
-    if (records.length === 0) return;
-    const missing = (field: string) => records.every((row) => selectPath(row, field.split(".")) === undefined);
-    refuseUnknownFields((opts.fields ?? []).filter(missing), collectHeaders(records), opts);
+export function warnUnknownPaths(rows: readonly unknown[], opts: OutputOptions): void {
+    warnUnknownFields(rows, opts);
+    if (opts.select !== undefined) warnUnknown("--select", [opts.select], rows.map((row) => pickRow(row, opts)), opts);
 }
 
 export function pickFields(row: OutputRecord, fields: readonly string[] | undefined): OutputRecord {
     if (fields === undefined) return row;
-    return Object.fromEntries(fields.map((field) => [field, selectPath(row, field.split(".")) ?? null]));
+    return Object.fromEntries(fields.map((field) => [field, selectPath(row, pathParts(field)) ?? null]));
+}
+
+function pickRow(row: unknown, { fields }: OutputOptions): unknown {
+    return isRecord(row) ? pickFields(row, fields) : row;
 }
 
 const FORMULA = /^[=+\-@\t\n\uff0b\uff0d\uff1d\uff20]/;
@@ -94,35 +142,28 @@ function csvCell(value: unknown): string {
     return /[",\n]/.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell;
 }
 
-function csvLines(rows: readonly OutputRecord[], fields: readonly string[] | undefined): string[] {
-    const headers = fields ?? collectHeaders(rows);
+function csvLines(rows: readonly unknown[], { fields = [] }: OutputOptions): string[] {
+    const records = rows.map((row) => (isRecord(row) ? row : { value: row }));
+    const headers = records.length > 0 ? collectHeaders(records) : fields;
     if (headers.length === 0) return [];
-    return [headers, ...rows.map((row) => headers.map((header) => row[header]))].map((line) => line.map(csvCell).join(","));
+    const lines = [headers, ...records.map((record) => headers.map((header) => record[header]))];
+    return lines.map((line) => line.map(csvCell).join(",") || '""');
 }
 
 export function dataLines(value: unknown, opts: OutputOptions): string[] {
     const rows: readonly unknown[] = Array.isArray(value) ? value : [value];
-    checkFields(rows, opts);
-    if (opts.mode === "csv") {
-        return csvLines(rows.map((row) => (isRecord(row) ? pickFields(row, opts.fields) : { value: row })), opts.fields);
-    }
-    const picked = rows.map((row) => (isRecord(row) ? pickFields(row, opts.fields) : row));
-    const selected = selectValue(Array.isArray(value) ? picked : picked[0], opts.select) ?? null;
+    warnUnknownFields(rows, opts);
+    const picked = rows.map((row) => pickRow(row, opts));
+    if (opts.mode === "csv") return csvLines(picked, opts);
+    const shown = Array.isArray(value) ? picked : picked[0];
+    if (opts.select !== undefined) warnUnknown("--select", [opts.select], [shown], opts);
+    const selected = selectValue(shown, opts.select) ?? null;
     if (opts.mode !== "ndjson") return [JSON.stringify(selected, null, opts.compact ? 0 : 2)];
     return (Array.isArray(selected) ? selected : [selected]).map((item) => JSON.stringify(item));
 }
 
 export function rowLine(row: OutputRecord, opts: OutputOptions): string {
     return JSON.stringify(selectValue(pickFields(row, opts.fields), opts.select) ?? null);
-}
-
-export function writeLine(line: string): Promise<void> {
-    return new Promise((resolve, reject) => {
-        process.stdout.write(`${line}\n`, (err) => {
-            if (err) reject(err);
-            else resolve();
-        });
-    });
 }
 
 export function printData(value: unknown, opts: OutputOptions): void {
@@ -134,7 +175,7 @@ export function printRecords(allRows: OutputRecord[], opts: OutputOptions): void
         printData(allRows, opts);
         return;
     }
-    checkFields(allRows, opts);
+    warnUnknownFields(allRows, opts);
     const rows = allRows.map((row) => pickFields(row, opts.fields));
     if (rows.length === 0) {
         console.log(opts.color ? paint.dim("(no rows)") : "(no rows)");
@@ -149,13 +190,13 @@ export function printRecords(allRows: OutputRecord[], opts: OutputOptions): void
     console.log(table.toString());
 }
 
-export function printObject(whole: object, opts: OutputOptions): void {
+export function printObject(whole: unknown, opts: OutputOptions): void {
     if (opts.mode !== "table") {
         printData(whole, opts);
         return;
     }
-    checkFields([whole], opts);
-    const obj = pickFields(whole as OutputRecord, opts.fields);
+    warnUnknownFields([whole], opts);
+    const obj = isRecord(whole) ? pickFields(whole, opts.fields) : { value: whole };
     const table = newTable(
         opts.color ? [paint.bold("field"), paint.bold("value")] : ["field", "value"],
     );
@@ -232,28 +273,19 @@ export function selectValue(value: unknown, selector?: string): unknown {
     if (!selector) {
         return value;
     }
-    return selectPath(value, selector.split(".").filter(Boolean));
+    return selectPath(value, pathParts(selector));
 }
 
 function selectPath(value: unknown, parts: readonly string[]): unknown {
-    let current: unknown = value;
-    for (const [position, part] of parts.entries()) {
-        if (Array.isArray(current)) {
-            if (/^\d+$/.test(part)) {
-                current = current[Number(part)];
-                if (current === undefined) return undefined;
-                continue;
-            }
-            const rest = parts.slice(position);
-            return current.map((item: unknown) => selectPath(item, rest) ?? null);
-        }
-        if (current !== null && typeof current === "object" && Object.hasOwn(current, part)) {
-            current = (current as OutputRecord)[part];
-            continue;
-        }
-        return undefined;
+    const [part, ...rest] = parts;
+    if (part === undefined) return value;
+    if (Array.isArray(value)) {
+        return INDEX.test(part) ? selectPath(value[Number(part)], rest) : value.map((item) => selectPath(item, parts) ?? null);
     }
-    return current;
+    if (!isRecord(value)) return undefined;
+    const whole = parts.join(".");
+    if (Object.hasOwn(value, whole)) return value[whole];
+    return Object.hasOwn(value, part) ? selectPath(value[part], rest) : undefined;
 }
 
 function collectHeaders(rows: readonly OutputRecord[]): string[] {

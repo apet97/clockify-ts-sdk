@@ -167,6 +167,12 @@ export function saveProfiles({ current, profiles }: Profiles, env: NodeJS.Proces
     return path;
 }
 
+export function saveProfile(name: string, routing: Routing): { current: string; previous: Routing | undefined } {
+    const { current = name, profiles } = loadProfiles();
+    saveProfiles({ current, profiles: { ...profiles, [name]: routing } });
+    return { current, previous: Object.hasOwn(profiles, name) ? profiles[name] : undefined };
+}
+
 function firstPresent(...values: Array<string | undefined>): string | undefined {
     return values.find((value) => typeof value === "string" && value.trim().length > 0);
 }

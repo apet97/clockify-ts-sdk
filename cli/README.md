@@ -44,12 +44,14 @@ clk115 auth exec -- clockify115-mcp                 # run a program with the cre
 - `CLOCKIFY_API_KEY` in the environment wins over the current profile. An explicit `--profile` wins over the whole
   environment: no `CLOCKIFY_*` key, workspace or route applies. `CLOCKIFY_API_KEY` and `CLOCKIFY_PROFILE` together are
   an error.
-- A stored key belongs to one profile and one host. With another `--base-url`, `--region` or `--subdomain` it is not
-  found, so it is never sent there. Only `audit-log search` leaves that host: Clockify serves the audit log of every
-  region from one.
+- A stored key belongs to one profile and one route. With another `--base-url`, `--region` or `--subdomain` it is not
+  found, so it is never sent there. A route without `--base-url` has up to three hosts, all of them Clockify's: the API,
+  the reports, and the audit log, which Clockify serves for every region from one host.
 - `auth login` takes the route from its flags or from the profile it replaces, not from the environment or the top of
   the rc file. A new profile uses the global host unless you pass `--region`, `--subdomain` or `--base-url`.
 - `auth exec` gives the program the route that the key was stored for, whatever its own environment or rc file says.
+  Ctrl-C in a terminal reaches the program directly. SIGTERM and SIGHUP are passed on to it; a SIGINT sent to `clk115`
+  alone is not, because it would reach a program in the same terminal twice.
 - `auth logout` deletes the key from the keychain. It stays valid in Clockify until you replace it there.
 - Any program that runs as you can ask the keychain for the key. The gain over a shell profile is that the key is
   encrypted at rest and appears in no file, argument or host configuration.
@@ -89,8 +91,9 @@ Rc file shape:
 `auth login`, `auth use` and `auth logout` maintain `profile` and `profiles`. A selected profile uses its own workspace
 and route, not the ones beside it in the file.
 
-A route is used as a whole. When a flag or a variable names a base URL or a region, `baseUrl`, `region` and `subdomain`
-of the rc file or the profile do not apply. A subdomain alone (`--subdomain`, `CLOCKIFY_SUBDOMAIN`) refines that route.
+A route in the rc file or the profile is used as a whole. When a flag or a variable names a base URL or a region,
+`baseUrl`, `region` and `subdomain` of the file do not apply. A subdomain alone (`--subdomain`, `CLOCKIFY_SUBDOMAIN`)
+refines that route. Flags and variables combine: `--region us` with `CLOCKIFY_SUBDOMAIN=acme` is `acme` in the US.
 
 For each unknown rc-file key, the CLI writes one warning to stderr, names the
 nearest known key, ignores the unknown key, and continues.
@@ -107,19 +110,22 @@ touching production credentials.
 - **Default:** human-friendly tables via `cli-table3`.
 - **`--output <mode>`:** `table`, `json`, `ndjson`, or `csv`. `--json` is a
   shortcut for `--output json`.
-- **`--fields <a,b.c>`:** print only these fields, in this order; dots reach nested fields. A field that no record has
-  is a usage error. After a write it is a warning instead, and prints as null. Works in every mode.
+- **`--fields <a,b.c>`:** print only these fields, in this order; dots reach nested fields. Works in every mode. A field
+  that no record has prints as null (empty in a table or CSV), with a warning. Where the fields do not depend on what
+  Clockify answers (`batch`, `operations`, `webhooks listen`, `doctor` and others), an unknown one is a usage error
+  before anything is sent.
 - **`--compact`:** single-line JSON without indentation.
 - **`--select <path>`:** print a dot-path (e.g. `--select data.id` or
-  `--select 0.name`) before emitting JSON or NDJSON.
+  `--select 0.name`) before emitting JSON or NDJSON. An unknown path is treated like an unknown field.
 
 With `--output ndjson`, the CLI writes each array item as one JSON value on its
 own line, without a wrapping array; a non-array result is one line.
 
 With `--output csv`, quoting follows RFC 4180, and text that a spreadsheet would run as a formula (it starts with `=`,
 `+`, `-`, `@`, the full-width form of one of them, a tab or a line break) gets a leading `'`. Every line break in a cell
-is written as a line feed. A report prints its rows, one entry or group each. `reports detailed` reads one page, and
-warns when that page is full.
+is written as a line feed, and an empty cell that is alone on its line as `""`. `clk115 reports` prints the rows of a
+report, one entry or group each; other commands print what Clockify answers, one line per record. `reports detailed`
+reads one page, and warns when that page is full.
 
 Output that cannot be written exits 1 with `fatal: the output could not be written`. A reader that closes the pipe
 (`| head -1`) ends the command quietly, except where that would hide something: `batch` and `webhooks listen` stop and
@@ -338,8 +344,8 @@ clk115 operations call tags.create --body '{"name":"focus"}' --dry-run
 clk115 operations call invoices.export -p invoiceId=64c777ddd3fcab07cfbb210c -q userLocale=en-US --output-file invoice.pdf
 ```
 
-A file goes to `--output-file`, which must not exist yet, or to a redirected stdout. `operations call` and `batch` leave
-out a webhook's signing token.
+A file goes to `--output-file`, which must not exist yet, or to a redirected stdout, byte for byte. `operations call`
+and `batch` leave out a webhook's signing token, and show nothing of an answer that may hold one and is not JSON.
 
 `clk115 commands --json` describes every command, with its options, defaults and risk: `read`, `local` (changes only
 this machine), `write` or `destructive`.
@@ -368,14 +374,16 @@ A row is sent again only after a 429, which changed nothing: up to three times, 
 when that is at most a minute. A rate limit that outlasts this stops the batch. So does a write with an unknown outcome.
 Both do so with `--on-error continue` too. Interrupting the batch (Ctrl-C, SIGTERM, or a terminal that closes) lets the
 requests in flight finish. Interrupting it again gives them up, and a write that was given up is `unknown`. When the
-output cannot be written the batch stops, and every result goes to stderr. Each way, every row is reported. Requests run
-one at a time unless `--concurrency` says otherwise (8 at most). `--max-requests` (1000) guards against a wrong file.
+output cannot be written the batch stops, and every result goes to stderr; so it does when nobody reads the output
+within a second after the second interrupt. Each way, every row is reported. Requests run one at a time unless
+`--concurrency` says otherwise (8 at most). `--max-requests` (1000) guards against a wrong file.
 
 ## Webhooks on this machine
 
 `webhooks listen` verifies deliveries on a loopback port, prints each one as a JSON line, and can pass it to a local
 handler. Clockify delivers to public `https://` URLs only, so put your own tunnel in front. A delivery that cannot be
-printed or handed on is answered with 500, so that Clockify sends it again. `--max` counts what was printed.
+printed or handed on is answered with 500, so that Clockify sends it again. `--max` counts what was printed. `--forward`
+passes on the bytes that arrived. An interrupt finishes the deliveries that have arrived in full, and drops the others.
 `webhooks trigger` sends a signed delivery to a local handler, and `webhooks recover` reads what Clockify could not
 deliver in the last 7 days. The signing secret comes from Clockify (`--webhook`) or from stdin (`--secret-stdin`), and
 goes to loopback addresses only.
@@ -383,7 +391,8 @@ goes to loopback addresses only.
 ## Agent skills
 
 `clk115 skill install` copies the skills that come with this version to `.claude/skills` (`--personal` for your home,
-`--dir` for another agent). It does not write through symbolic links. In Claude Code the skills and the MCP server also come as one plugin:
+`--dir` for another agent). It refuses a skill directory or a `SKILL.md` that is a symbolic link; the directories above
+may be links. In Claude Code the skills and the MCP server also come as one plugin:
 `/plugin install clockify115 --marketplace apet97/clockify-ts-sdk`.
 
 ## The raw API
@@ -448,11 +457,12 @@ For a one-off in the current shell: `source <(clk115 completion bash)`. The
 
 - `0` — success, including `--help` and `--version`
 - `1` — runtime or API failure (missing credentials, HTTP errors, network failures)
-- `2` — usage or local input validation error (unknown flag, missing required argument, invalid enum/date/filter rejected before any request is sent)
+- `2` — usage or local input validation error (unknown flag, missing required argument, invalid enum, date or filter). Nothing was changed: only reads, such as a name lookup, can have been sent before it.
 
 `auth exec` exits as the program it ran, with `128` plus the signal number when a signal ended it. `batch`,
-`webhooks recover` and `webhooks listen --max` exit with `129` (SIGHUP), `130` (SIGINT) or `143` (SIGTERM) when an
-interrupt ended them before everything was done.
+`webhooks recover` and `webhooks listen --max` exit with `129` (SIGHUP), `130` (SIGINT) or `143` (SIGTERM) exactly when
+an interrupt cut their work short, and report what they did. Any other command that a signal ends prints nothing more: a
+write that was in flight may have applied.
 
 ## Development
 

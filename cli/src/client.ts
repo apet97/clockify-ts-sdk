@@ -68,7 +68,7 @@ async function profileApiKey(config: CliConfig, store: (() => CredentialStore) |
     return await credentials.storedApiKey(config, store ?? credentials.systemCredentialStore);
 }
 
-function requireHeaderValue(apiKey: string): string {
+export function requireHeaderValue(apiKey: string): string {
     try {
         new Headers().set("X-Api-Key", apiKey);
         return apiKey;
@@ -91,7 +91,15 @@ export async function buildClient(
     return client;
 }
 
-export async function createRoutedClient(
+const offline = (): never => {
+    throw new Error("This client only checks its route.");
+};
+
+export async function requireRoute(config: CliConfig): Promise<void> {
+    await createRoutedClient(config, offline);
+}
+
+async function createRoutedClient(
     config: CliConfig,
     apiKey: string | (() => string),
     transport?: typeof fetch,

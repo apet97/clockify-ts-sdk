@@ -6,6 +6,7 @@ import type { CliConfig } from "./config.js";
 import { UsageError } from "./failure.js";
 import { signalExitCode } from "./interrupts.js";
 import { AlreadyReportedError } from "./output.js";
+import { readStdin } from "./stdin.js";
 
 export interface CredentialStore {
     readonly name: string;
@@ -24,18 +25,16 @@ const SERVICE = "clockify115-cli";
 const ITEM_NOT_FOUND = 44;
 const PROMPT_TIMEOUT_MS = 120_000;
 const NOTHING_READ = "No API key was read; provide it on stdin or at the prompt.";
+const ACCOUNT = /^[A-Za-z0-9_-]+@(?:https?:\/\/)?[A-Za-z0-9.:[\]-]+$/;
 
 export function credentialHost({ baseUrl, region, subdomain }: CliConfig): string {
-    if (baseUrl !== undefined) return URL.canParse(baseUrl) ? new URL(baseUrl).host : "invalid-base-url";
+    if (baseUrl !== undefined) return URL.canParse(baseUrl) ? new URL(baseUrl).origin : "invalid-base-url";
     return subdomain === undefined ? (region ?? "global") : `${subdomain}.${region ?? "global"}`;
 }
 
-export function credentialAccount(config: CliConfig): string {
+export function credentialAccount(config: CliConfig): string | undefined {
     const account = `${config.profile ?? ""}@${credentialHost(config)}`;
-    if (!/^[A-Za-z0-9_-]+@[A-Za-z0-9.:[\]-]+$/.test(account)) {
-        throw new UsageError(`The profile or host in "${account}" cannot name a stored key.`);
-    }
-    return account;
+    return ACCOUNT.test(account) ? account : undefined;
 }
 
 async function run(command: string, args: readonly string[], input = ""): Promise<Finished> {
@@ -132,24 +131,24 @@ export function requireStorableKey(text: string): string {
     return key;
 }
 
-export async function storeVerified(store: CredentialStore, account: string, key: string): Promise<void> {
+export async function storeVerified(store: CredentialStore, account: string, key: string): Promise<() => Promise<void>> {
     const previous = await store.get(account);
+    const undo = async () => {
+        await (previous === undefined ? store.delete(account) : store.set(account, previous)).catch(() => undefined);
+    };
     await store.set(account, key);
-    if ((await store.get(account)) === key) return;
-    await (previous === undefined ? store.delete(account) : store.set(account, previous)).catch(() => undefined);
+    if ((await store.get(account)) === key) return undo;
+    await undo();
     throw new Error(`Could not read the API key back from ${store.name}, so it was not kept. Set CLOCKIFY_API_KEY instead.`);
 }
 
 export async function storedApiKey(config: CliConfig, store: () => CredentialStore): Promise<string | undefined> {
-    return config.profile === undefined ? undefined : await store().get(credentialAccount(config));
+    const account = credentialAccount(config);
+    return account === undefined ? undefined : await store().get(account);
 }
 
 export async function readSecret(): Promise<string> {
-    if (!process.stdin.isTTY) {
-        let text = "";
-        for await (const chunk of process.stdin.setEncoding("utf8")) text += chunk as string;
-        return text;
-    }
+    if (!process.stdin.isTTY) return await readStdin();
     const silent = new Writable({
         write(_chunk, _encoding, done) {
             done();

@@ -287,10 +287,14 @@ describe("operationInputProblems", () => {
         expect(operationInputProblems(operation as unknown as Operation, { workspaceId: "w", query: ["a", "a"] as never })).toEqual([]);
     });
 
-    it.each(["", " ", ".", "..", " .. "])("refuses %j where it would change the route", (segment) => {
+    it.each(["", " ", ".", "..", " .. ", "\ud800", "a\udc00b"])("refuses %j, which is not the name of a record", (segment) => {
         const shown = JSON.stringify(segment);
         expect(problems("tags.get", { workspaceId: "w", path: { tagId: segment } })).toEqual([`path.tagId must not be ${shown}`]);
         expect(problems("tags.get", { workspaceId: segment, path: { tagId: "t" } })).toEqual([`workspaceId must not be ${shown}`]);
+    });
+
+    it.each(["a b", "ä", "\u{1f600}", "…"])("sends %j as a path parameter", (segment) => {
+        expect(problems("tags.get", { workspaceId: segment, path: { tagId: segment } })).toEqual([]);
     });
 
     it.each([[{}], [5], [null], [true], [["w"]]])("refuses the workspace id %j", (workspaceId) => {

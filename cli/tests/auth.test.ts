@@ -69,6 +69,11 @@ const services: Services = {
     },
 };
 
+const deletesNothing: Services = {
+    ...services,
+    credentials: () => ({ ...store, delete: (account) => Promise.reject(new Error(`deleted ${account}`)) }),
+};
+
 async function run(...args: string[]) {
     out.length = 0;
     err.length = 0;
@@ -169,7 +174,7 @@ describe("auth login", () => {
         await run("auth", "login");
         expect([...keys]).toEqual([["default@global", "replaced-key-value"]]);
         await run("--base-url", "http://localhost:4010/api/v1", "auth", "login");
-        expect([...keys]).toEqual([["default@localhost:4010", "replaced-key-value"]]);
+        expect([...keys]).toEqual([["default@http://localhost:4010", "replaced-key-value"]]);
         expect(sent.at(-1)!.host).toBe("localhost:4010");
     });
 
@@ -193,6 +198,31 @@ describe("auth login", () => {
         expect({ keys: [...keys], rc: rcText() }).toEqual({ keys: [["default@global", KEY]], rc: before });
     });
 
+    it.each([undefined, "key-before"])("leaves the key as it was (%s) when the profile cannot be saved", async (before) => {
+        if (before !== undefined) keys.set("default@global", before);
+        writeFileSync(path.join(home, "file"), "");
+        vi.stubEnv("CLOCKIFY_HOME", path.join(home, "file", "directory"));
+        const { code, err: text } = await run("auth", "login");
+        expect(code).toBe(1);
+        expect(text).toContain("ENOTDIR");
+        expect(keys.get("default@global")).toBe(before);
+        expect(text).not.toContain(KEY);
+    });
+
+    it("replaces a profile whose host could not name a key", async () => {
+        writeFileSync(path.join(home, ".clockifyrc.json"), JSON.stringify({ profiles: { default: { region: "eu " } } }));
+        expect(await main(["node", "clk115", "--region", "global", "auth", "login"], deletesNothing)).toBe(0);
+        expect([[...keys.keys()], rc()]).toEqual([
+            ["default@global"],
+            { profile: "default", profiles: { default: { workspaceId: "ws-a", region: "global" } } },
+        ]);
+    });
+
+    it("replaces nothing when the profile is new, whatever its name", async () => {
+        expect(await main(["node", "clk115", "--region", "eu", "auth", "login", "--profile", "constructor"], deletesNothing)).toBe(0);
+        expect([...keys.keys()]).toEqual(["constructor@eu"]);
+    });
+
     it("keeps a profile that another login added while the prompt was open", async () => {
         const overlapped: Services = {
             ...services,
@@ -212,8 +242,15 @@ describe("auth login", () => {
         expect([...keys.keys()]).toEqual(["work@global", "play@global"]);
     });
 
-    it.each(['a" -w "b', "", " "])("refuses the profile name %j before it asks for a key", async (name) => {
+    it.each(['a" -w "b', "", " ", "-work", "x".repeat(65)])("refuses the profile name %j before it asks for a key", async (name) => {
         const { code, err: text } = await run("auth", "login", "--profile", name);
+        expect({ code, sent: sent.length }).toEqual({ code: 2, sent: 0 });
+        expect(text).toContain("is not a profile name");
+    });
+
+    it.each(['a" -w "b', "-work", "x".repeat(65)])("refuses the profile name %j of CLOCKIFY_PROFILE too", async (name) => {
+        vi.stubEnv("CLOCKIFY_PROFILE", name);
+        const { code, err: text } = await run("auth", "login");
         expect({ code, sent: sent.length }).toEqual({ code: 2, sent: 0 });
         expect(text).toContain("is not a profile name");
     });
@@ -269,6 +306,16 @@ describe("the other auth commands", () => {
         expect(text).not.toContain(KEY);
     });
 
+    it("list and logout take a profile whose host cannot name a key", async () => {
+        writeFileSync(path.join(home, ".clockifyrc.json"), JSON.stringify({ profile: "odd", profiles: { odd: { region: "eu/x" }, work: {} } }));
+        const { out: text } = await run("--json", "auth", "list");
+        expect((JSON.parse(text) as Array<{ key: string }>).map(({ key }) => key)).toEqual(["missing", "stored"]);
+        out.length = 0;
+        expect(await main(["node", "clk115", "--json", "auth", "logout"], deletesNothing)).toBe(0);
+        expect(JSON.parse(out.join("\n"))).toMatchObject({ profile: "odd", key: "was not stored" });
+        expect([[...keys.keys()], rc()]).toEqual([["work@global", "play@global"], { profiles: { work: {} } }]);
+    });
+
     it("use selects a profile that exists", async () => {
         expect(await json("auth", "use", "play")).toMatchObject({ action: "auth.use", ids: { profile: "play" }, workspaceId: "ws-b" });
         expect(rc()).toMatchObject({ profile: "play" });
@@ -296,8 +343,7 @@ describe("the other auth commands", () => {
     });
 
     it("logout keeps the profile when its key could not be deleted", async () => {
-        const failing: Services = { ...services, credentials: () => ({ ...store, delete: () => Promise.reject(new Error("locked")) }) };
-        expect(await main(["node", "clk115", "auth", "logout"], failing)).toBe(1);
+        expect(await main(["node", "clk115", "auth", "logout"], deletesNothing)).toBe(1);
         expect(rc()).toMatchObject({ profile: "work" });
     });
 
@@ -325,19 +371,41 @@ describe("the other auth commands", () => {
         ["a region", { region: "eu" }, { region: "eu" }],
         ["a subdomain", { region: "eu", subdomain: "acme" }, { region: "eu", subdomain: "acme" }],
         ["a base URL", { baseUrl: "http://localhost:4010/api/v1" }, { baseUrl: "http://localhost:4010/api/v1" }],
-        ["two routes, which every command refuses", { baseUrl: "http://localhost:1", region: "eu" }, { baseUrl: "http://localhost:1", region: "eu" }],
     ])("exec sends a program that is this command line to the host of the key: %s", async (_label, route, expected) => {
         const seen = path.join(home, "seen.json");
         const profiles = { work: { workspaceId: "ws-a", ...route } };
         for (const elsewhere of [{ region: "us", subdomain: "other" }, { baseUrl: "http://localhost:9/api/v1" }, { subdomain: "other" }]) {
             writeFileSync(path.join(home, ".clockifyrc.json"), JSON.stringify({ ...elsewhere, profile: "work", profiles }));
             const config = loadConfig();
-            keys.set(credentialAccount(config), KEY);
+            keys.set(credentialAccount(config)!, KEY);
             const source = `require("fs").writeFileSync(process.argv[1], JSON.stringify(process.env))`;
             expect((await run("auth", "exec", "--", process.execPath, "-e", source, seen)).code).toBe(0);
             const childEnv = JSON.parse(readFileSync(seen, "utf8")) as NodeJS.ProcessEnv;
             expect(loadConfig({}, childEnv)).toEqual({ apiKey: KEY, workspaceId: "ws-a", ...expected });
         }
+    });
+
+    it.each([
+        ["two routes", {}, { CLOCKIFY_BASE_URL: "http://localhost:4010/api/v1", CLOCKIFY_REGION: "eu" }, "provide only one of them"],
+        ["a host with the name of another route", { region: "eu", subdomain: "acme" }, { CLOCKIFY_BASE_URL: "https://acme.eu/api/v1" }, "not an allowlisted Clockify host"],
+        ["a host with the name of the global route", {}, { CLOCKIFY_BASE_URL: "http://global/api/v1" }, "must use https:// for non-loopback hosts"],
+        ["a region Clockify does not have", {}, { CLOCKIFY_REGION: "mars" }, "Unrecognized Clockify region"],
+        ["the key of the environment and a foreign host", {}, { CLOCKIFY_API_KEY: "ambient-key", CLOCKIFY_BASE_URL: "https://clockify.example/api/v1" }, "not an allowlisted Clockify host"],
+    ])("exec gives no key to a route that no command accepts: %s", async (_label, route, environment, message) => {
+        writeFileSync(path.join(home, ".clockifyrc.json"), JSON.stringify({ profile: "work", profiles: { work: { workspaceId: "ws-a", ...route } } }));
+        keys.set(credentialAccount(loadConfig())!, KEY);
+        for (const [name, value] of Object.entries(environment)) vi.stubEnv(name, value);
+        const { code, err: text } = await run("auth", "exec", "--", process.execPath, "-e", "process.exit(7)");
+        expect(code).toBe(1);
+        expect(text).toContain(message);
+    });
+
+    it("exec does not start the program with a key that no request can carry", async () => {
+        vi.stubEnv("CLOCKIFY_API_KEY", "made\nup");
+        const { code, err: text } = await run("auth", "exec", "--", process.execPath, "-e", "process.exit(7)");
+        expect(code).toBe(2);
+        expect(text).toContain("no request header can carry");
+        expect(text).not.toContain("made");
     });
 
     it.each([
@@ -361,36 +429,68 @@ describe("the other auth commands", () => {
             { cwd: repository, env: { ...process.env, CLOCKIFY_API_KEY: "ambient-key", CLOCKIFY_HOME: home }, stdio: "ignore" },
         );
         const exited = new Promise((resolve) => cli.on("close", resolve));
-        await vi.waitFor(() => {
-            expect(existsSync(ready)).toBe(true);
-        }, { timeout: 15_000, interval: 25 });
-        cli.kill("SIGTERM");
-        expect(await exited).toBe(9);
+        try {
+            await vi.waitFor(() => {
+                expect(existsSync(ready)).toBe(true);
+            }, { timeout: 15_000, interval: 25 });
+            cli.kill("SIGTERM");
+            expect(await exited).toBe(9);
+        } finally {
+            cli.kill("SIGTERM");
+            await exited;
+        }
+    }, 20_000);
+
+    const started = async (source: string, body: () => Promise<void> | void) => {
+        const ready = path.join(home, "ready");
+        const child = `const { writeFileSync } = require("fs");
+            setTimeout(() => process.exit(99), 18_000);
+            ${source}
+            writeFileSync(process.argv[1], "");`;
+        const running = run("auth", "exec", "--", process.execPath, "-e", child, ready);
+        try {
+            await vi.waitFor(() => {
+                expect(existsSync(ready)).toBe(true);
+            }, { timeout: 15_000, interval: 25 });
+            await body();
+            process.emit("SIGTERM", "SIGTERM");
+            return (await running).code;
+        } finally {
+            process.emit("SIGTERM", "SIGTERM");
+            await running;
+        }
+    };
+
+    it("exec passes a hangup on and listens for signals only while the program runs", async () => {
+        const signals = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
+        const listening = () => signals.map((signal) => process.listenerCount(signal));
+        const before = listening();
+        const code = await started(`process.on("SIGHUP", () => process.exit(11));`, async () => {
+            expect(listening()).toEqual(before.map((count) => count + 1));
+            process.emit("SIGHUP", "SIGHUP");
+            await vi.waitFor(() => {
+                expect(listening()).toEqual(before);
+            }, { timeout: 5_000, interval: 25 });
+        });
+        expect(code).toBe(11);
     }, 20_000);
 
     it.each([
         ["a terminal delivered it to both", true, "0"],
         ["nobody else did", false, "1"],
     ])("exec passes an interrupt on only when %s", async (_label, isTTY, interrupts) => {
-        const ready = path.join(home, "ready");
         const child = `
-            const { writeFileSync } = require("fs");
             let interrupts = 0;
             process.on("SIGINT", () => (interrupts += 1));
-            process.on("SIGTERM", () => process.exit(10 + interrupts));
-            setInterval(() => undefined, 1000);
-            writeFileSync(process.argv[1], "");`;
+            process.on("SIGTERM", () => process.exit(10 + interrupts));`;
         for (const name of ["stdin", "stdout", "stderr"] as const) {
             vi.spyOn(process, name, "get").mockReturnValue({ ...process[name], isTTY: isTTY && name === "stderr" } as never);
         }
-        const running = run("auth", "exec", "--", process.execPath, "-e", child, ready);
-        await vi.waitFor(() => {
-            expect(existsSync(ready)).toBe(true);
-        }, { timeout: 15_000, interval: 25 });
-        process.emit("SIGINT", "SIGINT");
-        await new Promise((resolve) => setTimeout(resolve, 100));
-        process.emit("SIGTERM", "SIGTERM");
-        expect((await running).code).toBe(10 + Number(interrupts));
+        const code = await started(child, async () => {
+            process.emit("SIGINT", "SIGINT");
+            await new Promise((resolve) => setTimeout(resolve, 100));
+        });
+        expect(code).toBe(10 + Number(interrupts));
     }, 20_000);
 
     it("exec fails when the program does not exist, and does not start without a key", async () => {
@@ -429,6 +529,20 @@ describe("the other auth commands", () => {
             ok: false,
             checks: { apiKey: { ok: false, recovery: "locked. Run `clk115 auth login --profile work`." } },
         });
+    });
+
+    it.each(["the environment", "the keychain"])("doctor is not ready with a key from %s that no request can carry", async (source) => {
+        if (source === "the environment") vi.stubEnv("CLOCKIFY_API_KEY", "made\nup");
+        else keys.set("work@global", "made\nup");
+        vi.stubEnv("CLOCKIFY_WORKSPACE_ID", "ws-a");
+        const report = await json("doctor");
+        expect(report).toMatchObject({
+            ok: false,
+            readiness: "configuration_incomplete",
+            checks: { apiKey: { ok: false, status: "present" } },
+            next: [expect.stringContaining("no request header can carry")],
+        });
+        expect(JSON.stringify(report)).not.toContain("made");
     });
 
     it("doctor does not name an environment variable that --profile ignores", async () => {

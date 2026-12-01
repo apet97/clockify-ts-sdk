@@ -8,16 +8,8 @@ import { requireWorkspaceId } from "../config.js";
 import { UsageError } from "../failure.js";
 import { globalFlags, resolveFlags } from "../flags.js";
 import { watchInterrupts } from "../interrupts.js";
-import {
-    AlreadyReportedError,
-    checkFields,
-    dataLines,
-    printWarning,
-    requireColumns,
-    rowLine,
-    writeLine,
-    type OutputRecord,
-} from "../output.js";
+import { AlreadyReportedError, dataLines, fixedColumns, printWarning, rowLine, warnUnknownPaths, type OutputRecord } from "../output.js";
+import { writeLine } from "../stdout.js";
 
 import { parseIntArg, readTextInput, rootProgram } from "./helpers.js";
 import { declareMutation, leafCommand } from "./leaf-command.js";
@@ -97,9 +89,14 @@ async function loadSdk() {
 interface Control {
     readonly stop: AbortController;
     readonly quit: AbortController;
+    cut: number;
 }
 
-async function attempt(sdk: Awaited<ReturnType<typeof loadSdk>>, client: ClockifyClient, row: Row, { stop, quit }: Control) {
+const INTERRUPTED = "interrupted";
+const interrupted = ({ stop }: Control) => stop.signal.reason === INTERRUPTED;
+
+async function attempt(sdk: Awaited<ReturnType<typeof loadSdk>>, client: ClockifyClient, row: Row, control: Control) {
+    const { stop, quit } = control;
     for (let waits = 0; ; waits += 1) {
         try {
             const options = { maxRetries: 0, abortSignal: quit.signal };
@@ -113,9 +110,11 @@ async function attempt(sdk: Awaited<ReturnType<typeof loadSdk>>, client: Clockif
                 if (waits < RATE_LIMIT_WAITS && wait <= LONGEST_WAIT_MS) {
                     await delay(wait, undefined, { signal: stop.signal }).catch(() => undefined);
                     if (!stop.signal.aborted) continue;
+                    if (interrupted(control)) control.cut += 1;
                 }
                 stop.abort();
             }
+            if (quit.signal.aborted) control.cut += 1;
             const outcome: Outcome =
                 row.operation.effect === "read"
                     ? "failed"
@@ -164,27 +163,27 @@ export const registerBatchCommand: Registrar = (program, services) => {
                 "Outcomes: ok, rejected (nothing changed), unknown (read back first), failed (a read), skipped (not sent).\n" +
                 "A row is sent again only after a 429, up to three times, when the wait is at most a minute. Interrupting the\n" +
                 "batch lets the requests in flight finish; interrupting it again gives them up. Every row is reported either\n" +
-                "way. Exit code 1 means that at least one row is not ok; 2 means that nothing was sent.\n",
+                "way. Exit code 1 means that at least one row is not ok, 2 that nothing was sent, and 128 plus the signal\n" +
+                "number that an interrupt cut the batch short.\n",
         )
         .action(async function (this: Command, source: string, opts: BatchOptions) {
             declareMutation(this, false);
             const root = rootProgram(this);
-            const output = resolveFlags(root);
+            const output = fixedColumns(opts.dryRun ? DRY_RUN_KEYS : RESULT_KEYS, resolveFlags(root));
             if (opts.concurrency > 8) throw new UsageError("--concurrency must be at most 8.");
             if (source !== "-" && !source.startsWith("@")) throw new UsageError("Provide the rows as @file or - for stdin.");
-            requireColumns(opts.dryRun ? DRY_RUN_KEYS : RESULT_KEYS, output);
             const config = services.loadConfig(globalFlags(root));
-            const rows = await parseRows(readTextInput(source, "batch") ?? "", () => requireWorkspaceId(config));
+            const rows = await parseRows((await readTextInput(source, "batch")) ?? "", () => requireWorkspaceId(config));
             if (rows.length > opts.maxRequests) {
                 throw new UsageError(`Nothing was sent. The batch has ${rows.length} rows; pass --max-requests ${rows.length} to allow it.`);
             }
             const streams = output.mode === "table" || output.mode === "ndjson";
-            const shape = { ...output, applied: true };
             if (opts.dryRun) {
                 const requests = rows.map((row) => ({ ...described(row), ...resolvedRequest(row.operation, row.input), dryRun: true }));
-                for (const line of streams ? requests.map((request) => rowLine(request, output)) : dataLines(requests, shape)) {
+                for (const line of streams ? requests.map((request) => rowLine(request, output)) : dataLines(requests, output)) {
                     await writeLine(line);
                 }
+                if (streams) warnUnknownPaths(requests, output);
                 return;
             }
 
@@ -193,11 +192,20 @@ export const registerBatchCommand: Registrar = (program, services) => {
             const counts: Record<Outcome, number> = { ok: 0, rejected: 0, unknown: 0, failed: 0, skipped: 0 };
             const results: OutputRecord[] = [];
             let unwritten = 0;
-            const control = { stop: new AbortController(), quit: new AbortController() };
+            const control: Control = { stop: new AbortController(), quit: new AbortController(), cut: 0 };
             const { stop, quit } = control;
+            const interrupts = watchInterrupts(
+                () => {
+                    printWarning("Waiting for the requests in flight. Interrupt again to give them up.", output);
+                    stop.abort(INTERRUPTED);
+                },
+                () => {
+                    quit.abort();
+                },
+            );
             const report = async (lines: readonly string[]) => {
                 try {
-                    for (const line of lines) await writeLine(line);
+                    for (const line of lines) await writeLine(line, interrupts.abandoned);
                 } catch {
                     unwritten += 1;
                     stop.abort();
@@ -210,36 +218,28 @@ export const registerBatchCommand: Registrar = (program, services) => {
                     const result = stop.signal.aborted
                         ? { ...described(row), outcome: "skipped" as Outcome }
                         : await attempt(sdk, client, row, control);
+                    if (result.outcome === "skipped" && interrupted(control)) control.cut += 1;
                     counts[result.outcome] += 1;
                     if (result.outcome === "unknown" || (result.outcome !== "ok" && opts.onError === "stop")) stop.abort();
                     results.push(result);
                     if (streams) await report([rowLine(result, output)]);
                 }
             };
-            const interrupts = watchInterrupts(
-                () => {
-                    printWarning("Waiting for the requests in flight. Interrupt again to give them up.", output);
-                    stop.abort();
-                },
-                () => {
-                    quit.abort();
-                },
-            );
             try {
                 await Promise.all(Array.from({ length: Math.min(opts.concurrency, rows.length) }, worker));
-                if (!streams) await report(dataLines(results, shape));
+                if (!streams) await report(dataLines(results, output));
             } finally {
                 interrupts.release();
             }
             if (unwritten > 0) {
                 printWarning("The output could not be written. Every result:", output);
                 for (const result of results) console.error(JSON.stringify(result));
-            } else if (streams) checkFields(results, shape);
+            } else if (streams) warnUnknownPaths(results, output);
             if (counts.ok === rows.length && unwritten === 0) return;
             printWarning(
                 Object.entries(counts).filter(([, count]) => count > 0).map(([outcome, count]) => `${count} ${outcome}`).join(", "),
                 output,
             );
-            throw new AlreadyReportedError(counts.skipped > 0 || quit.signal.aborted ? (interrupts.exitCode() ?? 1) : 1);
+            throw new AlreadyReportedError(control.cut > 0 || interrupts.abandoned.aborted ? interrupts.exitCode() : 1);
         });
 };

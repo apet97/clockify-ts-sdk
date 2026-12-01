@@ -44,19 +44,19 @@ function makeClient(overrides: { projects?: unknown[]; clients?: unknown[]; repo
         reports: {
             summary: async (req: Record<string, unknown>) => {
                 captured.summary.push(req);
-                return overrides.report ?? { totals: { duration: 1 } };
+                return "report" in overrides ? overrides.report : { totals: { duration: 1 } };
             },
             detailed: async (req: Record<string, unknown>) => {
                 captured.detailed.push(req);
-                return overrides.report ?? { timeentries: [] };
+                return "report" in overrides ? overrides.report : { timeentries: [] };
             },
             weekly: async (req: Record<string, unknown>) => {
                 captured.weekly.push(req);
-                return overrides.report ?? { weekly: [] };
+                return "report" in overrides ? overrides.report : { weekly: [] };
             },
             attendance: async (req: Record<string, unknown>) => {
                 captured.attendance.push(req);
-                return overrides.report ?? { rows: [] };
+                return "report" in overrides ? overrides.report : { rows: [] };
             },
         },
     };
@@ -582,12 +582,24 @@ describe("report output", () => {
         ["weekly", { totals: [], groupOne: rows }],
         ["attendance", { totals: [], groupOne: rows }],
         ["attendance", { totals: [], entities: rows }],
+        ["attendance", { totals: [], groupOne: [], entities: rows }],
+        ["detailed", { totals: [], timeentries: [], timeEntries: rows }],
     ])("%s prints its rows, not the report around them, as csv: %j", async (command, data) => {
         expect(await report(command, data, "--output", "csv")).toEqual(["_id,duration", "a,1", "b,2"]);
     });
 
-    it.each(["summary", "detailed", "weekly", "attendance"])("%s without rows prints none as csv", async (command) => {
-        expect(await report(command, { totals: [{ totalTime: 0 }] }, "--output", "csv")).toEqual([]);
+    describe.each(["summary", "detailed", "weekly", "attendance"])("%s", (command) => {
+        it.each([[{ totals: [{ totalTime: 0 }] }], [null], [undefined]])("without rows prints none as csv: %j", async (data) => {
+            expect(await report(command, data, "--output", "csv")).toEqual([]);
+        });
+
+        it.each([[null, "null"], [undefined, "null"], ["no report", '"no report"']])("prints the answer %j as it is", async (data, text) => {
+            expect(await report(command, data, "--output", "json")).toEqual([text]);
+            logSpy.mockClear();
+            expect((await report(command, data)).join("\n")).toContain(data === "no report" ? "no report" : "value");
+            logSpy.mockClear();
+            if (data === "no report") expect(await report(command, data, "--output", "csv")).toEqual(["value", "no report"]);
+        });
     });
 
     it.each(["json", "ndjson"])("stays one report as %s, whose rows can be selected", async (mode) => {

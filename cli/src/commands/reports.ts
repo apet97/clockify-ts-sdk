@@ -6,7 +6,7 @@ import {
     resolveInstant,
     resolvePeriod,
 } from "clockify-sdk-ts-115/dates";
-import { detailedEntries, detailedFilter, summaryFilter, summaryGroups, weeklyFilter } from "clockify-sdk-ts-115/reports";
+import { detailedFilter, summaryFilter, weeklyFilter } from "clockify-sdk-ts-115/reports";
 import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
@@ -18,9 +18,14 @@ import { leafCommand } from "./leaf-command.js";
 import { resolveClientId, resolveProjectId } from "./resolve-refs.js";
 import type { Registrar } from "./types.js";
 
-function printReport(report: object, rows: readonly object[], output: OutputOptions): void {
-    if (output.mode === "csv") printData(rows, output);
+function printReport(report: unknown, lists: readonly string[], output: OutputOptions): readonly unknown[] {
+    const rows = lists
+        .map((list) => (report as Record<string, unknown> | null | undefined)?.[list])
+        .filter((list) => Array.isArray(list))
+        .find((list) => list.length > 0) as unknown[] | undefined;
+    if (output.mode === "csv" && typeof report !== "string") printData(rows ?? [], output);
     else printObject(report, output);
+    return rows ?? [];
 }
 
 interface RangeOpts {
@@ -235,7 +240,7 @@ export const registerReportsCommand: Registrar = (program, services) => {
                 req.clients = idFilter(ids);
             }
             const data = await client.reports.summary(req);
-            printReport(data, summaryGroups(data), output);
+            printReport(data, ["groupOne"], output);
         });
 
     leafCommand(reports, "detailed", "read")
@@ -267,8 +272,7 @@ export const registerReportsCommand: Registrar = (program, services) => {
                 ...(timeViewMode !== undefined ? { timeViewMode } : {}),
             };
             const data = await client.reports.detailed(req);
-            const entries = detailedEntries(data);
-            printReport(data, entries, output);
+            const entries = printReport(data, ["timeentries", "timeEntries"], output);
             if (entries.length >= pageSize) {
                 printWarning(`Page ${page} is full (${entries.length} entries). Read on with --page ${page + 1}.`, output);
             }
@@ -296,7 +300,7 @@ export const registerReportsCommand: Registrar = (program, services) => {
                 ...(timeViewMode !== undefined ? { timeViewMode } : {}),
             };
             const data = await client.reports.weekly(req);
-            printReport(data, data.groupOne ?? [], output);
+            printReport(data, ["groupOne"], output);
         });
 
     leafCommand(reports, "attendance", "read")
@@ -321,6 +325,6 @@ export const registerReportsCommand: Registrar = (program, services) => {
                 ...(timeViewMode !== undefined ? { timeViewMode } : {}),
             };
             const data = await client.reports.attendance(req);
-            printReport(data, data.groupOne ?? data.entities ?? [], output);
+            printReport(data, ["groupOne", "entities"], output);
         });
 };

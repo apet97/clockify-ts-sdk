@@ -104,11 +104,38 @@ describe("skill", () => {
         );
     });
 
+    it.each([
+        ["a directory named SKILL.md", "clockify-sdk/SKILL.md/", "EISDIR"],
+        ["a file where the skill's directory belongs", "clockify-sdk", "ENOTDIR"],
+        ["a file where the target directory belongs", ".", "ENOTDIR"],
+        ["a file above the target directory", "..", "ENOTDIR"],
+    ])("install refuses %s, even with --force, and writes nothing", async (_label, blocked, message) => {
+        const root = path.join(dir, "parent", "skills");
+        const target = path.resolve(root, blocked);
+        mkdirSync(blocked.endsWith("/") ? target : path.dirname(target), { recursive: true });
+        if (!blocked.endsWith("/")) writeFileSync(target, "theirs");
+        const { code, err: text } = await run("install", "--dir", root, "--force");
+        expect(code).toBe(2);
+        expect(text).toContain("Nothing was written. ");
+        expect(text).toContain(message);
+        expect(existsSync(path.join(root, "clockify-cli"))).toBe(false);
+        if (!blocked.endsWith("/")) expect(readFileSync(target, "utf8")).toBe("theirs");
+    });
+
     it("install follows the directory the user names, link or not", async () => {
         mkdirSync(path.join(dir, "real"));
         symlinkSync(path.join(dir, "real"), path.join(dir, "link"));
         expect((await run("install", "clockify-cli", "--dir", path.join(dir, "link"))).code).toBe(0);
         expect(readdirSync(path.join(dir, "real"))).toEqual(["clockify-cli"]);
+    });
+
+    it.each([
+        ["list", [], "name, description"],
+        ["show", ["clockify-cli"], "name, description, text"],
+    ])("%s refuses an unknown column", async (command, args, columns) => {
+        const { code, err: text } = await run(command, ...args, "--fields", "nme");
+        expect(code).toBe(2);
+        expect(text).toContain(`Unknown --fields nme. Provide any of: ${columns}.`);
     });
 
     it("install refuses an unknown column before it writes", async () => {

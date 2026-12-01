@@ -14,7 +14,7 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 - `clockify-sdk-ts-115/error-codes`: the error-code registry without the error classes.
 - `clockify-sdk-ts-115/updates`: updates that keep every field you do not mention, for the 11 entities whose update replaces the record.
 - `clockify-sdk-ts-115/lookup`: records that have no route of their own, and every member of a user group. `clockify-sdk-ts-115/timer`: find and stop the running timer.
-- `clockify-sdk-ts-115/operations`: the catalog of all 175 operations. Search it, check input against its schemas and call an operation chosen at run time.
+- `clockify-sdk-ts-115/operations`: the catalog of all 175 operations. Search it, check input against its schemas and call an operation chosen at run time. A path value that cannot go into a URL, ill-formed text included, is refused before anything is sent.
 - `clockify-sdk-ts-115/requests`: `defined` drops undefined members at every depth, `typedApprovalRequest` names the approval type, and `DAYS_OF_WEEK` and `SHARED_REPORT_TYPES` list their values.
 - `mapPage` and `readPage` on `clockify-sdk-ts-115/iter`: page through an envelope without losing the `Last-Page` header.
 - The API reference documents every entry point of the package, not only the root.

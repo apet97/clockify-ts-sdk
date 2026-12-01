@@ -1,15 +1,17 @@
 import type { Command } from "commander";
 
-import { createRoutedClient } from "../client.js";
+import { requireHeaderValue, requireRoute } from "../client.js";
 import type { CliConfig, GlobalFlags } from "../config.js";
 import { globalFlags, resolveFlags } from "../flags.js";
-import { printObject, printRecords } from "../output.js";
+import { fixedColumns, printObject, printRecords } from "../output.js";
 
 import { rootProgram } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar, Services } from "./types.js";
 
 const DEFAULT_CLOCKIFY_BASE_URL = "https://api.clockify.me/api/v1";
+const RECEIPT_KEYS = ["ok", "readiness", "checks", "next"];
+const CHECK_KEYS = ["check", "ok", "status", "source", "value", "recovery"];
 const INSTALL_NODE = "Install Node.js 22.13 or newer";
 
 export const registerDoctorCommand: Registrar = (program, services) => {
@@ -24,10 +26,12 @@ export const registerDoctorCommand: Registrar = (program, services) => {
         .action(async function (this: Command) {
             const root = rootProgram(this);
             const flags = globalFlags(root);
-            const output = resolveFlags(root);
+            const { mode } = resolveFlags(root);
+            const asReceipt = mode === "json" || mode === "ndjson";
+            const output = fixedColumns(asReceipt ? RECEIPT_KEYS : CHECK_KEYS, resolveFlags(root));
             const config = services.loadConfig(flags);
             const receipt = await buildDoctorReceipt(config, flags, process.env, services);
-            if (output.mode !== "table") {
+            if (asReceipt) {
                 printObject(receipt, output);
                 return;
             }
@@ -42,6 +46,7 @@ export const registerDoctorCommand: Registrar = (program, services) => {
                 })),
                 output,
             );
+            if (mode === "csv") return;
             const { fields: _fields, ...summary } = output;
             printObject({ ok: receipt.ok, readiness: receipt.readiness }, summary);
             for (const step of receipt.next) console.log(step);
@@ -75,19 +80,28 @@ type DoctorReadinessState =
     | { readonly kind: "configuration_incomplete"; readonly ok: false }
     | { readonly kind: "ready_for_status"; readonly ok: true };
 
-const offline = (): never => { throw new Error("Doctor is offline"); };
-
 async function acceptsBaseUrl(baseUrl: string): Promise<boolean> {
     try {
-        await createRoutedClient({ baseUrl }, offline);
+        await requireRoute({ baseUrl });
         return true;
     } catch {
         return false;
     }
 }
 
+const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+
+function presentKey(key: string, source: "env" | "profile", value: string): DoctorCheck {
+    try {
+        requireHeaderValue(key);
+        return { ok: true, status: "present", source, value };
+    } catch (err) {
+        return { ok: false, status: "present", source, value, recovery: messageOf(err) };
+    }
+}
+
 async function checkApiKey(config: CliConfig, services: Services): Promise<DoctorCheck> {
-    if (isPresent(config.apiKey)) return { ok: true, status: "present", source: "env", value: "configured (redacted)" };
+    if (isPresent(config.apiKey)) return presentKey(config.apiKey, "env", "configured (redacted)");
     if (config.profile === undefined) {
         return { ok: false, status: "missing", recovery: "Set CLOCKIFY_API_KEY in the process environment, or run `clk115 auth login`." };
     }
@@ -95,10 +109,10 @@ async function checkApiKey(config: CliConfig, services: Services): Promise<Docto
     const login = `Run \`clk115 auth login --profile ${config.profile}\`.`;
     try {
         const key = await storedApiKey(config, services.credentials ?? systemCredentialStore);
-        if (key !== undefined) return { ok: true, status: "present", source: "profile", value: `profile ${config.profile} (redacted)` };
+        if (key !== undefined) return presentKey(key, "profile", `profile ${config.profile} (redacted)`);
         return { ok: false, status: "missing", source: "profile", recovery: login };
     } catch (err) {
-        return { ok: false, status: "missing", source: "profile", recovery: `${err instanceof Error ? err.message : String(err)} ${login}` };
+        return { ok: false, status: "missing", source: "profile", recovery: `${messageOf(err)} ${login}` };
     }
 }
 
@@ -128,10 +142,10 @@ async function buildDoctorReceipt(
     let baseUrlOk = true;
     if (config.region !== undefined || config.subdomain !== undefined || config.baseUrl !== undefined) {
         try {
-            await createRoutedClient(config, offline);
+            await requireRoute(config);
         } catch (err) {
             if (config.region !== undefined || config.subdomain !== undefined) {
-                routingError = err instanceof Error ? err.message : String(err);
+                routingError = messageOf(err);
                 if (config.subdomain) routingError = routingError.replace(JSON.stringify(config.subdomain), '"<redacted>"');
             }
             baseUrlOk = config.baseUrl === undefined || await acceptsBaseUrl(config.baseUrl);

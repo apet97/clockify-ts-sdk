@@ -81,10 +81,20 @@ describe("operations list", () => {
         expect(out.map((line) => (JSON.parse(line) as { name: string }).name)).toEqual(["clients.update"]);
     });
 
+    it("has the same fields in a table as in the other forms", async () => {
+        const { code, out: text } = await run("--fields", "name,path,tool", "operations", "list", "create", "a", "tag", "--limit", "1");
+        expect(code).toBe(0);
+        expect(text).toMatch(/name[^\n]*path[^\n]*tool[\s\S]*\/workspaces\/\{workspaceId\}\/tags[^\n]*clockify_/);
+        const refused = await run("--fields", "name,nme", "operations", "list", "tag");
+        expect({ code: refused.code, err: refused.err }).toMatchObject({ code: 2, err: expect.stringContaining("Unknown --fields nme. Provide any of: name, effect, method, path, command, tool, summary.") as unknown });
+    });
+
     it("limits the table and names the command that covers an operation", async () => {
         const { out: text } = await run("operations", "list", "delete", "a", "tag", "--limit", "1");
         expect(text).toContain("tags delete");
-        expect(text.split("\n").filter((line) => line.includes("│"))).toHaveLength(2);
+        const lines = text.split("\n").filter((line) => line.includes("│"));
+        expect(lines).toHaveLength(2);
+        expect(lines[0]!.split("│").map((cell) => cell.trim()).filter(Boolean)).toEqual(["name", "effect", "command", "summary"]);
     });
 });
 
@@ -98,6 +108,22 @@ describe("operations show", () => {
         const { out: text } = await run("operations", "show", "tags.create");
         expect(text).toContain("│ operationId");
         expect(text).toContain('"required": [');
+    });
+
+    it("prints the chosen fields only, of the whole description, in a table too", async () => {
+        const { out: table } = await run("--fields", "name,input.required", "operations", "show", "tags.create");
+        expect(table).toMatch(/name +│ tags\.create[\s\S]*input\.required +│ \["body"\]/);
+        expect(table).not.toMatch(/operationId|"properties"/);
+        out.length = 0;
+        const { out: json, err: text } = await run("--json", "--fields", "name,replacedBy,returnsSigningToken", "operations", "show", "tags.create");
+        expect(JSON.parse(json)).toEqual({ name: "tags.create", replacedBy: null, returnsSigningToken: null });
+        expect(text).toBe("");
+    });
+
+    it.each(["table", "json"])("refuses a field that no description has: %s", async (mode) => {
+        const { code, out: text, err: told } = await run("--output", mode, "--fields", "name,inputs", "operations", "show", "tags.create");
+        expect({ code, text }).toEqual({ code: 2, text: "" });
+        expect(told).toContain("Unknown --fields inputs. Provide any of: name, operationId, method,");
     });
 
     it("suggests operations for an unknown name and exits 2", async () => {
@@ -312,12 +338,126 @@ describe("operations call", () => {
         expect((await run("--json", "operations", "call", "tags.list")).out).toContain("a tag's own");
     });
 
-    it("warns about an unknown field after a write, and fails a read", async () => {
+    it.each([
+        ["webhooks.get", ["-p", "webhookId=h"]],
+        ["webhooks.updateToken", ["-p", "webhookId=h"]],
+    ])("%s prints no signing token, whatever the answer says it is", async (name, args) => {
+        const body = '{"id":"h","authToken":"the-token"}';
+        for (const type of ["text/plain", "text/json", "application/octet-stream", "application/pdf"]) {
+            out.length = 0;
+            answer = () => new Response(body, { headers: { "content-type": type } });
+            const { code, out: text } = await run("--json", "operations", "call", name, ...args);
+            expect({ type, code }).toEqual({ type, code: 0 });
+            expect(JSON.parse(text)).toMatchObject({ id: "h" });
+            expect(text).not.toContain("the-token");
+        }
+    });
+
+    it.each(["text/plain", "application/octet-stream"])("shows nothing of an answer that may contain a signing token and is not JSON: %s", async (type) => {
+        answer = () => new Response("token=the-token", { headers: { "content-type": type } });
+        const file = path.join(dir, "answer.json");
+        for (const options of [[], ["--output-file", file]]) {
+            err.length = 0;
+            const { code, out: text, err: told } = await run("operations", "call", "webhooks.get", "-p", "webhookId=h", ...options);
+            expect({ code, text, files: readdirSync(dir) }).toEqual({ code: 1, text: "", files: [] });
+            expect(told).toContain("may contain a signing token");
+            expect(told).not.toContain("the-token");
+        }
+    });
+
+    it("keeps text that reads as JSON when it can hold no signing token", async () => {
+        answer = () => new Response("1e3", { headers: { "content-type": "text/plain" } });
+        expect(await run("--json", "operations", "call", "tags.list")).toMatchObject({ code: 0, out: '"1e3"' });
+    });
+
+    it("looks for the signing token in an answer that the client hands over as a file", async () => {
+        const file = path.join(dir, "answer.json");
+        const bytes = new TextEncoder().encode('{"id":"h","authToken":"the-token"}');
+        const client = { webhooks: { get: () => Promise.resolve({ arrayBuffer: () => Promise.resolve(bytes.buffer) }) } };
+        const given: Services = { ...services, buildClient: () => Promise.resolve(client as unknown as ReturnType<typeof createClockifyClient>) };
+        for (const options of [[], ["--output-file", file]]) {
+            expect(await main(["node", "clk115", "--json", "operations", "call", "webhooks.get", "-p", "webhookId=h", ...options], given)).toBe(0);
+        }
+        expect(JSON.parse(out[0]!)).toEqual({ id: "h" });
+        expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ id: "h" });
+    });
+
+    it("writes no signing token to --output-file", async () => {
+        const file = path.join(dir, "answer.json");
+        answer = () => new Response('{"id":"h","authToken":"the-token"}', { headers: { "content-type": "application/octet-stream" } });
+        expect((await run("operations", "call", "webhooks.get", "-p", "webhookId=h", "--output-file", file)).code).toBe(0);
+        expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ id: "h" });
+    });
+
+    it.each([
+        ["expenses.downloadReceipt", ["-p", "expenseId=e", "-p", "fileId=f"], '{"total":1.0,"id":12345678901234567890}'],
+        ["expenses.downloadReceipt", ["-p", "expenseId=e", "-p", "fileId=f"], "1e3"],
+        ["expenses.downloadReceipt", ["-p", "expenseId=e", "-p", "fileId=f"], "\ufeff[1]"],
+        ["sharedReports.view", ["-p", "sharedReportId=r"], '{"total": 1.0}'],
+    ])("%s writes the bytes of the file, although they read as JSON: %s %s", async (name, args, text) => {
+        const file = path.join(dir, "file");
+        answer = () => new Response(text, { headers: { "content-type": "application/octet-stream" } });
+        const { code, out: printed } = await run("--json", "operations", "call", name, ...args, "--output-file", file);
+        expect({ code, printed: JSON.parse(printed) as unknown }).toEqual({ code: 0, printed: { written: file, bytes: Buffer.byteLength(text) } });
+        expect(readFileSync(file).equals(Buffer.from(text))).toBe(true);
+    });
+
+    it("streams the bytes of a file that reads as JSON", async () => {
+        answer = () => new Response("1e3", { headers: { "content-type": "application/octet-stream" } });
+        const write = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+        expect((await run("operations", "call", "expenses.downloadReceipt", "-p", "expenseId=e", "-p", "fileId=f")).code).toBe(0);
+        expect(write.mock.calls.map(([bytes]) => (bytes as Buffer).toString())).toEqual(["1e3"]);
+    });
+
+    it("creates the file after the answer, so that an interrupt in between leaves none", async () => {
+        const file = path.join(dir, "tags.json");
+        const during: string[][] = [];
+        answer = () => {
+            during.push(readdirSync(dir));
+            return Response.json([]);
+        };
+        expect((await run("operations", "call", "tags.list", "--output-file", file)).code).toBe(0);
+        expect({ during, after: readdirSync(dir) }).toEqual({ during: [[]], after: ["tags.json"] });
+    });
+
+    it("does not replace a file that appeared while the request ran", async () => {
+        const file = path.join(dir, "tags.json");
+        answer = () => {
+            writeFileSync(file, "theirs");
+            return Response.json([]);
+        };
+        expect((await run("operations", "call", "tags.list", "--output-file", file)).code).toBe(1);
+        expect(readFileSync(file, "utf8")).toBe("theirs");
+    });
+
+    it("names the file and what was written in the receipt of a write", async () => {
+        const file = path.join(dir, "tag.json");
+        const { code, out: text } = await run("--json", "--fields", "ok,action,written,bytes", "operations", "call", "tags.create", "--body", '{"name":"x"}', "--output-file", file);
+        expect({ code, printed: JSON.parse(text) as unknown }).toEqual({ code: 0, printed: { ok: true, action: "tags.create", written: file, bytes: readFileSync(file).length } });
+    });
+
+    it("refuses an unknown column of a dry run", async () => {
+        const { code, err: text } = await run("--json", "--fields", "id", "operations", "call", "tags.list", "--dry-run");
+        expect({ code, out, sent }).toEqual({ code: 2, out: [], sent: [] });
+        expect(text).toContain("Unknown --fields id. Provide any of: ok, dryRun, operation, effect, method, path, query, body.");
+    });
+
+    it("refuses an unknown column of the --output-file report before it sends anything", async () => {
+        const file = path.join(dir, "tags.json");
+        const refused = await run("--json", "--fields", "id", "operations", "call", "tags.list", "--output-file", file);
+        expect({ code: refused.code, sent, files: readdirSync(dir) }).toEqual({ code: 2, sent: [], files: [] });
+        expect(refused.err).toContain("Unknown --fields id. Provide any of: written, bytes.");
+    });
+
+    it("warns about an unknown field and prints it empty", async () => {
         const write = await run("--json", "--fields", "nme", "operations", "call", "tags.create", "--body", '{"name":"x"}');
         expect({ code: write.code, data: JSON.parse(write.out) as unknown }).toEqual({ code: 0, data: { nme: null } });
         expect(write.err).toContain("Unknown --fields nme.");
         out.length = 0;
+        err.length = 0;
         answer = () => Response.json([{ id: "t" }]);
-        expect(await run("--json", "--fields", "nme", "operations", "call", "tags.list")).toMatchObject({ code: 2, out: "" });
+        const read = await run("--json", "--fields", "nme", "operations", "call", "tags.list");
+        expect({ code: read.code, data: JSON.parse(read.out) as unknown }).toEqual({ code: 0, data: [{ nme: null }] });
+        expect(read.err).toContain("Unknown --fields nme. Provide any of: id.");
     });
 });

@@ -103,6 +103,19 @@ describe("printReceipt", () => {
         }
     });
 
+    it("prints only the data object as csv", () => {
+        const spy = vi.spyOn(console, "log").mockImplementation(() => undefined);
+        try {
+            printReceipt(
+                { ok: true, action: "clients.update", entity: "client", ids: { clientId: "client_123" }, data: { id: "client_123", name: "Acme" } },
+                { mode: "csv", color: false },
+            );
+            expect(spy.mock.calls).toEqual([["id,name"], ["client_123,Acme"]]);
+        } finally {
+            spy.mockRestore();
+        }
+    });
+
     it("prints only the legacy data object in table mode", () => {
         const spy = vi.spyOn(console, "log").mockImplementation(() => undefined);
         try {

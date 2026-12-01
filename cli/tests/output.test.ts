@@ -4,18 +4,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { reportFailure, UsageError } from "../src/failure.js";
 import {
     dataLines,
+    fixedColumns,
     printData,
     printError,
     printObject,
     printRecords,
     printWarning,
-    requireColumns,
     rowLine,
     selectValue,
-    writeLine,
+    warnUnknownPaths,
     type OutputOptions,
 } from "../src/output.js";
 import { printReceipt } from "../src/receipt.js";
+import { outputWasAbandoned, writeLine } from "../src/stdout.js";
 
 let logSpy: ReturnType<typeof vi.spyOn>;
 let errorSpy: ReturnType<typeof vi.spyOn>;
@@ -83,6 +84,21 @@ describe("CSV output", () => {
         printRecords([], { ...csv, fields: ["id", "name"] });
         expect(logged).toEqual(["id,name"]);
     });
+
+    it("quotes an empty cell that is a line of its own, which readers would skip", () => {
+        printRecords([{ name: "" }, { name: null }, { name: "x" }], csv);
+        expect(logged).toEqual(["name", '""', '""', "x"]);
+    });
+
+    it.each([undefined, ["id"]])("prints values that are no records in a column of their own, whatever the fields: %j", (fields) => {
+        printData(["a", null, 3], { ...csv, ...(fields && { fields }) });
+        expect(logged).toEqual(["value", "a", '""', "3"]);
+    });
+
+    it("prints values between records too", () => {
+        printData([{ id: "1" }, "a"], { ...csv, fields: ["id"] });
+        expect(logged).toEqual(["id,value", "1,", ",a"]);
+    });
 });
 
 describe("--fields", () => {
@@ -116,46 +132,149 @@ describe("--fields", () => {
         ["printData of rows", (opts: OutputOptions) => { printData(rows, opts); }],
         ["printData of one record", (opts: OutputOptions) => { printData(rows[0], opts); }],
     ])("%s", (_label, print) => {
-        it.each([json, ndjson, csv, plain])("refuses a field that no row has, and names the ones they have: $mode", (mode) => {
-            expect(() => { print({ ...mode, fields: ["id", "nme", "nested.deap"] }); }).toThrow(
-                new UsageError("Unknown --fields nme, nested.deap. Provide any of: id, name, nested."),
-            );
-            expect(logged).toEqual([]);
-        });
-
-        it.each([json, ndjson, csv])("warns about it, and prints null, after a write was applied: $mode", (mode) => {
-            print({ ...mode, fields: ["id", "nme"], applied: true });
-            expect(errored.join("\n")).toContain("WARN Unknown --fields nme. Provide any of: id, name, nested.");
-            expect(logged.join("\n")).toMatch(mode.mode === "csv" ? /^id,nme\n1,(\n|$)/ : /"nme": ?null/);
+        it.each([json, ndjson, csv, plain])("warns about a field that no row has, and prints it empty: $mode", (mode) => {
+            print({ ...mode, fields: ["id", "nme", "nested.deap"] });
+            expect(errored).toEqual(["WARN Unknown --fields nme, nested.deap. Provide any of: id, name, nested."]);
+            const text = logged.join("\n");
+            expect(text).toMatch({ csv: /^id,nme,nested\.deap\n1,,(\n|$)/, table: /nme/, json: /"nme": null/, ndjson: /"nme":null/ }[mode.mode]);
         });
     });
 
-    it("has nothing to check when there is no record", () => {
-        for (const value of [[], undefined, null, "text", 7]) printData(value, { ...json, fields: ["nme"] });
-        expect(logged.map((line) => JSON.parse(line) as unknown)).toEqual([[], null, null, "text", 7]);
+    it("warns about a field below a list, when none of the items has it", () => {
+        const lists = [{ tags: [{ name: "a" }, { name: "b" }] }, { tags: [{ name: "c" }] }];
+        printRecords(lists, { ...json, fields: ["tags.name", "tags.nmae"] });
+        expect(errored).toEqual(["WARN Unknown --fields tags.nmae. Provide any of: tags."]);
+        expect(JSON.parse(logged[0]!)).toEqual([
+            { "tags.name": ["a", "b"], "tags.nmae": [null, null] },
+            { "tags.name": ["c"], "tags.nmae": [null] },
+        ]);
     });
 
-    it("counts a field that only one of the rows has", () => {
-        printRecords(rows, { ...csv, fields: ["nested.deep"] });
-        expect(logged).toEqual(["nested.deep", "7", ""]);
+    it.each([
+        ["a field that only one of the rows has", [{ id: 1 }, { id: 2, name: "n" }], "name"],
+        ["a field that only one item of a list has", [{ tags: [{ id: 1 }, { name: "n" }] }], "tags.name"],
+        ["a field below an empty list", [{ tags: [] }], "tags.name"],
+        ["a field below null", [{ client: null }], "client.name"],
+        ["a field below something that is not there yet", [{ client: undefined }], "client.name"],
+        ["an item of a list", [{ tags: ["a"] }], "tags.0"],
+        ["an item that a list has not got", [{ tags: ["a"] }], "tags.1.name"],
+        ["a name that contains a dot", [{ "a.b": 1 }], "a.b"],
+        ["a nested name that contains a dot", [{ deep: { "a.b": 1 } }], "deep.a.b"],
+        ["anything, when there is no row", [], "name"],
+    ])("does not warn about %s", (_label, value, field) => {
+        printRecords(value, { ...json, fields: [field] });
+        expect(errored).toEqual([]);
     });
 
-    it("never fails a receipt, whose write was applied", () => {
+    it.each([
+        ["a field of the list itself", { tags: ["a"] }, "tags.length"],
+        ["a field that only the prototype has", { id: 1 }, "constructor"],
+        ["a field below text", { name: "n" }, "name.first"],
+        ["a name that contains a dot, misspelt", { "a.b": 1 }, "a.c"],
+    ])("warns about %s", (_label, value, field) => {
+        printObject(value, { ...json, fields: [field] });
+        expect(errored).toEqual([`WARN Unknown --fields ${field}. Provide any of: ${Object.keys(value)[0]!}.`]);
+    });
+
+    it("reads a name that contains a dot", () => {
+        printObject({ "a.b": 1, deep: { "c.d": 2 } }, { ...json, fields: ["a.b", "deep.c.d"] });
+        expect(JSON.parse(logged[0]!)).toEqual({ "a.b": 1, "deep.c.d": 2 });
+    });
+
+    it.each([
+        ["nothing", null, [null], []],
+        ["no answer", undefined, [null], []],
+        ["an empty list", [], [[]], []],
+        ["text", "text", ["text"], ["WARN Unknown --fields nme. The result has no fields."]],
+        ["a number", 7, [7], ["WARN Unknown --fields nme. The result has no fields."]],
+        ["an empty record", {}, [{ nme: null }], ["WARN Unknown --fields nme. The result has no fields."]],
+    ])("of %s", (_label, value, printed, warned) => {
+        printData(value, { ...json, fields: ["nme"] });
+        expect(logged.map((line) => JSON.parse(line) as unknown)).toEqual(printed);
+        expect(errored).toEqual(warned);
+    });
+
+    it("prints a receipt whose field is unknown", () => {
         const receipt = { ok: true as const, action: "tags.create", entity: "tag", ids: {}, data: { id: "t1" } };
         printReceipt(receipt, { ...json, fields: ["id", "nme"] });
         expect(JSON.parse(logged.join("\n"))).toEqual({ id: "t1", nme: null });
         expect(errored.join("\n")).toContain("Unknown --fields nme.");
     });
+});
 
-    it("can be checked by its column before there is a record", () => {
-        const check = (fields: string[]) => {
-            requireColumns(["event", "payload"], { ...ndjson, fields });
-        };
-        expect(() => { check(["event", "payload.id"]); }).not.toThrow();
-        expect(() => { check(["event", "pay", "id"]); }).toThrow(
-            new UsageError("Unknown --fields pay, id. Provide any of: event, payload."),
+describe("--select", () => {
+    it("warns about a path that leads nowhere", () => {
+        printData([{ id: "1", tags: [{ name: "a" }] }], { ...json, select: "tags.nmae" });
+        expect(errored).toEqual(["WARN Unknown --select tags.nmae. Provide any of: id, tags."]);
+    });
+
+    it("selects from the chosen fields", () => {
+        printData({ id: "1", name: "n" }, { ...json, fields: ["id"], select: "name" });
+        expect(logged).toEqual(["null"]);
+        expect(errored).toEqual(["WARN Unknown --select name. Provide any of: id."]);
+    });
+
+    it.each([
+        ["0.id", [{ id: "1" }], "1"],
+        ["id", [{ id: "1" }], ["1"]],
+        ["1.id", [{ id: "1" }], null],
+        ["a.b", { "a.b": 1 }, 1],
+        ["a.b", { a: null }, null],
+        ["id", null, null],
+        ["id", [], []],
+    ])("does not warn about %s in %j", (select, value, selected) => {
+        printData(value, { ...json, select });
+        expect(JSON.parse(logged[0]!)).toEqual(selected);
+        expect(errored).toEqual([]);
+    });
+});
+
+describe("a result whose columns are fixed", () => {
+    const columns = ["event", "payload"];
+
+    it.each([["event"], ["payload.id"], ["0.event"], ["payload.0.id"], ["0"]])("accepts --fields and --select %s before there is a record", (path) => {
+        expect(fixedColumns(columns, { ...ndjson, fields: [path], select: path })).toMatchObject({ mode: "ndjson", columns, fields: [path] });
+    });
+
+    it("refuses what is not one of them", () => {
+        expect(() => fixedColumns(columns, { ...ndjson, fields: ["event", "pay", "0.id"] })).toThrow(
+            new UsageError("Unknown --fields pay, 0.id. Provide any of: event, payload."),
         );
-        expect(() => { requireColumns(["event"], ndjson); }).not.toThrow();
+        expect(() => fixedColumns(columns, { ...ndjson, select: "pay.load" })).toThrow(
+            new UsageError("Unknown --select pay.load. Provide any of: event, payload."),
+        );
+        expect(fixedColumns(columns, ndjson)).toEqual({ ...ndjson, columns });
+    });
+
+    it("does not warn about a column that no record carries, and prints it empty", () => {
+        const fields = ["event", "payload", "payload.id"];
+        printRecords([{ event: "e" }], fixedColumns(columns, { ...json, fields, select: "payload" }));
+        expect(JSON.parse(logged[0]!)).toEqual([null]);
+        printRecords([{ event: "e" }], fixedColumns(columns, { ...csv, fields }));
+        expect(logged.slice(1)).toEqual(["event,payload,payload.id", "e,,"]);
+        expect(errored).toEqual([]);
+    });
+
+    it("warns about an unknown part of a column, and names the columns", () => {
+        printRecords([{ event: "e", payload: { id: 1 } }], fixedColumns(columns, { ...json, fields: ["event", "payload.nme"] }));
+        expect(errored).toEqual(["WARN Unknown --fields payload.nme. Provide any of: event, payload."]);
+        expect(JSON.parse(logged[0]!)).toEqual([{ event: "e", "payload.nme": null }]);
+    });
+
+    it("warns about a part that the chosen fields of streamed rows leave out", () => {
+        warnUnknownPaths([{ id: 1, name: "n" }], { ...ndjson, fields: ["id"], select: "name" });
+        expect(errored).toEqual(["WARN Unknown --select name. Provide any of: id."]);
+    });
+
+    it("warns once about rows that were streamed", () => {
+        const rows = [{ event: "e", payload: { id: 1 } }, { event: "f", payload: {} }];
+        warnUnknownPaths(rows, fixedColumns(columns, { ...ndjson, fields: ["payload", "payload.nme"] }));
+        warnUnknownPaths(rows, fixedColumns(columns, { ...ndjson, fields: ["payload"], select: "payload.nme" }));
+        warnUnknownPaths(rows, fixedColumns(columns, { ...ndjson, fields: ["payload"], select: "payload.id" }));
+        expect(errored).toEqual([
+            "WARN Unknown --fields payload.nme. Provide any of: event, payload.",
+            "WARN Unknown --select payload.nme. Provide any of: event, payload.",
+        ]);
     });
 });
 
@@ -176,9 +295,26 @@ describe("a row of a stream", () => {
             setTimeout(() => { done(failure); }, 1);
             return true;
         }) as typeof process.stdout.write);
-        const line = writeLine("x");
+        const { signal } = new AbortController();
+        const listened = vi.spyOn(signal, "addEventListener");
+        const released = vi.spyOn(signal, "removeEventListener");
+        const line = writeLine("x", signal);
         await (failure === undefined ? expect(line).resolves.toBeUndefined() : expect(line).rejects.toBe(failure));
         expect(write.mock.calls.map(([text]) => text)).toEqual(["x\n"]);
+        expect(released.mock.calls).toEqual(listened.mock.calls);
+        expect(outputWasAbandoned()).toBe(false);
+        write.mockRestore();
+    });
+
+    it("gives up a line that nobody reads, and writes no other, once the output is abandoned", async () => {
+        const write = vi.spyOn(process.stdout, "write").mockReturnValue(false);
+        const abandoned = new AbortController();
+        const pending = writeLine("x", abandoned.signal);
+        abandoned.abort();
+        await expect(pending).rejects.toThrow("nothing reads the output");
+        await expect(writeLine("y", abandoned.signal)).rejects.toThrow("nothing reads the output");
+        expect(write.mock.calls.map(([text]) => text)).toEqual(["x\n"]);
+        expect(outputWasAbandoned()).toBe(true);
         write.mockRestore();
     });
 });

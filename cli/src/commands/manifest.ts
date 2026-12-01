@@ -39,7 +39,7 @@ export function commandManifest(program: Command) {
         exitCodes: {
             0: "success",
             1: "runtime or API error",
-            2: "usage error; nothing was sent",
+            2: "usage error; nothing was changed",
             129: "interrupted (SIGHUP)",
             130: "interrupted (SIGINT)",
             143: "interrupted (SIGTERM)",

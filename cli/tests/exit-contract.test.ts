@@ -3,12 +3,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { ClockifyApiError } from "clockify-sdk-ts-115";
+import { Command } from "commander";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ClockifyClient } from "../src/client.js";
+import { leafCommand } from "../src/commands/leaf-command.js";
 import type { Services } from "../src/commands/types.js";
+import { reportFailure, UsageError } from "../src/failure.js";
 import { PACKAGE_VERSION } from "../src/generated/version.js";
 import { buildProgram, main, resolveFlags } from "../src/index.js";
+import { dispatchedWrite } from "../src/write-outcome.js";
 
 let logged: string[];
 let errored: string[];
@@ -51,6 +55,18 @@ describe("CLI exit and JSON error contract", () => {
         };
         expect(payload).toMatchObject({ ok: false, code: "invalid_request", retryable: false });
         expect(payload.error).toMatch(/unknown option/i);
+    });
+
+    it.each([
+        ["read", false, 2],
+        ["write", false, 2],
+        ["read", true, 2],
+        ["write", true, 1],
+    ] as const)("a usage error of a %s command whose request was sent (%s) exits %i", async (risk, sent, code) => {
+        const command = leafCommand(new Command(), "some", risk);
+        if (sent) await dispatchedWrite(command, Promise.resolve({}));
+        expect(await reportFailure(new UsageError("too late"), { mode: "json", color: false }, command)).toBe(code);
+        expect(JSON.parse(errored.at(-1)!)).toMatchObject({ error: "too late", ...(code === 1 && { stage: "applied_render_failed", replaySafe: false }) });
     });
 
     it("returns 2 and a JSON envelope for a SUBCOMMAND usage error", async () => {
@@ -465,15 +481,15 @@ it.each(["json", "ndjson"])("opts into stable expense metadata in %s for either 
     }
 });
 
-it("applies --fields to the rows, not to the metadata around them, and refuses an unknown one", async () => {
+it("applies --fields to the rows, not to the metadata around them, and warns about an unknown one", async () => {
     const services = expensePages([{ id: "a", date: "2026-06-01" }]);
     const args = ["node", "clk115", "--json", "expenses", "list", "--with-meta"];
     expect(await main([...args, "--fields", "id,date"], services)).toBe(0);
     expect(JSON.parse(logged.join("\n"))).toEqual({ items: [{ id: "a", date: "2026-06-01" }], meta: expect.objectContaining({ hasMore: false }) as unknown });
     logged = [];
-    expect(await main([...args, "--fields", "id,meta"], services)).toBe(2);
-    expect(errored.join("\n")).toContain("Unknown --fields meta.");
-    expect(logged).toEqual([]);
+    expect(await main([...args, "--fields", "id,meta"], services)).toBe(0);
+    expect(errored.join("\n")).toContain("Unknown --fields meta. Provide any of: id, date, category,");
+    expect(JSON.parse(logged.join("\n"))).toMatchObject({ items: [{ id: "a", meta: null }], meta: { hasMore: false } });
 });
 
 it("prints expenses without metadata as a sheet", async () => {

@@ -40,8 +40,8 @@ clk115 entries list --output csv --fields id,description,start > entries.csv
 ```
 
 `--json` prints one document, `--output ndjson` one line per record, `--output csv` a spreadsheet.
-`--fields a,b.c` keeps only those fields. Use it: full records are large. `reports detailed` reads one page; it warns
-when the page is full.
+`--fields a,b.c` keeps only those fields. Use it: full records are large. A `WARN Unknown --fields` on stderr names the
+fields there are. `reports detailed` reads one page; it warns when the page is full.
 
 ## Write
 
@@ -71,8 +71,8 @@ The batch waits out a rate limit of up to a minute. A longer one stops it, and `
 |---|---|---|
 | 0 | done | continue |
 | 1 | runtime or API error | read `code`, `stage` and `recovery` in the JSON error on stderr |
-| 2 | usage error, nothing was sent | fix the command; `--help` shows examples |
-| 129, 130, 143 | interrupted by a signal | read what was printed: every row that was sent is in it |
+| 2 | usage error, nothing was changed | fix the command; `--help` shows examples |
+| 129, 130, 143 | interrupted by a signal | `batch`, `webhooks recover` and `webhooks listen` printed everything they did. After any other write, read the record back: it may have applied |
 
 - `"replaySafe": false` or outcome `unknown`: the write may have applied. Read the record back first. Never repeat it blindly.
 - `rate_limited_retry_after`: wait for the reported time. Free workspaces have a small hourly quota, so ask for large pages and few fields.

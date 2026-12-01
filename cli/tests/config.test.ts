@@ -1,4 +1,5 @@
-import { lstatSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import type * as fs from "node:fs";
+import { lstatSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -13,6 +14,11 @@ import {
     requireWorkspaceId,
     saveProfiles,
 } from "../src/config.js";
+
+vi.mock("node:fs", async (importOriginal) => {
+    const original = await importOriginal<typeof fs>();
+    return { ...original, renameSync: vi.fn(original.renameSync) };
+});
 
 let home: string;
 
@@ -316,6 +322,16 @@ describe("profiles", () => {
             profiles,
         });
         expect(statSync(rc()).mode & 0o777).toBe(0o600);
+        expect(readdirSync(home)).toEqual(["clockifyrc.json"]);
+    });
+
+    it("leaves the file as it was, and nothing beside it, when it cannot be replaced", () => {
+        write({ workspaceId: "plain-ws" });
+        vi.mocked(renameSync).mockImplementationOnce(() => {
+            throw new Error("EPERM: operation not permitted, rename");
+        });
+        expect(() => saveProfiles({ current: "work", profiles }, envWithHome())).toThrow("EPERM");
+        expect(JSON.parse(readFileSync(rc(), "utf8"))).toEqual({ workspaceId: "plain-ws" });
         expect(readdirSync(home)).toEqual(["clockifyrc.json"]);
     });
 

@@ -218,7 +218,7 @@ function fieldProblems(schema: OperationSchema, value: Record<string, unknown>, 
 }
 
 function segmentProblems(value: unknown, at: string): string[] {
-    const unsafe = typeof value === "string" && ["", ".", ".."].includes(value.trim());
+    const unsafe = typeof value === "string" && (["", ".", ".."].includes(value.trim()) || /\p{Surrogate}/u.test(value));
     return unsafe ? [`${at} must not be ${JSON.stringify(value)}`] : [];
 }
 

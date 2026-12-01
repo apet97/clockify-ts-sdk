@@ -45,11 +45,26 @@ describe("the account of a stored key", () => {
         [{ profile: "work" }, "work@global"],
         [{ profile: "work", region: "eu" }, "work@eu"],
         [{ profile: "work", region: "eu", subdomain: "acme" }, "work@acme.eu"],
-        [{ profile: "work", baseUrl: "http://localhost:4010/api/v1" }, "work@localhost:4010"],
-        [{ profile: "work", baseUrl: "http://[::1]:4010/api/v1" }, "work@[::1]:4010"],
+        [{ profile: "work", baseUrl: "http://localhost:4010/api/v1" }, "work@http://localhost:4010"],
+        [{ profile: "work", baseUrl: "http://[::1]:4010/api/v1" }, "work@http://[::1]:4010"],
+        [{ profile: "work", baseUrl: "https://API.clockify.me/api/v1" }, "work@https://api.clockify.me"],
         [{ profile: "work", baseUrl: "not a url" }, "work@invalid-base-url"],
     ])("of %j is %s", (config, account) => {
         expect(credentialAccount(config)).toBe(account);
+    });
+
+    it("differs for every host and scheme, whichever way the host is named", () => {
+        const hosts = [
+            {},
+            { region: "eu" },
+            { region: "eu", subdomain: "acme" },
+            ...["http", "https"].flatMap((scheme) =>
+                ["global", "eu", "acme.eu"].map((host) => ({ baseUrl: `${scheme}://${host}/api/v1` })),
+            ),
+        ];
+        const accounts = hosts.map((host) => credentialAccount({ profile: "work", ...host }));
+        expect(new Set(accounts).size).toBe(hosts.length);
+        expect(accounts).not.toContain(undefined);
     });
 
     it.each([
@@ -58,8 +73,9 @@ describe("the account of a stored key", () => {
         { profile: "work", region: "eu", subdomain: "a\nb" },
         { profile: "work", region: "eu\\" },
         { region: "eu" },
-    ])("refuses what could end its quoting: %j", (config) => {
-        expect(() => credentialAccount(config)).toThrow(/cannot name a stored key/);
+        { profile: "work", baseUrl: "ftp://localhost/api/v1" },
+    ])("does not exist for what could end its quoting or is no host: %j", (config) => {
+        expect(credentialAccount(config)).toBeUndefined();
     });
 
     it("is never found for another host", async () => {
@@ -67,8 +83,10 @@ describe("the account of a stored key", () => {
         const store = () => ({ get }) as unknown as CredentialStore;
         expect(await storedApiKey({ profile: "work" }, store)).toBe(KEY);
         expect(await storedApiKey({ profile: "work", baseUrl: "https://api.clockify.me.evil.example" }, store)).toBeUndefined();
+        expect(await storedApiKey({ profile: "work", baseUrl: "http://global/api/v1" }, store)).toBeUndefined();
         expect(await storedApiKey({}, store)).toBeUndefined();
-        expect(get).toHaveBeenCalledTimes(2);
+        expect(await storedApiKey({ profile: "work", region: "eu/x" }, store)).toBeUndefined();
+        expect(get).toHaveBeenCalledTimes(3);
     });
 });
 
@@ -135,10 +153,12 @@ describe("a key that is stored", () => {
         return { kept, store };
     };
 
-    it("is read back", async () => {
-        const { kept, store } = damaging((secret) => secret);
-        await storeVerified(store, "work@global", KEY);
+    it.each([undefined, "key-before"])("is read back, and can be put back to %s", async (before) => {
+        const { kept, store } = damaging((secret) => secret, before);
+        const undo = await storeVerified(store, "work@global", KEY);
         expect([...kept]).toEqual([["work@global", KEY]]);
+        await undo();
+        expect(kept.get("work@global")).toBe(before);
     });
 
     it.each([

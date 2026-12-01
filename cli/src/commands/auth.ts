@@ -1,13 +1,14 @@
 import { entityId } from "clockify-sdk-ts-115/operation-receipt";
 import type { Command } from "commander";
 
-import type { ClockifyClient } from "../client.js";
+import { requireHeaderValue, requireRoute, type ClockifyClient } from "../client.js";
 import {
     loadProfiles,
     loginConfig,
     missingApiKey,
     requireProfile,
     requireProfileName,
+    saveProfile,
     saveProfiles,
     selectedProfile,
 } from "../config.js";
@@ -15,12 +16,15 @@ import type { CliConfig } from "../config.js";
 import { UsageError } from "../failure.js";
 import { globalFlags, resolveFlags } from "../flags.js";
 import { signalExitCode } from "../interrupts.js";
-import { AlreadyReportedError, printObject, printRecords, printWarning } from "../output.js";
+import { AlreadyReportedError, fixedColumns, printObject, printRecords, printWarning } from "../output.js";
 import { printReceipt } from "../receipt.js";
 
 import { resolveBaseContext, rootProgram } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar, Services } from "./types.js";
+
+const STATUS_KEYS = ["ok", "source", "profile", "host", "workspaceId", "userId", "user"];
+const LIST_KEYS = ["profile", "current", "host", "workspaceId", "key"];
 
 async function keychain(services: Services) {
     const credentials = await import("../credentials.js");
@@ -99,6 +103,7 @@ export const registerAuthCommand: Registrar = (program, services) => {
             const config = loginConfig(name, flags, known.profiles);
             const { credentialAccount, credentialHost, readSecret, requireStorableKey, store, storeVerified } = await keychain(services);
             const account = credentialAccount(config);
+            if (account === undefined) throw new UsageError(`The host "${credentialHost(config)}" cannot name a stored key.`);
             const credentials = store();
 
             const apiKey = requireStorableKey(await (services.readSecret ?? readSecret)());
@@ -106,12 +111,17 @@ export const registerAuthCommand: Registrar = (program, services) => {
             const user = await client.users.getCurrentUser();
             const workspace = await reachableWorkspace(client, config.workspaceId ?? user.activeWorkspace ?? user.defaultWorkspace);
 
-            await storeVerified(credentials, account, apiKey);
-            const { current, profiles } = loadProfiles();
+            const undo = await storeVerified(credentials, account, apiKey);
             const { profile: _name, ...routing } = { ...config, workspaceId: workspace.id };
-            const selected = current ?? name;
-            saveProfiles({ current: selected, profiles: { ...profiles, [name]: routing } });
-            const replaced = profiles[name] && credentialAccount({ profile: name, ...profiles[name] });
+            let saved;
+            try {
+                saved = saveProfile(name, routing);
+            } catch (err) {
+                await undo();
+                throw err;
+            }
+            const { current, previous } = saved;
+            const replaced = previous && credentialAccount({ ...previous, profile: name });
             if (replaced !== undefined && replaced !== account) await credentials.delete(replaced);
 
             const overriding = process.env.CLOCKIFY_API_KEY?.trim() ? ["CLOCKIFY_API_KEY is set and wins unless you pass --profile."] : [];
@@ -124,7 +134,7 @@ export const registerAuthCommand: Registrar = (program, services) => {
                     ids: { profile: name, workspaceId: workspace.id, userId: entityId(user) ?? "" },
                     data: {
                         profile: name,
-                        current: selected === name,
+                        current: current === name,
                         host: credentialHost(config),
                         workspaceId: workspace.id,
                         workspace: workspace.name,
@@ -133,9 +143,9 @@ export const registerAuthCommand: Registrar = (program, services) => {
                     },
                     warnings: overriding,
                     next: [
-                        selected === name
+                        current === name
                             ? { command: "clk115 status", reason: "Show the workspace and the running timer." }
-                            : { command: `clk115 auth use ${name}`, reason: `The current profile is still ${selected}.` },
+                            : { command: `clk115 auth use ${name}`, reason: `The current profile is still ${current}.` },
                     ],
                 },
                 output,
@@ -146,7 +156,8 @@ export const registerAuthCommand: Registrar = (program, services) => {
         .description("Show which credential is used, and check it with Clockify.")
         .addHelpText("after", "\nExamples:\n  $ clk115 auth status\n  $ clk115 auth status --profile sandbox --json\n")
         .action(async function (this: Command) {
-            const { client, config, output } = await resolveBaseContext(this, services);
+            const output = fixedColumns(STATUS_KEYS, resolveFlags(rootProgram(this)));
+            const { client, config } = await resolveBaseContext(this, services, output);
             const { credentialHost } = await keychain(services);
             const user = await client.users.getCurrentUser();
             printObject(
@@ -167,7 +178,7 @@ export const registerAuthCommand: Registrar = (program, services) => {
         .description("List the profiles and whether each has a key in the keychain.")
         .addHelpText("after", "\nExamples:\n  $ clk115 auth list\n  $ clk115 auth list --json\n")
         .action(async function (this: Command) {
-            const output = resolveFlags(rootProgram(this));
+            const output = fixedColumns(LIST_KEYS, resolveFlags(rootProgram(this)));
             const { current, profiles } = loadProfiles();
             const { credentialHost, storedApiKey, store } = await keychain(services);
             const rows = [];
@@ -215,7 +226,8 @@ export const registerAuthCommand: Registrar = (program, services) => {
             if (name === undefined) throw new UsageError("No profile is selected; pass --profile <name>.");
             const { [name]: _removed, ...rest } = profiles;
             const { credentialAccount, store } = await keychain(services);
-            const deleted = await store().delete(credentialAccount({ ...requireProfile(profiles, name), profile: name }));
+            const account = credentialAccount({ ...requireProfile(profiles, name), profile: name });
+            const deleted = account !== undefined && (await store().delete(account));
             saveProfiles({ current: current === name ? undefined : current, profiles: rest });
             printReceipt(
                 {
@@ -242,10 +254,11 @@ export const registerAuthCommand: Registrar = (program, services) => {
         )
         .action(async function (this: Command, [command = "", ...args]: string[]) {
             const config = services.loadConfig(globalFlags(rootProgram(this)));
+            await requireRoute(config);
             const { storedApiKey, store } = await keychain(services);
             const apiKey = config.apiKey ?? (await storedApiKey(config, store));
             if (apiKey === undefined) throw missingApiKey(config);
-            const code = await runChild(command, args, childEnvironment(config, apiKey));
+            const code = await runChild(command, args, childEnvironment(config, requireHeaderValue(apiKey)));
             if (code !== 0) throw new AlreadyReportedError(code);
         });
 };

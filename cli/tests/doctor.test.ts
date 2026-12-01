@@ -4,7 +4,21 @@ import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { buildClient } from "../src/client.js";
+import type { Services } from "../src/commands/types.js";
+import { loadConfig } from "../src/config.js";
 import { main } from "../src/index.js";
+
+const noStoredKeys: Services = {
+    loadConfig,
+    buildClient,
+    credentials: () => ({
+        name: "the test keychain",
+        get: async () => undefined,
+        set: async () => undefined,
+        delete: async () => false,
+    }),
+};
 
 let logged: string[];
 let errored: string[];
@@ -67,6 +81,19 @@ describe("CLI doctor", () => {
         expect(out).toContain("configuration_incomplete");
     });
 
+    it("prints one row for each check with --output csv, and no verdict", async () => {
+        expect(await main(["node", "clk115", "--output", "csv", "--fields", "check,status", "doctor"])).toBe(0);
+        expect(logged.slice(0, 3)).toEqual(["check,status", "node,supported", "apiKey,missing"]);
+        expect(logged.join("\n")).not.toContain("configuration_incomplete");
+    });
+
+    it.each(["json", "ndjson"])("picks the parts of the receipt with --fields: %s", async (mode) => {
+        expect(await main(["node", "clk115", "--output", mode, "--fields", "ok,checks.apiKey.status", "doctor"])).toBe(0);
+        expect(JSON.parse(logged.join("\n"))).toEqual({ ok: false, "checks.apiKey.status": "missing" });
+        expect(await main(["node", "clk115", "--output", mode, "--fields", "check", "doctor"])).toBe(2);
+        expect(errored.join("\n")).toContain("Unknown --fields check. Provide any of: ok, readiness, checks, next.");
+    });
+
     it("refuses a field that no check has", async () => {
         expect(await main(["node", "clk115", "--fields", "check,readiness", "doctor"])).toBe(2);
         expect(errored.join("\n")).toContain("Unknown --fields readiness. Provide any of: check, ok, status, source, value, recovery.");
@@ -88,7 +115,7 @@ describe("CLI doctor", () => {
         async function sources(rc: object, env: Record<string, string>, ...flags: string[]) {
             writeFileSync(path.join(home, ".clockifyrc.json"), JSON.stringify(rc));
             for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
-            expect(await main(["node", "clk115", "--json", ...flags, "doctor"])).toBe(0);
+            expect(await main(["node", "clk115", "--json", ...flags, "doctor"], noStoredKeys)).toBe(0);
             const { checks } = JSON.parse(logged.join("\n")) as { checks: Record<string, { source?: string }> };
             return ["workspaceId", "baseUrl", "region", "subdomain"].map((name) => checks[name]?.source);
         }

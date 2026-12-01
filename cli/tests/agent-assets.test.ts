@@ -94,23 +94,6 @@ describe.each(PAGES)("%s", (page) => {
         }
     });
 
-    it("names fields that the command prints", async () => {
-        const entry = { id: "e", description: "d", timeInterval: { start: "2026-01-01T09:00:00Z", end: "2026-01-01T10:00:00Z", duration: "PT1H" } };
-        const answer = (input: string | URL | Request) => {
-            const url = input instanceof Request ? input.url : String(input);
-            return Promise.resolve(Response.json(url.includes("/time-entries") ? [entry] : { id: "u" }));
-        };
-        const services = {
-            loadConfig: () => ({ workspaceId: "w" }),
-            buildClient: () => createClockifyClient({ apiKey: "k", fetch: answer }),
-        };
-        vi.spyOn(console, "log").mockImplementation(() => undefined);
-        for (const line of commandLines(text).filter((command) => command.includes(" --fields "))) {
-            const [, ...args] = words(line);
-            expect(await main(["node", "clk115", ...args], services), line).toBe(0);
-        }
-    });
-
     it("links to files that exist", () => {
         for (const [, target = ""] of text.matchAll(/\]\((?:https:\/\/raw\.githubusercontent\.com\/apet97\/clockify-ts-sdk\/main\/)([^)]+)\)/g)) {
             expect(existsSync(path.join(ROOT, target)), target).toBe(true);
@@ -129,6 +112,29 @@ describe.each(PAGES)("%s", (page) => {
             const dryRun = args.includes("--dry-run") ? [] : ["--dry-run"];
             expect(await main(["node", "clk115", ...args, ...dryRun], services), line).toBe(0);
         }
+    });
+});
+
+describe("commands that choose fields", () => {
+    const lines = [...PAGES, "cli/README.md"].flatMap((page) => commandLines(read(page))).filter((line) => / --(?:fields|select) /.test(line));
+    const entry = { id: "e", description: "d", timeInterval: { start: "2026-01-01T09:00:00Z", end: "2026-01-01T10:00:00Z", duration: "PT1H" } };
+    const answer = (input: string | URL | Request) => {
+        const url = input instanceof Request ? input.url : String(input);
+        if (url.includes("/time-entries")) return Promise.resolve(Response.json([entry]));
+        return Promise.resolve(Response.json(url.includes("/tags") ? [{ id: "t", name: "focus" }] : { id: "u" }));
+    };
+    const services = { loadConfig: () => ({ workspaceId: "w" }), buildClient: () => createClockifyClient({ apiKey: "k", fetch: answer }) };
+
+    it("are found", () => {
+        expect(lines.length).toBeGreaterThan(1);
+    });
+
+    it.each(lines)("%s names fields that the command prints", async (line) => {
+        const printed = vi.spyOn(console, "log").mockImplementation(() => undefined);
+        const warned = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        expect(await main(["node", "clk115", ...words(line).slice(1)], services)).toBe(0);
+        expect(warned.mock.calls).toEqual([]);
+        expect(printed.mock.calls.length).toBeGreaterThan(1);
     });
 });
 

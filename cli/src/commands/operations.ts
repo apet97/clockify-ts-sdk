@@ -7,7 +7,7 @@ import { Option, type Command } from "commander";
 import { requireWorkspaceId } from "../config.js";
 import { UsageError } from "../failure.js";
 import { globalFlags, resolveFlags } from "../flags.js";
-import { printData, printObject, printRecords, type OutputRecord } from "../output.js";
+import { fixedColumns, printData, printObject, printRecords, type OutputRecord } from "../output.js";
 import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
@@ -22,6 +22,15 @@ const EFFECTS = [
     "privileged",
     "destructive",
 ] as const satisfies readonly OperationEffect[];
+
+const LIST_KEYS = ["name", "effect", "method", "path", "command", "tool", "summary"];
+const REQUEST_KEYS = ["ok", "dryRun", "operation", "effect", "method", "path", "query", "body"];
+const WRITTEN_KEYS = ["written", "bytes"];
+const OPERATION_KEYS = Object.keys({
+    name: true, operationId: true, method: true, path: true, service: true, server: true, tags: true, summary: true, description: true,
+    deprecated: true, effect: true, destructiveHint: true, openWorldHint: true, replacedBy: true, mcp: true, cli: true, media: true,
+    responseMedia: true, returnsSigningToken: true, input: true,
+} satisfies Record<keyof Operation, true>);
 
 export async function requireOperation(reference: string): Promise<Operation> {
     const { findOperation, searchOperations } = await import("clockify-sdk-ts-115/operations");
@@ -113,7 +122,7 @@ export const registerOperationsCommand: Registrar = (program, services) => {
                 "  $ clk115 operations list --all --json\n",
         )
         .action(async function (this: Command, words: string[], opts: { effect?: string; tag?: string; limit: number; all: boolean }) {
-            const output = resolveFlags(rootProgram(this));
+            const output = fixedColumns(LIST_KEYS, resolveFlags(rootProgram(this)));
             const catalog = await import("clockify-sdk-ts-115/operations");
             const found = words.length > 0 ? catalog.searchOperations(words.join(" ")) : [...catalog.operations().values()];
             const rows = found
@@ -129,10 +138,8 @@ export const registerOperationsCommand: Registrar = (program, services) => {
                     tool: mcp.curated ?? mcp.exact,
                     summary: (deprecated ? "Deprecated. " : "") + (summary ?? ""),
                 }));
-            printRecords(
-                output.mode === "table" ? rows.map(({ name, effect, command, summary }) => ({ name, effect, command, summary })) : rows,
-                output,
-            );
+            const brief = output.mode === "table" && output.fields === undefined;
+            printRecords(brief ? rows.map(({ name, effect, command, summary }) => ({ name, effect, command, summary })) : rows, output);
         });
 
     leafCommand(operations, "show", "read")
@@ -140,9 +147,9 @@ export const registerOperationsCommand: Registrar = (program, services) => {
         .argument("<operation>", "Name (tags.create), operationId or exact MCP tool name.")
         .addHelpText("after", "\nExamples:\n" + "  $ clk115 operations show tags.create --json\n")
         .action(async function (this: Command, reference: string) {
-            const output = resolveFlags(rootProgram(this));
+            const output = fixedColumns(OPERATION_KEYS, resolveFlags(rootProgram(this)));
             const operation = await requireOperation(reference);
-            if (output.mode === "table") {
+            if (output.mode === "table" && output.fields === undefined) {
                 const { input, ...rest } = operation;
                 printObject(rest, output);
                 console.log(JSON.stringify(input, null, 2));
@@ -176,7 +183,7 @@ export const registerOperationsCommand: Registrar = (program, services) => {
             const root = rootProgram(this);
             const output = resolveFlags(root);
             const schema = operation.input.properties;
-            const text = readTextInput(opts.body, "--body");
+            const text = await readTextInput(opts.body, "--body");
             const body = withFile(operation, text === undefined ? undefined : parseJson(text, "--body"), opts.file);
             const config = services.loadConfig(globalFlags(root));
             const workspaceId = operation.path.includes("{workspaceId}") ? requireWorkspaceId(config) : undefined;
@@ -191,21 +198,22 @@ export const registerOperationsCommand: Registrar = (program, services) => {
                 throw new UsageError(`${operation.name}: ${problems.join("; ")}. Run \`clk115 operations show ${operation.name}\` for its input.`);
             }
             if (opts.dryRun) {
-                printObject({ ok: true, dryRun: true, ...resolvedRequest(operation, input) }, output);
+                printObject({ ok: true, dryRun: true, ...resolvedRequest(operation, input) }, fixedColumns(REQUEST_KEYS, output));
                 return;
             }
+            const { outputFile } = opts;
+            const shape = outputFile !== undefined && reads ? fixedColumns(WRITTEN_KEYS, output) : output;
             const fileFitsStdout = !process.stdout.isTTY && output.mode === "table";
-            if (opts.outputFile === undefined && answersWithFile(operation) && !fileFitsStdout) throw new UsageError(IS_A_FILE);
+            if (outputFile !== undefined) requireNewFile(outputFile);
+            else if (answersWithFile(operation) && !fileFitsStdout) throw new UsageError(IS_A_FILE);
             const client = await services.buildClient(config, this);
-            const answer = async () => {
-                const call = callOperation(client, operation.name, input) as PromiseLike<unknown>;
-                return await responseData(operation, reads ? await call : await dispatchedWrite(this, call));
-            };
-            const data = opts.outputFile === undefined ? await answer() : await written(opts.outputFile, answer);
+            const call = callOperation(client, operation.name, input) as PromiseLike<unknown>;
+            const answer = reads ? await call : await dispatchedWrite(this, call);
+            const data = outputFile === undefined ? await responseData(operation, answer) : await written(outputFile, operation, answer);
             if (Buffer.isBuffer(data)) {
                 if (!fileFitsStdout) throw new Error(IS_A_FILE);
                 process.stdout.write(data);
-            } else if (reads) printData(data, output);
+            } else if (reads) printData(data, shape);
             else printReceipt(operationReceipt(operation, input, data), output);
         });
 };
@@ -225,28 +233,40 @@ function withoutSigningToken({ returnsSigningToken }: Operation, data: unknown):
     return JSON.parse(JSON.stringify(data, (key, value: unknown) => (key === "authToken" ? undefined : value))) as unknown;
 }
 
+async function responseBytes(answer: unknown): Promise<unknown> {
+    return isFileResponse(answer) ? Buffer.from(await answer.arrayBuffer()) : answer;
+}
+
 export async function responseData(operation: Operation, answer: unknown): Promise<unknown> {
-    if (!isFileResponse(answer)) return withoutSigningToken(operation, answer);
-    const bytes = Buffer.from(await answer.arrayBuffer());
+    const { returnsSigningToken } = operation;
+    const raw = await responseBytes(answer);
+    const encoded = Buffer.isBuffer(raw) ? !answersWithFile(operation) : typeof raw === "string" && returnsSigningToken;
+    if (!encoded) return withoutSigningToken(operation, raw);
     try {
-        return withoutSigningToken(operation, JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)));
+        const text = new TextDecoder("utf-8", { fatal: true }).decode(Buffer.from(raw as string | Buffer));
+        return withoutSigningToken(operation, JSON.parse(text));
     } catch {
-        return bytes;
+        if (returnsSigningToken) throw new Error("The response is not JSON and may contain a signing token, so it is not shown.");
+        return raw;
     }
 }
 
-async function written(file: string, answer: () => Promise<unknown>): Promise<{ written: string; bytes: number }> {
-    let descriptor: number;
+function requireNewFile(file: string): void {
     try {
-        descriptor = openSync(file, "wx");
+        closeSync(openSync(file, "wx"));
+        rmSync(file);
     } catch (err) {
         throw new UsageError(
             `--output-file ${JSON.stringify(file)} could not be created: ${(err as Error).message}; provide a path that does not exist yet`,
         );
     }
+}
+
+async function written(file: string, operation: Operation, answer: unknown): Promise<{ written: string; bytes: number }> {
+    const data = isFileResponse(answer) && !operation.returnsSigningToken ? await responseBytes(answer) : await responseData(operation, answer);
+    const bytes = Buffer.isBuffer(data) ? data : Buffer.from(`${JSON.stringify(data ?? null, null, 2)}\n`);
+    const descriptor = openSync(file, "wx");
     try {
-        const data = await answer();
-        const bytes = Buffer.isBuffer(data) ? data : Buffer.from(`${JSON.stringify(data ?? null, null, 2)}\n`);
         writeFileSync(descriptor, bytes);
         return { written: file, bytes: bytes.length };
     } catch (err) {

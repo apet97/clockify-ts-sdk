@@ -5,7 +5,7 @@ import { InvalidArgumentError, type Command } from "commander";
 
 import { UsageError } from "../failure.js";
 import { resolveFlags } from "../flags.js";
-import { checkFields, pickFields, printObject, printRecords, printWarning } from "../output.js";
+import { pickFields, printObject, printRecords, printWarning, warnUnknownFields } from "../output.js";
 import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
@@ -156,7 +156,7 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             printScan(() => {
                 if (opts.withMeta && output.mode === "json") {
                     const { fields, ...shape } = output;
-                    checkFields(rows, output);
+                    warnUnknownFields(rows, output);
                     printObject({ items: rows.map((row) => pickFields(row, fields)), meta }, shape);
                     return;
                 }
