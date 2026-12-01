@@ -1,7 +1,7 @@
 import { leftBehindNote, runComposition, type CompositionStep } from "clockify-sdk-ts-115/compose";
 import { resolveRelativeDay } from "clockify-sdk-ts-115/dates";
 import { classifyWriteOutcome, type WriteOutcomeClassification } from "clockify-sdk-ts-115/errors";
-import { iterAll } from "clockify-sdk-ts-115/iter";
+import { iterAll, mapPage } from "clockify-sdk-ts-115/iter";
 import { type ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { looksLikeClockifyId, matchByName } from "clockify-sdk-ts-115/resolve";
 import { clientUpdate, taskUpdate } from "clockify-sdk-ts-115/updates";
@@ -630,15 +630,15 @@ export function resolveExpenseCategoryId(ctx: Context, value: string): Promise<s
     return resolveByName(value, "expense category", () =>
         collectPagedList(
             (page) =>
-                ctx.client.expenseCategories.list({
-                    workspaceId: ctx.workspaceId,
-                    page,
-                    "page-size": 200,
-                }),
-            {
-                pageSize: 200,
-                getItems: expenseCategoryEnvelopeItems,
-            },
+                mapPage(
+                    ctx.client.expenseCategories.list({
+                        workspaceId: ctx.workspaceId,
+                        page,
+                        "page-size": 200,
+                    }),
+                    expenseCategoryEnvelopeItems,
+                ),
+            { pageSize: 200 },
         ),
     );
 }

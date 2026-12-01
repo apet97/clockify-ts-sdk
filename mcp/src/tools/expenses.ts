@@ -1,5 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { listExpensesFiltered } from "clockify-sdk-ts-115/expense-list";
+import { mapPage } from "clockify-sdk-ts-115/iter";
 import { expenseCategoriesOf, findExpenseCategory } from "clockify-sdk-ts-115/lookup";
 import { defined, type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import { expenseCategoryUpdate, expenseChangeFields } from "clockify-sdk-ts-115/updates";
@@ -283,12 +284,15 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
             const page = args.page ?? 1;
             const pageSize = args.pageSize ?? 50;
             const { items, meta } = await pageWithMeta(
-                ctx.client.expenseCategories.list({
-                    workspaceId: ctx.workspaceId,
-                    page,
-                    "page-size": pageSize,
-                }),
-                { workspaceId: ctx.workspaceId, page, pageSize, getItems: expenseCategoriesOf },
+                mapPage(
+                    ctx.client.expenseCategories.list({
+                        workspaceId: ctx.workspaceId,
+                        page,
+                        "page-size": pageSize,
+                    }),
+                    expenseCategoriesOf,
+                ),
+                { workspaceId: ctx.workspaceId, page, pageSize },
             );
             return successResult("clockify_expenses_categories_list", items, {
                 ...meta,
