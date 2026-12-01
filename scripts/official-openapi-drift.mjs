@@ -1,18 +1,4 @@
 #!/usr/bin/env node
-// Official-vs-custom OpenAPI drift driver.
-//
-//   node scripts/official-openapi-drift.mjs --write     regenerate the 3 trust surfaces (make official-openapi-report)
-//   node scripts/official-openapi-drift.mjs --check      fail if a surface is stale (make official-openapi-drift gate)
-//   node scripts/official-openapi-drift.mjs --report     print NEW_OFFICIAL_ENDPOINT/CUSTOM_BETTER/CONFLICT/PHANTOM_RISK lines
-//   node scripts/official-openapi-drift.mjs --fetch       compare the LIVE official spec (network) vs the committed snapshot
-//
-// --write/--check/--report are fully offline and deterministic (they read the
-// committed official snapshot). --fetch is the only networked mode and is never
-// run inside perfect-fast/perfect-full. The corrected spec is read-only here.
-//
-// --fetch is a hard fail-closed proof, not a soft skip: a network/HTTP/parse
-// failure exits nonzero. "No new official endpoints found" (a successful
-// fetch that found nothing new) is the only way this mode exits 0.
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -110,7 +96,7 @@ export async function fetchLiveAndCompare({ fetchImpl } = {}) {
     }
     console.log(
         `\n${newOfficial.length} live official operation(s) are not yet imported into the custom spec.`,
-        "Spec-shape changes start in ../GOCLMCP, then flow into spec/corrected. Record decisions in",
+        "Spec-shape changes are made in spec/corrected, with the decision recorded in",
         "spec/evidence/discrepancies.md.",
     );
 }

@@ -26,8 +26,6 @@ describe("expenses list branch coverage", () => {
                                 },
                                 { id: "e-2", category: "Meals", amount: 34 },
                                 {},
-                                // Both a computed total and a per-unit quantity:
-                                // the row must show the total (3 * 50 = 150), not 3.
                                 {
                                     id: "e-4",
                                     category: "Supplies",
@@ -66,7 +64,6 @@ describe("expenses list branch coverage", () => {
         });
         expect(rows[1]).toMatchObject({ category: "Meals", amount: 34 });
         expect(rows[2]).toMatchObject({ id: "", category: "", amount: 0, billable: false });
-        // total (150) wins over the per-unit quantity (3).
         expect(rows[3]).toMatchObject({ id: "e-4", category: "Supplies", amount: 150 });
         expect(rows[4]).toMatchObject({ id: "e-5", projectId: "" });
     });
@@ -131,9 +128,6 @@ describe("expenses list branch coverage", () => {
     });
 
     it("rejects a non-numeric --limit before any wire call", async () => {
-        // Number.parseInt("abc", 10) is NaN, which used to flow to the wire as
-        // `page-size: Math.max(1, NaN) === NaN`. The shared parseIntArg parser
-        // now raises a commander usage error so the bad value never lists.
         let listed = false;
         const client = {
             expenses: {

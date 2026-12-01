@@ -13,8 +13,6 @@ afterEach(async () => {
     await teardown();
 });
 
-// A 24-hex id so the resolver treats it as a real id, plus the short "user-1"
-// id the existing grant/revoke fixtures pass (resolved against the list by id).
 const ALICE = "aaaaaaaaaaaaaaaaaaaaaaaa";
 const SAM1 = "cccccccccccccccccccccccc";
 const SAM2 = "dddddddddddddddddddddddd";
@@ -120,7 +118,6 @@ describe("users and roles tools", () => {
             arguments: { email: "new@acme.test", sendEmail: false },
         });
         expect(res.isError).toBeFalsy();
-        // The boolean sendEmail is serialized to the "true"/"false" query string the wire wants.
         expect(captured.addUser).toEqual({
             workspaceId: "ws-1",
             "send-email": "false",
@@ -131,8 +128,6 @@ describe("users and roles tools", () => {
     });
 
     it("clockify_users_invite defaults sendEmail to true when the arg is omitted", async () => {
-        // The schema documents "default true"; without this case the truthy arm of
-        // `(args.sendEmail ?? true)` is dead and a flipped default reds nothing.
         const captured: Record<string, unknown> = {};
         const client = await connect(usersContext(captured));
         const res = await callGuarded(client, {
@@ -160,7 +155,6 @@ describe("users and roles tools", () => {
             userId: "user-1",
             body: { weekStart: "TUESDAY", workCapacity: "PT8H" },
         });
-        // Omitted optional fields must not leak into the replace body.
         const sent = captured.profileUpdate as { body: Record<string, unknown> };
         expect("name" in sent.body).toBe(false);
         expect("workingDays" in sent.body).toBe(false);
@@ -253,7 +247,6 @@ describe("users and roles tools", () => {
         );
         expect(tool?.annotations?.readOnlyHint).toBe(false);
         expect(tool?.description ?? "").toContain("privileged");
-        // Privileged-write receipt: agents chain on changed.updated.
         expect(
             (envelope(res).changed as { updated: Array<{ type: string; id: string }> }).updated,
         ).toEqual([{ type: "workspace_member", id: "user-1" }]);
@@ -281,7 +274,6 @@ describe("users and roles tools", () => {
         });
         const json = envelope(res);
         expect((json.data as { revoked?: boolean }).revoked).toBe(true);
-        // Privileged-write receipt: agents chain on changed.updated.
         expect((json.changed as { updated: Array<{ type: string; id: string }> }).updated).toEqual([
             { type: "workspace_member", id: "user-1" },
         ]);

@@ -5,12 +5,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
-// check-error-registry.mjs resolves every path against its own real repo
-// root (path.resolve(dirname(import.meta.url), "..")), not process.cwd() --
-// it does not support a fixture-directory override the way check-ci-contract
-// does. So the only way to red-demonstrate it is to mutate the real
-// committed contract, spawn the checker, and restore the original content --
-// every mutating test below does this in a try/finally.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const checker = path.join(root, "scripts", "check-error-registry.mjs");
 const contractPath = path.join(root, "docs", "error-registry-contract.json");
@@ -35,11 +29,6 @@ test("the real repo passes with all 16 reachable codes carrying a per-code test 
     const result = runChecker();
     assert.equal(result.status, 0, result.stdout + result.stderr);
     assert.match(result.stdout, /16 with per-code test references/);
-    // This also pins the groundedBySource whitespace-tolerance fix: two of
-    // the 16 codes (invalid_request, auth_or_permission) are asserted via a
-    // Prettier-wrapped multi-line `.toBe(\n    "code",\n)` call in
-    // wrapper/tests/error-code-wiring.test.ts. A plain-substring needle
-    // (the pre-fix implementation) misses that shape and would red here.
 });
 
 test("removing a reachable code's testReferences entry reds naming that code", () => {
@@ -56,10 +45,6 @@ test("removing a reachable code's testReferences entry reds naming that code", (
 test("pointing a reference at a file that does not ground the code reds -- a title mention is not enough", () => {
     const result = withMutatedContract(
         (contract) => {
-            // mcp/tests/setup-required.test.ts exists (so the file-existence
-            // check alone would pass) but never asserts .code === "conflict"
-            // -- proving the checker verifies the file's actual content, not
-            // just that the referenced file is real.
             contract.testReferences.conflict = [
                 { file: "mcp/tests/setup-required.test.ts", codeLiteral: "conflict" },
             ];

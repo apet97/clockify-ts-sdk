@@ -10,8 +10,6 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const script = path.join(root, "scripts", "check-docs-counts.mjs");
 const footerModulePath = path.join(root, "scripts", "lib", "gate-failure-footer.mjs");
 
-// Unit proof for scripts/lib/gate-failure-footer.mjs lives here, beside its
-// first adopter, instead of in a separate test file.
 function runFooterModuleInline(code) {
     try {
         const stdout = execFileSync("node", ["--input-type=module", "-e", code], { encoding: "utf8" });
@@ -70,13 +68,6 @@ test("gate-failure-footer: reportGateSuccess appends optional extra detail in pa
     assert.match(result.stdout, /3 checks executed, 0 failures \(7 rows\) -- re-run: make example-target/);
 });
 
-// Every fixture below works by rewriting a real count into a stale one. If the
-// search string stops matching — because the surface moved and this file was
-// not updated with it — `String.replace` silently returns the text unchanged,
-// no forbidden string is planted, the checker correctly exits 0, and the
-// assertion fails with a bare `0 !== 1` that says nothing about the cause.
-// That is a false-green fixture: the test still reds, but for the wrong reason
-// and with no clue. Fail loudly on the no-op instead.
 function stale(text, from, to) {
     const next = text.replaceAll(from, to);
     assert.notEqual(
@@ -190,9 +181,6 @@ test("docs-counts rejects a stale evidence-inventory operation count", async () 
     assert.match(result.stderr, /stale count string|derived current claim/);
 });
 
-// The 146-tool regression: both headline README tables were hand-written and
-// only one carried the current count, so the reactive denylist could not see
-// the other. Each surface README now also carries a derived claim.
 test("docs-counts rejects a stale README tool count", async () => {
     const result = await withFixture(async (fixtureRoot) => {
         const file = path.join(fixtureRoot, "README.md");
@@ -230,7 +218,7 @@ test("docs-counts rejects a stale wrapper/README public-name count", async () =>
     const result = await withFixture(async (fixtureRoot) => {
         const file = path.join(fixtureRoot, "wrapper/README.md");
         const text = await readFile(file, "utf8");
-        await writeFile(file, stale(text, "97 governed root names", "92 governed root names"));
+        await writeFile(file, stale(text, /\d+ governed root names/.exec(text)[0], "92 governed root names"));
     });
     assert.equal(result.code, 1);
     assert.match(result.stderr, /stale count string|derived current claim/);

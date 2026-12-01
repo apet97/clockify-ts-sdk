@@ -29,22 +29,8 @@ export function noteReportsAppBudget(budget: ReportsAppBudget, warning: string):
     budget.add(warning);
 }
 
-/**
- * Slack for receipt fields `syncBudgetReceipt` rewrites between exact
- * measurements: `limits.shown`/`omitted` digit counts and `truncated` can
- * shrink the serialization by a few bytes without any prune step.
- */
 const RECEIPT_SLACK_BYTES = 64;
 
-/**
- * Prune in a fixed order (optional fields, totals, ancillary groups, rows)
- * until the model serializes within the byte budget. Each prune step reports
- * an UPPER bound on the bytes it removed, so `lowerBound` never exceeds the
- * true size; the whole model is re-serialized only when that bound could be
- * within budget or a new warning grew the receipt. The result is identical to
- * measuring after every step, at O(model) instead of O(steps x model) cost
- * (adversarial escape-heavy rows took ~1100 full serializations before).
- */
 export function fitReportsAppModel(
     model: ReportsAppModelV1,
     budget: ReportsAppBudget,
@@ -63,7 +49,6 @@ export function fitReportsAppModel(
     }
 }
 
-/** Apply the next prune step; returns an upper bound on the bytes it removed. */
 function pruneOneStep(model: ReportsAppModelV1, budget: ReportsAppBudget): number {
     const optional = pruneOptional(model.view);
     if (optional !== undefined) {
@@ -91,12 +76,10 @@ function pruneOneStep(model: ReportsAppModelV1, budget: ReportsAppBudget): numbe
     throw new Error("Reports App model could not be reduced below its 64 KiB budget.");
 }
 
-/** Serialized size of a value (an upper bound on what replacing it saves). */
 function jsonBytes(value: unknown): number {
     return Buffer.byteLength(JSON.stringify(value), "utf8");
 }
 
-/** Serialized size of an array element plus its separating comma. */
 function elementBytes(value: unknown): number {
     return jsonBytes(value) + 1;
 }
@@ -120,11 +103,6 @@ function syncBudgetReceipt(model: ReportsAppModelV1, budget: ReportsAppBudget): 
         pagedViewHasLaterPage(model);
 }
 
-/**
- * Whether the report has rows on later pages. `limits.omitted` is per page
- * (see `pageAvailable`), so a known whole-report total decides this; without
- * one, a full page is the only signal.
- */
 function pagedViewHasLaterPage(model: ReportsAppModelV1): boolean {
     const view = model.view;
     if (view.kind !== "detailed" && view.kind !== "attendance" && view.kind !== "expense") {
@@ -137,7 +115,6 @@ function pagedViewHasLaterPage(model: ReportsAppModelV1): boolean {
     return model.limits.available === null && view.paging.mayHaveNext;
 }
 
-/** Clear one optional field; returns an upper bound on the bytes removed. */
 function pruneOptional(view: ReportsAppView): number | undefined {
     switch (view.kind) {
         case "summary":
@@ -252,8 +229,6 @@ function removeAncillary(
             if (last === undefined) return undefined;
             const previous = chart.pop();
             if (!previous) return { kind: "chart", bytes: elementBytes(last) };
-            // Fold the lowest ranked remaining group(s) into Other so pruning
-            // still accounts for every known value in this cohort.
             chart.push(combineSummaryChartRows(previous, last));
             return { kind: "chart", bytes: elementBytes(last) + elementBytes(previous) };
         }

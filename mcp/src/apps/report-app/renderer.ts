@@ -223,7 +223,6 @@ export class ReportsLedgerView {
         ruler.setAttribute("aria-label", [range, middle].filter(Boolean).join(", "));
         ruler.replaceChildren(...labels.map((label) => {
             const tick = node(this.#document, "span", "ruler-tick", label);
-            // The section names the interval. Weekly ticks also identify individual days.
             if (!weekly) tick.setAttribute("aria-hidden", "true");
             return tick;
         }));
@@ -317,11 +316,8 @@ export class ReportsLedgerView {
             `${row.path.join(" ")} ${row.clientName ?? ""}`,
         );
         if (rows.length === 0) return emptyState(this.#document, search);
-        // A null value is unknown (e.g. the Other row past the traversal
-        // limit), not zero: leave it out of the chart instead of drawing 0.
         const amountMetric = metric === "amount";
         const cohort = amountMetric ? model.view.amountChart ?? model.view.chart : model.view.chart;
-        // Older saved models only contain the time-ranked cohort.
         const amountTitle = model.view.amountChart ? "Top group amounts" : "Amounts for saved chart groups";
         const chartRows = cohort.flatMap((row) => {
             const value = amountMetric ? row.amount : row.durationSeconds;
@@ -762,8 +758,6 @@ const wholeUnits = new Intl.NumberFormat("en-US");
 
 function formatAmount(value: number, currency?: string): string {
     if (currency) {
-        // Split the integer before formatting: dividing a large safe integer by
-        // 100 as a float can round away its last cent.
         const minor = BigInt(Math.round(Math.abs(value)));
         const major = wholeUnits.format(minor / 100n);
         const fraction = String(minor % 100n).padStart(2, "0");
@@ -776,7 +770,6 @@ function datePart(value: string): string {
     return value.length >= 10 ? value.slice(0, 10) : value;
 }
 
-// Attendance can return a date, a wall clock, or a full timestamp.
 const CLOCK = /^(?:(\d{4}-\d{2}-\d{2})[Tt ])?(\d{2}:\d{2})(?::(\d{2})(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/iu;
 const DATE = /^\d{4}-\d{2}-\d{2}$/u;
 
@@ -792,7 +785,6 @@ function zoneFormatter(zone?: string): Intl.DateTimeFormat | undefined {
             hourCycle: "h23", hour: "2-digit", minute: "2-digit", second: "2-digit",
         });
     } catch {
-        // An unsupported report zone cannot be used to convert an instant.
         return undefined;
     }
 }

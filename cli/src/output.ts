@@ -1,98 +1,183 @@
 import { createRequire } from "node:module";
 
 import type Table from "cli-table3";
-import pc from "picocolors";
-
 import {
     errorCodeForMessage,
     errorCodeForStatus,
     recoveryForCode,
     retryableForCode,
-} from "./error-codes.js";
+} from "clockify-sdk-ts-115/error-codes";
+import pc from "picocolors";
+
 import type { WriteStage } from "./write-outcome.js";
 
-// Callers decide whether color is wanted (see `colorEnabled` in flags.ts), so
-// the formatters here are unconditional. picocolors' default export makes its
-// own NO_COLOR / TTY guess from stdout alone, which is wrong for stderr.
 const paint = pc.createColors(true);
 
-/**
- * `cli-table3` is only needed once a command prints a table, and it is the
- * one runtime dependency whose load cost `--help`, `--version`, `completion`,
- * and every `--json` run would otherwise pay for nothing. It is CommonJS, so
- * a synchronous `require` keeps the print functions synchronous.
- */
 let tableConstructor: typeof Table | undefined;
 function newTable(head: string[]): Table.Table {
     tableConstructor ??= createRequire(import.meta.url)("cli-table3") as typeof Table;
     return new tableConstructor({ head, style: { head: [], border: [] } });
 }
 
-/**
- * Terminal control sequences an untrusted string (a Clockify entity name, an
- * upstream error message) could carry into a human terminal: CSI (`ESC [` /
- * 8-bit `0x9B`, e.g. `ESC[2J` clears the screen), OSC (`ESC ]` / `0x9D`, e.g.
- * OSC 52 writes the clipboard, OSC 8 forges a hyperlink), the DCS/SOS/PM/APC
- * string sequences, and any other `ESC`-introduced escape. Whole sequences are
- * removed first so their payload text never reaches the screen; an
- * unterminated string sequence is stripped to the end of the value.
- */
 const TERMINAL_SEQUENCE = /(?:\u001b\[|\u009b)[\u0030-\u003f]*[\u0020-\u002f]*[\u0040-\u007e]|(?:\u001b[\]PX^_]|[\u0090\u0098\u009d\u009e\u009f])[^\u0007\u001b\u009c]*(?:\u0007|\u001b\\|\u009c)?|\u001b[\u0020-\u002f]*[\u0030-\u007e]?/gu;
-/** Remaining C0 controls (except TAB and LF), DEL, and C1 controls. */
 const CONTROL_CHARACTER = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/gu;
 
-/** Make untrusted text safe to print to a human terminal (table mode only;
- *  JSON/NDJSON stay byte-faithful because `JSON.stringify` escapes C0 bytes and
- *  a machine consumer must see the real value). */
 function terminalSafe(text: string): string {
     return text.replace(TERMINAL_SEQUENCE, "").replace(CONTROL_CHARACTER, "");
 }
 
-export type OutputMode = "table" | "json" | "ndjson";
+export type OutputMode = "table" | "json" | "ndjson" | "csv";
 export type OutputRecord = Record<string, unknown>;
 
 export interface OutputOptions {
     mode: OutputMode;
-    /** ANSI color on stdout (tables). */
     color: boolean;
-    /** ANSI color on stderr (errors, warnings). Falls back to `color`. */
     errorColor?: boolean;
     compact?: boolean;
     select?: string;
+    fields?: readonly string[];
+    columns?: readonly string[];
 }
 
-/** A failure already mapped to a stable error code by its thrower. */
 export interface ErrorClassification {
     code: string;
     recovery: string;
     retryable: boolean;
-    /** Clockify's body-level code (the SDK classifier's `serverCode`). */
     serverCode?: string;
 }
 
-/** Signals that a command already wrote its complete error payload. */
 export class AlreadyReportedError extends Error {
-    constructor() {
+    constructor(readonly exitCode = 1) {
         super("Command failed after reporting the error response.");
         this.name = "AlreadyReportedError";
     }
 }
 
-/**
- * Print a structured payload — either as a human-friendly table or as
- * pretty JSON, depending on `opts.mode`. The "table" path expects
- * `rows` to be a uniform array of objects; non-uniform shapes fall
- * back to JSON automatically.
- */
-export function printRecords(rows: OutputRecord[], opts: OutputOptions): void {
-    if (opts.mode === "json") {
-        printJson(rows, opts);
+export class UsageError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = "UsageError";
+    }
+}
+
+const isRecord = (row: unknown): row is OutputRecord => row !== null && typeof row === "object";
+
+type Presence = "found" | "absent" | "unknown";
+
+const INDEX = /^\d+$/;
+const pathParts = (path: string) => path.split(".").filter(Boolean);
+const rootOf = (path: string) => pathParts(path).find((part) => !INDEX.test(part));
+const recordsOf = (value: unknown) => (Array.isArray(value) ? (value as unknown[]) : [value]).filter(isRecord);
+
+function strongest(seen: readonly Presence[]): Presence {
+    return seen.includes("found") ? "found" : seen.includes("absent") ? "absent" : "unknown";
+}
+
+function presence(value: unknown, parts: readonly string[]): Presence {
+    const [part, ...rest] = parts;
+    if (part === undefined) return "found";
+    if (value === null || value === undefined) return "unknown";
+    if (Array.isArray(value)) {
+        if (!INDEX.test(part)) return strongest(value.map((item) => presence(item, parts)));
+        return Number(part) < value.length ? presence(value[Number(part)], rest) : "unknown";
+    }
+    if (!isRecord(value)) return "absent";
+    if (Object.hasOwn(value, parts.join("."))) return "found";
+    return Object.hasOwn(value, part) ? presence(value[part], rest) : "absent";
+}
+
+function unknownPaths(option: PathOption, paths: readonly string[], known: readonly string[]): string {
+    const names = known.length > 0 ? `Provide any of: ${known.join(", ")}.` : "The result has no fields.";
+    return `Unknown ${option} ${paths.join(", ")}. ${names}`;
+}
+
+type PathOption = "--fields" | "--select";
+
+export function fixedColumns(columns: readonly string[], opts: OutputOptions): OutputOptions {
+    const roots = (paths: readonly string[]) => paths.flatMap((path) => rootOf(path) ?? []);
+    const refuse = (option: PathOption, paths: readonly string[], known: readonly string[]) => {
+        const unknown = paths.filter((path) => !roots([path]).every((root) => known.includes(root)));
+        if (unknown.length > 0) throw new UsageError(unknownPaths(option, unknown, known));
+    };
+    const { fields = [], select } = opts;
+    refuse("--fields", fields, columns);
+    if (select !== undefined) refuse("--select", [select], opts.fields ? roots(fields) : columns);
+    return { ...opts, columns };
+}
+
+function warnUnknown(option: PathOption, paths: readonly string[], values: readonly unknown[], opts: OutputOptions): void {
+    const { columns = [] } = opts;
+    const records = values.flatMap(recordsOf);
+    const unknown = paths.filter((path) => {
+        const root = rootOf(path) ?? "";
+        if (columns.includes(root) && !records.some((record) => Object.hasOwn(record, root))) return false;
+        return strongest(values.map((value) => presence(value, pathParts(path)))) === "absent";
+    });
+    if (unknown.length === 0) return;
+    printWarning(unknownPaths(option, unknown, columns.length > 0 ? columns : collectHeaders(records)), opts);
+}
+
+export function warnUnknownFields(rows: readonly unknown[], opts: OutputOptions): void {
+    warnUnknown("--fields", opts.fields ?? [], rows, opts);
+}
+
+export function warnUnknownPaths(rows: readonly unknown[], opts: OutputOptions): void {
+    warnUnknownFields(rows, opts);
+    if (opts.select !== undefined) warnUnknown("--select", [opts.select], rows.map((row) => pickRow(row, opts)), opts);
+}
+
+export function pickFields(row: OutputRecord, fields: readonly string[] | undefined): OutputRecord {
+    if (fields === undefined) return row;
+    return Object.fromEntries(fields.map((field) => [field, selectPath(row, pathParts(field)) ?? null]));
+}
+
+function pickRow(row: unknown, { fields }: OutputOptions): unknown {
+    return isRecord(row) ? pickFields(row, fields) : row;
+}
+
+const FORMULA = /^[=+\-@\t\n\uff0b\uff0d\uff1d\uff20]/;
+
+function csvCell(value: unknown): string {
+    const text = terminalSafe(rawCellText(value).replace(/\r\n?/g, "\n"));
+    const cell = typeof value === "string" && FORMULA.test(text) ? `'${text}` : text;
+    return /[",\n]/.test(cell) ? `"${cell.replaceAll('"', '""')}"` : cell;
+}
+
+function csvLines(rows: readonly unknown[], { fields = [] }: OutputOptions): string[] {
+    const records = rows.map((row) => (isRecord(row) ? row : { value: row }));
+    const headers = records.length > 0 ? collectHeaders(records) : fields;
+    if (headers.length === 0) return [];
+    const lines = [headers, ...records.map((record) => headers.map((header) => record[header]))];
+    return lines.map((line) => line.map(csvCell).join(",") || '""');
+}
+
+export function dataLines(value: unknown, opts: OutputOptions): string[] {
+    const rows: readonly unknown[] = Array.isArray(value) ? value : [value];
+    warnUnknownFields(rows, opts);
+    const picked = rows.map((row) => pickRow(row, opts));
+    if (opts.mode === "csv") return csvLines(picked, opts);
+    const shown = Array.isArray(value) ? picked : picked[0];
+    if (opts.select !== undefined) warnUnknown("--select", [opts.select], [shown], opts);
+    const selected = selectValue(shown, opts.select) ?? null;
+    if (opts.mode !== "ndjson") return [JSON.stringify(selected, null, opts.compact ? 0 : 2)];
+    return (Array.isArray(selected) ? selected : [selected]).map((item) => JSON.stringify(item));
+}
+
+export function rowLine(row: OutputRecord, opts: OutputOptions): string {
+    return JSON.stringify(selectValue(pickFields(row, opts.fields), opts.select) ?? null);
+}
+
+export function printData(value: unknown, opts: OutputOptions): void {
+    for (const line of dataLines(value, opts)) console.log(line);
+}
+
+export function printRecords(allRows: OutputRecord[], opts: OutputOptions): void {
+    if (opts.mode !== "table") {
+        printData(allRows, opts);
         return;
     }
-    if (opts.mode === "ndjson") {
-        printNdjson(rows, opts);
-        return;
-    }
+    warnUnknownFields(allRows, opts);
+    const rows = allRows.map((row) => pickFields(row, opts.fields));
     if (rows.length === 0) {
         console.log(opts.color ? paint.dim("(no rows)") : "(no rows)");
         return;
@@ -106,19 +191,13 @@ export function printRecords(rows: OutputRecord[], opts: OutputOptions): void {
     console.log(table.toString());
 }
 
-/**
- * Print a single key/value object. In table mode it renders as a
- * two-column "field / value" layout; in JSON mode it's pretty-printed.
- */
-export function printObject(obj: object, opts: OutputOptions): void {
-    if (opts.mode === "json") {
-        printJson(obj, opts);
+export function printObject(whole: unknown, opts: OutputOptions): void {
+    if (opts.mode !== "table") {
+        printData(whole, opts);
         return;
     }
-    if (opts.mode === "ndjson") {
-        printNdjson(obj, opts);
-        return;
-    }
+    warnUnknownFields([whole], opts);
+    const obj = isRecord(whole) ? pickFields(whole, opts.fields) : { value: whole };
     const table = newTable(
         opts.color ? [paint.bold("field"), paint.bold("value")] : ["field", "value"],
     );
@@ -128,10 +207,6 @@ export function printObject(obj: object, opts: OutputOptions): void {
     console.log(table.toString());
 }
 
-/**
- * Print one diagnostic line to stderr, marked `WARN`. stdout stays
- * byte-identical, so piping a command into `jq` keeps working.
- */
 export function printWarning(message: string, opts: Pick<OutputOptions, "color" | "errorColor">): void {
     const color = opts.errorColor ?? opts.color;
     console.error(`${color ? paint.yellow("WARN") : "WARN"} ${terminalSafe(message)}`);
@@ -139,17 +214,6 @@ export function printWarning(message: string, opts: Pick<OutputOptions, "color" 
 
 const ARCHIVED_BY = { archived_by_call: " by this call", already_archived: " before this call" } as const;
 
-/**
- * Print an error to stderr: one JSON envelope in the machine modes, or an
- * `ERR` line plus a recovery hint in table mode. The process exit code is
- * decided by the caller (see failure.ts).
- *
- * `classified` wins when the thrower already knows the stable code (an SDK
- * error, a usage error). Otherwise the HTTP status decides, then the message
- * heuristic. Exception: a 400 "X doesn't belong to Workspace/Project" body is
- * really a not_found (the id is wrong), so a not_found message classification
- * overrides the generic 400 -> invalid_request status mapping.
- */
 export function printError(
     message: string,
     opts: OutputOptions,
@@ -167,8 +231,6 @@ export function printError(
 ): void {
     const { code, recovery, retryable } = { ...(classified ?? classifyByStatusOrMessage(message, statusCode)), ...details };
     if (opts.mode !== "table") {
-        // `status` (HTTP) and `serverCode` (Clockify's numeric body code) only
-        // when the failure carries them, so usage and local errors stay unchanged.
         const serverCode = classified?.serverCode;
         console.error(
             JSON.stringify({
@@ -208,67 +270,26 @@ function classifyByStatusOrMessage(message: string, statusCode?: number): ErrorC
     return { code, recovery: recoveryForCode(code), retryable: retryableForCode(code) };
 }
 
-/**
- * Resolve a dot-path against a value before printing. Returns `undefined`
- * when the path does not exist.
- *
- * - An object segment reads an OWN property only, so `__proto__`,
- *   `constructor`, and `toString` never resolve to inherited members.
- * - On an array, a decimal segment (`0`, `12`) is an index. Any other segment
- *   is projected over the elements — `--select id` on a list yields the list
- *   of ids, one per line in NDJSON mode — with `null` standing in for an
- *   element that lacks the path so positions stay aligned.
- */
 export function selectValue(value: unknown, selector?: string): unknown {
     if (!selector) {
         return value;
     }
-    return selectPath(value, selector.split(".").filter(Boolean));
+    return selectPath(value, pathParts(selector));
 }
 
 function selectPath(value: unknown, parts: readonly string[]): unknown {
-    let current: unknown = value;
-    for (const [position, part] of parts.entries()) {
-        if (Array.isArray(current)) {
-            if (/^\d+$/.test(part)) {
-                current = current[Number(part)];
-                if (current === undefined) return undefined;
-                continue;
-            }
-            const rest = parts.slice(position);
-            return current.map((item: unknown) => selectPath(item, rest) ?? null);
-        }
-        if (current !== null && typeof current === "object" && Object.hasOwn(current, part)) {
-            current = (current as OutputRecord)[part];
-            continue;
-        }
-        return undefined;
+    const [part, ...rest] = parts;
+    if (part === undefined) return value;
+    if (Array.isArray(value)) {
+        return INDEX.test(part) ? selectPath(value[Number(part)], rest) : value.map((item) => selectPath(item, parts) ?? null);
     }
-    return current;
+    if (!isRecord(value)) return undefined;
+    const whole = parts.join(".");
+    if (Object.hasOwn(value, whole)) return value[whole];
+    return Object.hasOwn(value, part) ? selectPath(value[part], rest) : undefined;
 }
 
-/** Print a value as JSON, honoring `--select` and `--compact`. */
-export function printJson(
-    value: unknown,
-    options: Pick<OutputOptions, "compact" | "select"> = {},
-): void {
-    const selected = selectValue(value, options.select) ?? null;
-    console.log(JSON.stringify(selected, null, options.compact ? 0 : 2));
-}
-
-/** Print a value as newline-delimited JSON; arrays emit one line per item. */
-export function printNdjson(value: unknown, options: Pick<OutputOptions, "select"> = {}): void {
-    const selected = selectValue(value, options.select) ?? null;
-    if (Array.isArray(selected)) {
-        for (const item of selected) {
-            console.log(JSON.stringify(item));
-        }
-        return;
-    }
-    console.log(JSON.stringify(selected));
-}
-
-function collectHeaders(rows: OutputRecord[]): string[] {
+function collectHeaders(rows: readonly OutputRecord[]): string[] {
     const seen = new Set<string>();
     const ordered: string[] = [];
     for (const row of rows) {
@@ -282,8 +303,6 @@ function collectHeaders(rows: OutputRecord[]): string[] {
     return ordered;
 }
 
-/** A table cell's display text, always passed through {@link terminalSafe}:
- *  `JSON.stringify` escapes C0 bytes in nested values but not DEL or C1. */
 function stringifyCell(value: unknown): string {
     return terminalSafe(rawCellText(value));
 }
@@ -301,7 +320,6 @@ function rawCellText(value: unknown): string {
     try {
         return JSON.stringify(value);
     } catch {
-        // JSON.stringify throws on circular references and BigInt.
         return typeof value === "bigint" ? value.toString() : "[unserializable]";
     }
 }

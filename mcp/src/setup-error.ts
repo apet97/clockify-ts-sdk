@@ -1,12 +1,3 @@
-/**
- * Thrown lazily (at first `ctx.client` / `ctx.workspaceId` access) when the MCP
- * server was started without its required credentials. `errorResult` maps this
- * to a `setup_required` receipt, so the server stays up and every tool explains
- * the fix instead of the process crashing at startup.
- *
- * Kept apart from `client.ts` so the tool surface can classify this error
- * without loading the generated Clockify SDK.
- */
 export class MissingCredentialsError extends Error {
     readonly missing: readonly string[];
     constructor(missing: readonly string[]) {

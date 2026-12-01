@@ -280,9 +280,6 @@ describe("PostgreSQL environment boundary", () => {
     });
 
     it("contains a checked-out client error instead of crashing the process", async () => {
-        // pg removes its idle listener on checkout and then emits 'error' on the
-        // client when the backend disconnects mid-transaction; with no listener
-        // Node throws "Unhandled 'error' event" and the whole service exits.
         const onIdleClientError = vi.fn();
         const pool = await PostgresPool.fromEnvironment({}, { onIdleClientError });
         const connection = await pool.connect();
@@ -296,7 +293,6 @@ describe("PostgreSQL environment boundary", () => {
         await expect(connection.query("SELECT 1")).rejects.toThrow(/no longer usable/u);
         connection.release();
         expect(client.releasedWith).toHaveLength(1);
-        // The discarded client may still report its own teardown; that stays contained.
         expect(() => client.emit("error", new Error("late teardown"))).not.toThrow();
         expect(onIdleClientError).toHaveBeenCalledOnce();
         await pool.end();

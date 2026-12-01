@@ -1,8 +1,10 @@
 import type { McpServer } from "@modelcontextprotocol/server";
+import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "clockify-sdk-ts-115/webhook-events";
 import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
+import { offeredActions, offeredTools } from "../../read-only.js";
 import { defineGuardedTool, defineTool, successResult } from "../../result.js";
 
 import {
@@ -11,7 +13,6 @@ import {
     executeRequestTimeOff,
     executeScheduleWork,
     executeSetupWebhook,
-    WEBHOOK_EVENTS,
     invoiceClientWork,
     recordExpense,
     requestTimeOff,
@@ -33,15 +34,6 @@ import {
 } from "./time-tracking.js";
 
 export function registerWorkflowTools(server: McpServer, ctx: Context): void {
-    // clockify_tools_guide is in discovery.ts's ALWAYS_ADVERTISED_TOOLS: a
-    // first-contact, before-setup orientation tool, like clockify_docs_search
-    // / clockify_operation_guide / clockify_sdk_snippet. Its content is fully
-    // static (no live data), so unlike those other handlers it never reads
-    // `ctx` at all. `ctx.workspaceId` is a throwing getter under
-    // `makeSetupRequiredContext` — merely reading it (even just to stamp
-    // receipt metadata) would flip the whole static catalog to
-    // `setup_required`, defeating the tool's before-setup role. Do not add a
-    // `ctx.workspaceId` read here.
     defineTool(
         server,
         "clockify_tools_guide",
@@ -105,8 +97,11 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
                                 "webhook setup",
                             ],
                         },
-                    ],
-                    commonTasks: [
+                    ].flatMap((group) => {
+                        const tools = offeredTools(group.tools);
+                        return tools.length > 0 ? [{ ...group, tools }] : [];
+                    }),
+                    commonTasks: offeredActions([
                         { task: "Start using the MCP", tool: "clockify_status" },
                         {
                             task: "Create a project/task/tag bundle",
@@ -117,7 +112,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
                             task: "Review a week and decide what to fix",
                             tool: "clockify_review_week",
                         },
-                    ],
+                    ]),
                     rulesOfThumb: [
                         "Use workflow tools first.",
                         "Use IDs returned by previous calls when available.",
@@ -181,7 +176,6 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
                 is_public: z.boolean().optional(),
                 upsert: z.boolean().optional(),
             },
-            // Not idempotent: upsert:false creates a fresh entity on every call.
             idempotent: false,
         },
         async (args) =>
@@ -446,8 +440,8 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
             inputSchema: {
                 name: z.string().min(2).max(30),
                 url: z.url(),
-                event: z.enum(WEBHOOK_EVENTS).optional(),
-                webhook_event: z.enum(WEBHOOK_EVENTS).optional(),
+                event: z.enum(CLOCKIFY_WEBHOOK_EVENT_NAMES).optional(),
+                webhook_event: z.enum(CLOCKIFY_WEBHOOK_EVENT_NAMES).optional(),
             },
         },
         {
@@ -469,7 +463,11 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
                 run_id: z.string().min(1).max(48).regex(/^[A-Za-z0-9._-]+$/).optional(),
                 prefix: z.string().min(5).max(64).regex(/^(DEMO-|sdk-demo-)/).optional(),
                 date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-                upsert: z.literal(true).optional(),
+                upsert: z
+                    .boolean()
+                    .refine((value) => value, "demo seeding always reuses what exists")
+                    .optional()
+                    .describe("Only true."),
             },
             idempotent: true,
         },

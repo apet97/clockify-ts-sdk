@@ -25,11 +25,6 @@ type TagsResource = Partial<{
     delete: (req: unknown) => Promise<unknown>;
 }>;
 
-/**
- * A tags-only Context. Each SDK method records its request into `captured`
- * (keyed by method name) and returns the supplied stub. Overrides replace a
- * default so a single test can force a 4xx by throwing from one method.
- */
 function tagsContext(
     captured: Record<string, unknown>,
     overrides: TagsResource = {},
@@ -45,7 +40,7 @@ function tagsContext(
         },
         get: async (req: unknown) => {
             captured.get = req;
-            return { id: TAG_ID, name: "Billable" };
+            return { id: TAG_ID, name: "Billable", archived: false };
         },
         update: async (req: unknown) => {
             captured.update = req;
@@ -96,7 +91,6 @@ describe("clockify_tags_list", () => {
         const res = await client.callTool({ name: "clockify_tags_list", arguments: {} });
 
         expect(res.isError).toBeFalsy();
-        // Defaults: page 1, page-size 50; no name/archived filters in the request.
         expect(captured.list).toEqual({ workspaceId: "ws-1", page: 1, "page-size": 50 });
         const json = envelope(res);
         expect(json.ok).toBe(true);
@@ -113,8 +107,6 @@ describe("clockify_tags_list", () => {
         });
 
         expect(res.isError).toBeFalsy();
-        // archived:false must still be forwarded (the guard is `!== undefined`, not truthiness),
-        // and the explicit page/pageSize override the defaults.
         expect(captured.list).toEqual({
             workspaceId: "ws-1",
             page: 3,
@@ -223,7 +215,6 @@ describe("clockify_tags_create", () => {
         const json = envelope(res);
         expect(json.ok).toBe(true);
         expect(json.entity).toBe("tag");
-        // writeReceipt("created", "tag", { id, name }) -> changed.created carries the new id + name.
         const changed = json.changed as { created: Array<{ type: string; id: string; name: string }> };
         expect(changed.created).toEqual([{ type: "tag", id: TAG_ID, name: "Urgent" }]);
     });
@@ -237,7 +228,6 @@ describe("clockify_tags_create", () => {
         });
 
         expect(res.isError).toBe(true);
-        // min(1) on the name fails validation in the transport layer; the handler never runs.
         expect(captured.create).toBeUndefined();
     });
 
@@ -279,7 +269,6 @@ describe("clockify_tags_get", () => {
             workspaceId: "ws-1",
             tagId: TAG_ID,
         });
-        // Read-only tool: no changed receipt.
         expect(json.changed).toBeUndefined();
     });
 
@@ -308,10 +297,6 @@ describe("clockify_tags_get", () => {
 
 describe("clockify_tags_update", () => {
     it("reconstructs the full replace body from current state when archived is omitted", async () => {
-        // Live-proven 2026-08-09 (tags.update.replace-resets-archived): the
-        // tag PUT is a replace, and omitting `archived` RESETS it to false.
-        // A name-only body silently un-archived archived tags, so the tool
-        // now reads current state and carries every field through.
         const captured: Record<string, unknown> = {};
         const client = await connect(tagsContext(captured));
         const res = await client.callTool({
@@ -328,7 +313,6 @@ describe("clockify_tags_update", () => {
         });
         const json = envelope(res);
         expect((json.meta as { tagId: string }).tagId).toBe(TAG_ID);
-        // Domain update tools emit a chaining receipt like their siblings.
         expect((json.changed as { updated: Array<{ type: string; id: string }> }).updated).toEqual([
             { type: "tag", id: TAG_ID },
         ]);
@@ -343,8 +327,6 @@ describe("clockify_tags_update", () => {
         });
 
         expect(res.isError).toBeFalsy();
-        // A falsy `archived` must still land in the body, and the replace
-        // body carries the current name through.
         expect(captured.update).toEqual({
             workspaceId: "ws-1",
             tagId: TAG_ID,
@@ -429,7 +411,6 @@ describe("clockify_tags_delete", () => {
         });
 
         expect(res.isError).toBeFalsy();
-        // No mutation on a dry run.
         expect(captured.delete).toBeUndefined();
         const json = envelope(res);
         expect(json.ok).toBe(true);
@@ -446,7 +427,6 @@ describe("clockify_tags_delete", () => {
         });
         expect(data.risk_class).toBe("destructive");
         expect(typeof data.confirm_token).toBe("string");
-        // The `next` action re-invokes the same tool with the issued token.
         const next = json.next as Array<{ tool: string; args: { confirm_token: string } }>;
         expect(next[0]?.tool).toBe("clockify_tags_delete");
         expect(next[0]?.args.confirm_token).toBe(data.confirm_token);
@@ -506,7 +486,6 @@ describe("clockify_tags_delete", () => {
 
         expect(res.isError).toBe(true);
         expect(captured.delete).toBeUndefined();
-        // A tampered/unissued token is classified as a local invalid_request.
         expect((envelope(res).error as { code: string }).code).toBe("invalid_request");
     });
 
@@ -514,14 +493,12 @@ describe("clockify_tags_delete", () => {
         const captured: Record<string, unknown> = {};
         const client = await connect(tagsContext(captured));
 
-        // Issue a token for one tag...
         const preview = await client.callTool({
             name: "clockify_tags_delete",
             arguments: { tagId: TAG_ID, dry_run: true },
         });
         const token = (envelope(preview).data as { confirm_token: string }).confirm_token;
 
-        // ...then try to spend it against a different tag id.
         const res = await client.callTool({
             name: "clockify_tags_delete",
             arguments: { tagId: "000000000000000000000999", confirm_token: token },

@@ -9,8 +9,6 @@ describe("warnOnce", () => {
     beforeEach(() => {
         _resetWarnOnceForTests();
         warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-        // Test code itself runs under NODE_ENV=test (so warnings are
-        // silenced by default). Unset it so we can assert the warn path.
         delete process.env.NODE_ENV;
     });
 

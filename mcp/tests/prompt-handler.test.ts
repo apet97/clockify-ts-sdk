@@ -1,9 +1,3 @@
-// Exercises the `clockify-workflow-plan` prompt END TO END: the registered
-// callback body (mcp/src/prompts.ts, lines 14-35) is otherwise never invoked
-// by a test. We stand up a bare McpServer with only the prompts registered,
-// connect a real MCP client over an in-memory transport, then drive
-// listPrompts/getPrompt so the prompt handler actually runs and renders its
-// message content (both sides of the `goal?.trim() || "not specified"` arm).
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { McpServer } from "@modelcontextprotocol/server";
@@ -52,7 +46,6 @@ describe("clockify-workflow-plan prompt", () => {
         expect(plan).toBeDefined();
         expect(plan?.title).toBe("Clockify Workflow Plan");
         expect(plan?.description).toMatch(/Plan a safe Clockify workflow/i);
-        // `goal` is the single optional argument.
         const goalArg = plan?.arguments?.find((a) => a.name === "goal");
         expect(goalArg).toBeDefined();
         expect(goalArg?.required ?? false).toBe(false);
@@ -66,7 +59,6 @@ describe("clockify-workflow-plan prompt", () => {
         });
         const text = promptText(result.messages);
         expect(text).toContain("Goal: Log 2h of design work on the Acme project today");
-        // The body's standing instructions must survive rendering.
         expect(text).toContain("clockify_status");
         expect(text).toContain("dry_run");
         expect(text).toMatch(/recovery code/i);
@@ -84,8 +76,6 @@ describe("clockify-workflow-plan prompt", () => {
 
     it("falls back to 'not specified' when no goal is provided", async () => {
         const client = await connect();
-        // The argsSchema makes `arguments` itself required (an object), even though
-        // `goal` within it is optional — pass an empty args object to omit goal.
         const result = await client.getPrompt({ name: "clockify-workflow-plan", arguments: {} });
         const text = promptText(result.messages);
         expect(text).toContain("Goal: not specified");

@@ -35,8 +35,8 @@ export function registerEntityChangesTools(server: McpServer, ctx: Context): voi
                 types: zStringList(z.array(z.enum(ENTITY_CHANGE_TYPES)).min(1)),
                 start: z.string().min(1).optional(),
                 end: z.string().min(1).optional(),
-                page: z.string().optional(),
-                limit: z.string().optional(),
+                page: z.string().optional().describe("Zero-based page number."),
+                limit: z.string().optional().describe("Records per page."),
             },
             idempotent: true,
         },
@@ -49,10 +49,6 @@ export function registerEntityChangesTools(server: McpServer, ctx: Context): voi
                 ...(args.page !== undefined ? { page: args.page } : {}),
                 ...(args.limit !== undefined ? { limit: args.limit } : {}),
             };
-            // All three endpoints answer with a bare array (live-probed
-            // 2026-08-08). The spec previously typed created/updated as
-            // `string` and deleted as a paged wrapper, which is why this used
-            // to branch on the response shape as well as the change type.
             let data: ClockifyApi.EntityChangeDocument[];
             switch (args.changeType) {
                 case "created":

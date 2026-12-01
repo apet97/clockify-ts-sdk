@@ -75,7 +75,6 @@ export function createProofProcessRunner(options) {
                     stderr = append(stderr, chunk);
                 });
                 child.stdin.on("error", () => {
-                    // The child exit status owns failures when it closes stdin early.
                 });
                 child.once("error", (error) => {
                     settle(() => reject(error));
@@ -195,7 +194,6 @@ function safeContainerFailurePhase(stderr) {
                 return value.phase;
             }
         } catch {
-            // Docker diagnostics are intentionally not copied into the proof receipt.
         }
     }
     return undefined;

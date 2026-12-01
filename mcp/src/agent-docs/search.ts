@@ -1,3 +1,5 @@
+import { isOfferedText } from "../read-only.js";
+
 import { AGENT_DOC_CHUNKS, type AgentDocChunk } from "./catalog.js";
 
 export interface RankableDocument {
@@ -12,9 +14,6 @@ interface AgentDocSearchResult {
     excerpt: string;
 }
 
-/** Longest accepted search query. Ranking cost grows with the number of
- *  distinct query terms, so an unbounded query lets one call hold the event
- *  loop (a 1 MiB query took ~0.6s). Real task descriptions are far shorter. */
 export const MAX_SEARCH_QUERY_LENGTH = 500;
 
 const DIRECT_WEIGHT = 2;
@@ -29,9 +28,6 @@ const STOPWORDS: ReadonlySet<string> = new Set(
     ).split(" "),
 );
 
-/** [triggers separated by "|", expansions separated by " "]. A trigger with a
- *  space is matched as a phrase; others are matched by stem. Expansions are
- *  canonical Clockify tool terms and tool-name fragments. */
 const SYNONYMS: ReadonlyArray<readonly [string, string]> = [
     ["unpaid|unbilled|uninvoiced|owed|outstanding|overdue", "invoices_list reports_detailed reports_summary billable unsent overdue"],
     ["customer", "client"],
@@ -177,11 +173,10 @@ export function rankDocuments(
     return ranked;
 }
 
-/** Rank catalog chunks by normalized term, synonym, and rarity score against a query. */
 export function searchAgentDocs(query: string, maxResults = 5): AgentDocSearchResult[] {
     const chunksById = new Map<string, AgentDocChunk>();
     const documents: RankableDocument[] = [];
-    for (const chunk of AGENT_DOC_CHUNKS) {
+    for (const chunk of AGENT_DOC_CHUNKS.filter(({ text }) => isOfferedText(text))) {
         chunksById.set(chunk.id, chunk);
         const text = [
             chunk.id,

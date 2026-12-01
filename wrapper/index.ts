@@ -1,17 +1,4 @@
-/**
- * Package root entry for `clockify-sdk-ts-115`. Re-exports the locally
- * generated SDK surface (from `./src/index.js`) plus the
- * hand-written ergonomic helpers that live alongside it.
- *
- * Per-subpath entries are still exported individually for tree-shake
- * and intent-revealing imports (`clockify-sdk-ts-115/create-client`,
- * `clockify-sdk-ts-115/pagination`). This file just gives a single import
- * site for the common case.
- */
 export * from "./src/index.js";
-// Re-export per-status error classes flat so consumers can do
-// `import { NotFoundError } from "clockify-sdk-ts-115"` instead of
-// `ClockifyApi.NotFoundError`. The namespace import still works.
 export {
     BadRequestError,
     ForbiddenError,
@@ -104,21 +91,38 @@ export {
     type WithResponseResult,
 } from "./with-response.js";
 export {
+    CLOCKIFY_LEGACY_SIGNATURE_HEADER,
     CLOCKIFY_SIGNATURE_HEADER,
+    CLOCKIFY_WEBHOOK_EVENT_HEADER,
     constructEvent,
+    createTestDelivery,
+    createWebhookReceiver,
     getClockifySignatureToken,
+    getClockifyWebhookEvent,
+    undeliveredWebhookEvents,
     verifyClockifyWebhook,
     WebhookSignatureMismatchError,
     type ConstructEventInput,
+    type TestDeliveryInput,
+    type UndeliveredStatus,
+    type UndeliveredWebhookEvent,
+    type UndeliveredWebhookEventsOptions,
     type VerifyClockifyWebhookInput,
+    type WebhookDelivery,
+    type WebhookHandlers,
     type WebhookHeadersInput,
+    type WebhookNodeRequest,
+    type WebhookNodeResponse,
+    type WebhookReceipt,
+    type WebhookReceiver,
+    type WebhookReceiverOptions,
+    type WebhookToken,
 } from "./webhooks.js";
-// Typed webhook event union. Individual variant types (e.g. WebhookEventNewProject)
-// are available via the subpath: import type { ... } from "clockify-sdk-ts-115/webhook-events"
 export {
     CLOCKIFY_WEBHOOK_EVENT_NAMES,
     type ClockifyWebhookEvent,
     type WebhookEventName,
+    type WebhookEventOf,
 } from "./webhook-events.js";
 export { otelHooks, type OtelHooksOptions, type OtelLikeSpan } from "./otel-hooks.js";
 export { clockifyHealth, type HealthCheckResult } from "./health.js";
@@ -149,9 +153,6 @@ export {
     type ClockifyOperationResult,
     type OperationReceiptOptions,
 } from "./operation-receipt.js";
-// Amount-unit conversion (major↔minor) — Clockify money fields want integer
-// minor units; expense request `amount` is major while response `total` is
-// minor, and invoice item unitPrice is minor×100. Keep the mapping in one place.
 export {
     CLOCKIFY_AMOUNT_UNITS,
     INVOICE_ITEM_UNIT_PRICE_WIRE_SCALE,
@@ -162,17 +163,11 @@ export {
     toMinor,
     type AmountUnit,
 } from "./money.js";
-// Safe `PUT /invoices/{id}` body builder — guards the GET-then-PUT replace
-// semantics and the tax/discount name+scale asymmetry that otherwise silently
-// zero invoice tax/discount.
 export {
     INVOICE_EDITABLE_FIELDS,
     INVOICE_PERCENT_FIELD_MAP,
     invoiceUpdateBodyFromExisting,
 } from "./invoice-body.js";
-// Server-side date/period resolution — turn "yesterday" / "next Monday" / a
-// period keyword into the UTC instant the API wants, so a model or remote clock
-// never computes calendar dates.
 export {
     REPORT_PERIODS,
     isExactWeeklyRange,
@@ -183,8 +178,6 @@ export {
     type ReportPeriod,
     type WeeklyDateTime,
 } from "./dates.js";
-// Name → id resolution — turn a CLI flag / agent argument that is a name into a
-// real id (case-insensitive, grounded "did you mean?" on a miss) before the call.
 export {
     looksLikeClockifyId,
     matchByName,
@@ -203,9 +196,6 @@ export {
     type ResolveEntityResult,
 } from "./resolve.js";
 
-// Safe create-or-reuse helpers for duplicate-name-prone entities (tags, projects,
-// clients) plus archive-then-delete for projects and clients (active delete 400s
-// on the wire; clients need the body-envelope archive quirk).
 export {
     archiveThenDeleteClient,
     archiveThenDeleteProject,
@@ -222,8 +212,6 @@ export {
     type NamedRecord,
 } from "./ensure.js";
 
-// Typed report filter builders + response-narrowing accessors (so callers stop
-// casting report responses to ad-hoc inline shapes).
 export {
     detailedEntries,
     detailedFilter,
@@ -239,10 +227,8 @@ export {
     type WeeklyReportResponse,
 } from "./reports.js";
 
-// Bounded-parallel bulk helper.
 export { mapBounded, type BulkFailure, type BulkResult, type MapBoundedOptions } from "./bulk.js";
 
-// Transactional multi-step composition with rollback (runComposition + leftBehindNote).
 export {
     leftBehindNote,
     runComposition,

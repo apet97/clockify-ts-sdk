@@ -79,15 +79,6 @@
     {
       "surface": "mcp",
       "kind": "extra-param",
-      "operationOrFamily": "clockify_projects_memberships_update's `body` misuse guard",
-      "operationIds": ["updateProjectMemberships"],
-      "extraParams": ["body"],
-      "reason": "The tool declares `body: z.never().optional()` alongside `workspaceId: z.never().optional()` -- a deliberate poisoned-name guard so a model that reflexively passes a raw `body` object (mirroring the SDK's own request shape) gets a clear validation rejection instead of the value being silently dropped or misused. Providing `body` always fails validation; it exists to be rejected, not to add capability.",
-      "evidenceAnchor": "mcp/src/tools/projects.ts:registerProjectsTools"
-    },
-    {
-      "surface": "mcp",
-      "kind": "extra-param",
       "operationOrFamily": "filterWorkspaceUsers reused as the group-membership roster lookup",
       "operationIds": ["filterWorkspaceUsers"],
       "extraParams": ["groupId"],

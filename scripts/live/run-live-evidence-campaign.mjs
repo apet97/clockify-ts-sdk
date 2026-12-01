@@ -237,10 +237,6 @@ export function validateTrackedBaseline(baseCommit, targetBytes, readGitBytes = 
     const trackedOperations = JSON.parse(
         readGitBytes(baseCommit, "docs/openapi-operations.json").toString("utf8"),
     ).operations;
-    // Coverage of the current inventory and currency with an advanced source
-    // lock are what this run produces, so neither is a precondition; requiring
-    // them would make every spec/lock refresh unrunnable. Structure,
-    // sensitive-data scanning, and operationId agreement still hold.
     const errors = validateLiveEvidenceManifest(trackedManifest, {
         sourceLock: trackedSourceLock,
         operationInventory: trackedOperations,

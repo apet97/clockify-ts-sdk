@@ -1,18 +1,4 @@
 #!/usr/bin/env node
-// live-differential: does the live wire carry fields the generated types cannot express?
-//
-// Every other gate in this repo verifies internal consistency -- spec vs codegen,
-// codegen vs docs, docs vs counts. Nothing verified that a generated type matches
-// what Clockify actually RETURNS. That gap has shipped real bugs three times over
-// (see scripts/lib/live-differential.mjs for the list), so this gate closes it.
-//
-// Safety posture, identical to the live-evidence campaign:
-//   - read-only operations only; nothing here creates, mutates, or deletes,
-//   - the same orchestrator gate (CLOCKIFY_LIVE_WORKSPACE_CONFIRM + the pinned
-//     sacrificial-workspace fingerprint),
-//   - the receipt records FIELD NAMES ONLY, never a single response value,
-//   - blank credentials are an offline-safe no-op, so the gate never blocks a
-//     laptop or CI run that has no sandbox.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,7 +29,6 @@ const manifest = JSON.parse(
     fs.readFileSync(path.join(root, contract.sources.liveEvidenceManifest), "utf8"),
 );
 
-/** operationId -> operation object, keyed off the corrected spec. */
 const operationsById = new Map();
 for (const [pathKey, item] of Object.entries(spec.paths ?? {})) {
     for (const [method, operation] of Object.entries(item ?? {})) {
@@ -64,8 +49,6 @@ async function request(url) {
     return { status: res.status, body };
 }
 
-// Resolve the handful of ids the read-only surface needs. Anything unresolved
-// simply skips its operations -- it never guesses an id.
 const ids = { workspaceId };
 const me = await request(`${BASE}/user`);
 if (me.status === 200 && me.body?.id) ids.userId = me.body.id;
@@ -132,9 +115,6 @@ for (const row of rows) {
         schemaOnlyCount: diff.schemaOnly.length,
     });
     if (diff.missingFromSchema.length > 0) {
-        // A recorded drift is not a pass -- it is a tracked defect with a
-        // closure target upstream. New fields on a known-drift operation still
-        // fail, so the record cannot quietly absorb a fresh regression.
         const known = knownDriftById.get(row.operationId);
         const knownFields = new Set(known?.missingFromSchema ?? []);
         const fresh = diff.missingFromSchema.filter((field) => !knownFields.has(field));
@@ -143,7 +123,6 @@ for (const row of rows) {
             findings.push({
                 operationId: row.operationId,
                 operationKey: `${entry.method.toUpperCase()} ${entry.pathKey}`,
-                // Field NAMES only. Never a value.
                 missingFromSchema: fresh,
                 previouslyRecorded: known ? diff.missingFromSchema.length - fresh.length : 0,
             });
@@ -182,8 +161,6 @@ if (checked.length < (contract.minimumCheckedOperations ?? 1)) {
     process.exit(1);
 }
 
-// The record ratchets shut: once upstream widens a schema, the stale entry must
-// be deleted rather than linger as a standing exemption.
 const staleDrift = [...knownDriftById.keys()].filter(
     (operationId) =>
         checked.some((entry) => entry.operationId === operationId) &&
@@ -205,10 +182,8 @@ if (findings.length > 0) {
         console.error(`- ${finding.operationKey} (${finding.operationId})`);
         for (const field of finding.missingFromSchema) console.error(`    + ${field}`);
     }
-    console.error(
-        "\nFix upstream in ../GOCLMCP (usually a first-writer-wins schema-name collision),",
-    );
-    console.error("then re-snapshot spec/corrected. Do not hand-edit the snapshot.");
+    console.error("\nFix the schema in spec/corrected, record the finding in spec/evidence/discrepancies.md,");
+    console.error("then run make sdk-codegen.");
     process.exit(1);
 }
 

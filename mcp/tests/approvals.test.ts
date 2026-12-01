@@ -1,15 +1,3 @@
-/**
- * Behavior tests for the timesheet approval tools (`mcp/src/tools/approvals.ts`).
- *
- * These exercise the four approval tools end-to-end through the real
- * `buildServer` + InMemory transport so the canonical envelope, the
- * `defineTool` error-catch path, the Zod `inputSchema` validation, and each
- * tool's request-shaping branch are all covered. The previously-untested
- * branches targeted here: `clockify_approvals_list`'s `status`-filter and
- * pagination-default branches, `clockify_approvals_update_state`'s `note`
- * conditional spread, the narrower `resubmit` period enum, and the 4xx/5xx
- * error classification for every tool.
- */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, describe, expect, it } from "vitest";
@@ -25,7 +13,6 @@ afterEach(async () => {
     await teardown();
 });
 
-/** A spy approvals client: each method records its request and returns a stub row. */
 interface ApprovalsSpy {
     list: (req: unknown) => Promise<unknown>;
     submit: (req: unknown) => Promise<unknown>;
@@ -35,12 +22,6 @@ interface ApprovalsSpy {
     submitForUserWithType: (req: unknown) => Promise<unknown>;
 }
 
-/**
- * Build a Context whose `approvals` client records every request into
- * `captured` and returns a representative success value. Individual tests
- * override a single method (via `overrides`) to inject a throw for the
- * error-path assertions, mirroring the sibling tests' single-method overrides.
- */
 function approvalsContext(
     captured: Record<string, unknown>,
     overrides: Partial<ApprovalsSpy> = {},
@@ -78,7 +59,6 @@ function approvalsContext(
     };
 }
 
-/** A thrown error carrying an HTTP statusCode, matching the SDK's error shape. */
 function httpError(message: string, statusCode: number): Error {
     const err = new Error(message) as Error & { statusCode: number };
     err.statusCode = statusCode;
@@ -103,7 +83,6 @@ function envelope(res: unknown): Record<string, unknown> {
     return JSON.parse(text) as Record<string, unknown>;
 }
 
-/** The raw `content[0].text` — used for the SDK's non-JSON schema-validation errors. */
 function rawText(res: unknown): string {
     return (res as { content: Array<{ text: string }> }).content[0]?.text ?? "";
 }
@@ -117,8 +96,6 @@ describe("clockify_approvals_list", () => {
             arguments: {},
         });
         expect(res.isError).toBeFalsy();
-        // The defaults branch (`args.page ?? 1`, `args.pageSize ?? 50`) and the
-        // omitted-status branch: no `status` key on the request at all.
         expect(captured.list).toEqual({
             workspaceId: "ws-1",
             page: 1,
@@ -126,7 +103,6 @@ describe("clockify_approvals_list", () => {
         });
         const json = envelope(res);
         expect(json.ok).toBe(true);
-        // count comes from items.length, not a server-echoed field.
         expect((json.meta as { count?: number }).count).toBe(2);
         expect((json.meta as { workspaceId?: string }).workspaceId).toBe("ws-1");
         expect(Array.isArray(json.data)).toBe(true);
@@ -141,8 +117,6 @@ describe("clockify_approvals_list", () => {
             arguments: { status: "PENDING", page: 3, pageSize: 25 },
         });
         expect(res.isError).toBeFalsy();
-        // The `if (args.status)` branch must add the renamed key; page/page-size
-        // come through unchanged (no default substitution).
         expect(captured.list).toEqual({
             workspaceId: "ws-1",
             page: 3,
@@ -182,7 +156,6 @@ describe("clockify_approvals_list", () => {
             arguments: { pageSize: 500 },
         });
         expect(res.isError).toBe(true);
-        // Schema validation failures surface as a non-JSON MCP protocol error.
         expect(rawText(res)).toMatch(/-32602|Input validation/i);
         expect(captured.list).toBeUndefined();
     });
@@ -204,7 +177,6 @@ describe("clockify_approvals_list", () => {
         const json = envelope(res);
         expect(json.ok).toBe(false);
         expect((json.error as { code?: string }).code).toBe("rate_limited");
-        // rate_limited is retryable per the error registry.
         expect((json.recovery as { retryable?: boolean }).retryable).toBe(true);
     });
 });
@@ -218,7 +190,6 @@ describe("clockify_approvals_submit", () => {
             arguments: { period: "SEMI_MONTHLY", periodStart: "2026-06-01T00:00:00Z" },
         });
         expect(res.isError).toBeFalsy();
-        // The generated request uses { workspaceId, body: {...} }.
         expect(captured.submit).toEqual({
             workspaceId: "ws-1",
             body: { period: "SEMI_MONTHLY", periodStart: "2026-06-01T00:00:00Z" },
@@ -226,7 +197,6 @@ describe("clockify_approvals_submit", () => {
         const json = envelope(res);
         expect(json.ok).toBe(true);
         expect((json.meta as { workspaceId?: string }).workspaceId).toBe("ws-1");
-        // Business-write receipt: agents chain on changed.created.
         expect((json.changed as { created: Array<{ type: string; id: string }> }).created).toEqual([
             { type: "approval_request", id: "ar-9" },
         ]);
@@ -240,7 +210,6 @@ describe("clockify_approvals_submit", () => {
             arguments: { period: "BIWEEKLY", periodStart: "2026-06-01T00:00:00Z" },
         });
         expect(res.isError).toBe(true);
-        // Schema validation failures surface as a non-JSON MCP protocol error.
         expect(rawText(res)).toMatch(/period|BIWEEKLY|-32602|Input validation/i);
         expect(captured.submit).toBeUndefined();
     });
@@ -306,7 +275,6 @@ describe("clockify_approvals_update_state", () => {
             arguments: { approvalRequestId: "ar-1", state: "APPROVED" },
         });
         expect(res.isError).toBeFalsy();
-        // The conditional-spread branch: with no note, body carries only state.
         expect(captured.updateStatus).toEqual({
             workspaceId: "ws-1",
             approvalRequestId: "ar-1",
@@ -315,7 +283,6 @@ describe("clockify_approvals_update_state", () => {
         const json = envelope(res);
         expect(json.ok).toBe(true);
         expect((json.meta as { approvalRequestId?: string }).approvalRequestId).toBe("ar-1");
-        // Business-write receipt: agents chain on changed.updated.
         expect((json.changed as { updated: Array<{ type: string; id: string }> }).updated).toEqual([
             { type: "approval_request", id: "ar-1" },
         ]);
@@ -329,7 +296,6 @@ describe("clockify_approvals_update_state", () => {
             arguments: { approvalRequestId: "ar-7", state: "REJECTED", note: "Missing entries" },
         });
         expect(res.isError).toBeFalsy();
-        // The other arm of the conditional spread: body carries state + note.
         expect(captured.updateStatus).toEqual({
             workspaceId: "ws-1",
             approvalRequestId: "ar-7",
@@ -427,7 +393,6 @@ describe("clockify_approvals_resubmit", () => {
             arguments: { period: "MONTHLY", periodStart: "2026-06-01T00:00:00Z" },
         });
         expect(res.isError).toBeFalsy();
-        // resubmit uses a flat shape, distinct from submit's body envelope.
         expect(captured.resubmit).toEqual({
             workspaceId: "ws-1",
             period: "MONTHLY",
@@ -436,8 +401,6 @@ describe("clockify_approvals_resubmit", () => {
         const json = envelope(res);
         expect(json.ok).toBe(true);
         expect((json.meta as { workspaceId?: string }).workspaceId).toBe("ws-1");
-        // Resubmit returns entries rather than an approval-request id. Do not
-        // invent an empty id that an agent could try to chain into another call.
         expect(json.entity).toBe("approval_request");
         expect(json.changed).toBeUndefined();
     });

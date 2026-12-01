@@ -10,7 +10,6 @@ let hits = 0;
 let failures = 1;
 const server = createServer((_request, response) => {
     hits += 1;
-    // Never ended by the first branch's reader alone: cancelling it waits for the clone.
     if (hits <= failures) response.writeHead(503, { "retry-after": "0" }).write("partial");
     else response.writeHead(200, { "content-type": "application/json" }).end("{}");
 });
@@ -46,7 +45,6 @@ it.each(Object.keys(retries))("%s retries while a hook keeps an unread clone", a
     await retries[path]!(hooks);
     expect(hits).toBe(2);
     expect(kept).toHaveLength(2);
-    // The clone is still readable after the retry.
     const reader = kept[0]!.body!.getReader();
     expect(new TextDecoder().decode((await reader.read()).value)).toBe("partial");
     await reader.cancel();
@@ -75,7 +73,6 @@ it.each(["default options", "a timeout", "a retry policy"])("an applied delete r
     expect(kept).toHaveLength(1);
 });
 
-// A delay over 2^31-1 ms would overflow the timer and fire after 1 ms.
 it.each([2_147_484, 10_000_000, Number.MAX_SAFE_INTEGER, Number.MAX_VALUE])("a timeout of %d seconds does not expire at once", async (timeoutInSeconds) => {
     failures = 0;
     const timer = vi.spyOn(globalThis, "setTimeout");

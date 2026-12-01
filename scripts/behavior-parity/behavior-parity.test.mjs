@@ -1,15 +1,3 @@
-// scripts/behavior-parity: does the SDK client, the CLI's --json output, and
-// the MCP server agree on the outcome of the same Clockify operation, run
-// against the same mock backend?
-//
-// Run with: node --import tsx --test scripts/behavior-parity/behavior-parity.test.mjs
-//
-// Scoped to SUCCESS-parity for two representative operations (one read, one
-// write) -- see drivers.mjs's header comment for why the fault half is a
-// separate, filed follow-up rather than folded in here. This harness proves
-// the MECHANISM (three surfaces, one mock, one comparable outcome shape);
-// P5 (campaign Phase D) owns sampling policy and coverage expansion over
-// W2-licensed operations. It does not claim per-operation coverage.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -49,10 +37,6 @@ test("tags.create: SDK, CLI, and MCP each produce a matching-shape write receipt
         assert.equal(cli.outcomeClass, "ok");
         assert.equal(mcp.outcomeClass, "ok");
 
-        // Each surface creates a DIFFERENT tag (three separate calls against
-        // the same mock), so the comparison is structural -- a real,
-        // non-empty id and the exact name that surface sent -- not a shared
-        // literal id across surfaces.
         assert.equal(sdk.data.name, "behavior-parity-sdk");
         assert.ok(typeof sdk.data.id === "string" && sdk.data.id.length > 0);
 

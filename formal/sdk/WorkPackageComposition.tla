@@ -1,71 +1,37 @@
 ------------------------- MODULE WorkPackageComposition -------------------------
-\* runComposition + rollback + leftBehindNote (wrapper/compose.ts) driving
-\* the MCP create_work_package steps (mcp/src/tools/workflows/resolve.ts):
-\*   client (required: false) -> project (required: true)
-\*   -> task (required: true) -> tag (required: false)
-\*
-\* One action = one step.run() settling, or one undo() settling.  Every
-\* step.run() ends in exactly one create write (clients/projects/tasks/tags
-\* .create) or a reuse, so "what the server did" is one bit per step.
-\* A thrown create is either definitely-failed (4xx: nothing applied, assumption
-\* A2 of SdkRequestLifecycle) or possibly-committed (timeout / connection error /
-\* 5xx: the server may have applied it) -- classifyWriteOutcome's vocabulary.
-\* runComposition judges each throw with classifyStepFailure (compose.ts):
-\* step.classifyFailure ?? classifyWriteOutcome, and a classifier that throws
-\* counts as "possibly-committed" -- so a classifier throw is one more way to
-\* reach "failAmbiguous" below, never an escape from runComposition.  Anything
-\* but "definitely-failed" becomes a possibly_committed warning: it is
-\* pushed to possiblyCommitted and reported as a rollback warning on failure
-\*, and a best-effort step also pushes it to `warnings`, which an
-\* ok run returns and create_work_package forwards in its success
-\* receipt (resolve.ts).
-\* create_work_package's classifyFailure (createTracker, resolve.ts)
-\* says "definitely-failed" only for a throw before the create was sent (a
-\* read: nothing written); after it, classifyWriteOutcome decides.  A throw
-\* after the create returned is a non-SDK error ("unknown") -> also reported.
-\* So "failDefinite" = nothing applied relies on P5 + A2 (SdkRequestLifecycle).
 EXTENDS Integers, FiniteSets, Sequences, TLC
 
 CONSTANTS
-    Required,            \* <<FALSE, TRUE, TRUE, FALSE>> = resolve.ts step order
-    AmbiguousErrors,     \* TRUE: a create may fail possibly-committed
-    UndoChoices,         \* {TRUE} = every create registers undo (MCP); {TRUE,FALSE} = generic API
-    REVERT_F3,                    \* TRUE = code before 6a60b553: no possibly_committed warning
-    MUT_SkipRollback,             \* rollback() never runs the undos
-    MUT_DropNoUndoWarning,        \* rollback() omits its no_undo warning
-    MUT_UndoReused,               \* a reuse also registers an undo
-    MUT_OkDropsPossiblyCommitted, \* code before 1edf8485:
-                                  \*   a best-effort ambiguous failure warns only step_failed
-    MUT_ClassifierThrowEscapes    \* classifyStepFailure without try/catch (= code before
-                                  \*   1edf8485): a throwing classifyFailure escapes
-                                  \*   runComposition, skipping rollback and the receipt
+    Required,
+    AmbiguousErrors,
+    UndoChoices,
+    REVERT_F3,
+    MUT_SkipRollback,
+    MUT_DropNoUndoWarning,
+    MUT_UndoReused,
+    MUT_OkDropsPossiblyCommitted,
+    MUT_ClassifierThrowEscapes
 
-\* create_work_package order, resolve.ts.
 McpWorkPackageSteps == <<FALSE, TRUE, TRUE, FALSE>>
 
 N == Len(Required)
 Steps == 1..N
 
-\* What step.run() can do.
-\*   reuse        : found by name, nothing written        (returns reused)
-\*   created      : create applied, returns created (+ undo?)
-\*   failDefinite : create threw 4xx, nothing applied
-\*   failAmbiguous: create threw timeout/5xx/network; server may have applied
 RunOutcomes == {"reuse", "created", "failDefinite"}
                \cup (IF AmbiguousErrors THEN {"failAmbiguous"} ELSE {})
 
 VARIABLES
-    i,            \* next step to run
-    phase,        \* "run" | "rollback" | "done"
-    exists,       \* exists[k]: step k's entity is in the workspace because THIS run wrote it
-    reusedGone,   \* a pre-existing (reused) entity was deleted by rollback
-    undos,        \* sequence of step indices whose undo was registered (compose.ts)
-    unrollbackable, \* steps that created without an undo (compose.ts)
-    ambiguous,    \* steps whose create threw possibly-committed
-    okWarned,     \* best-effort steps whose possibly_committed warning is in `warnings`
-    rbIndex,      \* rollback cursor (runs undos in REVERSE)
-    rbWarnings,   \* number of rollbackWarnings
-    status        \* "running" | "ok" | "failed" | "escaped" (runComposition rejected)
+    i,
+    phase,
+    exists,
+    reusedGone,
+    undos,
+    unrollbackable,
+    ambiguous,
+    okWarned,
+    rbIndex,
+    rbWarnings,
+    status
 
 vars == <<i, phase, exists, reusedGone, undos, unrollbackable, ambiguous, okWarned, rbIndex, rbWarnings, status>>
 
@@ -76,7 +42,6 @@ Init ==
     /\ undos = <<>> /\ unrollbackable = {} /\ ambiguous = {} /\ okWarned = {}
     /\ rbIndex = 0 /\ rbWarnings = 0 /\ status = "running"
 
-\* `result = await step.run()` settles (compose.ts).
 RunStep ==
     /\ phase = "run" /\ i <= N
     /\ \E o \in RunOutcomes :
@@ -95,19 +60,14 @@ RunStep ==
               /\ \E appliedAnyway \in (IF o = "failAmbiguous" THEN BOOLEAN ELSE {FALSE}) :
                    exists' = [exists EXCEPT ![i] = appliedAnyway]
               /\ ambiguous' = IF o = "failAmbiguous" THEN ambiguous \cup {i} ELSE ambiguous
-              \* Under MUT_ClassifierThrowEscapes the "possibly-committed" verdict
-              \* may instead be a classifier throw that leaves runComposition.
               /\ \E escapes \in (IF o = "failAmbiguous" /\ MUT_ClassifierThrowEscapes
                                  THEN BOOLEAN ELSE {FALSE}) :
                    IF escapes
                      THEN /\ phase' = "done" /\ status' = "escaped"
                           /\ UNCHANGED <<i, okWarned, rbIndex>>
                    ELSE IF Required[i]
-                   \* required: roll back everything registered so far
                    THEN /\ phase' = "rollback" /\ rbIndex' = Len(undos)
                         /\ UNCHANGED <<i, okWarned, status>>
-                   \* best-effort: warnings.push(step_failed), then the
-                   \* possibly_committed warning too, and continue
                    ELSE /\ i' = i + 1
                         /\ okWarned' = IF o = "failAmbiguous" /\ ~MUT_OkDropsPossiblyCommitted
                                          THEN okWarned \cup {i} ELSE okWarned
@@ -120,9 +80,6 @@ AllStepsDone ==
     /\ phase' = "done" /\ status' = "ok"
     /\ UNCHANGED <<i, exists, reusedGone, undos, unrollbackable, ambiguous, okWarned, rbIndex, rbWarnings>>
 
-\* rollback(): `await entry.undo()` for i = undos.length-1 .. 0 (compose.ts).
-\* An undo either removes the entity or throws (rollback_failed warning; the
-\* entity may remain -- e.g. archive succeeded but delete threw).
 UndoStep ==
     /\ phase = "rollback" /\ rbIndex > 0 /\ ~MUT_SkipRollback
     /\ LET k == undos[rbIndex] IN
@@ -135,8 +92,6 @@ UndoStep ==
     /\ rbIndex' = rbIndex - 1
     /\ UNCHANGED <<i, phase, undos, unrollbackable, ambiguous, okWarned, status>>
 
-\* compose.ts: no_undo warning, then every possibly_committed warning
-\* (`rollbackWarnings.push(...possiblyCommitted)`), then status "failed".
 FinishFailed ==
     /\ phase = "rollback" /\ (rbIndex = 0 \/ MUT_SkipRollback)
     /\ LET noUndo   == IF unrollbackable # {} /\ ~MUT_DropNoUndoWarning THEN 1 ELSE 0
@@ -150,33 +105,18 @@ Done == phase = "done" /\ UNCHANGED vars
 Next == RunStep \/ AllStepsDone \/ UndoStep \/ FinishFailed \/ Done
 Spec == Init /\ [][Next]_vars
 
-----------------------------------------------------------------------------
-\* leftBehindNote(rollbackWarnings) is "Nothing partial was left behind." exactly
-\* when rollbackWarnings is empty (compose.ts); create_work_package puts it
-\* in its error message (resolve.ts).
 SaysClean == status = "failed" /\ rbWarnings = 0
 
-\* P7. When a failed composition says "Nothing partial was left behind.", no
-\* entity that this run wrote is left in the workspace.
 CleanNoteIsTruthful == SaysClean => \A k \in Steps : ~exists[k]
 
-\* Steps the ok receipt lists in `created` (compose.ts): every create,
-\* with or without an undo.
 CreatedSteps == unrollbackable \cup ({undos[j] : j \in 1..Len(undos)} \cap Steps)
 
-\* P7b. An ok composition never presents a possibly-committed best-effort step
-\* as cleanly absent: each one has a possibly_committed warning in `warnings`,
-\* so every entity this run may have written is either listed as created or
-\* flagged possibly_committed.
 OkReceiptIsTruthful ==
     status = "ok" =>
         /\ ambiguous \subseteq okWarned
         /\ \A k \in Steps : exists[k] => k \in CreatedSteps \cup okWarned
 
-\* P7c. A step failure never escapes runComposition: every run settles as ok
-\* or failed, so a required failure always reaches rollback and the receipt.
 StepFailureSettles == phase = "done" => status \in {"ok", "failed"}
 
-\* P8. Rollback only ever deletes what this run created -- never a reused entity.
 NeverUndoReused == ~reusedGone
 =============================================================================

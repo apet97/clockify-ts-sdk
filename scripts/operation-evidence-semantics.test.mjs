@@ -5,10 +5,7 @@ import { test } from "node:test";
 
 import { parse } from "yaml";
 
-import {
-    buildOperationEvidenceSemanticExpectations,
-    extractCanonicalPaginatedRoutes,
-} from "./lib/operation-evidence-semantics.mjs";
+import { buildOperationEvidenceSemanticExpectations } from "./lib/operation-evidence-semantics.mjs";
 
 function canonicalFixture() {
     const inventory = JSON.parse(
@@ -32,20 +29,6 @@ function canonicalFixture() {
 function sorted(values) {
     return [...values].sort();
 }
-
-test("extracts the exact pagination route contract from the canonical Ruby generator syntax", () => {
-    const source = `
-PAGINATED_LIST_OPS = Set.new([
-  ["get", "/workspaces/{workspaceId}/clients"],
-  ["post", "/workspaces/{workspaceId}/example"]
-]).freeze
-`;
-
-    assert.deepEqual(extractCanonicalPaginatedRoutes(source), [
-        ["GET", "/workspaces/{workspaceId}/clients"],
-        ["POST", "/workspaces/{workspaceId}/example"],
-    ]);
-});
 
 test("pins pagination evidence to the exact canonical page and page-size operation set", () => {
     const expectations = canonicalFixture();
@@ -123,13 +106,6 @@ test("derives every operation whose response reaches the shared TimeOffRequestSt
         "changeTimeOffRequestStatus",
         "deleteTimeOffRequest",
         "getAllTimeOffRequestsOnWorkspace",
-        // getWorkspacesWorkspaceIdTimeOffRequestsRequestId and
-        // patchWorkspacesWorkspaceIdTimeOffRequestsRequestIdStatus were removed
-        // on 2026-07-28: the whole /time-off/requests/{requestId} by-id branch
-        // returns 404 / "No static resource" / code 3000 and is now quarantined
-        // in GOCLMCP's PHANTOM_PATHS, so neither operation exists in the
-        // corrected spec any more. Status changes go through the policy-scoped
-        // changeTimeOffRequestStatus, which is still listed above.
     ]);
 
     for (const evidenceId of [

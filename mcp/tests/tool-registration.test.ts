@@ -1,8 +1,11 @@
 import type { CallToolResult, McpServer, RegisteredTool, StandardSchemaWithJSON } from "@modelcontextprotocol/server";
+import { findOperation } from "clockify-sdk-ts-115/operations";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
-import type { Context } from "../src/client.js";
+import { loadContext, type Context } from "../src/client.js";
+import { exactOperations } from "../src/exact/catalog.js";
+import { registerExactOperation } from "../src/exact/dispatch.js";
 import { ConfirmationTokenStore } from "../src/orchestration/confirmation.js";
 import {
     CONFIRMATION_META_KEY,
@@ -42,7 +45,6 @@ function captureServer(): { server: McpServer; registrations: CapturedRegistrati
     return { server, registrations };
 }
 
-/** Module constants are read while the module loads, so a test of them loads it itself. */
 async function freshResult() {
     vi.resetModules();
     return import("../src/result.js");
@@ -316,28 +318,20 @@ describe("central MCP tool registration", () => {
     });
 
     it.each([
-        ["both texts", "Title", "Description.", { title: "Title", description: "Description." }],
-        ["neither text", "", "", {}],
-    ])("lists a generated operation with %s", (_label, title, description, texts) => {
+        ["workspaces.addLimitedUsersWithInfo", {
+            title: "addLimitedUsersWithInfo", description: "POST /workspaces/{workspaceId}/limited-users",
+        }],
+        ["tags.list", { title: "List tags", description: "List tags" }],
+        ["reports.attendance", {
+            title: "Generate an attendance report",
+            description: "Generates an attendance report. The request accepts attendanceFilter as the only report-specific filter.",
+        }],
+    ])("lists %s with a title and a description", (name, texts) => {
         const { server, registrations } = captureServer();
-        defineTool(
-            server,
-            "clockify_tags_list",
-            { title, description, operationSchema: { type: "object", properties: {} } },
-            vi.fn(),
-        );
-        const { config } = registrations[0]!;
+        const { mcp } = findOperation(name)!;
+        registerExactOperation(server, loadContext({}), exactOperations().get(mcp.exact)!);
 
-        expect(
-            Object.fromEntries(Object.entries(config).filter(([key]) => key === "title" || key === "description")),
-        ).toStrictEqual(texts);
-    });
-
-    it("lists a curated tool's texts even when they are empty", () => {
-        const { server, registrations } = captureServer();
-        defineTool(server, "clockify_tags_list", { title: "", description: "" }, vi.fn());
-
-        expect(registrations[0]?.config).toMatchObject({ title: "", description: "" });
+        expect(registrations[0]?.config).toMatchObject(texts);
     });
 
     it("names every rejected field and where to read the schema", async () => {

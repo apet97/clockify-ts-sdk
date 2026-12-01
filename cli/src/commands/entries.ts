@@ -1,6 +1,3 @@
-/**
- * `clk115 entries list` and `clk115 entries delete <id>`.
- */
 import type { ClockifyApi } from "clockify-sdk-ts-115";
 import type { Command } from "commander";
 
@@ -40,14 +37,11 @@ export const registerEntriesCommand: Registrar = (program, services) => {
         .option("--description <text>", "Filter by description substring.")
         .option("--time-view-mode <mode>", TIME_VIEW_MODE_HELP)
         .action(async function (this: Command, opts) {
-            // Validate both bounds before accessing credentials or looking up the user.
             const start = opts.from ? promoteDateBoundary(opts.from, "from", "start") : undefined;
             let end = opts.to ? promoteDateBoundary(opts.to, "to", "start") : undefined;
             if (end && end !== opts.to) {
-                // The API excludes the end second. Include the whole requested calendar date.
                 const midnight = new Date(end);
                 midnight.setUTCDate(midnight.getUTCDate() + 1);
-                // The last four-digit year has no RFC 3339 next day.
                 end = midnight.getUTCFullYear() > 9999
                     ? promoteDateBoundary(opts.to, "to", "end")
                     : midnight.toISOString().replace(".000Z", "Z");
@@ -103,9 +97,6 @@ export const registerEntriesCommand: Registrar = (program, services) => {
             const timeEntryIds = splitList(opts.ids);
             if (timeEntryIds.length === 0) throw new UsageError("--ids needs at least one time-entry ID");
             const { client, workspaceId, output } = await resolveContext(this, services);
-            // The endpoint is a POST that only reads. It returns the entries it
-            // finds and silently omits IDs it cannot resolve, so the response
-            // can be shorter than the request.
             const items = await client.timeEntries.getMultipleTimeEntries({
                 workspaceId,
                 body: { timeEntryIds, hydrated: opts.hydrated === true },

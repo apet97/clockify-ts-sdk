@@ -102,7 +102,7 @@ describe(TOOL_NAME, () => {
 
         expect(result.isError).toBeFalsy();
         expect(seen.diagnose).toEqual([
-            { workspaceId: "workspace-1", webhookId: "webhook-1", page: 1, size: 50 },
+            { workspaceId: "workspace-1", webhookId: "webhook-1", page: 0, size: 50 },
         ]);
         const json = envelope(result);
         expect(json.ok).toBe(true);
@@ -140,7 +140,7 @@ describe(TOOL_NAME, () => {
             {
                 workspaceId: "workspace-1",
                 webhookId: "webhook-2",
-                page: 3,
+                page: 2,
                 size: 25,
                 statuses: "RETRYING",
             },

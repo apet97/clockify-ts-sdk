@@ -276,7 +276,6 @@ function authInfoFromClaims(
         throw invalidToken();
     }
     return {
-        // The serving context never needs the bearer secret after verification.
         token: "",
         clientId,
         scopes,

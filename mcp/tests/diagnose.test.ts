@@ -3,12 +3,6 @@ import { describe, expect, it } from "vitest";
 
 import { FAILURE_HINTS, failureCode, failureHint } from "../src/diagnose.js";
 
-// Build a REAL ClockifyApiError (the production shape) rather than a plain
-// Error+statusCode. A plain Error skips the SDK classifier and takes the
-// HTTP-status fallback in errorCodeForError -- the opposite path from production,
-// which masks the 402 -> feature_unavailable regression. 402 is not in the
-// subclass-promotion table, so a ConflictError carrying an arbitrary statusCode
-// classifies exactly as the base ClockifyApiError(status) the runtime throws.
 const http = (status: number, message = "x") => new ConflictError({ statusCode: status, message });
 
 describe("failureCode", () => {
@@ -66,9 +60,8 @@ describe("failureHint", () => {
     });
 
     it("falls back to the registry recovery for a code without a custom hint", () => {
-        // 409 -> conflict, which is NOT in FAILURE_HINTS, so the registry text wins.
         const out = failureHint(http(409));
-        expect(out.hint).not.toBe(""); // registry recoveryForCode("conflict")
+        expect(out.hint).not.toBe("");
         expect(FAILURE_HINTS.conflict).toBeUndefined();
         expect(out.retryable).toBe(false);
     });

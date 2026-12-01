@@ -1,12 +1,6 @@
-/**
- * Invoice-document tools — wraps `client.invoices.{list, filter, get, create,
- * update, delete, updateStatus}` and `client.invoiceItems.import`.
- * `clockify_invoices_info` hits the richer POST /invoices/info projection.
- * Line items live in `./items.ts` and payments in `./payments.ts`.
- */
 import type { McpServer } from "@modelcontextprotocol/server";
-import { invoiceUpdateBodyFromExisting } from "clockify-sdk-ts-115/invoice-body";
-import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { defined, type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { invoiceUpdate, type InvoiceUpdateBody } from "clockify-sdk-ts-115/updates";
 import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../../arg-shapes.js";
@@ -17,21 +11,7 @@ import { normalizeDate } from "../workflows/resolve.js";
 const INVOICE_STATUSES = ["UNSENT", "SENT", "PAID", "PARTIALLY_PAID", "VOID", "OVERDUE"] as const;
 const INVOICE_SORT_COLUMNS = ["ID", "CLIENT", "DUE_ON", "ISSUE_DATE", "AMOUNT", "BALANCE"] as const;
 const INVOICE_SORT_ORDERS = ["ASCENDING", "DESCENDING"] as const;
-type InvoiceObject = Record<string, unknown>;
-type InvoiceUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateInvoicesRequest>;
-type InvoicePatch = Partial<InvoiceUpdateBody>;
 
-function invoiceUpdateBody(existing: InvoiceObject, patch: InvoicePatch): InvoiceUpdateBody {
-    return invoiceUpdateBodyFromExisting(existing, patch);
-}
-
-function sameInvoiceBody(left: InvoiceUpdateBody, right: InvoiceUpdateBody): boolean {
-    return JSON.stringify(left) === JSON.stringify(right);
-}
-
-// Clockify invoice endpoints require RFC3339 datetimes; promote
-// date-only input (YYYY-MM-DD) to midnight UTC so CLI users typing
-// natural dates don't 400.
 function normaliseInvoiceDate(value: string): string {
     const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
     const rfc3339 = /^\d{4}-\d{2}-\d{2}[Tt](?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:[Zz]|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(
@@ -39,8 +19,6 @@ function normaliseInvoiceDate(value: string): string {
     );
     if (!dateOnly && !rfc3339) throw new TypeError("not a date or RFC3339 datetime");
 
-    // Validate the calendar prefix separately. Date.parse accepts full values
-    // such as 2026-02-30T00:00:00Z and silently rolls them into March.
     normalizeDate(value.slice(0, 10));
     return dateOnly ? `${value}T00:00:00Z` : value;
 }
@@ -70,8 +48,6 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
-                // Accept a single status (back-compat) or several; both fold into the
-                // typed `statuses` array the GET route honours.
                 status: z.enum(INVOICE_STATUSES).optional(),
                 statuses: zStringList(z.array(z.enum(INVOICE_STATUSES))).optional(),
                 sortColumn: z
@@ -85,10 +61,6 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
             },
         },
         async (args) => {
-            // ListInvoicesRequest is typed for the live GET route: `statuses` is an
-            // InvoiceStatus[] and `sort-column`/`sort-order` are first-class query params,
-            // so no untyped escape is needed. Merge single `status` + `statuses[]` and
-            // dedupe so callers can use either shape.
             const statuses = [
                 ...(args.status ? [args.status] : []),
                 ...(args.statuses ?? []),
@@ -235,36 +207,23 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         },
         {
             preview: async (args) => {
-                // PUT /invoices REPLACES the document, and tax/discount are asymmetric
-                // on the wire (GET returns discount/tax/tax2 ×100 ints; PUT wants
-                // *Percent). Read the current invoice and rebuild a clean body so a
-                // sparse update never wipes untouched fields or silently zeroes
-                // tax/discount.
-                const existing = (await ctx.client.invoices.get({
+                const existing = await ctx.client.invoices.get({
                     workspaceId: ctx.workspaceId,
                     invoiceId: args.invoiceId,
-                })) as InvoiceObject;
-                const patch: InvoicePatch = {};
-                if (args.clientId !== undefined) patch.clientId = args.clientId;
-                if (args.number !== undefined) patch.number = args.number;
-                if (args.currency !== undefined) patch.currency = args.currency;
-                if (args.issuedDate !== undefined)
-                    patch.issuedDate = normaliseInvoiceDate(args.issuedDate);
-                if (args.dueDate !== undefined) patch.dueDate = normaliseInvoiceDate(args.dueDate);
-                if (args.note !== undefined) patch.note = args.note;
-                if (args.subject !== undefined) patch.subject = args.subject;
-                if (args.taxPercent !== undefined) patch.taxPercent = args.taxPercent;
-                if (args.tax2Percent !== undefined) patch.tax2Percent = args.tax2Percent;
-                if (args.discountPercent !== undefined)
-                    patch.discountPercent = args.discountPercent;
+                });
+                const { invoiceId: _invoiceId, issuedDate, dueDate, ...fields } = args;
+                const patch: Partial<InvoiceUpdateBody> = defined({
+                    ...fields,
+                    issuedDate: issuedDate === undefined ? undefined : normaliseInvoiceDate(issuedDate),
+                    dueDate: dueDate === undefined ? undefined : normaliseInvoiceDate(dueDate),
+                });
                 if (Object.keys(patch).length === 0) {
                     throw new TypeError(
                         "Invoice update is a no-op; provide at least one changed field.",
                     );
                 }
-                const currentBody = invoiceUpdateBody(existing, {});
-                const body = invoiceUpdateBody(existing, patch);
-                if (sameInvoiceBody(currentBody, body)) {
+                const body = invoiceUpdate.body(existing, patch);
+                if (invoiceUpdate.changed(existing, patch).length === 0) {
                     throw new TypeError(
                         "Invoice update is a no-op: the supplied fields match current state; provide a changed field.",
                     );
@@ -344,8 +303,6 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 },
             }),
             execute: async (preview) => {
-                // The status route answers with no body, so there is nothing to
-                // return as data; the receipt carries the outcome.
                 await dispatchedWrite(ctx.client.invoices.updateStatus(preview.request));
                 return successResult(
                     "clockify_invoices_update_status",
@@ -402,39 +359,13 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         },
         {
             preview: async (args) => {
-                const { invoiceId, projectFilter } = args;
-                const typedProjectFilter: ClockifyApi.ContainsArchivedFilterRequest = {
-                    status: projectFilter?.status ?? "ACTIVE",
-                };
-                if (projectFilter?.contains !== undefined) {
-                    typedProjectFilter.contains = projectFilter.contains;
-                }
-                if (projectFilter?.ids !== undefined) typedProjectFilter.ids = projectFilter.ids;
-                const body: ClockifyRequestBody<ClockifyApi.ImportInvoiceItemsRequest> = {
-                    from: args.from,
-                    to: args.to,
-                    importExpenses: args.importExpenses ?? false,
-                    timeEntryGroupType: args.timeEntryGroupType ?? "GROUPED",
-                    projectFilter: typedProjectFilter,
-                };
-                if (args.expenseFieldsForDetailedGroup !== undefined) {
-                    body.expenseFieldsForDetailedGroup = args.expenseFieldsForDetailedGroup;
-                }
-                if (args.expensesGroupBy !== undefined) body.expensesGroupBy = args.expensesGroupBy;
-                if (args.expensesGroupType !== undefined)
-                    body.expensesGroupType = args.expensesGroupType;
-                if (args.roundTimeEntryDuration !== undefined) {
-                    body.roundTimeEntryDuration = args.roundTimeEntryDuration;
-                }
-                if (args.timeEntryFieldsForDetailedGroup !== undefined) {
-                    body.timeEntryFieldsForDetailedGroup = args.timeEntryFieldsForDetailedGroup;
-                }
-                if (args.timeEntryPrimaryGroupBy !== undefined) {
-                    body.timeEntryPrimaryGroupBy = args.timeEntryPrimaryGroupBy;
-                }
-                if (args.timeEntrySecondaryGroupBy !== undefined) {
-                    body.timeEntrySecondaryGroupBy = args.timeEntrySecondaryGroupBy;
-                }
+                const { invoiceId, projectFilter, importExpenses = false, timeEntryGroupType = "GROUPED", ...fields } = args;
+                const body: ClockifyRequestBody<ClockifyApi.ImportInvoiceItemsRequest> = defined({
+                    ...fields,
+                    importExpenses,
+                    timeEntryGroupType,
+                    projectFilter: { ...projectFilter, status: projectFilter?.status ?? "ACTIVE" },
+                });
                 const request: ClockifyApi.ImportInvoiceItemsRequest = {
                     workspaceId: ctx.workspaceId,
                     invoiceId,

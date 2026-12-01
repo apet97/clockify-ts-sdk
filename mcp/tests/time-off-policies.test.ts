@@ -6,6 +6,7 @@ import type { Context } from "../src/client.js";
 import { buildServer } from "../src/server.js";
 
 import { callGuarded } from "./guarded-call.js";
+import { policyRecord } from "./records.js";
 
 let teardown: () => Promise<void> = async () => {};
 
@@ -13,9 +14,9 @@ afterEach(async () => {
     await teardown();
 });
 
-/** A policy as the GET exposes it: scope is FLAT (userIds/userGroupIds). */
 function existingPolicy(): Record<string, unknown> {
     return {
+        ...policyRecord(),
         id: "pol-1",
         name: "PTO",
         color: "#00ff00",
@@ -36,7 +37,6 @@ function existingPolicy(): Record<string, unknown> {
         },
         archived: false,
         everyoneIncludingNew: false,
-        hasExpiration: false,
         icon: "UMBRELLA",
         userIds: ["u1", "u2"],
         userGroupIds: ["g1"],
@@ -69,9 +69,6 @@ function policiesContext(captured: Record<string, unknown>, policy = existingPol
                     return { id: "pol-1", archived: true };
                 },
             },
-            // The scope tools now resolve a name in an id slot through the list/filter
-            // resolvers; the resolver matches a non-hex ref against listed ids first, so
-            // the short ids these fixtures use must appear in the listed users/groups.
             users: {
                 list: async () => [
                     { id: "u1", name: "User One" },
@@ -111,8 +108,6 @@ describe("clockify_time_off_policies_list — query-string page form", () => {
         expect(res.isError).toBeFalsy();
         const list = captured.list as Record<string, unknown>;
         expect(list.workspaceId).toBe("ws-1");
-        // ListTimeOffPoliciesRequest declares page:string; the wire form is the
-        // query string (live-verified 200 honoring page-size, 2026-06-18).
         expect(list.page).toBe("1");
         expect(list["page-size"]).toBe(50);
     });
@@ -124,15 +119,13 @@ describe("clockify_time_off_policies_update — replace-safe, flat body, scope r
         const client = await connect(policiesContext(captured));
         const res = await callGuarded(client, {
             name: "clockify_time_off_policies_update",
-            arguments: { policyId: "pol-1", name: "Vacation" },
+            arguments: { policyId: "pol-1", hasExpiration: true, name: "Vacation" },
         });
         expect(res.isError).toBeFalsy();
         expect(captured.get).toEqual({ workspaceId: "ws-1", policyId: "pol-1" });
         const update = captured.update as Record<string, unknown>;
-        // Fields are FLAT on the request (the generated method reads them flat).
         expect(update.body).toBeUndefined();
         expect(update.name).toBe("Vacation");
-        // Carried forward from the GET (replace-safety).
         expect(update.color).toBe("#00ff00");
         expect(update.negativeBalance).toEqual({
             amount: 5,
@@ -150,8 +143,7 @@ describe("clockify_time_off_policies_update — replace-safe, flat body, scope r
             userIds: [],
         });
         expect(update.everyoneIncludingNew).toBe(false);
-        expect(update.hasExpiration).toBe(false);
-        // Scope reconstructed from flat userIds/userGroupIds.
+        expect(update.hasExpiration).toBe(true);
         expect(update.users).toEqual({ contains: "CONTAINS", ids: ["u1", "u2"], status: "ACTIVE" });
         expect(update.userGroups).toEqual({ contains: "CONTAINS", ids: ["g1"], status: "ACTIVE" });
         expect(update.userIds).toBeUndefined();
@@ -164,7 +156,7 @@ describe("clockify_time_off_policies_update — replace-safe, flat body, scope r
         const client = await connect(policiesContext(captured));
         await callGuarded(client, {
             name: "clockify_time_off_policies_update",
-            arguments: { policyId: "pol-1", userIds: ["u9"] },
+            arguments: { policyId: "pol-1", hasExpiration: true, userIds: ["u9"] },
         });
         const update = captured.update as Record<string, unknown>;
         expect(update.users).toEqual({ contains: "CONTAINS", ids: ["u9"], status: "ACTIVE" });
@@ -175,40 +167,46 @@ describe("clockify_time_off_policies_update — replace-safe, flat body, scope r
         const client = await connect(policiesContext(captured));
         await callGuarded(client, {
             name: "clockify_time_off_policies_update",
-            arguments: { policyId: "pol-1", name: "Vacation" },
+            arguments: { policyId: "pol-1", hasExpiration: true, name: "Vacation" },
         });
         const update = captured.update as Record<string, unknown>;
-        // Policies diverge from holidays: the live-verified addon sends ACTIVE.
         expect((update.users as { status: string }).status).toBe("ACTIVE");
         expect((update.users as { status: string }).status).not.toBe("ALL");
         expect((update.userGroups as { status: string }).status).toBe("ACTIVE");
         expect((update.userGroups as { status: string }).status).not.toBe("ALL");
     });
 
-    it("rejects a no-op and never sends the replacement", async () => {
+    it("sends the same values again, because the stored expiration is unknown", async () => {
         const captured: Record<string, unknown> = {};
         const client = await connect(policiesContext(captured));
         const res = await callGuarded(client, {
             name: "clockify_time_off_policies_update",
-            arguments: { policyId: "pol-1", name: "PTO" },
+            arguments: { policyId: "pol-1", hasExpiration: false, name: "PTO" },
+        });
+        expect(res.isError).toBeFalsy();
+        expect(captured.update).toMatchObject({ name: "PTO", hasExpiration: false });
+    });
+
+    it("refuses a call that does not say whether the balance expires", async () => {
+        const captured: Record<string, unknown> = {};
+        const client = await connect(policiesContext(captured));
+        const res = await client.callTool({
+            name: "clockify_time_off_policies_update",
+            arguments: { policyId: "pol-1", name: "Vacation", dry_run: true },
         });
         expect(res.isError).toBe(true);
-        const error = JSON.parse(
-            (res as unknown as { content: Array<{ text: string }> }).content[0]?.text ?? "{}",
-        ).error as { code: string };
-        expect(error.code).toBe("invalid_request");
-        expect(captured.get).toEqual({ workspaceId: "ws-1", policyId: "pol-1" });
-        expect(captured.update).toBeUndefined();
+        expect(JSON.stringify(res.structuredContent)).toContain("hasExpiration");
+        expect(captured).toEqual({});
     });
 
     it("rejects missing required replacement state before mutation", async () => {
         const captured: Record<string, unknown> = {};
         const incomplete = existingPolicy();
-        delete incomplete.hasExpiration;
+        delete incomplete.allowHalfDay;
         const client = await connect(policiesContext(captured, incomplete));
         const res = await callGuarded(client, {
             name: "clockify_time_off_policies_update",
-            arguments: { policyId: "pol-1", name: "Vacation" },
+            arguments: { policyId: "pol-1", hasExpiration: true, name: "Vacation" },
         });
         expect(res.isError).toBe(true);
         expect(captured.update).toBeUndefined();

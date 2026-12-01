@@ -1,7 +1,6 @@
 {
     "schemaVersion": 1,
     "purpose": "Independent semantic expectations used to validate evidence-anchor operation sets instead of trusting the manually reviewed anchor inventory alone.",
-    "canonicalPaginationSource": "../GOCLMCP/scripts/gen-clockify-openapi#PAGINATED_LIST_OPS",
     "canonicalPaginatedRoutes": [
         ["GET", "/workspaces/{workspaceId}/approval-requests"],
         ["GET", "/workspaces/{workspaceId}/clients"],

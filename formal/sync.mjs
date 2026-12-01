@@ -24,7 +24,6 @@ export function syncIssues(root, syncCommit, skill, files) {
     }
 }
 
-// The ignored request runtime is emitted as a single String.raw literal.
 export function generatedRequestMatches(generated, emitter) {
     const body = generated.slice(GENERATED_BANNER.length);
     return generated.startsWith(GENERATED_BANNER) &&

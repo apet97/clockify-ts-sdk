@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-// Validates docs/service-routing-matrix.json (ROUTE-001/H02-ROUTING) and
-// derives the empirical operation-to-service map from the corrected
-// OpenAPI's per-operation `servers` overrides. This is evidence tooling
-// only -- no runtime routing behavior changes here (that is ROUTE-002,
-// gated on H02-ROUTING human approval of this matrix).
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -44,7 +39,6 @@ function isPlainObject(value) {
     return value != null && typeof value === "object" && !Array.isArray(value);
 }
 
-/** Validate a candidate Clockify workspace-subdomain DNS label. Returns { ok, reason }. */
 export function validateSubdomainLabel(label) {
     if (!isNonEmptyString(label)) return { ok: false, reason: "subdomain label must be a non-empty string" };
     if (label !== label.toLowerCase()) return { ok: false, reason: "subdomain label must be lowercase" };
@@ -142,10 +136,6 @@ function checkRow(row, label, reasons, { regionalPrefixes } = {}) {
     }
 }
 
-/**
- * Validate a service-routing-matrix document. Returns { ok, reasons }.
- * Pure -- does not read the filesystem.
- */
 export function validateServiceRoutingMatrix(matrix) {
     const reasons = [];
 
@@ -193,9 +183,6 @@ export function validateServiceRoutingMatrix(matrix) {
         }
     }
 
-    // H02-ROUTING approval gate (runtime routing must never be built from a
-    // provisional/unapproved matrix -- this is a permanent property of the
-    // checker from H02-ROUTING onward, not a one-time check).
     if (matrix.approved !== true) {
         reasons.push("approved must be exactly true (H02-ROUTING has not signed off on this matrix)");
     }
@@ -212,12 +199,6 @@ export function validateServiceRoutingMatrix(matrix) {
     return { ok: reasons.length === 0, reasons };
 }
 
-/**
- * Resolve each corrected-spec operation to exactly one service id by its
- * effective server host (operation-level servers override, else the first
- * root server). Returns { ok, serviceByOperationId, counts, reasons }.
- * Pure -- takes already-parsed operations/root servers.
- */
 export function deriveOperationServiceMap(operations, rootServers) {
     const HOST_TO_SERVICE = {
         "api.clockify.me": "api",
@@ -260,11 +241,6 @@ export function deriveOperationServiceMap(operations, rootServers) {
     };
 }
 
-/**
- * Compare the reviewed matrix snapshot with the current corrected-spec
- * derivation. The approved rows remain evidence, but their operation counts
- * must not silently age past a regenerated OpenAPI surface.
- */
 export function compareStoredOperationServiceDerivation(matrix, derivation) {
     const reasons = [];
     const stored = matrix?.operationServiceDerivation;

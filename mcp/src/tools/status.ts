@@ -1,21 +1,14 @@
 import type { McpServer } from "@modelcontextprotocol/server";
+import type { ClockifyErrorCode } from "clockify-sdk-ts-115/error-codes";
 
 import type { Context } from "../client.js";
 import { failureHint } from "../diagnose.js";
-import type { ClockifyErrorCode } from "../error-codes.js";
 import { httpCredentialSource } from "../http-context.js";
 import { defineTool, entityId, successResult, type RecoveryHint } from "../result.js";
 
 import { findRunningEntry } from "./timer-stop.js";
 import { entryRateMeta } from "./workflows/review.js";
 
-/**
- * Recovery resolver for clockify_status. Reuses the shared failure-class hint
- * (failureHint) and, on the two first-timer friction classes — no credentials
- * yet (`setup_required`) or a present-but-invalid key (`auth_or_permission`) —
- * points the user at the clockify-getting-started prompt. Other classes (rate
- * limit, network, upstream) keep the unembellished failure-class hint.
- */
 function statusRecovery(err: unknown, code: ClockifyErrorCode): RecoveryHint {
     const base = failureHint(err, code);
     if (!httpCredentialSource.getStore() && (code === "setup_required" || code === "auth_or_permission")) {
@@ -36,8 +29,6 @@ export function registerStatusTool(server: McpServer, ctx: Context): void {
         async () => {
             const user = await ctx.client.users.getCurrentUser();
             const userId = entityId(user) ?? "";
-            // Self-scoped lookup: works for every role, unlike the workspace-wide
-            // in-progress list (see findRunningEntry).
             const running = await findRunningEntry(ctx, userId);
             return successResult(
                 "clockify_status",

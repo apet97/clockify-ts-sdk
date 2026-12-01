@@ -1,10 +1,7 @@
-/**
- * Workspace + project custom fields. Clockify splits the surface in
- * two: workspace-level definitions (list/create/update/delete) and
- * project-scoped associations (list/update/remove).
- */
 import type { McpServer } from "@modelcontextprotocol/server";
+import { findCustomField } from "clockify-sdk-ts-115/lookup";
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { customFieldUpdate } from "clockify-sdk-ts-115/updates";
 import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../arg-shapes.js";
@@ -20,96 +17,6 @@ const CUSTOM_FIELD_TYPES = [
     "LINK",
 ] as const;
 const CUSTOM_FIELD_STATUSES = ["INACTIVE", "VISIBLE", "INVISIBLE"] as const;
-type CustomFieldUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateForWorkspaceCustomFieldsRequest>;
-
-function customFieldType(value: unknown): ClockifyApi.CustomFieldType {
-    const match = CUSTOM_FIELD_TYPES.find((candidate) => candidate === value);
-    if (match === undefined) {
-        throw new TypeError("Cannot update custom field: current type is missing or invalid.");
-    }
-    return match;
-}
-
-function customFieldStatus(value: unknown): ClockifyApi.CustomFieldStatus {
-    const match = CUSTOM_FIELD_STATUSES.find((candidate) => candidate === value);
-    if (match === undefined) {
-        throw new TypeError("Cannot update custom field: current status is invalid.");
-    }
-    return match;
-}
-
-function customFieldValue(value: unknown): ClockifyApi.CustomFieldValue {
-    if (
-        value === null ||
-        typeof value === "string" ||
-        typeof value === "boolean" ||
-        (typeof value === "number" && Number.isFinite(value))
-    ) {
-        return value;
-    }
-    if (Array.isArray(value)) {
-        if (value.some((item) => typeof item !== "string")) {
-            throw new TypeError(
-                "Cannot update custom field: current workspaceDefaultValue is invalid.",
-            );
-        }
-        return [...value];
-    }
-    if (typeof value === "object") {
-        return { ...(value as Record<string, unknown>) };
-    }
-    throw new TypeError("Cannot update custom field: current workspaceDefaultValue is invalid.");
-}
-
-function customFieldUpdateBody(current: unknown): CustomFieldUpdateBody {
-    if (current == null || typeof current !== "object") {
-        throw new TypeError("Cannot update custom field: current state is unavailable.");
-    }
-    const value = current as Record<string, unknown>;
-    if (typeof value.name !== "string" || value.name.length === 0) {
-        throw new TypeError("Cannot update custom field: current name is missing.");
-    }
-    const body: CustomFieldUpdateBody = {
-        name: value.name,
-        type: customFieldType(value.type),
-    };
-    if (value.allowedValues !== undefined) {
-        if (
-            !Array.isArray(value.allowedValues) ||
-            value.allowedValues.some((v) => typeof v !== "string")
-        ) {
-            throw new TypeError("Cannot update custom field: current allowedValues are invalid.");
-        }
-        body.allowedValues = [...value.allowedValues];
-    }
-    for (const field of ["description", "placeholder"] as const) {
-        const fieldValue = value[field];
-        if (fieldValue === undefined || fieldValue === null) continue;
-        if (typeof fieldValue !== "string") {
-            throw new TypeError(`Cannot update custom field: current ${field} is invalid.`);
-        }
-        body[field] = fieldValue;
-    }
-    for (const field of ["onlyAdminCanEdit", "required"] as const) {
-        const fieldValue = value[field];
-        if (fieldValue === undefined) continue;
-        if (typeof fieldValue !== "boolean") {
-            throw new TypeError(`Cannot update custom field: current ${field} is invalid.`);
-        }
-        body[field] = fieldValue;
-    }
-    if (value.status !== undefined) {
-        body.status = customFieldStatus(value.status);
-    }
-    if (value.workspaceDefaultValue !== undefined) {
-        body.workspaceDefaultValue = customFieldValue(value.workspaceDefaultValue);
-    }
-    return body;
-}
-
-function sameCustomFieldValue(left: unknown, right: unknown): boolean {
-    return JSON.stringify(left) === JSON.stringify(right);
-}
 
 export function registerCustomFieldsTools(server: McpServer, ctx: Context): void {
     defineTool(
@@ -197,70 +104,23 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
             idempotent: true,
         },
         async (args) => {
-            let current: unknown;
-            const seenPages = new Set<string>();
-            for (let page = 1; current === undefined; page += 1) {
-                const listed = (await ctx.client.customFields.listForWorkspace({
-                    workspaceId: ctx.workspaceId,
-                    page,
-                    "page-size": 200,
-                })) as unknown;
-                if (!Array.isArray(listed)) {
-                    throw new TypeError(
-                        "Cannot update custom field: workspace field list is invalid.",
-                    );
-                }
-                const fingerprint = JSON.stringify(
-                    listed.map((item) =>
-                        item != null && typeof item === "object"
-                            ? ((item as { id?: unknown }).id ?? null)
-                            : null,
-                    ),
-                );
-                if (seenPages.has(fingerprint)) {
-                    throw new TypeError(
-                        "Cannot update custom field: workspace field pagination repeated a page.",
-                    );
-                }
-                seenPages.add(fingerprint);
-                current = listed.find(
-                    (item) =>
-                        item != null &&
-                        typeof item === "object" &&
-                        (item as { id?: unknown }).id === args.customFieldId,
-                );
-                if (current !== undefined || listed.length < 200) break;
-            }
+            const current = await findCustomField(ctx.client, {
+                workspaceId: ctx.workspaceId,
+                customFieldId: args.customFieldId,
+            });
             if (current === undefined) {
                 throw new TypeError("Cannot update custom field: current field was not found.");
             }
-            const body = customFieldUpdateBody(current);
-            let changed = false;
-            if (args.name !== undefined) {
-                changed ||= !sameCustomFieldValue(body.name, args.name);
-                body.name = args.name;
-            }
-            if (args.allowedValues !== undefined) {
-                changed ||= !sameCustomFieldValue(body.allowedValues, args.allowedValues);
-                body.allowedValues = args.allowedValues;
-            }
-            if (args.required !== undefined) {
-                changed ||= !sameCustomFieldValue(body.required, args.required);
-                body.required = args.required;
-            }
-            if (args.placeholder !== undefined) {
-                changed ||= !sameCustomFieldValue(body.placeholder, args.placeholder);
-                body.placeholder = args.placeholder;
-            }
-            if (args.description !== undefined) {
-                changed ||= !sameCustomFieldValue(body.description, args.description);
-                body.description = args.description;
-            }
-            if (args.status !== undefined) {
-                changed ||= !sameCustomFieldValue(body.status, args.status);
-                body.status = args.status;
-            }
-            if (!changed) {
+            const patch = {
+                name: args.name,
+                allowedValues: args.allowedValues,
+                required: args.required,
+                placeholder: args.placeholder,
+                description: args.description,
+                status: args.status,
+            };
+            const body = customFieldUpdate.body(current, patch);
+            if (customFieldUpdate.changed(current, patch).length === 0) {
                 throw new TypeError("Custom field update is a no-op; provide a changed field.");
             }
             const request: ClockifyApi.UpdateForWorkspaceCustomFieldsRequest = {
@@ -357,10 +217,6 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
             idempotent: true,
         },
         async (args) => {
-            // editProjectCustomFieldDefaultValue (PATCH project custom field) accepts ONLY
-            // defaultValue + status (CustomFieldProjectDefaultValuesRequest). allowedValues is
-            // not part of that body — it belongs to the workspace-level definition — so it is
-            // never sent here.
             if (args.status === undefined && args.defaultValue === undefined) {
                 throw new TypeError(
                     "Project custom field update is a no-op; provide a changed field.",

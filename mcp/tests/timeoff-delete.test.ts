@@ -1,11 +1,3 @@
-/**
- * The flat `timeOff.delete` route (`/time-off/requests/{id}`) 404s live; the
- * working delete is the policy-scoped `timeOff.withdraw`
- * (`/time-off/policies/{policyId}/requests/{id}`, 200 on a PENDING request,
- * live-verified 2026-06-22). `clockify_time_off_requests_delete` must require
- * `policyId` and call `withdraw`, never the dead flat route. See
- * spec/evidence/discrepancies.md `time-off.requests.delete.policy-scoped-only-pending`.
- */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, describe, expect, it } from "vitest";
@@ -53,7 +45,7 @@ describe("clockify_time_off_requests_delete — policy-scoped withdraw, not the 
                         return { id: "req-1" };
                     },
                     delete: async (r: unknown) => {
-                        captured.delete = r; // dead flat route — must NOT be called
+                        captured.delete = r;
                         return {};
                     },
                 },

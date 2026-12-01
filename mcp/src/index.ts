@@ -1,18 +1,18 @@
 #!/usr/bin/env node
-/** MCP stdio entrypoint; importing it does not start the server. */
 
 import { serveStdio, type StdioServerHandle } from "@modelcontextprotocol/server/stdio";
 
 import { loadContext, warnStartupDiagnostics } from "./client.js";
 import { resolvesToModule } from "./direct-invocation.js";
 import { buildServer } from "./server.js";
-import { selectToolSurface } from "./tools/discovery.js";
+import { selectReadOnly, selectToolSurface } from "./tools/discovery.js";
 
 export function main(): StdioServerHandle {
     const surface = selectToolSurface(process.env);
+    const readOnly = selectReadOnly(process.env);
     const ctx = loadContext();
     warnStartupDiagnostics(ctx);
-    return serveStdio(() => buildServer(ctx, { statelessToolGroups: surface }), {
+    return serveStdio(() => buildServer(ctx, { statelessToolGroups: surface, readOnly }), {
         legacy: "serve",
         onerror: reportFatalError,
     });

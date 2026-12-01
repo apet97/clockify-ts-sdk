@@ -10,7 +10,6 @@ function lastPayload(): Record<string, unknown> {
     return lastJson() as Record<string, unknown>;
 }
 
-/** An Error carrying the SDK's `statusCode` so the CLI status classifier wins. */
 function statusError(status: number, message: string): Error {
     const err = new Error(message) as Error & { statusCode: number };
     err.statusCode = status;
@@ -22,13 +21,6 @@ interface ListClient {
     listCalls: Record<string, unknown>[];
 }
 
-/**
- * Build a client whose `users.getCurrentUser` returns a fixed `user`
- * object and whose `timeEntries.listForUser` records its request and
- * returns `rows`. `user` defaults to a normal `{ id: "u-1" }`; pass a
- * shape with no string `id` to drive the "could not determine user ID"
- * branch.
- */
 function makeListClient(rows: unknown[], user: Record<string, unknown> = { id: "u-1" }): ListClient {
     const listCalls: Record<string, unknown>[] = [];
     const client = {
@@ -66,14 +58,12 @@ describe("entries list", () => {
             "--limit",
             "999",
         ]);
-        // Upper clamp: Math.min(Math.max(1, 999), 200) === 200, default page 1.
         expect(listCalls[0]).toMatchObject({
             workspaceId: "ws-1",
             userId: "u-1",
             page: 1,
             "page-size": 200,
         });
-        // No filters supplied -> the optional slots stay off the request.
         expect(listCalls[0]).not.toHaveProperty("start");
         expect(listCalls[0]).not.toHaveProperty("end");
         expect(listCalls[0]).not.toHaveProperty("description");
@@ -205,9 +195,6 @@ describe("entries list", () => {
     });
 
     it("rejects a non-positive or non-numeric --limit before listing", async () => {
-        // parseIntArg enforces a positive integer at parse time, so a bad
-        // --limit raises a clean commander usage error instead of forwarding
-        // page-size: NaN (or a silently-clamped 1) to the wire.
         const { client, listCalls } = makeListClient([]);
         for (const bad of ["0", "abc", "-5"]) {
             await expect(
@@ -226,8 +213,6 @@ describe("entries list", () => {
     });
 
     it("throws when the current user has no usable id", async () => {
-        // A non-string id is rejected by entityId -> the handler must bail
-        // before listing rather than send a request with a bad userId.
         const { client, listCalls } = makeListClient([], { id: 12345 });
         await expect(
             makeProgram(registerEntriesCommand, client).parseAsync([
@@ -238,7 +223,6 @@ describe("entries list", () => {
                 "list",
             ]),
         ).rejects.toThrow(/could not determine user ID/);
-        // The list call must not fire once the user id is unresolved.
         expect(listCalls).toHaveLength(0);
     });
 
@@ -360,7 +344,6 @@ describe("entries delete", () => {
 });
 
 describe("entries get-many", () => {
-    /** Client whose `timeEntries.getMultipleTimeEntries` records its request. */
     function makeBatchClient(rows: unknown[]): {
         client: ClockifyClient;
         calls: Record<string, unknown>[];

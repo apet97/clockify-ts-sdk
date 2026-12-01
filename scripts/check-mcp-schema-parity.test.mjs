@@ -22,10 +22,6 @@ test("MCP schema parity check passes against the real repo", () => {
 });
 
 test("MCP schema parity check reds when a new z.preprocess coercion helper is added without a license", async () => {
-    // Mirrors the card's own redFirst wording: "unlicensed extra param ->
-    // red naming symbol" -- here, an unlicensed coercion helper naming
-    // itself in the failure. Mutates real files on disk, runs the real
-    // checker, and restores in `finally` no matter what.
     const argShapesPath = path.join(root, "mcp", "src", "arg-shapes.ts");
     const clientsPath = path.join(root, "mcp", "src", "tools", "clients.ts");
     const originalArgShapes = await readFile(argShapesPath, "utf8");
@@ -97,11 +93,6 @@ test("MCP schema parity check reds when docs/mcp-tool-schemas.json is stale", as
     }
 });
 
-// W2b: the card's own redFirst wording, verbatim -- "unlicensed extra param
-// -> red naming symbol". clockify_tags_list has zero param divergence today
-// (verified: it is not a member of any extra-param license entry), so
-// adding one unlicensed property to its real inputSchema is a clean,
-// isolated positive control for the new diff logic.
 test("MCP schema parity check reds when an MCP tool gains an unlicensed extra param", async () => {
     const schemasPath = path.join(root, "docs", "mcp-tool-schemas.json");
     const original = await readFile(schemasPath, "utf8");
@@ -125,9 +116,6 @@ test("MCP schema parity check reds when an MCP tool gains an unlicensed extra pa
     }
 });
 
-// Rot direction: a license claiming a param no member operation actually
-// diverges on anymore must red too, or the license outlives the code it
-// excuses (silently passing forever once the divergence is fixed upstream).
 test("MCP schema parity check reds (rot) when an extra-param license's param no longer diverges on any member", async () => {
     const licensesPath = path.join(root, "docs", "surface-divergence-licenses.json");
     const original = await readFile(licensesPath, "utf8");

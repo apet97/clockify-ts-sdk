@@ -1,6 +1,6 @@
 import type { Command } from "commander";
 
-export type CliCommandRisk = "read" | "write" | "destructive";
+export type CliCommandRisk = "read" | "local" | "write" | "destructive";
 
 interface ClassifiedLeafCommand {
     command: Command;
@@ -9,8 +9,15 @@ interface ClassifiedLeafCommand {
 }
 
 const commandRisks = new WeakMap<Command, CliCommandRisk>();
+const declaredMutations = new WeakMap<Command, boolean>();
+
+export function declareMutation(command: Command, mutates: boolean): void {
+    declaredMutations.set(command, mutates);
+}
 
 export function isMutationCommand(command: Command): boolean {
+    const declared = declaredMutations.get(command);
+    if (declared !== undefined) return declared;
     if (command.name() === "api") {
         const method = command.args[0]?.toUpperCase();
         return method !== undefined && ["POST", "PUT", "PATCH", "DELETE"].includes(method);
@@ -19,11 +26,6 @@ export function isMutationCommand(command: Command): boolean {
     return risk === "write" || risk === "destructive";
 }
 
-/**
- * Register and classify one executable command. Grouping nodes continue to use
- * Commander's `command()` directly; every terminal command must come through
- * this helper so risk coverage is structural rather than source-text based.
- */
 export function leafCommand(
     parent: Command,
     syntax: string,
@@ -46,10 +48,6 @@ export function leafCommand(
     return command;
 }
 
-/**
- * Walk the real Commander tree and return its classified terminal commands.
- * Fails closed for both unclassified leaves and classified grouping nodes.
- */
 export function collectClassifiedLeaves(root: Command): readonly ClassifiedLeafCommand[] {
     const leaves: ClassifiedLeafCommand[] = [];
 

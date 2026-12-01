@@ -466,36 +466,11 @@ test("classifies every unique current discrepancy-ledger anchor exactly once", (
     );
     const anchorIds = anchorDocument.anchors.map((anchor) => anchor.evidenceId);
 
-    // Deliberate-act ratchet: bump only alongside a new `### \`id\`` heading in
-    // spec/evidence/discrepancies.md and its inventory row. 79 -> 86 for the
-    // 2026-08-07 live re-probe wave, which also absorbs an off-by-one this
-    // ratchet had been carrying since 11e1ce2: the ledger and the inventory
-    // agreed at 79 while this pin still said 78, and only `make perfect-full`
-    // runs the check, so contract-gates stayed green through it.
-    // 86 -> 91 for the 2026-08-08 consumer-report probe wave.
-    // 91 -> 94 for the sibling-session findings re-probed the same day.
-    // 94 -> 101 for the second sibling pass: four date-window timezone findings
-    // and three client-write findings, all live-probed 2026-08-08.
-    // 101 -> 105 for the 2026-08-09 audit-remediation waves: the mis-paired
-    // time-entries Fern method names, the archived-list default (live-probed),
-    // and the two wave-F probes on project rate omission and the tag replace-PUT.
-    // 105 -> 109 for the 2026-08-11 DX-A4 four-sandbox-probe wave (af9a376):
-    // users.list settings-always-present, time-entries start-filter (negative
-    // result), approvals userId/date params ignored, expenses receipt bytes
-    // available (negative result).
-    // 112 -> 114 for the 2026-11-29 W8 sync: the 2026-11-16 official snapshot
-    // refresh and the 2026-11-15 relay live-audit schema-fix overlay.
     assert.equal(ledgerIds.size, 114);
     assert.equal(anchorIds.length, 114);
     assert.deepEqual(new Set(anchorIds), ledgerIds);
 });
 
-// W5-fix: withoutGoMcpProvenance must ignore CI's sibling-less
-// catalogPresent/carriedForward mismatch (no false red) while still
-// catching a hand-forged carriedFromVerifiedAt (real gap this closes --
-// see docs/operation-parity.json's sources.goMcp and
-// check-operation-coverage.mjs's 90-day freshness gate, which trusts this
-// field directly).
 function goMcpFixture(overrides) {
     return JSON.stringify({
         sources: {
@@ -530,11 +505,6 @@ test("withoutGoMcpProvenance passes through non-goMcp content and malformed JSON
     assert.equal(withoutGoMcpProvenance(noGoMcp), `${JSON.stringify({ sources: {} }, null, 2)}\n`);
 });
 
-// V6: resourceAliases and methodAliases are bound in both directions against
-// the real repo data -- every key must be reachable (a key nothing reaches is
-// dead code left over from a rename) and every alias must be able to produce
-// at least one candidate tool name that actually exists in the real tool
-// manifest (an alias pointing nowhere is either wrong or stale).
 function realInventoryOperations() {
     const doc = JSON.parse(
         readFileSync(new URL("../docs/openapi-operations.json", import.meta.url), "utf8"),
@@ -598,12 +568,6 @@ test("every methodAliases key produces a candidate tool name that exists in the 
         );
     }
 });
-
-// W1: scripts/lib/operation-parity-cli.mjs's own tests live here, not a
-// standalone scripts/lib/operation-parity-cli.test.mjs, following the same
-// fold-into-the-wired-consumer-file pattern already used for
-// operation-parity-provenance.mjs (W5-fix) and operation-parity-aliases.mjs
-// (V6) above.
 
 test("cliLeafByClientPath: the FIRST leaf in array order wins when multiple leaves call the same client path", () => {
     const byClientPath = cliLeafByClientPath([

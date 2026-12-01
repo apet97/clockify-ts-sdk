@@ -9,6 +9,7 @@
 On the npm page, this README's relative links do not resolve. Use these
 absolute pointers:
 
+- API behavior the specification does not state: <https://github.com/apet97/clockify-ts-sdk/blob/main/docs/api-behavior.md>
 - SDK Helper Cookbook: <https://github.com/apet97/clockify-ts-sdk/blob/main/docs/cookbook.md>
 - Runnable examples: <https://github.com/apet97/clockify-ts-sdk/tree/main/wrapper/examples>
 - Per-resource method docs: <https://github.com/apet97/clockify-ts-sdk/tree/main/wrapper/docs/resources>
@@ -37,8 +38,9 @@ Version in this checkout: `6.0.0`. Requires Node.js `>=22.13.0`.
       server emits it (live-audited 2026-05-25; see
       `spec/evidence/discrepancies.md` →
       `pagination.last-page-header.live-audit-2026-05-25`)
-- Webhook signature verification
-  (`Clockify-Signature-Token` header)
+- Webhooks — signature verification (`Clockify-Signature` header), a typed
+  receiver for Fetch and Node servers, signed test deliveries, and a reader
+  for deliveries Clockify could not complete
 - Observability — `User-Agent` + `X-Request-Id` auto-injection,
   lifecycle hooks (`beforeRequest` / `afterResponse` / `onError`
   / `onRetry`), configurable retry policy (`Retry-After` and
@@ -64,6 +66,9 @@ See the [MCP host compatibility guide](../docs/mcp-host-compatibility.md) for cl
 - [Timeouts and abort signals](#timeouts-and-abort-signals)
 - [Per-request options](#per-request-options)
 - [Operation receipts](#operation-receipts)
+- [Safe updates](#safe-updates)
+- [Lookups and the running timer](#lookups-and-the-running-timer)
+- [Operation catalog](#operation-catalog)
 - [Logging](#logging)
 - [Custom fetch and proxies](#custom-fetch-and-proxies)
 - [Webhooks](#webhooks)
@@ -201,6 +206,28 @@ import { createClockifyClient, type ClockifyRoutingOptions } from "clockify-sdk-
 const routing: ClockifyRoutingOptions = { profile: "global" };
 const client = createClockifyClient({ routing }); // auth from env
 ```
+
+### Allowed hosts
+
+A client sends its credential only over HTTPS and only to these hosts, so a
+changed environment variable or config file cannot redirect it:
+
+- `api.clockify.me`, `reports.api.clockify.me`, `auditlog-api.api.clockify.me`
+  and `developer.clockify.me`;
+- the regional hosts `euc1.clockify.me`, `use2.clockify.me`,
+  `euw2.clockify.me` and `apse2.clockify.me`;
+- a workspace subdomain with one label;
+- loopback addresses, also over plain HTTP, for tests.
+
+Pass `allowNonClockifyHttpsHost: true` only for a proxy you trust with the
+credential. Plain HTTP stays rejected.
+
+### Timeouts
+
+`timeoutInSeconds` has no default: without it a request waits until the socket
+gives up, because detailed reports and exports can run for minutes. Set it on
+the client, or use `withRequestTimeout(seconds)` for one call, wherever your
+recovery depends on a timeout.
 
 ### Advanced (custom auth, no auth)
 
@@ -482,16 +509,13 @@ async function main(): Promise<void> {
         { pageSize: 50 },
     );
 
-    // 1. Async-iterate over every project across pages
     for await (const project of allProjects) {
         console.log(project.name);
     }
 
-    // 2. Or collect the first 100 only
     const first100 = await allProjects.toArray({ limit: 100 });
     console.log(`first ${first100.length} projects`);
 
-    // 3. Or walk page-by-page with metadata
     for await (const page of allProjects.pages()) {
         console.log(`page ${page.page}: ${page.items.length} items (more: ${page.hasNextPage})`);
         if (!page.hasNextPage) break;
@@ -991,6 +1015,94 @@ try {
 }
 ```
 
+## Safe updates
+
+Most Clockify updates replace the whole record: a field you leave out is reset.
+`clockify-sdk-ts-115/updates` reads the current record, merges your change and
+sends the complete body. It sends nothing when every field you give already has
+that value; a reordered list counts as a change, and so does a policy's
+`hasExpiration`, which no read returns. It throws `UnsafeUpdateError`
+when the record cannot be written back, for example because it lacks a field that
+the update would reset, and `TypeError` for a field it does not know or a value of
+the wrong type.
+
+```typescript
+import { clientUpdate } from "clockify-sdk-ts-115/updates";
+
+const { entity, changed } = await clientUpdate.apply(
+    client,
+    { workspaceId, clientId },
+    { note: "Invoices go to accounting." }, // the CC list, address and e-mail are kept
+);
+console.log(changed); // ["note"]
+```
+
+There is one for each entity: `clientUpdate`, `customFieldUpdate`,
+`expenseCategoryUpdate`, `holidayUpdate`, `invoiceUpdate`, `projectUpdate`,
+`tagUpdate`, `taskUpdate`, `timeEntryUpdate`, `timeOffPolicyUpdate` and
+`webhookUpdate`. Use `update.changed(record, patch)` and
+`update.body(record, patch)` to preview a change or to send it yourself.
+
+A list in the patch replaces the list. An object is merged: the parts of a
+policy's `approve`, `automaticAccrual`, `automaticTimeEntryCreation` and
+`negativeBalance` and of a holiday's `datePeriod` that you leave out stay as they
+are. `timeOffPolicyUpdate` needs `hasExpiration` in every patch, because Clockify
+never returns it. It never returns the color of a holiday either, so pass `color`
+to `holidayUpdate` if it has one.
+
+`invoiceUpdate` adds `TAX` to `visibleZeroFields` when the invoice has a tax, and
+refuses an invoice with an item that would lose or gain a tax, unless the patch
+sets `taxPercent`: the update would make every item apply only the first tax.
+
+Another write between the read and the update is overwritten: Clockify has no
+conditional writes. An invoice is read back after its update. If only that fails,
+the error says that the invoice was updated.
+
+## Lookups and the running timer
+
+Some records have no route of their own. `clockify-sdk-ts-115/lookup` finds
+them in their list: `findCustomField`, `findExpenseCategory`, `findHoliday`,
+`findTimeOffRequest` and `findUserGroup`. `undefined` means that every page was
+read. `listGroupMembers` reads every member of a user group.
+
+`clockify-sdk-ts-115/timer` finds and stops the running timer of one user. The
+documented routes for a group's members and for stopping a timer do not work, so
+the client has no method for them.
+
+```typescript
+import { stopRunningEntry } from "clockify-sdk-ts-115/timer";
+
+const stopped = await stopRunningEntry(client, { workspaceId, userId });
+console.log(stopped.running ? `stopped ${stopped.entry.id}` : "no timer was running");
+```
+
+## Operation catalog
+
+`clockify-sdk-ts-115/operations` describes every operation of the API as data:
+method, path, host, effect, JSON schema of the input, and the MCP tool and CLI
+command that cover it. Use it to find an operation, check input before sending
+it, and call an operation chosen at run time. Importing `/operations` is the
+only way to load the catalog; nothing else in the SDK pulls it in.
+
+```typescript
+import { callOperation, findOperation, operationInputProblems, searchOperations } from "clockify-sdk-ts-115/operations";
+
+const [operation] = searchOperations("archive a client");
+if (operation) {
+    console.log(operation.name, operation.effect, operation.replacedBy); // clients.update business_write clientUpdate
+    operationInputProblems(operation, { workspaceId, path: { clientId } }); // ['body.name is missing']
+}
+
+const tags = await callOperation(client, "tags.list", { workspaceId, query: { archived: false } });
+```
+
+`findOperation` accepts the SDK name (`tags.list`), the operationId or the exact
+MCP name. `callOperation` is typed by the name, goes through the same client as
+a generated method, and throws `OperationInputError` before any request when the
+input does not match the schema. `effect` is `read`, `business_write`,
+`external_side_effect`, `privileged` or `destructive`. `replacedBy` names the
+merge-safe function on `/updates` for an operation that replaces the record.
+
 ## Logging
 
 Feed a structured logger from `hooks`:
@@ -1052,55 +1164,77 @@ already does that.
 
 ## Webhooks
 
-Clockify delivery includes a per-webhook 32-char shared-secret in
-the `Clockify-Signature-Token` header. Verify with constant-time
-compare:
+Clockify sends a webhook's 32-character signing secret in the
+`Clockify-Signature` header and the event name in
+`Clockify-Webhook-Event-Type`. The body is the entity itself, without an
+envelope. `createWebhookReceiver` checks the secret before it reads the body,
+limits the body size and calls one typed handler per event:
 
 ```typescript sdk-include=webhook-express.ts
-import { WebhookSignatureMismatchError, constructEvent } from "clockify-sdk-ts-115";
+import { createTestDelivery, createWebhookReceiver } from "clockify-sdk-ts-115/webhooks";
 
-interface ExpressLikeRequest {
-    headers: Record<string, string>;
-    rawBody: string;
-}
-interface ExpressLikeResponse {
-    status: (code: number) => { send: (body: string) => void };
-}
+const token = process.env.CLOCKIFY_WEBHOOK_TOKEN ?? "demo-token-32-chars-aaaaaaaaaaaa";
 
-// Placeholder used only when CLOCKIFY_WEBHOOK_TOKEN is unset, so the handler
-// and the smoke block below always agree on what "valid" means.
-const DEFAULT_TOKEN = "demo-token-32-chars-aaaaaaaaaaaa";
+export const receiver = createWebhookReceiver({
+    expectedToken: token,
+    handlers: {
+        NEW_TIME_ENTRY: (entry) => console.log("new entry:", entry.id, entry.timeInterval.start),
+        TIMER_STOPPED: (entry) => console.log("timer stopped:", entry.id),
+    },
+    onUnhandled: ({ event }) => console.log("no handler for", event),
+    onError: (error) => console.error("delivery failed:", error),
+});
 
-// app.post("/clockify", express.raw({ type: "application/json" }), handler)
-export function handler(req: ExpressLikeRequest, res: ExpressLikeResponse): void {
-    try {
-        const event = constructEvent<{ webhookEvent: string }>({
-            headers: req.headers,
-            payload: req.rawBody,
-            expectedToken: process.env.CLOCKIFY_WEBHOOK_TOKEN ?? DEFAULT_TOKEN,
-        });
-        console.log("received event:", event.webhookEvent);
-        res.status(200).send("ok");
-    } catch (err) {
-        if (err instanceof WebhookSignatureMismatchError) {
-            res.status(401).send("invalid signature");
-            return;
-        }
-        res.status(400).send("invalid payload");
-    }
-}
+const { headers, body } = createTestDelivery({
+    event: "NEW_TIME_ENTRY",
+    payload: {
+        id: "65f7c3a4b8e8a31234567891",
+        description: "Support",
+        tagIds: [],
+        userId: "65a3a1c8e8a31234567890ab",
+        billable: true,
+        taskId: null,
+        projectId: null,
+        timeInterval: {
+            start: "2026-05-24T10:00:00Z",
+            end: "2026-05-24T11:00:00Z",
+            duration: "PT1H",
+        },
+        workspaceId: "0123456789abcdef01234567",
+        isLocked: false,
+        hourlyRate: null,
+        costRate: null,
+        customFieldValues: [],
+    },
+    token,
+});
+const post = (init: RequestInit) =>
+    receiver.fetch(new Request("http://localhost/clockify", { method: "POST", ...init }));
+
+console.log("signed:", (await post({ headers, body })).status);
+console.log("unsigned:", (await post({ body })).status);
 ```
 
-The package exports `ClockifyWebhookEvent` as the default payload type for
-`constructEvent`, but that flat, `event`-discriminated union is **unverified**
-against a live Clockify delivery. It also conflicts with the synthesized
-envelope fixtures, which use `webhookEvent` and `payload`. Until a live probe
-resolves this discrepancy, pass an explicit payload type for the delivery
-shape that your integration validates. The example above types only the
-`webhookEvent` field. `constructEvent` verifies the token and parses JSON; its
-type parameter does not validate the payload at runtime.
+`receiver.fetch` takes a web `Request` and returns a `Response`.
+`receiver.node` is a Node request listener:
 
-Boolean variant:
+```typescript
+import { createServer } from "node:http";
+
+createServer(receiver.node).listen(8080);
+```
+
+| Status | Meaning |
+| ------ | ------- |
+| `200`  | Accepted. Without a handler or an event header it goes to `onUnhandled` |
+| `400`  | The body is not JSON or could not be read |
+| `401`  | The secret is missing or wrong |
+| `405`  | The method is not `POST` |
+| `413`  | The body is larger than `maxBodyBytes` (1 MiB by default) |
+| `500`  | A handler failed; Clockify delivers the event again |
+
+To verify a delivery yourself, use `verifyClockifyWebhook` (boolean) or
+`constructEvent` (throws, returns the typed payload):
 
 ```typescript
 import { verifyClockifyWebhook } from "clockify-sdk-ts-115";
@@ -1110,12 +1244,28 @@ if (!verifyClockifyWebhook({ headers: req.headers, expectedToken: secret })) {
 }
 ```
 
-Helpers accept headers as `Headers`, `Map<string,string>`,
-`Record<string, string|string[]>`, or `Array<[name, value]>`.
+Both accept headers as `Headers`, `Map<string,string>`,
+`Record<string, string|string[]>`, or `Array<[name, value]>`, and accept several
+secrets so a secret can be rotated without rejecting deliveries. They also accept
+the older header name `Clockify-Signature-Token`. The scheme is a **shared
+secret**, not an HMAC over the body: treat it as a credential, and use HTTPS.
 
-The scheme is a **shared-secret token compare**, not HMAC over the
-payload. The token rotates via the webhook `/token` endpoint;
-treat it as a credential.
+Deliveries are at least once and can repeat: a retry carries the same body and a
+different `Idempotency-Key`, so deduplicate by the entity in the body, not by
+that header. Find the deliveries your endpoint missed in the last seven days with
+`undeliveredWebhookEvents`. It reads every page, and throws when `maxPages` stops
+it before the end:
+
+```typescript
+import { undeliveredWebhookEvents } from "clockify-sdk-ts-115/webhooks";
+
+for await (const missed of undeliveredWebhookEvents(client, { workspaceId, webhookId })) {
+    console.log(missed);
+}
+```
+
+The payload types describe what Clockify documents and what was recorded from
+live deliveries. `constructEvent` does not validate the payload at runtime.
 
 ## Hooks and middleware
 
@@ -1143,6 +1293,19 @@ const client = createClockifyClient({
 Hooks are best-effort: a hook that throws is logged via
 `console.warn` but never blocks the request. Hooks may be sync or
 return a Promise.
+
+A response body can be read once. A hook that needs it must read a clone, so
+the caller can still read the original:
+
+```typescript
+const client = createClockifyClient({
+    hooks: {
+        afterResponse: async ({ response }) => {
+            console.log(await response.clone().json());
+        },
+    },
+});
+```
 
 To reuse the composed fetch outside the SDK (e.g. wrap another SDK
 with the same observability layer):
@@ -1280,7 +1443,7 @@ restructures the success path.
 | Create a tag/project/client only if it does not already exist | `ensureTag`, `ensureProject`, `ensureClient` (or `ws.ensureTag`/`ensureProject`/`ensureClient` on a scoped client) | `clockify-sdk-ts-115/ensure` |
 | Delete a project/client the way the live API allows (GET name → archive → delete; clients use the body-envelope archive quirk) | `archiveThenDeleteProject`, `archiveThenDeleteClient` | `clockify-sdk-ts-115/ensure` |
 | Encode Clockify's non-uniform money units | `toMinor`, `toMajor`, `expenseAmountToWire`, `invoiceItemUnitPrice*` | `clockify-sdk-ts-115/money` |
-| Build a safe replace-semantics invoice `PUT` body | `invoiceUpdateBodyFromExisting` | `clockify-sdk-ts-115/invoice-body` |
+| Change an invoice and keep the rest of it, its taxes included | `invoiceUpdate` | `clockify-sdk-ts-115/updates` |
 | Resolve relative dates server-side ("yesterday", periods) and validate weekly windows | `resolveRelativeDay`, `resolvePeriod`, `parseWeeklyDateTime`, `isExactWeeklyRange` | `clockify-sdk-ts-115` (or `clockify-sdk-ts-115/dates`) |
 | Build typed report filters + narrow report responses | `summaryFilter`, `detailedFilter`, `detailedEntries` | `clockify-sdk-ts-115/reports` |
 | Run a bounded-parallel bulk operation with collected failures | `mapBounded` | `clockify-sdk-ts-115/bulk` |
@@ -1320,7 +1483,7 @@ matches what Speakeasy / Stainless SDKs ship:
 | Lint            | ESLint 10 flat config (typescript-eslint recommended-type-checked + import-x order + no-floating-promises + consistent-type-imports) | Workspace CI `packages` job             |
 | Format          | Prettier 3 (4-space, semi, LF, 100-col)                                                                                             | `npm run format:check`                  |
 | Bundle ceiling  | `size-limit` per-entrypoint file-size ceilings (no bundling)                                                                        | `make size` (standalone; not in CI)     |
-| Dual build      | `tsc` ESM + `tsc` CJS + per-format smoke verifying 97 governed root names + 28 subpaths                                             | `build:smoke`                           |
+| Dual build      | `tsc` ESM + `tsc` CJS + per-format smoke verifying 101 governed root names and 33 entry points                                         | `build:smoke`                           |
 | Tarball gate    | Golden-file snapshot (`.packsnapshot`) of every file that ships in `npm pack`                                                       | Workspace CI (Node 22.13)               |
 | Provenance      | Tag-gated npm publish with OIDC provenance on a pushed `wrapper-v*` tag                                                             | CI `release.yml`                        |
 | Static analysis | CodeQL (security-and-quality) on hand-written modules + workflows                                                                   | CI `codeql`                             |

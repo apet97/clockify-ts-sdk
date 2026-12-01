@@ -57,7 +57,6 @@ async function readJson(relPath) {
     return JSON.parse(await readText(relPath));
 }
 
-// Script names each workspace must define so the root gates can drive it.
 const REQUIRED_SCRIPT_NAMES = {
     wrapper: ["sync", "type-check", "build", "build:smoke", "test", "prepublishOnly"],
     cli: ["type-check", "build", "test", "prepublishOnly"],
@@ -253,7 +252,7 @@ export async function buildReport() {
         check(
             "goclmcp.sibling",
             goclmcpStatus,
-            "../GOCLMCP is required for canonical OpenAPI regeneration and full drift proof",
+            "../GOCLMCP is needed only to refresh the Go MCP parity column and for make perfect-live",
             { expectedPath: "../GOCLMCP" },
         ),
     );

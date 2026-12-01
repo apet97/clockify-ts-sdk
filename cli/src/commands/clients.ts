@@ -1,8 +1,6 @@
-/**
- * `clk115 clients {list,create,get,update,delete}`.
- */
 import { archiveThenDeleteClient } from "clockify-sdk-ts-115/ensure";
-import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { type ClockifyApi } from "clockify-sdk-ts-115/requests";
+import { clientUpdate, type ClientUpdateBody } from "clockify-sdk-ts-115/updates";
 import type { Command } from "commander";
 
 import { PartialDeleteError, UsageError } from "../failure.js";
@@ -14,61 +12,8 @@ import { clampPageSize, parseIntArg, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
-type ClientUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateClientsRequest>;
-
 function quoteShellArgument(value: string): string {
     return `'${value.replaceAll("'", "'\"'\"'")}'`;
-}
-
-function requireClientName(value: unknown, source: string): string {
-    if (typeof value !== "string" || value.trim() === "") {
-        throw new Error(`${source} is missing the required client name; refusing to mutate.`);
-    }
-    return value;
-}
-
-function optionalClientString(value: unknown, field: string): string | undefined {
-    if (value === undefined) return undefined;
-    if (typeof value !== "string") {
-        throw new Error(`Current client has invalid ${field}; refusing to mutate.`);
-    }
-    return value;
-}
-
-function optionalNullableClientString(value: unknown, field: string): string | undefined {
-    if (value === null) return undefined;
-    return optionalClientString(value, field);
-}
-
-function requiredClientArchived(value: unknown): boolean {
-    if (typeof value !== "boolean") {
-        throw new Error("Current client has invalid or missing archived state; refusing to mutate.");
-    }
-    return value;
-}
-
-function reconstructClientBody(
-    current: Partial<ClockifyApi.Client>,
-    suppliedName?: unknown,
-): ClientUpdateBody {
-    const body: ClientUpdateBody = {
-        name:
-            suppliedName !== undefined
-                ? requireClientName(suppliedName, "Client update request")
-                : requireClientName(current.name, "Current client"),
-    };
-    const address = optionalNullableClientString(current.address, "address");
-    if (address !== undefined) body.address = address;
-    // A client update is a replacing PUT: an omitted `ccEmails` clears the stored
-    // list, so it has to be carried across. The currency is the one field
-    // Clockify keeps under omission (live-probed 2026-08-08).
-    if (current.ccEmails != null) body.ccEmails = current.ccEmails;
-    const email = optionalNullableClientString(current.email, "email");
-    if (email !== undefined) body.email = email;
-    const note = optionalNullableClientString(current.note, "note");
-    if (note !== undefined) body.note = note;
-    body.archived = requiredClientArchived(current.archived);
-    return body;
 }
 
 export const registerClientsCommand: Registrar = (program, services) => {
@@ -149,9 +94,6 @@ export const registerClientsCommand: Registrar = (program, services) => {
                     changed: { created: [{ type: "client", id: data.id, name: data.name }] },
                     next: [
                         {
-                            // Quote both API-returned values as shell arguments.
-                            // The command is safe to paste even when a value
-                            // contains shell syntax or a single quote.
                             command: `clk115 projects create ${quoteShellArgument(`Project for ${data.name}`)} --client ${quoteShellArgument(data.id)}`,
                             reason: "Create a project for this client.",
                         },
@@ -195,25 +137,15 @@ export const registerClientsCommand: Registrar = (program, services) => {
                 throw new UsageError("clients.update needs a change: provide at least one client field.");
             }
             const { client, workspaceId, output } = await resolveContext(this, services);
-            const current = (await client.clients.get({
-                workspaceId,
-                clientId: id,
-            })) as Partial<ClockifyApi.Client>;
-            const body = reconstructClientBody(current, opts.name);
-            let changed = opts.name !== undefined && opts.name !== current.name;
-            if (opts.note !== undefined) {
-                changed = changed || opts.note !== body.note;
-                body.note = opts.note;
-            }
-            if (opts.address !== undefined) {
-                changed = changed || opts.address !== body.address;
-                body.address = opts.address;
-            }
-            if (opts.archived !== undefined) {
-                changed = changed || opts.archived !== body.archived;
-                body.archived = opts.archived;
-            }
-            if (!changed) {
+            const patch: Partial<ClientUpdateBody> = {
+                name: opts.name,
+                note: opts.note,
+                address: opts.address,
+                archived: opts.archived,
+            };
+            const current = await client.clients.get({ workspaceId, clientId: id });
+            const body = clientUpdate.body(current, patch);
+            if (clientUpdate.changed(current, patch).length === 0) {
                 throw new Error("clients.update values are unchanged; provide a different value.");
             }
             const req: ClockifyApi.UpdateClientsRequest = {
@@ -262,7 +194,7 @@ export const registerClientsCommand: Registrar = (program, services) => {
                         await dispatchedWrite(this, client.clients.update({
                             workspaceId: currentWorkspaceId,
                             clientId,
-                            body: reconstructClientBody({ ...current, archived: true }),
+                            body: clientUpdate.body(current, { archived: true }),
                         }));
                         archivedByCall = true;
                     },

@@ -8119,102 +8119,6 @@ test("locks production consumer-cast analysis below the correction headroom ceil
     const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
     const result = await validateConsumerCastGovernance({ root, contract: canonicalContract });
     assert.equal(result.analysisStats.exhausted, false);
-    // Recalibrated 2026-07-27 (ROUTE-002/P02-08): cli/src/client.ts and
-    // mcp/src/client.ts each gained a small buildRoutingOptions helper,
-    // moving measured work from ~8500 to ~8853. Ceiling keeps a tight
-    // margin above the new measured value rather than a generous one.
-    //
-    // Recalibrated 2026-07-31: cli/src/commands/api.ts `fetchAllPages` gained a
-    // `truncated` flag so a --max-pages cut-off stops being indistinguishable
-    // from a complete walk. Measured 8949 -> 8950, which the previous 8950
-    // ceiling admitted only by landing exactly on it -- zero headroom, against
-    // this contract's stated "tight margin above the measured value" policy.
-    // Re-pinned to 8990 (40 units, ~0.45%), the same tight-not-generous
-    // treatment as the 2026-07-27 entry above.
-    //
-    //
-    // Recalibrated 2026-08-05: the CLI gained cli/src/commands/approvals.ts and
-    // cli/src/commands/balanceAssignment.ts for the 7 newly ingested
-    // operations. Measured 8950 -> 9439. Re-pinned to 9490 (51 units, ~0.54%),
-    // the same tight-not-generous treatment as the entries above.
-    //
-    // Recalibrated again 2026-08-05: the nine tools that closed the ADR 0006
-    // backlog took the measured value to 9577. Re-pinned to 9630 (53 units,
-    // ~0.55%). Synthetic invocations held at 257, well inside their own 270 cap.
-    //
-    // Recalibrated 2026-08-08: mcp/src/tools/discovery.ts added the
-    // progressive tool-disclosure module, taking the measured value to 9658.
-    // Re-pinned to 9710 (52 units, ~0.54%), the same tight-not-generous
-    // treatment as the entries above. Both real invariants held: analysis
-    // exhausted false, and zero request casts and exceptions on CLI and MCP.
-    //
-    // Recalibrated 2026-08-09: strict CLI date parsing and the MCP paging,
-    // date, receipt, and confirmation-store guards took measured work to 9790.
-    // Re-pinned to 9845 (55 units, ~0.56%). Analysis remains unexhausted,
-    // synthetic invocations remain 258/270, and both request-cast budgets
-    // remain zero.
-    //
-    // Recalibrated 2026-08-24: the remote MCP transport, OAuth, PostgreSQL,
-    // encryption, and admin boundaries moved measured work to 11,080 after the
-    // App-only files were excluded at the server build boundary.
-    // Re-pinned to 11,145 (65 units, ~0.59%). Analysis remains unexhausted,
-    // synthetic invocations remain 262/270, and both request-cast budgets
-    // remain zero.
-    //
-    // Recalibrated 2026-08-24: the shared hostile-stream cleanup boundary and
-    // its two server imports moved measured work from 11,080 to 11,279.
-    // Re-pinned to 11,345 (66 units, ~0.59%); the zero-cast and unexhausted
-    // invariants remain unchanged.
-    //
-    // Recalibrated 2026-08-24: the detailed, attendance, and expense report
-    // tools gained canonical 50-row App-window refetch paths. Measured work
-    // moved from 11,279 to 11,459. Re-pinned to 11,530 (71 units, ~0.62%);
-    // synthetic invocations remain 262/270 and both request-cast budgets
-    // remain zero.
-    //
-    // Recalibrated 2026-08-24: bounded read-before-write idempotency checks in
-    // the demo workflow moved measured work from 11,459 to 11,544. Re-pinned
-    // to 11,615 (71 units, ~0.62%); analysis remains unexhausted, synthetic
-    // invocations remain 262/270, and both request-cast budgets remain zero.
-    //
-    // Recalibrated 2026-08-24: exact application-schema verification and the
-    // typed success-receipt boundary moved measured work to 11,795. Replacing
-    // literal-array callback expansion with direct inventory loops kept the
-    // analysis complete and synthetic invocations at 263/270. Re-pinned to
-    // 11,865 (70 units, ~0.59%); both request-cast budgets remain zero.
-    //
-    // Recalibrated 2026-11-11: stateless tool-category filtering and shared
-    // search normalization in mcp/src moved measured work from 11,855 to
-    // 12,079. Re-pinned to 12,152 (73 units, ~0.60%); synthetic invocations
-    // remain 263/270 and both request-cast budgets remain zero.
-    //
-    // Recalibrated 2026-11-29: the Wave 1/2 CLI and MCP merges (CLI validation
-    // and completions, remote drain/readiness, security audit fixes) had moved
-    // measured work on main to 13,275 -- already past the 12,152 canary, so the
-    // gate was red on main, which also could not resolve the constructor
-    // parameter in cli/src/commands/tasks.ts. The F3/F5 fixes add 20 and the
-    // statically resolvable taskStatus adds 33.
-    // Re-pinned to 13,408 (80 units, ~0.60%); synthetic invocations are 227/270,
-    // the analysis is unexhausted and both request-cast budgets remain zero.
-    //
-    // Recalibrated 2026-11-29 (W8): --time-view-mode on six CLI commands and
-    // the optional timeViewMode input on six MCP tools moved measured work
-    // from 13,328 to 13,583. Re-pinned to 13,660 (77 units, ~0.57%); synthetic
-    // invocations are 235/270, the analysis is unexhausted and both
-    // request-cast budgets remain zero.
-    //
-    // Recalibrated 2026-11-30: the lean and exact-operation MCP tiers, API-key
-    // admission and the CLI and MCP audit fixes moved measured work from 13,644
-    // on main to 16,007 and synthetic invocations from 235 to 290. Re-pinned to
-    // 16,100 (93 units, ~0.58%) and 305 invocations (~5%). The analysis is
-    // unexhausted, resolves every construct, and both request-cast budgets
-    // remain zero.
-    //
-    // This ceiling is a COMPLEXITY CANARY, not the security invariant. The
-    // invariant is the two assertions either side of it: `exhausted: false`
-    // (the analysis ran to completion rather than giving up) and zero cast
-    // failures. Both held at every recalibration above and hold at 11,544 --
-    // raising the canary does not loosen what the gate proves.
     assert.ok(result.analysisStats.work <= 16_100, `work ${result.analysisStats.work} > 16100`);
 });
 
@@ -13000,8 +12904,6 @@ for (const command of [
     test(`rejects a required Make recipe mentioned only in a comment: ${command}`, async () => {
         const makefile = await readFile(path.join(repoRoot, "Makefile"), "utf8");
         const tampered = makefile.replaceAll(`\t${command}`, `\t# ${command}`);
-        // The compile is reached through a shared prerequisite, so its failure
-        // reads "must reach"; the two checker recipes read "must execute".
         assert.match(validateConsumerCastMakeWiring(tampered).join("\n"), /must (execute|reach)/);
     });
 }

@@ -1,41 +1,18 @@
-/**
- * `clk115 api <method> <path>` — a scriptable raw API tier for endpoints
- * without a curated command. Calls go through the generated SDK client's
- * `fetch`, so auth, base URL, retries, and timeouts are already applied, and
- * the SDK refuses any target outside the configured origin.
- *
- * Every argv check runs before credentials are resolved, so a malformed
- * invocation is a usage error (exit 2) whether or not a key is configured.
- */
-import { readFileSync } from "node:fs";
-
 import type { Command } from "commander";
 
 import type { ClockifyClient } from "../client.js";
 import { UsageError } from "../failure.js";
 import { resolveFlags } from "../flags.js";
-import {
-    AlreadyReportedError,
-    printJson,
-    printNdjson,
-    printWarning,
-    type OutputOptions,
-} from "../output.js";
+import { AlreadyReportedError, printData } from "../output.js";
 import { dispatchedWrite, writeFailure } from "../write-outcome.js";
 
-import { parseIntArg, resolveBaseContext, rootProgram } from "./helpers.js";
+import { collect, parseIntArg, parseJson, parsePair, printScan, readTextInput, resolveBaseContext, rootProgram, type QueryPair } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
 const METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"]);
 
-/**
- * The SDK sets these from the configured credential and silently overwrites
- * or deletes a caller's copy, so accepting them would only hide a no-op.
- * Credentials come from CLOCKIFY_API_KEY / CLOCKIFY_ADDON_TOKEN, never argv.
- */
 const CREDENTIAL_HEADERS = new Set(["x-api-key", "x-addon-token"]);
-/** RFC 9110 `token`: the characters a header field name may contain. */
 const HEADER_NAME = /^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/;
 
 interface ApiOptions {
@@ -45,10 +22,9 @@ interface ApiOptions {
     all: boolean;
     pageSize: number;
     maxPages: number;
+    requireComplete: boolean;
     includeHeaders: boolean;
 }
-
-type QueryPair = readonly [key: string, value: string];
 
 export const registerApiCommand: Registrar = (program, services) => {
     leafCommand(program, "api", "destructive")
@@ -73,9 +49,10 @@ export const registerApiCommand: Registrar = (program, services) => {
             [],
         )
         .option("--body <json|@file|->", "JSON body: inline, @file, or - for stdin.")
-        .option("--all", "Walk page/page-size pagination, honoring Last-Page when present.", false)
+        .option("--all", "Read every page of a list, honoring Last-Page when present.", false)
         .option("--page-size <n>", "Page size for --all.", parseIntArg, 50)
         .option("--max-pages <n>", "Maximum pages for --all.", parseIntArg, 20)
+        .option("--require-complete", "Print the rows, then exit 1 unless --all is known to have read every page.", false)
         .option("--include-headers", "Include status and response headers in output.", false)
         .action(async function (this: Command, methodArg: string, pathArg: string, options: ApiOptions) {
             const method = methodArg.toUpperCase();
@@ -88,12 +65,12 @@ export const registerApiCommand: Registrar = (program, services) => {
             const query = options.query.map((value) => parsePair(value, "--query"));
             const headers = parseHeaders(options.header);
             validatePagingFlags(this, method, options);
-            const body = readBody(options.body);
+            const body = await readTextInput(options.body, "--body");
             if (body !== undefined && method === "GET") {
                 throw new UsageError("--body cannot be sent with GET; use POST, PUT, PATCH, or DELETE.");
             }
             if (body !== undefined && !hasHeader(headers, "content-type")) {
-                requireJson(body);
+                parseJson(body, "--body", "set a Content-Type header to send another format");
             }
 
             const output = resolveFlags(rootProgram(this));
@@ -114,23 +91,16 @@ export const registerApiCommand: Registrar = (program, services) => {
                     options.pageSize,
                     options.maxPages,
                 );
-                // A truncated walk is indistinguishable from a complete one on
-                // stdout, so a script would treat a cut-off collection as the
-                // whole set. Warn on stderr and leave stdout byte-identical, so
-                // piping into jq keeps working.
-                if (stop === "repeated") {
-                    printWarning("The endpoint ignores pagination (repeated page); returning the preceding pages.", output);
-                } else if (stop === "truncated") {
-                    printWarning(
-                        `--all stopped at the --max-pages limit (${options.maxPages}); the results are incomplete. Re-run with a larger --max-pages.`,
-                        output,
-                    );
-                }
-                printApiOutput(items, output);
+                const gap = {
+                    complete: undefined,
+                    repeated: "The endpoint ignores pagination (repeated page); returning the preceding pages.",
+                    truncated: `--all stopped at the --max-pages limit (${options.maxPages}); the results are incomplete. Re-run with a larger --max-pages.`,
+                }[stop];
+                printScan(() => { printData(items, output); }, gap, options.requireComplete, output);
                 return;
             }
 
-            const request = client.fetch(buildPath(path, query), requestInit(method, headers, body));
+            const request = client.fetch(path, requestInit(method, headers, body), queryParams(query));
             const response = method === "GET" ? await request : await dispatchedWrite(this, request);
             if (isBinaryResponse(response)) {
                 if (!response.ok || binaryConflict) {
@@ -143,7 +113,7 @@ export const registerApiCommand: Registrar = (program, services) => {
             }
             if (response.ok) {
                 const data = await readResponseData(response);
-                printApiOutput(responsePayload(response, data, options.includeHeaders), output);
+                printData(responsePayload(response, data, options.includeHeaders), output);
                 return;
             }
             const { data, readError } = await readErrorData(response);
@@ -153,7 +123,6 @@ export const registerApiCommand: Registrar = (program, services) => {
                 status: response.status,
                 headers: Object.fromEntries(response.headers),
                 data,
-                // `data: null` alone would read as an empty body.
                 ...(readError && { bodyError: readError.message }),
             };
             const write = await writeFailure(this, cause);
@@ -162,33 +131,11 @@ export const registerApiCommand: Registrar = (program, services) => {
                 const classified = classifyClockifyError(cause);
                 Object.assign(payload, { retryable: classified?.retryable, recovery: classified?.recovery }, write);
             }
-            printApiOutput(payload, output);
+            printData(payload, output);
             throw new AlreadyReportedError();
         });
 };
 
-function collect(value: string, previous: string[]): string[] {
-    previous.push(value);
-    return previous;
-}
-
-function parsePair(value: string, flag: string): QueryPair {
-    const index = value.indexOf("=");
-    if (index <= 0) {
-        throw new UsageError(`${flag} expected key=value, received "${value}".`);
-    }
-    const key = value.slice(0, index).trim();
-    if (!key) {
-        throw new UsageError(`${flag} expected a non-empty key in "${value}".`);
-    }
-    return [key, value.slice(index + 1)];
-}
-
-/**
- * Parse `-H` values. `Key: value` (curl's spelling) is accepted when the colon
- * comes before any `=`, so `-H 'Prefer: a=b'` keeps its `=`. A header line
- * cannot carry CR, LF, or NUL, and the credential headers are refused.
- */
 function parseHeaders(values: readonly string[]): Record<string, string> {
     const headers: Record<string, string> = {};
     for (const value of values) {
@@ -218,11 +165,6 @@ function hasHeader(headers: Record<string, string>, name: string): boolean {
     return Object.keys(headers).some((key) => key.toLowerCase() === name);
 }
 
-/**
- * Only a path relative to the configured base is accepted. `//host/x` is a
- * scheme-relative URL that would name another host; the SDK refuses it too,
- * but as an opaque runtime error rather than a usage error.
- */
 function requireRelativePath(path: string): void {
     if (!path.startsWith("/") || path.startsWith("//")) {
         throw new UsageError(
@@ -236,6 +178,7 @@ function validatePagingFlags(command: Command, method: string, options: ApiOptio
         for (const [option, flag] of [
             ["pageSize", "--page-size"],
             ["maxPages", "--max-pages"],
+            ["requireComplete", "--require-complete"],
         ] as const) {
             if (command.getOptionValueSource(option) === "cli") {
                 throw new UsageError(
@@ -255,17 +198,6 @@ function validatePagingFlags(command: Command, method: string, options: ApiOptio
     }
 }
 
-function requireJson(body: string): void {
-    try {
-        JSON.parse(body);
-    } catch (err) {
-        const detail = err instanceof Error ? err.message : String(err);
-        throw new UsageError(
-            `--body is not valid JSON (${detail}); provide valid JSON, or set a Content-Type header to send another format.`,
-        );
-    }
-}
-
 function resolvePath(path: string, workspaceId?: string): string {
     if (path.includes("{workspaceId}")) {
         if (!workspaceId) {
@@ -276,19 +208,10 @@ function resolvePath(path: string, workspaceId?: string): string {
     return path;
 }
 
-// makePassthroughRequest ignores requestOptions.queryParams, so the query
-// string must be folded into the path before it reaches client.fetch. If the
-// caller already put a query on the path, merge both sides into one search
-// string (the -q params win on a key clash) instead of emitting a malformed
-// double-`?`.
-function buildPath(path: string, query: readonly QueryPair[]): string {
-    const qIndex = path.indexOf("?");
-    const base = qIndex === -1 ? path : path.slice(0, qIndex);
-    const params = new URLSearchParams(qIndex === -1 ? "" : path.slice(qIndex + 1));
-    for (const key of new Set(query.map(([name]) => name))) params.delete(key);
-    for (const [key, value] of query) params.append(key, value);
-    const search = params.toString();
-    return search ? `${base}?${search}` : base;
+function queryParams(query: readonly QueryPair[]): { queryParams: Record<string, string[]> } {
+    const params: Record<string, string[]> = {};
+    for (const [key, value] of query) (params[key] ??= []).push(value);
+    return { queryParams: params };
 }
 
 function requestInit(method: string, headers: Record<string, string>, body?: string): RequestInit {
@@ -303,26 +226,27 @@ function requestInit(method: string, headers: Record<string, string>, body?: str
     return init;
 }
 
-function readBody(body?: string): string | undefined {
-    if (body === undefined) {
-        return undefined;
-    }
-    if (body === "-" || body.startsWith("@")) {
-        const source = body === "-" ? 0 : body.slice(1);
-        try {
-            return readFileSync(source, "utf8");
-        } catch (err) {
-            // A bare ENOENT matches no errorCodeForMessage token, so an
-            // ordinary local typo landed in the catch-all `error` code with a
-            // maintainer-facing recovery. Name the flag and end on "provide" so
-            // it classifies invalid_request with an actionable hint.
-            const detail = err instanceof Error ? err.message : String(err);
-            throw new UsageError(
-                `--body ${JSON.stringify(body)} could not be read: ${detail}; provide a readable JSON file path or pipe the body on stdin`,
-            );
+const PAGE_SIZE_NAMES = ["page-size", "pageSize", "size", "limit"];
+const LARGEST_PAGE = 200;
+
+async function pagingOf(path: string): Promise<{ first: number; sizeName: string }> {
+    const { operations } = await import("clockify-sdk-ts-115/operations");
+    const segments = path.split("?", 1)[0]?.split("/") ?? [];
+    for (const operation of operations().values()) {
+        const { page, ...query } = operation.input.properties?.query?.properties ?? {};
+        const sizeName = PAGE_SIZE_NAMES.find((name) => name in query);
+        const template = operation.path.split("/");
+        if (
+            operation.method === "GET" &&
+            page &&
+            sizeName &&
+            template.length === segments.length &&
+            template.every((part, index) => part.startsWith("{") || part === segments[index])
+        ) {
+            return { first: Number(page.default ?? 1), sizeName };
         }
     }
-    return body;
+    return { first: 1, sizeName: "page-size" };
 }
 
 type ApiPageWalkState =
@@ -338,19 +262,18 @@ async function fetchAllPages(
     maxPages: number,
 ): Promise<{ items: unknown[]; stop: "complete" | "repeated" | "truncated" }> {
     const items: unknown[] = [];
-    const callerQuery = query.filter(([key]) => key !== "page" && key !== "page-size");
-    // Walks until a page proves completion or `maxPages` caps the walk.
-    // `parseIntArg` keeps maxPages >= 1, so the loop always runs at least once.
-    let state: ApiPageWalkState = { kind: "walking", page: 1 };
+    const { first, sizeName } = await pagingOf(path);
+    const callerQuery = query.filter(([key]) => key !== "page" && key !== sizeName);
+    let state: ApiPageWalkState = { kind: "walking", page: first };
     let previousPage: string | undefined;
     while (state.kind === "walking") {
         const page: number = state.page;
-        const pagePath = buildPath(path, [
+        const paged = queryParams([
             ...callerQuery,
             ["page", String(page)],
-            ["page-size", String(pageSize)],
+            [sizeName, String(pageSize)],
         ]);
-        const response = await client.fetch(pagePath, requestInit("GET", headers));
+        const response = await client.fetch(path, requestInit("GET", headers), paged);
         if (isBinaryResponse(response)) {
             await response.body?.cancel().catch(() => undefined);
             if (!response.ok) throw await rawApiError(response, undefined, page);
@@ -375,10 +298,10 @@ async function fetchAllPages(
         if (
             data.length === 0 ||
             lastPage === true ||
-            (lastPage === undefined && data.length < pageSize)
+            (lastPage === undefined && data.length < Math.min(pageSize, LARGEST_PAGE))
         ) {
             state = { kind: "complete" };
-        } else if (page >= maxPages) {
+        } else if (page - first + 1 >= maxPages) {
             state = { kind: "truncated" };
         } else {
             state = { kind: "walking", page: page + 1 };
@@ -428,7 +351,6 @@ async function readResponseData(response: Response): Promise<unknown> {
     }
 }
 
-/** A failed response already carries its status, so an unreadable body must not hide it. */
 async function readErrorData(response: Response): Promise<{ data: unknown; readError?: Error }> {
     try {
         return { data: await readResponseData(response) };
@@ -446,12 +368,4 @@ function responsePayload(response: Response, data: unknown, includeHeaders: bool
         headers: Object.fromEntries(response.headers.entries()),
         data,
     };
-}
-
-function printApiOutput(value: unknown, output: OutputOptions): void {
-    if (output.mode === "ndjson") {
-        printNdjson(value, output);
-        return;
-    }
-    printJson(value, output);
 }

@@ -70,8 +70,6 @@ test("the checker rejects triggers beyond dispatch and the weekly schedule", () 
 });
 
 test("the checker rejects a workflow with no weekly schedule (TST-2)", () => {
-    // Dispatch-only was the TST-2 defect: mutation proof ran only when a
-    // human asked, so a regression stayed invisible between requests.
     const withoutSchedule = workflow.replace(/^  schedule:\n(?:    .*\n)+/m, "");
     assert.notEqual(withoutSchedule, workflow, "expected a schedule block to remove");
     expectFailure({ workflow: withoutSchedule }, /schedule/i);
@@ -84,8 +82,6 @@ test("the checker rejects a drifted schedule cadence", () => {
 });
 
 test("scheduled runs resolve the missing dispatch input to the all target", () => {
-    // On a schedule event `inputs.target` is empty, so every consumer must go
-    // through the resolved MUTATION_TARGET env, which falls back to "all".
     const unresolved = workflow.replace(
         "MUTATION_TARGET: ${{ inputs.target || 'all' }}",
         "MUTATION_TARGET: ${{ inputs.target }}",
@@ -95,11 +91,6 @@ test("scheduled runs resolve the missing dispatch input to the all target", () =
 });
 
 test("the checker rejects a floating action reference", () => {
-    // Match whatever SHA is pinned, not a literal. Hardcoding it made this
-    // self-defeating on every action bump: replace() found nothing, so the
-    // "floating" workflow was still SHA-pinned and the checker correctly
-    // passed, failing the test for an unrelated reason. Same defect as
-    // check-mcp-release-workflow.test.mjs had.
     const floating = workflow.replace(/actions\/checkout@[0-9a-f]{40}/, "actions/checkout@v7");
     assert.notEqual(floating, workflow, "expected a SHA-pinned actions/checkout to rewrite");
     expectFailure({ workflow: floating }, /immutable|SHA/i);

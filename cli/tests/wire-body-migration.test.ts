@@ -11,6 +11,7 @@ import type { Registrar } from "../src/commands/types.js";
 import { registerWebhooksCommand } from "../src/commands/webhooks.js";
 
 import { makeProgram } from "./read-commands.helpers.js";
+import { clientRecord, taskRecord } from "./records.js";
 
 function run(register: Registrar, client: unknown, ...args: string[]) {
     return makeProgram(register, client as ClockifyClient).parseAsync([
@@ -86,7 +87,7 @@ describe("typed task replacement requests", () => {
             tasks: {
                 get: async () => {
                     gets += 1;
-                    return { name: "Existing", status: "ACTIVE", billable: false };
+                    return taskRecord();
                 },
                 update: async () => {
                     updates += 1;
@@ -173,7 +174,7 @@ describe("typed task replacement requests", () => {
             tasks: {
                 get: async () => {
                     gets += 1;
-                    return { name: "Existing", status: "ACTIVE", billable: false };
+                    return taskRecord();
                 },
                 update: async () => {
                     updates += 1;
@@ -202,7 +203,7 @@ describe("typed task replacement requests", () => {
         let updates = 0;
         const client = {
             tasks: {
-                get: async () => ({ id: "t-1", name: "", status: "ACTIVE", billable: false }),
+                get: async () => taskRecord({ name: "" }),
                 update: async () => {
                     updates += 1;
                     return {};
@@ -212,7 +213,7 @@ describe("typed task replacement requests", () => {
 
         await expect(
             run(registerTasksCommand, client, "tasks", "update", "p-1", "t-1", "--status", "done"),
-        ).rejects.toThrow(/current task.*name/i);
+        ).rejects.toThrow(/update the task safely: name/);
         expect(updates).toBe(0);
     });
 
@@ -220,7 +221,7 @@ describe("typed task replacement requests", () => {
         const updates: Record<string, unknown>[] = [];
         const client = {
             tasks: {
-                get: async () => ({ id: "t-1", name: "", status: "ACTIVE", billable: false }),
+                get: async () => taskRecord({ name: "" }),
                 update: async (request: Record<string, unknown>) => {
                     updates.push(request);
                     return { id: "t-1", name: "Repaired" };
@@ -246,14 +247,7 @@ describe("typed task replacement requests", () => {
         const deletes: Record<string, unknown>[] = [];
         const client = {
             tasks: {
-                get: async () => ({
-                    id: "t-1",
-                    projectId: "p-1",
-                    name: "Known task",
-                    status: "ACTIVE",
-                    billable: false,
-                    assigneeId: null,
-                }),
+                get: async () => taskRecord({ projectId: "p-1", name: "Known task" }),
                 update: async (request: Record<string, unknown>) => {
                     updates.push(request);
                     return request;
@@ -279,6 +273,10 @@ describe("typed task replacement requests", () => {
         ["malformed billable", { billable: "false" }, /billable/i],
         ["missing status", { status: undefined }, /status/i],
         ["malformed status", { status: "ALL" }, /status/i],
+        ["missing assigneeIds", { assigneeIds: undefined }, /assigneeIds/],
+        ["missing budgetEstimate", { budgetEstimate: undefined }, /budgetEstimate/],
+        ["missing estimate", { estimate: undefined }, /estimate/],
+        ["missing userGroupIds", { userGroupIds: undefined }, /userGroupIds/],
         ["malformed assigneeId", { assigneeId: 123 }, /assigneeId/i],
         ["malformed assigneeIds", { assigneeIds: ["u-1", 123] }, /assigneeIds/i],
         ["malformed budgetEstimate", { budgetEstimate: 1.5 }, /budgetEstimate/i],
@@ -288,13 +286,7 @@ describe("typed task replacement requests", () => {
         let updates = 0;
         const client = {
             tasks: {
-                get: async () => ({
-                    id: "t-1",
-                    name: "Existing",
-                    status: "ACTIVE",
-                    billable: false,
-                    ...currentPatch,
-                }),
+                get: async () => taskRecord(currentPatch),
                 update: async () => {
                     updates += 1;
                     return {};
@@ -321,13 +313,7 @@ describe("typed task replacement requests", () => {
         const updates: Record<string, unknown>[] = [];
         const client = {
             tasks: {
-                get: async () => ({
-                    id: "t-1",
-                    projectId: "p-1",
-                    name: "Known task",
-                    status: "ACTIVE",
-                    billable: false,
-                }),
+                get: async () => taskRecord({ projectId: "p-1", name: "Known task" }),
                 update: async (request: Record<string, unknown>) => {
                     updates.push(request);
                     return request;
@@ -349,13 +335,7 @@ describe("typed task replacement requests", () => {
         let updateCalls = 0;
         const client = {
             tasks: {
-                get: async () => ({
-                    id: "t-1",
-                    projectId: "p-1",
-                    name: "Known task",
-                    status: "ACTIVE",
-                    billable: false,
-                }),
+                get: async () => taskRecord({ projectId: "p-1", name: "Known task" }),
                 update: async () => {
                     updateCalls += 1;
                     if (updateCalls > 1) throw new Error("ROLLBACK-BOOM");
@@ -411,8 +391,6 @@ describe("typed client replacement requests", () => {
             body: {
                 name: "Existing",
                 address: "",
-                // The inert currencyCode left the request schema in 4.0.0;
-                // ccEmails must survive the replacing PUT.
                 ccEmails: ["cc@example.com"],
                 email: "",
                 note: "",
@@ -428,7 +406,7 @@ describe("typed client replacement requests", () => {
             clients: {
                 get: async () => {
                     gets += 1;
-                    return { id: "c-1", name: "", archived: false };
+                    return clientRecord({ name: "" });
                 },
                 update: async () => {
                     updates += 1;
@@ -444,7 +422,7 @@ describe("typed client replacement requests", () => {
 
         await expect(
             run(registerClientsCommand, client, "clients", "update", "c-1", "--archived"),
-        ).rejects.toThrow(/current client.*name/i);
+        ).rejects.toThrow(/update the client safely: name/);
         expect(updates).toBe(0);
     });
 
@@ -452,7 +430,7 @@ describe("typed client replacement requests", () => {
         const updates: Record<string, unknown>[] = [];
         const client = {
             clients: {
-                get: async () => ({ id: "c-1", name: "", archived: false }),
+                get: async () => clientRecord({ name: "" }),
                 update: async (request: Record<string, unknown>) => {
                     updates.push(request);
                     return { id: "c-1", name: "Repaired" };
@@ -479,7 +457,7 @@ describe("typed client replacement requests", () => {
             clients: {
                 get: async () => {
                     gets += 1;
-                    return { id: "c-1", name: "Existing", archived: false };
+                    return clientRecord();
                 },
                 update: async () => {
                     updates += 1;
@@ -505,6 +483,10 @@ describe("typed client replacement requests", () => {
     it.each([
         ["missing archived", { archived: undefined }, /archived/i],
         ["malformed archived", { archived: "false" }, /archived/i],
+        ["missing address", { address: undefined }, /address/],
+        ["missing email", { email: undefined }, /email/],
+        ["missing note", { note: undefined }, /note/],
+        ["missing ccEmails", { ccEmails: undefined }, /ccEmails/],
         ["malformed address", { address: 123 }, /address/i],
         ["malformed email", { email: false }, /email/i],
         ["malformed note", { note: { text: "invalid" } }, /note/i],
@@ -512,12 +494,7 @@ describe("typed client replacement requests", () => {
         let updates = 0;
         const client = {
             clients: {
-                get: async () => ({
-                    id: "c-1",
-                    name: "Existing",
-                    archived: false,
-                    ...currentPatch,
-                }),
+                get: async () => clientRecord(currentPatch),
                 update: async () => {
                     updates += 1;
                     return {};
@@ -543,14 +520,7 @@ describe("typed client replacement requests", () => {
         const updates: Record<string, unknown>[] = [];
         const client = {
             clients: {
-                get: async () => ({
-                    id: "c-1",
-                    name: "Existing",
-                    archived: false,
-                    address: null,
-                    email: null,
-                    note: null,
-                }),
+                get: async () => clientRecord({ address: null, email: null, note: null }),
                 update: async (request: Record<string, unknown>) => {
                     updates.push(request);
                     return { id: "c-1", name: "Changed" };
@@ -680,7 +650,7 @@ describe("typed webhook create requests", () => {
         [
             "missing non-workspace source",
             ["--event", "NEW_PROJECT", "--trigger-source-type", "PROJECT_ID"],
-            /trigger source.*required/i,
+            /triggerSource is required/,
         ],
     ])("rejects %s before create", async (_label, extra, message) => {
         let creates = 0;
@@ -735,7 +705,7 @@ describe("typed webhook create requests", () => {
                     "--event",
                     event,
                 ),
-            ).rejects.toThrow(/requires USER_ID/i);
+            ).rejects.toThrow(/requires triggerSourceType USER_ID/);
             expect(creates).toBe(0);
         },
     );
@@ -1073,7 +1043,6 @@ describe("strict shared-report requests", () => {
             JSON.stringify(filter),
         );
 
-        // toEqual on the mapped filter, not toMatchObject: a dropped optional must red.
         expect((creates[0] as { body?: { filter?: unknown } }).body?.filter).toEqual(filter);
     });
 

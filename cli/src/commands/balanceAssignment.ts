@@ -1,17 +1,3 @@
-/**
- * `clk115 timeoff balance-assignment list|create|update|delete`.
- *
- * A balance assignment is the per-(user, policy) time-off balance record.
- * Live-verified 2026-08-05 against the sandbox workspace:
- *
- * - `create` is additive, not idempotent. If the user already has an
- *   assignment for the policy, the API adds `--balance` to the existing
- *   accrued amount and keeps the same assignment ID. If no assignment
- *   exists, the API creates one.
- * - `update` applies `--change` as a delta, not a replacement value. A
- *   negative delta withdraws balance.
- * - `delete` requires a note in the request body.
- */
 import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
@@ -29,7 +15,6 @@ import {
 import { leafCommand } from "./leaf-command.js";
 import type { Services } from "./types.js";
 
-/** Build the optional `dateRange` body field from the two window flags. */
 function dateRange(opts: {
     start?: string;
     end?: string;
@@ -41,12 +26,6 @@ function dateRange(opts: {
     return range;
 }
 
-/**
- * Register the balance-assignment leaves under an existing `timeoff`
- * group. The commands live in their own module because the balance
- * lifecycle is a distinct resource, but they stay in the time-off
- * vocabulary that the SDK and MCP surfaces already use.
- */
 export function registerBalanceAssignmentCommands(timeoff: Command, services: Services): void {
     const group = timeoff
         .command("balance-assignment")
@@ -115,9 +94,6 @@ export function registerBalanceAssignmentCommands(timeoff: Command, services: Se
                     entity: "balance_assignment",
                     ids: { policyId: opts.policy },
                     data: { policyId: opts.policy, userIds, balance: opts.balance },
-                    // The API answers 201 with an empty body, so no assignment
-                    // ID is known here. Report the change through the read-back
-                    // instead of inventing IDs in `changed`.
                     warnings: [
                         "The API returns no assignment ID. Run the listed read-back to see the resulting balance.",
                     ],
@@ -197,8 +173,6 @@ export function registerBalanceAssignmentCommands(timeoff: Command, services: Se
         .requiredOption("--policy <id>", "Time-off policy ID.")
         .requiredOption("--note <text>", "Note explaining the deletion. The API rejects an empty note.")
         .action(async function (this: Command, opts) {
-            // CLI-6: the help promises the API rejects an empty note; enforce
-            // it locally so the failure is immediate and clearly attributed.
             if (typeof opts.note !== "string" || opts.note.trim() === "") {
                 throw new UsageError(
                     "--note must be a non-empty note: the API rejects an empty note on balance-assignment delete.",

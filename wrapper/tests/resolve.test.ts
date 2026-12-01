@@ -18,7 +18,7 @@ const HEX2 = "000000000000000000000302";
 
 const projects = [
     { id: HEX, name: "Website", archived: false },
-    { id: HEX2, name: "Website", archived: false }, // duplicate name → ambiguous
+    { id: HEX2, name: "Website", archived: false },
     { id: "000000000000000000000401", name: "Old Site", archived: true },
 ];
 
@@ -27,7 +27,7 @@ describe("looksLikeClockifyId", () => {
         expect(looksLikeClockifyId(HEX)).toBe(true);
         expect(looksLikeClockifyId("Acme")).toBe(false);
         expect(looksLikeClockifyId("p1")).toBe(false);
-        expect(looksLikeClockifyId("000000000000000000000301 ")).toBe(true); // trims
+        expect(looksLikeClockifyId("000000000000000000000301 ")).toBe(true);
     });
 });
 
@@ -41,7 +41,7 @@ describe("matchByName", () => {
     it("is case-insensitive and exact", () => {
         expect(matchByName(items, "beta")).toEqual({ kind: "one", entity: items[1] });
         expect(matchByName(items, "  BETA ")).toEqual({ kind: "one", entity: items[1] });
-        expect(matchByName(items, "Bet")).toEqual({ kind: "none" }); // exact, not prefix
+        expect(matchByName(items, "Bet")).toEqual({ kind: "none" });
     });
     it("reports ambiguous and missing", () => {
         expect(matchByName(items, "Acme").kind).toBe("many");
@@ -56,11 +56,8 @@ describe("matchByName", () => {
             { id: "u1", name: "Bob Smith", email: "bob@x.com", archived: false },
             { id: "u2", name: "Carol", email: "carol@x.com", archived: false },
         ];
-        // default key set is name-only: an email is NOT a match
         expect(matchByName(users, "bob@x.com")).toEqual({ kind: "none" });
-        // matchKeys ["name","email"]: the email resolves to the user
         expect(matchByName(users, "bob@x.com", { matchKeys: ["name", "email"] })).toEqual({ kind: "one", entity: users[0] });
-        // name still matches under the multi-key set
         expect(matchByName(users, "carol", { matchKeys: ["name", "email"] })).toEqual({ kind: "one", entity: users[1] });
     });
 });
@@ -219,7 +216,7 @@ describe("resolveUserRefs", () => {
         { id: HEX, name: "Alice" },
         { id: "u2", name: "Bob" },
         { id: "u3", name: "Charlie" },
-        { id: "u4", name: "Charlie" }, // duplicate → ambiguous
+        { id: "u4", name: "Charlie" },
     ];
 
     it("trusts a 24-hex id without listing, maps 'me' to meUserId, and resolves names", async () => {
@@ -270,7 +267,7 @@ describe("resolveGroupRefs", () => {
     const groupsFixture = [
         { id: "g1", name: "Devs" },
         { id: "g2", name: "Ops" },
-        { id: "g3", name: "Ops" }, // duplicate → ambiguous
+        { id: "g3", name: "Ops" },
     ];
 
     it("resolves group names + ids to ids with labels", async () => {
@@ -306,7 +303,7 @@ describe("resolveTagRefs", () => {
         { id: "t1", name: "Deep Work" },
         { id: "t2", name: "Meeting" },
         { id: "t3", name: "Review" },
-        { id: "t4", name: "Review" }, // duplicate → ambiguous
+        { id: "t4", name: "Review" },
     ];
 
     it("trusts a 24-hex id without listing and resolves names/short ids", async () => {
@@ -368,8 +365,6 @@ describe("resolveUserFilter", () => {
 
 describe("name normalization and empty slots (security-deep-audit)", () => {
     it("matches across NBSP/regular-space and NFC/NFD spellings of the same name", () => {
-        // Clockify folds U+00A0 to U+0020 when it stores a name, so a re-run
-        // with the original NBSP input must still find the stored record.
         const rows = [
             { id: "c1", name: "Acme Corp" },
             { id: "c2", name: "Café" },

@@ -7,6 +7,7 @@ import test from "node:test";
 import {
     classifyAttestation,
     classifyRegistryIntegrity,
+    commandDiagnostics,
     ReleaseBoundaryError,
     publishRelease,
     resolvePublishAuth,
@@ -125,6 +126,13 @@ test("empty successful registry output fails closed without synthesizing local i
     }
 });
 
+test("diagnostics keep the end of npm's output, where the registry error is", () => {
+    const notices = Array.from({ length: 200 }, (_, index) => `npm notice 1.2kB dist/file-${index}.js`).join("\n");
+    const { stderr } = commandDiagnostics({ status: 1, stderr: `${notices}\nnpm error code E403\nnpm error token=abc123` });
+    assert.equal(stderr.length, 2_000);
+    assert.match(stderr, /npm error code E403 npm error token=\[redacted\]$/);
+});
+
 test("a registry network error fails closed before publication", () => {
     const fixture = receiptFixture();
     try {
@@ -183,12 +191,6 @@ test("publish success is recorded before delayed registry propagation and then v
     }
 });
 
-// Regression: `sleep` defaulted to `() => {}`, so every test injected a
-// recorder and production inherited the no-op. The eight propagation attempts
-// ran back to back in ~9s, and every release from 1.0.0 to 4.0.0 reported
-// registry_propagation_timeout after a successful publish -- skipping the
-// provenance check, SBOM, and GitHub release that follow it. Deliberately does
-// NOT inject `sleep`: the default is what is under test.
 test("the default propagation backoff actually waits between attempts", () => {
     const fixture = receiptFixture();
     try {
@@ -260,10 +262,6 @@ test("publish success plus propagation timeout preserves pending publication evi
 });
 
 test("a post-publish poll that returns a DIFFERENT integrity is terminal, not published_now (REL-3 pin)", () => {
-    // The registry serving an artifact other than the one just published must
-    // never be recorded as a clean publication. publishRelease delegates the
-    // comparison to the state engine's "publish" transition; this pins the
-    // post-publish path end to end.
     const fixture = receiptFixture();
     try {
         assert.throws(

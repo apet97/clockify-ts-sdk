@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// Generate docs/mcp-tool-manifest.json by introspecting the real MCP server.
-// This makes tool-set discovery structural instead of syntax-coupled to
-// registerTool/defineTool call shapes in mcp/src/tools.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,9 +24,6 @@ function workflowNames() {
     return new Set((doc.workflowTools ?? []).map((tool) => tool.tool));
 }
 
-// Fail closed if central registration stops recording public SDK handles or the
-// server stops registering the known tool surface. Otherwise the generator could emit
-// an empty manifest and rely on a later drift check to notice.
 const MIN_REGISTERED_TOOLS = 134;
 
 function render() {

@@ -1,5 +1,3 @@
-// Read the two frozen documents independently of the listing generator. Only
-// the synthetic server receives HTTP traffic, including reports and audit.
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -42,26 +40,34 @@ function resolve(x) {
         );
     return x;
 }
-function inline(x) {
-    if (Array.isArray(x)) return x.map(inline);
-    if (!x || typeof x !== "object") return x;
+const collapse = (text) => text?.replace(/\s+/g, " ").trim().replace(/^Represents (the |an? )?/, "").replace(/^./, (first) => first.toUpperCase());
+function meaning(schema) {
+    if (Array.isArray(schema)) return schema.map(meaning);
+    if (!schema || typeof schema !== "object") return schema;
+    let { $ref, description, nullable, properties, allOf = [], oneOf, anyOf = oneOf, ...facets } = { ...resolve(schema), ...schema };
     const result = {};
-    for (const [k, v] of Object.entries(x)) {
-        if (k === "$ref") Object.assign(result, inline(resolve(x)));
-        else if (k !== "example" && k !== "nullable") result[k] = inline(v);
+    for (const [key, value] of Object.entries(facets)) {
+        const says = { format: !/^(int32|int64|float|double)$/.test(value), minLength: value !== 0 }[key] ?? true;
+        if (says && key !== "example" && !key.startsWith("x-")) result[key] = meaning(value);
     }
-    if (x.nullable && result.type) result.type = [result.type, "null"];
-    else if (x.nullable && result.oneOf) result.oneOf.push({ type: "null" });
+    for (const [name, child] of Object.entries(properties ?? {})) (result.properties ??= {})[name] = meaning(child);
+    for (const { properties: more, required, null: orNull, description: inherited, ...part } of allOf.map(meaning)) {
+        assert.deepEqual({ ...part, ...result }, { ...result, ...part });
+        Object.assign(result, part);
+        description ??= inherited;
+        if (more) result.properties = { ...result.properties, ...more };
+        if (required) result.required = [...new Set([...(result.required ?? []), ...required])];
+        if (orNull) result.null = true;
+    }
+    const forms = (anyOf ?? []).filter((form) => form.type !== "null").map(meaning);
+    if (forms.length === 1) Object.assign(result, forms[0]);
+    else if (forms.length) result.anyOf = forms;
+    if ((nullable && (result.type || forms.length)) || forms.length < (anyOf ?? []).length) result.null = true;
+    if (description) result.description = collapse(description);
     return result;
 }
 function sample(schema, all, field = "") {
-    if (Array.isArray(schema.type)) return sample({ ...schema, type: schema.type[0] }, all, field);
-    if (schema.oneOf) return sample(schema.oneOf[0], all, field);
-    if (schema.allOf) {
-        const parts = schema.allOf.map((child) => sample(child, all, field));
-        if (!schema.properties && parts.length === 1) return parts[0];
-        return Object.assign({}, ...parts, sample({ ...schema, allOf: undefined, type: "object" }, all));
-    }
+    if (schema.anyOf) return sample(schema.anyOf[0], all, field);
     if (schema.enum) return schema.enum[0];
     if (schema.type === "object" || schema.properties)
         return Object.fromEntries(
@@ -93,8 +99,6 @@ function businessArgs(tool, all) {
     return args;
 }
 
-// Use another *valid* set of business arguments. This exercises the token
-// binding itself, independently of invalid-input rejection by the validator.
 function changedArgs(tool, args, all) {
     const other = businessArgs(tool, !all);
     if (!isDeepStrictEqual(other, args)) return other;
@@ -117,7 +121,6 @@ function changedArgs(tool, args, all) {
     }
     assert.fail("Need a second valid request for " + tool.name);
 }
-// The one difference between what the API sent and what a receipt may carry.
 function withoutSigningToken(value) {
     if (Array.isArray(value)) return value.map(withoutSigningToken);
     if (!value || typeof value !== "object") return value;
@@ -236,9 +239,10 @@ test("exactly one listed definition per official and corrected operation", () =>
         assert.equal(tool._meta.method, method);
         assert.equal(tool._meta.server, (op.servers ?? spec.servers)[0].url);
         assert.deepEqual(tool._meta.tags, op.tags);
-        assert.equal(tool.title, op.summary);
-        assert.equal(tool.description, op.description);
-        for (const field of ["summary", "description", "deprecated"]) assert.equal(tool._meta[field], op[field]);
+        assert.equal(tool.title, op.summary ?? op.operationId);
+        assert.equal(tool.description, collapse(op.description) ?? op.summary ?? `${method} ${path}`);
+        for (const field of ["summary", "deprecated"]) assert.equal(tool._meta[field], op[field]);
+        assert.equal(tool._meta.description, collapse(op.description));
     }
 });
 for (const row of corrected) {
@@ -269,10 +273,8 @@ for (const row of corrected) {
             );
             if (params.some((p) => p.required)) required.push(group);
             for (const p of params) {
-                const { description, ...actual } = schema.properties[group].properties[p.name];
-                const { description: schemaDescription, ...expected } = inline(p.schema);
-                assert.equal(description, p.description ?? schemaDescription);
-                assert.deepEqual(actual, expected);
+                const expected = meaning(p.description === undefined ? p.schema : { ...resolve(p.schema), description: p.description });
+                assert.deepEqual(meaning(schema.properties[group].properties[p.name]), expected);
             }
         }
         const keys = [
@@ -284,7 +286,7 @@ for (const row of corrected) {
         if (body?.required) required.push("body");
         assert.deepEqual((schema.required ?? []).toSorted(), required.sort());
         if (op.operationId === "uploadImage") {
-            const form = inline(body.content[media].schema);
+            const form = meaning(body.content[media].schema);
             assert.deepEqual(Object.keys(form.properties), ["file"]);
             assert.deepEqual(form.required, ["file"]);
             assert.equal(form.properties.file.format, "binary");
@@ -295,7 +297,7 @@ for (const row of corrected) {
             ]);
         }
         if (body && op.operationId !== "uploadImage")
-            assert.deepEqual(schema.properties.body, inline(body.content[media].schema));
+            assert.deepEqual(meaning(schema.properties.body), meaning(body.content[media].schema));
         for (const all of [false, true]) {
             const args = businessArgs(tool, all);
             const host = new URL((op.servers ?? spec.servers)[0].url);
@@ -657,8 +659,8 @@ test("the upload bound includes multipart headers and delimiters", async () => {
 test("the exact tier preserves the legacy lean and full tool listings byte for byte", async () => {
     const { stdio, rpc, initialize, legacy } = await import("./benchmark-transport.mjs");
     const snapshots = {
-        lean: "b8ef4618e14a5c4f4d74a6854896812ada0d19e1d8400d42deb1ed4d45774907",
-        full: "fc9faa303879456efbdc466837a997ceb766302beeb25a08d65a2c36cb0d601f",
+        lean: "0f358efb3fcfb40ada6d2f1951347237db50753bc3d62c1e332fbd00c41a7c9c",
+        full: "51879b4efac6ac975879edb0fa72a463263fcfe196c8df92a919f1d181145fa7",
     };
     for (const [selector, digest] of Object.entries(snapshots)) {
         const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));

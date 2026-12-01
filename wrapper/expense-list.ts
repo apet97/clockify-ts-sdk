@@ -1,5 +1,5 @@
 import { pageFingerprint } from "./internal/page-fingerprint.js";
-import { RepeatedPageError } from "./iter.js";
+import { readPage, RepeatedPageError } from "./iter.js";
 import type { ClockifyApi } from "./requests.js";
 
 export interface ExpenseListEnvelope<TExpense> {
@@ -24,7 +24,6 @@ export interface ExpenseListOptions {
     start?: string;
     end?: string;
     page?: number;
-    /** Number of already-returned filtered records to skip on the first page. */
     offset?: number;
     pageSize?: number;
     limit?: number;
@@ -143,13 +142,6 @@ function advanceExpenseScanState(input: {
     };
 }
 
-/**
- * Scan expense pages, filter them by date and return at most `limit` rows with
- * the continuation to resume from.
- *
- * @throws RepeatedPageError when a non-empty page repeats its predecessor, as
- * the iterators do. The scan returns no rows, so a total never counts them twice.
- */
 export async function listExpensesFiltered<TExpense extends { date?: string }>(
     fetcher: ExpenseListFetcher<TExpense>,
     request: Omit<ClockifyApi.ListExpensesRequest, "page" | "page-size">,
@@ -193,15 +185,7 @@ export async function listExpensesFiltered<TExpense extends { date?: string }>(
     while (scanState.kind === "scanning") {
         const { currentPage } = scanState;
         const pending = fetcher({ ...request, page: currentPage, "page-size": pageSize });
-        let envelope: ExpenseListEnvelope<TExpense>;
-        let lastPageHeader: boolean | undefined;
-        if (typeof pending.withRawResponse === "function") {
-            const wrapped = await pending.withRawResponse();
-            envelope = wrapped.data;
-            lastPageHeader = parseLastPage(wrapped.rawResponse.headers.get("Last-Page"));
-        } else {
-            envelope = await pending;
-        }
+        const { data: envelope, lastPageHeader } = await readPage(pending);
 
         const pageItems = envelope.expenses?.expenses ?? [];
         const fingerprint = pageItems.length ? pageFingerprint(pageItems) : undefined;
@@ -384,9 +368,3 @@ function utcTimestamp(
     return date.getTime();
 }
 
-function parseLastPage(value: string | null): boolean | undefined {
-    const normalized = value?.trim().toLowerCase();
-    if (normalized === "true") return true;
-    if (normalized === "false") return false;
-    return undefined;
-}

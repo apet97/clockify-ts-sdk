@@ -1,9 +1,9 @@
 import { MAX_SEARCH_QUERY_LENGTH } from "../../agent-docs/search.js";
 import type { Context } from "../../client.js";
+import { offeredActions } from "../../read-only.js";
 import { successResult } from "../../result.js";
 import type { NextAction } from "../../result.js";
 
-/** One planned step: which tool, whether it mutates, and whether it needs confirm. */
 interface PlanStep {
     step: number;
     tool: string;
@@ -18,9 +18,6 @@ interface Intent {
     steps: Array<Omit<PlanStep, "step">>;
 }
 
-// Static, read-only intent → tool-chain map. No API calls: this tool exists so an
-// agent can explain (and a human can approve) which tools a change will use, in
-// order, BEFORE anything mutates.
 const INTENTS: Intent[] = [
     {
         match: /^(?:review|report|summary|audit|totals|gaps|show|list|view|read|check|find|inspect|display)\s+(?:(?:me|a|the|my|our|this|last|weekly|time|summary|of)\s+)*(?:timesheets?|time entries|week|hours|gaps|totals)\b/i,
@@ -116,11 +113,10 @@ export async function planChange(
     args: { goal: string; entity?: string },
 ): Promise<ReturnType<typeof successResult>> {
     const goal = (args.goal ?? "").trim();
-    // Require an affirmative operation before consulting entity-specific write plans.
-    // A bare entity, question, or negated instruction stays read-only.
     const operation = goal.replace(/^(?:please\s+|(?:i (?:want|need) to|can you|could you)\s+)+/i, "");
     const intent = INTENTS.find((candidate) => candidate.match.test(operation)) ?? FALLBACK;
-    const plan: PlanStep[] = intent.steps.map((s, index) => ({ step: index + 1, ...s }));
+    const plan: PlanStep[] = offeredActions(intent.steps).map((s, index) => ({ step: index + 1, ...s }));
+    const leftOut = intent.steps.length - plan.length;
     const mutating = plan.filter((s) => s.mutates);
     const confirmable = plan.filter((s) => s.requiresConfirmation);
     const next: NextAction[] = plan[0]
@@ -149,6 +145,12 @@ export async function planChange(
             entity: "plan",
             ids: { workspaceId: ctx.workspaceId },
             next,
+            ...(leftOut > 0 && {
+                warnings: [{
+                    code: "read_only",
+                    message: `This server is read-only. The plan leaves out what changes data (${leftOut} of ${intent.steps.length} steps).`,
+                }],
+            }),
         },
     );
 }

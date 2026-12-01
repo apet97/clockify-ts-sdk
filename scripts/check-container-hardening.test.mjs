@@ -22,7 +22,6 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const compose = readFileSync(path.join(root, OAUTH_COMPOSE_PATH), "utf8");
 const dockerfile = readFileSync(path.join(root, DOCKERFILE_PATH), "utf8");
 
-/** Apply one textual mutation and insist it actually changed the fixture. */
 function mutate(source, from, to) {
     const next = source.replace(from, to);
     assert.notEqual(next, source, `mutation did not apply: ${from}`);

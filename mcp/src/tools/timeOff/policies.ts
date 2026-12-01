@@ -1,15 +1,7 @@
-/**
- * Time-off policy tools — the rules that requests and balances hang off.
- * Wraps `client.timeOffPolicies.{list, get, create, update, updateStatus}`.
- *
- * The update path is a read-then-replace: PUT replaces the whole policy, so
- * the module rebuilds a complete body from the current policy and applies the
- * caller's patch on top. The `policy*` helpers below do that reconstruction
- * and reject a current policy the API cannot round-trip.
- */
 import type { McpServer } from "@modelcontextprotocol/server";
-import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { resolveGroupRefs, resolveUserRefs } from "clockify-sdk-ts-115/resolve";
+import { timeOffPolicyUpdate } from "clockify-sdk-ts-115/updates";
 import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../../arg-shapes.js";
@@ -18,225 +10,8 @@ import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult
 import { clarifyResult } from "../resolve-clarify.js";
 import { listGroupRefs, userRefHelpers } from "../user-refs.js";
 
-type PolicyUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateTimeOffPoliciesRequest>;
-
-function policyIcon(value: unknown): NonNullable<PolicyUpdateBody["icon"]> {
-    switch (value) {
-        case "UMBRELLA":
-        case "SNOWFLAKE":
-        case "FAMILY":
-        case "PLANE":
-        case "STETHOSCOPE":
-        case "HEALTH_METRICS":
-        case "CHILDCARE":
-        case "LUGGAGE":
-        case "MONETIZATION":
-        case "CALENDAR":
-            return value;
-        default:
-            throw new Error("cannot replace time-off policy: current icon is invalid");
-    }
-}
-
-function record(value: unknown, field: string): Record<string, unknown> {
-    if (!value || typeof value !== "object" || Array.isArray(value)) {
-        throw new Error(`cannot replace time-off policy: current ${field} is missing or invalid`);
-    }
-    return value as Record<string, unknown>;
-}
-
-function requiredPolicyBoolean(
-    current: Record<string, unknown>,
-    field:
-        | "allowHalfDay"
-        | "allowNegativeBalance"
-        | "archived"
-        | "everyoneIncludingNew"
-        | "hasExpiration",
-): boolean {
-    const value = current[field];
-    if (typeof value !== "boolean") {
-        throw new Error(`cannot replace time-off policy: current ${field} is missing or invalid`);
-    }
-    return value;
-}
-
-function requiredPolicyStrings(
-    current: Record<string, unknown>,
-    field: "userIds" | "userGroupIds",
-): string[] {
-    const value = current[field];
-    if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) {
-        throw new Error(`cannot replace time-off policy: current ${field} is missing or invalid`);
-    }
-    return [...value];
-}
-
 function policyScope(ids: string[]): ClockifyApi.PoliciesUserIdsSchema {
     return { contains: "CONTAINS", ids: [...ids], status: "ACTIVE" };
-}
-
-function policyApproval(value: unknown): ClockifyApi.PolicyApprovalDto {
-    const source = record(value, "approve");
-    const approval: ClockifyApi.PolicyApprovalDto = {};
-    for (const field of ["requiresApproval", "specificMembers", "teamManagers"] as const) {
-        if (source[field] !== undefined) {
-            if (typeof source[field] !== "boolean") {
-                throw new Error(
-                    `cannot replace time-off policy: current approve.${field} is invalid`,
-                );
-            }
-            approval[field] = source[field];
-        }
-    }
-    if (source.userIds !== undefined) {
-        if (
-            !Array.isArray(source.userIds) ||
-            source.userIds.some((item) => typeof item !== "string")
-        ) {
-            throw new Error("cannot replace time-off policy: current approve.userIds is invalid");
-        }
-        approval.userIds = [...source.userIds];
-    }
-    return approval;
-}
-
-function policyAutomaticAccrual(value: unknown): ClockifyApi.AutomaticAccrualRequest {
-    const source = record(value, "automaticAccrual");
-    if (typeof source.amount !== "number" || !Number.isFinite(source.amount)) {
-        throw new Error(
-            "cannot replace time-off policy: current automaticAccrual.amount is missing or invalid",
-        );
-    }
-    const accrual: ClockifyApi.AutomaticAccrualRequest = { amount: source.amount };
-    if (source.period !== undefined) {
-        if (source.period !== "MONTH" && source.period !== "YEAR") {
-            throw new Error(
-                "cannot replace time-off policy: current automaticAccrual.period is invalid",
-            );
-        }
-        accrual.period = source.period;
-    }
-    if (source.timeUnit !== undefined) {
-        if (source.timeUnit !== "DAYS" && source.timeUnit !== "HOURS") {
-            throw new Error(
-                "cannot replace time-off policy: current automaticAccrual.timeUnit is invalid",
-            );
-        }
-        accrual.timeUnit = source.timeUnit;
-    }
-    return accrual;
-}
-
-function policyAutomaticTimeEntry(value: unknown): ClockifyApi.AutomaticTimeEntryCreationRequest {
-    const source = record(value, "automaticTimeEntryCreation");
-    const defaults = record(source.defaultEntities, "automaticTimeEntryCreation.defaultEntities");
-    const defaultEntities: ClockifyApi.PoliciesDefaultEntitiesRequest = {};
-    for (const field of ["projectId", "taskId"] as const) {
-        if (defaults[field] !== undefined) {
-            if (typeof defaults[field] !== "string") {
-                throw new Error(
-                    `cannot replace time-off policy: current automaticTimeEntryCreation.defaultEntities.${field} is invalid`,
-                );
-            }
-            defaultEntities[field] = defaults[field];
-        }
-    }
-    const result: ClockifyApi.AutomaticTimeEntryCreationRequest = { defaultEntities };
-    if (source.enabled !== undefined) {
-        if (typeof source.enabled !== "boolean") {
-            throw new Error(
-                "cannot replace time-off policy: current automaticTimeEntryCreation.enabled is invalid",
-            );
-        }
-        result.enabled = source.enabled;
-    }
-    return result;
-}
-
-function policyNegativeBalance(value: unknown): ClockifyApi.NegativeBalanceRequest {
-    const source = record(value, "negativeBalance");
-    const result: ClockifyApi.NegativeBalanceRequest = {};
-    if (source.amount !== undefined) {
-        if (typeof source.amount !== "number" || !Number.isFinite(source.amount)) {
-            throw new Error(
-                "cannot replace time-off policy: current negativeBalance.amount is invalid",
-            );
-        }
-        result.amount = source.amount;
-    }
-    if (source.amountValidForTimeUnit !== undefined) {
-        if (typeof source.amountValidForTimeUnit !== "boolean") {
-            throw new Error(
-                "cannot replace time-off policy: current negativeBalance.amountValidForTimeUnit is invalid",
-            );
-        }
-        result.amountValidForTimeUnit = source.amountValidForTimeUnit;
-    }
-    if (source.period !== undefined) {
-        if (source.period !== "MONTH" && source.period !== "YEAR") {
-            throw new Error(
-                "cannot replace time-off policy: current negativeBalance.period is invalid",
-            );
-        }
-        result.period = source.period;
-    }
-    if (source.shouldReset !== undefined) {
-        if (typeof source.shouldReset !== "boolean") {
-            throw new Error(
-                "cannot replace time-off policy: current negativeBalance.shouldReset is invalid",
-            );
-        }
-        result.shouldReset = source.shouldReset;
-    }
-    if (source.timeUnit !== undefined) {
-        if (source.timeUnit !== "DAYS" && source.timeUnit !== "HOURS") {
-            throw new Error(
-                "cannot replace time-off policy: current negativeBalance.timeUnit is invalid",
-            );
-        }
-        result.timeUnit = source.timeUnit;
-    }
-    return result;
-}
-
-function policyUpdateBody(value: unknown): PolicyUpdateBody {
-    const current = record(value, "policy");
-    if (typeof current.name !== "string" || current.name.length === 0) {
-        throw new Error("cannot replace time-off policy: current name is missing or invalid");
-    }
-    const body: PolicyUpdateBody = {
-        allowHalfDay: requiredPolicyBoolean(current, "allowHalfDay"),
-        allowNegativeBalance: requiredPolicyBoolean(current, "allowNegativeBalance"),
-        approve: policyApproval(current.approve),
-        archived: requiredPolicyBoolean(current, "archived"),
-        everyoneIncludingNew: requiredPolicyBoolean(current, "everyoneIncludingNew"),
-        hasExpiration: requiredPolicyBoolean(current, "hasExpiration"),
-        name: current.name,
-        userGroups: policyScope(requiredPolicyStrings(current, "userGroupIds")),
-        users: policyScope(requiredPolicyStrings(current, "userIds")),
-    };
-    if (current.automaticAccrual !== undefined) {
-        body.automaticAccrual = policyAutomaticAccrual(current.automaticAccrual);
-    }
-    if (current.automaticTimeEntryCreation !== undefined) {
-        body.automaticTimeEntryCreation = policyAutomaticTimeEntry(
-            current.automaticTimeEntryCreation,
-        );
-    }
-    if (current.color !== undefined) {
-        if (typeof current.color !== "string") {
-            throw new Error("cannot replace time-off policy: current color is invalid");
-        }
-        body.color = current.color;
-    }
-    if (current.icon !== undefined) {
-        body.icon = policyIcon(current.icon);
-    }
-    if (current.negativeBalance !== undefined) {
-        body.negativeBalance = policyNegativeBalance(current.negativeBalance);
-    }
-    return body;
 }
 
 export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): void {
@@ -256,10 +31,6 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
             idempotent: true,
         },
         async (args) => {
-            // The generated ListTimeOffPolicies type declares `page` as a string
-            // (the GET serializes page/page-size to the query string, NOT a body
-            // whitelist, so kebab `page-size` is correct and the wire form is
-            // identical). Live-verified 200 honoring page-size (2026-06-18).
             const req: ClockifyApi.ListTimeOffPoliciesRequest = {
                 workspaceId: ctx.workspaceId,
                 page: String(args.page ?? 1),
@@ -352,8 +123,6 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
                         );
                     resolvedGroupIds = r.groupIds;
                 }
-                // `approve` is wire-required: omitting it returns 400 "must not
-                // be null" regardless of how the assignees are shaped.
                 const request: ClockifyApi.CreateTimeOffPolicyRequest = {
                     name: args.name,
                     workspaceId: ctx.workspaceId,
@@ -397,6 +166,9 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
                 "Update one time-off policy by ID. Reads the policy then replaces it (PUT semantics), preserving untouched fields and the user/group scope.",
             inputSchema: {
                 policyId: z.string().min(1),
+                hasExpiration: z
+                    .boolean()
+                    .describe("Whether the policy's balance expires. Replaced and never returned: ask the user if you do not know."),
                 name: z.string().min(1).optional(),
                 negativeBalanceAllowed: z.boolean().optional(),
                 userIds: zStringList(z.array(z.string()))
@@ -410,8 +182,6 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
         },
         {
             preview: async (args) => {
-                // Resolve the EXPLICIT replacement scope before reconstructing
-                // the replacement request. Stored execution does no resolution.
                 let resolvedUserIds = args.userIds;
                 let resolvedGroupIds = args.userGroupIds;
                 if (args.userIds?.length) {
@@ -449,16 +219,14 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
                     policyId: args.policyId,
                 } satisfies ClockifyApi.GetTimeOffPoliciesRequest;
                 const existing = await ctx.client.timeOffPolicies.get(getRequest);
-                const currentBody = policyUpdateBody(existing);
-                const body = policyUpdateBody(existing);
-                if (args.name !== undefined) body.name = args.name;
-                if (args.negativeBalanceAllowed !== undefined)
-                    body.allowNegativeBalance = args.negativeBalanceAllowed;
-                if (resolvedUserIds !== undefined) body.users = policyScope(resolvedUserIds);
-                if (resolvedGroupIds !== undefined) body.userGroups = policyScope(resolvedGroupIds);
-                if (JSON.stringify(body) === JSON.stringify(currentBody)) {
-                    throw new Error("time-off policy update has no changes; provide a changed field.");
-                }
+                const patch = {
+                    hasExpiration: args.hasExpiration,
+                    name: args.name,
+                    allowNegativeBalance: args.negativeBalanceAllowed,
+                    users: resolvedUserIds === undefined ? undefined : policyScope(resolvedUserIds),
+                    userGroups: resolvedGroupIds === undefined ? undefined : policyScope(resolvedGroupIds),
+                };
+                const body = timeOffPolicyUpdate.body(existing, patch);
                 return {
                     action: "update",
                     entity: "time_off_policy",

@@ -38,7 +38,6 @@ describe("detailedFilter", () => {
                 auditFilter: { withoutProject: true, duration: 60 },
                 options: { totals: "CALCULATE" },
             }),
-            // toEqual, not toMatchObject: a dropped assignment must red.
         ).toEqual({
             page: 3,
             auditFilter: { withoutProject: true, duration: 60 },

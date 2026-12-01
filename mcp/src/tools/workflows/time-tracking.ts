@@ -1,5 +1,6 @@
 import { clockifyErrorDetail } from "clockify-sdk-ts-115/errors";
-import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { type ClockifyApi } from "clockify-sdk-ts-115/requests";
+import { timeEntryUpdate } from "clockify-sdk-ts-115/updates";
 import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../../arg-shapes.js";
@@ -22,10 +23,7 @@ import {
 import type { AnyRecord, Warning } from "./types.js";
 import type { WorkflowContext as Context } from "./types.js";
 
-// The flattened (non-envelope) arm of the generated request union.
 type CreateTimeEntryRequest = Exclude<ClockifyApi.CreateTimeEntryRequest, { body: unknown }> & { start: string };
-type UpdateTimeEntryBody = ClockifyRequestBody<ClockifyApi.UpdateTimeEntriesRequest>;
-type WritableCustomField = NonNullable<UpdateTimeEntryBody["customFields"]>[number];
 
 export function timeEntryInputSchema({ finished }: { finished: boolean }) {
     const schema: Record<string, z.ZodType> = {
@@ -206,8 +204,6 @@ export async function switchWork(ctx: Context, args: AnyRecord) {
         {
             entity: "entry",
             ids: started.ids ?? { workspaceId: ctx.workspaceId },
-            // Both halves mutated: keep the stop's `updated` ref alongside the
-            // start's `created` one so an agent can chain on the entry it stopped.
             changed: mergeChanged(
                 stopped?.changed,
                 started.changed,
@@ -230,42 +226,23 @@ export async function fixEntry(ctx: Context, args: AnyRecord) {
     const projectId =
         str(args.project_id) ||
         (str(args.project) ? await resolveProjectId(ctx, str(args.project)) : "");
-    // Scope task resolution to the resolved project, falling back to the
-    // entry's existing project, so a task name resolves correctly and the
-    // PUT-replace update doesn't leave a stale task pointer.
     const taskScopeProjectId = projectId || str(entry.projectId);
     const taskId =
         str(args.task_id) ||
         (str(args.task) ? await resolveTaskId(ctx, taskScopeProjectId, str(args.task)) : "");
-    // `tag_ids: []` asks to keep no tags, which is NOT the same as omitting the
-    // argument (carry the entry's existing tags) — and an empty array looks
-    // falsy either way, so record which one the caller made.
     const tagsSupplied = Array.isArray(args.tag_ids) || str(args.tag) !== "";
     const tagIds = [...arrayOfStrings(args.tag_ids)];
     if (str(args.tag)) tagIds.push(await resolveTagId(ctx, str(args.tag)));
-    const start = str(args.start) || str(entry.timeInterval.start);
     const nextDescription = args.new_description ?? args.description;
-    // timeEntries.update is a PUT-replace: every omitted field is wiped on the
-    // live wire. Preserve each existing field from the already-fetched entry,
-    // overriding only when args supply a value (mirrors how `start` is handled).
-    const description = str(nextDescription ?? entry.description);
-    const nextEnd = str(args.end) || str(entry.timeInterval.end);
-    const nextProjectId = projectId || str(entry.projectId);
-    const nextTaskId = taskId || str(entry.taskId);
-    const nextTagIds = tagsSupplied ? tagIds : arrayOfStrings(entry.tagIds);
-    const customFields = writableCustomFields(entry.customFieldValues);
-    if (!start) throw new Error("entry start is required to update this time entry");
-    const body: UpdateTimeEntryBody = {
-        start,
-        description,
-        billable: requestedBillable ?? entry.billable === true,
-        ...(nextEnd ? { end: nextEnd } : {}),
-        ...(nextProjectId ? { projectId: nextProjectId } : {}),
-        ...(nextTaskId ? { taskId: nextTaskId } : {}),
-        ...(tagsSupplied || nextTagIds.length ? { tagIds: nextTagIds } : {}),
-        ...(customFields !== undefined ? { customFields } : {}),
-        ...(entry.type === "REGULAR" || entry.type === "BREAK" ? { type: entry.type } : {}),
-    };
+    const body = timeEntryUpdate.body(entry, {
+        start: str(args.start) || undefined,
+        end: str(args.end) || undefined,
+        description: nextDescription == null ? undefined : str(nextDescription),
+        billable: requestedBillable,
+        projectId: projectId || undefined,
+        taskId: taskId || undefined,
+        tagIds: tagsSupplied ? tagIds : undefined,
+    });
     const request: ClockifyApi.UpdateTimeEntriesRequest = {
         workspaceId: ctx.workspaceId,
         timeEntryId: entryId,
@@ -282,7 +259,7 @@ export async function fixEntry(ctx: Context, args: AnyRecord) {
         {
             entity: "entry",
             ids,
-            changed: { updated: [ref("entry", updated, description)] },
+            changed: { updated: [ref("entry", updated, body.description ?? "")] },
             next: [
                 {
                     tool: "clockify_review_day",
@@ -318,9 +295,6 @@ async function prepareEntryBody(
         throw new Error(
             "end is required for clockify_log_work; use clockify_start_work for a running timer",
         );
-    // Validate any explicit end (the duration branch above only checks it
-    // when start is derived); an unparseable end with a supplied start
-    // otherwise reaches the wire as an opaque 400.
     if (typeof end === "string" && end && Number.isNaN(Date.parse(end))) {
         throw new Error(`invalid end ${JSON.stringify(end)}: not a valid ISO 8601 timestamp`);
     }
@@ -349,79 +323,4 @@ function optionalBoolean(value: unknown, field: string): boolean | undefined {
     if (value === undefined) return undefined;
     if (typeof value !== "boolean") throw new TypeError(`${field} must be a boolean`);
     return value;
-}
-
-function writableCustomFields(
-    values: ClockifyApi.TimeEntry["customFieldValues"],
-): WritableCustomField[] | undefined {
-    const seenIds = new Set<string>();
-    return values?.map((value, index) => {
-        if (value === null || typeof value !== "object" || Array.isArray(value)) {
-            throw new TypeError(`invalid customFieldValues[${index}]; an object is required`);
-        }
-        if (typeof value.customFieldId !== "string" || value.customFieldId.trim() === "") {
-            throw new TypeError(
-                `invalid customFieldValues[${index}].customFieldId; a non-empty string is required`,
-            );
-        }
-        const customFieldId = value.customFieldId.trim();
-        if (seenIds.has(customFieldId)) {
-            throw new TypeError(
-                `invalid duplicate customFieldId ${JSON.stringify(customFieldId)} in customFieldValues`,
-            );
-        }
-        seenIds.add(customFieldId);
-        const sourceType = value.sourceType;
-        if (
-            sourceType !== undefined &&
-            sourceType !== "WORKSPACE" &&
-            sourceType !== "PROJECT" &&
-            sourceType !== "TIMEENTRY"
-        ) {
-            throw new TypeError(
-                `invalid customFieldValues[${index}].sourceType ${JSON.stringify(sourceType)}`,
-            );
-        }
-        return {
-            customFieldId,
-            ...(sourceType === "WORKSPACE" || sourceType === "PROJECT"
-                ? { sourceType }
-                : {}),
-            value: writableCustomFieldValue(value.value, `customFieldValues[${index}].value`),
-        };
-    });
-}
-
-function writableCustomFieldValue(
-    value: unknown,
-    path: string,
-    ancestors: ReadonlySet<object> = new Set(),
-): unknown {
-    if (value === null || typeof value === "string" || typeof value === "boolean") return value;
-    if (typeof value === "number") {
-        if (Number.isFinite(value)) return value;
-        throw new TypeError(`invalid ${path}; numbers must be finite`);
-    }
-    if (typeof value !== "object") {
-        throw new TypeError(`invalid ${path}; a JSON-compatible value is required`);
-    }
-    if (ancestors.has(value)) {
-        throw new TypeError(`invalid ${path}; cyclic values are not supported`);
-    }
-    const prototype = Object.getPrototypeOf(value);
-    if (!Array.isArray(value) && prototype !== Object.prototype && prototype !== null) {
-        throw new TypeError(`invalid ${path}; a JSON-compatible value is required`);
-    }
-    const nestedAncestors = new Set(ancestors).add(value);
-    if (Array.isArray(value)) {
-        return value.map((item, index) =>
-            writableCustomFieldValue(item, `${path}[${index}]`, nestedAncestors),
-        );
-    }
-    return Object.fromEntries(
-        Object.entries(value).map(([key, item]) => [
-            key,
-            writableCustomFieldValue(item, `${path}.${key}`, nestedAncestors),
-        ]),
-    );
 }

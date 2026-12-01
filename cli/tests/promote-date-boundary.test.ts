@@ -1,9 +1,3 @@
-/**
- * promoteDateBoundary turns a `--start`/`--end` flag into a wire timestamp. A bare
- * YYYY-MM-DD is promoted to start/end-of-day UTC; an RFC3339 value passes through.
- * The bare-date branch must reject impossible (2026-13-45) and silent-rollover
- * (2026-02-30) dates before they reach the wire — the regex alone lets them through.
- */
 import { describe, expect, it } from "vitest";
 
 import {
@@ -76,8 +70,6 @@ describe("promoteDateBoundary", () => {
     });
 
     it("names the fix in the message so the envelope classifies as invalid_request", () => {
-        // errorCodeForMessage keys `invalid_request` off tokens like `provide`;
-        // without one these land on the catch-all developer-taxonomy code.
         expect(() => promoteDateBoundary("2026-13-45", "start", "start")).toThrow(/provide/);
         expect(() => promoteDateBoundary("nope", "start", "start")).toThrow(/provide/);
     });

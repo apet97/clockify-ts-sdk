@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// check-changelog-entry: confirms wrapper/CHANGELOG.md, cli/CHANGELOG.md, and
-// mcp/CHANGELOG.md each carry an Unreleased entry covering the touched scope.
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
@@ -169,15 +167,11 @@ function git(args) {
     return result.stdout.split("\n").map((line) => line.trim()).filter(Boolean);
 }
 
-// Working-tree changes — covers a local pre-commit run (dirty tree).
 const worktree = [
     ...git(["diff", "--name-only"]),
     ...git(["diff", "--name-only", "--cached"]),
     ...git(["ls-files", "--others", "--exclude-standard"]),
 ];
-// Committed changes vs the integration base — covers post-commit CI (clean tree).
-// PR builds: GITHUB_BASE_REF (target branch). Push builds: GITHUB_EVENT_BEFORE
-// (pre-push tip). CHANGELOG_BASE_REF overrides. All-zero SHA (new branch) ignored.
 const ZERO_SHA = "0000000000000000000000000000000000000000";
 const baseRef =
     process.env.CHANGELOG_BASE_REF ||

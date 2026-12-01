@@ -1,10 +1,4 @@
-import {
-    printJson,
-    printNdjson,
-    printObject,
-    type OutputOptions,
-    type OutputRecord,
-} from "./output.js";
+import { printObject, type OutputOptions, type OutputRecord } from "./output.js";
 
 interface CliEntityRef {
     type: string;
@@ -47,14 +41,5 @@ export function printReceipt(receipt: CliReceipt, output: OutputOptions): void {
         next: receipt.next ?? [],
     };
 
-    if (output.mode === "json") {
-        printJson(payload, output);
-        return;
-    }
-    if (output.mode === "ndjson") {
-        printNdjson(payload, output);
-        return;
-    }
-
-    printObject(receipt.data, output);
+    printObject(output.mode === "json" || output.mode === "ndjson" ? payload : receipt.data, output);
 }

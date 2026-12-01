@@ -7,8 +7,6 @@ import { buildServer, registeredToolsFor } from "../src/server.js";
 import { riskForTool } from "../src/tool-risk.js";
 import { rankTools } from "../src/tools/discovery.js";
 
-// Catalog-wide search intent: entity phrases are derived from the curated
-// tool names, never listed by hand, so a new tool is covered automatically.
 const server = buildServer(loadContext({}));
 afterAll(() => server.close());
 const catalog = new Map([...registeredToolsFor(server)].filter(([name]) =>
@@ -17,7 +15,6 @@ const names = [...catalog.keys()];
 const isRead = (name: string) => riskForTool(name) === "read";
 const singular = (word: string) => word.replace(/ies$/, "y").replace(/s$/, "");
 
-/** Entity of a tool: the longest name prefix with a `clockify_<entity>_list`. */
 function entityOf(name: string): string | undefined {
     const parts = name.slice("clockify_".length).split("_");
     for (let length = parts.length - 1; length > 0; length -= 1) {
@@ -27,7 +24,6 @@ function entityOf(name: string): string | undefined {
     return undefined;
 }
 
-/** Plural phrases as written in the name and as spoken, plus the singular. */
 function phrases(entity: string) {
     const words = entity.split("_");
     const leading = words.slice(0, -1).map(singular);
@@ -39,9 +35,7 @@ function phrases(entity: string) {
 
 const collections = names.filter((name) => /_list$/.test(name) && entityOf(name) === name.slice(9, -5));
 
-/** Phrases whose established meaning is pinned by an older search contract. */
 const EXEMPT_BARE_PHRASES: Readonly<Record<string, string>> = {
-    // search-relevance "exact queries stay sharp" ranks recording a payment first.
     "invoice payment": "clockify_invoices_payments_create",
 };
 
@@ -94,7 +88,6 @@ describe("a plural entity inside a read request keeps the entity's reads first",
         expect(entityReadsAboveWrites(ranked, entity)).toBe(true);
     });
 
-    // Same check over the development tasks the selection benchmark scores.
     const mutationVerb = /\b(add|approve|archive|assign|change|correct|create|deactivate|delete|edit|erase|grant|invite|copy|draft|import|mark|modify|pay|publish|purge|record|reject|remove|rename|restore|resubmit|revoke|rotate|set|start|stop|submit|switch|unarchive|update)\b|(?<!audit )\blog\b/;
     const tasks = (JSON.parse(readFileSync(new URL("./fixtures/tool-selection-tasks.json", import.meta.url), "utf8")) as
         Array<{ task: string; split: string }>)

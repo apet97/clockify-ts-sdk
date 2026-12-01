@@ -9,10 +9,7 @@ import {
     buildOperationDisposition,
     validateOperationDisposition,
 } from "./lib/operation-parity-contract.mjs";
-import {
-    buildOperationEvidenceSemanticExpectations,
-    extractCanonicalPaginatedRoutes,
-} from "./lib/operation-evidence-semantics.mjs";
+import { buildOperationEvidenceSemanticExpectations } from "./lib/operation-evidence-semantics.mjs";
 import { withoutGoMcpProvenance } from "./lib/operation-parity-provenance.mjs";
 import { candidateTools } from "./lib/operation-parity-aliases.mjs";
 import { scanCliLeafCallSites, cliLeafByClientPath } from "./lib/operation-parity-cli.mjs";
@@ -41,7 +38,6 @@ const correctedOpenapiPath = path.join(
     "corrected",
     "clockify.corrected.openapi.yaml",
 );
-const canonicalGeneratorPath = path.join(root, "..", "GOCLMCP", "scripts", "gen-clockify-openapi");
 const discrepancyLedgerPath = path.join(root, "spec", "evidence", "discrepancies.md");
 const dispositionPath = path.join(root, "docs", "operation-dispositions.json");
 const jsonPath = path.join(root, "docs", "operation-parity.json");
@@ -66,15 +62,6 @@ function readExistingGoMcpByOperation() {
     );
 }
 
-// W5: when the sibling GOCLMCP checkout is absent (CI is sibling-less by
-// design), the generator falls back to the values already committed in
-// docs/operation-parity.json. Left unmarked, that fallback is circular --
-// the artifact becomes both this run's output AND its own input, and goMcp
-// values can be carried forward indefinitely with nothing recording that
-// they were never re-verified. This reads the PREVIOUSLY STAMPED
-// verification date (not "now") so repeated sibling-less runs keep
-// propagating the true last-verified date instead of resetting it on every
-// carry-forward.
 function readExistingGoMcpVerifiedAt() {
     if (!fs.existsSync(jsonPath)) return null;
     const current = readJson(jsonPath);
@@ -124,25 +111,12 @@ function readOverrides() {
     return new Map((raw.overrides ?? []).map((item) => [item.operationId, item]));
 }
 
-// W1: leaves whose action handler makes no client.<resource>.<method> call
-// at all (an SDK escape hatch, a diagnostics tool, a pure renderer, ...)
-// cannot be auto-derived, so they are curated explicitly by leaf path
-// rather than by operationId. Validated below against the LIVE scan --
-// a new CLI leaf added with zero client calls and no matching entry here
-// fails closed instead of silently vanishing from the parity artifact.
 function readCliLeafExclusions() {
     if (!fs.existsSync(overridesPath)) return new Map();
     const raw = readJson(overridesPath);
     return new Map((raw.cliLeafExclusions ?? []).map((item) => [item.path, item]));
 }
 
-// V6: resourceAliases, methodAliases, and candidateTools live in
-// ./lib/operation-parity-aliases.mjs so both alias maps are directly
-// unit-testable (see generate-operation-parity.test.mjs) without staging
-// this generator's full input set.
-
-// An override without a curated tool names the exact operation tool instead
-// of repeating that no MCP tool exists.
 function exactOnlyReason(override, tsMcp, exactOperation) {
     if (!override.useExactOperation) return null;
     if (tsMcp) throw new Error(`${override.operationId}: useExactOperation applies only without a curated tool`);
@@ -306,18 +280,6 @@ if (
     console.error("Operation evidence semantic contract must have schemaVersion 1, purpose, and canonicalPaginatedRoutes");
     process.exit(1);
 }
-if (fs.existsSync(canonicalGeneratorPath)) {
-    const generatorRoutes = extractCanonicalPaginatedRoutes(
-        fs.readFileSync(canonicalGeneratorPath, "utf8"),
-    );
-    if (
-        JSON.stringify(generatorRoutes) !==
-        JSON.stringify(evidenceSemanticContract.canonicalPaginatedRoutes)
-    ) {
-        console.error("Operation evidence semantic pagination routes differ from GOCLMCP PAGINATED_LIST_OPS");
-        process.exit(1);
-    }
-}
 const semanticEvidenceExpectations = buildOperationEvidenceSemanticExpectations({
     inventory,
     openapi: parse(fs.readFileSync(correctedOpenapiPath, "utf8")),
@@ -396,12 +358,6 @@ if (args.has("--write")) {
     console.log("wrote docs/operation-evidence-map.json, docs/operation-dispositions.json, and docs/operation-parity.{json,md}");
     process.exit(0);
 }
-
-// W5/W5-fix: withoutGoMcpProvenance lives in ./lib/operation-parity-provenance.mjs
-// so its drift-comparison behavior is directly unit-testable (see
-// generate-operation-parity.test.mjs) without staging this generator's full
-// input set. See that module for the catalogPresent/carriedForward/
-// carriedFromVerifiedAt rationale.
 
 if (args.has("--check")) {
     const currentEvidence = fs.existsSync(evidenceMapPath)

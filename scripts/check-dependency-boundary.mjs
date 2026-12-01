@@ -193,8 +193,6 @@ for (const pkgContract of contract.packages ?? []) {
     }
 
     const lockfile = JSON.parse(fs.readFileSync(lockfilePath, "utf8"));
-    // With npm workspaces, lockfile.packages[""] is the root and each
-    // workspace lives under its repo-relative directory key (e.g., "wrapper").
     const workspaceKey = path.dirname(safeManifest);
     const workspaceEntry = lockfile.packages?.[workspaceKey] ?? lockfile.packages?.[""] ?? {};
     if (lockfile.lockfileVersion !== pkgContract.lockfileVersion) {
@@ -274,9 +272,6 @@ for (const manifestPath of contract.forbiddenDependencyManifestPaths ?? []) {
     );
     for (const relativePath of sourceFiles(contract.sourceRoots ?? [])) {
         const text = fs.readFileSync(path.join(root, relativePath), "utf8");
-        // Comment-aware scan: a doc comment that mentions a forbidden marker
-        // must not red the gate, while any code position still fails. See
-        // scripts/lib/dependency-boundary-markers.mjs.
         for (const finding of forbiddenMarkerFindings(text, markers)) {
             fail(
                 relativePath,

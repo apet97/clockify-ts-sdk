@@ -12,7 +12,6 @@ interface ToolAuthorizationRequest {
 
 export type ToolAuthorizer = (request: ToolAuthorizationRequest) => void | Promise<void>;
 
-/** A stable authorization failure that maps to an `auth_or_permission` receipt. */
 export class ToolAuthorizationError extends Error {
     constructor(message = "permission denied for this tool call") {
         super(message);
@@ -20,25 +19,31 @@ export class ToolAuthorizationError extends Error {
     }
 }
 
-const authorizers = new WeakMap<McpServer, ToolAuthorizer>();
+interface ToolAuthorization {
+    readonly authorizeTool: ToolAuthorizer | undefined;
+    readonly readOnly: boolean;
+}
+
+const authorizations = new WeakMap<McpServer, ToolAuthorization>();
 
 export function configureToolAuthorization(
     server: McpServer,
     authorizeTool: ToolAuthorizer | undefined,
+    readOnly = false,
 ): void {
-    if (authorizeTool === undefined) {
-        authorizers.delete(server);
-    } else {
-        authorizers.set(server, authorizeTool);
-    }
+    authorizations.set(server, { authorizeTool, readOnly });
+}
+
+export function isReadOnly(server: McpServer): boolean {
+    return authorizations.get(server)?.readOnly ?? false;
 }
 
 export async function authorizeToolRequest(server: McpServer, toolName: ToolName): Promise<void> {
-    const authorizeTool = authorizers.get(server);
-    if (authorizeTool === undefined) return;
-
-    await authorizeTool({
-        toolName,
-        risk: riskForTool(toolName),
-    });
+    const authorization = authorizations.get(server);
+    if (authorization === undefined) return;
+    const risk = riskForTool(toolName);
+    if (authorization.readOnly && risk !== "read") {
+        throw new ToolAuthorizationError("this server is read-only (CLOCKIFY_MCP_READ_ONLY)");
+    }
+    await authorization.authorizeTool?.({ toolName, risk });
 }

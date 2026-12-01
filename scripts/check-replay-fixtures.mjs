@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-/**
- * Replay committed redacted golden fixtures offline.
- *
- * The gate checks pinned wire-shape arithmetic, confirms the corrected spec
- * still declares every top-level key a fixture captured, scans fixture bytes
- * for secret patterns/unredacted IDs, and trips if a future
- * an invoice-item create omits invoiceItemUnitPriceToWire, or an invoice-payment
- * create omits recoverCreatedPaymentId.
- */
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -24,8 +15,6 @@ function readJson(relPath) {
     return JSON.parse(fs.readFileSync(path.join(root, relPath), "utf8"));
 }
 
-// Import the real wrapper helpers (TS source, via the tsx loader the Make
-// target injects) so fixture replay exercises the exact SDK arithmetic.
 const moneyUrl = pathToFileURL(path.join(root, "wrapper", "money.ts")).href;
 const invoiceBodyUrl = pathToFileURL(path.join(root, "wrapper", "invoice-body.ts")).href;
 const { invoiceItemUnitPriceFromWire, invoiceItemUnitPriceToWire } = await import(moneyUrl);
@@ -43,11 +32,6 @@ function invoicePercentBody(wire) {
     return invoiceUpdateBodyFromExisting(wire);
 }
 
-// Resolve the JSON response schema the corrected spec binds to an operation's
-// 200, so a fixture can be checked against the contract the SDK is generated
-// from rather than only against itself. Until 2026-08-07 the bare shared-report
-// GET was bound to `SharedReport`, a schema sharing no top-level key with the
-// response, and nothing in this repo noticed.
 const correctedSpec = YAML.parse(
     fs.readFileSync(path.join(root, "spec/corrected/clockify.corrected.openapi.yaml"), "utf8"),
 );
@@ -148,9 +132,6 @@ for (const file of files) {
         fail(rel, "getWorkspaceProjects fixture must be a bare array");
     }
     if (fixture.operationId === "getSharedReportsSharedReportId") {
-        // The bare GET returns the rendered report. `SharedReport`, the
-        // list/create item the spec used to bind here, has no `filters` key —
-        // the saved configuration only appears nested, never at the top level.
         const filters = fixture.wire?.filters;
         if (!filters || typeof filters !== "object" || Array.isArray(filters)) {
             fail(rel, "getSharedReportsSharedReportId fixture must nest the saved configuration under filters");
@@ -178,13 +159,6 @@ function escapeRe(literal) {
     return literal.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-// Each `sourceGrepTripwire` rule pairs a set of write ops with the helper a
-// caller of those ops MUST INVOKE. The required identifier is matched in call
-// position (`name(`), not anywhere in the bytes: until 2026-08-09 the item-add
-// tool satisfied the guard with the words "Use invoiceItemUnitPriceToWire" in
-// its own description while sending an unscaled price, and the gate stayed
-// green. Triggers match case-insensitively so `invoicePayments.create` cannot
-// slip past a trigger spelled `payments.create`.
 const tripwires = contract?.sourceGrepTripwires;
 if (!Array.isArray(tripwires) || tripwires.length === 0) {
     fail("docs/replay-fixtures-contract.json", "sourceGrepTripwires must be a non-empty array");

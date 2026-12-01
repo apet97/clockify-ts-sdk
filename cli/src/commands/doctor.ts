@@ -1,20 +1,18 @@
-/**
- * `clk115 doctor` — local, no-network diagnostics for non-coder
- * operators. It checks config readiness without contacting Clockify;
- * `clk115 status` remains the live credential/workspace probe.
- */
 import type { Command } from "commander";
 
-import { createRoutedClient } from "../client.js";
+import { requireHeaderValue, requireRoute } from "../client.js";
 import type { CliConfig, GlobalFlags } from "../config.js";
 import { globalFlags, resolveFlags } from "../flags.js";
-import { printObject, printRecords } from "../output.js";
+import { fixedColumns, printObject, printRecords } from "../output.js";
 
 import { rootProgram } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
-import type { Registrar } from "./types.js";
+import type { Registrar, Services } from "./types.js";
 
 const DEFAULT_CLOCKIFY_BASE_URL = "https://api.clockify.me/api/v1";
+const RECEIPT_KEYS = ["ok", "readiness", "checks", "next"];
+const CHECK_KEYS = ["check", "ok", "status", "source", "value", "recovery"];
+const INSTALL_NODE = "Install Node.js 22.13 or newer";
 
 export const registerDoctorCommand: Registrar = (program, services) => {
     leafCommand(program, "doctor", "read")
@@ -28,17 +26,15 @@ export const registerDoctorCommand: Registrar = (program, services) => {
         .action(async function (this: Command) {
             const root = rootProgram(this);
             const flags = globalFlags(root);
-            const output = resolveFlags(root);
+            const { mode } = resolveFlags(root);
+            const asReceipt = mode === "json" || mode === "ndjson";
+            const output = fixedColumns(asReceipt ? RECEIPT_KEYS : CHECK_KEYS, resolveFlags(root));
             const config = services.loadConfig(flags);
-            const receipt = await buildDoctorReceipt(config, flags, process.env);
-            if (output.mode !== "table") {
+            const receipt = await buildDoctorReceipt(config, flags, process.env, services);
+            if (asReceipt) {
                 printObject(receipt, output);
                 return;
             }
-            // Table mode: `printObject` stringifies the nested `checks` object
-            // into ONE ~560-char cell, which buries the per-check recovery
-            // hints this command exists to surface for non-coder operators.
-            // The JSON/NDJSON payload is untouched.
             printRecords(
                 Object.entries(receipt.checks).map(([check, c]) => ({
                     check,
@@ -50,7 +46,9 @@ export const registerDoctorCommand: Registrar = (program, services) => {
                 })),
                 output,
             );
-            printObject({ ok: receipt.ok, readiness: receipt.readiness }, output);
+            if (mode === "csv") return;
+            const { fields: _fields, ...summary } = output;
+            printObject({ ok: receipt.ok, readiness: receipt.readiness }, summary);
             for (const step of receipt.next) console.log(step);
         });
 };
@@ -58,7 +56,7 @@ export const registerDoctorCommand: Registrar = (program, services) => {
 interface DoctorCheck {
     ok: boolean;
     status: "present" | "missing" | "supported" | "unsupported" | "default" | "override";
-    source?: "flag" | "env" | "rc" | "default";
+    source?: "flag" | "env" | "rc" | "profile" | "default";
     value?: string;
     recovery?: string;
 }
@@ -82,14 +80,39 @@ type DoctorReadinessState =
     | { readonly kind: "configuration_incomplete"; readonly ok: false }
     | { readonly kind: "ready_for_status"; readonly ok: true };
 
-const offline = (): never => { throw new Error("Doctor is offline"); };
-
 async function acceptsBaseUrl(baseUrl: string): Promise<boolean> {
     try {
-        await createRoutedClient({ baseUrl }, offline);
+        await requireRoute({ baseUrl });
         return true;
     } catch {
         return false;
+    }
+}
+
+const messageOf = (err: unknown): string => (err instanceof Error ? err.message : String(err));
+
+function presentKey(key: string, source: "env" | "profile", value: string): DoctorCheck {
+    try {
+        requireHeaderValue(key);
+        return { ok: true, status: "present", source, value };
+    } catch (err) {
+        return { ok: false, status: "present", source, value, recovery: messageOf(err) };
+    }
+}
+
+async function checkApiKey(config: CliConfig, services: Services): Promise<DoctorCheck> {
+    if (isPresent(config.apiKey)) return presentKey(config.apiKey, "env", "configured (redacted)");
+    if (config.profile === undefined) {
+        return { ok: false, status: "missing", recovery: "Set CLOCKIFY_API_KEY in the process environment, or run `clk115 auth login`." };
+    }
+    const { storedApiKey, systemCredentialStore } = await import("../credentials.js");
+    const login = `Run \`clk115 auth login --profile ${config.profile}\`.`;
+    try {
+        const key = await storedApiKey(config, services.credentials ?? systemCredentialStore);
+        if (key !== undefined) return presentKey(key, "profile", `profile ${config.profile} (redacted)`);
+        return { ok: false, status: "missing", source: "profile", recovery: login };
+    } catch (err) {
+        return { ok: false, status: "missing", source: "profile", recovery: `${messageOf(err)} ${login}` };
     }
 }
 
@@ -97,22 +120,18 @@ async function buildDoctorReceipt(
     config: CliConfig,
     flags: GlobalFlags,
     env: NodeJS.ProcessEnv,
+    services: Services,
 ): Promise<DoctorReceipt> {
     const [nodeMajor = 0, nodeMinor = 0] = process.versions.node
         .split(".")
         .map((part) => Number.parseInt(part, 10) || 0);
-    // Must match cli/package.json "engines.node": ">=22.13.0" — a bare major
-    // check green-lights 22.0-22.12, which the package itself does not support.
     const nodeOk = nodeMajor > 22 || (nodeMajor === 22 && nodeMinor >= 13);
-    const apiKeySource = sourceFor("apiKey", config, flags, env);
     const workspaceSource = sourceFor("workspaceId", config, flags, env);
     const baseUrlSource = sourceFor("baseUrl", config, flags, env) ?? "default";
     const regionSource = sourceFor("region", config, flags, env) ?? "default";
     const subdomainSource = sourceFor("subdomain", config, flags, env) ?? "default";
-    const apiKeyOk = isPresent(config.apiKey);
+    const apiKey = await checkApiKey(config, services);
     const workspaceOk = isPresent(config.workspaceId);
-    // Use the SDK's shareable display and its actual constructor. The inert
-    // credential lets doctor validate routing even before auth is configured.
     const baseUrl = config.baseUrl === undefined
         ? DEFAULT_CLOCKIFY_BASE_URL
         : (await import("clockify-sdk-ts-115/diagnostics")).clockifyDiagnostics({
@@ -123,13 +142,12 @@ async function buildDoctorReceipt(
     let baseUrlOk = true;
     if (config.region !== undefined || config.subdomain !== undefined || config.baseUrl !== undefined) {
         try {
-            await createRoutedClient(config, offline);
+            await requireRoute(config);
         } catch (err) {
             if (config.region !== undefined || config.subdomain !== undefined) {
-                routingError = err instanceof Error ? err.message : String(err);
+                routingError = messageOf(err);
                 if (config.subdomain) routingError = routingError.replace(JSON.stringify(config.subdomain), '"<redacted>"');
             }
-            // A routing option can be what the client refused, so judge the URL alone.
             baseUrlOk = config.baseUrl === undefined || await acceptsBaseUrl(config.baseUrl);
         }
     }
@@ -137,7 +155,7 @@ async function buildDoctorReceipt(
     const subdomainOk = regionOk;
     const readinessState: DoctorReadinessState = !nodeOk
         ? { kind: "runtime_unsupported", ok: false }
-        : apiKeyOk && workspaceOk && regionOk && baseUrlOk
+        : apiKey.ok && workspaceOk && regionOk && baseUrlOk
           ? { kind: "ready_for_status", ok: true }
           : { kind: "configuration_incomplete", ok: false };
 
@@ -149,17 +167,9 @@ async function buildDoctorReceipt(
                 ok: nodeOk,
                 status: nodeOk ? "supported" : "unsupported",
                 value: process.versions.node,
-                ...(nodeOk ? {} : { recovery: "Install Node.js 22.13 or newer before using @apet97/clockify-cli-115." }),
+                ...(nodeOk ? {} : { recovery: `${INSTALL_NODE} before using @apet97/clockify-cli-115.` }),
             },
-            apiKey: {
-                ok: apiKeyOk,
-                status: apiKeyOk ? "present" : "missing",
-                ...(apiKeySource !== undefined ? { source: apiKeySource } : {}),
-                ...(apiKeyOk ? { value: "configured (redacted)" } : {}),
-                ...(apiKeyOk
-                    ? {}
-                    : { recovery: "Set CLOCKIFY_API_KEY in the process environment." }),
-            },
+            apiKey,
             workspaceId: {
                 ok: workspaceOk,
                 status: workspaceOk ? "present" : "missing",
@@ -203,19 +213,19 @@ async function buildDoctorReceipt(
                     : {}),
             },
         },
-        next: nextSteps({ nodeOk, apiKeyOk, workspaceOk, hasBaseUrlOverride: isPresent(config.baseUrl) }),
+        next: nextSteps({ nodeOk, apiKey, workspaceOk, hasBaseUrlOverride: isPresent(config.baseUrl) }),
     };
 }
 
 function nextSteps(input: {
     nodeOk: boolean;
-    apiKeyOk: boolean;
+    apiKey: DoctorCheck;
     workspaceOk: boolean;
     hasBaseUrlOverride: boolean;
 }): string[] {
     const steps: string[] = [];
-    if (!input.nodeOk) steps.push("Install Node.js 22.13 or newer.");
-    if (!input.apiKeyOk) steps.push("Set CLOCKIFY_API_KEY in the process environment.");
+    if (!input.nodeOk) steps.push(`${INSTALL_NODE}.`);
+    if (!input.apiKey.ok && input.apiKey.recovery !== undefined) steps.push(input.apiKey.recovery);
     if (!input.workspaceOk) steps.push("Set CLOCKIFY_WORKSPACE_ID or pass --workspace.");
     if (input.hasBaseUrlOverride) {
         steps.push("Confirm CLOCKIFY_BASE_URL or --base-url is intentional before live work.");
@@ -227,39 +237,23 @@ function nextSteps(input: {
     return steps;
 }
 
+const SOURCES = {
+    workspaceId: { flag: "workspace", env: "CLOCKIFY_WORKSPACE_ID" },
+    baseUrl: { flag: "baseUrl", env: "CLOCKIFY_BASE_URL" },
+    region: { flag: "region", env: "CLOCKIFY_REGION" },
+    subdomain: { flag: "subdomain", env: "CLOCKIFY_SUBDOMAIN" },
+} as const;
+
 function sourceFor(
-    field: keyof CliConfig,
+    field: "workspaceId" | "baseUrl" | "region" | "subdomain",
     config: CliConfig,
     flags: GlobalFlags,
-    env: NodeJS.ProcessEnv,
+    processEnv: NodeJS.ProcessEnv,
 ): DoctorCheck["source"] | undefined {
-    if (field === "apiKey") {
-        if (isPresent(env.CLOCKIFY_API_KEY)) return "env";
-        return undefined;
-    }
-    if (field === "workspaceId") {
-        if (isPresent(flags.workspace)) return "flag";
-        if (isPresent(env.CLOCKIFY_WORKSPACE_ID)) return "env";
-        if (isPresent(config.workspaceId)) return "rc";
-        return undefined;
-    }
-    if (field === "baseUrl") {
-        if (isPresent(flags.baseUrl)) return "flag";
-        if (isPresent(env.CLOCKIFY_BASE_URL)) return "env";
-        if (isPresent(config.baseUrl)) return "rc";
-        return undefined;
-    }
-    if (field === "region") {
-        if (isPresent(flags.region)) return "flag";
-        if (isPresent(env.CLOCKIFY_REGION)) return "env";
-        if (isPresent(config.region)) return "rc";
-        return undefined;
-    }
-    // The last field in the union; no further discriminator is needed.
-    if (isPresent(flags.subdomain)) return "flag";
-    if (isPresent(env.CLOCKIFY_SUBDOMAIN)) return "env";
-    if (isPresent(config.subdomain)) return "rc";
-    return undefined;
+    if (!isPresent(config[field])) return undefined;
+    const { flag, env } = SOURCES[field];
+    if (isPresent(flags[flag])) return "flag";
+    return flags.profile === undefined && isPresent(processEnv[env]) ? "env" : "rc";
 }
 
 function isPresent(value: unknown): value is string {

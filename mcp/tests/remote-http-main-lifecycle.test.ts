@@ -183,6 +183,22 @@ describe("remote HTTP binary lifecycle", () => {
         expect(mocks.createHandler.mock.calls[0]?.[0].defaultToolCategories).toEqual(expected);
     });
 
+    it.each([
+        ["api-key", {}], ["oauth", BASE_ENV],
+    ])("passes CLOCKIFY_MCP_READ_ONLY on in %s mode", async (_mode, env) => {
+        expect(await main([], { ...env })).toBe(0);
+        expect(await main([], { ...env, CLOCKIFY_MCP_READ_ONLY: "true" })).toBe(0);
+        expect(mocks.createHandler.mock.calls.map(([options]) => options.readOnly)).toEqual([false, true]);
+    });
+
+    it.each([
+        ["api-key", ""], ["api-key", "  "], ["api-key", "maybe"], ["oauth", ""], ["oauth", "  "],
+    ])("does not start in %s mode with CLOCKIFY_MCP_READ_ONLY=%j", async (mode, value) => {
+        const env = mode === "oauth" ? BASE_ENV : {};
+        expect(await main([], { ...env, CLOCKIFY_MCP_READ_ONLY: value })).toBe(1);
+        expect(mocks.createHandler).not.toHaveBeenCalled();
+    });
+
     it.each(["CLOCKIFY_MCP_MIGRATION_MODE", "PGHOST", "PGUSER", "PGDATABASE", "PGPORT",
         "PGSSLMODE", "PGPASSFILE", "CLOCKIFY_MCP_DATABASE_URL_FILE", "CLOCKIFY_MCP_DATABASE_CA_FILE"])(
         "uses OAuth defaults for empty or whitespace %s", async name => {
@@ -297,7 +313,6 @@ describe("remote HTTP binary lifecycle", () => {
         await vi.waitFor(() => expect(mocks.poolEnd).toHaveBeenCalledOnce());
 
         expect(mocks.serviceSetReady).toHaveBeenLastCalledWith(false);
-        // Once when the drain starts, once after admitted handlers finished.
         expect(fakeServer.closeIdleConnections).toHaveBeenCalledTimes(2);
         expect(fakeServer.close).toHaveBeenCalledOnce();
         expect(fakeServer.closeAllConnections).toHaveBeenCalledOnce();
@@ -314,16 +329,11 @@ describe("remote HTTP binary lifecycle", () => {
         });
     });
 
-    // F5 (formal/mcp HttpDrain AdmittedRequestsDrain + PoolOutlivesAdmitted):
-    // the drain used to force-close every socket after a 10 s fallback and then
-    // end the pool while admitted handlers were still running.
     it("lets an admitted handler that runs past 10 s finish before sockets close and the pool ends", async () => {
         await expect(main([], BASE_ENV)).resolves.toBe(0);
         const exit = vi.spyOn(process, "exit").mockImplementation((() => undefined) as never);
         vi.useFakeTimers();
         try {
-            // A real server.close() calls back only once every socket is gone;
-            // the in-flight request's socket stays busy until its handler ends.
             const sockets = holdServerCloseWhileBusy();
             let finishHandler!: () => void;
             mocks.nodeHandler.mockImplementationOnce(
@@ -397,8 +407,6 @@ describe("remote HTTP binary lifecycle", () => {
                 reason: "runtime",
                 failure: "shutdown_timeout",
             });
-            // The hard deadline exits the process; the pool was never ended
-            // while the admitted handler could still use it.
             expect(mocks.poolEnd.mock.invocationCallOrder.every(
                 (order) => order > exit.mock.invocationCallOrder[0]!,
             )).toBe(true);

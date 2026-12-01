@@ -156,19 +156,13 @@ function sameArray(left, right) {
     return JSON.stringify(sorted(left)) === JSON.stringify(sorted(right));
 }
 
-/**
- * Builds the set of real command prefixes ("entries list", "timeoff
- * balance-assignment", "status", …) from the generated CLI command doc, by
- * stripping each `clk115 …` row down to its leading bareword tokens (the
- * first token that looks like an argument/flag placeholder ends the prefix).
- */
 function loadKnownCommandPrefixes(commandsDocPath) {
     const doc = readJson(commandsDocPath, "cliExamples.commandsDoc");
     const prefixes = new Set();
     for (const entry of doc?.commands ?? []) {
         const words = String(entry.command ?? "")
             .split(/\s+/)
-            .slice(1); // drop the leading bin name (e.g. "clk115")
+            .slice(1);
         const bareWords = [];
         for (const word of words) {
             if (/^[a-zA-Z][a-zA-Z0-9-]*$/.test(word)) {

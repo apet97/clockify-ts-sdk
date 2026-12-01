@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// check-generator-comparison: compares the corrected OpenAPI SDK method stamps
-// against the generated TypeScript client methods so divergence between the
-// curated spec surface and the generated client is caught before wrappers ship.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -156,10 +153,6 @@ const generatedRoot = contract.generatedRoots.candidates
     .find((candidate) => fs.existsSync(path.join(candidate, contract.generatedRoots.resourcesPath)));
 
 if (!generatedRoot) {
-    // output/ts-sdk and wrapper/src are both gitignored. On a fresh
-    // clone without local SDK codegen, neither candidate exists; skip
-    // the comparison rather than failing so non-SDK workflows (cli/mcp,
-    // docs) can still run perfect-fast.
     console.warn(
         `Skipped: no generated TypeScript SDK root at ${contract.generatedRoots.candidates.join(" or ")}. ` +
         "Run `make sdk-codegen` to populate it.",

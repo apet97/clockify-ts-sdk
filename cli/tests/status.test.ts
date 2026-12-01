@@ -6,6 +6,7 @@ import type { ClockifyClient } from "../src/client.js";
 import { registerStatusCommand } from "../src/commands/status.js";
 import type { Services } from "../src/commands/types.js";
 import type { CliConfig } from "../src/config.js";
+import { main } from "../src/index.js";
 
 function makeProgram(client: ClockifyClient, config: CliConfig): Command {
     const program = new Command();
@@ -29,8 +30,6 @@ afterEach(() => {
     logSpy.mockRestore();
 });
 
-// The live 403 code 501 a non-admin gets from the workspace-wide in-progress
-// list when onlyAdminsSeeAllTimeEntries=true: `status` must never depend on it.
 const listInProgress = async (): Promise<never> => {
     throw new ClockifyApiError({ statusCode: 403, body: { message: "Access Denied", code: 501 } });
 };
@@ -40,6 +39,16 @@ function lastJson(): Record<string, unknown> {
 }
 
 describe("status command", () => {
+    it("refuses an unknown column before it asks for anything", async () => {
+        const err: string[] = [];
+        vi.spyOn(console, "error").mockImplementation((line: unknown) => void err.push(String(line)));
+        const buildClient = vi.fn();
+        const code = await main(["node", "clk115", "status", "--fields", "nme"], { loadConfig: () => ({ apiKey: "k" }), buildClient });
+        vi.mocked(console.error).mockRestore();
+        expect({ code, built: buildClient.mock.calls }).toEqual({ code: 2, built: [] });
+        expect(err.join("\n")).toContain("Unknown --fields nme. Provide any of: workspaceId, userId, email,");
+    });
+
     it("without a workspace, lists reachable workspaces and hints how to choose one", async () => {
         const client = {
             users: { getCurrentUser: async () => ({ id: "u-1", email: "me@x.io" }) },
@@ -121,7 +130,7 @@ describe("status command", () => {
 
     it("normalizes a data envelope and computes elapsed from start when duration is absent", async () => {
         const startIso = "2026-06-18T10:00:00Z";
-        const nowMs = Date.parse(startIso) + 90 * 60 * 1000; // 1h30m after start
+        const nowMs = Date.parse(startIso) + 90 * 60 * 1000;
         const nowSpy = vi.spyOn(Date, "now").mockReturnValue(nowMs);
         try {
             const client = {

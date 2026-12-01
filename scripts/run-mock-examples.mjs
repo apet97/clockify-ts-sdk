@@ -1,25 +1,4 @@
 #!/usr/bin/env node
-// run-mock-examples: H2 (campaign backlog) -- run the mock-safe subset of
-// wrapper/examples/*.ts with cassette-style mandatory assertions (does the
-// example's actual stdout match what its own header comment documents?),
-// so a regression in an example is caught before a user hits it, not after.
-//
-// Invocable directly: `node scripts/run-mock-examples.mjs`. `make
-// examples-run` (campaign item E1, Phase D) calls this; perfect-full tier
-// only -- it builds the SDK and spawns real child processes, so it never
-// runs under perfect-fast.
-//
-// ALLOWLIST is derived from wrapper/examples/*.ts's own "Mode: mock-safe"
-// header marker (6 files carry a "Mode:" marker; see the campaign backlog
-// for the survey), NOT invented here -- but derivation stopped at "does the
-// marker's file actually run clean": every candidate was run for real
-// before being added.
-//
-// first-health-check.ts, list-all-projects.ts, invoice-client.ts, and
-// webhook-express.ts were excluded at H2's initial landing because each was
-// broken as shipped (a false mock-safety claim, a crash, and a
-// self-inconsistent demo case -- see their CHANGELOG entries). All four are
-// fixed now; this script's job stays run-and-assert, not editing examples.
 import { spawn, spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -30,11 +9,6 @@ import { createMockClockifyServer } from "./mock-clockify-server.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const wrapperDistIndex = path.join(root, "wrapper", "dist", "esm", "index.js");
 
-// Cold-start guard: wrapper/examples/*.ts import "clockify-sdk-ts-115" by
-// package name, resolved through the npm workspace symlink to the wrapper's
-// BUILT dist/. Self-heals here (promise-cached, concurrency-safe) rather
-// than adding a sdk-wrapper-build Make prerequisite, so `make examples-run`
-// works standalone without rebuilding twice inside contract-gates.
 let ensureWrapperBuiltPromise = null;
 function ensureWrapperBuilt() {
     if (ensureWrapperBuiltPromise == null) {
@@ -55,20 +29,12 @@ function ensureWrapperBuilt() {
     return ensureWrapperBuiltPromise;
 }
 
-// Hang guard for the runOne() child. Real examples finish in well under a
-// second against a local mock server; this only fires if an example (or the
-// spawn wiring itself) genuinely hangs, so the gate fails loud instead of
-// blocking a run forever.
 const CHILD_TIMEOUT_MS = 20_000;
 
 export const ALLOWLIST = [
     {
         id: "handle-rate-limit",
         file: "wrapper/examples/handle-rate-limit.ts",
-        // The example's "Expected output" documents a second, conditional
-        // line ("(on a real 429) rate limited; ...") that only prints when a
-        // real 429 actually surfaces -- never true in a clean run, so it is
-        // deliberately NOT asserted here.
         expectedStdoutIncludes: ["Client constructed with retry-on-429 policy."],
         expectExitCode: 0,
     },
@@ -102,25 +68,40 @@ export const ALLOWLIST = [
     {
         id: "webhook-express",
         file: "wrapper/examples/webhook-express.ts",
-        expectedStdoutIncludes: ["valid: 200 ok", "missing token: 401 invalid signature"],
+        expectedStdoutIncludes: ["new entry: 65f7c3a4b8e8a31234567891", "signed: 200", "unsigned: 401"],
+        expectExitCode: 0,
+    },
+    {
+        id: "operation-catalog",
+        file: "wrapper/examples/operation-catalog.ts",
+        expectedStdoutIncludes: ["projects.list [read] GET", "body.name is missing", "callOperation: 1 project(s)"],
+        expectExitCode: 0,
+    },
+    {
+        id: "safe-update",
+        file: "wrapper/examples/safe-update.ts",
+        expectedStdoutIncludes: ["changed note on Website"],
+        expectExitCode: 0,
+    },
+    {
+        id: "bulk-import",
+        file: "wrapper/examples/bulk-import.ts",
+        args: ["wrapper/examples/bulk-import.ndjson", "--apply"],
+        expectedStdoutIncludes: ["row 0: created", "row 1: created", "row 2: already there"],
+        expectExitCode: 0,
+    },
+    {
+        id: "nightly-export",
+        file: "wrapper/examples/nightly-export.ts",
+        expectedStderrIncludes: ["entries of "],
         expectExitCode: 0,
     },
 ];
 
-// Runs the example as a genuinely async child (node:child_process spawn, not
-// spawnSync). This matters here specifically: runMockExamples() hosts the
-// mock HTTP server in THIS process. spawnSync blocks this process's entire
-// event loop until the child exits, so any example that makes a real
-// request back to that mock server -- as opposed to handle-rate-limit.ts,
-// which only defines the wiring and never calls it -- would deadlock: the
-// server can never accept the child's connection while the parent is frozen
-// inside spawnSync waiting for the child. quickstart.ts's health() probe is
-// the first ALLOWLIST entry that actually fires a request, and it hung
-// under the old spawnSync implementation until this fix.
 function runOne(entry, env) {
     const filePath = path.join(root, entry.file);
     return new Promise((resolve) => {
-        const child = spawn(process.execPath, ["--import", "tsx", filePath], {
+        const child = spawn(process.execPath, ["--import", "tsx", filePath, ...(entry.args ?? [])], {
             cwd: root,
             env: { ...process.env, ...env },
         });
@@ -145,9 +126,12 @@ function runOne(entry, env) {
             } else if (status !== entry.expectExitCode) {
                 failures.push(`exit code ${status} !== expected ${entry.expectExitCode}`);
             }
-            for (const needle of entry.expectedStdoutIncludes) {
-                if (!stdout.includes(needle)) {
-                    failures.push(`stdout does not include ${JSON.stringify(needle)}`);
+            for (const [name, text, needles] of [
+                ["stdout", stdout, entry.expectedStdoutIncludes ?? []],
+                ["stderr", stderr, entry.expectedStderrIncludes ?? []],
+            ]) {
+                for (const needle of needles) {
+                    if (!text.includes(needle)) failures.push(`${name} does not include ${JSON.stringify(needle)}`);
                 }
             }
             resolve({ id: entry.id, ok: failures.length === 0, failures, stdout, stderr });
@@ -155,30 +139,16 @@ function runOne(entry, env) {
     });
 }
 
-/**
- * Run every ALLOWLIST entry against a single shared mock Clockify server
- * (CLOCKIFY_BASE_URL points at it; none of the current allowlist entries
- * dial out, but future mock-runnable examples will). Returns
- * { ok, results }.
- */
 export async function runMockExamples() {
     await ensureWrapperBuilt();
     const mock = createMockClockifyServer();
     const baseUrl = await mock.listen();
     try {
         const env = {
-            // Explicit, not inherited: this repo's documented local-proof
-            // convention runs gates with CLOCKIFY_API_KEY='' (an EMPTY
-            // STRING, not unset) to force live sandbox.test.ts suites to
-            // self-skip. Examples that fall back with `?? "demo-key"` only
-            // trigger that fallback on null/undefined, not '' -- inheriting
-            // process.env under that convention left apiKey as '', which
-            // createClockifyClient treats as neither apiKey nor addonToken
-            // supplied and throws. Set it here so the mock run is correct
-            // regardless of the ambient (blank or unset) environment.
             CLOCKIFY_API_KEY: "mock-safe-demo-key",
             CLOCKIFY_BASE_URL: baseUrl,
             CLOCKIFY_WORKSPACE_ID: mock.workspaceId,
+            CLOCKIFY_PROJECT_ID: mock.state.projects[0].id,
         };
         const results = await Promise.all(ALLOWLIST.map((entry) => runOne(entry, env)));
         return { ok: results.every((r) => r.ok), results };

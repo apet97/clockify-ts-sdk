@@ -9,9 +9,6 @@ import { registerTimeOffCommand } from "../src/commands/timeoff.js";
 import { makeProgram } from "./read-commands.helpers.js";
 
 describe("list paging flags reject non-positive integers before any wire call", () => {
-    // The shared parseIntArg parser now guards --page/--limit on these list
-    // commands; a non-numeric or zero/negative value used to flow to the wire
-    // as `page: NaN` / `page-size: NaN` (JSON.stringify serializes NaN to null).
     it("scheduling list rejects a non-numeric --limit", async () => {
         let listed = false;
         const client = {
@@ -49,7 +46,6 @@ describe("list paging flags reject non-positive integers before any wire call", 
                 },
             },
         };
-        // Missing --from/--to is rejected locally (the endpoint 400s without them).
         await expect(
             makeProgram(registerSchedulingCommand, client as unknown as ClockifyClient).parseAsync([
                 "node",
@@ -59,7 +55,6 @@ describe("list paging flags reject non-positive integers before any wire call", 
             ]),
         ).rejects.toMatchObject({ code: "commander.missingMandatoryOptionValue" });
         expect(captured).toBeUndefined();
-        // A bare YYYY-MM-DD is promoted to the day's start/end edge.
         await makeProgram(
             registerSchedulingCommand,
             client as unknown as ClockifyClient,

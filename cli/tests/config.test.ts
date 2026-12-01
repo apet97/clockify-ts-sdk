@@ -1,10 +1,24 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import type * as fs from "node:fs";
+import { lstatSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { loadConfig, requireApiKey, requireWorkspaceId } from "../src/config.js";
+import {
+    loadConfig,
+    loadProfiles,
+    loginConfig,
+    missingApiKey,
+    requireProfileName,
+    requireWorkspaceId,
+    saveProfiles,
+} from "../src/config.js";
+
+vi.mock("node:fs", async (importOriginal) => {
+    const original = await importOriginal<typeof fs>();
+    return { ...original, renameSync: vi.fn(original.renameSync) };
+});
 
 let home: string;
 
@@ -150,10 +164,25 @@ describe("loadConfig", () => {
         expect(config.region).toBe("eu");
     });
 
+    it.each([
+        ["--region", { region: "us" }, {}, { region: "us" }],
+        ["--base-url", { baseUrl: "http://localhost:1" }, {}, { baseUrl: "http://localhost:1" }],
+        ["CLOCKIFY_REGION", {}, { CLOCKIFY_REGION: "global" }, { region: "global" }],
+        ["CLOCKIFY_BASE_URL", {}, { CLOCKIFY_BASE_URL: "http://localhost:1" }, { baseUrl: "http://localhost:1" }],
+        ["a flag and a variable, which stay in conflict", { region: "us" }, { CLOCKIFY_BASE_URL: "http://localhost:1" }, { region: "us", baseUrl: "http://localhost:1" }],
+        ["a blank variable", {}, { CLOCKIFY_REGION: " " }, { region: "eu", subdomain: "acme" }],
+        ["--subdomain, which keeps the region", { subdomain: "other" }, {}, { region: "eu", subdomain: "other" }],
+        ["--workspace, which keeps the route", { workspace: "flag-ws" }, {}, { region: "eu", subdomain: "acme" }],
+    ])("never mixes the route of the rc file into another: %s", (_label, flags, env, route) => {
+        writeFileSync(join(home, "clockifyrc.json"), JSON.stringify({ workspaceId: "rc-ws", region: "eu", subdomain: "acme" }));
+        const { workspaceId, ...rest } = loadConfig(flags, envWithHome(env));
+        expect(workspaceId).toBe("workspace" in flags ? "flag-ws" : "rc-ws");
+        expect(rest).toEqual(route);
+    });
+
     it("rejects legacy rc-file apiKey secrets with migration guidance", () => {
         writeFileSync(join(home, "clockifyrc.json"), JSON.stringify({ apiKey: "legacy-secret" }));
         expect(() => loadConfig({}, envWithHome())).toThrow(/remove apiKey.*CLOCKIFY_API_KEY/i);
-        // The file read and parsed fine — it must NOT be reported as unreadable.
         expect(() => loadConfig({}, envWithHome())).not.toThrow(/failed to read/);
     });
 
@@ -175,8 +204,6 @@ describe("loadConfig", () => {
 
     it("treats a blank CLOCKIFY_HOME as unset instead of reading the current directory", () => {
         const cwd = process.cwd();
-        // The fallback is os.homedir(); point it at an empty directory so a
-        // developer's real rc file cannot affect (or fail) this test.
         const realHome = mkdtempSync(join(tmpdir(), "clk115-home-"));
         vi.stubEnv("HOME", realHome);
         vi.stubEnv("USERPROFILE", realHome);
@@ -197,14 +224,147 @@ describe("loadConfig", () => {
     });
 });
 
-describe("requireApiKey / requireWorkspaceId", () => {
-    it("returns the value when present", () => {
-        expect(requireApiKey({ apiKey: "key" })).toBe("key");
+describe("missing configuration", () => {
+    it("returns the workspace when present", () => {
         expect(requireWorkspaceId({ workspaceId: "ws" })).toBe("ws");
     });
 
-    it("throws naming the missing input", () => {
-        expect(() => requireApiKey({})).toThrow(/Clockify API key not set/);
+    it("names the missing input", () => {
+        expect(missingApiKey({}).message).toMatch(/Clockify API key not set\. Set CLOCKIFY_API_KEY .* `clk115 auth login`/);
+        expect(missingApiKey({ profile: "work" }).message).toMatch(/profile "work" has no stored key for this host.*--profile work/);
         expect(() => requireWorkspaceId({})).toThrow(/Clockify workspace ID not set/);
+    });
+});
+
+describe("profiles", () => {
+    const rc = () => join(home, "clockifyrc.json");
+    const write = (value: unknown) => {
+        writeFileSync(rc(), JSON.stringify(value));
+    };
+    const profiles = { work: { workspaceId: "work-ws", region: "eu" }, play: { workspaceId: "play-ws" } };
+
+    it("uses the current profile, without the routing of the rest of the file", () => {
+        write({ workspaceId: "plain-ws", subdomain: "acme", profile: "play", profiles });
+        expect(loadConfig({}, envWithHome())).toEqual({ profile: "play", workspaceId: "play-ws" });
+    });
+
+    it.each([
+        ["--profile over CLOCKIFY_PROFILE and the file", { profile: "work" }, { CLOCKIFY_PROFILE: "play" }, "work"],
+        ["CLOCKIFY_PROFILE over the file", {}, { CLOCKIFY_PROFILE: "work" }, "work"],
+        ["the file when CLOCKIFY_PROFILE is blank", {}, { CLOCKIFY_PROFILE: " " }, "play"],
+    ])("prefers %s", (_label, flags, env, expected) => {
+        write({ profile: "play", profiles });
+        expect(loadConfig(flags, envWithHome(env)).profile).toBe(expected);
+    });
+
+    it("lets CLOCKIFY_API_KEY win over the current profile", () => {
+        write({ workspaceId: "plain-ws", profile: "play", profiles });
+        expect(loadConfig({}, envWithHome({ CLOCKIFY_API_KEY: "env-key" }))).toEqual({
+            apiKey: "env-key",
+            workspaceId: "plain-ws",
+        });
+    });
+
+    it("lets an explicit --profile win over the whole environment", () => {
+        write({ profiles });
+        const env = { CLOCKIFY_API_KEY: "env-key", CLOCKIFY_WORKSPACE_ID: "env-ws", CLOCKIFY_BASE_URL: "http://localhost:1" };
+        expect(loadConfig({ profile: "play" }, envWithHome(env))).toEqual({ profile: "play", workspaceId: "play-ws" });
+    });
+
+    it("lets flags win over a profile, and the environment over the current one", () => {
+        write({ profile: "work", profiles });
+        expect(loadConfig({ workspace: "flag-ws" }, envWithHome()).workspaceId).toBe("flag-ws");
+        expect(loadConfig({}, envWithHome({ CLOCKIFY_WORKSPACE_ID: "env-ws" })).workspaceId).toBe("env-ws");
+    });
+
+    it("refuses a key and a profile that are both in the environment", () => {
+        write({ profiles });
+        expect(() => loadConfig({}, envWithHome({ CLOCKIFY_API_KEY: "k", CLOCKIFY_PROFILE: "work" }))).toThrow(/provide only one/);
+    });
+
+    it.each([
+        ["toString", { profiles }, /Unknown profile "toString"\. Provide one of: work, play\./],
+        ["work", {}, /Unknown profile "work"\. Run `clk115 auth login`/],
+    ])("refuses the unknown profile %s", (profile, file, message) => {
+        write(file);
+        expect(() => loadConfig({ profile }, envWithHome())).toThrow(message);
+    });
+
+    it.each([
+        ["a list", [], /`profiles` must be an object/],
+        ["a profile that is not an object", { work: "x" }, /profile "work" must be an object/],
+        ["a name with a separator", { "a@b": {} }, /"a@b" is not a profile name/],
+        ["a secret", { work: { apiKey: "secret-value" } }, /secret detected: remove apiKey/],
+    ])("refuses %s in the file", (_label, value, message) => {
+        write({ profiles: value });
+        expect(() => loadProfiles(envWithHome())).toThrow(message);
+    });
+
+    it("warns about an unknown key in a profile and names the nearest", () => {
+        const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+        write({ profiles: { work: { workspaceID: "ws" } } });
+        loadProfiles(envWithHome());
+        expect(stderr.mock.calls.flat().join("")).toMatch(/"workspaceID"\. Did you mean "workspaceId"/);
+        stderr.mockRestore();
+    });
+
+    it.each(["", "-x", "a b", 'a"b', "a@b", "x".repeat(65)])("refuses the profile name %j", (name) => {
+        expect(() => requireProfileName(name)).toThrow(/is not a profile name/);
+    });
+
+    it("saves atomically, privately and beside what the file already holds", () => {
+        write({ workspaceId: "plain-ws", somethingElse: [1] });
+        saveProfiles({ current: "work", profiles }, envWithHome());
+        expect(JSON.parse(readFileSync(rc(), "utf8"))).toEqual({
+            workspaceId: "plain-ws",
+            somethingElse: [1],
+            profile: "work",
+            profiles,
+        });
+        expect(statSync(rc()).mode & 0o777).toBe(0o600);
+        expect(readdirSync(home)).toEqual(["clockifyrc.json"]);
+    });
+
+    it("leaves the file as it was, and nothing beside it, when it cannot be replaced", () => {
+        write({ workspaceId: "plain-ws" });
+        vi.mocked(renameSync).mockImplementationOnce(() => {
+            throw new Error("EPERM: operation not permitted, rename");
+        });
+        expect(() => saveProfiles({ current: "work", profiles }, envWithHome())).toThrow("EPERM");
+        expect(JSON.parse(readFileSync(rc(), "utf8"))).toEqual({ workspaceId: "plain-ws" });
+        expect(readdirSync(home)).toEqual(["clockifyrc.json"]);
+    });
+
+    it("removes the selection and the profiles that are gone", () => {
+        write({ workspaceId: "plain-ws", profile: "work", profiles });
+        saveProfiles({ current: undefined, profiles: {} }, envWithHome());
+        expect(JSON.parse(readFileSync(rc(), "utf8"))).toEqual({ workspaceId: "plain-ws" });
+    });
+
+    it("creates the file, and its directory, on the first save", () => {
+        const env = { CLOCKIFY_HOME: join(home, "new", "dir") };
+        saveProfiles({ current: "work", profiles }, env);
+        expect(loadProfiles(env)).toEqual({ current: "work", profiles });
+    });
+
+    it("writes through a symbolic link instead of replacing it", () => {
+        const target = join(home, "dotfiles.json");
+        writeFileSync(target, "{}");
+        symlinkSync(target, rc());
+        saveProfiles({ current: "work", profiles }, envWithHome());
+        expect(lstatSync(rc()).isSymbolicLink()).toBe(true);
+        expect(JSON.parse(readFileSync(target, "utf8"))).toMatchObject({ profile: "work" });
+    });
+
+    it("logs in from flags and the stored profile only", () => {
+        vi.stubEnv("CLOCKIFY_WORKSPACE_ID", "env-ws");
+        expect(loginConfig("work", { workspace: "flag-ws" }, profiles)).toEqual({ profile: "work", workspaceId: "flag-ws", region: "eu" });
+        expect(loginConfig("work", { baseUrl: "http://localhost:1" }, profiles)).toEqual({
+            profile: "work",
+            workspaceId: "work-ws",
+            baseUrl: "http://localhost:1",
+        });
+        expect(loginConfig("new", {}, profiles)).toEqual({ profile: "new" });
+        vi.unstubAllEnvs();
     });
 });

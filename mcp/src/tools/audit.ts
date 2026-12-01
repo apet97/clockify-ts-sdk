@@ -1,8 +1,3 @@
-/**
- * Workspace audit log search. Clockify gates this endpoint by plan;
- * 403/404 responses surface verbatim through errorResult so the
- * caller can route accordingly.
- */
 import type { McpServer } from "@modelcontextprotocol/server";
 import { AUDIT_LOG_ACTIONS, type ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { z } from "zod";
@@ -13,9 +8,6 @@ import { defineTool, InvalidToolArguments, successResult } from "../result.js";
 
 const AUTHORS_MODE = ["CONTAINS", "DOES_NOT_CONTAIN"] as const;
 
-/** The API caps the audit window at 31 days. MCP-3: the description always
- *  claimed the cap but nothing enforced it, so the claim was checked only by
- *  the remote 400 — enforce it locally with a clear message instead. */
 const MAX_AUDIT_WINDOW_MS = 31 * 86_400_000;
 
 function assertAuditWindow(start: string, end: string): void {

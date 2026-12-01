@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-// docs-counts contract checker.
-//
-// Two layers:
-//   1. Cross-source consistency — the generated count sources must agree
-//      (operations, MCP tool split, product-surface declared counts). Catches a
-//      generator that drifts one surface but not another.
-//   2. Stale-prose denylist — hand-written docs must not contain a known-stale
-//      headline-count string (e.g. "47 exports", "15 subpaths").
-// The checker prints the authoritative counts derived from the generated
-// metadata.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,8 +33,6 @@ function readJson(rel) {
     }
 }
 
-// Resolve a pointer like "summary.totalTools", "rootSymbols#length",
-// "subpaths#keys", "commands#length" against a parsed JSON object.
 function resolvePointer(obj, pointer) {
     const [dotted, op] = pointer.split("#");
     let value = obj;
@@ -69,7 +57,6 @@ if (failures.length > 0) {
     });
 }
 
-// --- load generated sources ---
 const openapiOps = readJson("docs/openapi-operations.json") ?? {};
 const parity = readJson("docs/operation-parity.json") ?? {};
 const dispositions = readJson("docs/operation-dispositions.json") ?? {};
@@ -78,7 +65,6 @@ const productSurface = readJson("docs/product-surface.json") ?? {};
 const cliCommands = readJson("docs/cli-commands.json") ?? {};
 const sdkApi = readJson("docs/sdk-public-api.json") ?? {};
 
-// --- layer 1: cross-source consistency ---
 function eq(label, a, b) {
     if (a !== b) fail(`consistency: ${label} (${a} != ${b})`);
 }
@@ -98,16 +84,10 @@ eq(
 eq("mcp totalTools vs workflow+domain", mcpTools?.summary?.totalTools, (mcpTools?.summary?.workflowTools ?? NaN) + (mcpTools?.summary?.domainTools ?? NaN));
 eq("mcp workflowTools count vs array", mcpTools?.summary?.workflowTools, Array.isArray(mcpTools?.workflowTools) ? mcpTools.workflowTools.length : NaN);
 eq("mcp domainTools vs domainGroups sum", mcpTools?.summary?.domainTools, domainSum);
-// NOTE: the next three pairs are NOT two independent sources — the
-// product-surface generator copies its declared*Count fields from
-// docs/mcp-tools.json `summary`. They stay as a partial-update tripwire (a
-// regeneration that lags a hand edit reds here); the independent count anchor
-// is docs/mcp-tool-manifest.json via the mcp-contract and write-safety gates.
 eq("product-surface declaredToolCount vs mcp totalTools", tsMcp.declaredToolCount, mcpTools?.summary?.totalTools);
 eq("product-surface declaredWorkflowToolCount vs mcp workflowTools", tsMcp.declaredWorkflowToolCount, mcpTools?.summary?.workflowTools);
 eq("product-surface declaredDomainToolCount vs mcp domainTools", tsMcp.declaredDomainToolCount, mcpTools?.summary?.domainTools);
 
-// --- layer 2: stale-prose denylist ---
 const proseDocs = Array.isArray(contract.proseDocs) ? contract.proseDocs : [];
 const forbidden = Array.isArray(contract.forbiddenStrings) ? contract.forbiddenStrings : [];
 for (const doc of proseDocs) {
@@ -117,16 +97,11 @@ for (const doc of proseDocs) {
     }
 }
 
-// Active/current prose and JSON claims may use the live derived values, but
-// they must not be free text. Each template replaces {value} from its named
-// generated source and therefore follows a future operation-surface change.
 for (const entry of Array.isArray(contract.derivedClaims) ? contract.derivedClaims : []) {
     const text = readRelative(entry.path);
     for (const claim of Array.isArray(entry.claims) ? entry.claims : []) {
         let value;
         if (typeof claim.sourceDir === "string") {
-            // Directory-count source: {value} = number of .md files in the
-            // directory, so the prose count follows a file added or removed.
             const dirAbs = path.join(root, claim.sourceDir);
             if (!fs.existsSync(dirAbs) || !fs.statSync(dirAbs).isDirectory()) {
                 fail(`${entry.path}: derived claim sourceDir ${claim.sourceDir} is not a directory`);
@@ -150,12 +125,6 @@ for (const entry of Array.isArray(contract.derivedClaims) ? contract.derivedClai
     }
 }
 
-// --- layer 3: derived live-success headline must be current in the prose ---
-// Unlike the reactive denylist above, this DERIVES the live-success count from
-// the corrected spec and asserts the current "N/<derived total>" value is present, so a
-// re-snapshot that moves the count reds the gate until the prose docs are
-// updated (rather than waiting for a human to add the now-stale string to the
-// denylist). The denominator comes from the generated operation count.
 let liveSuccessHeadline = null;
 const liveCfg = contract.liveSuccessProse;
 if (liveCfg && typeof liveCfg === "object") {
@@ -184,7 +153,6 @@ if (failures.length > 0) {
     });
 }
 
-// --- print authoritative counts ---
 const sources = {
     "docs/openapi-operations.json": openapiOps,
     "docs/operation-parity.json": parity,
@@ -198,12 +166,6 @@ const printed = (contract.authoritativeCounts ?? [])
 const liveNote = liveSuccessHeadline ? `, live-success=${liveSuccessHeadline}` : "";
 console.log(`docs counts contract passed (${printed}${liveNote})`);
 
-// A checker that dies mid-run (e.g. ENOSPC) leaves this line missing or
-// short instead of looking identical to a clean pass (R2). checksExecuted
-// approximates every assertion this run actually performed: the 9 fixed
-// cross-source consistency checks, every prose-doc x forbidden-string pair,
-// every derived-claim template, the live-success headline checks (if
-// configured).
 const checksExecuted =
     9 +
     proseDocs.length * forbidden.length +

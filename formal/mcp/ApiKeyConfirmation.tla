@@ -4,13 +4,7 @@ CONSTANTS KeepToken, IgnoreBinding, IgnoreExpiry, IgnoreCapacity, SkipVerificati
           UnboundedGrace, AcceptNegative, EvictLight, WorkspaceQuota, RefuseAtCapacity,
           PreferFewerBytes, EvictNewest, IgnoreScope, KeepMismatch, AdmitHeavy, RevealForeign, RetryUnavailable
 
-\* Token numbers encode insertion order. A request can choose any later fresh
-\* number, or just read. Two workspaces per key share a quota. Token sizes and
-\* quotas are scaled down. Each token lives one tick; positive TTL and grace
-\* each last one tick. A zero last-success denotes no usable positive verdict.
 Binding == << <<"a","x">>, <<"a","y">>, <<"b","x">>, <<"a","x">>, <<"c","x">>, <<"c","y">>, <<"a","y">> >>
-\* Three size-two tokens exceed the global byte cap before the entry cap;
-\* two size-two previews of a across x and y likewise exceed its byte quota.
 Size == <<1, 2, 2, 2, 2, 3, 2>>
 Tokens == DOMAIN Binding
 Keys == {"a","b","c"}
@@ -22,10 +16,8 @@ GlobalFits(rows) == Cardinality(rows) <= 3 /\ Bytes(rows) <= 5
 QuotaFits(rows) == Cardinality(rows) <= 2 /\ Bytes(rows) <= 3
 Heaviest(rows,k) == \A other \in Keys : Cardinality(Owned(rows,k)) >= Cardinality(Owned(rows,other))
 
-\* makeRoom decides eligibility once, then re-selects a heaviest holder for
-\* each deletion. Equal counts prefer more bytes. Tokens of each holder
-\* are ordered by insertion. All deletions and insertion are atomic.
 RECURSIVE MakeRoom(_, _)
+
 MakeRoom(rows,t) ==
     IF GlobalFits(rows \cup {t}) \/ IgnoreCapacity THEN [kept |-> rows, fair |-> TRUE]
     ELSE LET holders == {k \in Keys : Owned(rows,k) # {}}
@@ -45,9 +37,6 @@ Init == /\ live = {} /\ expired = {} /\ lastToken = 0 /\ used = {}
         /\ now = 1 /\ lastSuccess = [k \in Keys |-> 0] /\ violations = {}
 Flag(condition, name) == IF condition THEN {name} ELSE {}
 
-\* keyVerifier: "no" covers both a probe 401 and its short-lived cached
-\* result. "busy" covers exhausted slots and inconclusive probe replies.
-\* Time is sampled at the admission decision, after any pending probe.
 Request(t, probe, preview) ==
     LET k == Owner(t)
         last == lastSuccess[k]
@@ -100,7 +89,6 @@ Consume(t,b,matches) ==
        /\ UNCHANGED <<now, lastToken, lastSuccess>>
 
 Sweep == /\ live' = live \ expired /\ expired' = {} /\ UNCHANGED <<now,lastToken,lastSuccess,used,violations>>
-\* An unrelated successful probe may evict a cached positive verdict.
 Forget(k) == /\ lastSuccess[k] # 0 /\ lastSuccess' = [lastSuccess EXCEPT ![k] = 0]
              /\ UNCHANGED <<live,expired,lastToken,used,now,violations>>
 Tick == /\ now < 3 /\ now' = now + 1 /\ expired' = live /\ UNCHANGED <<live,lastToken,lastSuccess,used,violations>>

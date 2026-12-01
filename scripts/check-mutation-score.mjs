@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// check-mutation-score: compares Stryker's mutation report against pinned
-// monotonic floors. Complements coverage floors by proving tests catch injected
-// changes in the hand-written wrapper modules.
 import fs from "node:fs";
 import { spawnSync } from "node:child_process";
 import path from "node:path";

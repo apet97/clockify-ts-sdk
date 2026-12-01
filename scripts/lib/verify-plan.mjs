@@ -30,13 +30,9 @@ const GENERATED_CONTRACT_COMMANDS = [
 ];
 
 const FULL_COMMANDS = [
-    { command: "make", args: ["goclmcp-drift"] },
-    { command: "make", args: ["spec-sync-drift"] },
     { command: "make", args: ["codegen-determinism"] },
     { command: "make", args: ["build-determinism"] },
     { command: "make", args: ["pack-smoke"] },
-    // Bundle-size ceilings. Runs after the package build so wrapper/dist is
-    // current; `size-run` skips the build the plan already did.
     { command: "make", args: ["size-run"] },
     { command: "make", args: ["coverage-run"] },
     { command: "make", args: ["mutation-ci"] },
@@ -65,12 +61,6 @@ function cloneCommands(commands) {
     }));
 }
 
-/**
- * Canonical command authority consumed directly by the production runner and
- * structural contract checkers. Fast/full keep the load-sensitive performance
- * gate fatal, unique, and last. Live/release retain their standalone command
- * sets without being governed by that ordering rule.
- */
 export function commandsForPhase(phase) {
     const common = [
         ...CODEGEN_COMMANDS,

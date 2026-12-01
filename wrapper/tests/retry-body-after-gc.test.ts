@@ -9,9 +9,6 @@ import { composedFetch } from "../composed-fetch.js";
 import { createClockifyClient, type CreateClockifyClientOptions } from "../create-client.js";
 import { ClockifyApiClient } from "../src/index.js";
 
-// undici 6 (Node 22) cancels a Request's body when a clone of it is collected, so
-// a template must keep its clones while another attempt can still be sent. Only a
-// real collection on that version shows the fault: 24 and later replay either way.
 setFlagsFromString("--expose-gc");
 const gc = runInNewContext("gc") as () => void;
 
@@ -105,7 +102,7 @@ it.each(Object.keys(uploads))("frees a streamed upload once no attempt can follo
         ...uploads[option],
         fetch: async (input, init) => {
             await new Request(input, init).arrayBuffer();
-            return new Response(new ReadableStream()); // never ends: the caller still holds it
+            return new Response(new ReadableStream());
         },
     }).fetch(target, { method: "PUT", body: upload(), duplex: "half" } as RequestInit);
     await expect.poll(() => { gc(); return chunk?.deref(); }, { timeout: 2_000 }).toBeUndefined();

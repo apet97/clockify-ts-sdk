@@ -1,11 +1,4 @@
 #!/usr/bin/env node
-// check-lint-config: the repo runs three hand-written ESLint flat configs
-// (wrapper, cli, mcp), each on `strictTypeChecked` with zero rules
-// downgraded to "warn" (a warn is a suppression nobody has to fix). Every
-// rule turned "off" in hand-written scope must be one of the six reviewed,
-// rationale-backed disables recorded in docs/lint-config-contract.json --
-// this is the ratchet that catches a silent new suppression, a deleted
-// rationale, or a dropped strictTypeChecked preset before it ships.
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -31,7 +24,6 @@ function fail(message) {
     failures.push(message);
 }
 
-// --- contract shape ---------------------------------------------------
 if (contract.schemaVersion !== 1) fail("schemaVersion must be 1");
 if (typeof contract.purpose !== "string" || contract.purpose.trim().length === 0) {
     fail("purpose must be a non-empty string");
@@ -72,7 +64,6 @@ if (failures.length > 0) {
     process.exit(1);
 }
 
-// --- per-config structural + textual proof ------------------------------
 const strictTypeChecked = tseslint.configs.strictTypeChecked;
 const occurrences = new Map(contract.disableAllowlist.map((entry) => [entry.id, 0]));
 const rationaleFoundFor = new Set();
@@ -153,10 +144,6 @@ for (const { package: packageName, path: relativePath } of LINT_CONFIGS) {
     }
 }
 
-// A multi-rule group entry (e.g. the six no-unsafe-* rules) is authored
-// with ONE shared rationale comment above the first rule in the group, not
-// a repeated comment per rule -- so rationale presence is checked per
-// (entry, package), not per individual raw off-state.
 for (const entry of contract.disableAllowlist) {
     for (const packageName of entry.packages) {
         if (!rationaleFoundFor.has(`${entry.id}|${packageName}`)) {

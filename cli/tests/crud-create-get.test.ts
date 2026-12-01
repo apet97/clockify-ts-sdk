@@ -1,9 +1,3 @@
-// Fills the thin coverage on the tags/tasks/clients create/get/update
-// subcommands that crud.test.ts does not reach (crud.test.ts focuses on the
-// delete sequences and a couple of update/create receipts). In particular this
-// pins the tags `--no-archived` boolean branch (archived:false) and the parallel
-// clients `--no-archived` branch, plus the plain `get` print path for each.
-// Self-contained harness so it shares no file or fixture with crud.test.ts.
 import { Command } from "commander";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -12,6 +6,8 @@ import { registerClientsCommand } from "../src/commands/clients.js";
 import { registerTagsCommand } from "../src/commands/tags.js";
 import { registerTasksCommand } from "../src/commands/tasks.js";
 import type { Registrar, Services } from "../src/commands/types.js";
+
+import { clientRecord, taskRecord } from "./records.js";
 
 interface Calls {
     updates: Record<string, unknown>[];
@@ -130,9 +126,6 @@ describe("tags create/get/update coverage", () => {
             "t-1",
             "--no-archived",
         ]);
-        // The boolean negation branch: opts.archived === false -> body.archived = false.
-        // replace-resets-archived: the body is reconstructed from current
-        // state, so the read-back name is carried through the replace PUT.
         expect(calls.updates[0]).toMatchObject({
             tagId: "t-1",
             body: { name: "urgent", archived: false },
@@ -147,7 +140,7 @@ describe("tasks get/update coverage", () => {
             tasks: {
                 get: async (req: Record<string, unknown>) => {
                     calls.gets.push(req);
-                    return { id: "tk-1", name: "QA", status: "ACTIVE", billable: true };
+                    return taskRecord({ id: "tk-1", name: "QA", billable: true });
                 },
                 update: async (req: Record<string, unknown>) => {
                     calls.updates.push(req);
@@ -216,7 +209,7 @@ describe("tasks get/update coverage", () => {
             tasks: {
                 get: async (req: Record<string, unknown>) => {
                     calls.gets.push(req);
-                    return { id: "tk-1", name: "QA", status: "ACTIVE", billable: true, assigneeIds };
+                    return taskRecord({ id: "tk-1", name: "QA", billable: true, assigneeIds });
                 },
                 update: async (req: Record<string, unknown>) => {
                     calls.updates.push(req);
@@ -274,7 +267,7 @@ describe("clients update --no-archived coverage", () => {
             clients: {
                 get: async (req: Record<string, unknown>) => {
                     calls.gets.push(req);
-                    return { id: "c-1", name: "Client", archived: true };
+                    return clientRecord({ name: "Client", archived: true });
                 },
                 update: async (req: Record<string, unknown>) => {
                     calls.updates.push(req);

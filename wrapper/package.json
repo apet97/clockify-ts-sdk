@@ -306,6 +306,56 @@
         "types": "./dist/cjs/compose.d.ts",
         "default": "./dist/cjs/compose.js"
       }
+    },
+    "./error-codes": {
+      "import": {
+        "types": "./dist/esm/error-codes.d.ts",
+        "default": "./dist/esm/error-codes.js"
+      },
+      "require": {
+        "types": "./dist/cjs/error-codes.d.ts",
+        "default": "./dist/cjs/error-codes.js"
+      }
+    },
+    "./lookup": {
+      "import": {
+        "types": "./dist/esm/lookup.d.ts",
+        "default": "./dist/esm/lookup.js"
+      },
+      "require": {
+        "types": "./dist/cjs/lookup.d.ts",
+        "default": "./dist/cjs/lookup.js"
+      }
+    },
+    "./timer": {
+      "import": {
+        "types": "./dist/esm/timer.d.ts",
+        "default": "./dist/esm/timer.js"
+      },
+      "require": {
+        "types": "./dist/cjs/timer.d.ts",
+        "default": "./dist/cjs/timer.js"
+      }
+    },
+    "./updates": {
+      "import": {
+        "types": "./dist/esm/updates.d.ts",
+        "default": "./dist/esm/updates.js"
+      },
+      "require": {
+        "types": "./dist/cjs/updates.d.ts",
+        "default": "./dist/cjs/updates.js"
+      }
+    },
+    "./operations": {
+      "import": {
+        "types": "./dist/esm/operations.d.ts",
+        "default": "./dist/esm/operations.js"
+      },
+      "require": {
+        "types": "./dist/cjs/operations.d.ts",
+        "default": "./dist/cjs/operations.js"
+      }
     }
   },
   "files": [
@@ -326,7 +376,7 @@
     "pretype-check": "node ../scripts/ensure-generated-sdk.mjs",
     "type-check": "node ../scripts/generate-package-versions.mjs && tsc -p tsconfig.json --noEmit",
     "build": "node ../scripts/generate-package-versions.mjs && npm run clean && tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && bash scripts/finalize-cjs.sh",
-    "build:smoke": "bash scripts/verify-dual-build.sh && npm run type-check:breaking && npm run test:types",
+    "build:smoke": "node scripts/verify-dual-build.mjs && npm run type-check:breaking && npm run test:types",
     "docs": "node ../scripts/generate-package-versions.mjs && typedoc",
     "docs:resources": "tsx scripts/gen-resource-docs.ts",
     "format": "prettier --write .",

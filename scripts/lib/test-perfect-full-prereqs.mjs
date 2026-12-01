@@ -7,8 +7,6 @@ import {
 } from "./perfect-full-prereqs.mjs";
 
 test("perfectFullRunsLocalMutation matches only the exact `mutation` prerequisite token", () => {
-    // Current real shape: the Make prerequisite list carries only the light fast
-    // setup; the canonical verify plan owns mutation-ci and all heavy ordering.
     assert.equal(
         perfectFullRunsLocalMutation(
             "perfect-full: mutation-safety official-openapi-drift",
@@ -16,7 +14,6 @@ test("perfectFullRunsLocalMutation matches only the exact `mutation` prerequisit
         false,
     );
 
-    // Trailing-position bare `mutation` — the blind spot the old substring check missed.
     assert.equal(
         perfectFullRunsLocalMutation(
             "perfect-full: mutation-safety mutation-ci performance-budgets mutation",
@@ -24,7 +21,6 @@ test("perfectFullRunsLocalMutation matches only the exact `mutation` prerequisit
         true,
     );
 
-    // Mid-position bare `mutation`.
     assert.equal(
         perfectFullRunsLocalMutation(
             "perfect-full: mutation-safety mutation size mutation-ci",
@@ -32,7 +28,6 @@ test("perfectFullRunsLocalMutation matches only the exact `mutation` prerequisit
         true,
     );
 
-    // Multi-segment tokens must never be mistaken for the bare token.
     assert.equal(
         perfectFullRunsLocalMutation("perfect-full: mutation-ci mutation-safety"),
         false,

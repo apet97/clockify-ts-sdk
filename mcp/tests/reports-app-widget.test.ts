@@ -217,8 +217,6 @@ describe("Reports App widget event handling", () => {
         refresh.click();
         await vi.waitFor(() => expect(host.callServerTool).toHaveBeenCalledOnce());
 
-        // The host reports the same app-initiated call through lifecycle notifications while
-        // the direct callServerTool promise is still pending. These events must not cancel it.
         emit("toolinputpartial", {
             arguments: { dateRangeStart: "incomplete" },
         });

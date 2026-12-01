@@ -268,7 +268,6 @@ it.each([
         expect(writes).toBe(1);
     });
 
-// Upstream that answers GET /user without an id.
 const anonymous = () => wire(async (input, init) => {
     const { pathname } = new URL(new Request(input, init).url);
     if (pathname.endsWith("/v1/user")) return Response.json({});
@@ -284,7 +283,6 @@ it.each([
     const self = await app.call(name, { ...args, userId: "me" });
     expect(self).toMatchObject({ ok: false, error: { message: expect.stringMatching(/Could not determine current user/) } });
 });
-// An explicit member must not depend on a self lookup. GET /user is refused or names nobody.
 const groupId = id();
 const policyId = id();
 it.each([

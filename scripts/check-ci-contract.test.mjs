@@ -8,10 +8,6 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import YAML from "yaml";
 
-// Every assertion here failed to exist before 2026-07-28: check-ci-contract.mjs
-// never opened docs/ci-contract.json, so `policyDocument`, `workflows[]` and
-// `supportingDocs[]` could drift arbitrarily while the gate stayed green. Each
-// test below pins one drift the old script would have waved through.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const script = path.join(root, "scripts/check-ci-contract.mjs");
 const releaseCiContract = JSON.parse(readFileSync(path.join(root, "docs/ci-contract.json"), "utf8"));
@@ -91,7 +87,6 @@ const baseFiles = () => ({
     "CONTRIBUTING.md": "Never run `npm publish` from a laptop.\n",
 });
 
-/** Adds a packsnapshot leg + a target release workflow for crossWorkflowNodeVersion fixtures. */
 const withCrossVersion = (contract, { legNode = "22.13.0", releaseNode = "22.13.0" } = {}) => {
     contract.crossWorkflowNodeVersion = {
         sourceWorkflow: ".github/workflows/ci.yml",
@@ -124,7 +119,6 @@ const filesWithCrossVersion = (files, { legNode = "22.13.0", releaseNode = "22.1
     return files;
 };
 
-/** Materialise a fixture repo and run the real checker against it. */
 async function run({ contract = baseContract(), files = baseFiles() } = {}) {
     const dir = await mkdtemp(path.join(os.tmpdir(), "ci-contract-"));
     try {
@@ -198,8 +192,6 @@ test("CodeQL variants and Dependabot updates are governed as one dependency", as
 });
 
 test("a stale workflow marker fails", async () => {
-    // The exact drift that shipped: the contract demanded `name: CI` long after
-    // the workflow was renamed `Workspace CI`, and nothing noticed.
     const contract = baseContract();
     contract.workflows[0].mustContain = ["name: CI"];
     const { code, stderr } = await run({ contract });
@@ -208,8 +200,6 @@ test("a stale workflow marker fails", async () => {
 });
 
 test("a workflow listed as both live and retired fails", async () => {
-    // The contract shipped `ci-cli.yml` in workflows[] while the checker
-    // separately asserted that file must not exist.
     const contract = baseContract();
     contract.workflows.push({ path: ".github/workflows/ci-cli.yml", mustContain: [] });
     const { code, stderr } = await run({ contract });
@@ -226,8 +216,6 @@ test("a retired workflow that still exists fails", async () => {
 });
 
 test("a workflow governed by neither pin list fails", async () => {
-    // Pin coverage is total, so a newly added workflow cannot escape review by
-    // simply not being mentioned in the contract.
     const files = baseFiles();
     files[".github/workflows/brand-new.yml"] = "      - uses: actions/checkout@v5\n";
     const { code, stderr } = await run({ files });
@@ -247,7 +235,6 @@ test("an unpinned action in an enforced workflow fails", async () => {
 });
 
 test("a recorded pin gap that is now pinned must be promoted", async () => {
-    // The ratchet: knownUnpinned is a tracked gap, not a standing exemption.
     const files = baseFiles();
     files[".github/workflows/gap.yml"] = `      - uses: actions/setup-node@${PIN} # v5\n`;
     const { code, stderr } = await run({ files });
@@ -291,9 +278,6 @@ test("the parsed checker rejects a missing manual dispatch trigger", async () =>
 });
 
 test("a job whose steps run out of the required order fails", async () => {
-    // mustContain proves presence, not sequence: swap the two run lines and a
-    // pure substring check stays green even though the reordered job would
-    // run contract-gates before the codegen it depends on (T9's gap).
     const files = baseFiles();
     files[".github/workflows/ci.yml"] = files[".github/workflows/ci.yml"].replace(
         "      - run: make sdk-codegen\n      - run: make contract-gates\n",
@@ -332,9 +316,6 @@ test("a matching packsnapshot leg and release Node version passes", async () => 
 });
 
 test("a packsnapshot leg Node that diverges from the release workflow fails", async () => {
-    // The exact drift R3b guards against: the leg's chosen Node version is
-    // the load-bearing part of the proof, and mustContain alone cannot see
-    // that it silently stopped matching what release actually publishes with.
     const contract = baseContract();
     const files = filesWithCrossVersion(baseFiles(), { legNode: "24", releaseNode: "22.13.0" });
     withCrossVersion(contract, { legNode: "24" });
@@ -411,9 +392,6 @@ test("Workspace CI has a safe parsed manual-dispatch contract", async () => {
 });
 
 test("the real ci.yml contracts job actually runs sdk-codegen before contract-gates", async () => {
-    // Proves the jobStepOrder entry is wired to the real workflow, not just a
-    // fixture: parses the live file and re-derives the same ordering the
-    // checker enforces (T9).
     const workflow = YAML.parse(
         await readFile(path.join(root, ".github/workflows/ci.yml"), "utf8"),
     );
@@ -434,8 +412,6 @@ test("the real ci.yml contracts job actually runs sdk-codegen before contract-ga
 });
 
 test("the real packsnapshot leg's Node version matches every real release workflow's node-version", async () => {
-    // Proves crossWorkflowNodeVersion is wired to the real files, not just a
-    // fixture: re-derives the same binding the checker enforces (R3b).
     const crossVersion = releaseCiContract.crossWorkflowNodeVersion;
     assert.ok(crossVersion, "docs/ci-contract.json must define crossWorkflowNodeVersion");
 

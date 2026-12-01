@@ -1,55 +1,42 @@
-/**
- * Express-style Clockify webhook endpoint: verify the signature token, then act
- * on the typed event. Shown as a pure handler function so no server is started —
- * drop `handler` into your own Express/Hono/Fastify/Bun.serve app.
- *
- * Env: CLOCKIFY_WEBHOOK_TOKEN (the token you set when creating the webhook).
- * Mode: mock-safe — no live calls; the smoke at the bottom feeds it sample requests.
- * Cleanup: none.
- * Expected output:
- *   200 ok (valid signature)
- *   401 invalid signature (missing/forged token)
- *
- * Run: `npx tsx examples/webhook-express.ts`
- */
-import { WebhookSignatureMismatchError, constructEvent } from "clockify-sdk-ts-115";
+import { createTestDelivery, createWebhookReceiver } from "clockify-sdk-ts-115/webhooks";
 
-interface ExpressLikeRequest {
-    headers: Record<string, string>;
-    rawBody: string;
-}
-interface ExpressLikeResponse {
-    status: (code: number) => { send: (body: string) => void };
-}
+const token = process.env.CLOCKIFY_WEBHOOK_TOKEN ?? "demo-token-32-chars-aaaaaaaaaaaa";
 
-// Placeholder used only when CLOCKIFY_WEBHOOK_TOKEN is unset, so the handler
-// and the smoke block below always agree on what "valid" means.
-const DEFAULT_TOKEN = "demo-token-32-chars-aaaaaaaaaaaa";
+export const receiver = createWebhookReceiver({
+    expectedToken: token,
+    handlers: {
+        NEW_TIME_ENTRY: (entry) => console.log("new entry:", entry.id, entry.timeInterval.start),
+        TIMER_STOPPED: (entry) => console.log("timer stopped:", entry.id),
+    },
+    onUnhandled: ({ event }) => console.log("no handler for", event),
+    onError: (error) => console.error("delivery failed:", error),
+});
 
-// app.post("/clockify", express.raw({ type: "application/json" }), handler)
-export function handler(req: ExpressLikeRequest, res: ExpressLikeResponse): void {
-    try {
-        const event = constructEvent<{ webhookEvent: string }>({
-            headers: req.headers,
-            payload: req.rawBody,
-            expectedToken: process.env.CLOCKIFY_WEBHOOK_TOKEN ?? DEFAULT_TOKEN,
-        });
-        console.log("received event:", event.webhookEvent);
-        res.status(200).send("ok");
-    } catch (err) {
-        if (err instanceof WebhookSignatureMismatchError) {
-            res.status(401).send("invalid signature");
-            return;
-        }
-        res.status(400).send("invalid payload");
-    }
-}
+const { headers, body } = createTestDelivery({
+    event: "NEW_TIME_ENTRY",
+    payload: {
+        id: "65f7c3a4b8e8a31234567891",
+        description: "Support",
+        tagIds: [],
+        userId: "65a3a1c8e8a31234567890ab",
+        billable: true,
+        taskId: null,
+        projectId: null,
+        timeInterval: {
+            start: "2026-05-24T10:00:00Z",
+            end: "2026-05-24T11:00:00Z",
+            duration: "PT1H",
+        },
+        workspaceId: "0123456789abcdef01234567",
+        isLocked: false,
+        hourlyRate: null,
+        costRate: null,
+        customFieldValues: [],
+    },
+    token,
+});
+const post = (init: RequestInit) =>
+    receiver.fetch(new Request("http://localhost/clockify", { method: "POST", ...init }));
 
-// --- smoke (no server) ---
-function fakeRes(label: string): ExpressLikeResponse {
-    return { status: (code) => ({ send: (body) => console.log(`${label}: ${code} ${body}`) }) };
-}
-const token = process.env.CLOCKIFY_WEBHOOK_TOKEN ?? DEFAULT_TOKEN;
-const body = JSON.stringify({ webhookEvent: "NEW_TIME_ENTRY" });
-handler({ headers: { "Clockify-Signature-Token": token }, rawBody: body }, fakeRes("valid"));
-handler({ headers: {}, rawBody: body }, fakeRes("missing token"));
+console.log("signed:", (await post({ headers, body })).status);
+console.log("unsigned:", (await post({ body })).status);

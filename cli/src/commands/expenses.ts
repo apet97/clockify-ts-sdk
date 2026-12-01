@@ -1,18 +1,11 @@
-/**
- * `clk115 expenses {list,create,get,update,delete}`. `create` posts a scalar
- * body (no receipt upload required): the live create-expense endpoint validates
- * the scalar fields, and the synced SDK's `ExpenseCreateRequestFlattened.file`
- * is OPTIONAL, so this mirrors the MCP `clockify_expenses_create` tool and the
- * raw SDK `expenses.create`. Like that tool, `--user` defaults to the API-key
- * owner. Unlike the MCP tool, `--category` takes a raw category ID (the CLI does
- * not resolve category names — same as `expenses update`).
- */
 import { listExpensesFiltered } from "clockify-sdk-ts-115/expense-list";
 import { expenseAmountToWire } from "clockify-sdk-ts-115/money";
+import { expenseChangeFields } from "clockify-sdk-ts-115/updates";
 import { InvalidArgumentError, type Command } from "commander";
 
 import { UsageError } from "../failure.js";
-import { printNdjson, printObject, printRecords, printWarning } from "../output.js";
+import { resolveFlags } from "../flags.js";
+import { pickFields, printObject, printRecords, printWarning, warnUnknownFields } from "../output.js";
 import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
@@ -20,27 +13,14 @@ import {
     clampPageSize,
     parseFloatArg,
     parseIntArg,
+    printScan,
     promoteDateBoundary,
     requireCurrentUserId,
     resolveContext,
+    rootProgram,
 } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
-
-// Clockify's expense PUT needs an explicit list of which fields to apply;
-// derive it from the scalar fields the caller actually supplied (mirrors
-// the MCP `clockify_expenses_update` tool).
-const EXPENSE_CHANGE_FIELDS = {
-    amount: "AMOUNT",
-    date: "DATE",
-    projectId: "PROJECT",
-    taskId: "TASK",
-    categoryId: "CATEGORY",
-    notes: "NOTES",
-    billable: "BILLABLE",
-} as const;
-
-type ExpenseChangeField = (typeof EXPENSE_CHANGE_FIELDS)[keyof typeof EXPENSE_CHANGE_FIELDS];
 
 interface ExpenseUpdateFields {
     amount: number;
@@ -52,13 +32,6 @@ interface ExpenseUpdateFields {
     billable?: boolean;
 }
 
-function expenseChangeFields(fields: ExpenseUpdateFields): ExpenseChangeField[] {
-    return Object.entries(EXPENSE_CHANGE_FIELDS)
-        .filter(([key]) => fields[key as keyof ExpenseUpdateFields] !== undefined)
-        .map(([, value]) => value);
-}
-
-/** `--amount` in major units, refused when the number sent could differ from the one typed. */
 function parseExpenseAmount(value: string): number {
     const amount = parseFloatArg(value);
     try {
@@ -102,6 +75,7 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             0,
         )
         .option("--page <n>", "Page number.", parseIntArg, 1)
+        .option("--require-complete", "Print the rows, then exit 1 when more may be available.", false)
         .option(
             "--start <date>",
             "Inclusive start bound (YYYY-MM-DD or RFC3339 with explicit Z/offset).",
@@ -111,6 +85,9 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             "Inclusive end bound (YYYY-MM-DD or RFC3339 with explicit Z/offset).",
         )
         .action(async function (this: Command, opts) {
+            if (opts.withMeta && resolveFlags(rootProgram(this)).mode === "csv") {
+                throw new UsageError("--with-meta needs --output json or ndjson.");
+            }
             const { client, workspaceId, output } = await resolveContext(this, services);
             let requested = false;
             const result = await listExpensesFiltered(
@@ -129,15 +106,12 @@ export const registerExpensesCommand: Registrar = (program, services) => {
                     ...(opts.end !== undefined ? { end: opts.end as string } : {}),
                 },
             ).catch((cause: unknown) => {
-                // Only the SDK's local scan-bound checks precede the first fetch.
                 if (!requested && cause instanceof RangeError) throw new UsageError(cause.message);
                 throw cause;
             });
             const rows = result.items.map((raw) => {
                 const e = raw as {
                     id?: string;
-                    // The live API can answer `category: null`; the generated
-                    // type does not model that, so widen it here.
                     category?: { name?: string } | string | null;
                     project?: { id?: string } | null;
                     quantity?: number;
@@ -169,6 +143,7 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             });
             for (const warning of result.warnings) printWarning(warning, output);
             const { meta } = result;
+            let gap: string | undefined;
             if (meta.hasMore) {
                 const continuation = meta.nextPage === undefined
                     ? "Reached the last supported page."
@@ -176,14 +151,18 @@ export const registerExpensesCommand: Registrar = (program, services) => {
                 const reason = rows.length === meta.limit
                     ? `Returned the requested --limit of ${meta.limit} expenses. More rows may be available.`
                     : "The --max-pages cap stopped the scan before all pages were examined. Matches may be missing.";
-                printWarning(`${reason} ${continuation}`, output);
+                gap = `${reason} ${continuation}`;
             }
-            if (opts.withMeta && output.mode === "json") {
-                printObject({ items: rows, meta }, output);
-                return;
-            }
-            printRecords(rows, output);
-            if (opts.withMeta && output.mode === "ndjson") printNdjson({ meta });
+            printScan(() => {
+                if (opts.withMeta && output.mode === "json") {
+                    const { fields, ...shape } = output;
+                    warnUnknownFields(rows, output);
+                    printObject({ items: rows.map((row) => pickFields(row, fields)), meta }, shape);
+                    return;
+                }
+                printRecords(rows, output);
+                if (opts.withMeta && output.mode === "ndjson") console.log(JSON.stringify({ meta }));
+            }, gap, opts.requireComplete as boolean, output);
         });
 
     leafCommand(expenses, "create", "write")
@@ -210,7 +189,6 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             const userId =
                 (opts.user as string | undefined) ||
                 (await requireCurrentUserId(client, "pass --user"));
-            // Create is a POST: unlike the expense PUT it needs no changeFields list.
             const fields: ExpenseUpdateFields = {
                 amount: opts.amount,
                 categoryId: opts.category,
@@ -220,8 +198,6 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             if (opts.task) fields.taskId = opts.task;
             if (opts.notes !== undefined) fields.notes = opts.notes;
             if (opts.billable !== undefined) fields.billable = opts.billable;
-            // No cast needed: the create request's multipart `file` is optional, so
-            // the scalar body type-checks directly (unlike the expense PUT).
             const created = (await dispatchedWrite(this, client.expenses.create({
                 ...fields,
                 userId,

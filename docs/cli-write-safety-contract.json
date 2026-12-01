@@ -2,19 +2,23 @@
   "schemaVersion": 2,
   "purpose": "Machine-readable CLI risk and mutation-proof contract derived from the live Commander tree. CLI writes remain deterministic and non-interactive.",
   "expected": {
-    "totalLeaves": 64,
-    "mutatingLeaves": 35,
+    "totalLeaves": 82,
+    "mutatingLeaves": 37,
     "riskCounts": {
-      "read": 29,
+      "read": 37,
+      "local": 8,
       "write": 25,
-      "destructive": 10
+      "destructive": 12
     }
   },
   "riskPaths": {
     "read": [
       "audit-log search",
+      "auth list",
+      "auth status",
       "clients get",
       "clients list",
+      "commands",
       "completion",
       "doctor",
       "entries get-many",
@@ -22,6 +26,8 @@
       "expenses get",
       "expenses list",
       "invoices list",
+      "operations list",
+      "operations show",
       "projects get",
       "projects list",
       "reports attendance",
@@ -31,6 +37,8 @@
       "scheduling list",
       "shared-reports list",
       "shared-reports view",
+      "skill list",
+      "skill show",
       "status",
       "tags get",
       "tags list",
@@ -40,7 +48,18 @@
       "timeoff list",
       "users list",
       "users me",
+      "webhooks events",
       "webhooks list"
+    ],
+    "local": [
+      "auth exec",
+      "auth login",
+      "auth logout",
+      "auth use",
+      "skill install",
+      "webhooks listen",
+      "webhooks recover",
+      "webhooks trigger"
     ],
     "write": [
       "approvals submit-for-user-with-type",
@@ -71,9 +90,11 @@
     ],
     "destructive": [
       "api",
+      "batch",
       "clients delete",
       "entries delete",
       "expenses delete",
+      "operations call",
       "projects delete",
       "shared-reports delete",
       "tags delete",
@@ -85,7 +106,10 @@
   "behavioralTests": [
     "cli/tests/command-risk.test.ts",
     "cli/tests/mutation-leaves.test.ts",
-    "cli/tests/exit-contract.test.ts"
+    "cli/tests/exit-contract.test.ts",
+    "cli/tests/operations.test.ts",
+    "cli/tests/batch.test.ts",
+    "cli/tests/auth.test.ts"
   ],
   "requiredDocs": [
     "cli/README.md"

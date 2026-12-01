@@ -13,7 +13,6 @@ function callToolResult(result: Awaited<ReturnType<Client["callTool"]>>): CallTo
     return result as CallToolResult;
 }
 
-/** Preview and execute one guarded tool call, preserving schema/preview errors. */
 export async function callGuarded(
     client: Client,
     request: { name: string; arguments: Record<string, unknown> },

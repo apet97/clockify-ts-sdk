@@ -1,8 +1,3 @@
-/**
- * Invoice tool surface. The three sibling modules follow the three things an
- * invoice is made of: the document itself, its line items, and the payments
- * recorded against it.
- */
 import type { McpServer } from "@modelcontextprotocol/server";
 
 import type { Context } from "../../client.js";

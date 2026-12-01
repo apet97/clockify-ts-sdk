@@ -2,8 +2,9 @@ import { leftBehindNote, runComposition, type CompositionStep } from "clockify-s
 import { resolveRelativeDay } from "clockify-sdk-ts-115/dates";
 import { classifyWriteOutcome, type WriteOutcomeClassification } from "clockify-sdk-ts-115/errors";
 import { iterAll } from "clockify-sdk-ts-115/iter";
-import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { type ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { looksLikeClockifyId, matchByName } from "clockify-sdk-ts-115/resolve";
+import { clientUpdate, taskUpdate } from "clockify-sdk-ts-115/updates";
 
 import { dispatchedWrite, PartialWorkflowError, successResult } from "../../result.js";
 import { collectPagedList } from "../paging.js";
@@ -28,9 +29,6 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
     const tagIds = arrayOfStrings(args.tag_ids);
     const tags: unknown[] = [];
 
-    // Build the create-or-reuse steps and run them transactionally: if a later
-    // required step fails, the entities CREATED so far roll back (archive-first /
-    // DONE-first, since active deletes 400) so a partial run never orphans.
     const steps: CompositionStep[] = [];
 
     if (!clientId && str(args.client)) {
@@ -75,23 +73,11 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                     kind: "done",
                     created: [r],
                     undo: async () => {
-                        // active client delete 400s — archive (body envelope) then delete
                         const current = await ctx.client.clients.get({
                             workspaceId: ctx.workspaceId,
                             clientId: cid,
                         });
-                        if (typeof current.name !== "string" || current.name.length === 0) {
-                            throw new Error("client rollback requires the current client name");
-                        }
-                        const body: ClockifyRequestBody<ClockifyApi.UpdateClientsRequest> = {
-                            name: current.name,
-                            archived: true,
-                            ...(typeof current.address === "string"
-                                ? { address: current.address }
-                                : {}),
-                            ...(typeof current.email === "string" ? { email: current.email } : {}),
-                            ...(typeof current.note === "string" ? { note: current.note } : {}),
-                        };
+                        const body = clientUpdate.body(current, { archived: true });
                         const request: ClockifyApi.UpdateClientsRequest = {
                             workspaceId: ctx.workspaceId,
                             clientId: cid,
@@ -115,7 +101,7 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
         classifyFailure: projectWrite.classify,
         required: true,
         run: async () => {
-            if (projectId) return { kind: "done" }; // supplied by id — neither created nor reused
+            if (projectId) return { kind: "done" };
             if (upsert) {
                 const listed = await collectPagedList((page) =>
                     ctx.client.projects.list({
@@ -153,7 +139,6 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                 kind: "done",
                 created: [r],
                 undo: async () => {
-                    // active project delete 400s — archive then delete
                     await dispatchedWrite(ctx.client.projects.update({
                         workspaceId: ctx.workspaceId,
                         projectId: pid,
@@ -174,8 +159,6 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
 
     if (!taskId && str(args.task)) {
         const taskName = str(args.task);
-        // required: an explicitly-requested task that can't be created rolls back the
-        // created client/project rather than leaving a half-built package behind.
         const taskWrite = createTracker();
         steps.push({
             label: "task",
@@ -216,64 +199,12 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                     kind: "done",
                     created: [r],
                     undo: async () => {
-                        // active task delete 400s — mark DONE then delete
                         const current = await ctx.client.tasks.get({
                             workspaceId: ctx.workspaceId,
                             projectId: pid,
                             taskId: tid,
                         });
-                        const currentName =
-                            typeof current.name === "string" && current.name.length > 0
-                                ? current.name
-                                : taskName;
-                        if (!currentName) {
-                            throw new Error("task rollback requires the current task name");
-                        }
-                        if (
-                            current.assigneeIds !== undefined &&
-                            !isStringArray(current.assigneeIds)
-                        ) {
-                            throw new Error(
-                                "task rollback requires assigneeIds to contain only strings",
-                            );
-                        }
-                        if (
-                            current.userGroupIds !== undefined &&
-                            !isStringArray(current.userGroupIds)
-                        ) {
-                            throw new Error(
-                                "task rollback requires userGroupIds to contain only strings",
-                            );
-                        }
-                        if (
-                            current.budgetEstimate !== undefined &&
-                            (!Number.isFinite(current.budgetEstimate) ||
-                                typeof current.budgetEstimate !== "number")
-                        ) {
-                            throw new Error("task rollback requires budgetEstimate to be finite");
-                        }
-                        const body: ClockifyRequestBody<ClockifyApi.UpdateTasksRequest> = {
-                            name: currentName,
-                            status: "DONE",
-                            ...(typeof current.assigneeId === "string"
-                                ? { assigneeId: current.assigneeId }
-                                : {}),
-                            ...(isStringArray(current.assigneeIds)
-                                ? { assigneeIds: current.assigneeIds }
-                                : {}),
-                            ...(typeof current.billable === "boolean"
-                                ? { billable: current.billable }
-                                : {}),
-                            ...(typeof current.budgetEstimate === "number"
-                                ? { budgetEstimate: current.budgetEstimate }
-                                : {}),
-                            ...(typeof current.estimate === "string"
-                                ? { estimate: current.estimate }
-                                : {}),
-                            ...(isStringArray(current.userGroupIds)
-                                ? { userGroupIds: current.userGroupIds }
-                                : {}),
-                        };
+                        const body = taskUpdate.body(current, { status: "DONE" });
                         const request: ClockifyApi.UpdateTasksRequest = {
                             workspaceId: ctx.workspaceId,
                             projectId: pid,
@@ -295,7 +226,6 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
 
     const tagNames = [...arrayOfStrings(args.tags), ...(str(args.tag) ? [str(args.tag)] : [])];
     for (const name of tagNames) {
-        // best-effort: a tag is decorative — a tag failure warns, it never nukes the package.
         const tagWrite = createTracker();
         steps.push({
             label: `tag:${name}`,
@@ -461,7 +391,6 @@ function packageNext(projectId: string, taskId: string, tagIds: string[]): NextA
     ];
 }
 
-// Account wall clock can be UTC+14. Include one more second for the exclusive whole-second bound.
 const LATEST_STARTED_ENTRY_OFFSET_MS = (14 * 60 * 60 + 1) * 1000;
 
 export async function findEntryForFix(
@@ -479,8 +408,6 @@ export async function findEntryForFix(
     if (!exact && !contains && !str(args.start_after) && !str(args.start_before)) {
         throw new Error("Provide entry_id, exact_description, description_contains, start_after or start_before to select an entry.");
     }
-    // Use the per-server single-flight memo (fetched at most once) when present;
-    // fall back to a direct call for hand-built contexts.
     const userId = ctx.currentUserId
         ? await ctx.currentUserId()
         : idOf(await ctx.client.users.getCurrentUser());
@@ -490,10 +417,6 @@ export async function findEntryForFix(
         if (contains && !description.includes(contains)) return false;
         return true;
     };
-    // Stream the user's entries instead of buffering ALL of them: keep only the
-    // matches, throw the moment a SECOND match appears (ambiguous), and bound the
-    // scan so a huge history can't drain unbounded into memory. A real entry past
-    // row 200 is still findable; iterAll honors the Last-Page header.
     const MAX_FIX_ENTRIES = 10_000;
     const request: Omit<ClockifyApi.ListForUserTimeEntriesRequest, "page" | "page-size"> = {
         workspaceId: ctx.workspaceId,
@@ -551,12 +474,7 @@ export function summarizeEntries(entries: ClockifyApi.TimeEntry[], args: AnyReco
         if (!str(entry.projectId)) issues.push({ code: "missing_project", entry_id: idOf(entry) });
         if (!endValue) issues.push({ code: "running_entry", entry_id: idOf(entry) });
     }
-    // `>= 0`, not `> 0`: the schema advertises `.int().min(0)`, so 0 is a valid
-    // "totals only" request and must not silently fall back to the 15 default.
     const maxRows = typeof args.max_rows === "number" && args.max_rows >= 0 ? args.max_rows : 15;
-    // `args` must mirror the target tool's inputSchema — the MCP SDK's z.object
-    // strips unknown keys, so an `entry_id` handed to clockify_stop_work (schema
-    // `{ end? }`) is silently dropped. Carry the id in `reason` on that branch.
     const returnedIssues = issues.slice(0, maxRows);
     const suggestedActions = returnedIssues.map((issue) => {
         const running = issue.code === "running_entry";
@@ -587,10 +505,6 @@ export function dateRange(action: string, args: AnyRecord): { start: string; end
         if (!str(args.start) || !str(args.end)) {
             throw new Error(`invalid range: ${!str(args.start) ? "start" : "end"} is required with the other boundary`);
         }
-        // Validate the explicit range the same way the single-date path
-        // does, instead of letting a date-only or malformed value reach
-        // the wire as an opaque 400. normalizeDate widens "YYYY-MM-DD" to
-        // a full ISO instant.
         const start = normalizeDate(str(args.start));
         const end = normalizeDate(str(args.end));
         for (const [field, value] of [
@@ -606,19 +520,8 @@ export function dateRange(action: string, args: AnyRecord): { start: string; end
         return { start, end, source: "range" };
     }
     const rawInput = str(args.date) || str(args.week_start);
-    // Resolve relative words ("yesterday", "last monday") + YYYY-MM-DD server-side;
-    // an empty input means today. resolveRelativeDay is the ONLY authority on what
-    // a day is, and every value it returns is already a real calendar day. Do not
-    // fall back to the raw input when it returns undefined: that reinstates the
-    // value it just rejected, and `new Date` does not reject an impossible day —
-    // it ROLLS it forward, so "2026-02-30" became a silent review of 2026-03-02.
-    // Only input that fails to parse at all raised an error, which left the
-    // dangerous half (a wrong but real day, reported under the requested date)
-    // passing silently.
     const raw = resolveRelativeDay(new Date(), rawInput ? { date: rawInput } : {});
     if (raw === undefined) {
-        // Reject with a clear, field-named message. The "invalid" wording keeps
-        // the receipt's stable error code at invalid_request.
         const field = str(args.date) ? "date" : "week_start";
         throw new Error(
             `invalid ${field} ${JSON.stringify(rawInput)}; use YYYY-MM-DD or a relative day like "yesterday" or "last monday"`,
@@ -638,25 +541,12 @@ export function dateRange(action: string, args: AnyRecord): { start: string; end
     return { start: day.toISOString(), end: end.toISOString(), source };
 }
 
-/**
- * Resolve a name to an id, or throw. A 24-hex value is trusted as an id (the
- * happy path, no list call). Otherwise the name is matched (case-insensitive via
- * findOneByName); a miss THROWS rather than shipping the unverified name to the
- * wire as an id — the old `?? { id: value }` fallback 404'd at best and could hit
- * a different entity at worst.
- */
 function notFound(noun: string, value: string): Error {
     return new Error(
         `no ${noun} named ${JSON.stringify(value)} (not found); pass a 24-character id or an exact name`,
     );
 }
 
-/**
- * Shared body for the per-entity name→id resolvers: id-passthrough → list →
- * match-by-name → throw. `keys` defaults to `["name"]`; an ambiguous match throws
- * AmbiguousNameError (→ clarification receipt) and a miss throws notFound. The
- * `list` thunk is only invoked for a name (a 24-hex id short-circuits first).
- */
 async function resolveByName(
     value: string,
     label: string,
@@ -747,8 +637,6 @@ export function resolveExpenseCategoryId(ctx: Context, value: string): Promise<s
                 }),
             {
                 pageSize: 200,
-                // Preserve the response-aware promise until the pager reads Last-Page;
-                // awaiting before unwrapping would discard the authoritative header.
                 getItems: expenseCategoryEnvelopeItems,
             },
         ),
@@ -758,8 +646,6 @@ export function resolveExpenseCategoryId(ctx: Context, value: string): Promise<s
 export function resolvePolicyId(ctx: Context, value: string): Promise<string> {
     return resolveByName(value, "time-off policy", () =>
         collectPagedList((page) =>
-            // The generated request types `page` as a string (the winning source declares
-            // it so); send strings to match, keeping a typed call without a cast.
             ctx.client.timeOffPolicies.list({
                 workspaceId: ctx.workspaceId,
                 page: String(page),
@@ -787,12 +673,6 @@ export function resolveUserId(ctx: Context, value: string): Promise<string> {
     );
 }
 
-/**
- * Thrown when a name matches more than one entity. Carries the real candidate
- * ids so `runWorkflow` can surface a grounded `clarification` receipt (a "did you
- * mean?" success envelope) instead of a dead-end error. The caller re-invokes with
- * the chosen id rather than guessing a name.
- */
 export class AmbiguousNameError extends Error {
     readonly field: string;
     readonly value: string;
@@ -808,13 +688,6 @@ export class AmbiguousNameError extends Error {
     }
 }
 
-/**
- * Judges a work-package step's failure by its create: a throw before the create
- * was sent (a lookup, an ambiguous name, a missing argument) left nothing on
- * Clockify; once it was sent, `classifyWriteOutcome` decides whether the entity
- * may exist anyway (timeout, connection error, 5xx), so the failure note never
- * claims a clean workspace it cannot vouch for.
- */
 function createTracker(): {
     sending: () => void;
     classify: (err: unknown) => WriteOutcomeClassification;
@@ -834,10 +707,6 @@ async function findOneByName(
     label: string,
     keys = ["name"],
 ): Promise<AnyRecord | null> {
-    // Match through the SDK's canonical matchByName so name-matching semantics
-    // (case-insensitive exact, multi-key) live in ONE place across the SDK, CLI, and
-    // MCP — no parallel matcher to drift. includeArchived:true preserves this path's
-    // prior no-archived-filter behavior (the name-filtered lists are active-only anyway).
     const rows = (Array.isArray(items) ? items : []) as Array<{ name: string; archived?: boolean }>;
     const match = matchByName(rows, name, { includeArchived: true, matchKeys: keys });
     if (match.kind === "many") {
@@ -874,27 +743,11 @@ function entryStart(entry: AnyRecord): string {
     return str(entry.start) || str((entry.timeInterval as AnyRecord | undefined)?.start);
 }
 
-/**
- * Reject an impossible YYYY-MM-DD prefix, then widen a date-only value to
- * midnight UTC.
- *
- * `new Date("2026-02-30T00:00:00.000Z")` rolls over to 2 March rather than
- * failing, so a shape-valid but impossible date used to reach the wire as a
- * different day than the caller wrote. Full timestamps need the same prefix
- * check. The round-trip below is the same check the CLI's
- * `promoteDateBoundary` and the review workflow already apply. Invoice and
- * expense normalization uses it here; time-off reuses the exported prefix
- * validator without changing a DAYS-policy date-only value.
- *
- * "provide" keeps the receipt code `invalid_request`: the date is the caller's
- * to fix, not something to retry.
- */
 export function normalizeDate(value: string): string {
     validateDatePrefix(value);
     return /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00.000Z` : value;
 }
 
-/** Validate a leading calendar date without changing its wire representation. */
 export function validateDatePrefix(value: string): string {
     const date = /^(\d{4}-\d{2}-\d{2})/.exec(value)?.[1];
     if (!date) return value;
@@ -952,10 +805,6 @@ function validatedProjectColor(value: unknown): string | undefined {
         throw new TypeError("invalid color: provide a six-digit RGB hex value such as #4caf50");
     }
     return value;
-}
-
-function isStringArray(value: unknown): value is string[] {
-    return Array.isArray(value) && value.every((item) => typeof item === "string");
 }
 
 export function arrayOfStrings(value: unknown): string[] {

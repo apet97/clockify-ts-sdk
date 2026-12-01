@@ -1,4 +1,3 @@
-// Evaluate the actual discovery response; each task string appears once.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -19,8 +18,6 @@ export async function evaluateSelection(splits, verbose = false, dist = defaultD
     const targets = new Map(registeredToolsFor(server));
     for (const name of ["clockify_tools_search", "clockify_tools_write", "clockify_tools_read"])
         targets.delete(name);
-    // The old progressive search indexed only domain tools. Its public ranker
-    // takes documents; check its first five names against the actual wire response.
     const { rankDocuments } = await import(new URL("agent-docs/search.js", dist));
     const oldDocuments = [...targets]
         .filter(([name]) => !discovery.ALWAYS_ADVERTISED_TOOLS.includes(name))

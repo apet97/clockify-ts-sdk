@@ -1,46 +1,27 @@
-/**
- * Helpers for shaping MCP `CallToolResult` payloads. Every tool
- * surfaces the same JSON envelope so an LLM can pattern-match on it
- * regardless of which tool answered.
- *
- * Wire shape:
- *   { content: [{ type: "text", text: "<JSON-stringified envelope>" }] }
- *
- * Envelope shape (success):
- *   { ok: true, action: "<tool name>", data: ..., meta?: {...}, changed?: {...}, next?: [...] }
- *
- * Envelope shape (error):
- *   { ok: false, action: "<tool name>", error: { code, message, status?, serverCode? }, recovery?: { hint, tool, args } }
- *
- * `status` is the HTTP status and `serverCode` Clockify's numeric body code,
- * each present only when the failure carries one.
- *
- * Errors set `isError: true` on the CallToolResult so the MCP
- * transport flags the failure at the protocol level too.
- */
 import { AsyncLocalStorage } from "node:async_hooks";
 
 import { fromJsonSchema, type JsonSchemaType } from "@modelcontextprotocol/server";
 import type { CallToolResult, McpServer, RegisteredTool, ServerContext, StandardSchemaWithJSON } from "@modelcontextprotocol/server";
-import { classifyWriteOutcome, classifyClockifyError, clockifyErrorDetail, promoteApiError, RateLimitError } from "clockify-sdk-ts-115/errors";
-import { entityId } from "clockify-sdk-ts-115/operation-receipt";
-import { z } from "zod";
-
-import type { Context } from "./client.js";
 import {
     errorCodeForMessage,
     errorCodeForStatus,
     recoveryForCode,
     retryableForCode,
     type ClockifyErrorCode,
-} from "./error-codes.js";
+} from "clockify-sdk-ts-115/error-codes";
+import { classifyWriteOutcome, classifyClockifyError, clockifyErrorDetail, promoteApiError, RateLimitError } from "clockify-sdk-ts-115/errors";
+import { entityId } from "clockify-sdk-ts-115/operation-receipt";
+import { z } from "zod";
+
+import type { Context } from "./client.js";
 import { httpRecoveryHint } from "./http-context.js";
 import { listedInputSchema, memoizeListedSchema } from "./listed-schema.js";
 import { ConfirmationError, ConfirmationTokenStore, type ConfirmationScope } from "./orchestration/confirmation.js";
 import { MCP_RESULT_OUTPUT_SCHEMA } from "./output-schema.js";
+import { offeredActions, readOnlyCall } from "./read-only.js";
 import { throwIfRequestAborted, withRequestSignal } from "./request-cancellation.js";
 import { MissingCredentialsError } from "./setup-error.js";
-import { authorizeToolRequest, ToolAuthorizationError } from "./tool-authorization.js";
+import { authorizeToolRequest, isReadOnly, ToolAuthorizationError } from "./tool-authorization.js";
 import {
     delegatedInvocation,
     observeToolInvocation,
@@ -65,7 +46,6 @@ export { CONFIRMATION_META_KEY, RISK_META_KEY } from "./tool-risk.js";
 
 type JsonRecord = Record<string, unknown>;
 
-// One envelope schema serves every tool, so its listing is converted once.
 const envelopeListing = {
     type: "object",
     properties: { ok: { type: "boolean" }, action: { type: "string" } },
@@ -101,18 +81,9 @@ type SuccessCallToolResult = CallToolResult & {
     structuredContent: SuccessEnvelope;
 };
 
-/**
- * A first-class "did you mean?" receipt for an ambiguous reference. When a name
- * matches more than one entity (or none), a tool returns a success envelope whose
- * `clarification` holds a grounded question plus the real candidate ids — never a
- * silently-wrong id. The caller re-invokes with the chosen id.
- */
 export interface Clarification {
-    /** The grounded question to put to the caller. */
     question: string;
-    /** The input field that was ambiguous (e.g. "project", "client"). */
     field?: string;
-    /** Grounded "did you mean?" candidates (real id + name) to choose from. */
     candidates?: EntityRef[];
 }
 
@@ -164,12 +135,6 @@ export interface RecoveryHint {
     retryAfterSeconds?: number;
 }
 
-/**
- * A failure-class-aware recovery resolver: given the thrown error and its
- * already-derived stable code, returns a tailored recovery hint. Lets a tool
- * emit a class-specific remediation (401 vs wrong-workspace vs network) without
- * owning its own try/catch — pass it as the `recovery` argument to defineTool.
- */
 export type RecoveryResolver = (err: unknown, code: ClockifyErrorCode) => string | RecoveryHint;
 
 export interface SuccessOptions {
@@ -196,21 +161,14 @@ export function successResult(
     if (changed) envelope.changed = changed;
     if (options.warnings && options.warnings.length > 0) envelope.warnings = options.warnings;
     if (options.clarification) envelope.clarification = options.clarification;
-    if (options.next && options.next.length > 0) envelope.next = options.next.map(routeDelegatedAction);
+    const next = offeredActions(options.next ?? []);
+    if (next.length > 0) envelope.next = next.map(routeDelegatedAction);
     return {
         content: [{ type: "text", text: JSON.stringify(envelope) }],
         structuredContent: envelope,
     };
 }
 
-/**
- * Build the `SuccessOptions` for a write that created / updated / deleted one
- * entity, so domain tools emit the same populated `entity` + `changed` receipt
- * the workflow tools do — an agent can chain on `changed.{created,updated,deleted}`
- * regardless of which tier answered. When the API supplies no id, keep the
- * entity label but omit `changed`; an empty id is not a chainable reference.
- * Pass `ids` / `next` / `warnings` via `extra`.
- */
 export function writeReceipt(
     kind: "created" | "updated" | "deleted",
     entity: string,
@@ -224,8 +182,6 @@ export function writeReceipt(
     return { entity, changed: { [kind]: [entityRef] }, ...extra };
 }
 
-// Attribute failures to the SDK call that dispatched the mutation. Reads, lookups and
-// previews can throw the same SDK error classes before a tool performs any write.
 const writeOutcome = new AsyncLocalStorage<{ needsVerification: boolean }>();
 
 export async function dispatchedWrite<T>(request: PromiseLike<T>): Promise<T> {
@@ -240,27 +196,23 @@ export async function dispatchedWrite<T>(request: PromiseLike<T>): Promise<T> {
     }
 }
 
-/** Exact dispatch received a successful HTTP response before reading or decoding it failed. */
 export class AcknowledgedWriteError extends Error {
     constructor(readonly status: number, cause: unknown) {
         super("Clockify acknowledged the write, but its response could not be processed.", { cause });
     }
 }
 
-/** A recurring create or copy can return several occurrences, including duplicate IDs. */
 export function createdRefs(type: string, rows: unknown): EntityRef[] {
     const ids = new Set((Array.isArray(rows) ? rows : [rows]).map(entityId));
     return [...ids].flatMap((id) => id?.trim() ? [{ type, id }] : []);
 }
 
-/** Keep completed changes together with the original failure and its SDK classification. */
 export class PartialWorkflowError extends Error {
     constructor(message: string, cause: unknown, readonly changed: ChangeSet | undefined) {
         super(message, { cause });
     }
 }
 
-/** A delete following an acknowledged archive/DONE update must preserve that step. */
 export function deleteAfterUpdateError(action: string, err: unknown, update: EntityRef) {
     const partial = new PartialWorkflowError(
         `${update.type} ${update.id} was marked ${update.state}. Delete was not confirmed: ${clockifyErrorDetail(err)}`,
@@ -270,15 +222,6 @@ export function deleteAfterUpdateError(action: string, err: unknown, update: Ent
     return errorResult(action, partial, { hint: `Read back ${update.type} ${update.id} to verify its current state before another deletion.`, retryable: false });
 }
 
-/**
- * Derive the stable cross-surface error code from any thrown value, using the
- * SAME precedence errorResult applies: the SDK's cause-aware classifier first
- * (so a connection/abort error with statusCode null is never mislabeled by the
- * message-regex fallback — e.g. a network failure whose message contains
- * "workspace" stays connection_error, not auth_or_permission), then HTTP-status
- * mapping, then the message matcher. Exported so failure-class hint mappers
- * (mcp/src/diagnose.ts) classify identically to the error envelope.
- */
 export function errorCodeForError(err: unknown): ClockifyErrorCode {
     const message = clockifyErrorDetail(err);
     const status = (err as { statusCode?: number } | null)?.statusCode;
@@ -287,24 +230,7 @@ export function errorCodeForError(err: unknown): ClockifyErrorCode {
     }
     if (err instanceof InvalidToolArguments || err instanceof ConfirmationError) return "invalid_request";
     if (err instanceof ToolAuthorizationError) return "auth_or_permission";
-    // The SDK classifier's catch-all "error" is a non-answer here: it means the
-    // classifier recognized a ClockifyApiError but had no specific code for it.
-    // The clearest case is a real 402, whose feature_unavailable code is
-    // cli/mcp-only and therefore invisible to the SDK-surface status map the
-    // classifier consults — so the classifier falls through to "error". Treat
-    // that "error" as undefined so the unfiltered HTTP-status map can supply the
-    // cross-surface code (402 -> feature_unavailable) before the message matcher.
-    // Cause-aware codes (connection_error/aborted) are non-"error", so they still
-    // win first. Blast radius is exactly 402: it is the only status-bearing
-    // error-code entry lacking the "sdk" surface, so for every other "error"-
-    // classified ClockifyApiError errorCodeForStatus(status) stays undefined and
-    // the message matcher reproduces the prior "error" result unchanged.
-    const classified = classifyClockifyError(err)?.code;
-    return (
-        (classified !== undefined && classified !== "error" ? classified : undefined) ??
-        errorCodeForStatus(status) ??
-        errorCodeForMessage(message)
-    );
+    return classifyClockifyError(err)?.code ?? errorCodeForStatus(status) ?? errorCodeForMessage(message);
 }
 
 export function errorResult(
@@ -312,19 +238,11 @@ export function errorResult(
     err: unknown,
     recovery?: string | RecoveryHint | RecoveryResolver,
 ): CallToolResult {
-    // The agent reading this envelope is the caller that submitted the values
-    // Clockify echoes back, so it gets the full upstream explanation. The
-    // body stays off `err.message`, which is what a consumer would log.
     const partial = err instanceof PartialWorkflowError ? err : undefined;
     if (partial) err = partial.cause;
     const acknowledged = err instanceof AcknowledgedWriteError ? err : undefined;
     if (acknowledged) err = acknowledged.cause;
     const message = partial?.message ?? acknowledged?.message ?? clockifyErrorDetail(err);
-    // MissingCredentialsError is the lazy "server started without creds" signal:
-    // map it to the friendly setup_required code so every tool explains the fix
-    // instead of crashing at startup. The recovery still flows through the shared
-    // dispatch below (a tool's RecoveryResolver such as failureHint, else the
-    // registry recoveryForCode) — no bespoke envelope/recovery duplication here.
     let code: ClockifyErrorCode;
     if (err instanceof MissingCredentialsError) {
         code = "setup_required";
@@ -342,7 +260,6 @@ export function errorResult(
     } else if (recovery) {
         const resolved = typeof recovery === "function" ? recovery(err, code) : recovery;
         const supplied = typeof resolved === "string" ? { hint: resolved } : resolved;
-        // Spread AFTER the default so an explicitly supplied retryable (true or false) wins.
         envelope.recovery = { retryable: retryableForCode(code), ...supplied };
     } else {
         envelope.recovery = { hint: httpRecoveryHint(code) ?? recoveryForCode(code), retryable: retryableForCode(code) };
@@ -363,9 +280,9 @@ export function errorResult(
         }
     }
     if (envelope.recovery.tool) {
-        envelope.recovery = { ...envelope.recovery, ...routeDelegatedAction({
-            tool: envelope.recovery.tool, ...(envelope.recovery.args && { args: envelope.recovery.args }),
-        }) };
+        const { tool, args, ...recovery } = envelope.recovery;
+        const [offered] = offeredActions([{ tool, ...(args && { args }) }]);
+        envelope.recovery = { ...recovery, ...(offered && routeDelegatedAction(offered)) };
     }
     const result: CallToolResult = {
         content: [{ type: "text", text: JSON.stringify(envelope) }],
@@ -376,7 +293,6 @@ export function errorResult(
     return result;
 }
 
-/** The HTTP status and Clockify's numeric body code, each only when present. */
 function httpErrorFields(err: unknown): { status?: number; serverCode?: number } {
     const classified = classifyClockifyError(err);
     const raw = (err as { statusCode?: unknown } | null)?.statusCode;
@@ -406,45 +322,23 @@ function cleanChangeSet(changed: ChangeSet | undefined): ChangeSet | undefined {
         const refs = changed[kind]?.filter((ref) => ref.id.trim().length > 0);
         if (refs && refs.length > 0) out[kind] = refs;
     }
-    return hasChangeSet(out) ? out : undefined;
+    return Object.keys(out).length > 0 ? out : undefined;
 }
 
-function hasChangeSet(changed: ChangeSet | undefined): changed is ChangeSet {
-    if (!changed) return false;
-    return ["created", "updated", "deleted", "reused"].some((key) => {
-        const values = changed[key as keyof ChangeSet];
-        return Array.isArray(values) && values.length > 0;
-    });
-}
-
-/** Registration config keeps annotations governed here and accepts canonical extension metadata. */
 export interface ToolConfig<InputArgs extends ZodRawShape = ZodRawShape> {
     title: string;
     description: string;
     inputSchema?: InputArgs;
-    /** Complete generated schema, including guard controls, for exact API operations. */
     operationSchema?: JsonSchemaType;
-    /** Controlled source for idempotentHint. Destructive/open-world hints come from the
-     *  risk class, raised only by TOOL_HINT_ESCALATIONS in tool-risk.ts. */
     idempotent?: boolean;
-    /** Extension metadata. `ui` must use the canonical nested MCP Apps shape. */
     _meta?: JsonRecord;
 }
 
-/** A tool handler: receives the (schema-validated, per-tool-inferred) args and returns an envelope. */
 export type ToolHandler<InputArgs extends ZodRawShape = ZodRawShape> = (
     args: ShapeOutput<InputArgs>,
     extra: ServerContext,
 ) => CallToolResult | Promise<CallToolResult>;
 
-/**
- * Register a tool whose uniform `try { … } catch (err) { return errorResult(name, err) }`
- * envelope is owned here, so individual tools carry only their happy path. The optional
- * `recovery` is forwarded to `errorResult` for tools that want a tailored recovery hint.
- *
- * The `InputArgs` generic is forwarded so the handler receives the parsed output of the
- * strict Zod object advertised to clients. A zero-argument tool receives an empty object.
- */
 export function defineTool<InputArgs extends ZodRawShape = ZodRawShape>(
     server: McpServer,
     name: UnguardedToolName,
@@ -463,7 +357,6 @@ export function defineTool<InputArgs extends ZodRawShape = ZodRawShape>(
 }
 
 const delegatingSurface = new AsyncLocalStorage<McpServer>();
-
 function routeDelegatedAction(action: NextAction): NextAction {
     const server = delegatingSurface.getStore();
     if (!server || registeredToolsFor(server).get(action.tool)?.enabled) return action;
@@ -471,8 +364,6 @@ function routeDelegatedAction(action: NextAction): NextAction {
     return { ...action, tool, args: { tool: action.tool, arguments: action.args ?? {} } };
 }
 
-/** Dispatch only to pre-existing registrations. The SDK applies its normal
- * output validation and era projection to the target's unmodified result. */
 export function defineDelegatingTool(
     server: McpServer,
     name: ExecutorName,
@@ -489,8 +380,6 @@ export function defineDelegatingTool(
             description: read
                 ? "Call a read-only target returned by search."
                 : "Call a write target returned by search. Pass guard controls inside arguments.",
-            // z.record reconstructs the map and can discard JSON keys. Only the
-            // target schema gets to strip, coerce or reject a business argument.
             inputSchema: {
                 tool: z.string(),
                 arguments: z
@@ -524,11 +413,6 @@ export function defineDelegatingTool(
     recordRegisteredTool(server, name, registered);
 }
 
-// Named directly rather than derived via `ReturnType<ReturnType<typeof
-// z.boolean>["optional"]>`: under zod 4 `ReturnType<typeof z.boolean>` resolves
-// to the internal `$ZodType`, which carries no `.optional`, so the derived form
-// no longer type-checks. These two are the guard control args every guarded
-// tool gains, and naming them is also what they meant.
 type GuardControlShape = {
     dry_run: z.ZodOptional<z.ZodBoolean>;
     confirm_token: z.ZodOptional<z.ZodString>;
@@ -573,11 +457,6 @@ function classifyGuardedCall<Args>(controls: Record<string, unknown>): GuardedCa
     return { kind: "unconfirmed", businessArgs };
 }
 
-/**
- * Register a guarded write around one preview and one execution callback.
- * The dry-run result is canonically cloned into the confirmation store. Token
- * calls never recompute the preview; execution receives only the stored clone.
- */
 export function defineGuardedTool<InputArgs extends ZodRawShape = ZodRawShape, Preview = unknown>(
     server: McpServer,
     ctx: Context,
@@ -712,11 +591,10 @@ async function invokeTool(
         }
         return result;
     };
-    return withRequestSignal(extra, () => risk === "read" ? run() : writeOutcome.run({ needsVerification: false }, run));
+    const call = () => readOnlyCall.run(isReadOnly(server), run);
+    return withRequestSignal(extra, () => risk === "read" ? call() : writeOutcome.run({ needsVerification: false }, call));
 }
 
-/** Keep the strict listing, but run validation inside our result boundary so both
- * protocol revisions and both entry points receive the same field diagnostics. */
 function registerValidatedTool<Args>(
     server: McpServer,
     name: string,
@@ -725,8 +603,6 @@ function registerValidatedTool<Args>(
 ): RegisteredTool {
     let schema = config.inputSchema;
     let callback = handler;
-    // The SDK owns listing, result projection and transport limits. Business validation
-    // runs below, where a rejection can carry both structuredContent and text.
     const wireSchema = (): StandardSchemaWithJSON => ({
         "~standard": {
             version: 1,
@@ -750,12 +626,9 @@ function registerValidatedTool<Args>(
         }
         return callback(parsed.value, extra);
     });
-    // RegisteredTool.update is public. Forward metadata and listing invalidation to
-    // the SDK, keeping replacement callbacks behind the same strict parser.
     const update: RegisteredTool["update"] = ({ callback: replacement, paramsSchema, ...rest }) => {
         if (replacement) callback = async (args, extra) => replacement(args, extra);
         if (paramsSchema) {
-            // The SDK erases the input type on mutable registrations.
             schema = paramsSchema as StandardSchemaWithJSON<unknown, Args>;
         }
         if (typeof rest.name === "string") name = rest.name;
@@ -770,7 +643,6 @@ function registerValidatedTool<Args>(
     });
 }
 
-/** Input the server refused locally, before any request. Always `invalid_request`. */
 export class InvalidToolArguments extends Error {}
 
 const alwaysLoad = new Set(["clockify_status", "clockify_tools_search", "clockify_tools_read", "clockify_tools_write"]);
@@ -786,8 +658,8 @@ function registrationConfig<InputArgs extends ZodRawShape>(
     const ui = canonicalUiMetadata(_meta);
     const hints = hintsForTool(name, risk);
     return {
-        ...(!operationSchema || title ? { title } : {}),
-        ...(!operationSchema || description ? { description } : {}),
+        title,
+        description,
         inputSchema: listedInputSchema<unknown, ShapeOutput<InputArgs>>(
             server,
             name,
@@ -852,7 +724,6 @@ function confirmationStore(ctx: Context) {
 
 export function isCallToolResult(value: unknown): value is CallToolResult {
     if (!value || typeof value !== "object") return false;
-    // `structuredContent` arrives over the protocol and can be an explicit null.
     const v = value as { content?: unknown; structuredContent?: { ok?: unknown } | null };
     return (
         Array.isArray(v.content) &&

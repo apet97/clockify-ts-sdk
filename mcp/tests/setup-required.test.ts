@@ -13,7 +13,7 @@ afterEach(async () => {
 
 describe("MCP starts without credentials", () => {
     it("connects the transport and a tool returns setup_required (no crash)", async () => {
-        const ctx = loadContext({}); // no CLOCKIFY_API_KEY / CLOCKIFY_WORKSPACE_ID
+        const ctx = loadContext({});
         const server = buildServer(ctx);
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
         await server.connect(serverTransport);
@@ -24,10 +24,8 @@ describe("MCP starts without credentials", () => {
             await server.close();
         };
 
-        // The server is up and advertises its full surface.
         expect((await client.listTools()).tools.length).toBe(25);
 
-        // Any tool that needs Clockify returns the friendly setup receipt.
         const res = await client.callTool({ name: "clockify_status", arguments: {} });
         expect(res.isError).toBe(true);
         const parsed = JSON.parse((res.content as Array<{ text: string }>)[0]!.text);

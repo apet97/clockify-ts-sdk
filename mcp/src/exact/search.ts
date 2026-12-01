@@ -90,9 +90,6 @@ export function includeExactMatches(query: string, curated: string[], searchInte
     const picks = new Set<string>();
     for (const op of direct) picks.add(op.name);
     if (direct.length) for (const op of direct) if (op.curatedTool) picks.add(op.curatedTool);
-    // A wire spelling in a sentence is stronger evidence than an incidental
-    // English word in an operation description. Keep common filters in the
-    // normal text ranking so that the named entity still decides the match.
     const fieldMatches = new Set<string>();
     const tokens = query.match(/[A-Za-z0-9_-]+/g) ?? [];
     for (const term of tokens.filter((token) => /[a-z][A-Z]|[-_]|^[A-Z]{2,}$/.test(token))) {
@@ -110,9 +107,6 @@ export function includeExactMatches(query: string, curated: string[], searchInte
         const entityMatch =
             entityIntent(sdkWords) === intent ||
             (op.risk === "read" && entityIntent(sdkWords.replace(/\b(get|list|search)\b/g, "")) === intent);
-        // A twin the curated ranking missed (a workflow such as clockify_doctor
-        // for the workspace list) must not hide the operation it maps to. Eight
-        // is the largest search limit.
         const twinShown = Boolean(op.curatedTool && curated.slice(0, 8).includes(op.curatedTool));
         if (
             fieldMatches.has(name) ||
@@ -136,8 +130,6 @@ export function includeExactMatches(query: string, curated: string[], searchInte
     }
     const matches = [...picks];
     if (searchIntent === "lookup" && !direct.length && !raw) {
-        // A wire-field match can identify a writer even when the caller asked
-        // to inspect that field. Retain text relevance among eligible reads.
         return [...matches.filter((name) => riskForTool(name) === "read"),
             ...matches.filter((name) => riskForTool(name) !== "read")];
     }

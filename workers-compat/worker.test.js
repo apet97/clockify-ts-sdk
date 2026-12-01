@@ -16,9 +16,7 @@ describe("clockify-sdk-ts-115 on Cloudflare Workers (nodejs_compat)", () => {
     expect(user.id).toBe("u1");
     expect(new URL(seen.url).href).toBe("https://api.clockify.me/api/v1/user");
     expect(seen.headers.get("x-api-key")).toBe("workers-compat");
-    // X-Request-Id proves node:crypto randomUUID works under nodejs_compat.
     expect(seen.headers.get("x-request-id")).toBeTruthy();
-    // User-Agent proves node:os platform/arch works under nodejs_compat.
     expect(seen.headers.get("user-agent")).toContain("clockify-sdk-ts-115");
   });
 
@@ -36,10 +34,9 @@ describe("clockify-sdk-ts-115 on Cloudflare Workers (nodejs_compat)", () => {
   });
 
   it("verifies webhook signature tokens with node:crypto timingSafeEqual", () => {
-    const headers = new Headers({ "Clockify-Signature-Token": "expected-token" });
+    const headers = new Headers({ "Clockify-Signature": "expected-token" });
     expect(verifyClockifyWebhook({ headers, expectedToken: "expected-token" })).toBe(true);
     expect(verifyClockifyWebhook({ headers, expectedToken: "expected-tokeX" })).toBe(false);
-    // Different lengths must be a clean false, not a timingSafeEqual RangeError.
     expect(verifyClockifyWebhook({ headers, expectedToken: "short" })).toBe(false);
   });
 

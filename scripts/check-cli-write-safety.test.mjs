@@ -39,14 +39,6 @@ test("CLI write-safety proof ignores nested checkout tests", async () => {
 });
 
 test("CLI write-safety proof reds when the mutation-leaves suite's pinned case count drifts from the contract", async () => {
-    // Regression for the gap that let `expected.mutatingLeaves` (contract) and
-    // `expect(cases).toHaveLength(N)` (cli/tests/mutation-leaves.test.ts) drift
-    // apart silently: the behavioral proof only checked the suite's EXIT
-    // STATUS, which stays 0 as long as the suite agrees with ITSELF, even when
-    // both numbers are wrong together. This test mutates the real pinned count
-    // on disk, runs the real checker, and restores the file in `finally` no
-    // matter what -- mirroring how the bug was actually found (a manual
-    // mutate-and-check pass), not a fixture double.
     const testPath = path.join(root, "cli", "tests", "mutation-leaves.test.ts");
     const original = await readFile(testPath, "utf8");
     const pin = /expect\(cases\)\.toHaveLength\((\d+)\)/.exec(original);

@@ -1,20 +1,11 @@
-/**
- * Clockify rejects DELETE of an ACTIVE project/task/client (400 "Cannot delete an
- * active …", live-verified 2026-06-15). The delete tools must archive (project /
- * client) / mark DONE (task) FIRST, via GET-then-PUT, then delete. This pins that
- * order.
- *
- * Clients are covered too: the generated `clients.update` FLATTENED form drops
- * `archived`, but the BODY-ENVELOPE form bypasses the whitelist via
- * core.bodyFromRequest, so the tool archives via GET-then-PUT (body envelope) then
- * deletes. See spec/evidence/discrepancies.md `deletes.archive-first.clients-blocked`.
- */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";
 import { buildServer } from "../src/server.js";
+
+import { clientRecord, taskRecord } from "./records.js";
 
 let teardown: () => Promise<void> = async () => {};
 afterEach(async () => {
@@ -26,7 +17,7 @@ function capturingContext(calls: string[]): Context {
         workspaceId: "ws-1",
         client: {
             projects: {
-                get: async () => ({ id: "p1", name: "Proj", billable: true, public: true }),
+                get: async () => ({ id: "p1", name: "Proj", billable: true, public: true, archived: false }),
                 update: async (req: { archived?: boolean }) => {
                     calls.push(`project.update:archived=${req.archived === true}`);
                     return req;
@@ -37,7 +28,7 @@ function capturingContext(calls: string[]): Context {
                 },
             },
             tasks: {
-                get: async () => ({ id: "t1", name: "Task" }),
+                get: async () => taskRecord({ id: "t1" }),
                 update: async (req: { body?: { status?: string } }) => {
                     calls.push(`task.update:status=${req.body?.status}`);
                     return req;
@@ -48,7 +39,7 @@ function capturingContext(calls: string[]): Context {
                 },
             },
             clients: {
-                get: async () => ({ id: "c1", name: "Client" }),
+                get: async () => clientRecord({ id: "c1" }),
                 update: async (req: { body?: { archived?: boolean } }) => {
                     calls.push(`client.update:archived=${req.body?.archived === true}`);
                     return req;
@@ -104,6 +95,17 @@ describe("destructive deletes archive/DONE before deleting", () => {
         expect(receipt).toMatchObject({ok: false, changed: {updated: [{type, id, state}]}, recovery: {hint: expect.stringMatching(/verify|read back/i)}});
     });
 
+    it.each([
+        ["clients", { id: "c1", archived: true }, { clientId: "c1" }, "client.delete"],
+        ["tasks", { id: "t1", status: "DONE" }, { projectId: "p1", taskId: "t1" }, "task.delete"],
+    ] as const)("only deletes %s that are archived or DONE, whatever else the record lacks", async (resource, record, args, sent) => {
+        const calls: string[] = [];
+        const ctx = capturingContext(calls);
+        Object.assign(ctx.client[resource], { get: async () => record });
+        expect(await confirmAndExecute(await connect(ctx), `clockify_${resource}_delete`, args)).toMatchObject({ ok: true });
+        expect(calls).toEqual([sent]);
+    });
+
     it("clockify_projects_delete archives (archived:true) BEFORE deleting", async () => {
         const calls: string[] = [];
         const client = await connect(capturingContext(calls));
@@ -113,7 +115,6 @@ describe("destructive deletes archive/DONE before deleting", () => {
         expect(res.ok).toBe(true);
         expect((res.data as { deleted?: boolean }).deleted).toBe(true);
         expect(calls).toEqual(["project.update:archived=true", "project.delete"]);
-        // Receipt points at the list tool to verify the project is gone.
         expect((res.next as Array<{ tool?: string }>)[0]?.tool).toBe("clockify_projects_list");
     });
 
@@ -127,7 +128,6 @@ describe("destructive deletes archive/DONE before deleting", () => {
         expect(res.ok).toBe(true);
         expect((res.data as { deleted?: boolean }).deleted).toBe(true);
         expect(calls).toEqual(["task.update:status=DONE", "task.delete"]);
-        // Receipt points at the (project-scoped) task list to verify the task is gone.
         const taskNext = (res.next as Array<{ tool?: string; args?: { projectId?: string } }>)[0];
         expect(taskNext?.tool).toBe("clockify_tasks_list");
         expect(taskNext?.args?.projectId).toBe("p1");
@@ -140,7 +140,6 @@ describe("destructive deletes archive/DONE before deleting", () => {
         expect(res.ok).toBe(true);
         expect((res.data as { deleted?: boolean }).deleted).toBe(true);
         expect(calls).toEqual(["client.update:archived=true", "client.delete"]);
-        // Receipt points at the list tool to verify the client is gone.
         expect((res.next as Array<{ tool?: string }>)[0]?.tool).toBe("clockify_clients_list");
     });
 

@@ -1,6 +1,3 @@
-/**
- * `clk115 invoices list` / `clk115 invoices create`.
- */
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
@@ -126,9 +123,6 @@ export const registerInvoicesCommand: Registrar = (program, services) => {
         });
 };
 
-// Clockify's invoice API expects an RFC3339 datetime, but CLI users
-// naturally type `--issued 2026-05-26`. Promote a date-only value to
-// midnight UTC so the call doesn't 400 on a format mismatch.
 function normaliseInvoiceDate(value: string, label: string): string {
     return promoteDateBoundary(value, label, "start");
 }

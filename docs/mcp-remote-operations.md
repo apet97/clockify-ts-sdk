@@ -37,6 +37,7 @@ Send `Authorization: Bearer <key>` or `X-Api-Key: <key>`. Supply `X-Clockify-Wor
 | `CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS` | 180 per upstream attempt, range 1–600. |
 | `CLOCKIFY_MCP_VERIFICATION_TTL_SECONDS` | 60 seconds for successful key verification, range 1–300. |
 | `CLOCKIFY_MCP_TOOLS` | Deployment selection, default `lean` (25 tools). Use `full` or `lean,<selector>` for direct domain tools. See [tool surface selection](#tool-surface-selection). |
+| `CLOCKIFY_MCP_READ_ONLY` | `false`. Set `true` to offer and run no tool that changes data. Unlike the other options, an empty value stops the start. |
 | `CLOCKIFY_MCP_TOOL_CATEGORIES` | Unset. Deprecated comma-separated additive groups. |
 | `CLOCKIFY_MCP_DISCOVERY` | Unset. Deprecated fallback when `CLOCKIFY_MCP_TOOLS` is absent. `1` selects lean, `0` full. Compose sets the new selector. |
 
@@ -215,6 +216,7 @@ variable. In OAuth mode, provision each principal’s Clockify credential throug
 | `CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS` | Per-attempt Clockify request deadline from 1 through 600 seconds; defaults to 180. Retry-safe reads can make more than one bounded attempt. |
 | `CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS` | Process-local authenticated MCP admission limit from 1 through 10000; defaults to 64. An excess request receives `503` and `Retry-After: 1`. |
 | `CLOCKIFY_MCP_TOOLS` | Same selector as stdio. Defaults to `lean`. The deprecated `CLOCKIFY_MCP_TOOL_CATEGORIES` alias adds groups. |
+| `CLOCKIFY_MCP_READ_ONLY` | `true` or `false`; defaults to `false`. An empty value stops the start. In read-only mode no write is listed, found or run, whatever scopes a token carries. |
 | `CLOCKIFY_MCP_DATABASE_URL_FILE` | Optional mode-`0600` PostgreSQL URL file. It is mutually exclusive with `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSFILE`, and `PGSSLMODE`. |
 | `CLOCKIFY_MCP_DATABASE_CA_FILE` | Optional mode-`0600` PEM private-CA file, limited to 256 KiB. It is valid only with `sslmode=verify-full` or `PGSSLMODE=verify-full`. |
 | `DATABASE_URL` | Rejected because it commonly exposes a database password through the process environment. Use `CLOCKIFY_MCP_DATABASE_URL_FILE`. |
@@ -514,6 +516,9 @@ additional groups on a request. The header preserves every deployment-selected
 tool. The list has private MCP cache scope and the HTTP response uses
 `Cache-Control: no-store`. Search and both executors work with the host's
 original headers. An invalid deployment selection fails startup.
+
+`CLOCKIFY_MCP_READ_ONLY=true` narrows any selection to reads for every caller.
+The request header can add read groups to it and nothing else.
 
 Header and category-alias values are comma-separated, trimmed and lowercased,
 with at most 256 characters and 1 through 24 tokens. Each name matches `[a-z_]{1,32}` and may carry a `category:` or `group:` qualifier.

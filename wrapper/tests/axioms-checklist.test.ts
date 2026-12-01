@@ -1,11 +1,3 @@
-/**
- * Axioms checklist — one assertion per row of `docs/axioms.md`.
- *
- * Regression gate: if a future change removes a checklist-bearing
- * export, breaks the dual-build, or regresses a feature, the
- * relevant assertion fails. Each test is a single `it(...)`; the
- * comment names the axioms-doc row it covers.
- */
 import { describe, expect, it } from "vitest";
 
 import {
@@ -43,7 +35,6 @@ describe("axioms checklist (§16)", () => {
     });
 
     it("types: typed errors per status, with subclass narrowing", () => {
-        // Construct each subclass and assert instanceof chain.
         const r = new RateLimitError({ statusCode: 429 });
         const c = new ConflictError({ statusCode: 409 });
         const i = new InternalServerError({ statusCode: 500 });
@@ -71,15 +62,12 @@ describe("axioms checklist (§16)", () => {
     });
 
     it("pagination: async-iterable + toArray + pages envelope", async () => {
-        // PaginatedList<T> covers the axioms CursorList<T> shape (adapted
-        // for offset pagination).
         const list = paginatedList(async () => [], {});
         expect(list).toBeInstanceOf(PaginatedList);
         expect(typeof list[Symbol.asyncIterator]).toBe("function");
         expect(typeof list.pages).toBe("function");
         expect(typeof list.toArray).toBe("function");
 
-        // The lower-level helpers are also exported.
         expect(typeof iterAll).toBe("function");
         expect(typeof iterPages).toBe("function");
         expect(typeof paginate).toBe("function");

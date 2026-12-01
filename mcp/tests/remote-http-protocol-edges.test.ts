@@ -1,12 +1,3 @@
-/**
- * 2026-07-28 request-routing edges on the remote HTTP surface. The pipeline
- * forwards Mcp-Method, Mcp-Name, and MCP-Protocol-Version verbatim to the
- * SDK handler (MCP_HANDLER_HEADERS in http-mcp-post.ts), which owns the
- * header/body agreement checks. These pin that every disagreement is
- * rejected before dispatch -- no tool, prompt, or resource handler runs --
- * and that the stateless surface does not advertise list-change
- * notifications it can never deliver.
- */
 import type { AuthInfo, OAuthTokenVerifier } from "@modelcontextprotocol/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -122,8 +113,6 @@ describe("2026-07-28 routing-header agreement on remote HTTP", () => {
             id: 11,
             error: { code: -32020 },
         });
-        // Rejected at the SDK's classification ladder: no per-request
-        // context (and so no Clockify client) was ever resolved.
         expect(resolveContext).not.toHaveBeenCalled();
         await service.close();
     });

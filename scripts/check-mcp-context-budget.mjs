@@ -1,5 +1,3 @@
-// The gate measures the live built server. The historical receipt is used only
-// by the mutation-style unit fixtures and for human-readable comparisons.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";

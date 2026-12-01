@@ -1,7 +1,3 @@
-// Tests for scripts/lib/published-artifact.mjs. Every case injects
-// npmViewImpl/fetchImpl/unpackImpl -- no real registry or filesystem tar is
-// touched, so this suite stays offline and deterministic. Run by
-// `make published-surface-diff`.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createHash } from "node:crypto";

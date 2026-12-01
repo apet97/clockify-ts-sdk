@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-// check-mcp-schema-parity (W2a + W2b): docs/mcp-tool-schemas.json stays
-// fresh against the real, built MCP server; every widened-type coercion-
-// family license in docs/surface-divergence-licenses.json stays source-
-// anchored in both directions (W2a); and every MCP tool param NOT present
-// in the underlying operation's SDK-side path/query/body param set is
-// either licensed as extra-param or reds naming the operation, tool, and
-// param (W2b). "Extra" direction only, per the card's own redFirst --
-// an MCP tool exposing FEWER filters than the raw operation (omitted-param)
-// is informational, not gated here.
 import { spawnSync } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -19,9 +10,6 @@ import { toCamel } from "./sdk-codegen/naming.mjs";
 import { deref } from "./sdk-codegen/schema.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-// Universal MCP write-confirmation params on every preview_token-confirmed
-// tool -- already licensed once, as a family, under the "risky write tools"
-// behavior entry above. Never need a per-operation extra-param license.
 const UNIVERSAL_MCP_PARAMS = new Set(["dry_run", "confirm_token"]);
 const failures = [];
 
@@ -37,7 +25,6 @@ function runNode(args, cwd) {
     return spawnSync(process.execPath, args, { cwd, encoding: "utf8" });
 }
 
-// --- docs/mcp-tool-schemas.json freshness -------------------------------
 const schemasResult = runNode(
     ["--import", "tsx", "scripts/generate-mcp-tool-schemas.mjs", "--check"],
     path.join(root, "mcp"),
@@ -48,11 +35,6 @@ if (schemasResult.status !== 0) {
     );
 }
 
-// docs/mcp-tool-manifest.json is generated from the SAME live
-// buildServer(ctx) registration this checker's schema emitter reads. Its own
-// drift check passing is proof the advertised tools/list surface (name,
-// annotations, risk, confirmation) is unchanged from what this read-only
-// introspection observed -- scopeStop: NEVER changes model-visible schemas.
 const manifestResult = runNode(
     ["--import", "tsx", "scripts/generate-tool-manifest.mjs", "--check"],
     path.join(root, "mcp"),
@@ -63,7 +45,6 @@ if (manifestResult.status !== 0) {
     );
 }
 
-// --- widened-type coercion family: source-anchored both directions -----
 const licenses = JSON.parse(await readRoot("docs/surface-divergence-licenses.json"));
 if (!Array.isArray(licenses.entries)) {
     fail("docs/surface-divergence-licenses.json entries must be an array");
@@ -73,12 +54,6 @@ if (!Array.isArray(licenses.entries)) {
         fail("docs/surface-divergence-licenses.json has no widened-type entry for the coercion family");
     }
     const argShapesSource = await readRoot("mcp/src/arg-shapes.ts").catch(() => null);
-    // Discover EVERY z.preprocess-based widening helper structurally (not a
-    // hardcoded ["zStringList", "zNumberLike"] list) so a brand new
-    // coercion helper is caught as unlicensed the moment it is added, not
-    // only when someone happens to update a name list too. Matches "export
-    // function <name>" and confirms the function's own body (up to the
-    // next "export function" or EOF) contains "z.preprocess".
     const discoveredHelpers = new Set();
     if (argShapesSource == null) {
         fail("mcp/src/arg-shapes.ts does not exist");
@@ -113,8 +88,6 @@ if (!Array.isArray(licenses.entries)) {
             fail(`widened-type entry "${entry.operationOrFamily}" evidenceAnchor names no symbols`);
         }
         for (const symbol of symbols) {
-            // Direction 1: the license's claimed helper must still be
-            // exported from its claimed definition site.
             const exportPattern = new RegExp(`export function ${symbol}\\b`);
             if (!exportPattern.test(anchorSource)) {
                 fail(
@@ -128,10 +101,6 @@ if (!Array.isArray(licenses.entries)) {
         widenedTypeEntries.flatMap((entry) => (entry.evidenceAnchor ?? "").split(":")[1]?.split(",").map((s) => s.trim()) ?? []),
     );
 
-    // Direction 2 (structural, not a hardcoded name list): every discovered
-    // z.preprocess helper must be licensed, and every licensed helper must
-    // still have at least one real call site in mcp/src/tools/**, or the
-    // license is for code that no longer exists (rot).
     const unlicensedHelpers = [...discoveredHelpers].filter((helper) => !licensedHelpers.has(helper));
     for (const helper of unlicensedHelpers) {
         fail(
@@ -157,16 +126,9 @@ if (!Array.isArray(licenses.entries)) {
     }
 }
 
-// --- W2b: per-operation extra-param diff, extra direction only ---------
 if (Array.isArray(licenses.entries)) {
     const extraParamEntries = licenses.entries.filter((entry) => entry.kind === "extra-param");
 
-    // operationId -> the one entry licensing it, plus per-entry observed
-    // (param, operationId) pairs actually seen divergent -- tracked
-    // separately from entry.operationIds/extraParams so the rot check below
-    // can tell "this specific member still diverges on this specific param"
-    // from "SOME member somewhere still diverges on SOME licensed param",
-    // which a family-wide union would silently paper over.
     const entryByOperation = new Map();
     for (const entry of extraParamEntries) {
         if (!Array.isArray(entry.operationIds) || entry.operationIds.length === 0) {
@@ -231,13 +193,8 @@ if (Array.isArray(licenses.entries)) {
             }
         }
 
-        // Rot direction, per entry: every licensed operationId must still be
-        // wired AND still diverge on at least one param; every licensed
-        // param must still be observed on at least one of the entry's
-        // operationIds (a param unique to one member, and a member unique
-        // to one param, both rot independently in a multi-member family).
         for (const entry of extraParamEntries) {
-            if (!entry.observedByOperation) continue; // failed shape validation above
+            if (!entry.observedByOperation) continue;
             const observedParamsAcrossEntry = new Set();
             for (const [operationId, observedParams] of entry.observedByOperation) {
                 for (const param of observedParams) observedParamsAcrossEntry.add(param);
@@ -262,8 +219,6 @@ if (Array.isArray(licenses.entries)) {
     }
 }
 
-// One level of allOf-merge: the corrected spec nests request-body branches
-// at most one level deep for every operation this diff has observed.
 function bodyParamNames(requestBody, doc) {
     if (!requestBody) return [];
     const resolved = deref(requestBody.schema, { doc });

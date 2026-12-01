@@ -177,10 +177,6 @@ for (const flag of contract.expected.globalFlags ?? []) {
     if (!readme.includes(flag)) fail(`README missing global flag ${flag}`);
 }
 
-// CLI-9 reverse direction: every root-program option registered in the
-// entrypoint must be LISTED in the contract. The forward loop above only
-// proves listed flags exist, so an unlisted registration (--region and
-// --subdomain sat unlisted for months) was invisible drift.
 {
     const registered = new Set();
     for (const match of entrypoint.matchAll(/\.option\(\s*"(--[a-z][a-z-]*)[ <"]/g)) {
@@ -188,8 +184,6 @@ for (const flag of contract.expected.globalFlags ?? []) {
     }
     const listed = new Set(contract.expected.globalFlags ?? []);
     for (const flag of registered) {
-        // Commander registers "--no-color" as the negation of color; the
-        // contract lists the literal registered form, so compare directly.
         if (!listed.has(flag)) {
             fail(`entrypoint registers global flag ${flag} that docs/cli-contract.json does not list`);
         }
@@ -218,12 +212,6 @@ if (failures.length > 0) {
 
 console.log(`CLI contract passed (${metadata.commands.length} commands)`);
 
-// A checker that dies mid-run (e.g. ENOSPC) leaves this line missing or
-// short instead of looking identical to a clean pass (R2). checksExecuted
-// approximates every assertion this run actually performed: command
-// count + structure drift, 2 per command (prefix +
-// README row), 2 per expected binary/global-flag/completion-shell, and the
-// 4 fixed index/exit-contract-test checks.
 const checksExecuted =
     2 +
     (metadata.commands?.length ?? 0) * 2 +
@@ -237,23 +225,6 @@ reportGateSuccess({
     extra: `${metadata.commands.length} commands`,
 });
 
-/**
- * Cross-checks docs/cli-commands.json against the real Commander tree:
- * every documented command path must exist for real, every real leaf must
- * have a row, and every `--flag` a row documents (or omits) must match the
- * leaf's actually-registered long flags. This catches command/flag drift
- * (renamed, added, or removed) that a README-vs-JSON self-consistency check
- * cannot see.
- *
- * Deliberately does NOT regenerate descriptions or full usage strings from
- * `.description()`/option text: measured at execution time, 43 of 64 leaf
- * descriptions differ from the hand-curated JSON, several by real
- * documented caveats absent from the source (e.g. "the endpoint 400s
- * without them", "Window must be <= 31 days"). Mechanically overwriting
- * those would be a documentation-quality regression, not a fix — the
- * finding's actual concern (silent structural drift) is closed by this
- * narrower path+flag check instead.
- */
 function checkCommandStructureDrift(metadata) {
     const source = [
         'import { buildProgram } from "./cli/src/index.ts";',
@@ -286,15 +257,10 @@ function checkCommandStructureDrift(metadata) {
     const realByPath = new Map(realLeaves.map((leaf) => [leaf.path, leaf]));
     const rowPaths = new Set();
 
-    // Commander's implicit `help [command]` is real (verified: `clk115 help
-    // status` works, and it appears in `--help`'s command list) but is
-    // special-cased by Commander rather than registered as a `.command()`
-    // entry, so `collectClassifiedLeaves` — which walks `program.commands`
-    // — cannot see it. `--version` is a global flag, not a subcommand.
     const knownVirtualPaths = new Set(["help"]);
 
     for (const row of metadata.commands ?? []) {
-        if (row.command === "clk115 --version") continue; // global flag, not a command row
+        if (row.command === "clk115 --version") continue;
 
         const commandPath = commandRowPath(row.command);
         if (commandPath === null) {
@@ -329,16 +295,6 @@ function checkCommandStructureDrift(metadata) {
     }
 }
 
-/**
- * D2: every real CLI leaf must register an `addHelpText("after", ...)`
- * examples block, so `--help`/`help <cmd>` always shows at least one
- * runnable invocation alongside the generated usage/options text.
- * `addHelpText` stores its content as an `afterHelp` event listener
- * (commander's `Command.addHelpText`), not as inspectable data, so this
- * checks for listener presence on the real Commander tree rather than
- * parsing source text — a renamed or restructured registration still gets
- * caught, where a source-text regex would not.
- */
 function checkExamplesCoverage() {
     const source = [
         'import { buildProgram } from "./cli/src/index.ts";',
@@ -375,7 +331,6 @@ function checkExamplesCoverage() {
     }
 }
 
-/** Strips "clk115 " and returns the leading bareword path tokens, stopping at the first `<`/`[`/`-` token. */
 function commandRowPath(command) {
     if (typeof command !== "string" || !command.startsWith("clk115 ")) return null;
     const words = command.slice("clk115 ".length).split(/\s+/);

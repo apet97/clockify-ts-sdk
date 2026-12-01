@@ -1,7 +1,3 @@
-/**
- * Runs the README and example code that other tests only compile. Each case
- * drives the snippet itself, so a claim that stops being true fails here.
- */
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 
@@ -12,7 +8,6 @@ import { createClockifyClient, resolveServiceBaseUrl, type CreateClockifyClientO
 const read = (name: string): string => readFileSync(new URL(`../${name}`, import.meta.url), "utf8");
 const readme = read("README.md");
 
-/** The TypeScript code blocks under one README heading. */
 function snippets(heading: string): string[] {
     const [, after] = readme.split(`\n${heading}\n`);
     if (after === undefined) throw new Error(`README has no ${heading}`);
@@ -20,7 +15,6 @@ function snippets(heading: string): string[] {
     return [...section.matchAll(/```typescript\n([\s\S]*?)\n```/g)].map(([, code]) => code!);
 }
 
-/** Run a snippet and return the options it gave `createClockifyClient`. */
 function optionsOf(code: string, globals: object = {}): CreateClockifyClientOptions {
     let captured: CreateClockifyClientOptions | undefined;
     runInNewContext(code.replace(/^import .*$/m, ""), {

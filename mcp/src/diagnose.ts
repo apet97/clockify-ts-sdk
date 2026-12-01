@@ -1,19 +1,8 @@
-/**
- * Failure-class-aware recovery hints. Pure mapping from a stable error code to a
- * first-timer-actionable remediation string for the MCP surface. Shared by
- * clockify_status (and any future doctor tool) via the RecoveryResolver seam in
- * result.ts. No network, no I/O — unit-testable in isolation.
- */
-import { recoveryForCode, retryableForCode, type ClockifyErrorCode } from "./error-codes.js";
+import { recoveryForCode, retryableForCode, type ClockifyErrorCode } from "clockify-sdk-ts-115/error-codes";
+
 import { httpRecoveryHint } from "./http-context.js";
 import { errorCodeForError, type RecoveryHint } from "./result.js";
 
-/**
- * Per-class remediation text, richer / more onboarding-oriented than the generic
- * docs/error-codes.json `recovery` field. Codes not listed here fall back to the
- * registry recovery string in failureHint(). Add codes here, never new codes to
- * the registry.
- */
 export const FAILURE_HINTS: Partial<Record<ClockifyErrorCode, string>> = {
     auth_or_permission:
         "Authentication failed (HTTP 401/403). Regenerate your API key in Clockify > Profile Settings > API, set it as CLOCKIFY_API_KEY, and restart the MCP server. If the key is valid, your Clockify role or plan may lack permission for this workspace.",
@@ -33,16 +22,10 @@ export const FAILURE_HINTS: Partial<Record<ClockifyErrorCode, string>> = {
         "The endpoint exists but this workspace's plan or feature configuration does not expose it (HTTP 402). Use a supported plan, or skip the gated workflow.",
 };
 
-/** Re-derive the stable code with the same precedence errorResult uses. */
 export function failureCode(err: unknown): ClockifyErrorCode {
     return errorCodeForError(err);
 }
 
-/**
- * Map a thrown error (or its already-derived code) to a failure-class-aware
- * recovery hint. Pass as the `recovery` resolver to defineTool, or call directly
- * with just `err` (e.g. from a future doctor tool).
- */
 export function failureHint(
     err: unknown,
     code: ClockifyErrorCode = failureCode(err),

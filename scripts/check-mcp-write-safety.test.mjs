@@ -1,19 +1,3 @@
-// Proves check-mcp-write-safety.mjs's own annotation checks are real: it
-// must pass on the unmodified manifest and fail when a manifest is mutated
-// to forget a destructiveHint or carry inconsistent risk metadata.
-//
-// Points MCP_WRITE_SAFETY_MANIFEST at a mutated copy instead of rewriting the
-// tracked docs/mcp-tool-manifest.json in place: the previous version wrote
-// the real file and restored it with a `writeFileSync` safety net, but a
-// crash or SIGINT before that ran left a dirty tracked file, which docs-
-// drift's `git diff --check` / generated-edit-check would then red for the
-// wrong reason. check-mcp-write-safety.mjs already honors
-// MCP_WRITE_SAFETY_MANIFEST as an override (repo-relative only --
-// safeRelativePath rejects absolute paths and `..` traversal), resolved
-// against the real repo root via import.meta.url regardless of cwd. Writing
-// the mutated fixture into scripts/live/.manifest-work/ (already gitignored
-// as "local scratch only") means a crash leaves only an untracked file no
-// git-diff gate reds on.
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -71,11 +55,6 @@ test("gate fails a _delete tool that forgot destructiveHint:true", () => {
 });
 
 test("gate derives counts from the manifest instead of a hand-typed copy", () => {
-    // Before 2026-08-09 the counts lived in docs/mcp-write-safety-contract.json
-    // and every tool addition hand-moved them in lockstep. A consistently
-    // changed manifest (one read tool removed, summary recounted) must now
-    // pass: the manifest is the count source, and exactness is anchored in
-    // mcp/tests. This test fails against the old hand-copy design.
     const manifest = JSON.parse(originalManifest);
     const index = manifest.tools.findIndex((entry) => entry.risk === "read");
     const [removed] = manifest.tools.splice(index, 1);
@@ -111,9 +90,6 @@ test("gate fails when runtime risk metadata is missing or inconsistent", () => {
 });
 
 test("gate refuses a destructive or open-world hint on an unguarded tool", () => {
-    // Hints are raise-only, and only for confirmation-guarded tools
-    // (TOOL_HINT_ESCALATIONS): an unguarded tool claiming destructiveHint
-    // would advertise a destructive effect with no preview/confirm step.
     for (const key of ["destructiveHint", "openWorldHint"]) {
         const manifest = JSON.parse(originalManifest);
         const tool = manifest.tools.find((entry) => entry.risk === "routine_write");

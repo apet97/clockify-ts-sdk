@@ -10,10 +10,6 @@ import { composedFetch } from "../composed-fetch.js";
 import { createClockifyClient, type CreateClockifyClientOptions } from "../create-client.js";
 import { ClockifyApiClient } from "../src/index.js";
 
-// A derived Request follows its source's signal weakly, so a caller's abort is
-// lost if a link is collected while the response body is still being read. A
-// real server and a real collection are the point: a stub transport that nothing
-// else references would itself be collected.
 setFlagsFromString("--expose-gc");
 const gc = runInNewContext("gc") as () => void;
 
@@ -55,9 +51,6 @@ async function outcome(read: Promise<unknown>, limit: number): Promise<string> {
 
 type Phase = "headers" | "body";
 
-/** The caller rejects, and no connection stays open: the transport was cancelled
- * too. A starved machine can abort before the phase under test, which would prove
- * nothing, so that attempt is repeated with a longer delay and the last must reach it. */
 async function expectCancelled(signal: string, phase: Phase, read: (signal: AbortSignal) => Promise<unknown>): Promise<void> {
     for (const delay of [100, 1_000]) {
         const before = { requests, headers };
@@ -93,8 +86,6 @@ const clients: Record<string, Partial<CreateClockifyClientOptions>> = {
     "a retry policy": { retryPolicy: { maxRetries: 2 } },
     "a custom fetch": { fetch: (...args) => fetch(...args) },
 };
-// Without createClockifyClient there is no composedFetch, which keeps some of the
-// same links: only these rows depend on the generated runtime alone.
 const bare: Record<string, Partial<CreateClockifyClientOptions>> = {
     "a bare ClockifyApiClient": {},
     "a bare ClockifyApiClient, retries and a timeout": { maxRetries: 2, timeoutInSeconds: 30 },
@@ -128,8 +119,6 @@ it.each(Object.keys(signals))("%s cancels a binary body read after a collection"
         (await client.expenses.downloadReceipt({ workspaceId: "w", expenseId: "e", fileId: "f" }, { abortSignal })).arrayBuffer());
 }, 10_000);
 
-// A Request input carries its own derived signal, and one whose target differs
-// from its URL is rebuilt before dispatch: each adds a link to keep.
 const phases: Phase[] = ["headers", "body"];
 const requestInputs = Object.keys(signals).flatMap((signal) =>
     clientNames.flatMap((client) =>
@@ -141,7 +130,6 @@ it.each(requestInputs)("%s on a Request %s cancels a wait for its %s after a col
     await expectCancelled(signal, phase, async (abort) => {
         const response = await client.fetch(
             new Request(`${environment}/v1/${phase === "headers" ? "silent" : "user"}`, {
-                // Not "error": Node 22.13's own fetch drops an abort there after a collection.
                 redirect: "manual",
                 signal: abort,
             }),
@@ -152,8 +140,6 @@ it.each(requestInputs)("%s on a Request %s cancels a wait for its %s after a col
     });
 }, 10_000);
 
-// A typed call rejects from its own listeners, so only the closed connection shows
-// that the abort also reached the transport.
 const typedCalls = Object.keys(signals).flatMap((signal) =>
     clientNames.flatMap((client) => phases.map((phase) => [signal, phase, client] as const)));
 

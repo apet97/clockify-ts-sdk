@@ -46,10 +46,6 @@ const { buildReportsAppHtml } = await import(
     `data:text/javascript,${encodeURIComponent(htmlModule)}`,
 );
 
-// The TypeScript build used to emit a server-side helper under this directory.
-// Remove only those legacy files so a standalone build:app cannot leave stale
-// Node artifacts without deleting the server-side App modules emitted beside
-// them.
 await Promise.all([
     rm(join(outputDirectory, "report-app", "html.js"), { force: true }),
     rm(join(outputDirectory, "report-app", "html.d.ts"), { force: true }),

@@ -397,8 +397,6 @@ describe.each(["workspaces", "entries", "bytes"])("preview quotas under %s press
         caller: limit === "workspaces" ? caller : key(),
         ws: limit === "workspaces" ? workspace() : ws,
     }));
-    // The delete preview contains the id twice. Two large previews approach
-    // 1 MiB per key closely enough that the victim's write exceeds 16 MiB.
     const id = limit === "bytes" ? "x".repeat(262_050) : workspace();
     const quota = limit === "bytes" ? 2 : 64;
     let handler: ReturnType<typeof service>;
@@ -412,8 +410,6 @@ describe.each(["workspaces", "entries", "bytes"])("preview quotas under %s press
     });
     afterAll(async () => { await handler.close(); vi.unstubAllGlobals(); });
 
-    // Fill through the real HTTP endpoint. Each holder has its own setup
-    // hook so a slow fixture identifies the caller that failed to fill.
     for (const holder of holders) {
         beforeAll(async () => {
             for (let i = 0; i < quota; i++) {

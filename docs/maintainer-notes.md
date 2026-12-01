@@ -24,8 +24,7 @@ catalogue is [`quality-gates.md`](./quality-gates.md).
   also runs `lint` (including the MCP eslint config), which the per-package
   scripts do not. Run `npm run lint -w <pkg>` before claiming a package green.
 - `make perfect-full` adds the whole `contract-gates` suite, `release-proof`,
-  GOCLMCP drift, `make codegen-determinism`, `make build-determinism`,
-  packed-consumer smoke, coverage, and `make mutation-ci` workflow wiring. It
+  `make codegen-determinism`, `make build-determinism`, packed-consumer smoke, coverage, and `make mutation-ci` workflow wiring. It
   does not run Stryker.
 - The canonical verify plan (`scripts/lib/verify-plan.mjs`, consumed by
   `scripts/verify.mjs`) owns aggregate order, keeping `performance-budgets`
@@ -41,30 +40,24 @@ catalogue is [`quality-gates.md`](./quality-gates.md).
 
 ## Generated versus hand-written paths
 
-- Never hand-edit `spec/corrected/**`, `output/ts-sdk/**`, or `wrapper/src/**`.
-  API-truth changes start in the sister repo
-  [apet97/go-clockify](https://github.com/apet97/go-clockify), cloned beside
-  this repo as `../GOCLMCP`, then flow through this repo's generator and sync
-  gates. The only accepted local diff to `spec/corrected/` is a straight copy
-  from `../GOCLMCP/docs/openapi/clockify-openapi.yaml` after GOCLMCP's
-  generator and drift gates pass; for that handover run
-  `CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' CLOCKIFY_ALLOW_GENERATED_DIFF=1 make perfect-full`.
-- `make spec-sync-drift` (`perfect-full` only; skips if `../GOCLMCP` is absent)
-  guards that `spec/corrected` stays byte-identical to the GOCLMCP canonical.
-- `generated-edit-check` fires on `spec/corrected/**` until the change is
-  committed; it ignores the ambient `CLOCKIFY_ALLOW_GENERATED_DIFF` bypass on
-  purpose. Commit, then re-run.
-- The GOCLMCP generator resolves schema-name collisions first-writer-wins, so a
-  thin hand-authored schema can shadow a richer fragment and silently drop live
+- Never hand-edit `output/ts-sdk/**` or `wrapper/src/**`. API-truth changes
+  start in `spec/corrected/clockify.corrected.openapi.yaml`, with the evidence
+  in `spec/evidence/discrepancies.md`, then flow through the generator and sync
+  gates.
+- `make openapi-lint` fails when the corrected or the official spec differs from
+  the `sha256` and `bytes` in `spec/corrected/local-spec-provenance.json`. Its
+  message holds the new values; refresh the record in the commit that edits the
+  spec.
+- A thin hand-authored schema can shadow a richer one and silently drop live
   fields. When adding or auditing a schema, chase the `$ref` chain from the
   operation's `200` response and diff the generated type against the live wire.
   A schema whose body is a bare `allOf: [Other]` is a shadowing stub.
 - Hand-written modules live at the `wrapper/` root and in `wrapper/internal/`.
   Adding one means updating `tsconfig.{json,esm.json,cjs.json}` `include`, the
   `package.json` `exports` entry (both `import` and `require` conditions, each
-  with `types` + `default`), `wrapper/index.ts`, and the expected-names array
-  in `wrapper/scripts/verify-dual-build.sh`. `docs/sdk-public-api.json` governs
-  the public names and subpaths; `make sdk-public-api` checks the lockstep.
+  with `types` + `default`), `wrapper/index.ts`, and the names in
+  `docs/sdk-public-api.json`. `npm run build:smoke` compares both builds with
+  that list exactly; `make sdk-public-api` compares the entry points.
 
 ## Counts are generated
 
@@ -77,7 +70,7 @@ catalogue is [`quality-gates.md`](./quality-gates.md).
 - The corrected spec marks 161/175 operations
   `x-clockify-live-status: live-success`, each promoted only by a real sandbox
   probe that finished with zero leftovers. `make docs-counts` derives that
-  headline from the spec itself, so a re-snapshot that moves it reds the gate
+  headline from the spec itself, so a spec change that moves it reds the gate
   until the prose is updated.
 - Look-alike counts are different metrics. The live-evidence manifest's row
   count, the spec's live-success count, and the operation total each answer a
@@ -95,7 +88,7 @@ catalogue is [`quality-gates.md`](./quality-gates.md).
   index-based fixtures in `scripts/generate-operation-parity.test.mjs` and
   `scripts/operation-evidence-semantics.test.mjs`.
 
-## A spec re-snapshot invalidates live evidence
+## A spec change invalidates live evidence
 
 `live-evidence-currentness` is in `release-proof`, so every release workflow
 runs it and stale evidence blocks a release; it is kept out of `contract-gates`
@@ -122,7 +115,7 @@ and a human approves the exact artifact hashes.
 - Staleness is fixed only by a fresh run and exact artifact approval, never by
   editing `docs/live-evidence-currentness.json` to match.
 - `docs/openapi-source-lock.json` needs its own approval only when its content
-  moves (a re-snapshot that changes the upstream commit or `sourceSha256`).
+  moves (a new locked commit or `sourceSha256`).
 
 ## Mutation score is GitHub-only
 
@@ -180,8 +173,8 @@ and a human approves the exact artifact hashes.
   `scripts/check-mcp-write-safety.mjs` checks their risk, confirmation and
   annotations, and enforces the registration boundary. `operation-parity-drift` runs in
   `contract-gates` after `mcp-tool-manifest-drift` re-checks the manifest.
-- `clockify_setup_webhook` validates callback URLs through
-  `mcp/src/orchestration/webhook-url.ts`. The guard is offline: it rejects
+- CLI and MCP validate callback URLs through `assertSafeWebhookUrl`
+  (`clockify-sdk-ts-115/webhooks`). The guard is offline: it rejects
   non-HTTPS, embedded credentials, private/loopback/link-local/CGNAT/metadata
   IPs (including IPv4-mapped and NAT64 `64:ff9b::/96` embeddings), and
   localhost-ish hostnames, but not DNS rebinding.

@@ -1,16 +1,22 @@
 import { ClockifyApiError } from "clockify-sdk-ts-115";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { reportFailure } from "../src/failure.js";
+import { reportFailure, UsageError } from "../src/failure.js";
 import {
+    dataLines,
+    fixedColumns,
+    printData,
     printError,
-    printJson,
-    printNdjson,
     printObject,
     printRecords,
     printWarning,
+    rowLine,
     selectValue,
+    warnUnknownPaths,
+    type OutputOptions,
 } from "../src/output.js";
+import { printReceipt } from "../src/receipt.js";
+import { outputWasAbandoned, writeLine } from "../src/stdout.js";
 
 let logSpy: ReturnType<typeof vi.spyOn>;
 let errorSpy: ReturnType<typeof vi.spyOn>;
@@ -36,6 +42,289 @@ afterEach(() => {
 const plain = { mode: "table" as const, color: false };
 const json = { mode: "json" as const, color: false };
 const ndjson = { mode: "ndjson" as const, color: false };
+
+const csv = { mode: "csv" as const, color: false };
+
+describe("CSV output", () => {
+    it("quotes separators, quotes and line breaks, and keeps the column order of first appearance", () => {
+        printRecords([{ a: "x,y", b: 'say "hi"' }, { b: "two\nlines", c: null }], csv);
+        expect(logged).toEqual(["a,b,c", '"x,y","say ""hi""",', ',"two\nlines",']);
+    });
+
+    it.each([
+        "=1+1", "+1", "-1", "@SUM(A1)", "\t=1", "\r=1", "\n=1", "\r\n=1", "\uff1d1", "\uff0b1", "\uff0d1", "\uff20A1",
+        "\u0001=1", "\u001b[0m=1", "\u009b1m+1", "\u0007@A1",
+    ])("keeps a spreadsheet from running the text %j, as a value and as a column", (text) => {
+        printRecords([{ cell: text }, { [text]: "x" }], csv);
+        for (const line of [logged[1]!, logged[0]!.slice("cell,".length)]) expect(line.replace(/^"/, "")).toMatch(/^'/);
+    });
+
+    it("keeps line breaks, whichever way they are written", () => {
+        printRecords([{ cell: "a\rb" }, { cell: "a\r\nb" }, { cell: "a\nb" }], csv);
+        expect(logged.slice(1)).toEqual(['"a\nb"', '"a\nb"', '"a\nb"']);
+    });
+
+    it("leaves numbers, booleans and nested values alone", () => {
+        printRecords([{ n: -1, b: false, o: { k: [1] } }], csv);
+        expect(logged[1]).toBe('-1,false,"{""k"":[1]}"');
+    });
+
+    it("strips terminal control sequences", () => {
+        printRecords([{ name: "\u001b[31mred\u0007" }], csv);
+        expect(logged[1]).toBe("red");
+    });
+
+    it("prints an object as one row and no rows as nothing", () => {
+        printObject({ id: "x", name: "n" }, csv);
+        printRecords([], csv);
+        expect(logged).toEqual(["id,name", "x,n"]);
+    });
+
+    it("prints a header for the requested fields even without rows", () => {
+        printRecords([], { ...csv, fields: ["id", "name"] });
+        expect(logged).toEqual(["id,name"]);
+    });
+
+    it("quotes an empty cell that is a line of its own, which readers would skip", () => {
+        printRecords([{ name: "" }, { name: null }, { name: "x" }], csv);
+        expect(logged).toEqual(["name", '""', '""', "x"]);
+    });
+
+    it.each([undefined, ["id"]])("prints values that are no records in a column of their own, whatever the fields: %j", (fields) => {
+        printData(["a", null, 3], { ...csv, ...(fields && { fields }) });
+        expect(logged).toEqual(["value", "a", '""', "3"]);
+    });
+
+    it("prints values between records too", () => {
+        printData([{ id: "1" }, "a"], { ...csv, fields: ["id"] });
+        expect(logged).toEqual(["id,value", "1,", ",a"]);
+    });
+});
+
+describe("--fields", () => {
+    const rows = [{ id: "1", name: "n", nested: { deep: 7 } }, { id: "2", name: "m" }];
+
+    it.each([
+        ["json", (text: string) => JSON.parse(text) as unknown],
+        ["ndjson", (text: string) => text.split("\n").map((line) => JSON.parse(line) as unknown)],
+    ] as const)("picks, orders and reaches into nested fields in %s", (mode, parse) => {
+        printRecords(rows, { mode, color: false, fields: ["nested.deep", "id"] });
+        expect(parse(logged.join("\n"))).toEqual([{ "nested.deep": 7, id: "1" }, { "nested.deep": null, id: "2" }]);
+    });
+
+    it("picks the columns of a table", () => {
+        printRecords(rows, { ...plain, fields: ["name"] });
+        expect(logged.join("\n")).toContain("name");
+        expect(logged.join("\n")).not.toContain("id");
+    });
+
+    it("picks the fields of an object", () => {
+        printObject(rows[0]!, { ...json, fields: ["name"] });
+        expect(JSON.parse(logged.join("\n"))).toEqual({ name: "n" });
+        logged.length = 0;
+        printObject(rows[0]!, { ...plain, fields: ["name"] });
+        expect(logged.join("\n")).not.toContain("nested");
+    });
+
+    describe.each([
+        ["printRecords", (opts: OutputOptions) => { printRecords(rows, opts); }],
+        ["printObject", (opts: OutputOptions) => { printObject(rows[0]!, opts); }],
+        ["printData of rows", (opts: OutputOptions) => { printData(rows, opts); }],
+        ["printData of one record", (opts: OutputOptions) => { printData(rows[0], opts); }],
+    ])("%s", (_label, print) => {
+        it.each([json, ndjson, csv, plain])("warns about a field that no row has, and prints it empty: $mode", (mode) => {
+            print({ ...mode, fields: ["id", "nme", "nested.deap"] });
+            expect(errored).toEqual(["WARN Unknown --fields nme, nested.deap. Provide any of: id, name, nested."]);
+            const text = logged.join("\n");
+            expect(text).toMatch({ csv: /^id,nme,nested\.deap\n1,,(\n|$)/, table: /nme/, json: /"nme": null/, ndjson: /"nme":null/ }[mode.mode]);
+        });
+    });
+
+    it("warns about a field below a list, when none of the items has it", () => {
+        const lists = [{ tags: [{ name: "a" }, { name: "b" }] }, { tags: [{ name: "c" }] }];
+        printRecords(lists, { ...json, fields: ["tags.name", "tags.nmae"] });
+        expect(errored).toEqual(["WARN Unknown --fields tags.nmae. Provide any of: tags."]);
+        expect(JSON.parse(logged[0]!)).toEqual([
+            { "tags.name": ["a", "b"], "tags.nmae": [null, null] },
+            { "tags.name": ["c"], "tags.nmae": [null] },
+        ]);
+    });
+
+    it.each([
+        ["a field that only one of the rows has", [{ id: 1 }, { id: 2, name: "n" }], "name"],
+        ["a field that only one item of a list has", [{ tags: [{ id: 1 }, { name: "n" }] }], "tags.name"],
+        ["a field below an empty list", [{ tags: [] }], "tags.name"],
+        ["a field below null", [{ client: null }], "client.name"],
+        ["a field below something that is not there yet", [{ client: undefined }], "client.name"],
+        ["an item of a list", [{ tags: ["a"] }], "tags.0"],
+        ["an item that a list has not got", [{ tags: ["a"] }], "tags.1.name"],
+        ["a name that contains a dot", [{ "a.b": 1 }], "a.b"],
+        ["a nested name that contains a dot", [{ deep: { "a.b": 1 } }], "deep.a.b"],
+        ["anything, when there is no row", [], "name"],
+    ])("does not warn about %s", (_label, value, field) => {
+        printRecords(value, { ...json, fields: [field] });
+        expect(errored).toEqual([]);
+    });
+
+    it.each([
+        ["a field of the list itself", { tags: ["a"] }, "tags.length"],
+        ["a field that only the prototype has", { id: 1 }, "constructor"],
+        ["a field below text", { name: "n" }, "name.first"],
+        ["a name that contains a dot, misspelt", { "a.b": 1 }, "a.c"],
+    ])("warns about %s", (_label, value, field) => {
+        printObject(value, { ...json, fields: [field] });
+        expect(errored).toEqual([`WARN Unknown --fields ${field}. Provide any of: ${Object.keys(value)[0]!}.`]);
+    });
+
+    it("reads a name that contains a dot", () => {
+        printObject({ "a.b": 1, deep: { "c.d": 2 } }, { ...json, fields: ["a.b", "deep.c.d"] });
+        expect(JSON.parse(logged[0]!)).toEqual({ "a.b": 1, "deep.c.d": 2 });
+    });
+
+    it.each([
+        ["nothing", null, [null], []],
+        ["no answer", undefined, [null], []],
+        ["an empty list", [], [[]], []],
+        ["text", "text", ["text"], ["WARN Unknown --fields nme. The result has no fields."]],
+        ["a number", 7, [7], ["WARN Unknown --fields nme. The result has no fields."]],
+        ["an empty record", {}, [{ nme: null }], ["WARN Unknown --fields nme. The result has no fields."]],
+    ])("of %s", (_label, value, printed, warned) => {
+        printData(value, { ...json, fields: ["nme"] });
+        expect(logged.map((line) => JSON.parse(line) as unknown)).toEqual(printed);
+        expect(errored).toEqual(warned);
+    });
+
+    it("prints a receipt whose field is unknown", () => {
+        const receipt = { ok: true as const, action: "tags.create", entity: "tag", ids: {}, data: { id: "t1" } };
+        printReceipt(receipt, { ...json, fields: ["id", "nme"] });
+        expect(JSON.parse(logged.join("\n"))).toEqual({ id: "t1", nme: null });
+        expect(errored.join("\n")).toContain("Unknown --fields nme.");
+    });
+});
+
+describe("--select", () => {
+    it("warns about a path that leads nowhere", () => {
+        printData([{ id: "1", tags: [{ name: "a" }] }], { ...json, select: "tags.nmae" });
+        expect(errored).toEqual(["WARN Unknown --select tags.nmae. Provide any of: id, tags."]);
+    });
+
+    it("selects from the chosen fields", () => {
+        printData({ id: "1", name: "n" }, { ...json, fields: ["id"], select: "name" });
+        expect(logged).toEqual(["null"]);
+        expect(errored).toEqual(["WARN Unknown --select name. Provide any of: id."]);
+    });
+
+    it.each([
+        ["0.id", [{ id: "1" }], "1"],
+        ["id", [{ id: "1" }], ["1"]],
+        ["1.id", [{ id: "1" }], null],
+        ["a.b", { "a.b": 1 }, 1],
+        ["a.b", { a: null }, null],
+        ["id", null, null],
+        ["id", [], []],
+    ])("does not warn about %s in %j", (select, value, selected) => {
+        printData(value, { ...json, select });
+        expect(JSON.parse(logged[0]!)).toEqual(selected);
+        expect(errored).toEqual([]);
+    });
+});
+
+describe("a result whose columns are fixed", () => {
+    const columns = ["event", "payload"];
+
+    it.each([["event"], ["payload.id"], ["0.event"], ["payload.0.id"], ["0"]])("accepts --fields and --select %s before there is a record", (path) => {
+        expect(fixedColumns(columns, { ...ndjson, fields: [path], select: path })).toMatchObject({ mode: "ndjson", columns, fields: [path] });
+    });
+
+    it("refuses what is not one of them", () => {
+        expect(() => fixedColumns(columns, { ...ndjson, fields: ["event", "pay", "0.id"] })).toThrow(
+            new UsageError("Unknown --fields pay, 0.id. Provide any of: event, payload."),
+        );
+        expect(() => fixedColumns(columns, { ...ndjson, select: "pay.load" })).toThrow(
+            new UsageError("Unknown --select pay.load. Provide any of: event, payload."),
+        );
+        expect(fixedColumns(columns, ndjson)).toEqual({ ...ndjson, columns });
+    });
+
+    it("refuses to select what --fields leaves out", () => {
+        expect(() => fixedColumns(columns, { ...ndjson, fields: ["event", "payload.id"], select: "payload" })).not.toThrow();
+        expect(() => fixedColumns(columns, { ...ndjson, fields: ["event"], select: "payload" })).toThrow(
+            new UsageError("Unknown --select payload. Provide any of: event."),
+        );
+    });
+
+    it("does not warn about a column that no record carries, and prints it empty", () => {
+        const fields = ["event", "payload", "payload.id"];
+        printRecords([{ event: "e" }], fixedColumns(columns, { ...json, fields, select: "payload" }));
+        expect(JSON.parse(logged[0]!)).toEqual([null]);
+        printRecords([{ event: "e" }], fixedColumns(columns, { ...csv, fields }));
+        expect(logged.slice(1)).toEqual(["event,payload,payload.id", "e,,"]);
+        expect(errored).toEqual([]);
+    });
+
+    it("warns about an unknown part of a column, and names the columns", () => {
+        printRecords([{ event: "e", payload: { id: 1 } }], fixedColumns(columns, { ...json, fields: ["event", "payload.nme"] }));
+        expect(errored).toEqual(["WARN Unknown --fields payload.nme. Provide any of: event, payload."]);
+        expect(JSON.parse(logged[0]!)).toEqual([{ event: "e", "payload.nme": null }]);
+    });
+
+    it("warns about a part that the chosen fields of streamed rows leave out", () => {
+        warnUnknownPaths([{ id: 1, name: "n" }], { ...ndjson, fields: ["id"], select: "name" });
+        expect(errored).toEqual(["WARN Unknown --select name. Provide any of: id."]);
+    });
+
+    it("warns once about rows that were streamed", () => {
+        const rows = [{ event: "e", payload: { id: 1 } }, { event: "f", payload: {} }];
+        warnUnknownPaths(rows, fixedColumns(columns, { ...ndjson, fields: ["payload", "payload.nme"] }));
+        warnUnknownPaths(rows, fixedColumns(columns, { ...ndjson, fields: ["payload"], select: "payload.nme" }));
+        warnUnknownPaths(rows, fixedColumns(columns, { ...ndjson, fields: ["payload"], select: "payload.id" }));
+        expect(errored).toEqual([
+            "WARN Unknown --fields payload.nme. Provide any of: event, payload.",
+            "WARN Unknown --select payload.nme. Provide any of: event, payload.",
+        ]);
+    });
+});
+
+describe("a row of a stream", () => {
+    it("is one line with the chosen fields, or the selected part", () => {
+        const row = { id: "1", nested: { deep: [1, 2] } };
+        expect(rowLine(row, ndjson)).toBe('{"id":"1","nested":{"deep":[1,2]}}');
+        expect(rowLine(row, { ...json, fields: ["nested.deep", "none"] })).toBe('{"nested.deep":[1,2],"none":null}');
+        expect(rowLine(row, { ...ndjson, select: "nested.deep" })).toBe("[1,2]");
+        expect(rowLine(row, { ...ndjson, select: "none" })).toBe("null");
+    });
+
+    it.each([
+        ["is written", undefined],
+        ["cannot be written", new Error("write EPIPE")],
+    ])("says when it %s", async (_label, failure) => {
+        const write = vi.spyOn(process.stdout, "write").mockImplementation(((_text: string, done: (err?: Error) => void) => {
+            setTimeout(() => { done(failure); }, 1);
+            return true;
+        }) as typeof process.stdout.write);
+        const { signal } = new AbortController();
+        const listened = vi.spyOn(signal, "addEventListener");
+        const released = vi.spyOn(signal, "removeEventListener");
+        const line = writeLine("x", signal);
+        await (failure === undefined ? expect(line).resolves.toBeUndefined() : expect(line).rejects.toBe(failure));
+        expect(write.mock.calls.map(([text]) => text)).toEqual(["x\n"]);
+        expect(released.mock.calls).toEqual(listened.mock.calls);
+        expect(outputWasAbandoned()).toBe(false);
+        write.mockRestore();
+    });
+
+    it("gives up a line that nobody reads, and writes no other, once the output is abandoned", async () => {
+        const write = vi.spyOn(process.stdout, "write").mockReturnValue(false);
+        const abandoned = new AbortController();
+        const pending = writeLine("x", abandoned.signal);
+        abandoned.abort();
+        await expect(pending).rejects.toThrow("nothing reads the output");
+        await expect(writeLine("y", abandoned.signal)).rejects.toThrow("nothing reads the output");
+        expect(write.mock.calls.map(([text]) => text)).toEqual(["x\n"]);
+        expect(outputWasAbandoned()).toBe(true);
+        write.mockRestore();
+    });
+});
 
 describe("printRecords", () => {
     it("emits a table with headers in insertion order", () => {
@@ -83,7 +372,6 @@ describe("printError", () => {
     it("prints the ERR prefix in plain mode", () => {
         printError("nope", plain);
         expect(errored[0]).toBe("ERR nope");
-        // table mode now surfaces the stable code's recovery hint as a → line
         expect(errored[1]).toMatch(/^→ /);
         expect(errored[1]).toContain("classify the failure into a stable code");
     });
@@ -106,24 +394,16 @@ describe("printError", () => {
     });
 
     it("classifies by HTTP status when provided, beating the message heuristic", () => {
-        // The body text "workspace" would misclassify as auth_or_permission;
-        // the attached 404 status must win and yield not_found.
         printError("HTTP 404: workspace not accessible", json, 404);
         expect(JSON.parse(errored[0] ?? "").code).toBe("not_found");
     });
 
     it("classifies a 400 'doesn't belong to' body as not_found (the id is wrong)", () => {
-        // A wrong id 400s with "X doesn't belong to Workspace"; the not_found
-        // message overrides the generic 400 -> invalid_request status mapping.
         printError("Project doesn't belong to Workspace", json, 400);
         expect(JSON.parse(errored[0] ?? "").code).toBe("not_found");
     });
 
     it("classifies the workspace-not-set setup error as auth_or_permission, not invalid_request", () => {
-        // requireWorkspaceId throws "Clockify workspace ID not set. ..."; that is a
-        // credential-setup failure with no HTTP status, so it must classify as
-        // auth_or_permission (whose recovery names the workspace ID) instead of the
-        // request-payload bucket invalid_request.
         printError(
             "Clockify workspace ID not set. Provide --workspace, set CLOCKIFY_WORKSPACE_ID, or add `workspaceId` to ~/.clockifyrc.json.",
             json,
@@ -151,37 +431,37 @@ describe("selectValue", () => {
     });
 });
 
-describe("printJson / printNdjson", () => {
+describe("printData", () => {
     it("prints compact json with a selected path", () => {
-        printJson({ data: { id: "tag-1" } }, { compact: true, select: "data" });
+        printData({ data: { id: "tag-1" } }, { ...json, compact: true, select: "data" });
         expect(logged[0]).toBe('{"id":"tag-1"}');
     });
 
     it("prints arrays as one json object per line", () => {
-        printNdjson([{ id: "a" }, { id: "b" }]);
+        printData([{ id: "a" }, { id: "b" }], ndjson);
         expect(logged).toEqual(['{"id":"a"}', '{"id":"b"}']);
     });
 
     it("prints a non-array ndjson value as a single line", () => {
-        printNdjson({ id: "x" });
+        printData({ id: "x" }, ndjson);
         expect(logged).toEqual(['{"id":"x"}']);
     });
 
     it("emits valid JSON null (not bare undefined) for a missing --select path in json mode", () => {
-        printJson({ data: {} }, { select: "data.missing" });
+        printData({ data: {} }, { ...json, select: "data.missing" });
         expect(logged).toEqual(["null"]);
         expect(() => JSON.parse(logged[0] ?? "")).not.toThrow();
     });
 
     it("emits valid JSON null (not bare undefined) for a missing --select path in ndjson mode", () => {
-        printNdjson({ data: {} }, { select: "data.missing" });
+        printData({ data: {} }, { ...ndjson, select: "data.missing" });
         expect(logged).toEqual(["null"]);
         expect(() => JSON.parse(logged[0] ?? "")).not.toThrow();
     });
 
     it("emits JSON null for inherited --select paths in both machine modes", () => {
-        printJson({}, { select: "toString" });
-        printNdjson({ data: {} }, { select: "data.constructor" });
+        printData({}, { ...json, select: "toString" });
+        printData({ data: {} }, { ...ndjson, select: "data.constructor" });
         expect(logged).toEqual(["null", "null"]);
         for (const line of logged) {
             expect(JSON.parse(line)).toBeNull();
@@ -189,8 +469,12 @@ describe("printJson / printNdjson", () => {
     });
 
     it("passes legitimate falsy selected values through unchanged (does not coerce to null)", () => {
-        printJson({ data: 0 }, { compact: true, select: "data" });
+        printData({ data: 0 }, { ...json, compact: true, select: "data" });
         expect(logged[0]).toBe("0");
+    });
+
+    it("prints nothing for no rows in ndjson", () => {
+        expect(dataLines([], ndjson)).toEqual([]);
     });
 });
 
@@ -252,9 +536,6 @@ describe("printError subscription-plan matching is exact (L1)", () => {
     });
 });
 
-// L3: entity names come from Clockify and are untrusted. A raw ESC sequence in
-// a table cell would let a name write the clipboard (OSC 52) or clear the
-// screen (CSI 2J) in the operator's terminal. JSON modes stay byte-faithful.
 describe("table mode strips terminal control sequences from untrusted text (L3)", () => {
     const osc52 = "\x1b]52;c;ZXZpbC1wYXlsb2Fk\x07Acme";
     const clear = "\x1b[2JLaunch";
@@ -273,8 +554,6 @@ describe("table mode strips terminal control sequences from untrusted text (L3)"
     });
 
     it("printRecords: nested values rendered via JSON.stringify are stripped too", () => {
-        // JSON.stringify turns ESC/BEL into inert "\u001b"/"\u0007" text but
-        // passes DEL and C1 bytes (here NEL and 8-bit CSI) through raw.
         printRecords([{ id: "p1", meta: { name: "\x1b]52;c;cGF5\x07Inner\x85\x9b2J\x7f" } }], plain);
         const out = logged.join("\n");
         expect(out).not.toMatch(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/);

@@ -17,8 +17,6 @@ const REPORTS_APP_RESOURCE_META = {
     },
 } as const;
 
-// The App HTML is the bundle shipped with this package version: identical for
-// every caller and immutable for the life of the process.
 const REPORTS_APP_CACHE_HINT = { ttlMs: 300_000, cacheScope: "public" } as const;
 
 export function registerReportsAppResource(
@@ -49,9 +47,6 @@ export function registerReportsAppResource(
 }
 
 function loadReportsAppHtml(): Promise<string> {
-    // Cache only a successful read: a cached rejection (missing bundle,
-    // EMFILE) would fail every later read until restart, even after
-    // `npm run build:app` fixed it as the error message suggests.
     reportsAppHtml ??= readBuiltOrSourceApp().catch((error: unknown) => {
         reportsAppHtml = undefined;
         throw error;

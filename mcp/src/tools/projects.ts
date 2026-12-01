@@ -1,7 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { toMinor } from "clockify-sdk-ts-115/money";
-import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { defined, type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import { resolveGroupRefs, resolveUserRef } from "clockify-sdk-ts-115/resolve";
+import { projectUpdate } from "clockify-sdk-ts-115/updates";
 import { z } from "zod";
 
 import { zNumberLike } from "../arg-shapes.js";
@@ -36,18 +37,6 @@ const PROJECT_MEMBERSHIP_GROUPS_SCHEMA = z
         status: z.enum(["ALL", "ACTIVE", "INACTIVE"]).optional(),
     })
     .strict();
-
-function projectUpdateCarryFields(current: { billable?: unknown; public?: unknown }): {
-    billable: boolean;
-    isPublic: boolean;
-} {
-    if (typeof current.billable !== "boolean" || typeof current.public !== "boolean") {
-        throw new Error(
-            "Cannot update project safely: the current project did not return boolean billable and public fields.",
-        );
-    }
-    return { billable: current.billable, isPublic: current.public };
-}
 
 export function registerProjectsTools(server: McpServer, ctx: Context): void {
     const { listUsers, meUserId } = userRefHelpers(ctx);
@@ -108,14 +97,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         async (args) => {
             const req: ClockifyApi.CreateProjectRequest = {
                 workspaceId: ctx.workspaceId,
-                body: {
-                    name: args.name,
-                    ...(args.clientId ? { clientId: args.clientId } : {}),
-                    ...(args.color ? { color: args.color } : {}),
-                    ...(args.billable !== undefined ? { billable: args.billable } : {}),
-                    ...(args.isPublic !== undefined ? { isPublic: args.isPublic } : {}),
-                    ...(args.note !== undefined ? { note: args.note } : {}),
-                },
+                body: defined(args),
             };
             const project = await dispatchedWrite(ctx.client.projects.create(req));
             const projectId = entityId(project);
@@ -209,8 +191,6 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 projectId: z.string().min(1),
                 memberships: z.array(PROJECT_MEMBERSHIP_SCHEMA).min(1),
                 userGroups: PROJECT_MEMBERSHIP_GROUPS_SCHEMA.optional(),
-                workspaceId: z.never().optional(),
-                body: z.never().optional(),
             },
         },
         {
@@ -245,29 +225,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                         );
                     }
                     seenUserIds.add(user.userId);
-                    const hourlyRate =
-                        membership.hourlyRate === undefined
-                            ? undefined
-                            : {
-                                  amount: membership.hourlyRate.amount,
-                                  ...(membership.hourlyRate.since !== undefined
-                                      ? { since: membership.hourlyRate.since }
-                                      : {}),
-                              } satisfies ClockifyApi.RateRequest;
-                    const costRate =
-                        membership.costRate === undefined
-                            ? undefined
-                            : {
-                                  amount: membership.costRate.amount,
-                                  ...(membership.costRate.since !== undefined
-                                      ? { since: membership.costRate.since }
-                                      : {}),
-                              } satisfies ClockifyApi.RateRequest;
-                    resolvedMemberships.push({
-                        userId: user.userId,
-                        ...(hourlyRate !== undefined ? { hourlyRate } : {}),
-                        ...(costRate !== undefined ? { costRate } : {}),
-                    });
+                    resolvedMemberships.push(defined({ ...membership, userId: user.userId }));
                 }
 
                 let resolvedUserGroups: ClockifyApi.ProjectsUserGroupIdsSchema | undefined;
@@ -288,15 +246,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                         }
                         groupIds = groups.groupIds;
                     }
-                    resolvedUserGroups = {
-                        ...(args.userGroups.contains !== undefined
-                            ? { contains: args.userGroups.contains }
-                            : {}),
-                        ...(groupIds !== undefined ? { ids: groupIds } : {}),
-                        ...(args.userGroups.status !== undefined
-                            ? { status: args.userGroups.status }
-                            : {}),
-                    };
+                    resolvedUserGroups = defined({ ...args.userGroups, ids: groupIds });
                 }
 
                 const request = {
@@ -369,15 +319,15 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 workspaceId: ctx.workspaceId,
                 projectId: args.projectId,
             });
-            const body: ClockifyRequestBody<ClockifyApi.UpdateProjectsRequest> =
-                projectUpdateCarryFields(current);
-            if (args.name !== undefined) body.name = args.name;
-            if (args.clientId !== undefined) body.clientId = args.clientId;
-            if (args.color !== undefined) body.color = args.color;
-            if (args.billable !== undefined) body.billable = args.billable;
-            if (args.isPublic !== undefined) body.isPublic = args.isPublic;
-            if (args.archived !== undefined) body.archived = args.archived;
-            if (args.note !== undefined) body.note = args.note;
+            const body = projectUpdate.body(current, {
+                name: args.name,
+                clientId: args.clientId,
+                color: args.color,
+                billable: args.billable,
+                isPublic: args.isPublic,
+                archived: args.archived,
+                note: args.note,
+            });
             const req: ClockifyApi.UpdateProjectsRequest = {
                 workspaceId: ctx.workspaceId,
                 projectId: args.projectId,
@@ -412,11 +362,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                     workspaceId: ctx.workspaceId,
                     projectId: args.projectId,
                 };
-                const current = (await ctx.client.projects.get(deleteRequest)) as {
-                    name?: unknown;
-                    billable?: unknown;
-                    public?: unknown;
-                };
+                const current = await ctx.client.projects.get(deleteRequest);
                 if (typeof current.name !== "string" || current.name.length === 0) {
                     throw new TypeError(
                         "Cannot archive project before delete: the project has no name to carry through the replace-PUT.",
@@ -424,9 +370,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 }
                 const archiveRequest: ClockifyApi.UpdateProjectsRequest = {
                     ...deleteRequest,
-                    name: current.name,
-                    ...projectUpdateCarryFields(current),
-                    archived: true,
+                    ...projectUpdate.body(current, { name: current.name, archived: true }),
                 };
                 return {
                     action: "delete",
@@ -526,15 +470,13 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         },
     );
 
-    // ---- templates and estimates ----
-
     defineTool(
         server,
         "clockify_projects_templates_list",
         {
             title: "List project templates",
             description:
-                "List the workspace's project templates — the same projects endpoint filtered to `is-template`. Use a template id with clockify_projects_create to seed a new project's structure.",
+                "List the workspace's project templates — the same projects endpoint filtered to `is-template`. A new project can be created from a template id.",
             inputSchema: {
                 name: z.string().optional().describe("Filter templates by name substring."),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
@@ -632,19 +574,11 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                     throw new Error("provide budgetEstimate, timeEstimate, or both");
                 }
                 const projectId = await resolveProjectId(ctx, args.projectId);
-                const body: ClockifyRequestBody<ClockifyApi.UpdateEstimateProjectsRequest> = {};
-                if (args.budgetEstimate !== undefined) {
-                    body.budgetEstimate = {
-                        estimate: args.budgetEstimate,
-                        ...(args.active !== undefined ? { active: args.active } : {}),
-                    };
-                }
-                if (args.timeEstimate !== undefined) {
-                    body.timeEstimate = {
-                        estimate: args.timeEstimate,
-                        ...(args.active !== undefined ? { active: args.active } : {}),
-                    };
-                }
+                const { active, budgetEstimate, timeEstimate } = args;
+                const body: ClockifyRequestBody<ClockifyApi.UpdateEstimateProjectsRequest> = defined({
+                    budgetEstimate: budgetEstimate === undefined ? undefined : { estimate: budgetEstimate, active },
+                    timeEstimate: timeEstimate === undefined ? undefined : { estimate: timeEstimate, active },
+                });
                 return {
                     action: "update",
                     entity: "project_estimate",

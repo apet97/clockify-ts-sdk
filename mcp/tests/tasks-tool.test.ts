@@ -1,14 +1,3 @@
-/**
- * Behaviour coverage for the six `clockify_tasks_*` domain tools
- * (`src/tools/tasks.ts`). Sibling suites already pin the
- * archive-then-delete ordering (archive-then-delete.test.ts), the
- * HOURLY rate happy path (rates.test.ts), and the confirm-guard matrix
- * (confirm-guard-matrix.test.ts). This file targets the previously
- * untested branches: list pagination/name filtering + hasMore, the
- * optional-field spreads in create/update, the COST rate arm and `since`
- * branch, the delete dry_run preview / invalid-token / missing-token
- * handshake, and the `errorResult` envelope for thrown 4xx errors.
- */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, describe, expect, it } from "vitest";
@@ -17,6 +6,7 @@ import type { Context } from "../src/client.js";
 import { buildServer } from "../src/server.js";
 
 import { callGuarded } from "./guarded-call.js";
+import { taskRecord } from "./records.js";
 
 let teardown: () => Promise<void> = async () => {};
 
@@ -55,7 +45,6 @@ function tasksContext(tasks: TasksStub): Context {
     };
 }
 
-/** A plain Error carrying a Clockify HTTP status, classified by errorCodeForStatus. */
 function httpError(message: string, statusCode: number): Error {
     return Object.assign(new Error(message), { statusCode });
 }
@@ -106,7 +95,6 @@ describe("clockify_tasks_list", () => {
             arguments: { projectId: "proj-1" },
         });
         expect(res.isError).toBeFalsy();
-        // No `name` arg => the `if (args.name)` branch is skipped entirely.
         expect(captured.list).toEqual({
             workspaceId: "ws-1",
             projectId: "proj-1",
@@ -126,7 +114,6 @@ describe("clockify_tasks_list", () => {
         expect(meta.page).toBe(1);
         expect(meta.pageSize).toBe(50);
         expect(meta.projectId).toBe("proj-1");
-        // rows.length === pageSize default => hasMore true.
         expect(meta.hasMore).toBe(true);
     });
 
@@ -161,7 +148,6 @@ describe("clockify_tasks_list", () => {
         expect(meta.page).toBe(3);
         expect(meta.pageSize).toBe(25);
         expect(meta.count).toBe(2);
-        // 2 rows !== pageSize 25 => hasMore false.
         expect(meta.hasMore).toBe(false);
     });
 
@@ -201,7 +187,6 @@ describe("clockify_tasks_list", () => {
         const err = json.error as { code?: string; message?: string };
         expect(err.code).toBe("not_found");
         expect(err.message).toBe("project not found");
-        // The tool registered a custom recovery string; errorResult surfaces it verbatim.
         expect((json.recovery as { hint?: string }).hint).toBe(
             "Verify the projectId exists in this workspace.",
         );
@@ -224,7 +209,6 @@ describe("clockify_tasks_create", () => {
             arguments: { projectId: "proj-1", name: "Build" },
         });
         expect(res.isError).toBeFalsy();
-        // Both optional spreads collapse to {} => body has name only.
         expect(captured.create).toEqual({
             workspaceId: "ws-1",
             projectId: "proj-1",
@@ -236,7 +220,6 @@ describe("clockify_tasks_create", () => {
             json.changed as { created?: Array<{ type: string; id: string; name?: string }> }
         ).created;
         expect(created).toEqual([{ type: "task", id: "task-9", name: "Build" }]);
-        // Chain-to-next hint: log work against the new task, carrying project + task ids.
         const next = json.next as Array<{
             tool?: string;
             args?: { project_id?: string; task_id?: string };
@@ -287,7 +270,6 @@ describe("clockify_tasks_create", () => {
         expect(res.isError).toBe(true);
         const json = envelope(res);
         expect((json.error as { code?: string }).code).toBe("conflict");
-        // No custom recovery on create => the default recovery for the code is used.
         expect((json.recovery as { retryable?: boolean }).retryable).toBe(false);
     });
 });
@@ -472,7 +454,6 @@ describe("clockify_tasks_set_rate", () => {
             },
         });
         expect(res.isError).toBeFalsy();
-        // COST arm only; billable arm untouched.
         expect(captured.billable).toBeUndefined();
         expect(captured.cost).toEqual({
             workspaceId: "ws-1",
@@ -511,7 +492,6 @@ describe("clockify_tasks_set_rate", () => {
         });
         expect(res.isError).toBeFalsy();
         expect(captured.cost).toBeUndefined();
-        // No `since` key (the `if (args.since)` branch is skipped).
         expect(captured.billable).toEqual({
             workspaceId: "ws-1",
             projectId: "proj-1",
@@ -539,7 +519,6 @@ describe("clockify_tasks_set_rate", () => {
             arguments: { projectId: "proj-1", taskId: "t-1", rateKind: "MONTHLY", amount: 10 },
         });
         expect(res.isError).toBe(true);
-        // Neither rate endpoint was reached.
         expect(captured.cost).toBeUndefined();
         expect(captured.billable).toBeUndefined();
     });
@@ -552,7 +531,7 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
             tasksContext({
                 get: async () => {
                     calls.push("get");
-                    return { id: "t-1", name: "Task" };
+                    return taskRecord();
                 },
                 update: async () => {
                     calls.push("update");
@@ -569,7 +548,6 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
             arguments: { projectId: "p-1", taskId: "t-1", dry_run: true },
         });
         expect(res.isError).toBeFalsy();
-        // Preview reads current replacement state but performs no mutation.
         expect(calls).toEqual(["get"]);
         const json = envelope(res);
         const data = json.data as {
@@ -587,7 +565,6 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
         expect(data.risk_class).toBe("destructive");
         expect(typeof data.confirm_token).toBe("string");
         expect(data.confirm_token).toBeTruthy();
-        // The `next` step echoes the same call with the token wired in.
         const next = json.next as Array<{ tool?: string; args?: Record<string, unknown> }>;
         expect(next[0]?.tool).toBe("clockify_tasks_delete");
         expect(next[0]?.args?.confirm_token).toBe(data.confirm_token);
@@ -600,7 +577,7 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
             tasksContext({
                 get: async () => {
                     calls.push("get");
-                    return { id: "t-1", name: "Task" };
+                    return taskRecord();
                 },
                 update: async () => {
                     calls.push("update");
@@ -619,7 +596,6 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
         expect(res.isError).toBe(true);
         expect(calls).toEqual([]);
         const json = envelope(res);
-        // "...was not issued..." matches the invalid_request message regex.
         expect((json.error as { code?: string }).code).toBe("invalid_request");
         expect((json.error as { message?: string }).message).toMatch(
             /was not issued|expired|already used/,
@@ -629,12 +605,11 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
     it("a confirm_token minted for a different taskId does not satisfy this call", async () => {
         const client = await connect(
             tasksContext({
-                get: async () => ({ id: "t-1", name: "Task" }),
+                get: async () => taskRecord(),
                 update: async () => ({}),
                 delete: async () => ({}),
             }),
         );
-        // Mint a token against taskId t-1.
         const dry = envelope(
             await client.callTool({
                 name: "clockify_tasks_delete",
@@ -643,7 +618,6 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
         );
         const token = (dry.data as { confirm_token?: string }).confirm_token;
         expect(token).toBeTruthy();
-        // Replay it against a DIFFERENT taskId — the payload hash no longer matches.
         const res = await client.callTool({
             name: "clockify_tasks_delete",
             arguments: { projectId: "p-1", taskId: "t-2", confirm_token: token },
@@ -659,7 +633,7 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
             tasksContext({
                 get: async () => {
                     calls.push("get");
-                    return { id: "t-1", name: "Task" };
+                    return taskRecord();
                 },
                 update: async () => {
                     calls.push("update");
@@ -694,7 +668,7 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
             tasksContext({
                 get: async () => {
                     calls.push("get");
-                    return { id: "t-1", name: "Important task" };
+                    return taskRecord({ name: "Important task" });
                 },
                 update: async (req) => {
                     const body = (req as { body?: { status?: string; name?: string } }).body ?? {};
@@ -719,7 +693,6 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
             arguments: { projectId: "p-1", taskId: "t-1", confirm_token: token },
         });
         expect(res.isError).toBeFalsy();
-        // GET (name) -> PUT status=DONE carrying name -> DELETE.
         expect(calls).toEqual(["get", "update:DONE:Important task", "delete"]);
         const json = envelope(res);
         expect((json.data as { deleted?: boolean }).deleted).toBe(true);

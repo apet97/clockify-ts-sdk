@@ -1,4 +1,3 @@
-// Loaded only in the proof child, before the actual HTTP binary or SDK.
 import { createRequire, register } from "node:module";
 
 register(
@@ -25,7 +24,6 @@ if (mock.hostname !== "127.0.0.1") throw new Error("proof requires loopback");
 globalThis.fetch = (input, init) => {
     const req = new Request(input, init);
     const url = new URL(req.url);
-    // No branch of this fetch can reach the network outside loopback.
     mock.pathname = url.pathname;
     mock.search = url.search;
     return localFetch(new Request(mock, req));

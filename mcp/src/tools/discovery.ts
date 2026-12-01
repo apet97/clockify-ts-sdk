@@ -1,4 +1,3 @@
-/** Static tool selection and task discovery. All calls retain target authorization. */
 import type { McpServer, RegisteredTool } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
@@ -9,31 +8,16 @@ import { defineDelegatingTool, defineTool, successResult } from "../result.js";
 import { registeredToolsFor } from "../tool-registry.js";
 import { CONFIRMATION_META_KEY, riskForTool } from "../tool-risk.js";
 
-/** Deprecated stdio selector. */
 export const DISCOVERY_ENV_VAR = "CLOCKIFY_MCP_DISCOVERY";
 
-/** HTTP header that selects a stateless domain-tool subset per request. */
 export const TOOL_CATEGORY_HEADER = "x-clockify-tool-categories";
 
 export type ToolCategorySelection = "all" | ReadonlySet<string>;
 
 export const SEARCH_TOOL_NAME = "clockify_tools_search";
 
-/** Maximum matches returned by one search. A model that asks a broad
- *  question should get a shortlist, not the whole surface back. */
 export const MAX_TOOLS_PER_SEARCH = 8;
 
-/**
- * The tools that stay advertised in discovery mode: the workflow tools, the
- * orientation tools a model needs before it can search usefully, and the
- * search tool itself.
- *
- * This list is the runtime mirror of the `group: "workflow"` set in
- * `docs/mcp-tool-manifest.json`, which is generated from
- * `docs/mcp-tools.json`. `tests/discovery.test.ts` asserts the two agree, so
- * adding a workflow tool without updating this list fails there rather than
- * silently hiding the new tool.
- */
 export const ALWAYS_ADVERTISED_TOOLS: readonly string[] = [
     "clockify_create_work_package",
     "clockify_demo_cleanup",
@@ -62,20 +46,8 @@ export const ALWAYS_ADVERTISED_TOOLS: readonly string[] = [
     "clockify_tools_write",
 ];
 
-/** Refuse to run against a surface this small. Discovery disables tools by
- *  name, so reading an empty or truncated registry would silently advertise
- *  nothing and look like a working server with no tools.
- *
- *  This is a safety floor, not the exact count, so it does not move on every
- *  tool addition. Its one job is to fail closed if central registration stops
- *  recording the public handles returned by the SDK. Exact-count regressions are caught elsewhere — the tool manifest
- *  drift gate and the hand anchors in `tests/server.test.ts` and
- *  `tests/tool-manifest.test.ts`. `tests/discovery.test.ts` keeps this floor
- *  strictly below the real registered count so it can never false-red. */
 export const MIN_REGISTERED_TOOLS = 150;
 
-/** Runtime mirror of `domainGroups` in `docs/mcp-tools.json` ([prefix, resourceGroup, category]);
- *  enforced by `tests/tool-categories.test.ts`. */
 const TOOL_TAXONOMY: ReadonlyArray<readonly [string, string, string]> = [
     ["entries_", "entries", "time"],
     ["timer_", "timer", "time"],
@@ -174,6 +146,13 @@ export function selectToolSurface(env: NodeJS.ProcessEnv): ToolCategorySelection
     return mergeToolSelections(base === "full" ? "all" : new Set(), mergeToolSelections(selected, extra));
 }
 
+export function selectReadOnly(env: NodeJS.ProcessEnv): boolean {
+    const value = env.CLOCKIFY_MCP_READ_ONLY?.trim().toLowerCase() ?? "false";
+    if (["0", "false", "no", "off"].includes(value)) return false;
+    if (["1", "true", "yes", "on"].includes(value)) return true;
+    throw new Error("Invalid CLOCKIFY_MCP_READ_ONLY. Use true or false.");
+}
+
 function readRegistry(server: McpServer): ReadonlyMap<string, RegisteredTool> {
     const registered = registeredToolsFor(server);
     if (registered.size < MIN_REGISTERED_TOOLS) {
@@ -186,8 +165,6 @@ function readRegistry(server: McpServer): ReadonlyMap<string, RegisteredTool> {
     return registered;
 }
 
-// Search-only vocabulary for workflows whose spoken purpose is broader than
-// their public names. Keep long-form guidance out of every tools/list.
 const WORKFLOW_VOCABULARY: Readonly<Record<string, string>> = {
     clockify_status: "connected identity signed in current workspace running timer",
     clockify_doctor: "diagnostic configuration health check troubleshooting credentials clock skew",
@@ -205,8 +182,6 @@ const WORKFLOW_VOCABULARY: Readonly<Record<string, string>> = {
     clockify_record_expense: "record cost reimbursement receipt",
     clockify_schedule_work: "assign schedule work project staffed worker",
 };
-// Match entity words in public tool names. Multi-word groups retain their
-// meaning (e.g. "time off" never boosts a query just for "time").
 const entityTerms = [...new Set(TOOL_TAXONOMY.map(([, group]) => group))]
     .map((group) => group.replaceAll("_", " ").replace(/ies$/, "y").replace(/s$/, ""));
 
@@ -231,23 +206,16 @@ function updateCapabilities(name: string, handle: RegisteredTool): string {
     const fields = Object.keys(schema.properties ?? {});
     const words = fields.filter((field) => !/Ids?$/.test(field))
         .map((field) => field.replace(/([a-z])([A-Z])/g, "$1 $2"));
-    // An update accepting "archived" can both archive and restore the entity.
     if (fields.includes("archived")) words.push("archive unarchive restore");
     return words.join(" ");
 }
 
 const DEFAULT_SEARCH_LIMIT = 3;
 
-// Match the verb as written. Stemming "approved" into "approve" would treat
-// a requested row state as a request to change that state.
 const MUTATION_VERBS = "add|approve|archive|assign|change|correct|create|deactivate|delete|edit|erase|grant|invite|copy|draft|import|mark|modify|pay|publish|purge|record|reject|remove|rename|restore|resubmit|revoke|rotate|set|start|stop|submit|switch|unarchive|update";
 const MUTATION_VERB = new RegExp(String.raw`\b(?:${MUTATION_VERBS})\b|(?<!audit )\blog\b`);
-// "which tool deletes a client", "find the tag and delete it": a lookup that also names a write.
 const NAMES_A_WRITE = new RegExp(String.raw`\b(?:${MUTATION_VERBS})s?\b`, "i");
 
-// Cache by the immutable listing schema, which is shared across HTTP servers.
-// A compound field or qualified enum (such as "sort by date") can express
-// a complete filter on its own. A bare enum usually needs more context.
 type FilterTerms = ReadonlyMap<string, boolean>;
 const readFilterIndex = new WeakMap<object, FilterTerms>();
 
@@ -270,12 +238,11 @@ function readFilterTerms(schema: z.core.JSONSchema.JSONSchema): FilterTerms {
         for (const value of node.enum ?? [node.const]) {
             if (typeof value !== "string") continue;
             const term = filterPhrase(value);
-            // Distinguish sorting and grouping by a dimension from filtering on it.
             if (field === "sortColumn") terms.set("sort by " + term, true);
             else if (field === "group" || field === "groups") terms.set("by " + term, true);
             else if (!terms.has(term)) terms.set(term, false);
         }
-        for (const child of [node.items ?? [], node.anyOf ?? [], node.oneOf ?? [], node.allOf ?? []].flat()) {
+        for (const child of [node.items ?? [], node.anyOf ?? []].flat()) {
             visit(child, field);
         }
     }
@@ -285,7 +252,6 @@ function readFilterTerms(schema: z.core.JSONSchema.JSONSchema): FilterTerms {
 }
 
 function filterQuery(query: string): string {
-    // Both directions of a duration comparison use the durationShorter field.
     const comparison = /\b(shorter than|longer than|at least|under|over|less than|more than)\s+[\w.]+\s+(hours?|minutes?|seconds?)\b/gi;
     const text = query.replace(/\b(a|an|the)\s+/gi, "").replace(/\bper\b/gi, "by")
         .replace(comparison, "durationShorter");
@@ -295,7 +261,6 @@ function filterQuery(query: string): string {
 function filterScore(terms: FilterTerms, query: string, namedEntities: string[]): number {
     const hits = [...terms.keys()].filter((term) => query.includes(" " + term + " "));
     if (!hits.length) return 0;
-    // "This week" and "week" are one constraint, as are "without project" and "project".
     const distinct = hits.filter((term) => !hits.some((other) =>
         term !== other && (" " + other + " ").includes(" " + term + " ")));
     const explicit = distinct.some((term) => query.trim() === term || terms.get(term));
@@ -303,8 +268,6 @@ function filterScore(terms: FilterTerms, query: string, namedEntities: string[])
     return distinct.join(" ").split(" ").length * 32 + namedEntities.length * 16;
 }
 
-/** Exact titles and plain-language permutations of a tool name rank first.
- * Other queries use the shared Clockify vocabulary and rarity weighting. */
 function rankCurated(targets: ReadonlyMap<string, RegisteredTool>, query: string, mutation: boolean): string[] {
     if (targets.has(query)) return [query];
     const normalized = query.trim().toLowerCase();
@@ -326,14 +289,10 @@ function rankCurated(targets: ReadonlyMap<string, RegisteredTool>, query: string
         const entityHits = namedEntities.length;
         const actionHit = action && (name.endsWith("_" + action) ||
             (action === "create" && name.endsWith("_add")));
-        // Entity mentions can also qualify a reporting question. Apply the
-        // action/entity boost when the query asks to act on that entity.
         boosts.set(name, action ? entityHits * 16 + (entityHits && actionHit ? (action === "copy" ? 128 : 24) : 0) : 0);
         const collection = /_list(?:_|$)|_search$|^clockify_reports_/.test(name);
         if (!mutation && collection && handle.inputSchema && riskForTool(name) === "read") {
             const schema = handle.inputSchema["~standard"].jsonSchema.input({ target: "draft-2020-12" });
-            // A single incidental field ("fetch one project by name") should not
-            // outweigh an explicit lookup. Multiple requested filters still count.
             const score = filterScore(readFilterTerms(schema), filters, action === "get" ? [] : namedEntities);
             if (score > 0) scores.set(name, score);
         }
@@ -355,8 +314,6 @@ function rankCurated(targets: ReadonlyMap<string, RegisteredTool>, query: string
     return [...new Set([...exact.sort(breakTie), ...ranked])];
 }
 
-// A tool belongs to the entity named by the longest prefix of its name that
-// has a collection read (`clockify_<entity>_list`). Workflows have none.
 const entityIndex = new WeakMap<ReadonlyMap<string, RegisteredTool>, ReadonlyMap<string, string>>();
 
 function entitiesFor(targets: ReadonlyMap<string, RegisteredTool>): ReadonlyMap<string, string> {
@@ -379,9 +336,6 @@ function entitiesFor(targets: ReadonlyMap<string, RegisteredTool>): ReadonlyMap<
 
 const singular = (word: string) => singularWords(word).trim();
 
-/** Length of the entity name at `start` of the query words, or 0. The last
- * word may be shortened ("project members" names project memberships) and,
- * when `plural` is set, must be a plural. */
 function entityMatch(words: readonly string[], start: number, entity: string, plural: boolean): number {
     const parts = entity.split("_");
     if (start + parts.length > words.length) return 0;
@@ -395,13 +349,10 @@ function entityMatch(words: readonly string[], start: number, entity: string, pl
     return parts.length;
 }
 
-// The bare singular is the established shortcut for recording a payment
-// (search-relevance "exact queries stay sharp"); the plural still lists them.
 const BARE_PHRASE_EXEMPTIONS: ReadonlySet<string> = new Set(["invoice payment"]);
 
 const queryWords = (query: string) => query.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 
-/** The entity a query consists of, singular or plural, and nothing else. */
 function bareEntity(targets: ReadonlyMap<string, RegisteredTool>, query: string): { bare?: string; exempt?: string } {
     const words = queryWords(query);
     for (const entity of new Set(entitiesFor(targets).values())) {
@@ -411,14 +362,6 @@ function bareEntity(targets: ReadonlyMap<string, RegisteredTool>, query: string)
     return {};
 }
 
-/** Without a mutation verb, a query that names an entity in the plural
- * ("scheduling assignments next week") ranks that entity's tools, in the
- * positions they already hold, as collection reads, `_get`, other reads,
- * writes, and destructive writes last. A bare entity name, singular or
- * plural, also puts the collection read first and every read above every
- * write. A singular entity inside a sentence ("take a member out of a
- * group") keeps the text ranking: such sentences usually carry a verb the
- * mutation list does not know. */
 function orderByIntent(targets: ReadonlyMap<string, RegisteredTool>, query: string, ranked: string[]): string[] {
     const entities = entitiesFor(targets);
     const words = queryWords(query);
@@ -430,13 +373,9 @@ function orderByIntent(targets: ReadonlyMap<string, RegisteredTool>, query: stri
             if (length) spans.push({ entity, start, end: start + length });
         }
     }
-    // "project custom fields" names one entity, not also "custom fields".
     const named = new Set(spans.filter((span) => !spans.some((other) => other !== span &&
         other.start <= span.start && other.end >= span.end && other.end - other.start > span.end - span.start))
         .map((span) => span.entity));
-    // An explicit lookup verb ("fetch several entries") already chose among
-    // the reads; otherwise a plural noun asks for the collection. A tool whose
-    // title is the query keeps its place.
     const lookup = /\b(get|retrieve|fetch|look up|lookup)\b/.test(query.toLowerCase());
     const title = query.trim().toLowerCase();
     const order = (name: string): number => {
@@ -453,7 +392,6 @@ function orderByIntent(targets: ReadonlyMap<string, RegisteredTool>, query: stri
         const entity = entities.get(name);
         if (entity) groups.set(entity, [...(groups.get(entity) ?? []), index]);
     });
-    // An exempt phrase keeps its write first but not its destructive write.
     const destructiveLast = (name: string) => Number(riskForTool(name) === "destructive");
     for (const [entity, slots] of groups) {
         const rank = entity === exempt ? destructiveLast : named.has(entity) || entity === bare ? order : undefined;
@@ -469,14 +407,11 @@ function orderByIntent(targets: ReadonlyMap<string, RegisteredTool>, query: stri
 export function rankTools(targets: ReadonlyMap<string, RegisteredTool>, query: string): string[] {
     if (targets.has(query)) return [query];
     const natural = query.replace(/\b(raw api|exact api|exact operation)\b/gi, "").trim();
-    // A bare entity name has no verb, even when it contains one ("entity change").
     const bare = natural === query.trim() ? bareEntity(targets, natural).bare : undefined;
     const lookup = /^(?:please\s+)?(?:list|show|find|view|read|get|retrieve|fetch|look up|lookup|who|which)\b/i.test(query.trim());
     const intent: SearchIntent = lookup ? "lookup" : !bare && MUTATION_VERB.test(query.toLowerCase()) ? "mutation" : "neutral";
     const mutation = intent === "mutation";
     const curated = rankCurated(targets, natural, mutation);
-    // For an attribute lookup that matched an editor, read the named record.
-    // Keep specialized reads (for example workspace settings) when already selected.
     if (lookup && curated[0]) {
         const subject = natural.match(/^(?:please\s+)?(?:show|get|view|read)\s+.+?\s+of\s+(?:(?:a|an|the)\s+)?([\w ]+)$/i)?.[1];
         if (subject) {
@@ -490,7 +425,6 @@ export function rankTools(targets: ReadonlyMap<string, RegisteredTool>, query: s
     }
     const ranked = includeExactMatches(query, mutation ? curated : orderByIntent(targets, natural, curated), intent);
     if (lookup && !bare && NAMES_A_WRITE.test(natural)) {
-        // Reads stay first, but the writer the caller named must fit the default page.
         const writer = includeExactMatches(query, rankCurated(targets, natural, true), "mutation")
             .find((name) => riskForTool(name) !== "read");
         if (writer && !ranked.slice(0, DEFAULT_SEARCH_LIMIT).includes(writer)) {
@@ -499,20 +433,18 @@ export function rankTools(targets: ReadonlyMap<string, RegisteredTool>, query: s
         }
     }
     if (!bare) return ranked;
-    // Its collection first, then every read above every write.
     const collection = `clockify_${bare}_list`;
     const rest = ranked.filter((name) => name !== collection);
     return [collection, ...rest.filter((name) => riskForTool(name) === "read"),
         ...rest.filter((name) => riskForTool(name) !== "read")];
 }
 
-/** Select visible handles once. Executors retain the original target handles. */
 export function registerDiscoveryTools(server: McpServer, selection: ToolCategorySelection,
-    resolveExact: (name: string) => RegisteredTool | undefined): void {
-    const registry = readRegistry(server);
-    // Snapshot before registering the meta-tools: delegation cannot recurse.
-    const targets = new Map([...registry].filter(([name]) => !name.startsWith("clockify_api_")));
-    const advertised = new Set(ALWAYS_ADVERTISED_TOOLS);
+    resolveExact: (name: string) => RegisteredTool | undefined, readOnly = false): void {
+    const offered = (name: string) => !readOnly || riskForTool(name) === "read";
+    const curated = [...readRegistry(server)].filter(([name]) => !name.startsWith("clockify_api_"));
+    const targets = new Map(curated.filter(([name]) => offered(name)));
+    const advertised = new Set(ALWAYS_ADVERTISED_TOOLS.filter(offered));
     for (const name of targets.keys()) {
         if (advertised.has(name)) continue;
         const taxonomy = toolTaxonomyFor(name);
@@ -521,13 +453,12 @@ export function registerDiscoveryTools(server: McpServer, selection: ToolCategor
     }
 
     if (selection !== "all" && selection.has("api")) {
-        for (const op of exactOperations().values()) {
-            resolveExact(op.name);
-            advertised.add(op.name);
+        for (const { name } of exactOperations().values()) {
+            if (resolveExact(name)) advertised.add(name);
         }
     }
     defineDelegatingTool(server, "clockify_tools_read", targets, resolveExact);
-    defineDelegatingTool(server, "clockify_tools_write", targets, resolveExact);
+    if (!readOnly) defineDelegatingTool(server, "clockify_tools_write", targets, resolveExact);
     defineTool(
         server,
         SEARCH_TOOL_NAME,
@@ -541,7 +472,7 @@ export function registerDiscoveryTools(server: McpServer, selection: ToolCategor
             },
         },
         ({ query, limit }) => {
-            const names = rankTools(targets, query).slice(0, limit ?? DEFAULT_SEARCH_LIMIT);
+            const names = rankTools(targets, query).filter(offered).slice(0, limit ?? DEFAULT_SEARCH_LIMIT);
             let remainingBytes = 10_000;
             const matches = names.map((tool) => {
                 const operation = tool.startsWith("clockify_api_") ? exactOperations().get(tool) : undefined;
@@ -590,7 +521,8 @@ export function registerDiscoveryTools(server: McpServer, selection: ToolCategor
         },
     );
 
-    for (const [name, handle] of targets) {
-        if (!advertised.has(name)) handle.disable();
+    for (const [name, handle] of curated) {
+        if (!targets.has(name)) handle.remove();
+        else if (!advertised.has(name)) handle.disable();
     }
 }

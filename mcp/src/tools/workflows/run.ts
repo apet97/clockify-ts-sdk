@@ -39,9 +39,6 @@ export async function runWorkflow(
         return await fn();
     } catch (err) {
         if (err instanceof AmbiguousNameError) {
-            // An ambiguous name is not a failure: surface a grounded "did you mean?"
-            // receipt with the real candidate ids so the caller can re-invoke with the
-            // chosen id instead of guessing a name that maps to the wrong entity.
             return successResult(action, null, undefined, {
                 clarification: {
                     question: `More than one ${err.field} is named ${JSON.stringify(err.value)}. Which one?`,

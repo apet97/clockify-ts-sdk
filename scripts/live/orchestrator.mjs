@@ -25,9 +25,6 @@ export const LIVE_REQUEST_TIMEOUT_SECONDS = 30;
 export const LIVE_CLEANUP_BUDGET_MS = 3 * 60_000;
 export const LIVE_CAMPAIGN_CLEANUP_GRACE_MS = 5 * 60_000;
 
-// One request may already be active when cancellation arrives and one may
-// start immediately before the cleanup deadline. Both remain bounded by the
-// request timeout, with a full minute left for receipt assembly and shutdown.
 if (
     LIVE_CLEANUP_BUDGET_MS + 2 * LIVE_REQUEST_TIMEOUT_SECONDS * 1_000 >=
     LIVE_CAMPAIGN_CLEANUP_GRACE_MS
@@ -302,9 +299,6 @@ export function acquireLiveLock({
     }
 
     try {
-        // The recovery lock excludes every cooperating acquirer while the
-        // stale record is revalidated and replaced. A changed, active, or fresh
-        // record is never deleted.
         const current = parseLock(lockPath);
         if (
             current.pid !== existing.pid ||
@@ -411,8 +405,6 @@ export function terminateProcessTree(
             killProcess(-child.pid, signal);
             return true;
         } catch {
-            // Fall back to the immediate process if its group already vanished
-            // or the platform rejected negative-PID signalling.
         }
     }
     try {
@@ -636,8 +628,6 @@ export async function runLiveProof({
             CLOCKIFY_LIVE_WORKSPACE_CONFIRM: workspaceId,
             CLOCKIFY_LIVE_PREFIX: prefix,
             CLOCKIFY_RUN_LIVE_E2E: "1",
-            // The root proof runs GOCLMCP's stable core. Optional/admin campaigns
-            // remain explicit operator actions and must never leak in from a shell.
             CLOCKIFY_LIVE_OPTIONAL_DOMAINS: "",
             CLOCKIFY_LIVE_HIGH_RISK_WORKFLOWS: "",
             CLOCKIFY_LIVE_HAPPY_PATH_CAMPAIGNS: "",
@@ -680,8 +670,6 @@ export async function runLiveProof({
                 workspaceId,
                 userId: context.userId,
                 prefixes: [prefix, ...GOVERNED_LEGACY_PREFIXES],
-                // Release proof is exhaustive and cannot be narrowed by ambient
-                // shell state. The library remains injectable for focused tests.
                 rangeStart: LIVE_CLEANUP_RANGE_START,
                 rangeEnd: LIVE_CLEANUP_RANGE_END,
                 deadlineMs: cleanupDeadlineMs,

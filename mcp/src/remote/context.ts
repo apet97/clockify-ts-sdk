@@ -21,7 +21,6 @@ interface PostgresContextResolverOptions {
     clockifyTimeoutSeconds?: number;
 }
 
-/** Resolve one bearer identity to one pinned, encrypted Clockify credential. */
 export function createPostgresContextResolver(
     options: PostgresContextResolverOptions,
 ): AuthenticatedContextResolver {

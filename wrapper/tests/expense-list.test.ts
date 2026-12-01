@@ -116,8 +116,6 @@ describe("listExpensesFiltered", () => {
     });
 
     it("applies the RFC3339 offset SIGN and the leap-year day count", async () => {
-        // Negative offset: 12:00-05:00 is 17:00Z. A flipped sign would read 07:00Z,
-        // so the two bounds below disagree in opposite directions.
         const west = [{ id: "west", date: "2026-06-01T12:00:00-05:00" }];
         const included = await listExpensesFiltered(
             () => page(west, true),
@@ -133,8 +131,6 @@ describe("listExpensesFiltered", () => {
         );
         expect(excluded.items.map((item) => item.id)).toEqual([]);
 
-        // Feb 29 exists in 2024 and not in 2023: a broken `leap ? 29 : 28` drops the
-        // real leap date, and an always-29 table would keep the impossible one.
         const leap = await listExpensesFiltered(
             () =>
                 page(
@@ -454,7 +450,6 @@ describe("listExpensesFiltered on a repeated page", () => {
             (req) => {
                 calls.push(req.page as number);
                 const { ids, last } = pages[calls.length - 1]!;
-                // Same ids, different dates: identity is the ordered ids, as in the iterators.
                 return page(ids.map((id) => ({ id, date: `2026-01-0${calls.length}` })), last);
             },
             request,

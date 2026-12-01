@@ -1,8 +1,3 @@
-/**
- * The stateless category taxonomy in src/tools/discovery.ts is a runtime
- * mirror of `domainGroups` in docs/mcp-tools.json, and the search tools that
- * rank over it bound their query length.
- */
 import { readFileSync } from "node:fs";
 
 import { afterEach, describe, expect, it } from "vitest";
@@ -52,8 +47,6 @@ describe("tool category taxonomy", () => {
         );
     });
 
-    // A name that is also a category (for example "projects") selects the
-    // whole category, which always contains the group of the same name.
     it("selects every documented resource group by its own name", () => {
         for (const { resourceGroup } of DOCS.domainGroups) {
             const selection = parseToolCategories(resourceGroup);

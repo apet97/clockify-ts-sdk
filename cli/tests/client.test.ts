@@ -10,8 +10,21 @@ import {
     unconfirmedRegionNotice,
 } from "../src/client.js";
 import type { CliConfig } from "../src/config.js";
+import { UsageError } from "../src/failure.js";
 
 const base: CliConfig = { apiKey: "k", workspaceId: "ws" };
+
+describe("the API key", () => {
+    it.each(["made\nup", "made\u0000up", "made\u2028up"])("is refused before anything is sent, without being repeated, when no header can carry it: %j", async (apiKey) => {
+        const refused = buildClient({ ...base, apiKey });
+        await expect(refused).rejects.toThrow(UsageError);
+        await expect(refused).rejects.toThrow(/^The API key has a character that no request header can carry\. Provide the key exactly as Clockify shows it\.$/);
+    });
+
+    it("may end in a line break, which a header drops", async () => {
+        expect(await buildClient({ ...base, apiKey: "k\n" })).toBeDefined();
+    });
+});
 
 describe("buildClient base URL allowlist (H1)", () => {
     it("rejects an arbitrary --base-url / CLOCKIFY_BASE_URL host by default", async () => {
@@ -42,8 +55,6 @@ describe("buildClient base URL allowlist (H1)", () => {
     });
 
     it("stays strict: CLI does not silently opt in to arbitrary HTTPS hosts", async () => {
-        // buildClient hard-codes allowNonClockifyHttpsHost: false, so even an
-        // env-var-injected host is rejected — never a console.warn pass.
         const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
         await expect(buildClient({ ...base, baseUrl: "https://attacker.test/api/v1" })).rejects.toThrow(
             /not an allowlisted Clockify host/,
@@ -105,11 +116,6 @@ describe("buildClient routing (ROUTE-002/P02-08)", () => {
         });
     });
 
-    // buildRoutingOptions supplies acknowledgeUnconfirmedRegion on the
-    // operator's behalf, and `region` can arrive from CLOCKIFY_REGION or
-    // ~/.clockifyrc.json rather than an explicit --region, so the resolved
-    // profile has to be visible somewhere. stdout carries command output, so
-    // the notice goes to stderr.
     it("names an unconfirmed resolved profile and stays silent for global", () => {
         expect(unconfirmedRegionNotice(undefined)).toBeUndefined();
         expect(unconfirmedRegionNotice({ profile: "global" })).toBeUndefined();
@@ -140,12 +146,6 @@ describe("buildClient routing (ROUTE-002/P02-08)", () => {
     });
 
 
-    // REGIONAL_PREFIXES / KNOWN_REGIONS are hand-written in BOTH cli/src/client.ts
-    // and mcp/src/client.ts, and nothing else compares them -- not to each other,
-    // and not to the SDK union that decides which values actually route. The
-    // exhaustive Record binds this copy to ClockifyRegion at compile time, so
-    // TypeScript reds the test if the SDK adds or drops a profile, and the
-    // assertions below red it if this package's copy drifts from that union.
     it("accepts exactly the regions the SDK routes, and no others", () => {
         const sdkRegions: Record<ClockifyRegion, true> = {
             global: true,
@@ -156,8 +156,6 @@ describe("buildClient routing (ROUTE-002/P02-08)", () => {
             developer: true,
         };
         expect([...KNOWN_REGIONS].sort()).toEqual(Object.keys(sdkRegions).sort());
-        // The subdomain-capable subset is every region with a regional prefix:
-        // "global" has no prefix and "developer" is a distinct documented host.
         expect([...REGIONAL_PREFIXES].sort()).toEqual(
             Object.keys(sdkRegions)
                 .filter((region) => region !== "global" && region !== "developer")

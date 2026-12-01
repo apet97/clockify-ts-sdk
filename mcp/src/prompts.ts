@@ -1,6 +1,8 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
+import { isReadOnly } from "./tool-authorization.js";
+
 export function registerClockifyPrompts(server: McpServer): void {
     server.registerPrompt(
         "clockify-workflow-plan",
@@ -35,6 +37,7 @@ export function registerClockifyPrompts(server: McpServer): void {
         },
     );
 
+    if (isReadOnly(server)) return;
     server.registerPrompt(
         "clockify-getting-started",
         {

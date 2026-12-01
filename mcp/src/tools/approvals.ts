@@ -1,8 +1,5 @@
-/**
- * Timesheet approval workflow tools.
- */
 import type { McpServer } from "@modelcontextprotocol/server";
-import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
+import { defined, typedApprovalRequest, type ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { z } from "zod";
 
 import { zNumberLike } from "../arg-shapes.js";
@@ -11,12 +8,6 @@ import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult
 
 import { pageWithMeta } from "./paging.js";
 
-// Each value-set is pinned to the generated SDK enum via `satisfies` so it
-// cannot drift from the live Clockify contract: the three differ deliberately.
-//   - period (submit/resubmit): no BIWEEKLY exists on the wire.
-//   - update state: the two real withdrawn states, never a bare WITHDRAWN.
-//   - list filter: only these three are listable (see discrepancies.md
-//     `approvals.requests.list`); REJECTED/WITHDRAWN_SUBMISSION are not.
 const APPROVAL_PERIODS = [
     "WEEKLY",
     "SEMI_MONTHLY",
@@ -29,8 +20,6 @@ const APPROVAL_UPDATE_STATES = [
     "WITHDRAWN_APPROVAL",
     "REJECTED",
 ] as const satisfies readonly ClockifyApi.ApprovalRequestState[];
-// The two typed-submit variants accept different type sets: only the
-// for-user route accepts the combined TIMESHEET_AND_EXPENSE value.
 const APPROVAL_SELF_TYPES = ["TIMESHEET", "EXPENSE"] as const;
 const APPROVAL_OTHER_TYPES = ["TIMESHEET", "EXPENSE", "TIMESHEET_AND_EXPENSE"] as const;
 const APPROVAL_LIST_STATES = [
@@ -197,17 +186,11 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: (args) =>
-                ({
+                typedApprovalRequest({
                     workspaceId: ctx.workspaceId,
-                    // The generated path parameter is named approvalRequestId
-                    // because Clockify routes this position against PATCH
-                    // .../{approvalRequestId}; it carries the request type.
-                    approvalRequestId: args.type,
-                    body: {
-                        periodStart: args.periodStart,
-                        ...(args.period !== undefined ? { period: args.period } : {}),
-                    },
-                }) satisfies ClockifyApi.SubmitWithTypeApprovalsRequest,
+                    type: args.type,
+                    body: defined({ periodStart: args.periodStart, period: args.period }),
+                }),
             execute: async (request) => {
                 const submitted = await dispatchedWrite(ctx.client.approvals.submitWithType(request));
                 return successResult(
@@ -244,10 +227,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                     workspaceId: ctx.workspaceId,
                     userId: args.userId,
                     type: args.type,
-                    body: {
-                        periodStart: args.periodStart,
-                        ...(args.period !== undefined ? { period: args.period } : {}),
-                    },
+                    body: defined({ periodStart: args.periodStart, period: args.period }),
                 }) satisfies ClockifyApi.SubmitForUserWithTypeApprovalsRequest,
             execute: async (request) => {
                 const submitted = await dispatchedWrite(ctx.client.approvals.submitForUserWithType(request));

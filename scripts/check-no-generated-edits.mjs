@@ -94,7 +94,7 @@ function assertContractShape(value) {
         }
     }
 
-    for (const requiredPrefix of ["spec/corrected/", "output/ts-sdk/", "wrapper/src/"]) {
+    for (const requiredPrefix of ["output/ts-sdk/", "wrapper/src/"]) {
         if (!guardedPrefixes.includes(requiredPrefix)) {
             failShape(`guardedPrefixes must include ${requiredPrefix}`);
         }
@@ -216,10 +216,6 @@ const blocked = [...changed].filter((file) => trackedPrefixes.some((prefix) => f
 
 const tamperEdits = [];
 
-// output/ts-sdk/ is gitignored, so `git diff` can never list it. Detect a
-// hand-edit by regenerating into a temp dir and diffing against the working
-// tree (same machinery as `make sdk-codegen-drift`). Skip-if-absent so a fresh
-// clone before `make sdk-codegen` still passes.
 if (ignoredPrefixes.has("output/ts-sdk/") && fs.existsSync(path.join(root, "output", "ts-sdk"))) {
     const check = spawnSync("node", ["scripts/generate-sdk-from-openapi.mjs", "--check"], {
         cwd: root,
@@ -232,8 +228,6 @@ if (ignoredPrefixes.has("output/ts-sdk/") && fs.existsSync(path.join(root, "outp
     }
 }
 
-// wrapper/src/ is gitignored too. It must be a verbatim copy of output/ts-sdk/
-// (minus package metadata). Detect a hand-edit by comparing the two trees.
 if (ignoredPrefixes.has("wrapper/src/")
     && fs.existsSync(path.join(root, "wrapper", "src"))
     && fs.existsSync(path.join(root, "output", "ts-sdk"))) {

@@ -14,7 +14,8 @@ test("ALLOWLIST is non-empty and every entry points at a file that exists", asyn
     const { existsSync } = await import("node:fs");
     for (const entry of ALLOWLIST) {
         assert.ok(existsSync(path.join(root, entry.file)), `${entry.file} must exist`);
-        assert.ok(entry.expectedStdoutIncludes.length > 0, `${entry.id} needs at least one mandatory assertion`);
+        const needles = [...(entry.expectedStdoutIncludes ?? []), ...(entry.expectedStderrIncludes ?? [])];
+        assert.ok(needles.length > 0, `${entry.id} needs at least one mandatory assertion`);
     }
 });
 
@@ -24,13 +25,6 @@ test("runMockExamples() passes every ALLOWLIST entry against a real mock server"
     assert.equal(results.length, ALLOWLIST.length);
 });
 
-// runMockExamples() hosts the mock HTTP server in this same process. If
-// runOne() ever regresses to node:child_process spawnSync, the process's
-// event loop freezes for the duration of each child, so an example that
-// makes a real request back to that mock server (the "quickstart" entry, via
-// client.health()) can never get a response -- the child hangs until it is
-// killed rather than completing. Bound the whole run's wall-clock time so
-// that regression fails loud instead of hanging the gate.
 test("runMockExamples() completes well within its per-child hang guard, proving no deadlock", async () => {
     const start = performance.now();
     const { ok } = await runMockExamples();

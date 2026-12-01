@@ -1,12 +1,6 @@
-/**
- * Scheduling assignments. The Clockify scheduling addon needs to be
- * enabled and the user typically needs admin/manager role; both
- * preconditions surface as upstream 403/404 which we expose verbatim
- * through errorResult.
- */
 import type { McpServer } from "@modelcontextprotocol/server";
 import { classifyWriteOutcome, clockifyErrorDetail } from "clockify-sdk-ts-115/errors";
-import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { defined, type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import { resolveEntityRef, resolveUserRef } from "clockify-sdk-ts-115/resolve";
 import { z } from "zod";
 
@@ -39,7 +33,7 @@ const schedulingUserFilterSchema = z
     .object({
         contains: containsFilterSchema.optional(),
         ids: z.array(z.string()).optional(),
-        sourceType: z.literal("USER_GROUP").optional(),
+        sourceType: z.enum(["USER_GROUP"]).optional(),
         status: membershipStatusSchema.optional(),
         statuses: z.array(membershipStatusSchema).optional(),
     })
@@ -66,28 +60,6 @@ const schedulingCapacityExtraSchema = z
     })
     .strict();
 
-function schedulingUserFilter(
-    value: z.infer<typeof schedulingUserFilterSchema>,
-): ClockifyApi.ContainsUsersFilterRequestV1 {
-    return {
-        ...(value.contains !== undefined ? { contains: value.contains } : {}),
-        ...(value.ids !== undefined ? { ids: value.ids } : {}),
-        ...(value.sourceType !== undefined ? { sourceType: value.sourceType } : {}),
-        ...(value.status !== undefined ? { status: value.status } : {}),
-        ...(value.statuses !== undefined ? { statuses: value.statuses } : {}),
-    };
-}
-
-function schedulingUserGroupFilter(
-    value: z.infer<typeof schedulingUserGroupFilterSchema>,
-): ClockifyApi.ContainsUserGroupFilterRequestV1 {
-    return {
-        ...(value.contains !== undefined ? { contains: value.contains } : {}),
-        ...(value.ids !== undefined ? { ids: value.ids } : {}),
-        ...(value.status !== undefined ? { status: value.status } : {}),
-    };
-}
-
 async function readPublication(
     ctx: Context,
     request: { workspaceId: string; start: string; end: string },
@@ -109,7 +81,6 @@ async function readPublication(
         if (ids.every((id) => observed.get(id) === true)) return true;
         if (ids.every((id) => observed.get(id) === false)) return false;
     } catch {
-        // The create has been acknowledged even if verification is unavailable.
     }
     return "unknown";
 }
@@ -205,13 +176,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
-            // A single project's totals live at GET .../projects/totals/{projectId}.
-            // The all-projects search is a POST whose body has NO projectId field —
-            // sending one was silently dropped and returned ALL projects, so route
-            // by presence of projectId instead.
             if (args.projectId) {
-                // The single-project GET also REQUIRES start/end live (400s code
-                // 3001 without them); forward them like the all-projects branch.
                 const one = await ctx.client.scheduling.listOnProject({
                     workspaceId: ctx.workspaceId,
                     projectId: args.projectId,
@@ -223,11 +188,6 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                     projectId: args.projectId,
                 });
             }
-            // The all-projects totals search REQUIRES start+end (omitting them
-            // 400s) and reads camel `pageSize` off the body whitelist — kebab
-            // `page-size` is silently ignored and returns ALL projects
-            // (live-verified 2026-06-18). Send the flattened request with camel
-            // pageSize; the response is a real ProjectAssignmentsTotal[].
             const req: ClockifyApi.ListPerProjectSchedulingRequest = {
                 workspaceId: ctx.workspaceId,
                 start: args.start,
@@ -288,9 +248,6 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                         "project",
                         p.clarify,
                     );
-                // Single-assignment create (POST /scheduling/assignments) 404s on live Clockify;
-                // the recurring endpoint is the real create path (one-off when recurringAssignment
-                // is omitted). args.published maps to the separate range-based publish op.
                 const body: ClockifyRequestBody<ClockifyApi.CreateRecurringSchedulingRequest> = {
                     userId: u.userId,
                     projectId: p.id,
@@ -425,8 +382,6 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: (args) => {
-                // The live edit route is PATCH /scheduling/assignments/recurring/{id}
-                // (the bare PUT /assignments/{id} returns a static-resource 404).
                 if (args.userId !== undefined || args.projectId !== undefined) {
                     return errorResult(
                         "clockify_scheduling_assignments_update",
@@ -622,20 +577,12 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: (args) => {
-                const request = {
+                const { extra, ...fields } = args;
+                const request = defined({
+                    ...extra,
+                    ...fields,
                     workspaceId: ctx.workspaceId,
-                    start: args.start,
-                    end: args.end,
-                    ...(args.notifyUsers !== undefined ? { notifyUsers: args.notifyUsers } : {}),
-                    ...(args.search !== undefined ? { search: args.search } : {}),
-                    ...(args.extra?.userFilter !== undefined
-                        ? { userFilter: schedulingUserFilter(args.extra.userFilter) }
-                        : {}),
-                    ...(args.extra?.userGroupFilter !== undefined
-                        ? { userGroupFilter: schedulingUserGroupFilter(args.extra.userGroupFilter) }
-                        : {}),
-                    ...(args.extra?.viewType !== undefined ? { viewType: args.extra.viewType } : {}),
-                } satisfies ClockifyApi.PublishSchedulingRequest;
+                }) satisfies ClockifyApi.PublishSchedulingRequest;
                 return { action: "publish", entity: "scheduling_assignment", request };
             },
             execute: async (preview) => {
@@ -648,8 +595,6 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                         end: preview.request.end,
                     },
                     { workspaceId: preview.request.workspaceId },
-                    // Publish changes a set selected by the date range and filters;
-                    // the void response has no stable assignment id to chain on.
                     { entity: "scheduling_assignment" },
                 );
             },
@@ -678,24 +623,14 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
-            const { page, pageSize } = args;
-            const request = {
+            const { extra, page = 1, pageSize = 50, ...fields } = args;
+            const request = defined({
+                ...extra,
+                ...fields,
+                page,
+                pageSize,
                 workspaceId: ctx.workspaceId,
-                start: args.start,
-                end: args.end,
-                ...(args.search !== undefined ? { search: args.search } : {}),
-                page: page ?? 1,
-                pageSize: pageSize ?? 50,
-                ...(args.extra?.statusFilter !== undefined
-                    ? { statusFilter: args.extra.statusFilter }
-                    : {}),
-                ...(args.extra?.userFilter !== undefined
-                    ? { userFilter: schedulingUserFilter(args.extra.userFilter) }
-                    : {}),
-                ...(args.extra?.userGroupFilter !== undefined
-                    ? { userGroupFilter: schedulingUserGroupFilter(args.extra.userGroupFilter) }
-                    : {}),
-            } satisfies ClockifyApi.GetUsersCapacityFilteredSchedulingRequest;
+            }) satisfies ClockifyApi.GetUsersCapacityFilteredSchedulingRequest;
             const items = await ctx.client.scheduling.getUsersCapacityFiltered(request);
             return successResult(
                 "clockify_scheduling_capacity",

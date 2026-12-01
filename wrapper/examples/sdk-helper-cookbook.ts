@@ -1,9 +1,3 @@
-/**
- * Small, compile-checked cookbook for the hand-written SDK helpers. Pure and
- * mock-safe: no API calls, no credentials, no workspace writes.
- *
- * Run: `npx tsx examples/sdk-helper-cookbook.ts`
- */
 import { mapBounded } from "clockify-sdk-ts-115/bulk";
 import { runComposition } from "clockify-sdk-ts-115/compose";
 import { resolvePeriod } from "clockify-sdk-ts-115/dates";
@@ -71,8 +65,6 @@ const archivedProjects = await mapBounded(
 
 type Expense = { id: string; date?: string };
 const expenseFetcher: ExpenseListFetcher<Expense> = () =>
-    // The raw wire shape doubly-nests: { expenses: { expenses: [...], count } }.
-    // listExpensesFiltered flattens it into a plain items[] array.
     Promise.resolve({
         expenses: {
             expenses: [{ id: "exp-1", date: "2026-06-05" }],

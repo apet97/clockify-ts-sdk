@@ -3,6 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { specProvenanceIssues } from "./lib/spec-provenance.mjs";
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const inventory = JSON.parse(fs.readFileSync(path.join(root, "docs", "openapi-operations.json"), "utf8"));
 const coverageContract = JSON.parse(
@@ -14,9 +16,13 @@ function fail(message) {
     failures.push(message);
 }
 
-// Keep the lint gate aligned with the reviewed operation-coverage baseline.
-// The baseline is intentionally updated with a spec refresh; duplicating its
-// count here made this checker stale after the last upstream snapshot change.
+const provenance = JSON.parse(
+    fs.readFileSync(path.join(root, "spec", "corrected", "local-spec-provenance.json"), "utf8"),
+);
+for (const issue of specProvenanceIssues(provenance, (file) => fs.readFileSync(path.join(root, file)))) {
+    fail(`spec/corrected/local-spec-provenance.json: ${issue}`);
+}
+
 const expectedOperations = coverageContract?.thresholds?.operations?.value;
 const expectedSdkExplicitlyNamed = coverageContract?.thresholds?.sdkExplicitlyNamed?.value;
 if (!Number.isInteger(expectedOperations)) {

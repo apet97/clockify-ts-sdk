@@ -78,7 +78,7 @@ describe("otelHooks", () => {
 
         expect(span.attrs["http.response.status_code"]).toBe(200);
         expect(span.attrs["clockify.http.client.request.duration_ms"]).toBe(142);
-        expect(span.statusCode).toBe(1); // OK
+        expect(span.statusCode).toBe(1);
         expect(span.ended).toBe(true);
     });
 
@@ -101,7 +101,7 @@ describe("otelHooks", () => {
         });
 
         expect(span.attrs["http.response.status_code"]).toBe(500);
-        expect(span.statusCode).toBe(2); // ERROR
+        expect(span.statusCode).toBe(2);
         expect(span.ended).toBe(true);
     });
 
@@ -135,8 +135,6 @@ describe("otelHooks", () => {
         const startSpan = vi.fn(() => span);
         const hooks = otelHooks({ startSpan });
 
-        // afterResponse without a prior beforeRequest — should be a no-op
-        // (we never started a span for this ctx).
         await hooks.afterResponse?.({
             url: "https://api.clockify.me/api/v1/tags",
             method: "GET",
@@ -147,17 +145,11 @@ describe("otelHooks", () => {
             durationMs: 50,
         });
 
-        // No span ended (because we never started one for this ctx).
         expect(span.ended).toBe(false);
         expect(startSpan).not.toHaveBeenCalled();
     });
 
     it("two concurrent requestId-less requests on the same method+url each end their span", async () => {
-        // With requestId injection off, a synthetic method+url+requestId+attempt
-        // string collides for two concurrent same-method/url requests — the second
-        // beforeRequest overwrites the first, orphaning a never-ended span. Keying
-        // on the per-request Headers instance keeps them distinct: every started
-        // span is ended.
         const spans: ReturnType<typeof mockSpan>[] = [];
         const startSpan = vi.fn(() => {
             const s = mockSpan();
@@ -166,13 +158,10 @@ describe("otelHooks", () => {
         });
         const hooks = otelHooks({ startSpan });
 
-        // Same method + url + attempt, requestId undefined; the ONLY thing that
-        // differs is the per-request Headers instance (as composedFetch builds it).
         const url = "https://api.clockify.me/api/v1/tags";
         const a = { url, method: "GET", headers: new Headers(), attempt: 0, requestId: undefined };
         const b = { url, method: "GET", headers: new Headers(), attempt: 0, requestId: undefined };
 
-        // Interleave: both start before either ends (concurrent in-flight).
         await hooks.beforeRequest?.(a);
         await hooks.beforeRequest?.(b);
         await hooks.afterResponse?.({ ...a, response: new Response("[]", { status: 200 }), durationMs: 5 });
@@ -181,7 +170,7 @@ describe("otelHooks", () => {
         const started = startSpan.mock.calls.length;
         const ended = spans.filter((s) => s.ended).length;
         expect(started).toBe(2);
-        expect(ended).toBe(started); // no orphaned span
+        expect(ended).toBe(started);
     });
 
     it("retry attempts get separate spans (resend_count attr)", async () => {
@@ -193,7 +182,6 @@ describe("otelHooks", () => {
         });
         const hooks = otelHooks({ startSpan });
 
-        // Two attempts: 0 and 1
         const baseCtx = {
             url: "https://api.clockify.me/api/v1/tags",
             method: "POST",
@@ -311,7 +299,6 @@ describe("redactUrl for input that is not an absolute URL", () => {
         ["a bare query", "?signature=PRIVATE", "?signature=REDACTED"],
         ["a protocol-relative URL", "//user:PRIVATE@host.invalid/demo?key=PRIVATE", "//REDACTED:REDACTED@host.invalid/demo?key=REDACTED"],
         ["a backslash authority", "/\\user:PRIVATE@host.invalid/demo", "//REDACTED:REDACTED@host.invalid/demo"],
-        // The URL parser drops tabs and newlines, so this is an authority too.
         ["an authority split by a tab", "/\t/user:PRIVATE@host.invalid/demo", "//REDACTED:REDACTED@host.invalid/demo"],
         ["userinfo on the parsing base's own host", "//user:PRIVATE@relative.invalid/demo", "//REDACTED:REDACTED@relative.invalid/demo"],
         ["an unparseable URL", "https://[?token=PRIVATE", "[invalid URL]"],
@@ -335,7 +322,6 @@ describe("redactUrl for input that is not an absolute URL", () => {
     ])("keeps the credential in %s out of the span of a failed request", async (url, expected) => {
         const span = mockSpan();
         const error = new TypeError(`connect failed for ${url}`);
-        // A custom transport may accept a URL the Request constructor refuses.
         const send = composedFetch({
             hooks: otelHooks({ startSpan: () => span }),
             fetch: async () => Promise.reject(error),

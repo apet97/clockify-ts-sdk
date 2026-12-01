@@ -1,7 +1,8 @@
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "clockify-sdk-ts-115/webhook-events";
+import { assertSafeWebhookUrl } from "clockify-sdk-ts-115/webhooks";
 
-import { assertSafeWebhookUrl } from "../../orchestration/webhook-url.js";
 import { dispatchedWrite, createdRefs, successResult } from "../../result.js";
 import { totalUnitOf } from "../expenses.js";
 import { redactWebhook } from "../webhooks.js";
@@ -21,77 +22,6 @@ import {
 } from "./resolve.js";
 import type { AnyRecord } from "./types.js";
 import type { WorkflowContext as Context } from "./types.js";
-
-// The full webhook event set the Clockify API accepts, mirroring the generated
-// `ClockifyApi.WebhookEventType` union. `clockify_setup_webhook` binds its
-// `event`/`webhook_event` enum to this, so the workflow tool now accepts every
-// event the low-level `clockify_webhooks_create` tool already takes as a free
-// string — it previously listed only 12 and hard-rejected the other 39 valid
-// events at schema validation. `satisfies` rejects any typo/removed event; the
-// exhaustiveness guard below fails the build if the generated union gains one.
-export const WEBHOOK_EVENTS = [
-    "NEW_TIME_ENTRY",
-    "TIME_ENTRY_UPDATED",
-    "TIME_ENTRY_DELETED",
-    "TIME_ENTRY_SPLIT",
-    "TIME_ENTRY_RESTORED",
-    "NEW_TIMER_STARTED",
-    "TIMER_STOPPED",
-    "NEW_PROJECT",
-    "PROJECT_UPDATED",
-    "PROJECT_DELETED",
-    "NEW_TASK",
-    "TASK_UPDATED",
-    "TASK_DELETED",
-    "NEW_CLIENT",
-    "CLIENT_UPDATED",
-    "CLIENT_DELETED",
-    "NEW_TAG",
-    "TAG_UPDATED",
-    "TAG_DELETED",
-    "USER_JOINED_WORKSPACE",
-    "USER_DELETED_FROM_WORKSPACE",
-    "USER_DEACTIVATED_ON_WORKSPACE",
-    "USER_ACTIVATED_ON_WORKSPACE",
-    "USER_EMAIL_CHANGED",
-    "USER_UPDATED",
-    "USERS_INVITED_TO_WORKSPACE",
-    "LIMITED_USERS_ADDED_TO_WORKSPACE",
-    "NEW_INVOICE",
-    "INVOICE_UPDATED",
-    "NEW_APPROVAL_REQUEST",
-    "APPROVAL_REQUEST_STATUS_UPDATED",
-    "TIME_OFF_REQUESTED",
-    "TIME_OFF_REQUEST_UPDATED",
-    "TIME_OFF_REQUEST_APPROVED",
-    "TIME_OFF_REQUEST_REJECTED",
-    "TIME_OFF_REQUEST_STARTED",
-    "TIME_OFF_REQUEST_WITHDRAWN",
-    "BALANCE_UPDATED",
-    "EXPENSE_CREATED",
-    "EXPENSE_UPDATED",
-    "EXPENSE_DELETED",
-    "EXPENSE_RESTORED",
-    "ASSIGNMENT_CREATED",
-    "ASSIGNMENT_UPDATED",
-    "ASSIGNMENT_DELETED",
-    "ASSIGNMENT_PUBLISHED",
-    "USER_GROUP_CREATED",
-    "USER_GROUP_UPDATED",
-    "USER_GROUP_DELETED",
-    "COST_RATE_UPDATED",
-    "BILLABLE_RATE_UPDATED",
-] as const satisfies readonly ClockifyApi.WebhookEventType[];
-
-// Compile-time drift guard: if the generated WebhookEventType union gains a
-// member missing from WEBHOOK_EVENTS, `_MissingWebhookEvent` becomes that member
-// (not `never`), the assertion type collapses to `false`, and `const … = true`
-// fails type-check — forcing this list back in sync with the regenerated SDK.
-type _MissingWebhookEvent = Exclude<ClockifyApi.WebhookEventType, (typeof WEBHOOK_EVENTS)[number]>;
-const _webhookEventsExhaustive: _MissingWebhookEvent extends never ? true : false = true;
-void _webhookEventsExhaustive;
-
-const WEBHOOK_EVENT_SET: ReadonlySet<string> = new Set(WEBHOOK_EVENTS);
 
 interface TimeOffRequestPreview {
     workspaceId: string;
@@ -113,8 +43,7 @@ function optionalBoolean(value: unknown, name: string): boolean | undefined {
 }
 
 function webhookEvent(value: string): ClockifyApi.WebhookEventType {
-    if (!WEBHOOK_EVENT_SET.has(value)) throw new TypeError("webhook_event is invalid");
-    const matched = WEBHOOK_EVENTS.find((candidate) => candidate === value);
+    const matched = CLOCKIFY_WEBHOOK_EVENT_NAMES.find((candidate) => candidate === value);
     if (matched === undefined) throw new TypeError("webhook_event is invalid");
     return matched;
 }
@@ -239,17 +168,8 @@ export async function requestTimeOff(
     ctx: Context,
     args: AnyRecord,
 ): Promise<TimeOffRequestPreview | CallToolResult> {
-    // The submit period shape is policy-unit dependent: DAYS-unit policies reject
-    // {start,end} and want {start,days}; HOURS-unit policies want {start,end} and
-    // reject days (live-verified 2026-06-21). The tool can't see the policy unit,
-    // so require at least one of end / days before any mutation. Mirrors the
-    // domain tool clockify_time_off_requests_submit. See discrepancies.md
-    // `time-off.submit.period-shape-is-policy-type-dependent`.
     const end = str(args.end);
     const days = typeof args.days === "number" ? args.days : undefined;
-    // Throw rather than early-return an errorResult: prepareWorkflow's catch adds
-    // this tool's policy-aware recovery hint, which a bare errorResult would drop
-    // in favour of the generic invalid_request text.
     if (end && days !== undefined) {
         throw new Error("provide exactly one of `end` or `days`, not both");
     }
@@ -376,11 +296,6 @@ export async function executeScheduleWork(
 }
 
 export async function setupWebhook(ctx: Context, args: AnyRecord) {
-    // assertSafeWebhookUrl enforces HTTPS and rejects SSRF targets
-    // (loopback / private / link-local / unique-local / cloud-metadata
-    // hosts and localhost-ish names) before the preview is built, so even a
-    // dry_run refuses a bad host. DNS-rebinding is out of scope (offline
-    // guard); see orchestration/webhook-url.ts.
     const url = assertSafeWebhookUrl(str(args.url));
     const eventValue = str(args.webhook_event) || str(args.event);
     if (!eventValue) throw new Error("webhook_event is required");
@@ -403,8 +318,6 @@ export async function executeSetupWebhook(
     const webhook = await dispatchedWrite(ctx.client.webhooks.create(preview));
     return successResult(
         "clockify_setup_webhook",
-        // Redact the authToken shared-secret before it enters the result envelope —
-        // Clockify returns it on create, and an agent transcript would leak it.
         redactWebhook(webhook),
         { workspaceId: ctx.workspaceId },
         {

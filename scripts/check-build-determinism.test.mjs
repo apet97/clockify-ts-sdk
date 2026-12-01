@@ -11,11 +11,6 @@ import {
 } from "./lib/build-determinism-contract.mjs";
 import { makeStepGroupsForPhase } from "./lib/verify-plan.mjs";
 
-// docs/build-determinism-contract.json was read by no script at all until
-// 2026-07-28 — check-build-determinism.mjs hardcoded the package and dist path
-// it claimed to govern. These tests keep the contract load-bearing: the checker
-// takes its two real inputs from it, and its declared wiring must match where
-// the verify plan actually schedules the gate.
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const realContract = JSON.parse(readFileSync(path.join(root, CONTRACT_PATH), "utf8"));
 
@@ -57,8 +52,6 @@ test("an empty requiredBehavior is rejected", () => {
 
 test("a make target that does not run the checker fails", () => {
     const args = realArgs();
-    // Drop only the checker invocation; the sibling `node --test ...test.mjs`
-    // line stays, so this proves the recipe is matched on the checker itself.
     args.makefile = args.makefile.replaceAll("node scripts/check-build-determinism.mjs", "@true");
     assert.match(
         validateBuildDeterminismContract(args).join("\n"),

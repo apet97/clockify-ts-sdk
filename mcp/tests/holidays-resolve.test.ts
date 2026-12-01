@@ -13,7 +13,6 @@ afterEach(async () => {
     await teardown();
 });
 
-// 24-hex ids so the resolvers treat them as real ids (a non-hex ref is a name).
 const ALICE = "aaaaaaaaaaaaaaaaaaaaaaaa";
 const BOB = "bbbbbbbbbbbbbbbbbbbbbbbb";
 const SAM1 = "cccccccccccccccccccccccc";
@@ -182,16 +181,16 @@ describe("holidays create/update resolve NAME -> id before scopeFilter", () => {
 
     it("holidays_update resolves an explicit user NAME but leaves carried-forward ids untouched", async () => {
         const captured: Record<string, unknown> = {};
-        // A holiday whose existing assignment is real 24-hex ids carried forward.
         const existing = {
             id: "hol-1",
             name: "Christmas",
             datePeriod: { startDate: "2026-12-25", endDate: "2026-12-25" },
             occursAnnually: true,
             userIds: [BOB],
+            userGroupIds: [],
+            everyoneIncludingNew: false,
         };
         const client = await connect(holidaysContext(captured, existing));
-        // Explicit name replaces the assignment -> resolves "Alice" to ALICE.
         const res = await callGuarded(client, {
             name: "clockify_holidays_update",
             arguments: { holidayId: "hol-1", userIds: ["Alice"] },
@@ -200,8 +199,6 @@ describe("holidays create/update resolve NAME -> id before scopeFilter", () => {
         const update = captured.update as { users?: { ids?: string[] } };
         expect(update.users?.ids).toEqual([ALICE]);
 
-        // And with no explicit arg, the carried-forward BOB id is sent untouched
-        // (no name resolution, no rewrite).
         const captured2: Record<string, unknown> = {};
         const client2 = await connect(holidaysContext(captured2, existing));
         const res2 = await callGuarded(client2, {

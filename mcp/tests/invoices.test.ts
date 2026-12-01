@@ -13,10 +13,6 @@ afterEach(async () => {
     await teardown();
 });
 
-/**
- * Mock the invoice client. `get` returns a representative GET shape: tax/discount
- * are ×100-scaled ints, plus read-only fields (amount/status) the PUT rejects.
- */
 function invoicesContext(
     captured: Record<string, unknown>,
     invoiceOverrides: Record<string, unknown> = {},
@@ -40,10 +36,10 @@ function invoicesContext(
                         dueDate: "2026-07-01T00:00:00Z",
                         taxType: "NONE",
                         visibleZeroFields: ["TAX_2"],
-                        discount: 1000, // 10%
-                        tax: 1500, // 15%
+                        discount: 1000,
+                        tax: 1500,
                         tax2: 0,
-                        amount: 99999, // read-only/computed — must not echo back
+                        amount: 99999,
                         status: "SENT",
                         ...invoiceOverrides,
                     };
@@ -106,31 +102,38 @@ describe("clockify_invoices_update — GET-then-PUT (no silent zeroing / field w
             arguments: { invoiceId: "inv-1", note: "New note" },
         });
         expect(res.isError).toBeFalsy();
-        // It must read the current invoice first.
         expect(captured.get).toEqual({ workspaceId: "ws-1", invoiceId: "inv-1" });
         const update = captured.update as Record<string, unknown>;
-        // The patched field applied…
         expect(update.note).toBe("New note");
-        // …and the untouched ones survived the replace-semantics PUT…
         expect(update.subject).toBe("Original subject");
         expect(update.billFrom).toBe("ACME Inc.");
         expect(update.clientAddress).toBe("Main Street 1");
         expect(update.number).toBe("INV-001");
         expect(update.taxType).toBe("NONE");
-        expect(update.visibleZeroFields).toEqual(["TAX_2"]);
-        // …and tax/discount were name+scale mapped, not zeroed…
+        expect(update.visibleZeroFields).toEqual(["TAX_2", "TAX"]);
         expect(update.taxPercent).toBe(15);
         expect(update.discountPercent).toBe(10);
         expect(update.tax2Percent).toBe(0);
-        // …and read-only/raw fields never echoed back.
         expect(update.amount).toBeUndefined();
         expect(update.status).toBeUndefined();
         expect(update.discount).toBeUndefined();
         expect(update.tax).toBeUndefined();
-        // Workspace + invoice id pinned for the PUT.
         expect(update.workspaceId).toBe("ws-1");
         expect(update.invoiceId).toBe("inv-1");
         expect(envelope(res).ok).toBe(true);
+    });
+
+    it("changes nothing when the update would rewrite the taxes of the invoice's items", async () => {
+        const captured: Record<string, unknown> = {};
+        const items = [{ applyTaxes: "TAX1" }, { applyTaxes: "NONE" }];
+        const client = await connect(invoicesContext(captured, { items }));
+        const res = await callGuarded(client, {
+            name: "clockify_invoices_update",
+            arguments: { invoiceId: "inv-1", note: "New note" },
+        });
+        expect(res.isError).toBe(true);
+        expect(JSON.stringify(envelope(res))).toContain("items.applyTaxes");
+        expect(captured.update).toBeUndefined();
     });
 
     it("lets an explicit taxPercent/discountPercent override the carried-forward value", async () => {
@@ -248,8 +251,6 @@ describe("clockify_invoices_create — exact stored create request", () => {
         expect(captured.create).toBeUndefined();
         expect(captured.get).toBeUndefined();
         expect(captured.update).toBeUndefined();
-        // The rejection is a bad request, not an unknown runtime failure: the
-        // registry recovery for `error` is maintainer advice the agent cannot act on.
         expect((envelope(dryRun).error as { code: string }).code).toBe("invalid_request");
     });
 
@@ -313,7 +314,6 @@ describe("clockify_invoices_list — typed multi-status + sort", () => {
         const client = await connect(invoicesContext(captured));
         const res = await client.callTool({ name: "clockify_invoices_list", arguments: {} });
         expect(res.isError).toBeFalsy();
-        // No statuses/sort keys leak in when unspecified; pagination defaults to 1/50.
         expect(captured.list).toEqual({ workspaceId: "ws-1", page: 1, "page-size": 50 });
         const json = envelope(res);
         expect(json.ok).toBe(true);
@@ -376,7 +376,6 @@ describe("clockify_invoices_list — typed multi-status + sort", () => {
             arguments: { status: "SENT", statuses: ["SENT", "VOID"] },
         });
         expect(res.isError).toBeFalsy();
-        // SENT appears once; back-compat single status folds into the array.
         expect(captured.list).toEqual({
             workspaceId: "ws-1",
             page: 1,
@@ -413,7 +412,6 @@ describe("clockify_invoices_update_status — sends the invoiceStatus wire field
         };
         expect(sent.workspaceId).toBe("ws-1");
         expect(sent.invoiceId).toBe("inv-1");
-        // The wire requires `invoiceStatus`; a top-level/`status` body is rejected.
         expect(sent.body).toEqual({ invoiceStatus: "PAID" });
         expect("status" in sent.body).toBe(false);
     });
@@ -428,7 +426,6 @@ describe("clockify_invoices_info — filter mapping and envelope normalization",
             arguments: {
                 statuses: ["SENT"],
                 invoiceNumber: "INV",
-                // false pins the `!== undefined` arm against a truthiness mutant.
                 strictSearch: false,
                 sortColumn: "AMOUNT",
                 sortOrder: "ASCENDING",
@@ -437,7 +434,6 @@ describe("clockify_invoices_info — filter mapping and envelope normalization",
             },
         });
         expect(res.isError).toBeFalsy();
-        // invoices.filter takes camelCase pageSize (unlike invoices.list).
         expect(captured.filter).toEqual({
             workspaceId: "ws-1",
             page: 2,

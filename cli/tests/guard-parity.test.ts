@@ -11,13 +11,6 @@ import type { Registrar, Services } from "../src/commands/types.js";
 import { registerUsersCommand } from "../src/commands/users.js";
 import { parseDuration } from "../src/duration.js";
 
-/**
- * E1 guard-parity behavior tests (2026-08-09 audit): every row asserts the
- * command errors locally (or emits an actionable receipt) and that no client
- * call was made when a guard fires. Mirrors the mock-client idiom in
- * `crud.test.ts` / `timeoff.test.ts`.
- */
-
 function makeProgram(register: Registrar, client: ClockifyClient): Command {
     const program = new Command();
     program.exitOverride();
@@ -215,8 +208,6 @@ describe("CLI-8 — receipt next commands must run as pasted", () => {
         const next = receipt.next as Array<{ command: string }>;
         const listNext = next.find((entry) => entry.command.includes("scheduling list"));
         expect(listNext).toBeDefined();
-        // `scheduling list` exits 2 without --from/--to, so the suggested
-        // command must include both.
         expect(listNext!.command).toMatch(/--from \S+/);
         expect(listNext!.command).toMatch(/--to \S+/);
     });

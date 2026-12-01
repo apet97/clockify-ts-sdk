@@ -1,11 +1,4 @@
 #!/usr/bin/env node
-/**
- * Replay committed redacted response cassettes through the real typed SDK client.
- *
- * `replay-fixtures` checks static fixture bytes and helper arithmetic. This gate
- * starts the local mock server, seeds it with the cassette body, calls the public
- * generated client method, and asserts the parsed fields are present.
- */
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";

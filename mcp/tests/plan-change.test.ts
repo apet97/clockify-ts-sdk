@@ -6,12 +6,6 @@ import type { Context } from "../src/client.js";
 import { buildServer } from "../src/server.js";
 import { planChange } from "../src/tools/workflows/plan.js";
 
-// planChange is a pure, offline planning function: it makes no API calls and
-// only maps a free-text goal onto a static, order-sensitive INTENTS table (with
-// a FALLBACK for unmatched goals). These tests pin the routing, the ordered
-// tool chains, the mutating / confirmation accounting, and the fallback path to
-// the real implementation in src/tools/workflows/plan.ts.
-
 const ctx: Context = { workspaceId: "ws-test", client: {} as never };
 
 interface PlanStep {
@@ -55,9 +49,6 @@ afterEach(async () => {
     teardown = async () => {};
 });
 
-// buildServer never dereferences ctx.client at registration time, and planChange
-// makes no API calls — so the module-level ctx above is enough to reach the
-// REGISTERED handler (the only place `entity` is forwarded).
 async function connect(context: Context): Promise<Client> {
     const server = buildServer(context, { statelessToolGroups: "all" });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
@@ -82,13 +73,10 @@ describe("planChange — representative goals route to the expected ordered tool
             "clockify_review_week",
             "clockify_invoice_client_work",
         ]);
-        // step numbers are 1-based and contiguous
         expect(env.data.plan.map((s) => s.step)).toEqual([1, 2, 3]);
     });
 
     it("trims surrounding whitespace off the goal before echoing it (MCP-5)", async () => {
-        // `args.goal ?? "".trim()` trimmed the empty-string fallback, not the
-        // goal — precedence made the .trim() dead code.
         const env = envelopeOf(await planChange(ctx, { goal: "  log yesterday's work  " }));
         expect(env.data.goal).toBe("log yesterday's work");
         expect(env.data.intent).toBe("log finished work");
@@ -164,18 +152,14 @@ describe("planChange — delete goals never plan the opposite create (security-d
 describe("planChange — mutating and dry_run->confirm accounting", () => {
     it("counts mutating and confirmation-required steps for the invoice chain", async () => {
         const env = envelopeOf(await planChange(ctx, { goal: "bill the client" }));
-        // status (read) + review_week (read) + invoice (mutate, confirm)
         expect(env.data.mutatingSteps).toBe(1);
         expect(env.data.confirmationRequiredSteps).toBe(1);
-        // the counts equal the actual flags on the plan steps
         expect(env.data.mutatingSteps).toBe(env.data.plan.filter((s) => s.mutates).length);
         expect(env.data.confirmationRequiredSteps).toBe(
             env.data.plan.filter((s) => s.requiresConfirmation).length,
         );
-        // a confirmation step implies a mutating step in the same chain
         const confirmStep = env.data.plan.find((s) => s.requiresConfirmation);
         expect(confirmStep?.mutates).toBe(true);
-        // the confirmation note explains the handshake
         expect(env.data.notes.some((n) => n.includes("dry_run -> confirm_token"))).toBe(true);
     });
 
@@ -183,7 +167,6 @@ describe("planChange — mutating and dry_run->confirm accounting", () => {
         const env = envelopeOf(await planChange(ctx, { goal: "log finished work" }));
         expect(env.data.mutatingSteps).toBe(2);
         expect(env.data.confirmationRequiredSteps).toBe(0);
-        // with zero confirmation steps the note states the handshake is not needed
         expect(env.data.notes.some((n) => n.includes("No step in this plan needs"))).toBe(true);
     });
 

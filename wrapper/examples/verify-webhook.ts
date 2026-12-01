@@ -1,73 +1,35 @@
-/**
- * Express-style webhook handler showing both verification paths:
- *
- * 1. `verifyClockifyWebhook` — boolean check, handler maps to
- *    HTTP status itself.
- * 2. `constructEvent` — throws `WebhookSignatureMismatchError`
- *    on bad signature + `SyntaxError` on bad JSON.
- *
- * This file is pure illustration — no server is started. Drop
- * the handler into your own Express/Hono/Fastify/Bun.serve app.
- */
 import {
     constructEvent,
+    createTestDelivery,
     verifyClockifyWebhook,
     WebhookSignatureMismatchError,
-} from "clockify-sdk-ts-115";
+} from "clockify-sdk-ts-115/webhooks";
 
-// --- Pattern 1: boolean check ---
-function explicitlyMappedHandler(req: { headers: Record<string, string>; body: string }): {
-    status: number;
+const token = process.env.CLOCKIFY_WEBHOOK_TOKEN ?? "demo-token-32-chars-aaaaaaaaaaaa";
+
+interface Delivery {
+    headers: Record<string, string>;
     body: string;
-} {
-    const ok = verifyClockifyWebhook({
-        headers: req.headers,
-        expectedToken: process.env.CLOCKIFY_WEBHOOK_TOKEN!,
-    });
-    if (!ok) return { status: 401, body: "invalid signature" };
-    const event = JSON.parse(req.body) as { webhookEvent: string };
-    console.log("event:", event.webhookEvent);
-    return { status: 200, body: "ok" };
 }
 
-// --- Pattern 2: throw + map ---
-function throwBasedHandler(req: { headers: Record<string, string>; body: string }): {
-    status: number;
-    body: string;
-} {
+function booleanHandler({ headers, body }: Delivery): number {
+    if (!verifyClockifyWebhook({ headers, expectedToken: token })) return 401;
+    console.log("verified body:", JSON.parse(body));
+    return 200;
+}
+
+function throwingHandler({ headers, body }: Delivery): number {
     try {
-        const event = constructEvent<{ webhookEvent: string }>({
-            headers: req.headers,
-            payload: req.body,
-            expectedToken: process.env.CLOCKIFY_WEBHOOK_TOKEN!,
-        });
-        console.log("event:", event.webhookEvent);
-        return { status: 200, body: "ok" };
-    } catch (err) {
-        if (err instanceof WebhookSignatureMismatchError) {
-            return { status: 401, body: "invalid signature" };
-        }
-        return { status: 400, body: "invalid payload" };
+        const event = constructEvent({ headers, payload: body, expectedToken: token });
+        if (event.event === "NEW_TAG") console.log("new tag:", event.name);
+        return 200;
+    } catch (error) {
+        return error instanceof WebhookSignatureMismatchError ? 401 : 400;
     }
 }
 
-// Smoke: feed both handlers a valid + an invalid request to show
-// the wiring without needing a real Clockify webhook delivery.
-const goodSignature = process.env.CLOCKIFY_WEBHOOK_TOKEN ?? "demo-token-32-chars-aaaaaaaaaaaa";
-const goodBody = JSON.stringify({ webhookEvent: "NEW_TAG" });
+const delivery = createTestDelivery({ event: "NEW_TAG", payload: { name: "Urgent" }, token });
 
-console.log(
-    "explicit ok:",
-    explicitlyMappedHandler({
-        headers: { "Clockify-Signature-Token": goodSignature },
-        body: goodBody,
-    }),
-);
-console.log(
-    "throw ok:",
-    throwBasedHandler({
-        headers: { "Clockify-Signature-Token": goodSignature },
-        body: goodBody,
-    }),
-);
-console.log("throw 401:", throwBasedHandler({ headers: {}, body: goodBody }));
+console.log("boolean:", booleanHandler(delivery));
+console.log("throwing:", throwingHandler(delivery));
+console.log("unsigned:", throwingHandler({ ...delivery, headers: {} }));

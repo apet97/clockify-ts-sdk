@@ -22,18 +22,12 @@ describe("MCP package contract", () => {
     it("does not throw on missing env; defers to a setup_required context", () => {
         const ctx = loadContext({});
         expect(ctx.setupError).toBeInstanceOf(MissingCredentialsError);
-        // The renamed package and bin still appear in the missing-env guidance.
         expect(ctx.setupError?.message).toMatch(/@apet97\/clockify-mcp-115/);
         expect(ctx.setupError?.message).toMatch(/clockify115-mcp/);
-        // The throw is deferred to first client/workspace access.
         expect(() => ctx.client).toThrow(MissingCredentialsError);
         expect(() => ctx.workspaceId).toThrow(MissingCredentialsError);
     });
 
-    // A whitespace-only credential is truthy. Before the trim it slipped past
-    // the deferred setup_required path into createClockifyClient, which
-    // rejected it with a bare TypeError -- the process died at startup instead
-    // of answering setup_required, contradicting the documented contract.
     it.each([
         ["CLOCKIFY_API_KEY", { CLOCKIFY_API_KEY: "   ", CLOCKIFY_WORKSPACE_ID: "ws" }],
         ["CLOCKIFY_WORKSPACE_ID", { CLOCKIFY_API_KEY: "k", CLOCKIFY_WORKSPACE_ID: "   " }],
@@ -167,12 +161,10 @@ describe("MCP base URL allowlist (H1)", () => {
     });
 
     it("allows an arbitrary host only when allowNonClockifyHttpsHost is opted in", () => {
-        // Strict by default: the arbitrary host is rejected.
         expect(() =>
             loadContext({ ...goodEnv, CLOCKIFY_BASE_URL: "https://my-proxy.example.com/api/v1" }),
         ).toThrow(/not an allowlisted Clockify host/);
 
-        // With the explicit opt-in it is accepted (and warns).
         const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
         const ctx = loadContext(
             { ...goodEnv, CLOCKIFY_BASE_URL: "https://my-proxy.example.com/api/v1" },
@@ -200,9 +192,6 @@ describe("MCP routing (ROUTE-002/P02-08)", () => {
         });
     });
 
-    // buildRoutingOptions supplies acknowledgeUnconfirmedRegion on the
-    // operator's behalf, so an inherited CLOCKIFY_REGION would otherwise route
-    // authenticated traffic to an unproven host with nothing on the record.
     it("records a startup notice for an unconfirmed region and stays silent for global", () => {
         expect(loadContext({ ...goodEnv, CLOCKIFY_REGION: "eu" }).startupNotices).toEqual([
             expect.stringContaining('unconfirmed "eu"'),
@@ -229,12 +218,6 @@ describe("MCP routing (ROUTE-002/P02-08)", () => {
     });
 
 
-    // REGIONAL_PREFIXES / KNOWN_REGIONS are hand-written in BOTH cli/src/client.ts
-    // and mcp/src/client.ts, and nothing else compares them -- not to each other,
-    // and not to the SDK union that decides which values actually route. The
-    // exhaustive Record binds this copy to ClockifyRegion at compile time, so
-    // TypeScript reds the test if the SDK adds or drops a profile, and the
-    // assertions below red it if this package's copy drifts from that union.
     it("accepts exactly the regions the SDK routes, and no others", () => {
         const sdkRegions: Record<ClockifyRegion, true> = {
             global: true,
@@ -245,8 +228,6 @@ describe("MCP routing (ROUTE-002/P02-08)", () => {
             developer: true,
         };
         expect([...KNOWN_REGIONS].sort()).toEqual(Object.keys(sdkRegions).sort());
-        // The subdomain-capable subset is every region with a regional prefix:
-        // "global" has no prefix and "developer" is a distinct documented host.
         expect([...REGIONAL_PREFIXES].sort()).toEqual(
             Object.keys(sdkRegions)
                 .filter((region) => region !== "global" && region !== "developer")
@@ -255,8 +236,6 @@ describe("MCP routing (ROUTE-002/P02-08)", () => {
     });
 
     it("builds a context for an approved CLOCKIFY_REGION and routes to the regional host", async () => {
-        // Observe the dispatched host: proves the routing arm (not the
-        // default/environment arm) actually reached createClockifyClient.
         const dispatch = vi.fn<typeof fetch>().mockImplementation(
             async () =>
                 new Response("{}", {
@@ -277,8 +256,6 @@ describe("MCP routing (ROUTE-002/P02-08)", () => {
     });
 
     it("builds a context for CLOCKIFY_REGION + CLOCKIFY_SUBDOMAIN and keeps the regional regular host", async () => {
-        // A subdomain profile changes only reports routing; the regular-service
-        // host staying regional still proves the routing arm was taken.
         const dispatch = vi.fn<typeof fetch>().mockImplementation(
             async () =>
                 new Response("{}", {

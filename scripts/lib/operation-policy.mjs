@@ -1,4 +1,3 @@
-// Default-deny for POST reads. Each entry describes what the submitted filter retrieves.
 export const postReads = {
     searchAuditLogs: "Searches audit events.",
     filterInvoices: "Filters the invoice collection.",
@@ -66,4 +65,18 @@ export const privileged = {
     copyScheduledAssignment: "Copies a member's assigned work.",
     changeRecurringPeriod: "Changes a member's assignment series.",
     publishAssignments: "Publishes members' schedules.",
+};
+
+export const replacingUpdates = {
+    putWorkspacesWorkspaceIdClientsClientId: "clientUpdate",
+    updateWorkspaceCustomField: "customFieldUpdate",
+    updateExpenseCategory: "expenseCategoryUpdate",
+    updateHoliday: "holidayUpdate",
+    updateInvoice: "invoiceUpdate",
+    updateProject: "projectUpdate",
+    putWorkspacesWorkspaceIdTagsTagId: "tagUpdate",
+    updateTaskOnProject: "taskUpdate",
+    putWorkspacesWorkspaceIdTimeEntriesTimeEntryId: "timeEntryUpdate",
+    updateTimeOffPolicy: "timeOffPolicyUpdate",
+    updateWebhook: "webhookUpdate",
 };

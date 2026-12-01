@@ -132,12 +132,6 @@ if (failures.length > 0) {
 
 const tools = readJson(contract.toolsMetadata, "toolsMetadata");
 const summary = tools.summary ?? {};
-// The expected counts are not hand-typed in the contract: they come from
-// docs/mcp-tool-manifest.json, which runtime introspection generates and
-// mcp-tool-manifest-drift keeps honest. This makes the check a genuine
-// cross-source comparison (registered runtime surface vs hand metadata)
-// instead of two hand copies of the same number. Exactness anchors live in
-// mcp/tests/server.test.ts and mcp/tests/tool-manifest.test.ts.
 const manifest = readJson("docs/mcp-tool-manifest.json", "toolManifest");
 const expectedCounts = manifest.summary ?? {};
 for (const field of ["totalTools", "workflowTools", "domainTools"]) {
@@ -176,7 +170,7 @@ for (const [label, relativePath] of Object.entries(contract.sourceEvidence ?? {}
     readRelative(relativePath, `sourceEvidence.${label}`);
 }
 
-const resourcesText = readEvidence("resources");
+const resourcesText = readEvidence("resources") + readEvidence("reportsApp");
 const promptsText = readEvidence("prompts");
 const outputSchemaText = readEvidence("outputSchema");
 const serverTestText = readEvidence("serverTest");
@@ -215,12 +209,6 @@ if (failures.length > 0) {
 
 console.log(`MCP contract passed (${summary.totalTools} tools, ${contract.expected.resources.length} resources, ${contract.expected.prompts.length} prompts)`);
 
-// A checker that dies mid-run (e.g. ENOSPC) leaves this line missing or
-// short instead of looking identical to a clean pass (R2). checksExecuted
-// approximates every assertion this run actually performed: 3 toolManifest
-// shape checks, 3 summary-field comparisons, 2 array-length cross-checks,
-// the 3 fixed output-schema checks, and 3 per
-// expected resource/prompt.
 const checksExecuted =
     3 +
     3 +

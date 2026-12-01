@@ -4,7 +4,6 @@ import { seedId } from "./host-upstream.mjs";
 
 const start = "2026-04-01T09:00:00Z";
 const end = "2026-04-30T17:00:00Z";
-// Optional fields needed to express a meaningful operation, beyond JSON Schema's required list.
 const changes = {
     sdk_snippet: { topic: "pagination", surface: "sdk" },
     docs_search: { query: "authentication" },
@@ -99,7 +98,6 @@ export async function scripted(config, task, surface, oracle) {
             if (guarded && reply.data?.confirm_token)
                 reply = await invoke({ ...args, confirm_token: reply.data.confirm_token });
             if (oracle && (!reply.ok || reply.clarification)) {
-                // Printed only as an offline gate diagnostic, never copied into receipts.
                 throw new Error(name + ": " + (reply.error?.message ?? "validation or clarification"));
             }
         }

@@ -15,7 +15,7 @@ Do not paste secrets, customer data, raw live probe captures, or private tokens.
 - [ ] SDK wrapper (`wrapper/*.ts`, `wrapper/tests/**`, `wrapper/examples/**`)
 - [ ] CLI (`cli/src/**`, `cli/tests/**`, `cli/README.md`)
 - [ ] MCP (`mcp/src/**`, `mcp/tests/**`, `mcp/README.md`)
-- [ ] OpenAPI / local generator / GOCLMCP handoff (`scripts/generate-sdk-from-openapi.mjs`, generated metadata)
+- [ ] OpenAPI spec / local generator (`spec/**`, `scripts/generate-sdk-from-openapi.mjs`, generated metadata)
 - [ ] Docs or contracts (`docs/**`, `README.md`, `CONTRIBUTING.md`)
 - [ ] Package/install surface (`package.json`, lockfiles, pack smoke, runtime support)
 - [ ] Governance (`SECURITY.md`, `.github/ISSUE_TEMPLATE/**`, PR template)
@@ -53,7 +53,7 @@ Do not paste secrets, customer data, raw live probe captures, or private tokens.
 
 ## Generated-path discipline
 
-- [ ] Did not hand-edit `spec/corrected/**`.
+- [ ] A change to `spec/corrected/**` carries its entry in `spec/evidence/discrepancies.md` and the refreshed `local-spec-provenance.json`.
 - [ ] Did not hand-edit `output/ts-sdk/**`.
 - [ ] Did not hand-edit `wrapper/src/**`.
 - [ ] Did not commit raw probe files from `spec/evidence/probes/*.{json,hdr}`.

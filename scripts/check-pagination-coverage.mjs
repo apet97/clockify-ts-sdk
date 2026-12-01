@@ -1,26 +1,4 @@
 #!/usr/bin/env node
-// Reconcile the SDK's documentary `KNOWN_PAGINATED_METHODS` (wrapper/iter.ts)
-// against the corrected spec's own pagination signals (query/body `page` +
-// `page-size` fields, and the `x-clockify-last-page-header` stamp), deriving
-// every set from its source rather than hand-typing counts.
-//
-// `KNOWN_PAGINATED_METHODS` is explicitly documented as a non-exhaustive,
-// non-load-bearing curated subset covering only bare-array-response
-// pagination (see its docstring in wrapper/iter.ts: "Not load-bearing for
-// iterAll -- the helper accepts any matching call site, not just these").
-// Many spec-paginated operations (expenses, invoices, holidays, custom
-// fields, balances, entity-change feeds, webhook logs, ...) return
-// envelope-shaped responses instead and are deliberately handled outside
-// this registry. Asserting the two sets are EQUAL would therefore be a
-// false-red generator against that legitimate design choice.
-//
-// What genuinely IS a bug, and what this gate hard-fails on: any
-// `KNOWN_PAGINATED_METHODS` entry the spec no longer backs with a pagination
-// signal at all -- i.e. `known ⊆ (page-stamped ∪ last-page-header-stamped)`
-// must hold. The reverse direction (spec-stamped ops absent from the
-// documentary registry) is reported for human review, not failed on, since
-// classifying each as "different convention" vs. "should be added" needs
-// per-operation judgment this script cannot safely automate.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -37,7 +15,6 @@ function readText(relativePath) {
     return fs.readFileSync(path.join(root, relativePath), "utf8");
 }
 
-/** Resolve a local `#/...` JSON-pointer `$ref` against the parsed spec document. */
 function deref(schema, document) {
     if (!schema?.$ref?.startsWith("#/")) return schema;
     return schema.$ref
@@ -50,7 +27,6 @@ function pairKey([resource, method]) {
     return `${resource}.${method}`;
 }
 
-/** Every `(resource, method)` pair `wrapper/iter.ts` documents as paginated. */
 function extractKnownPaginatedMethods() {
     const source = readText("wrapper/iter.ts");
     const block = source.match(
@@ -65,13 +41,6 @@ function extractKnownPaginatedMethods() {
     ]);
 }
 
-/**
- * operationId -> [group, method] for every generated SDK operation, using the
- * spec's own `x-fern-sdk-group-name`/`x-fern-sdk-method-name` stamps (the
- * generator's own naming source), falling back to the committed
- * operationId-derived classification for the handful of operations that
- * have no fern stamp.
- */
 function buildOperationNameIndex(document) {
     const fallback = new Map(
         readJson("docs/sdk-operation-naming-classifications.json").classifications.map((entry) => [
@@ -92,12 +61,6 @@ function buildOperationNameIndex(document) {
     return index;
 }
 
-/**
- * Every operationId that signals `page`/`page-size` pagination, either as a
- * query parameter or as a field on the JSON request body (e.g. the
- * audit-log search endpoint paginates through its POST body, not the query
- * string).
- */
 function findPageStampedOperations(document) {
     const found = [];
     for (const pathItem of Object.values(document.paths ?? {})) {
@@ -117,7 +80,6 @@ function findPageStampedOperations(document) {
     return found;
 }
 
-/** Every operationId stamped `x-clockify-last-page-header`. */
 function findLastPageHeaderOperations(document) {
     const found = [];
     for (const pathItem of Object.values(document.paths ?? {})) {

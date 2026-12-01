@@ -12,8 +12,6 @@ interface FakeRawResponse {
     url: string;
 }
 
-/** Mock a `ResponseAwarePromise<T>` (the shape every
- *  generated SDK method returns).  */
 function fakeResponsePromise<T>(data: T, raw: FakeRawResponse) {
     return Object.assign(Promise.resolve(data), {
         async withRawResponse() {

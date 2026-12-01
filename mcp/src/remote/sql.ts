@@ -14,7 +14,6 @@ export async function withTransaction<T>(
         try {
             await connection.query("ROLLBACK");
         } catch {
-            // Preserve the owning transaction failure.
         }
         throw error;
     } finally {

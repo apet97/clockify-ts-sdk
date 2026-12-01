@@ -16,7 +16,6 @@ async function listen(server) {
 }
 
 export async function proveApiKeyService() {
-    // Exercise the public Fetch handler directly as well as the compiled Node entrypoint.
     const { createClockifyMcpHttpHandler } = await import("../dist/http.js");
     const portable = createClockifyMcpHttpHandler({ mode: "api-key", hostAllowlist: ["localhost"], logger() {} });
     try {
@@ -249,12 +248,11 @@ export async function proveApiKeyService() {
             assert.deepEqual([foreign.ok, foreign.error, foreign.recovery], refused);
         }
         assert.ok((await remove(callers[0], controls)).ok);
-        // A replayed token and another caller's token must look the same.
         const replayed = await remove(callers[0], controls);
         assert.deepEqual([replayed.ok, replayed.error, replayed.recovery], refused);
         hold = true;
         const concurrent = Promise.all(callers.map(list));
-        void concurrent.catch(() => {}); // Observed below after releasing the upstream barrier.
+        void concurrent.catch(() => {});
         await waitFor(() => held === 2, "two concurrently admitted upstream calls");
         const busy = (await rpc("tools/list", callers[0], undefined, undefined, callers[1].workspace)).response;
         assert.equal(busy.status, 429);

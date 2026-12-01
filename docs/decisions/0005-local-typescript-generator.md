@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted.
+Accepted. Since 2026-12-01 the corrected spec's source is this repository
+([0007](./0007-corrected-spec-source.md)); the generator decision is unchanged.
 
 ## Context
 
@@ -36,8 +37,8 @@ source-shape fix to preserve compatibility.
   SDK/CLI/MCP runtime dependencies.
 - Existing SDK, CLI, and MCP compatibility gates remain the proof that the
   generated layer is a compatible replacement.
-- `spec/fern/**` can remain as historical evidence or fallback input during the
-  transition, but it is not the default TypeScript generation path.
+- The Fern configuration (`spec/fern/**`) stayed as a fallback during the
+  transition and was removed on 2026-12-01. Git history keeps the files.
 
 ## Proof
 

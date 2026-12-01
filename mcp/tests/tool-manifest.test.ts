@@ -64,7 +64,6 @@ describe("mcp tool manifest", () => {
         expect(summary.totalTools).toBe(165);
         expect(summary.workflowTools).toBe(25);
         expect(summary.domainTools).toBe(140);
-        // 23 destructive-risk tools + clockify_entries_update's raised hint.
         expect(summary.destructiveTools).toBe(25);
         expect(summary.guardedTools).toBe(73);
         expect(summary.riskDistribution).toEqual({
@@ -117,14 +116,6 @@ describe("mcp tool manifest", () => {
     });
 
     it("committed idempotentHint equals a fresh live introspection for every tool", () => {
-        // The other three annotations (readOnlyHint/destructiveHint/openWorldHint) are
-        // derived from `risk` (raised only by TOOL_HINT_ESCALATIONS) and are pinned above by
-        // re-deriving the expected value from TOOL_RISK_BY_NAME. idempotentHint is the one annotation that is NOT purely
-        // risk-derived — result.ts computes it as `idempotent ?? risk === "read"`, so a tool
-        // can opt into `idempotent: true` regardless of risk (e.g. timeOff/requests.ts). A
-        // flipped opt-in flag would silently desync the committed manifest from runtime
-        // behavior with no other test noticing; comparing against a live introspection (not
-        // a hand-maintained expected set) catches that without knowing the override list.
         const server = buildServer(fakeContext());
         const registered = registeredToolsFor(server);
         for (const tool of manifest.tools) {

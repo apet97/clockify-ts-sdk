@@ -1,15 +1,5 @@
-/**
- * Wire `composedFetch` lifecycle hooks to a Datadog-style
- * metrics + logger sink. The hooks are the same shape Honeycomb,
- * Sentry breadcrumbs, OpenTelemetry, or any structured logger
- * would consume.
- *
- * Run: `npx tsx examples/middleware-datadog.ts` (no API calls
- * unless you also pass valid creds).
- */
 import { createClockifyClient } from "clockify-sdk-ts-115";
 
-// Pretend these are real Datadog dogstatsd / Honeycomb / etc.
 const metrics = {
     increment(name: string, tags: Record<string, string | number>) {
         console.log(`[metric] +1 ${name} ${JSON.stringify(tags)}`);
@@ -30,9 +20,6 @@ const logger = {
     },
 };
 
-// `??` alone would not catch CLOCKIFY_API_KEY="" (an empty string is
-// neither null nor undefined), and this repo's own local-proof convention
-// runs with exactly that — treat a blank string the same as unset.
 const envApiKey = process.env.CLOCKIFY_API_KEY;
 const client = createClockifyClient({
     apiKey: envApiKey && envApiKey.length > 0 ? envApiKey : "demo-key",

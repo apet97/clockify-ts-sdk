@@ -97,13 +97,9 @@ describe("scheduling read and create commands", () => {
         const publishes: Record<string, unknown>[] = [];
         const client = {
             scheduling: {
-                // Live Clockify has no single-assignment create; the command uses the
-                // recurring endpoint (one-off when recurringAssignment is omitted) and
-                // --publish maps to the separate range-based publish op.
                 createRecurring: async (req: Record<string, unknown>) => {
                     calls.push(req);
                     const body = req.body as Record<string, unknown>;
-                    // createRecurring returns an ARRAY (one entry per occurrence).
                     return [
                         {
                             id: "a-9",
@@ -276,11 +272,9 @@ describe("scheduling read and create commands", () => {
             scheduling: {
                 createRecurring: async (req: Record<string, unknown>) => {
                     calls.push(req);
-                    // createRecurring returns an ARRAY (one entry per occurrence).
                     return [{ id: "a-10", ...(req.body as Record<string, unknown>) }];
                 },
                 publish: async () => {
-                    /* --publish maps to the separate range-based publish op */
                 },
             },
         };

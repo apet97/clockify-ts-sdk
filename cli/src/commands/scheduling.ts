@@ -1,12 +1,3 @@
-/**
- * `clk115 scheduling list` / `clk115 scheduling create`.
- *
- * Live Clockify scheduling has strict role gating (workspace owner +
- * scheduling addon enabled). `create` therefore defaults to draft mode
- * (`published: false`). A create failure surfaces normally; if the draft is
- * created but the separate publish call fails, the receipt preserves the ID
- * and exact publish request before the command returns a failure exit code.
- */
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
@@ -65,7 +56,6 @@ interface CreatedAssignment {
     period?: { start?: string; end?: string };
 }
 
-/** The first created row, or undefined when the response names none. */
 function identifiedAssignment(rows: unknown): CreatedAssignment | undefined {
     const first: unknown = Array.isArray(rows) ? rows[0] : undefined;
     if (first === null || typeof first !== "object" || !("id" in first)) return undefined;
@@ -147,10 +137,6 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
         )
         .requiredOption("--user <id>", "User ID to assign.")
         .requiredOption("--project <id>", "Project ID.")
-        // RFC3339 only, deliberately: these values are forwarded to the wire
-        // verbatim (no promoteDateBoundary), and the generated request body
-        // documents `yyyy-MM-ddThh:mm:ssZ` — a bare date would reach Clockify
-        // unpromoted, so the help must not promise it.
         .requiredOption("--start <date>", "Period start (RFC3339, e.g. 2026-05-01T00:00:00Z).")
         .requiredOption("--end <date>", "Period end (RFC3339, e.g. 2026-05-05T00:00:00Z).")
         .requiredOption("--hours-per-day <n>", "Daily hour load (e.g. 6).", parseFloatArg)
@@ -163,10 +149,6 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
             const start = requireRfc3339Timestamp(opts.start, "start");
             const end = requireRfc3339Timestamp(opts.end, "end");
             const { client, workspaceId, output } = await resolveContext(this, services);
-            // Live Clockify has no single-assignment create (POST /scheduling/assignments
-            // 404s); the real create path is the recurring endpoint, which models a one-off
-            // when recurringAssignment is omitted. --publish maps to the separate range-based
-            // publish op for the assignment window.
             const body: ClockifyRequestBody<ClockifyApi.CreateRecurringSchedulingRequest> = {
                 userId: opts.user,
                 projectId: opts.project,
@@ -179,10 +161,8 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
             if (opts.billable) body.billable = true;
             if (opts.includeNonWorkingDays) body.includeNonWorkingDays = true;
             const req: ClockifyApi.CreateRecurringSchedulingRequest = { workspaceId, body };
-            // createRecurring returns an ARRAY (one entry per occurrence; a one-off has one).
             const created = identifiedAssignment(await dispatchedWrite(this, client.scheduling.createRecurring(req)));
             if (created === undefined) {
-                // Publishing acts on the user's whole window, so it needs a created row to act for.
                 throw new Error(
                     "Clockify accepted the request, but its response identifies no created assignment. " +
                         (opts.publish === true ? "Nothing was published. " : "") +
@@ -191,7 +171,6 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
             }
             let publication: SchedulingPublicationState = { kind: "draft" };
             if (opts.publish === true) {
-                // publish is range-scoped; narrow to the just-assigned user to limit blast radius.
                 const publishRequest: ClockifyRequestBody<ClockifyApi.PublishSchedulingRequest> = {
                     start,
                     end,
@@ -272,9 +251,6 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
                             ? [{ command: recoveryCommand, reason: recoveryReason }]
                             : [
                                   {
-                                      // CLI-8: `scheduling list` exits 2 without
-                                      // --from/--to, so the pasted command must carry
-                                      // the assignment's own window.
                                       command: `clk115 scheduling list --from ${baseData.start} --to ${baseData.end} --json`,
                                       reason: "Verify the assignment appears.",
                                   },

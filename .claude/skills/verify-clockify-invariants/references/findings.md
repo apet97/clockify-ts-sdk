@@ -20,6 +20,7 @@ The five findings from `305c0fd7` are closed. Their pre-fix behaviours remain se
 - `links-*` mutants remove one such fact each. The same removals applied to the source fail the wrapper tests, except the generated loop's eager clone, which model and tests agree is superseded before a collection can run (`layer-core-eager`).
 - SDK-1 and SDK-9 (`1985d69d`) extended P5 through add-on 401 remapping and added P5b for error-body reads that reject with the attempt signal still live. The signal-abandon path remains possible. The HTTP tests check exact status, headers, cause, retries and cancellation separately.
 - The per-key admission and quota work added the API-key confirmation family. It uses a memory-store binding distinct from the PostgreSQL principal/client predicate.
+- The first `batch` stopped at the first 429, lost the results of applied writes on an interrupt outside NDJSON output, and went on sending rows after stdout was closed. `612a922c` fixed these before a release contained the command. The `mut-batch-*` runs keep them as faults. After the second interrupt it waited without end for an output that nobody read; `ab608ef3` fixed that, and `mut-batch-wait-for-reader` keeps it.
 
 ## Prior-scope receipts
 

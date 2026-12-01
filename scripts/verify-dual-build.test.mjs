@@ -1,112 +1,69 @@
-#!/usr/bin/env node
-// Behavioral proof for wrapper/scripts/verify-dual-build.sh: copies the
-// REAL, already-built wrapper/dist/{esm,cjs} trees (not a hand-authored
-// stub -- a stub would have to duplicate the curated public surface list
-// and would drift from it silently) into an isolated temp fixture shaped
-// like the wrapper root, runs the unmodified script against the pristine
-// copy as a happy-path control, then mutates ONE curated export out of the
-// ESM copy and re-runs to prove the script reds on exactly that gap.
-// Nothing under wrapper/ is ever touched -- the mutation lives entirely in
-// the temp copy, so there is no revert step.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import test from "node:test";
+import test, { before } from "node:test";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const wrapperDist = path.join(root, "wrapper", "dist");
-const scriptSource = path.join(root, "wrapper", "scripts", "verify-dual-build.sh");
+const copied = [
+    "wrapper/dist",
+    "wrapper/package.json",
+    "wrapper/scripts/verify-dual-build.mjs",
+    "docs/sdk-public-api.json",
+    "docs/openapi-operations.json",
+];
 
-// `make sdk-public-api` can run standalone on a fresh checkout, so the
-// test builds the wrapper itself when dist/ is missing rather than adding a
-// sdk-wrapper-build prerequisite (contract-gates already builds it once).
-// The build is an idempotent compile, safe to call repeatedly.
-// node --test runs top-level tests with some concurrency; a bare boolean
-// flag set only after the build finishes would let two concurrent calls
-// both observe "not built yet" and both spawn a build. Caching the
-// in-flight promise itself closes that race.
-let ensureWrapperBuiltPromise = null;
-function ensureWrapperBuilt() {
-    if (ensureWrapperBuiltPromise == null) {
-        ensureWrapperBuiltPromise = (async () => {
-            const indexPath = path.join(wrapperDist, "esm", "index.js");
-            const alreadyBuilt = await readFile(indexPath, "utf8").catch(() => null);
-            if (alreadyBuilt == null) {
-                const result = spawnSync("npm", ["run", "build", "-w", "clockify-sdk-ts-115"], {
-                    cwd: root,
-                    encoding: "utf8",
-                    stdio: "inherit",
-                });
-                assert.equal(result.status, 0, "npm run build -w clockify-sdk-ts-115 failed");
-            }
-        })();
+before(() => {
+    if (existsSync(path.join(root, "wrapper/dist/esm/index.js")) && existsSync(path.join(root, "wrapper/dist/cjs/index.js"))) return;
+    const built = spawnSync("npm", ["run", "build", "-w", "clockify-sdk-ts-115"], { cwd: root, stdio: "inherit" });
+    assert.equal(built.status, 0);
+});
+
+function smoke(edit = () => undefined) {
+    const fixture = mkdtempSync(path.join(tmpdir(), "verify-dual-build-"));
+    try {
+        for (const file of copied) cpSync(path.join(root, file), path.join(fixture, file), { recursive: true });
+        edit((file, change) => {
+            const target = path.join(fixture, file);
+            const text = readFileSync(target, "utf8");
+            const next = change(text);
+            assert.notEqual(next, text, `the edit of ${file} changed nothing`);
+            writeFileSync(target, next);
+        }, fixture);
+        return spawnSync(process.execPath, ["wrapper/scripts/verify-dual-build.mjs"], { cwd: fixture, encoding: "utf8" });
+    } finally {
+        rmSync(fixture, { recursive: true, force: true });
     }
-    return ensureWrapperBuiltPromise;
 }
 
-async function buildFixture() {
-    await ensureWrapperBuilt();
-    const fixtureRoot = await mkdtemp(path.join(tmpdir(), "verify-dual-build-"));
-    await cp(wrapperDist, path.join(fixtureRoot, "dist"), { recursive: true });
-    await mkdir(path.join(fixtureRoot, "scripts"), { recursive: true });
-    await cp(scriptSource, path.join(fixtureRoot, "scripts", "verify-dual-build.sh"));
-    return fixtureRoot;
-}
+const contract = (change) => (edit) =>
+    edit("docs/sdk-public-api.json", (text) => {
+        const value = JSON.parse(text);
+        change(value);
+        return JSON.stringify(value);
+    });
 
-function runScript(fixtureRoot) {
-    return spawnSync("bash", ["scripts/verify-dual-build.sh"], {
-        cwd: fixtureRoot,
-        encoding: "utf8",
+test("the real build passes", () => {
+    const { status, stdout, stderr } = smoke();
+    assert.equal(status, 0, stderr);
+    assert.match(stdout, /^Dual-build smoke passed: \d+ entry points and \d+ names, ESM and CJS\.$/m);
+});
+
+for (const [name, edit, expected] of [
+    ["an ESM root export is missing", (edit) => { edit("wrapper/dist/esm/index.js", (text) => text.replace('export { createClockifyClient, } from "./create-client.js";', "")); }, /^import \. does not export createClockifyClient$/m],
+    ["a CJS subpath export is missing", (edit) => { edit("wrapper/dist/cjs/timer.js", (text) => `${text}\ndelete exports.stopRunningEntry;\n`); }, /^require \.\/timer does not export stopRunningEntry$/m],
+    ["an ESM subpath exports an unlisted name", (edit) => { edit("wrapper/dist/esm/bulk.js", (text) => `${text}\nexport const leaked = 1;\n`); }, /^import \.\/bulk exports names .*: leaked$/m],
+    ["a CJS root exports an unlisted name", (edit) => { edit("wrapper/dist/cjs/index.js", (text) => `${text}\nexports.leaked = 1;\n`); }, /^require \. exports names .*: leaked$/m],
+    ["the contract lists a name nothing exports", contract((value) => value.subpaths["./timer"].push("absent")), /^import \.\/timer does not export absent$/m],
+    ["a type is missing from the declarations", contract((value) => value.typeExports["./requests"].push("AbsentType")), /requests\.d\.ts does not export the type AbsentType$/m],
+    ["an operation is missing from the catalog", (edit) => { edit("docs/openapi-operations.json", (text) => text.replace(/("operationCount":\s*)(\d+)/, (_match, key, count) => key + (Number(count) + 1))); }, /^require \.\/operations has \d+ operations, expected \d+$/m],
+    ["a build is absent", (_edit, fixture) => { rmSync(path.join(fixture, "wrapper/dist/cjs"), { recursive: true }); }, /dist\/esm or dist\/cjs is missing/],
+]) {
+    test(`fails when ${name}`, () => {
+        const { status, stderr } = smoke(edit);
+        assert.equal(status, 1);
+        assert.match(stderr, expected);
     });
 }
-
-test("verify-dual-build.sh precondition: wrapper is built (building it now if this is a fresh checkout)", async () => {
-    await ensureWrapperBuilt();
-    const entries = await readFile(path.join(wrapperDist, "esm", "index.js"), "utf8").catch(() => null);
-    assert.ok(entries, "wrapper/dist/esm/index.js is still missing after ensureWrapperBuilt()");
-});
-
-test("verify-dual-build.sh passes against a pristine copy of the real built dist (happy-path control)", async () => {
-    const fixtureRoot = await buildFixture();
-    try {
-        const result = runScript(fixtureRoot);
-        assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
-        assert.match(result.stdout, /Dual-build smoke PASSED/);
-    } finally {
-        await rm(fixtureRoot, { recursive: true, force: true });
-    }
-});
-
-test("verify-dual-build.sh reds when a fixture dist is missing one curated ESM export", async () => {
-    const fixtureRoot = await buildFixture();
-    try {
-        const indexPath = path.join(fixtureRoot, "dist", "esm", "index.js");
-        const original = await readFile(indexPath, "utf8");
-        const needle = "export { createClockifyClient, } from \"./create-client.js\";";
-        assert.ok(original.includes(needle), "fixture ESM index.js must export createClockifyClient");
-        const mutated = original.replace(needle, "");
-        assert.notEqual(mutated, original);
-        await writeFile(indexPath, mutated);
-
-        const result = runScript(fixtureRoot);
-        assert.notEqual(result.status, 0, `${result.stdout}\n${result.stderr}`);
-        assert.match(result.stderr, /ESM missing curated exports.*createClockifyClient/s);
-    } finally {
-        await rm(fixtureRoot, { recursive: true, force: true });
-    }
-});
-
-test("verify-dual-build.sh reds when dist/esm or dist/cjs is entirely absent", async () => {
-    const fixtureRoot = await buildFixture();
-    try {
-        await rm(path.join(fixtureRoot, "dist", "cjs"), { recursive: true, force: true });
-        const result = runScript(fixtureRoot);
-        assert.notEqual(result.status, 0, `${result.stdout}\n${result.stderr}`);
-        assert.match(result.stderr, /dist\/esm or dist\/cjs missing/);
-    } finally {
-        await rm(fixtureRoot, { recursive: true, force: true });
-    }
-});

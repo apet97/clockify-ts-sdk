@@ -1,9 +1,6 @@
-/**
- * User group admin: CRUDL + membership management.
- */
 import type { McpServer } from "@modelcontextprotocol/server";
 import type { ClockifyApi } from "clockify-sdk-ts-115";
-import { iterAll } from "clockify-sdk-ts-115/iter";
+import { findUserGroup, listGroupMembers } from "clockify-sdk-ts-115/lookup";
 import { resolveUserRef } from "clockify-sdk-ts-115/resolve";
 import { z } from "zod";
 
@@ -62,26 +59,15 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
-            // The generated userGroups.get is typed `void` — Clockify has no
-            // single-GET route that returns the group — so read it from the list
-            // and scan by id. Auto-paginate (userGroups.list is in
-            // KNOWN_PAGINATED_METHODS) so a group past row 200 is still found;
-            // iterAll honors the Last-Page header and stops on the first match.
-            const listGroups = ctx.client.userGroups.list.bind(ctx.client.userGroups);
-            // maxPages caps the walk so a backend that never reports the last page
-            // can't spin forever; 1000 * 200 = 200k groups is far beyond any real
-            // workspace.
-            for await (const g of iterAll(
-                listGroups,
-                { workspaceId: ctx.workspaceId },
-                { pageSize: 200, maxPages: 1000 },
-            )) {
-                if (((g as { id?: string }).id ?? "") === args.groupId) {
-                    return successResult("clockify_groups_get", g, {
-                        workspaceId: ctx.workspaceId,
-                        groupId: args.groupId,
-                    });
-                }
+            const group = await findUserGroup(ctx.client, {
+                workspaceId: ctx.workspaceId,
+                userGroupId: args.groupId,
+            });
+            if (group !== undefined) {
+                return successResult("clockify_groups_get", group, {
+                    workspaceId: ctx.workspaceId,
+                    groupId: args.groupId,
+                });
             }
             return errorResult(
                 "clockify_groups_get",
@@ -185,16 +171,9 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
-            // `userGroups.listMembers` (GET /user-groups/{id}/users) is a dead
-            // 405 route — the corrected spec names it "DOES NOT EXIST" and the
-            // generated method is typed `void`. The documented path is the
-            // workspace-users filter (POST /users/info, operationId
-            // `filterUsersOfWorkspace`): its `userGroups` body filter is
-            // whitelisted in the official GetUsersRequestV1 and returns the
-            // users belonging to the given group id(s).
-            const members = await ctx.client.users.filterWorkspaceUsers({
+            const members = await listGroupMembers(ctx.client, {
                 workspaceId: ctx.workspaceId,
-                userGroups: [args.groupId],
+                userGroupId: args.groupId,
             });
             return successResult("clockify_groups_list_members", members, {
                 workspaceId: ctx.workspaceId,

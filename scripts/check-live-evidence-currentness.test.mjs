@@ -28,12 +28,6 @@ const GOVERNED_INPUTS = [
     "spec/evidence/live-evidence-campaign-receipt.json",
     "docs/live-evidence-approval.json",
 ];
-// sourceSha256/sourceBytes are the REAL sha256/length of the fixture's
-// "spec/corrected/clockify.corrected.openapi.yaml" bytes below (`corrected-
-// openapi-v1`, 20 bytes) -- the new lock<->snapshot divergence check
-// (F1/audit S-01) compares against the actual bytes, so a placeholder
-// sentinel here would fail every fixture-based test, not just the ones
-// meant to exercise divergence.
 const SOURCE_LOCK = Object.freeze({
     commit: "a".repeat(40),
     sourceSha256: "f0c308ccbc09b304c23336dabe5a934023adb7cd273d83811c714c78061ef0f0",

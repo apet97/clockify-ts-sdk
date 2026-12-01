@@ -1,4 +1,3 @@
-/** Compile-checked client replacement-body migration for the 1.0 adapter. */
 import type { createClockifyClient } from "clockify-sdk-ts-115";
 import {
     archiveThenDeleteClient,
@@ -19,9 +18,6 @@ export function clientArchiveReplacementBody(
         const value = current[key];
         if (typeof value === "string") body[key] = value;
     }
-    // The update is a replacing PUT, so every field omitted here is cleared.
-    // `ccEmails` is the one that is easy to miss; the currency is the one
-    // exception Clockify keeps under omission.
     if (current.ccEmails != null) body.ccEmails = current.ccEmails;
     return body;
 }

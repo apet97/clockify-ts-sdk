@@ -96,7 +96,6 @@ async function readMigrations(directory: URL): Promise<readonly MigrationFile[]>
     );
 }
 
-/** Verify the packaged migration inventory without requiring schema-write privileges. */
 export async function verifyDatabaseMigrations(
     pool: SqlPool,
     directory = new URL("../../migrations/", import.meta.url),
@@ -146,8 +145,6 @@ async function migrateLocked(
             applied_at timestamptz NOT NULL DEFAULT now()
         )`,
     );
-    // A prerelease build briefly created this table without checksums. Add the
-    // column without inventing trust for those rows, then fail closed below.
     await connection.query(
         "ALTER TABLE mcp_schema_migrations ADD COLUMN IF NOT EXISTS checksum char(64)",
     );
@@ -258,7 +255,6 @@ async function inTransaction<T>(
         try {
             await connection.query("ROLLBACK");
         } catch {
-            // Preserve the owning migration failure.
         }
         throw error;
     }

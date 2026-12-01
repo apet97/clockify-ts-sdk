@@ -2,6 +2,7 @@ import { writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { createClockifyClient } from "clockify-sdk-ts-115/create-client";
 import { Command } from "commander";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -11,13 +12,14 @@ import type { Services } from "../src/commands/types.js";
 
 interface FetchCall {
     input: string;
-    init?: RequestInit;
+    headers: Headers;
+    body: string;
 }
 
 type PageFixture =
     | unknown[]
     | {
-          body: unknown[];
+          body: unknown;
           headers?: Record<string, string>;
       };
 
@@ -30,9 +32,17 @@ function makeClient(
 } {
     const calls: FetchCall[] = [];
     let index = 0;
-    const client = {
-        fetch: async (input: string | URL | Request, init?: RequestInit) => {
-            calls.push({ input: String(input), ...(init !== undefined ? { init } : {}) });
+    const client = createClockifyClient({
+        apiKey: "k",
+        maxRetries: 0,
+        fetch: async (input, init) => {
+            const request = new Request(input, init);
+            const { pathname, search } = new URL(request.url);
+            calls.push({
+                input: `${pathname.replace(/^\/api\/v1/, "")}${search}`,
+                headers: request.headers,
+                body: await request.text(),
+            });
             const page = pages[index] ?? [];
             const body = Array.isArray(page) ? page : page.body;
             const headers = Array.isArray(page) ? {} : (page.headers ?? {});
@@ -42,13 +52,14 @@ function makeClient(
                 headers: { "content-type": "application/json", "x-test": "yes", ...headers },
             });
         },
-    };
-    return { client: client as unknown as ClockifyClient, calls };
+    });
+    return { client, calls };
 }
 
 function makeProgram(client: ClockifyClient): Command {
     const program = new Command();
     program.exitOverride();
+    program.option("--output <mode>").option("--fields <names>", "", (value) => value.split(","));
     const services: Services = {
         loadConfig: () => ({ apiKey: "k", workspaceId: "ws-1" }),
         buildClient: () => client,
@@ -134,7 +145,7 @@ describe("api command", () => {
             "X-Test=second",
         ]);
 
-        expect(new Headers(calls[0]!.init?.headers).get("X-Test")).toBe("second");
+        expect(new Headers(calls[0]?.headers).get("X-Test")).toBe("second");
     });
 
     it("merges a query already on the path with --query instead of emitting a double-?", async () => {
@@ -146,7 +157,8 @@ describe("api command", () => {
     it("passes repeated --header to the request", async () => {
         const { client, calls } = makeClient();
         await run(client, ["GET", "/x", "-H", "X-A=1", "-H", "X-B=2"]);
-        expect(calls[0]?.init?.headers).toMatchObject({ "X-A": "1", "X-B": "2" });
+        const headers = new Headers(calls[0]?.headers);
+        expect([headers.get("X-A"), headers.get("X-B")]).toEqual(["1", "2"]);
     });
 
     it("rejects malformed key=value pairs", async () => {
@@ -157,8 +169,8 @@ describe("api command", () => {
     it("sends an inline --body and defaults Content-Type", async () => {
         const { client, calls } = makeClient();
         await run(client, ["POST", "/x", "--body", '{"name":"t"}']);
-        expect(calls[0]?.init?.body).toBe('{"name":"t"}');
-        expect(calls[0]?.init?.headers).toMatchObject({ "Content-Type": "application/json" });
+        expect(calls[0]?.body).toBe('{"name":"t"}');
+        expect(new Headers(calls[0]?.headers).get("Content-Type")).toBe("application/json");
     });
 
     it("reads --body from a @file", async () => {
@@ -166,12 +178,10 @@ describe("api command", () => {
         writeFileSync(path, '{"from":"file"}');
         const { client, calls } = makeClient();
         await run(client, ["POST", "/x", "--body", `@${path}`]);
-        expect(calls[0]?.init?.body).toBe('{"from":"file"}');
+        expect(calls[0]?.body).toBe('{"from":"file"}');
     });
 
     it("names the flag when a @file body cannot be read", async () => {
-        // A bare ENOENT matches no error-code token, so the receipt used to
-        // carry the catch-all `error` code with a maintainer-facing recovery.
         const missing = join(tmpdir(), "clk115-api-missing.json");
         const { client } = makeClient();
         await expect(run(client, ["POST", "/x", "--body", `@${missing}`])).rejects.toThrow(
@@ -235,6 +245,47 @@ describe("api command", () => {
         expect(calls[0]?.input).toBe("/x?keep=yes&page=1&page-size=2");
     });
 
+    it.each([
+        ["/workspaces/ws/entities/updated", "limit", 0],
+        ["/workspaces/ws/webhooks/64c777ddd3fcab07cfbb210c/statuses", "size", 0],
+        ["/workspaces/ws/webhooks/64c777ddd3fcab07cfbb210c/logs", "page-size", 1],
+        ["/workspaces/ws/shared-reports", "pageSize", 1],
+        ["/workspaces/ws/time-off/policies", "page-size", 1],
+        ["/workspaces/ws/tags/", "page-size", 1],
+        ["/workspaces/ws/entities", "page-size", 1],
+        ["/workspaces/ws/entities/updated/more", "page-size", 1],
+    ])("pages %s by %s from page %i", async (path, size, first) => {
+        const { client, calls } = makeClient([[{ id: "a" }, { id: "b" }], [{ id: "c" }, { id: "d" }], [{ id: "e" }]]);
+        await run(client, ["GET", `${path}?page=9&${size}=9&type=TAGS`, "--all", "--page-size", "2", "-q", "page=7", "-q", `${size}=7`]);
+        expect(calls.map(({ input }) => input)).toEqual(
+            [0, 1, 2].map((step) => `${path}?type=TAGS&page=${first + step}&${size}=2`),
+        );
+        expect(JSON.parse(logged[0] ?? "")).toHaveLength(5);
+    });
+
+    it("counts the pages it read against --max-pages, wherever they start", async () => {
+        const pages = [[{ id: "a" }, { id: "b" }], [{ id: "c" }, { id: "d" }], [{ id: "e" }, { id: "f" }]];
+        const { client, calls } = makeClient(pages);
+        await run(client, ["GET", "/workspaces/ws/entities/created", "--all", "--page-size", "2", "--max-pages", "2"]);
+        expect(calls).toHaveLength(2);
+        expect(errored.join(" ")).toMatch(/--max-pages limit \(2\)/);
+    });
+
+    it("keeps a query value that is not the list's own page size", async () => {
+        const { client, calls } = makeClient([[{ id: "a" }]]);
+        await run(client, ["GET", "/workspaces/ws/tags", "--all", "--page-size", "2", "-q", "limit=3"]);
+        expect(calls[0]?.input).toBe("/workspaces/ws/tags?limit=3&page=1&page-size=2");
+    });
+
+    it("does not take the server's own page limit for the last page", async () => {
+        const rows = (count: number, name: string) => Array.from({ length: count }, (_, index) => ({ id: `${name}${index}` }));
+        const { client, calls } = makeClient([rows(200, "a"), rows(200, "b"), rows(199, "c")]);
+        await run(client, ["GET", "/workspaces/ws/tags", "--all", "--page-size", "500"]);
+        expect(calls).toHaveLength(3);
+        expect(JSON.parse(logged[0] ?? "")).toHaveLength(599);
+        expect(errored).toEqual([]);
+    });
+
     it("stops at --max-pages when every page is full", async () => {
         const { client, calls } = makeClient([
             [{ id: "a" }, { id: "b" }],
@@ -246,9 +297,6 @@ describe("api command", () => {
         expect(JSON.parse(logged[0] ?? "")).toHaveLength(4);
     });
 
-    // A truncated --all walk used to be indistinguishable from a complete one:
-    // stdout carried a short collection with nothing marking it as cut off, so
-    // a script consuming it silently processed partial data.
     it("warns on stderr when --all is cut off by --max-pages", async () => {
         const { client } = makeClient([
             [{ id: "a" }, { id: "b" }],
@@ -258,9 +306,31 @@ describe("api command", () => {
         await run(client, ["GET", "/x", "--all", "--page-size", "2", "--max-pages", "2"]);
         expect(errored).toHaveLength(1);
         expect(errored[0]).toMatch(/WARN .*--max-pages limit \(2\).*incomplete/);
-        // stdout must stay byte-identical so `| jq` keeps working.
         expect(logged).toHaveLength(1);
         expect(JSON.parse(logged[0] ?? "")).toHaveLength(4);
+    });
+
+    it("fails after the rows with --require-complete when --all is cut off", async () => {
+        const { client } = makeClient([[{ id: "a" }, { id: "b" }], [{ id: "c" }, { id: "d" }]]);
+        const args = ["GET", "/x", "--all", "--page-size", "2", "--max-pages", "1", "--require-complete"];
+        await expect(run(client, args)).rejects.toThrow(/--max-pages limit \(1\).*incomplete/);
+        expect(JSON.parse(logged[0] ?? "")).toHaveLength(2);
+        expect(errored).toEqual([]);
+    });
+
+    it("fails with --require-complete when the endpoint ignores pagination", async () => {
+        const page = [{ id: "a" }, { id: "b" }];
+        const { client } = makeClient([page, page]);
+        const args = ["GET", "/x", "--all", "--page-size", "2", "--require-complete"];
+        await expect(run(client, args)).rejects.toThrow(/ignores pagination/);
+        expect(JSON.parse(logged[0] ?? "")).toEqual(page);
+    });
+
+    it("succeeds with --require-complete when the walk reaches the end", async () => {
+        const { client } = makeClient([[{ id: "a" }, { id: "b" }], [{ id: "c" }]]);
+        await run(client, ["GET", "/x", "--all", "--page-size", "2", "--require-complete"]);
+        expect(JSON.parse(logged[0] ?? "")).toHaveLength(3);
+        expect(errored).toEqual([]);
     });
 
     it("emits nothing on stderr when the --all walk completes on a short page", async () => {
@@ -273,8 +343,6 @@ describe("api command", () => {
     });
 
     it("emits nothing on stderr when the last page lands exactly on --max-pages", async () => {
-        // The walk ended because the server said so, not because the cap hit --
-        // warning here would cry wolf on every exactly-sized collection.
         const { client } = makeClient([
             [{ id: "a" }, { id: "b" }],
             { body: [{ id: "c" }, { id: "d" }], headers: { "Last-Page": "true" } },
@@ -357,7 +425,7 @@ describe("api command", () => {
     it("accepts curl-style 'Key: value' headers and keeps = inside the value", async () => {
         const { client, calls } = makeClient();
         await run(client, ["GET", "/x", "-H", "Prefer: return=minimal", "-H", "X-B=c=d"]);
-        const headers = new Headers(calls[0]!.init?.headers);
+        const headers = new Headers(calls[0]?.headers);
         expect(headers.get("Prefer")).toBe("return=minimal");
         expect(headers.get("X-B")).toBe("c=d");
     });
@@ -369,7 +437,7 @@ describe("api command", () => {
         );
         expect(calls).toHaveLength(0);
         await run(client, ["POST", "/x", "-H", "Content-Type: text/plain", "--body", "{oops"]);
-        expect(calls[0]?.init?.body).toBe("{oops");
+        expect(calls[0]?.body).toBe("{oops");
     });
 
     it("rejects a body on GET, including with --all, instead of dropping it", async () => {
@@ -379,13 +447,16 @@ describe("api command", () => {
         expect(calls).toHaveLength(0);
     });
 
-    it("rejects --page-size and --max-pages without --all instead of ignoring them", async () => {
+    it("rejects the paging flags without --all instead of ignoring them", async () => {
         const { client, calls } = makeClient();
         await expect(run(client, ["GET", "/x", "--page-size", "10"])).rejects.toThrow(
             /--page-size only applies with --all/,
         );
         await expect(run(client, ["GET", "/x", "--max-pages", "3"])).rejects.toThrow(
             /--max-pages only applies with --all/,
+        );
+        await expect(run(client, ["GET", "/x", "--require-complete"])).rejects.toThrow(
+            /--require-complete only applies with --all/,
         );
         expect(calls).toHaveLength(0);
     });
@@ -425,4 +496,24 @@ it("stops before appending an exact repeated page", async () => {
     expect(calls).toHaveLength(2);
     expect(errored.join(" ")).toMatch(/ignores pagination/);
     expect(errored.join(" ")).not.toContain("--max-pages");
+});
+
+it.each(["table", "json", "ndjson", "csv"])("warns about an unknown field and prints it empty: %s", async (mode) => {
+    const call = (client: ClockifyClient, ...args: string[]) =>
+        makeProgram(client).parseAsync(["node", "clk115", "--output", mode, "--fields", "id,nme", "api", ...args]);
+    for (const args of [["POST", "/x", "--body", "{}"], ["GET", "/x"]]) {
+        errored.length = 0;
+        logged.length = 0;
+        await call(makeClient([{ body: { id: "t" } }]).client, ...args);
+        expect(errored).toEqual(["WARN Unknown --fields nme. Provide any of: id."]);
+        expect(logged.join("\n")).toContain("nme");
+    }
+});
+
+it.each([["GET", []], ["POST", ["--body", "{}"]]])("reports the refusal of a %s, not the unknown field of its answer", async (method, options) => {
+    const { client } = makeClient([{ body: { message: "no" } }], 404);
+    const call = makeProgram(client).parseAsync(["node", "clk115", "--output", "json", "--fields", "id", "api", method, "/x", "--include-headers", ...options]);
+    await expect(call).rejects.toMatchObject({ name: "AlreadyReportedError", exitCode: 1 });
+    expect(errored.join("\n")).toContain("Unknown --fields id. Provide any of: status, headers, data");
+    expect(JSON.parse(logged.join(""))).toEqual({ id: null });
 });

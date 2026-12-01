@@ -312,9 +312,6 @@ describe("createClockifyClient", () => {
         );
         expect(dispatch).not.toHaveBeenCalled();
     });
-    // Stash + restore env vars across all cases — many tests rely on
-    // BOTH env vars being absent for predictable behaviour, and
-    // env-fallback tests need to set them in isolation.
     const originalApiKey = process.env.CLOCKIFY_API_KEY;
     const originalAddonToken = process.env.CLOCKIFY_ADDON_TOKEN;
     beforeEach(() => {
@@ -340,8 +337,6 @@ describe("createClockifyClient", () => {
     it("forwards passthrough options (environment, headers, timeout, retries)", () => {
         const client = createClockifyClient({
             apiKey: "k",
-            // Use a loopback override so the host allowlist accepts it while
-            // still exercising the environment passthrough path.
             environment: "http://127.0.0.1:19099/api/v1",
             headers: { "X-Custom": "v" },
             timeoutInSeconds: 5,
@@ -768,11 +763,6 @@ describe("createClockifyClient", () => {
     });
 
     it("lands archived:true on the wire for a clients.update body envelope (archive deletion-safety path)", async () => {
-        // The archive-then-delete client adapter deliberately uses the body-envelope
-        // passthrough in core.bodyFromRequest (request.ts:225) carrying archived:true
-        // to the wire. If that branch regresses, archiving silently no-ops and the
-        // subsequent live DELETE 400s ("Cannot delete an active client"). This pins
-        // the exact wire bytes for that path end-to-end.
         let capturedBody: string | null | undefined;
         const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
             capturedBody = await new Request(input, init).text();
@@ -864,9 +854,6 @@ describe("createClockifyClient", () => {
     });
 
     it("treats empty-string env vars as absent", () => {
-        // beforeEach stubs both to "" already, but be explicit here so
-        // the case is greppable: the factory must treat "" the same as
-        // a fully-unset env var and proceed to throw.
         vi.stubEnv("CLOCKIFY_API_KEY", "");
         vi.stubEnv("CLOCKIFY_ADDON_TOKEN", "");
         expect(() => createClockifyClient()).toThrow(/must provide exactly one .*CLOCKIFY_API_KEY/);
@@ -899,9 +886,7 @@ describe("createClockifyClient", () => {
         ).toThrow(/only one/);
     });
 
-    // Compile-time contract tests. These are no-ops at runtime; their
     // value is in `tsc` failing the build if `@ts-expect-error` ever
-    // becomes false (i.e. the type starts permitting the bad shape).
     it("rejects providing both apiKey and addonToken at the TS type level", () => {
         // @ts-expect-error — type must reject providing both
         const _opts: CreateClockifyClientOptions = { apiKey: "k", addonToken: "t" };
@@ -911,7 +896,6 @@ describe("createClockifyClient", () => {
 
     it("accepts providing neither at the TS type level (env-var path)", () => {
         // No @ts-expect-error: the third union branch makes `{}` a
-        // valid shape; the runtime then reads from env vars.
         const _opts: CreateClockifyClientOptions = {};
         void _opts;
         expect(true).toBe(true);
@@ -935,7 +919,6 @@ describe("createClockifyClient", () => {
             });
             await client.tags.list({ workspaceId: "ws-1" });
 
-            // Should have logged a → request line and a ← response line.
             const allCalls = debugSpy.mock.calls.map((c) => String(c[0]));
             expect(allCalls.some((msg) => msg.startsWith("[clockify] →"))).toBe(true);
             expect(allCalls.some((msg) => msg.startsWith("[clockify] ←"))).toBe(true);
@@ -980,7 +963,6 @@ describe("createClockifyClient", () => {
             const client = createClockifyClient({
                 apiKey: "test",
                 fetch: fetchMock as typeof fetch,
-                // no debug field — default is off
             });
             await client.tags.list({ workspaceId: "ws-1" });
 
@@ -1015,14 +997,12 @@ describe("createClockifyClient", () => {
             });
             await client.tags.list({ workspaceId: "ws-1" });
 
-            // User hooks still fire
             expect(userBefore).toHaveBeenCalledOnce();
             expect(userAfter).toHaveBeenCalledOnce();
-            // Debug logs still happen
             const sdkCalls = debugSpy.mock.calls.filter(
                 (c) => typeof c[0] === "string" && (c[0] as string).startsWith("[clockify]"),
             );
-            expect(sdkCalls.length).toBeGreaterThanOrEqual(2); // → + ←
+            expect(sdkCalls.length).toBeGreaterThanOrEqual(2);
 
             debugSpy.mockRestore();
         });
@@ -1047,13 +1027,6 @@ describe("createClockifyClient", () => {
 
             debugSpy.mockRestore();
         });
-
-        // --- the `?? "no-id"` fallback and the onRetry hook -----------------
-        // composedFetch generates a request id BY DEFAULT (resolveRequestIdFn
-        // falls back to generateRequestId), so `ctx.requestId` is normally a
-        // string and the `"no-id"` branch never evaluates. It is reachable
-        // only via `requestId: false`, which is why the tests above never hit
-        // it. Assert on the rendered "[no-id]" so blanking the literal fails.
 
         it("debug: true renders [no-id] on request/response lines when requestId is disabled", async () => {
             const debugSpy = vi.spyOn(console, "debug").mockImplementation(() => {});
@@ -1111,8 +1084,6 @@ describe("createClockifyClient", () => {
             let call = 0;
             const fetchMock = vi.fn(async () => {
                 call += 1;
-                // 503 is in the default retryableStatusCodes, and GET is
-                // retryable by default under RETRY-001.
                 return call === 1
                     ? new Response("", { status: 503 })
                     : new Response("[]", {
@@ -1137,15 +1108,12 @@ describe("createClockifyClient", () => {
             expect(retryLine).toBeDefined();
             expect(retryLine).toContain("retry attempt");
             expect(retryLine).toContain("[no-id]");
-            // The debug mixer must not swallow the caller's own onRetry hook.
             expect(userRetry).toHaveBeenCalled();
 
             debugSpy.mockRestore();
         });
 
         it("debug: true tolerates a caller with no onRetry hook at all", async () => {
-            // Pins the optional chaining in `userHooks?.onRetry?.(ctx)`:
-            // retrying with hooks omitted entirely must not throw.
             const debugSpy = vi.spyOn(console, "debug").mockImplementation(() => {});
             let call = 0;
             const fetchMock = vi.fn(async () => {
@@ -1214,8 +1182,6 @@ describe("createClockifyClient", () => {
             });
             await client.tags.list({ workspaceId: "ws-1" });
 
-            // Dropping the requestId pass-through would restore the default
-            // generator and put the header back.
             expect(headersOf(fetchMock).has("x-request-id")).toBe(false);
         });
 
@@ -1247,8 +1213,6 @@ describe("createClockifyClient", () => {
     });
 
     describe("routing is mutually exclusive with environment/baseUrl", () => {
-        // Runtime backstop for a plain-JS caller; the TS type already rejects
-        // both together, so only a runtime test can reach this throw.
         it("throws when routing and environment are supplied together", () => {
             expect(() =>
                 createClockifyClient({
@@ -1417,9 +1381,6 @@ describe("createClockifyClient", () => {
         });
 
         it("rejects the non-existent no-hyphen audit-log host (regression for the allowlist typo)", () => {
-            // The real audit-log host is `auditlog-api.api.clockify.me`;
-            // the hyphenless `auditlog.api.clockify.me` does not exist and
-            // must NOT be auto-accepted (it was, before the typo fix).
             expect(() =>
                 createClockifyClient({
                     apiKey: "k",
@@ -1490,9 +1451,6 @@ describe("createClockifyClient", () => {
         });
 
         it("validates a base URL resolved from CLOCKIFY_BASE_URL via the MCP/CLI env path", () => {
-            // The factory itself does not read CLOCKIFY_BASE_URL (MCP/CLI
-            // pass it through as `environment`), but a malicious value
-            // arriving by that route must still be rejected.
             vi.stubEnv("CLOCKIFY_BASE_URL", "https://evil.example.com/api/v1");
             const environment = process.env.CLOCKIFY_BASE_URL;
             if (environment === undefined) throw new Error("CLOCKIFY_BASE_URL test setup failed");
@@ -1510,11 +1468,6 @@ describe("createClockifyClient", () => {
         });
 
         it("rejects a base URL Supplier that resolves to a disallowed host at request time, before dispatch", async () => {
-            // Proof closure for the construction-time test above: a Supplier
-            // is unvalidated at construction only because validation is
-            // deferred, not skipped. This proves the deferred validation
-            // actually runs — and runs before the underlying fetch, so the
-            // disallowed host is never dispatched to.
             const dispatch = vi.fn<typeof fetch>();
             const client = createClockifyClient({
                 apiKey: "k",
@@ -1587,8 +1540,6 @@ describe("createClockifyClient routing (ROUTE-002/P02-07)", () => {
         await client.reports.detailed({ workspaceId: "workspace", body: {} } as ClockifyApi.DetailedReportsRequest);
         expect(dispatchedUrl(dispatch, 0)).toMatch(/^https:\/\/euc1\.clockify\.me\/report\/v1\//);
 
-        // eu has no approved audit row -- audit stays on the default host,
-        // proving reports and audit resolve independently under one client.
         await client.auditLogReport.search({
             workspaceId: "workspace",
             body: {},
@@ -1902,10 +1853,6 @@ describe("createClockifyClient retryPolicy nested-loop prevention (RETRY-001/P02
         });
 
         await expect(client.tags.list({ workspaceId: "workspace" })).rejects.toBeDefined();
-        // If the generated layer's own retry loop were still active alongside
-        // the wrapper's composedFetch retry loop, this would multiply (e.g. 9
-        // calls for 3 wrapper attempts x 3 generated attempts) instead of
-        // summing to exactly maxRetries + 1.
         expect(calls).toBe(3);
     });
 

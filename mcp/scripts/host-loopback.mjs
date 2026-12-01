@@ -1,6 +1,3 @@
-// Preloaded only in the measured MCP process, including a reviewer-supplied dist.
-// Deliver each newline-delimited frame in its own async context. Parallel MCP calls
-// then carry distinct attribution through the SDK's normal fetch path.
 import { AsyncLocalStorage } from "node:async_hooks";
 import { Socket } from "node:net";
 import { StringDecoder } from "node:string_decoder";
@@ -25,7 +22,6 @@ process.stdin.emit = function (event, ...args) {
     return true;
 };
 
-// Also cover SDK builds that supply their own HTTP client instead of global fetch.
 const connect = Socket.prototype.connect;
 Socket.prototype.connect = function (...args) {
     const first = Array.isArray(args[0]) ? args[0][0] : args[0];

@@ -1,16 +1,15 @@
 {
   "schemaVersion": 1,
-  "purpose": "Generated and snapshot edit guard contract for paths that must only change through the GOCLMCP -> local SDK generator -> wrapper sync chain.",
+  "purpose": "Guard contract for generated paths, which change only through the local SDK generator and the wrapper sync. The corrected spec is their source; make openapi-lint guards it with its recorded hash.",
   "wiring": {
     "makeTarget": "generated-edit-check",
     "checker": "scripts/check-no-generated-edits.mjs",
     "enterpriseAuditId": "generated-edit-guard"
   },
   "guardedPrefixes": [
-    "spec/corrected/",
     "output/ts-sdk/",
     "wrapper/src/"
   ],
   "bypassEnv": "CLOCKIFY_ALLOW_GENERATED_DIFF",
-  "regenerationGuidance": "Do not hand-edit these paths. Regenerate through GOCLMCP -> local SDK generator -> wrapper sync."
+  "regenerationGuidance": "Do not hand-edit these paths. Change the corrected spec or the generator, then run make sdk-codegen."
 }

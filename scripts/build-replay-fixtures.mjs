@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-/**
- * Redact a raw local probe into a committable golden fixture.
- *
- *   node scripts/build-replay-fixtures.mjs <name> [--op <operationId>]
- *
- * Reads spec/evidence/probes/<name>.json (git-ignored) and writes
- * spec/evidence/fixtures/<name>.json. Network-free.
- */
 import fs from "node:fs";
 import path from "node:path";
 

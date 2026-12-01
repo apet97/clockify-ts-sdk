@@ -167,14 +167,9 @@ if (server) {
     for (const header of contract.requiredHeaders ?? []) {
         if (!server.includes(header)) fail(`mock server missing header ${header}`);
     }
-    // Boot the mock on loopback and probe each required route so a dropped or
-    // mis-wired handler cannot pass on loose source tokens. (Method + path
-    // segments used to be checked independently against the file text, so a
-    // missing GET /clients stayed green because the bare word "clients"
-    // survives in the seeded state object.)
     const { createMockClockifyServer } = await import("./mock-clockify-server.mjs");
     const probe = createMockClockifyServer();
-    const probeBase = await probe.listen(); // returns http://host:port/api/v1
+    const probeBase = await probe.listen();
     const seededTagId = probe.state.tags[0]?.id ?? "000000000000000000000101";
     const seededInvoiceId = probe.state.invoices[0]?.id ?? "000000000000000000000401";
     try {

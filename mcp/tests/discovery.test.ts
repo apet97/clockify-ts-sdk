@@ -105,8 +105,6 @@ describe("static tool selection", () => {
 
 describe("ALWAYS_ADVERTISED_TOOLS tracks the generated manifest", () => {
     it("equals the manifest's workflow group", () => {
-        // Drift guard. Adding a workflow tool without listing it here would
-        // hide it in discovery mode, which no other gate would notice.
         const manifestPath = fileURLToPath(
             new URL("../../docs/mcp-tool-manifest.json", import.meta.url),
         );
@@ -130,11 +128,6 @@ describe("ALWAYS_ADVERTISED_TOOLS tracks the generated manifest", () => {
     });
 
     it("keeps the fail-closed floor strictly below the surface it guards", () => {
-        // The floor catches a renamed or empty registry (reads as zero tools).
-        // It is deliberately NOT the exact count, so adding a tool does not
-        // hand-move it. It must stay below the domain and workflow registrations
-        // present before the three discovery tools are added, and close
-        // enough that a gutted registry cannot slip under it.
         const manifestPath = fileURLToPath(
             new URL("../../docs/mcp-tool-manifest.json", import.meta.url),
         );

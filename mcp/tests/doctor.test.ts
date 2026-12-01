@@ -39,16 +39,12 @@ function fakeContext(overrides?: {
             workspaces: {
                 list: overrides?.workspaces ?? (async () => [{ id: "ws-1", name: "WS" }]),
             },
-            // status.ts and other tools registered by buildServer need these to exist
-            // for listTools()/initialize, but the doctor test only calls clockify_doctor.
             users: { getCurrentUser: async () => health.user ?? {} },
             timeEntries: { listForUser: async () => [] },
         } as never,
     };
 }
 
-/** A Context whose `client` / `workspaceId` getters throw, like a server that
- *  started without credentials. `setupError` is the safe flag the doctor reads. */
 function setupRequiredContext(): Context {
     const error = new MissingCredentialsError(["CLOCKIFY_API_KEY", "CLOCKIFY_WORKSPACE_ID"]);
     const fail = (): never => {
@@ -113,7 +109,7 @@ describe("clockify_doctor", () => {
             fakeContext({ health: { ok: false, latencyMs: 5, error: new UnauthorizedError() } }),
         );
         const res = await client.callTool({ name: "clockify_doctor", arguments: {} });
-        expect(res.isError).toBeFalsy(); // diagnostic call itself succeeds
+        expect(res.isError).toBeFalsy();
         const env = parse(res as never);
         expect(env.data.ok).toBe(false);
         const auth = env.data.checks.find((c: { name: string }) => c.name === "auth");
@@ -159,14 +155,14 @@ describe("clockify_doctor", () => {
                     ok: true,
                     user: { id: "user-1", email: "alice@example.com", name: "Alice" },
                     latencyMs: 10,
-                    serverTime: new Date(Date.now() + 30 * 60 * 1000), // +30 min
+                    serverTime: new Date(Date.now() + 30 * 60 * 1000),
                 },
             }),
         );
         const env = parse((await client.callTool({ name: "clockify_doctor", arguments: {} })) as never);
         const skew = env.data.checks.find((c: { name: string }) => c.name === "clock_skew");
         expect(skew.ok).toBe(false);
-        expect(env.data.ok).toBe(true); // skew is non-critical; auth + pin still pass
+        expect(env.data.ok).toBe(true);
         expect(env.warnings.some((w: { message: string }) => /skew/i.test(w.message))).toBe(true);
     });
 
@@ -237,7 +233,7 @@ describe("clockify_doctor", () => {
     it("returns a structured setup_required fail when the server has no credentials", async () => {
         const client = await connect(setupRequiredContext());
         const res = await client.callTool({ name: "clockify_doctor", arguments: {} });
-        expect(res.isError).toBeFalsy(); // diagnostic call itself still succeeds, never crashes
+        expect(res.isError).toBeFalsy();
         const env = parse(res as never);
         expect(env.ok).toBe(true);
         expect(env.data.ok).toBe(false);

@@ -1,56 +1,28 @@
-/**
- * Name → id resolution for Clockify entities. A CLI flag or an agent argument is
- * usually a *name* ("Acme"), not a 24-hex id; sending that name to the wire as an
- * id 404s, and matching it case-sensitively misses "acme". These helpers resolve
- * a reference to a real id BEFORE the call, and return a grounded "did you mean?"
- * clarify on a miss or an ambiguous match — never a silently-wrong id.
- *
- * Ported from the ai-assistant addon (which proved the failure modes live: a
- * case-sensitive `===` missed real projects, and a `?? { id: name }` fallback
- * shipped a typo'd name to the wire). Pure except for the `list` callbacks the
- * caller supplies, so the layer is client-agnostic and testable with fixtures.
- */
-
 import { nameKey } from "./internal/name-key.js";
 
-/** A "did you mean?" option: the real id plus a human label (archived-tagged). */
 export interface ClarifyOption {
     id: string;
     label: string;
 }
 
-/** A grounded clarify result — a question plus optional resolved options. */
 export interface ClarifyResult {
     clarify: string;
     options?: ClarifyOption[];
 }
 
-/**
- * The archived filter Clockify list methods accept. Omitting it returns
- * archived *and* active rows; `false` restricts to active (live probe
- * 2026-08-09, see `list.archived-default-returns-both` in the ledger).
- */
 export interface ArchivedFilter {
     archived?: boolean;
 }
 
-/** True for a 24-hex Clockify id (so a name in an id slot can be told apart). */
 export function looksLikeClockifyId(value: string): boolean {
     return /^[0-9a-f]{24}$/i.test(value.trim());
 }
 
-/** The outcome of matching a name against a list: exactly one, several, or none. */
 export type NameMatch<T> =
     | { kind: "none" }
     | { kind: "one"; entity: T }
     | { kind: "many"; matches: T[] };
 
-/**
- * Case-insensitive EXACT name match (Clockify's own `name` filter is contains+ci).
- * `matchKeys` (default `["name"]`) lets a caller match across extra fields — e.g.
- * `["name","email"]` for users — so the multi-field matching the MCP workflow used
- * to re-derive now lives in this one canonical matcher.
- */
 export function matchByName<T extends { name: string; archived?: boolean }>(
     items: T[],
     name: string,
@@ -72,15 +44,12 @@ export function matchByName<T extends { name: string; archived?: boolean }>(
     return { kind: "many", matches };
 }
 
-/** Most "did you mean?" options to offer when a named entity isn't found. */
 const MAX_SUGGESTIONS = 12;
 
-/** A clarify label that flags archived candidates so duplicates are tellable apart. */
 function optionLabel(item: { name: string; archived?: boolean }): string {
     return item.archived ? `${item.name} (archived)` : item.name;
 }
 
-/** Build grounded "did you mean?" options, preferring name-contains matches, capped. */
 export function suggestOptions<T extends { id: string; name: string; archived?: boolean }>(
     items: T[],
     query: string,
@@ -95,16 +64,10 @@ export function suggestOptions<T extends { id: string; name: string; archived?: 
         .map((item) => ({ id: item.id, label: optionLabel(item) }));
 }
 
-/** Resolved id (+ entity) or a grounded clarify. */
 export type ResolveEntityResult<T> =
     | { ok: true; id: string; name?: string | undefined; entity?: T }
     | { ok: false; clarify: ClarifyResult };
 
-/**
- * Fetch active + archived entities explicitly — the real list adapters default
- * to active-only on the wire, so an includeArchived resolution must ask for both
- * states. Deduped by id in case a backend ignores the filter.
- */
 async function listBothArchivedStates<T extends { id: string }>(
     list: (filter?: ArchivedFilter) => Promise<T[]>,
 ): Promise<T[]> {
@@ -116,29 +79,6 @@ async function listBothArchivedStates<T extends { id: string }>(
     return [...active, ...archived.filter((item) => !seen.has(item.id))];
 }
 
-/**
- * Resolve a possibly-symbolic entity reference (an id OR a name) to a real id, so
- * an identity mistake becomes a clarify rather than a wrong/failed call.
- *
- * - A 24-hex `id` is trusted as-is (no list call on the happy path).
- * - A non-hex `id` is checked against the listed ids first (fakes/tests use short
- *   ids), then treated as a name.
- * - A `name` resolves via {@link matchByName}; none/many stop and ask with
- *   grounded "did you mean?" options.
- * - `includeArchived` lets destructive/archive verbs target an archived entity by
- *   name; `verifyId` forces a list lookup even for a 24-hex id (so the preview can
- *   show the real name, or a wrong id clarifies instead of 404ing at commit).
- * - `notFoundHint` appends a caller-specific sentence to the none-match clarify.
- *
- * @example
- * ```ts
- * const project = await resolveEntityRef(
- *   { name: "Website refresh" },
- *   { noun: "project", verb: "log work against", list: listProjects },
- * );
- * if (!project.ok) return project.clarify;
- * ```
- */
 export async function resolveEntityRef<T extends { id: string; name: string; archived?: boolean }>(
     ref: { id?: string | undefined; name?: string | undefined },
     opts: {
@@ -159,8 +99,6 @@ export async function resolveEntityRef<T extends { id: string; name: string; arc
     if (rawId) {
         const exact = items.find((item) => item.id === rawId);
         if (exact) return { ok: true, id: exact.id, name: exact.name, entity: exact };
-        // A VERIFIED hex id that isn't in the list must clarify — never fall
-        // through to matching a DIFFERENT entity by the (unverified) name.
         if (isHexId && opts.verifyId) {
             const article = /^[aeiou]/i.test(opts.noun) ? "an" : "a";
             return {
@@ -199,12 +137,6 @@ export async function resolveEntityRef<T extends { id: string; name: string; arc
     };
 }
 
-/**
- * Resolve the optional project/task slot pair entry-shaped operations carry: a
- * name in either slot resolves, a task name needs its project (else it clarifies).
- * Returns resolved names so previews can speak names, not ids. No refs ⇒ all
- * passthrough.
- */
 export async function resolveProjectTaskRefs(
     refs: { projectId?: string; projectName?: string; taskId?: string; taskName?: string },
     opts: {
@@ -248,7 +180,6 @@ export async function resolveProjectTaskRefs(
     let taskName: string | undefined;
     const rawTaskId = refs.taskId?.trim();
     if (rawTaskId && looksLikeClockifyId(rawTaskId)) {
-        // An already-resolved task id is trusted as-is — no project needed.
         taskId = rawTaskId;
         taskName = refs.taskName;
     } else if (rawTaskId || refs.taskName?.trim()) {
@@ -274,12 +205,6 @@ export async function resolveProjectTaskRefs(
     return { ok: true, projectId, projectName, taskId, taskName };
 }
 
-/**
- * Resolve ONE user reference — an id, an exact name, or "me" — to a verified user
- * id, so a name in the id slot or a wrong-typed id clarifies at preview rather
- * than failing at commit. `trustIds` (read filters) takes a 24-hex value without
- * a list call; the default verifies even a 24-hex value for write paths.
- */
 export async function resolveUserRef(
     ref: { id?: string; name?: string },
     opts: {
@@ -299,12 +224,6 @@ export async function resolveUserRef(
     const users = await opts.listUsers();
     const query = (ref.name?.trim() || ref.id || "").trim();
     let user = rawId ? users.find((u) => u.id === rawId) : undefined;
-    // A VERIFIED hex id that isn't in the list must clarify — never fall through to
-    // matching a DIFFERENT user by the (unverified) name. Mirrors resolveEntityRef's
-    // guard. No `trustIds` re-check is needed: the trusted-hex path already returned
-    // above, so reaching here with a hex `rawId` proves `trustIds` is falsy. The
-    // article is hardcoded ("a workspace user") rather than reusing resolveEntityRef's
-    // /^[aeiou]/i derivation, which prints "an user".
     if (!user && rawId && looksLikeClockifyId(rawId) && ref.name?.trim()) {
         return {
             ok: false,
@@ -313,7 +232,6 @@ export async function resolveUserRef(
             },
         };
     }
-    // A name may have been passed in EITHER slot — match it after the id lookup.
     if (!user && query) {
         const match = matchByName(users, query);
         if (match.kind === "many") {
@@ -339,18 +257,6 @@ export async function resolveUserRef(
     return { ok: true, userId: user.id, label: user.name };
 }
 
-/**
- * Generic LIST resolver — id/exact-name (and an optional `special` token like
- * "me") → ids + display labels, with a grounded clarify on any ambiguous/unknown
- * entry. Order is kept, duplicates collapse, `labels[i]` pairs with `ids[i]`, and
- * `list` is called at most once. The single place this logic lives —
- * `resolveUserRefs`/`resolveGroupRefs`/`resolveTagRefs` are thin wrappers, so they
- * can never drift apart.
- *
- * `trustIds`: when true a 24-hex value is taken as an id WITHOUT a list call (the
- * assignee happy path). When false even a 24-hex value is verified against the
- * real list — a wrong-typed id then clarifies instead of hitting the wire.
- */
 async function resolveRefList(
     refs: string[],
     opts: {
@@ -415,12 +321,6 @@ async function resolveRefList(
     return { ok: true, ids, labels };
 }
 
-/**
- * Resolve a LIST of user references — ids, exact names, or "me" — to user ids with
- * display labels. "me" maps to `meUserId` (label "you"). See {@link resolveRefList};
- * `verifyIds` sets `trustIds: false` so a 24-hex value is verified rather than
- * blindly trusted (permission-affecting writes).
- */
 export async function resolveUserRefs(
     refs: string[],
     opts: {
@@ -445,12 +345,6 @@ export async function resolveUserRefs(
     return r.ok ? { ok: true, userIds: r.ids, labels: r.labels } : r;
 }
 
-/**
- * Resolve a LIST of user-GROUP references — ids or exact names — to group ids with
- * display labels. No "me"; a 24-hex value is ALWAYS verified against the real
- * groups (so a project/user id in a group slot clarifies, never hits the wire).
- * See {@link resolveRefList}.
- */
 export async function resolveGroupRefs(
     refs: string[],
     opts: { verb: string; listGroups: () => Promise<Array<{ id: string; name: string }>> },
@@ -468,12 +362,6 @@ export async function resolveGroupRefs(
     return r.ok ? { ok: true, groupIds: r.ids, labels: r.labels } : r;
 }
 
-/**
- * Resolve a LIST of TAG references — ids or exact names — to tag ids. A 24-hex
- * value is trusted without a list call (tags on an entry aren't
- * permission-affecting; a wrong id is a wire 400, caught there); names/short ids
- * resolve against the real tags with grounded clarifies. See {@link resolveRefList}.
- */
 export async function resolveTagRefs(
     refs: string[],
     opts: { verb: string; listTags: () => Promise<Array<{ id: string; name: string }>> },
@@ -491,14 +379,6 @@ export async function resolveTagRefs(
     return r.ok ? { ok: true, tagIds: r.ids, labels: r.labels } : r;
 }
 
-/**
- * Resolve an OPTIONAL `userId` READ-FILTER slot — id, exact name, or "me". When
- * the slot is empty the caller's stated default applies (`defaultTo`, usually the
- * current user; `undefined` = unfiltered). Built on {@link resolveUserRef} with
- * `trustIds` — a wrong id on a read yields an empty list, not a damaging write,
- * so the 24-hex happy path stays list-free. ONE copy for every read that filters
- * by user.
- */
 export async function resolveUserFilter(
     userId: string | undefined,
     opts: {

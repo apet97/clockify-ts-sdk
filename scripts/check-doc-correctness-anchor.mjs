@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Tie a documented count to an independent generated-code derivation.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

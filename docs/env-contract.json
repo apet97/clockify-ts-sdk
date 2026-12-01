@@ -4,12 +4,14 @@
   "rcFile": {
     "source": "cli/src/config.ts",
     "knownKeysConstant": "KNOWN_RC_FILE_KEYS",
-    "expectedKnownKeyCount": 4,
+    "expectedKnownKeyCount": 6,
     "knownKeys": [
       "workspaceId",
       "baseUrl",
       "region",
-      "subdomain"
+      "subdomain",
+      "profile",
+      "profiles"
     ],
     "unknownKeyPolicy": "For each unknown rc-file key, the CLI writes one warning to stderr, names the nearest known key, ignores the unknown key, and continues."
   },
@@ -188,6 +190,21 @@
       "mustMentionSafety": true
     },
     {
+      "name": "CLOCKIFY_PROFILE",
+      "surfaces": [
+        "cli"
+      ],
+      "secret": false,
+      "requiredFor": [
+        "selecting a CLI profile, whose key is in the OS keychain"
+      ],
+      "evidence": [
+        "cli/src/config.ts",
+        "cli/README.md",
+        "docs/config-precedence-policy.md"
+      ]
+    },
+    {
       "name": "CLOCKIFY_REGION",
       "surfaces": [
         "cli",
@@ -232,6 +249,13 @@
       "surfaces": ["mcp", "mcp-remote"],
       "secret": false,
       "requiredFor": ["shared stdio and HTTP selection: lean by default, full or lean plus categories or groups"],
+      "evidence": ["mcp/src/tools/discovery.ts", "mcp/README.md"]
+    },
+    {
+      "name": "CLOCKIFY_MCP_READ_ONLY",
+      "surfaces": ["mcp", "mcp-remote"],
+      "secret": false,
+      "requiredFor": ["read-only stdio and HTTP deployment (true or false, default false)"],
       "evidence": ["mcp/src/tools/discovery.ts", "mcp/README.md"]
     },
     {

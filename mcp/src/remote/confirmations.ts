@@ -64,7 +64,6 @@ type RemoteConfirmationConsumeOutcome =
     | { readonly kind: "integrity_failed" }
     | { readonly kind: "verified"; readonly preview: unknown };
 
-/** Durable exact-preview store scoped to one authenticated request identity. */
 export class PostgresConfirmationStore implements ConfirmationStore {
     constructor(
         private readonly pool: SqlPool,
@@ -92,7 +91,6 @@ export class PostgresConfirmationStore implements ConfirmationStore {
         const previewHash = sha256(previewJson);
         const businessArgsHash = hashCanonical(scope.businessArgs);
         return await withTransaction(this.pool, async (connection) => {
-            // Principal-row locking serializes quota checks for this identity.
             const owner = await connection.query(
                 "SELECT id FROM mcp_principals WHERE id = $1 AND disabled_at IS NULL FOR UPDATE",
                 [this.binding.principalId],
@@ -187,9 +185,6 @@ export class PostgresConfirmationStore implements ConfirmationStore {
         if (!/^[A-Za-z0-9_-]{43}$/u.test(confirmToken)) {
             throw new ConfirmationError("unavailable");
         }
-        // Deliberately autocommit this DELETE. A later mismatch must burn an
-        // owner/client token, while the predicates prevent other identities
-        // from observing or deleting it.
         const consumed = await this.pool.query<ConfirmationRow>(
             `DELETE FROM mcp_confirmations
                   WHERE token_hash = $1
@@ -280,7 +275,6 @@ export class PostgresConfirmationStore implements ConfirmationStore {
     }
 }
 
-/** Delete a bounded expiry batch; safe for concurrent replicas and request fallback. */
 export async function pruneExpiredConfirmations(
     database: SqlQueryable,
     batchSize = 1_000,

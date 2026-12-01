@@ -1,8 +1,3 @@
-/**
- * `clk115 start [description]` — start a running timer. Optional
- * --project / --task / --tag flags resolve names to IDs via list
- * queries so the user does not have to keep IDs at hand.
- */
 import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 

@@ -33,7 +33,7 @@ through its exact closure gate and a recorded command receipt.
 
 | Area | Evidence | Gate or file |
 |---|---|---|
-| Source of truth | GOCLMCP OpenAPI drift gates and local SDK generation path are green. | `make perfect-full` |
+| Source of truth | The spec's provenance record, source lock and local SDK generation path are green. | `make perfect-full`, `make openapi-source-lock` |
 | Generated boundary | No hand edits landed in `spec/corrected/**`, `output/ts-sdk/**`, or `wrapper/src/**`. | `make generated-edit-check` |
 | SDK package | Type-check, tests, build, dual-build smoke, and dry-run pack pass. | `make wrapper-gates` |
 | CLI package | Type-check, tests, build, and dry-run pack pass. | `make cli-gates` |

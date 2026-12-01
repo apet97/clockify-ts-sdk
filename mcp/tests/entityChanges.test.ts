@@ -181,8 +181,6 @@ describe("experimental entity-change feed", () => {
     });
 
     it("reports an empty feed as count 0 rather than omitting the count", async () => {
-        // Live-probed 2026-08-08: `updated` and `deleted` commonly answer `[]`.
-        // An empty window is a real answer, so it gets a real count.
         const calls: Calls = { created: [], deleted: [], updated: [] };
         const client = await connect(context(calls, { deleted: async () => [] }));
 

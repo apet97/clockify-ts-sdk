@@ -1398,119 +1398,50 @@ on the bare route (the granular variants — already in
 
 ## Webhook delivery — signature scheme
 
-### `webhook.signature-scheme.shared-secret-not-hmac-doc-only` — DOCUMENTED 2026-05-24
+### `webhook.signature-scheme.shared-secret-not-hmac-doc-only` — RESOLVED 2026-12-01 (live)
 
-- **Official claim:** Clockify webhook delivery uses a per-webhook
-  `authToken` (32-char shared secret) sent in the
-  `Clockify-Signature-Token` HTTP header on every delivery.
-  Verification is a constant-time string compare against the stored
-  token. Two source citations:
-  1. `../../../GOCLMCP/docs/openapi/sources/clockify-api-probe-lab/openapi-fragments/webhooks-a.yaml`:
-     `authToken: {type: string, description: "Header value Clockify
-     sends as Clockify-Signature-Token; rotate via /token endpoint."}`
-  2. `../../../GOCLMCP/docs/openapi/sources/clockify-api-probe-lab/WEBHOOKDOC.md`
-     line 340: `Creating a webhook generates a new token which can
-     be used to verify that the webhook being sent was sent by
-     Clockify, as it will always be present in the header.`
-- **Actual behavior:** NOT live-probed yet. The wrapper's
-  `verifyClockifyWebhook` and `constructEvent` helpers ship to
-  v0.x assuming the documented scheme is accurate. They do
-  case-insensitive header lookup, constant-time `Buffer` compare
-  via `node:crypto.timingSafeEqual`, and pad-to-equal-length to
-  avoid throwing on length mismatch.
-- **Live evidence:** none yet. To probe: register a Clockify
-  webhook against a test endpoint that logs all incoming headers +
-  body; trigger one event; capture the request; confirm the header
-  name is exactly `Clockify-Signature-Token` (or a case variant)
-  and the value is the unhashed `authToken` (NOT an HMAC over the
-  payload). The synced `Webhook.authToken` field docstring says
-  "HMAC secret" which conflicts with the probe-lab doc's
-  shared-secret-comparison model — one of the two is wrong.
-- **MCP tools affected:** none — the Go MCP layer in GOCLMCP does
-  not currently expose webhook verification. The wrapper's new
-  `clockify-sdk-ts/webhooks` subpath is the first SDK surface that
-  enforces this scheme.
-- **Open questions:**
-  1. Header name: exactly `Clockify-Signature-Token`? Any
-     case variation (e.g. `clockify-signature-token` per HTTP
-     normalization in Node)? Helpers do case-insensitive lookup so
-     this is robust either way, but the canonical form should be
-     confirmed.
-  2. Value form: bare 32-char token (matches `authToken`) or
-     prefixed (`Token <value>`, `Bearer <value>`)? Helpers assume
-     bare; a prefix would make them fail-closed.
-  3. HMAC-vs-shared-secret: the `Webhook.authToken` docstring
-     ("HMAC secret. Treat as a credential; never log.") conflicts
-     with the probe-lab doc's plain-token-comparison model.
-     Resolve via a live probe; if HMAC, the verifier needs a
-     full rewrite (compute HMAC-SHA256 over the canonical payload
-     + compare to header).
-  4. Replay protection: any timestamp header for tolerance-based
-     replay rejection (Stripe-style)? Doc doesn't mention one.
-- **Status:** `verifier-shipped-on-doc; live-probe-pending`. The
-  wrapper's verifier ships against the documented scheme. If a
-  live probe (next time someone configures a Clockify webhook
-  end-to-end) shows a different scheme, this entry reopens and the
-  helpers update accordingly. Until then, the documented scheme is
-  the authoritative source.
+- **Official claim:** every delivery carries the webhook's 32-character
+  `authToken` in a header named `Clockify-Signature-Token`. Sources: the probe
+  lab's `openapi-fragments/webhooks-a.yaml` and `WEBHOOKDOC.md` line 340. The
+  `Webhook.authToken` docstring called the value an "HMAC secret".
+- **Actual behavior:** the header is **`Clockify-Signature`**. The value is the
+  bare 32-character secret shown for the webhook, the same on every delivery: a
+  shared secret, not an HMAC, with no prefix and no timestamp. The event name is
+  in `Clockify-Webhook-Event-Type`. Other headers seen: `Idempotency-Key`,
+  `Traceparent`, `Action-Url`, `Content-Type: application/json`.
+- **Live evidence:** 2026-12-01 01:10–01:14 UTC on the sacrificial workspace:
+  four deliveries of one user-created `NEW_TAG` webhook to a receiver that
+  recorded header names and compared the value by SHA-256. An answer of `500`
+  was delivered again 55 seconds later with an identical body and a **different**
+  `Idempotency-Key` (n=1), so that header identifies an attempt, not an event.
+  The webhook and both tags were deleted afterwards.
+- **Surfaces affected:** `verifyClockifyWebhook` and `constructEvent` looked up
+  only `Clockify-Signature-Token`, so they rejected every real delivery. They now
+  read `Clockify-Signature` first and still accept the older name.
+- **Open questions:** deliveries of add-on webhooks were not observed.
+- **Status/resolution:** `fixed-in-surfaces`; pinned by
+  `wrapper/tests/webhooks.test.ts` with the recorded header set.
 
 ## Webhook delivery — payload shape (flat vs. envelope)
 
-### `webhook.payload-shape.flat-vs-envelope` — DOCUMENTED 2026-08-07
+### `webhook.payload-shape.flat-vs-envelope` — RESOLVED 2026-12-01 (live)
 
-- **Official claim:** two independent, disagreeing, UNVERIFIED
-  sources — neither is `docs/openapi/clockify-openapi.yaml`,
-  since webhook delivery bodies are not modeled in the OpenAPI spec:
-  1. `wrapper/webhook-events.ts`'s `ClockifyWebhookEvent` (the
-     default `TPayload` for `constructEvent`) is a FLAT,
-     `event`-discriminated union, ported from the reference catalog
-     at `clockify-typescript-sdk/src/webhook-payloads.ts` (an
-     external, unrelated SDK's own webhook typing, not a Clockify
-     official source).
-  2. `wrapper/tests/fixtures/webhook-events/*.json` (4 fixtures) are
-     synthesized against `WEBHOOKDOC.md`'s examples and model an
-     ENVELOPE: `{webhookEvent, payloadType, payload: {...}}`. Every
-     fixture's own `comment` field states "Synthesized fixture (not
-     a live probe)".
-  The two disagree even on the discriminant field NAME: `event` in
-  the flat model vs. `webhookEvent` in the envelope fixtures.
-- **Actual behavior:** NOT live-probed. `wrapper/tests/webhook-fixtures.test.ts`
-  already routes around the mismatch rather than resolving it: every
-  fixture test calls `constructEvent<typeof payload>(...)`, passing
-  an explicit envelope-shaped `TPayload` instead of relying on
-  `constructEvent`'s default (`ClockifyWebhookEvent`, the flat
-  model). No test exercises the default type against a fixture.
-- **Live evidence:** none. To probe: register a Clockify webhook
-  against a test endpoint (per the sibling
-  `webhook.signature-scheme` entry's probe plan above — one probe
-  session can capture both the signature header and the body
-  shape); trigger at least one event per major family (time entry,
-  project, approval if entitled); compare the captured body against
-  both candidate shapes.
-- **MCP tools affected:** none directly — the TS MCP does not parse
-  inbound webhook deliveries; this is a wrapper-consumer-facing SDK
-  typing question only.
-- **Open questions:**
-  1. Which shape is the real wire body: flat (`event.event`) or
-     envelope (`payload.webhookEvent`/`payload.payload`)? Or a
-     third shape neither source captured?
-  2. If envelope: is `payloadType` always present, and does its
-     value set match the fixtures' 3 observed values (`PROJECT`,
-     `TIME_ENTRY`, `APPROVAL_REQUEST`)?
-  3. If the flat model is confirmed correct instead, the 4 fixtures
-     and `webhook-fixtures.test.ts` need rewriting to match, not
-     just `constructEvent`'s default type.
-- **Status:** `documented; live-probe-pending; type-change-deferred-to-2.0`.
-  Correcting `constructEvent`'s default `TPayload` without probe
-  evidence would just swap one unverified guess for another. Until a
-  probe resolves it, callers should pass an explicit `TPayload`
-  argument (as the fixture tests already do) rather than trust the
-  default; a JSDoc note on `constructEvent` and on
-  `ClockifyWebhookEvent` points here. If the envelope is confirmed,
-  changing the default is a semver-relevant type change — planned
-  as a 2.0 item, not a 1.x patch, so existing callers relying on the
-  current (possibly-wrong) default type don't silently see their
-  code stop compiling on a patch bump.
+- **Official claim:** none in the OpenAPI document, which does not model delivery
+  bodies. Two sources disagreed: the SDK's flat, `event`-discriminated union and
+  four synthesized fixtures with an envelope `{webhookEvent, payloadType, payload}`.
+- **Actual behavior:** the body is **flat**: the v1 entity itself
+  (`{id, name, workspaceId, archived}` for `NEW_TAG`). It contains no event name;
+  that is only in the `Clockify-Webhook-Event-Type` header.
+- **Live evidence:** the four deliveries recorded for
+  `webhook.signature-scheme.shared-secret-not-hmac-doc-only` (2026-12-01), one
+  kept as `wrapper/tests/fixtures/webhook-events/new-tag.json` with its ids
+  replaced.
+- **Surfaces affected:** `constructEvent` now copies the event name from the
+  header into `event`, which makes the discriminated union usable. The fixtures
+  use the flat shape.
+- **Open questions:** only `NEW_TAG` was recorded; the other payload types are
+  documented, not observed.
+- **Status/resolution:** `fixed-in-surfaces`.
 
 ## Webhook create — `name` requiredness is auth-scheme-dependent
 

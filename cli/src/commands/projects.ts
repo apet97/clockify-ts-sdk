@@ -1,8 +1,6 @@
-/**
- * `clk115 projects {list,create,get,update,delete}`.
- */
 import { archiveThenDeleteProject } from "clockify-sdk-ts-115/ensure";
-import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { type ClockifyApi } from "clockify-sdk-ts-115/requests";
+import { projectUpdate } from "clockify-sdk-ts-115/updates";
 import type { Command } from "commander";
 
 import { PartialDeleteError, UsageError } from "../failure.js";
@@ -13,18 +11,6 @@ import { dispatchedWrite } from "../write-outcome.js";
 import { clampPageSize, parseIntArg, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
-
-function projectUpdateCarryFields(current: { billable?: unknown; public?: unknown }): {
-    billable: boolean;
-    isPublic: boolean;
-} {
-    if (typeof current.billable !== "boolean" || typeof current.public !== "boolean") {
-        throw new Error(
-            "Cannot update project safely: the current project did not return boolean billable and public fields.",
-        );
-    }
-    return { billable: current.billable, isPublic: current.public };
-}
 
 export const registerProjectsCommand: Registrar = (program, services) => {
     const projects = program.command("projects").description("Manage projects.");
@@ -156,9 +142,6 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                 "  $ clk115 projects update project_123 --archived\n",
         )
         .action(async function (this: Command, id: string, opts) {
-            // Truthiness on name/client/color deliberately matches the
-            // `if (opts.x)` body build below, so `--name ""` alone cannot still
-            // send the empty replace-PUT this guard exists to prevent.
             const hasChanges =
                 Boolean(opts.name) ||
                 Boolean(opts.client) ||
@@ -171,14 +154,14 @@ export const registerProjectsCommand: Registrar = (program, services) => {
             }
             const { client, workspaceId, output } = await resolveContext(this, services);
             const current = await client.projects.get({ workspaceId, projectId: id });
-            const body: ClockifyRequestBody<ClockifyApi.UpdateProjectsRequest> =
-                projectUpdateCarryFields(current);
-            if (opts.name) body.name = opts.name;
-            if (opts.client) body.clientId = opts.client;
-            if (opts.color) body.color = opts.color;
-            if (opts.note !== undefined) body.note = opts.note;
-            if (opts.billable !== undefined) body.billable = opts.billable;
-            if (opts.archived !== undefined) body.archived = opts.archived;
+            const body = projectUpdate.body(current, {
+                name: opts.name || undefined,
+                clientId: opts.client || undefined,
+                color: opts.color || undefined,
+                note: opts.note,
+                billable: opts.billable,
+                archived: opts.archived,
+            });
             const req: ClockifyApi.UpdateProjectsRequest = { workspaceId, projectId: id, body };
             const updated = (await dispatchedWrite(this, client.projects.update(req))) as { id?: string; name?: string };
             const data = { id: updated.id ?? id, name: updated.name ?? "" };
@@ -221,13 +204,10 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                         id: projectId,
                         current,
                     }) => {
-                        const preserved = projectUpdateCarryFields(current);
                         await dispatchedWrite(this, client.projects.update({
                             workspaceId: currentWorkspaceId,
                             projectId,
-                            name: current.name,
-                            ...preserved,
-                            archived: true,
+                            ...projectUpdate.body(current, { name: current.name, archived: true }),
                         }));
                         archivedByCall = true;
                     },

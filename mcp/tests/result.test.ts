@@ -1,6 +1,6 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import type { CallToolResult } from "@modelcontextprotocol/server";
-import { ClockifyApiError } from "clockify-sdk-ts-115";
+import { ClockifyApiError, ClockifyApiTimeoutError } from "clockify-sdk-ts-115";
 import { ClockifyConnectionError, ConflictError } from "clockify-sdk-ts-115/errors";
 import { describe, expect, it } from "vitest";
 
@@ -248,7 +248,6 @@ describe("errorResult", () => {
             (errorResult("x", new Error("webhook URL must use HTTPS")).content[0] as { text: string }).text,
         );
         expect(parsed.error).toEqual({ code: "invalid_request", message: "webhook URL must use HTTPS" });
-        // A status without a body code keeps only the status; a non-numeric body code is not a Clockify code.
         const statusOnly = JSON.parse(
             (
                 errorResult("x", new ClockifyApiError({ statusCode: 500, body: { code: "mock_error" } }))
@@ -287,8 +286,6 @@ describe("errorResult", () => {
     });
 
     it("classifies a connection error (statusCode null) as connection_error even when the message says 'workspace'", () => {
-        // Without the cause-aware classifier, the message-regex fallback would match
-        // /workspace/ and mislabel this as auth_or_permission (retryable:false).
         const err = new ClockifyConnectionError({
             message: "request to workspace API failed",
             cause: new Error("ENOTFOUND"),
@@ -402,6 +399,16 @@ describe("errorCodeForError", () => {
         );
         expect(errorCodeForError("plain string")).toBe("error");
     });
+
+    it.each([
+        [402, "feature_unavailable"], [404, "not_found"], [405, "error"], [429, "rate_limited"], [502, "clockify_upstream_error"],
+    ])("names HTTP %i %s", (statusCode, code) => {
+        expect(errorCodeForError(new ClockifyApiError({ statusCode, message: "x" }))).toBe(code);
+    });
+
+    it("calls a timeout a connection error, as the SDK does", () => {
+        expect(errorCodeForError(new ClockifyApiTimeoutError("Timeout exceeded"))).toBe("connection_error");
+    });
 });
 
 describe("defineTool", () => {
@@ -410,8 +417,6 @@ describe("defineTool", () => {
         args: Record<string, unknown>,
         extra: unknown,
     ) => CallToolResult | Promise<CallToolResult>;
-    // Capture the wrapped callback defineTool hands to server.registerTool, so we can
-    // invoke it and assert the try/catch envelope behavior.
     function register(handler: ToolHandler, recovery?: string): Handler {
         let captured: Handler | undefined;
         const fakeServer = {

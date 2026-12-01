@@ -27,14 +27,13 @@ function schedulingContext(captured: Record<string, unknown>): Context {
             scheduling: {
                 createRecurring: async (req: unknown) => {
                     captured.createRecurring = req;
-                    // createRecurring returns an ARRAY (one entry per occurrence).
                     return [{ id: "asg-1" }];
                 },
                 publish: async (req: unknown) => {
                     captured.publish = req;
                 },
                 update: async (req: unknown) => {
-                    captured.update = req; // dead bare PUT — must NOT be called
+                    captured.update = req;
                     return { id: "asg-1" };
                 },
                 updateRecurring: async (req: unknown) => {
@@ -101,7 +100,6 @@ describe("scheduling assignments resolve NAME -> id", () => {
             {};
         expect(create.userId).toBe(ALICE);
         expect(create.projectId).toBe(PROJ);
-        // createRecurring returns an array; the receipt id must come from the FIRST element.
         expect(
             (envelope(res).changed as { created?: Array<{ id?: string }> })?.created?.[0]?.id,
         ).toBe("asg-1");
@@ -166,7 +164,6 @@ describe("scheduling assignments resolve NAME -> id", () => {
             {};
         expect(create.userId).toBe(ALICE);
         expect(create.projectId).toBe(PROJ);
-        // createRecurring returns an array; the receipt id must come from the FIRST element.
         expect(
             (envelope(res).changed as { created?: Array<{ id?: string }> })?.created?.[0]?.id,
         ).toBe("asg-1");
@@ -215,9 +212,6 @@ describe("scheduling assignments resolve NAME -> id", () => {
     });
 
     it("assignments_create resolves a project NAME that only appears on page 2", async () => {
-        // The reference-list closure must walk every page: a single-page fetch
-        // returns a false "there is no active project named X" clarification for
-        // any workspace with more than one page of projects.
         const captured: Record<string, unknown> = {};
         const ctx = schedulingContext(captured);
         const pagesSeen: number[] = [];
@@ -308,8 +302,6 @@ describe("scheduling assignments resolve NAME -> id", () => {
     );
 
     it("assignments_create reports the created draft when publishing fails", async () => {
-        // defineGuardedTool burns the confirm token before execute runs, so a bare
-        // error would hide the created id and force a duplicate create.
         const captured: Record<string, unknown> = {};
         const ctx = schedulingContext(captured);
         (
@@ -347,10 +339,6 @@ describe("scheduling assignments resolve NAME -> id", () => {
     });
 
     it("assignments_update no longer resolves/forwards user or project — the recurring edit route cannot reassign them", async () => {
-        // The live edit route is PATCH /scheduling/assignments/recurring/{id}
-        // (AssignmentUpdateRequestV1), which has no user/project field. So the
-        // tool rejects userId/projectId up front rather than resolving a NAME
-        // and silently dropping it; neither SDK update method is called.
         const captured: Record<string, unknown> = {};
         const client = await connect(schedulingContext(captured));
         const res = await callGuarded(client, {
@@ -366,7 +354,7 @@ describe("scheduling assignments resolve NAME -> id", () => {
         const env = envelope(res);
         expect(env.ok).toBe(false);
         expect((env.error as { code?: string }).code).toBe("invalid_request");
-        expect(captured.usersListCalled).toBeUndefined(); // no NAME resolution attempted
+        expect(captured.usersListCalled).toBeUndefined();
         expect(captured.update).toBeUndefined();
         expect(captured.updateRecurring).toBeUndefined();
     });

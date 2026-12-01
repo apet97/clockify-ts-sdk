@@ -32,11 +32,13 @@
   },
   "files": [
     "dist",
+    "plugin",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "build": "node ../scripts/generate-package-versions.mjs && tsc -p tsconfig.build.json",
+    "build": "node ../scripts/generate-package-versions.mjs && npm run clean && tsc -p tsconfig.build.json",
+    "clean": "rm -rf dist",
     "dev": "node ../scripts/generate-package-versions.mjs && tsx src/index.ts",
     "test": "node ../scripts/generate-package-versions.mjs && vitest run",
     "test:coverage": "node ../scripts/generate-package-versions.mjs && vitest run --coverage",

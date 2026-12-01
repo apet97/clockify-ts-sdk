@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { collectClassifiedLeaves } from "../src/commands/leaf-command.js";
 import { COMPLETION_SHELLS, collectNodes, parseCompletionShell, renderCompletion } from "../src/completions.js";
@@ -16,7 +16,6 @@ const nodeAt = (path: string) => {
     return node;
 };
 
-/** Only an absent executable is optional on a developer machine. */
 function shellTest(shell: string, title: string, check: () => void): void {
     it(title, (context) => {
         const probe = spawnSync(shell, ["-c", "exit 0"], { encoding: "utf8" });
@@ -30,7 +29,6 @@ function shellTest(shell: string, title: string, check: () => void): void {
     });
 }
 
-/** Run the generated bash function against a command line and return COMPREPLY. */
 function bashComplete(shellPath: string, words: string[]): string[] {
     const script = [
         renderCompletion("bash", program),
@@ -39,7 +37,8 @@ function bashComplete(shellPath: string, words: string[]): string[] {
         "_clk115_completion",
         'printf "%s\\n" "${COMPREPLY[@]}"',
     ].join("\n");
-    const result = spawnSync(shellPath, ["--noprofile", "--norc", "-c", script], {
+    const result = spawnSync(shellPath, ["--noprofile", "--norc", "-s"], {
+        input: script,
         encoding: "utf8",
     });
     expect(result.error).toBeUndefined();
@@ -47,6 +46,20 @@ function bashComplete(shellPath: string, words: string[]): string[] {
     expect(result.status).toBe(0);
     return result.stdout.split("\n").filter((line) => line !== "");
 }
+
+describe("clk115 completion", () => {
+    it.each([
+        [["--output", "csv"], (text: string) => text],
+        [[], (text: string) => text],
+        [["--json"], (text: string) => JSON.parse(text) as string],
+        [["--output", "ndjson"], (text: string) => JSON.parse(text) as string],
+    ])("prints the script, as a JSON string only when JSON is asked for: %j", async (flags, read) => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+        expect(await main(["node", "clk115", ...flags, "completion", "zsh"])).toBe(0);
+        expect(read(String(log.mock.calls[0]![0]))).toBe(renderCompletion("zsh", buildProgram()));
+        log.mockRestore();
+    });
+});
 
 describe("shell completions", () => {
     it("renders zsh completion for both binaries", () => {
@@ -68,11 +81,9 @@ describe("shell completions", () => {
         const script = renderCompletion("fish", program);
         expect(script).toContain("complete -c clk115 -n '__clk115_at \\'\\'' -a 'status'");
         expect(script).toContain("complete -c clockify115 -n '__clk115_at \\'\\'' -a 'completion'");
-        // Subcommands and their flags are scoped to the command path.
         expect(script).toContain("-n '__clk115_at \\'entries\\'' -a 'list'");
         expect(script).toContain("-n '__clk115_at \\'entries list\\'' -l limit -r");
-        // Global flags are unconditional and carry their value set.
-        expect(script).toContain("complete -c clk115 -l output -x -a 'table json ndjson'");
+        expect(script).toContain("complete -c clk115 -l output -x -a 'table json ndjson csv'");
     });
 
     it("completes the expense cursor and metadata flags", () => {
@@ -95,14 +106,10 @@ describe("shell completions", () => {
     });
 
     it("completes every top-level group documented in docs/cli-commands.json", () => {
-        // Read-only contract: never edit the generated json from a test.
         const docsPath = fileURLToPath(new URL("../../docs/cli-commands.json", import.meta.url));
         const doc = JSON.parse(readFileSync(docsPath, "utf8")) as {
             commands: { command: string }[];
         };
-        // Each command string is "clk115 <group> …"; the documented top-level
-        // groups are the second token (skipping flag-only entries like
-        // `clk115 --version`).
         const documentedGroups = new Set<string>();
         for (const { command } of doc.commands) {
             const group = command.trim().split(/\s+/)[1];
@@ -115,8 +122,6 @@ describe("shell completions", () => {
     });
 
     it("derives a node for every real leaf, with every flag that leaf registers", () => {
-        // The generator has no command list of its own: this fails if a leaf
-        // or one of its flags is ever dropped between the tree and the script.
         const leaves = collectClassifiedLeaves(program);
         expect(leaves.length).toBeGreaterThan(60);
         for (const { command, path } of leaves) {
@@ -138,7 +143,7 @@ describe("shell completions", () => {
         };
         expect(flag("", "--json").takesValue).toBe(false);
         expect(flag("", "--workspace").takesValue).toBe(true);
-        expect(flag("", "--output").values).toEqual(["table", "json", "ndjson"]);
+        expect(flag("", "--output").values).toEqual(["table", "json", "ndjson", "csv"]);
         expect(flag("", "--region").values).toContain("eu");
         for (const path of ["entries list", "reports summary", "shared-reports view", "invoices create"]) {
             expect(flag(path, "--time-view-mode").values, path).toEqual(["TIME_SENSITIVE_VIEW", "AGGREGATED_TIME_VIEW"]);
@@ -148,9 +153,6 @@ describe("shell completions", () => {
     });
 
     it("gives every flag spelling one meaning across the whole tree", () => {
-        // The bash/zsh/fish path walk and value tables are keyed by flag name,
-        // not by command: a spelling that takes a value on one command but is
-        // boolean (or has other choices) on another would mis-complete there.
         const meaning = new Map<string, string>();
         for (const node of nodes) {
             for (const flag of node.flags) {
@@ -187,10 +189,6 @@ describe("shell completions", () => {
     });
 
     shellTest("zsh", "completes by position in zsh without clobbering $PATH", () => {
-        // Drive the real generated function with stubbed completion builtins.
-        // `path` and `commands` are zsh special parameters; a generator that
-        // used them as locals would empty $PATH inside the function, so the
-        // stub proves an external command still resolves there.
         const complete = (words: string[]): string[] => {
             const script = [
                 '_describe() { command -v env >/dev/null || print -r -- "PATH-CLOBBERED"; print -rl -- "${(@P)${@[-1]}}" }',
@@ -202,7 +200,7 @@ describe("shell completions", () => {
                 `CURRENT=${words.length}`,
                 "_clk115",
             ].join("\n");
-            const result = spawnSync("zsh", ["-f", "-c", script], { encoding: "utf8" });
+            const result = spawnSync("zsh", ["-f", "-s"], { input: script, encoding: "utf8" });
             expect(result.error).toBeUndefined();
             expect(result.stderr).toBe("");
             expect(result.status).toBe(0);
@@ -220,7 +218,7 @@ describe("shell completions", () => {
             "list",
         ]);
         expect(names(complete(["clk115", "entries", "list", "--"]))).toContain("--limit");
-        expect(complete(["clk115", "--output", ""]).sort()).toEqual(["json", "ndjson", "table"]);
+        expect(complete(["clk115", "--output", ""]).sort()).toEqual(["csv", "json", "ndjson", "table"]);
         expect(complete(["clk115", "reports", "weekly", "--time-view-mode", ""]).sort()).toEqual([
             "AGGREGATED_TIME_VIEW",
             "TIME_SENSITIVE_VIEW",
@@ -228,38 +226,32 @@ describe("shell completions", () => {
         expect(complete(["clk115", "--workspace", ""])).toEqual(["FILES"]);
     });
 
-    // /bin/bash is 3.2 on macOS, so this also proves the script needs no
-    // bash-4 feature (associative arrays, `${var,,}`).
     for (const shellPath of ["bash", "/bin/bash"]) {
         shellTest(shellPath, `completes by position in ${shellPath}`, () => {
-            // Top level: command groups, not flags.
             const top = bashComplete(shellPath, ["clk115", ""]);
             expect(top).toContain("entries");
             expect(top).toContain("shared-reports");
             expect(top).toContain("help");
             expect(top.some((word) => word.startsWith("-"))).toBe(false);
 
-            // Inside a group: its subcommands only.
             expect(bashComplete(shellPath, ["clk115", "entries", ""]).sort()).toEqual([
                 "delete",
                 "get-many",
                 "list",
             ]);
 
-            // On a leaf: its own flags plus the global ones.
             const leafFlags = bashComplete(shellPath, ["clk115", "entries", "list", "--"]);
             expect(leafFlags).toContain("--limit");
             expect(leafFlags).toContain("--from");
             expect(leafFlags).toContain("--json");
             expect(leafFlags).not.toContain("--billable");
 
-            // A global flag and its value before the command do not derail the walk.
             expect(
                 bashComplete(shellPath, ["clk115", "--workspace", "entries", "tags", ""]).sort(),
             ).toEqual(["create", "delete", "get", "list", "update"]);
 
-            // Closed value sets complete; open values fall through to the shell default.
             expect(bashComplete(shellPath, ["clk115", "--output", ""]).sort()).toEqual([
+                "csv",
                 "json",
                 "ndjson",
                 "table",

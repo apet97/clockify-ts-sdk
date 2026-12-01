@@ -1,20 +1,6 @@
 // @vitest-environment happy-dom
 /// <reference lib="dom" />
 
-/**
- * reports-app-widget.test.ts mocks `@modelcontextprotocol/ext-apps/app-with-deps`
- * wholesale, so it passes against any ext-apps version. This suite drives the
- * REAL View-side `App` (the exact entry and constructor arguments widget.ts
- * uses) against the REAL host-side `AppBridge` over a linked in-memory
- * transport, pinning the ext-apps runtime contract the widget depends on:
- * handshake + host context, toolinput/toolresult events, callServerTool,
- * sendMessage, requestDisplayMode, and teardown.
- *
- * ext-apps 2.x under `strict: true` THROWS when a one-shot handler
- * (`toolinput`, `toolresult`, `onteardown`, ...) is registered after
- * `connect()` finished the ui/initialize handshake, so every listener here
- * is attached before connect -- exactly the order widget.ts's start() uses.
- */
 import { InMemoryTransport } from "@modelcontextprotocol/client";
 import { AppBridge } from "@modelcontextprotocol/ext-apps/app-bridge";
 import { App } from "@modelcontextprotocol/ext-apps/app-with-deps";
@@ -38,10 +24,6 @@ async function connectPair(
     const app = new App(
         { name: "ClockifyReportsLedger", version: "1.0.0" },
         { availableDisplayModes: ["inline", "fullscreen"] },
-        // widget.ts passes autoResize: true. ext-apps never disconnects the
-        // auto-resize ResizeObserver on close(), so a fixture that closes the
-        // pair drives the same mechanism explicitly instead (see the resize
-        // test below) and keeps its disposer.
         { autoResize: false, strict: true },
     );
     beforeConnect(app);

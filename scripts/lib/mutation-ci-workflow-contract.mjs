@@ -234,10 +234,6 @@ export function validateMutationCiContract({
             "Mutation triggers must be exactly workflow_dispatch plus the weekly schedule",
         );
     }
-    // TST-2: dispatch-only meant mutation proof ran only when a human asked,
-    // so a score regression stayed invisible between requests. The weekly
-    // schedule is load-bearing; require the exact cadence so it cannot be
-    // quietly diluted.
     const schedule = triggers?.schedule;
     if (
         !Array.isArray(schedule) ||
@@ -258,8 +254,6 @@ export function validateMutationCiContract({
     for (const name of ["CLOCKIFY_API_KEY", "CLOCKIFY_WORKSPACE_ID"]) {
         if (parsed?.env?.[name] !== "") failures.push(`${name} must remain blank`);
     }
-    // Scheduled runs carry no dispatch inputs, so every target consumer must
-    // read the resolved MUTATION_TARGET env, which falls back to "all".
     if (parsed?.env?.MUTATION_TARGET !== "${{ inputs.target || 'all' }}") {
         failures.push(
             "MUTATION_TARGET env must resolve inputs.target with an 'all' fallback for scheduled runs",

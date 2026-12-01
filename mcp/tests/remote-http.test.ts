@@ -302,9 +302,6 @@ describe("Clockify MCP HTTP boundary", () => {
         await service.close();
     });
 
-    // F4 (formal/mcp HttpDrain NoAdmissionAfterDrain): a request that read
-    // "ready" and then awaited the readiness probe must re-check the lifecycle
-    // after the await -- SIGTERM's setReady(false) may have run meanwhile.
     it("never admits a request whose readiness probe resolves after setReady(false)", async () => {
         let release!: (ready: boolean) => void;
         const readiness = vi.fn(
@@ -317,7 +314,7 @@ describe("Clockify MCP HTTP boundary", () => {
 
         const pending = service.fetch(modernRequest());
         await vi.waitFor(() => expect(readiness).toHaveBeenCalledOnce());
-        service.setReady(false); // drain begins while the probe is in flight
+        service.setReady(false);
         release(true);
         const response = await pending;
 
@@ -392,10 +389,6 @@ describe("Clockify MCP HTTP boundary", () => {
     });
 
     it("refuses subscriptions/listen in-band instead of holding an open stream (and its admission slot)", async () => {
-        // A listen stream never ends on its own; the Node adapter keeps its
-        // admission slot until the body finishes, so a handful of read-scope
-        // clients could 503 every tenant. The service advertises
-        // listChanged: false, so there is nothing to subscribe to.
         const service = makeService();
         service.setReady(true);
         const response = await service.fetch(

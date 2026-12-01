@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-// pack-consumer-smoke: the shared exact-artifact engine. Runs npm pack for
-// clockify-sdk-ts-115, @apet97/clockify-cli-115, and @apet97/clockify-mcp-115,
-// prints each tarball's exact-artifact name and sha512 integrity digest, then
-// installs the tarballs into temp consumer projects to verify the packed
-// artifacts work end-to-end (ESM/CJS import smoke, CLI bin smoke, MCP import
-// + stdio smoke). `--package=wrapper|cli|mcp` runs the single-package
-// release-proof mode used by each package's prepublishOnly gate; with no
-// argument it runs the full three-package proof (`make pack-smoke`).
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -21,9 +13,6 @@ const packed = [];
 const tempRoots = [];
 const contractFailures = [];
 
-// Single-package release-proof modes. Each mode packs the exact tarball set
-// its consumer contract installs and runs only that consumer. Unknown
-// arguments and unknown package ids fail closed before any packing.
 const SINGLE_PACKAGE_MODES = {
     wrapper: { packageIds: ["wrapper"], consumerIds: ["sdk"] },
     cli: { packageIds: ["wrapper", "cli"], consumerIds: ["cli"] },
@@ -263,6 +252,10 @@ import assert from "node:assert/strict";
 import * as sdk from "clockify-sdk-ts-115";
 import * as iter from "clockify-sdk-ts-115/iter";
 import * as webhooks from "clockify-sdk-ts-115/webhooks";
+import { operations } from "clockify-sdk-ts-115/operations";
+import { projectUpdate } from "clockify-sdk-ts-115/updates";
+assert.equal(operations().get("tags.create").method, "POST");
+assert.equal(typeof projectUpdate.apply, "function");
 assert.equal(typeof sdk.createClockifyClient, "function");
 assert.equal(typeof iter.iterAll, "function");
 assert.equal(typeof webhooks.verifyClockifyWebhook, "function");
@@ -280,6 +273,13 @@ function runCliConsumer(tgzByPackageId) {
     const cliConsumer = tempProject("cli");
     install(cliConsumer, packageFilesForConsumer("cli", tgzByPackageId));
     run("node", [path.join(cliConsumer, "node_modules", "@apet97", "clockify-cli-115", "dist", "index.js"), "--version"], { cwd: cliConsumer });
+    const clk115 = (...args) => JSON.parse(run(path.join(cliConsumer, "node_modules", ".bin", "clk115"), ["--json", ...args], { cwd: cliConsumer, capture: true }));
+    if (clk115("operations", "show", "tags.create").name !== clk115("operations", "list", "tags.create")[0].name) {
+        throw new Error("the packed CLI does not find tags.create");
+    }
+    for (const { name, state, file } of clk115("skill", "install")) {
+        if (state !== "created" || !fs.readFileSync(file, "utf8").includes(`name: ${name}`)) throw new Error(`skill ${name} was not installed`);
+    }
 }
 
 function runMcpConsumer(tgzByPackageId) {
@@ -306,9 +306,6 @@ assert.equal(new http.PrincipalNotProvisionedError().name, "PrincipalNotProvisio
             throw new Error(`${binary} did not execute through its packed npm bin symlink`);
         }
     }
-    // stdio smoke: start the packed server binary over stdio with blank
-    // credentials (graceful no-credential startup), then complete a real MCP
-    // initialize -> initialized -> tools/list exchange before killing it.
     writeAndRun(mcpConsumer, "mcp-stdio.mjs", `
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";

@@ -1,11 +1,3 @@
-/**
- * Balance-assignment tools — the per-(user, policy) balance record. Wraps
- * `client.balanceAssignment.*`.
- *
- * Live-verified 2026-08-05 against the sandbox: create is additive (it adds to
- * an existing assignment and creates one only when absent), update applies a
- * delta, and delete requires a note.
- */
 import type { McpServer } from "@modelcontextprotocol/server";
 import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import { resolveUserRefs } from "clockify-sdk-ts-115/resolve";
@@ -18,7 +10,6 @@ import { clarifyResult } from "../resolve-clarify.js";
 import { userRefHelpers } from "../user-refs.js";
 import { resolvePolicyId } from "../workflows/resolve.js";
 
-/** Build the optional balance-assignment `dateRange` from the window args. */
 function balanceDateRange(args: {
     start?: string | undefined;
     end?: string | undefined;
@@ -135,8 +126,6 @@ export function registerTimeOffBalanceAssignmentsTools(server: McpServer, ctx: C
                 const { policyId, userIds, balance } = preview;
                 return successResult(
                     "clockify_time_off_balance_assignments_create",
-                    // The API answers 201 with an empty body and the operation is
-                    // additive: each user can be a create or an update.
                     { applied: true, policyId, userIds, balance },
                     {
                         workspaceId: preview.request.workspaceId,

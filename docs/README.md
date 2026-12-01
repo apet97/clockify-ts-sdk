@@ -21,6 +21,7 @@ Then:
 - [`cookbook.md`](./cookbook.md) — compile-checked SDK helper snippets (ensure, resolve, money, dates, reports, bulk).
 - [`migration-guide.md`](./migration-guide.md) — package naming, import, auth, CLI, and MCP migration notes.
 - [`troubleshooting.md`](./troubleshooting.md) and [`error-codes.md`](./error-codes.md) — every stable error code with recovery steps (generated).
+- [`api-behavior.md`](./api-behavior.md) — what the live API does that its documentation does not say, and the helper for it.
 - [`../spec/evidence/discrepancies.md`](../spec/evidence/discrepancies.md) — the live-verified Clockify wire-shape evidence ledger.
 
 ## Operating the repo
@@ -28,7 +29,7 @@ Then:
 | Document | Purpose |
 |---|---|
 | [`quality-gates.md`](./quality-gates.md) | What `contract-gates`, `release-proof`, `perfect-fast`, `perfect-full`, and the live targets run. |
-| [`../formal/README.md`](../formal/README.md) | TLA+ models and pinned TLC runner (`make formal-verify`) for SDK request lifecycle, composition, remote key admission, confirmations, write recovery, and HTTP drain. |
+| [`../formal/README.md`](../formal/README.md) | TLA+ models and pinned TLC runner (`make formal-verify`) for SDK request lifecycle, composition, CLI batch, remote key admission, confirmations, read-only deployments, write recovery, and HTTP drain. |
 | [`maintainer-notes.md`](./maintainer-notes.md) | Running gates cleanly, generated-path boundaries, live-evidence re-attestation, release ordering. |
 | [`maintenance-playbook.md`](./maintenance-playbook.md) | Routine upkeep: dependency and generator bumps, Clockify API drift, release rehearsal, rollback. |
 | [`live-tests.md`](./live-tests.md) | Sandbox-only live proof: env vars, workspace confirmation, cleanup. |
@@ -37,7 +38,7 @@ Then:
 | [`release-readiness-checklist.md`](./release-readiness-checklist.md) | Evidence to collect before a tag. |
 | [`risk-register.md`](./risk-register.md) | Known limitations and open risks. |
 | [`security-threat-model.md`](./security-threat-model.md) | SDK/CLI/MCP threats and their mitigations. |
-| [`decisions/`](./decisions/) | Architecture decision records (canonical API truth, generated-core boundary, no default publish, sandbox-only live proof, local generator, MCP tool scope). |
+| [`decisions/`](./decisions/) | Architecture decision records (corrected-spec source, generated-core boundary, no default publish, sandbox-only live proof, local generator, MCP tool scope). |
 
 ## Product rules and policies
 
@@ -56,7 +57,7 @@ Then:
 | [`service-routing-matrix-policy.md`](./service-routing-matrix-policy.md) | Evidence-backed service host routing. |
 | [`snippet-compile-policy.md`](./snippet-compile-policy.md) / [`snippet-method-parity-policy.md`](./snippet-method-parity-policy.md) | README snippets pinned to compiled examples and real generated methods. |
 | [`operation-coverage-policy.md`](./operation-coverage-policy.md) | Operation coverage thresholds. |
-| [`openapi-source-lock-policy.md`](./openapi-source-lock-policy.md) | How the corrected OpenAPI is pinned to an exact upstream commit. |
+| [`openapi-source-lock-policy.md`](./openapi-source-lock-policy.md) | How the corrected OpenAPI is pinned to an exact public commit of this repository. |
 | [`acceptance-scenarios.md`](./acceptance-scenarios.md) / [`examples-matrix.md`](./examples-matrix.md) | User journeys and the cross-surface examples matrix. |
 | [`mcp-backlog.md`](./mcp-backlog.md) | MCP tool candidates deferred by ADR 0006. |
 

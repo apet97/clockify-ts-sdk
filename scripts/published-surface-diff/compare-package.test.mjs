@@ -15,9 +15,6 @@ test("buildDeltas(sdk): a shared subpath's symbol delta is reported alongside th
     const published = { version: "5.0.1", subpaths: { ".": ["a", "b"] } };
     const candidate = { version: "5.0.1", subpaths: { ".": ["a", "c"] } };
     const deltas = buildDeltas("sdk", published, candidate);
-    // Two entries: the subpath-LIST delta (empty -- "." exists on both sides,
-    // no subpath added/removed) plus the per-subpath SYMBOL delta for "."
-    // itself (b removed, c added).
     assert.equal(deltas.length, 2);
     assert.deepEqual(deltas[0], { module: "sdk", kind: "subpaths", added: [], removed: [] });
     assert.deepEqual(deltas[1], { module: "sdk", kind: "subpath .", added: ["c"], removed: ["b"] });

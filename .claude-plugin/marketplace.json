@@ -1,0 +1,12 @@
+{
+  "name": "clockify115",
+  "owner": { "name": "apet97", "url": "https://github.com/apet97/clockify-ts-sdk" },
+  "description": "Unofficial Clockify tooling. Not affiliated with CAKE.com or Clockify.",
+  "plugins": [
+    {
+      "name": "clockify115",
+      "source": "./cli/plugin",
+      "description": "Skills for the clk115 command line, the TypeScript SDK and the MCP server, and the MCP server itself."
+    }
+  ]
+}

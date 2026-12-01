@@ -21,6 +21,7 @@
   },
   "sourceEvidence": {
     "resources": "mcp/src/resources.ts",
+    "reportsApp": "mcp/src/apps/report-app/constants.ts",
     "prompts": "mcp/src/prompts.ts",
     "outputSchema": "mcp/src/output-schema.ts",
     "serverTest": "mcp/tests/server.test.ts",

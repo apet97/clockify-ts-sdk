@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-/**
- * Fixture <-> mock parity gate.
- *
- * Golden fixtures under spec/evidence/fixtures document wire-shape facts. This
- * gate makes the served subset mechanically honest by booting the mock server
- * on loopback, driving the mapped routes, and comparing responses to fixture
- * `wire`. Unserved fixtures must be classified with a static assertion pointer.
- */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -44,9 +36,6 @@ for (const fixture of allFixtures) {
     }
 }
 
-// An unserved fixture earns its keep only if the replay gate actually reasons
-// about its operation. That reasoning lives in two files — the checker and the
-// contract the checker reads — so both count as a mention.
 const REPLAY_GATE_FILES = ["scripts/check-replay-fixtures.mjs", "docs/replay-fixtures-contract.json"];
 const replaySource = REPLAY_GATE_FILES.map((rel) =>
     fs.readFileSync(path.join(root, rel), "utf8"),

@@ -29,18 +29,12 @@ describe("ensureTag", () => {
         };
         const [first, second] = await Promise.all([ensureTag(options), ensureTag(options)]);
         expect(creates).toBe(1);
-        // The joiner shares the owner's entity but did not create it.
         expect(second).toEqual({ ...first, created: false });
         await expect(ensureTag(options)).resolves.toMatchObject({ id: "tag-new-2", created: true });
         expect(creates).toBe(2);
     });
 
     it("does NOT coalesce concurrent calls sharing a scopeKey but with different names", async () => {
-        // Regression: the flight key used to be `scopeKey` alone, so two
-        // concurrent calls that pass the SAME scopeKey with DIFFERENT names
-        // shared one flight -- the second caller silently got the first
-        // caller's entity instead of its own. The flight key now also
-        // includes the noun and the case-folded name.
         let creates = 0;
         const list = async () => [];
         const create = async (name: string) => {
@@ -58,9 +52,6 @@ describe("ensureTag", () => {
     });
 
     it("coalesces concurrent calls sharing a scopeKey when the name only differs by case/whitespace", async () => {
-        // Mirrors `matchByName`'s case-insensitive semantics: the flight key
-        // case-folds and trims the name, so "Acme"/" acme "/"ACME" share one
-        // flight the same way `Workspace.flightKey` already does.
         let creates = 0;
         const list = async () => [];
         const create = async (name: string) => {
@@ -82,9 +73,6 @@ describe("ensureTag", () => {
         ["NBSP vs plain space", "Acme Corp", "Acme\u00a0Corp"],
         ["NFC vs NFD", "Caf\u00e9", "Cafe\u0301"],
     ])("coalesces concurrent calls whose names differ only by %s (matches matchByName's nameKey)", async (_label, first, second) => {
-        // matchByName already treats these as the same name (NFC + Unicode
-        // whitespace folding), so a flight key that only trims/lowercases
-        // would let both calls miss each other and create two entities.
         let creates = 0;
         const list = async () => [];
         const create = async (name: string) => {
@@ -101,12 +89,6 @@ describe("ensureTag", () => {
     });
 
     it("case-FOLDS the name for coalescing, not case-preserves (toLowerCase, not toUpperCase)", async () => {
-        // "STRASSE".toLowerCase() -> "strasse", but "straße".toLowerCase() -> "straße"
-        // (unchanged: lowercase has no single-character eszett-to-"ss" expansion).
-        // toUpperCase, by contrast, maps BOTH to "STRASSE" ("straße".toUpperCase() is
-        // "STRASSE" in JS). A mutant that flips toLowerCase -> toUpperCase would
-        // therefore wrongly coalesce these two distinct names; toLowerCase keeps
-        // them apart, matching every other case-insensitive match in this module.
         let creates = 0;
         const list = async () => [];
         const create = async (name: string) => {
@@ -124,10 +106,6 @@ describe("ensureTag", () => {
     });
 
     it("does NOT coalesce concurrent calls sharing scopeKey+name when includeArchived differs", async () => {
-        // includeArchived is part of the flight key precisely because it changes
-        // what counts as a match: the same (scopeKey, name) pair legitimately means
-        // two different searches when one call opts into archived results and the
-        // other does not.
         const archivedTag = { id: "arch-1", name: "Ambiguous", archived: true };
         let creates = 0;
         const list = async () => [archivedTag];
@@ -139,9 +117,6 @@ describe("ensureTag", () => {
             ensureTag({ name: "Ambiguous", scopeKey: "shared-archived-key", includeArchived: true, list, create }),
             ensureTag({ name: "Ambiguous", scopeKey: "shared-archived-key", includeArchived: false, list, create }),
         ]);
-        // includeArchived:true sees and reuses the archived match; includeArchived:
-        // false (the default) does not see it and creates a new one. Both outcomes
-        // are only possible if the two calls did NOT share one flight.
         expect(withArchived.created).toBe(false);
         expect(withArchived.entity).toEqual(archivedTag);
         expect(withoutArchived.created).toBe(true);
@@ -149,12 +124,6 @@ describe("ensureTag", () => {
     });
 
     it("coalesces omitted includeArchived with an explicit includeArchived:false (both mean active-only)", async () => {
-        // `matchByName`'s own `opts?.includeArchived` check treats a missing key and
-        // an explicit `false` identically (both falsy -> active-only). The flight
-        // key must therefore fold them to the SAME value too — a key encoding that
-        // separates "false" from "true and undefined" instead of "true" from
-        // "false and undefined" would still discriminate true from the rest, but
-        // would wrongly split two calls that mean the exact same search.
         let creates = 0;
         const list = async () => [];
         const create = async (name: string) => {
@@ -171,11 +140,6 @@ describe("ensureTag", () => {
     });
 
     it("separates the flight key's parts, not just concatenates them", async () => {
-        // Without a real separator, ensureTag({scopeKey:"a", name:"tagbc"}) and
-        // ensureTag({scopeKey:"atag", name:"bc"}) join scopeKey+noun("tag")+name+
-        // archivedFlag to the IDENTICAL raw string "atagtagbc0" despite being two
-        // logically distinct calls -- proving the separator itself matters, not
-        // just that scopeKey/noun/name/includeArchived are all included.
         let creates = 0;
         const list = async () => [];
         const create = async (name: string) => {
@@ -306,12 +270,6 @@ describe("ensureProject / ensureClient", () => {
     );
 });
 
-/**
- * A capturing fake of an SDK resource (`client.projects` / `client.clients`): it
- * returns `name` from `get` and records every request it receives, so a test can
- * assert BOTH the call order and the exact archive request body shape (flattened
- * for a project, body-envelope for a client).
- */
 function fakeAdapter(
     current: string | undefined | Record<string, unknown>,
     { failArchive = false }: { failArchive?: boolean } = {},
@@ -376,11 +334,10 @@ describe("archiveThenDeleteProject", () => {
     });
 
     it("throws BEFORE archiving when the entity has no name to carry through the replace-PUT", async () => {
-        const f = fakeAdapter(undefined); // no name on the wire
+        const f = fakeAdapter(undefined);
         await expect(
             archiveThenDeleteProject({ workspaceId: "ws", id: "p_3", adapter: f.adapter }),
         ).rejects.toThrow(/Cannot archive project before delete.*no name/);
-        // The guard short-circuits after the GET: no archive, no delete.
         expect(f.order).toEqual(["getCurrent"]);
         expect(f.archiveInputs).toEqual([]);
     });
@@ -471,7 +428,7 @@ describe("archiveThenDeleteClient", () => {
     });
 
     it("throws (noun 'client') BEFORE archiving when the client has no name", async () => {
-        const f = fakeAdapter(""); // empty name
+        const f = fakeAdapter("");
         await expect(
             archiveThenDeleteClient({ workspaceId: "ws", id: "c_2", adapter: f.adapter }),
         ).rejects.toThrow(/Cannot archive client before delete.*no name/);
@@ -482,8 +439,6 @@ describe("archiveThenDeleteClient", () => {
 
 describe("ensure* created flag and server-side name conflicts (security-deep-audit)", () => {
     it("only the single-flight owner reports created: true; joiners report a reuse", async () => {
-        // A joiner that also saw `created: true` would register its own undo
-        // and, on a later failure, delete the entity the owner is still using.
         let creates = 0;
         const options = {
             name: "Joined",

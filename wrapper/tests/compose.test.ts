@@ -17,7 +17,6 @@ describe("runComposition", () => {
 
     it("rolls back created entities in REVERSE order when a required step fails", async () => {
         const undone: string[] = [];
-        // A create rejected with a 4xx: definitely-failed, so the note may be clean.
         const boom = new ClockifyApiError({ message: "tasks.create 400", statusCode: 400 });
         const steps: CompositionStep[] = [
             {
@@ -37,20 +36,15 @@ describe("runComposition", () => {
         if (outcome.status.kind === "failed") {
             expect(outcome.status.label).toBe("task");
             expect(outcome.status.message).toContain("tasks.create 400");
-            // The raw thrown value survives by identity so a caller can rethrow it
-            // with its original class/status instead of a bare Error.
             expect(outcome.status.error).toBe(boom);
             expect(outcome.status.rolledBack.map((r) => r.type)).toEqual(["project", "client"]);
             expect(outcome.status.rollbackWarnings).toEqual([]);
         }
-        // reverse order: project undone before client
         expect(undone).toEqual(["project", "client"]);
     });
 
     it("warns that a create with no undo could not be rolled back", async () => {
         const steps: CompositionStep[] = [
-            // created but NO undo: nothing can compensate it, and the receipt must say so
-            // rather than reporting a clean workspace via leftBehindNote.
             { label: "project", required: false, run: async () => ({ kind: "done", created: [{ type: "project", id: "p1", name: "Launch" }] }) },
             { label: "task", required: true, run: async () => { throw new ClockifyApiError({ message: "tasks.create 400", statusCode: 400 }); } },
         ];
@@ -68,7 +62,6 @@ describe("runComposition", () => {
     it("never rolls back a REUSED entity (no undo on the reuse branch)", async () => {
         const undone: string[] = [];
         const steps: CompositionStep[] = [
-            // reused client: NO undo even though a later required step fails
             { label: "client", required: false, run: async () => ({ kind: "done", reused: [{ type: "client", id: "c9", name: "Acme" }] }) },
             {
                 label: "project",
@@ -79,7 +72,6 @@ describe("runComposition", () => {
         ];
         const outcome = await runComposition(steps);
         expect(outcome.status.kind).toBe("failed");
-        // only the created project was rolled back; the reused client was not touched
         expect(undone).toEqual(["project"]);
         if (outcome.status.kind === "failed") {
             expect(outcome.status.rolledBack.map((r) => r.id)).toEqual(["p1"]);
@@ -202,10 +194,6 @@ describe("runComposition with non-stringifiable thrown values (security-deep-aud
     });
 });
 
-// F3 (formal/sdk WorkPackageComposition `CleanNoteIsTruthful`): a step whose
-// write may have been applied before it failed (timeout, connection error, 5xx)
-// never leaves "Nothing partial was left behind." -- it registered no undo, so
-// nothing was rolled back, and the entity may exist on Clockify.
 describe("runComposition never calls a possibly-committed failure clean (F3)", () => {
     const rejected400 = () => new ClockifyApiError({ statusCode: 400, body: { message: "bad name" } });
 
@@ -225,8 +213,6 @@ describe("runComposition never calls a possibly-committed failure clean (F3)", (
     });
 
     it("remembers a best-effort create that failed ambiguously when a later required step fails 4xx", async () => {
-        // The skill's F3 trace: client create times out (Clockify created it),
-        // becomes a step_failed warning; the project then gets a 400.
         const outcome = await runComposition([
             { label: "client", required: false, run: async () => { throw new ClockifyApiError({ statusCode: 502, body: "Bad Gateway" }); } },
             { label: "project", required: true, run: async () => { throw rejected400(); } },
@@ -258,9 +244,6 @@ describe("runComposition never calls a possibly-committed failure clean (F3)", (
     });
 
     it("surfaces a best-effort ambiguous failure as possibly_committed on the ok path", async () => {
-        // A best-effort client create answers 502 (Clockify may have created it),
-        // then the required project create succeeds: the run is ok, but the
-        // receipt must not let a caller treat the client as cleanly absent.
         const outcome = await runComposition([
             { label: "client", required: false, run: async () => { throw new ClockifyApiError({ statusCode: 502, body: "Bad Gateway" }); } },
             { label: "project", required: true, run: async () => ({ kind: "done", created: [{ type: "project", id: "p1" }], undo: async () => {} }) },
@@ -294,8 +277,6 @@ describe("runComposition never calls a possibly-committed failure clean (F3)", (
     });
 });
 
-// L2: a caller-supplied classifyFailure that throws must never escape
-// runComposition -- an escape would skip the rollback of every completed step.
 describe("runComposition with a throwing classifyFailure (L2)", () => {
     it("still rolls back completed creates and reports the failure as possibly committed", async () => {
         const undone: string[] = [];

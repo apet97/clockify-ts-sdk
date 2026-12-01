@@ -21,8 +21,8 @@ Fern is **not a dependency** of this repo. The SDK generator was migrated to the
 repo-owned local generator in [ADR 0005](decisions/0005-local-typescript-generator.md);
 the `x-fern-sdk-*` keys that remain in the corrected OpenAPI are vendor-extension
 naming hints read by that local generator (`scripts/generate-sdk-from-openapi.mjs`),
-not a build- or runtime dependency on Fern. The table below pins the archived Fern
-stack as historical evidence only.
+not a build- or runtime dependency on Fern. The table below records the last Fern
+versions used; the configuration itself is in git history.
 
 | Tool | Archived pin | Change rule |
 |---|---:|---|

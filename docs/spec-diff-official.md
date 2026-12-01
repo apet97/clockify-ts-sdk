@@ -45,7 +45,7 @@ five live-functional parameters silently dropped by source-priority shadowing â€
 gate in this repo was green while `strict-name-search`, `excluded-ids`,
 `archive-projects`, `sharedReportsFilter` and `types` were unreachable through the SDK.
 A row here is a question, not a verdict: the official snapshot may simply document a
-parameter the live API ignores. Probe it, then either restore it upstream in GOCLMCP or
+parameter the live API ignores. Probe it, then either restore it in spec/corrected or
 record why it stays out.
 
 _No shared operation drops a parameter the official snapshot declares._

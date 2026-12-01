@@ -6,17 +6,6 @@ import type { ClockifyClient } from "../src/client.js";
 import { registerStopCommand } from "../src/commands/stop.js";
 import type { Services } from "../src/commands/types.js";
 
-/**
- * `clk115 stop` looks up the caller's running timer through the self-scoped
- * timeEntries.listForUser (`in-progress=true`, `page-size=1`), then stops it through
- * the bound bare route timeEntries.updateForUser ({ end }). The dead /stop suffix
- * route (stopTimer) is gone; "no timer was running" comes from an empty
- * in-progress list, so a real running timer is never silently left ticking.
- *
- * The workspace-wide listInProgress double throws the live 403 code 501 a
- * non-admin gets when onlyAdminsSeeAllTimeEntries=true, so every test also proves
- * `stop` never depends on it.
- */
 function makeClient(stub: { inProgress?: unknown[] } = {}): {
     client: ClockifyClient;
     calls: { listForUser: unknown[]; updateForUser: Record<string, unknown>[] };
@@ -74,7 +63,7 @@ describe("stop command", () => {
         const { client, calls } = makeClient({ inProgress: [] });
         await run(client);
         expect(calls.listForUser).toEqual([SELF_IN_PROGRESS]);
-        expect(calls.updateForUser).toHaveLength(0); // no write when no timer is running
+        expect(calls.updateForUser).toHaveLength(0);
     });
 
     it("emits the timer.stop receipt shape even when no timer was running", async () => {

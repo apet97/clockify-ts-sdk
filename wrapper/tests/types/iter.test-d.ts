@@ -27,10 +27,6 @@ test("iterAll rejects a baseRequest that doesn't match the fetcher's request sha
 });
 
 test("iterAll's baseRequest must omit page and page-size (they're injected)", () => {
-    // Allowed: includes page/page-size? No — `Omit<TRequest, "page" | "page-size">`
-    // strips them, so passing extra fields TS doesn't know about is a type error.
-    // We can't easily test "omit forbids" without contrived types, so just assert
-    // the happy path compiles.
     iterAll(tagFetcher, { workspaceId: "w1" });
 });
 

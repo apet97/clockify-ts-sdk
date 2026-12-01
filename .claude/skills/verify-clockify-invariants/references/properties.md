@@ -39,6 +39,19 @@ These hold whatever a garbage collector takes, at any step, for typed calls, `cl
 | P7c · `StepFailureSettles` | A terminal run has status ok or failed. A throwing classifier counts as possibly committed and cannot escape before rollback. |
 | P8 · `NeverUndoReused` | An undo can delete only what this run created. |
 
+## CLI batch
+
+| Property | Bounded promise |
+| --- | --- |
+| `InvalidBatchSendsNothing` | One bad row means that no row is sent. |
+| `AppliedAtMostOnce` | The write of a row applies at most once. |
+| `ResentOnlyAfter429` | The command sends a row again only after a 429, and no more often than the waits allow. |
+| `StopIsFinal` | After an interrupt, a result that could not be written, an unknown outcome, a 429 that was not waited out or, with `--on-error stop`, any outcome but `ok`, no row starts and no waiting row is sent again. |
+| `SkippedWasNotSent` | A row reported as `skipped` was never sent. |
+| `OutcomeIsTruthful` | `ok` means that the write applied. `rejected` means that it did not, and that no answer to it was lost or given up. |
+| `EveryRowReportedOnce` | When the command ends, every row of a valid batch has exactly one result. |
+| `QuitEnds` | After the second interrupt some worker can always go on until the batch has ended, whether or not anyone reads the output. |
+
 ## PostgreSQL confirmation
 
 | Property | Bounded promise |
@@ -50,6 +63,8 @@ These hold whatever a garbage collector takes, at any step, for typed calls, `cl
 | P12 · `CrossPrincipalIsolation` | Only the owning principal/client can consume or burn a row through a tool call. Expiry cleanup and owner administration can remove it separately. |
 | P13 · `ExpiryRespected` | The row is unexpired at the consuming DELETE. Execution may happen later. |
 | P14 · `QuotaBound` | Concurrent issuance across replicas respects the principal’s active-entry quota. |
+| `ReadOnlyNeverDispatches` | A replica deployed read-only never executes a guarded write, not even with a token that another replica issued. |
+| `ReadOnlyKeepsTokens` | A read-only replica neither issues a token nor consumes one. |
 | `ConfirmationRecovery` | A refused consume discloses `expired` or `scope_mismatch` only for the row this owner removed. Every other refusal is `unavailable`. |
 
 ## HTTP drain

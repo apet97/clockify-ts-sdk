@@ -6,7 +6,7 @@ These are the rules for making this repo feel like a serious SDK product without
 
 1. One truth source beats three clever layers.
 
-   The canonical API truth starts in GOCLMCP, flows into the local OpenAPI snapshot, then into generated code. Do not repair generated output by hand.
+   The API truth is the corrected OpenAPI spec in this repository, which flows into generated code. Do not repair generated output by hand.
 
 2. Generated code is a dependency, not the product.
 

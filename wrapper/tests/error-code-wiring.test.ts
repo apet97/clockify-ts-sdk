@@ -47,8 +47,6 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
     });
 
     it("400 'doesn't belong to Workspace/Project' classifies to not_found (a wrong id)", () => {
-        // Live: a missing/wrong id 400s with a code:501 "X doesn't belong to
-        // Workspace" body — the bare "workspace" token must NOT win it for auth.
         expect(
             getStableErrorCode(
                 new ClockifyApiError({ statusCode: 400, message: "Project doesn't belong to Workspace" }),
@@ -67,8 +65,6 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
             message: "HTTP 400",
             body: { message: "Client doesn't belong to Workspace", code: 501 },
         });
-        // The generated ctor appends the body to err.message; restore the
-        // generic form this test claims to cover so the body arm is exercised.
         err.message = "HTTP 400";
         expect(getStableErrorCode(err)).toBe("not_found");
     });
@@ -133,7 +129,6 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
             const err = new ClockifyApiError({ statusCode: 400, body: { message, code: 501 } });
             expect(getStableErrorCode(err), message).toBe("active_resource_delete_blocked");
         }
-        // The phrase is a 400 prerequisite only; a 403 carrying it stays a permission error.
         const forbidden = new ClockifyApiError({
             statusCode: 403,
             body: { message: "Policy must be archived in order to be deleted" },
@@ -142,7 +137,6 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
     });
 
     it("manual_time_tracking_disabled: Force-timer 403 by body code 4030 or by its message", () => {
-        // Live (2026-11-15, every role): '<workspace>' is the workspace name.
         const byCode = new ClockifyApiError({
             statusCode: 403,
             body: { code: 4030, message: "Manual time tracking disabled on '<workspace>' workspace. Creating time entry with 'end' value is not allowed" },
@@ -164,7 +158,6 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
                 }),
             ),
         ).toBe("manual_time_tracking_disabled");
-        // Status-gated: the same body code on a non-403 does not claim the code.
         expect(getStableErrorCode(new ClockifyApiError({ statusCode: 400, body: { code: 4030 } }))).toBe(
             "invalid_request",
         );
@@ -179,14 +172,12 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
             const err = new ClockifyApiError({ statusCode: 403, body: { code, message } });
             expect(getStableErrorCode(err), message).toBe("entry_locked");
         }
-        // A 400 quoting the phrase is not a lock; a bare 403 stays a permission error.
         expect(
             getStableErrorCode(new ClockifyApiError({ statusCode: 400, message: "Can't edit locked time entry." })),
         ).toBe("invalid_request");
         expect(getStableErrorCode(new ClockifyApiError({ statusCode: 403, body: { message: "Access Denied", code: 501 } }))).toBe(
             "auth_or_permission",
         );
-        // The apostrophe is part of the live phrase; "Cant edit" is not a lock message.
         expect(getStableErrorCode(new ClockifyApiError({ statusCode: 403, body: { message: "Cant edit locked time entry." } }))).toBe(
             "auth_or_permission",
         );
@@ -204,8 +195,6 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
             expect(classified?.retryable, message).toBe(false);
             expect(classified?.recovery, message).toMatch(/Original time view or Breaks/);
         }
-        // Status-gated: the same phrase on a 403 keeps the permission code, and an
-        // unrelated 400 code-501 body stays invalid_request.
         expect(
             getStableErrorCode(
                 new ClockifyApiError({ statusCode: 403, body: { message: "break feature is not enabled", code: 501 } }),
@@ -216,7 +205,6 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
         );
     });
 
-    // Live relay audit 2026-11-15 payloads (messages verbatim, ids omitted).
     it.each([
         [403, 501, "Action not allowed. Enable rates in your workspace settings."],
         [400, 501, "Export type: CSV is not supported on current plan. Please upgrade your subscription plan."],
@@ -224,7 +212,6 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
         [400, 4000, "Exception occurred while Cake acc was checking seat qty."],
         [400, 4033, "You reached the limit of 50 custom fields."],
         [400, 40999, "[Creating new workspace failed due to exceeding the allowed number of workspaces in Organization 100/100]"],
-        // The numeric plan/quota code alone decides: a localized message still classifies.
         [400, 4033, "Vous avez atteint la limite de 50 champs personnalisés."],
     ])("feature_unavailable: %i code %i %s", (statusCode, code, message) => {
         const classified = classifyClockifyError(new ClockifyApiError({ statusCode, body: { message, code } }));
@@ -237,8 +224,6 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
     });
 
     it("plan/quota gating stays status-scoped", () => {
-        // The rates phrase on a 400, a quota code on a 403, and a plain 403 Access
-        // Denied keep their status mapping.
         expect(
             getStableErrorCode(
                 new ClockifyApiError({ statusCode: 400, body: { message: "Enable rates in your workspace settings.", code: 501 } }),

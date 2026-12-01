@@ -11,7 +11,7 @@ import {
 import type { pruneExpiredConfirmations as PruneConfirmations } from "./remote/confirmations.js";
 import type { PostgresPool, PostgresPoolPressure } from "./remote/postgres.js";
 import { REMOTE_SCOPES } from "./remote/types.js";
-import { selectToolSurface } from "./tools/discovery.js";
+import { selectReadOnly, selectToolSurface } from "./tools/discovery.js";
 
 const HELP = `clockify115-mcp-http
 
@@ -24,6 +24,7 @@ Configuration is file/environment based. The service binds to
 CLOCKIFY_MCP_BIND_HOST (default 127.0.0.1) and CLOCKIFY_MCP_PORT (default 3000).
 CLOCKIFY_MCP_AUTH_MODE defaults to api-key. Set it to oauth for PostgreSQL deployments.
 CLOCKIFY_MCP_TOOLS selects lean (default), full, or lean,<group-or-category>.
+CLOCKIFY_MCP_READ_ONLY=true offers no tool that changes data.
 `;
 
 const SHUTDOWN_DEADLINE_MS = 25_000;
@@ -236,13 +237,13 @@ export async function main(
                 timeoutInSeconds: config.clockifyTimeoutSeconds,
                 ...config.apiKeyOptions,
                 defaultToolCategories: config.defaultToolCategories,
+                readOnly: config.readOnly,
             });
         }
         runtime.state = { kind: "starting", stage: "listener", exitCode: runtime.state.exitCode };
         const nodeHandler = toClockifyMcpNodeHandler(
             service,
             () => {
-                // Adapter failures are represented by its generic 500 response.
             },
             undefined,
             config.maxConcurrentMcpRequests,
@@ -272,7 +273,6 @@ export async function main(
                         });
                         response.end(JSON.stringify({ error: "internal_server_error" }));
                     } catch {
-                        // The peer may have already closed the socket.
                     }
                 }
                 request.destroy();
@@ -399,6 +399,7 @@ export async function main(
             },
             maxConcurrentMcpRequests: config.maxConcurrentMcpRequests,
             defaultToolCategories: config.defaultToolCategories,
+            readOnly: config.readOnly,
         });
         return { handler,
             startCleanup: () => startConfirmationCleanup(databasePool, pruneExpiredConfirmations),
@@ -518,10 +519,9 @@ type CommonConfig = ReturnType<typeof commonConfig>;
 
 class ModeConfigurationError extends TypeError {}
 
-// Only normalize supported options. Forbidden credentials and libpq session
-// controls keep their presence-based rejection semantics.
 function withoutBlankOptions(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
     return Object.fromEntries(Object.entries(env).filter(([name, value]) => {
+        if (name === "CLOCKIFY_MCP_READ_ONLY") return true;
         const option = name.startsWith("CLOCKIFY_MCP_") ||
             ["PGHOST", "PGUSER", "PGPORT", "PGDATABASE", "PGPASSFILE", "PGSSLMODE"].includes(name);
         return !option || Boolean(value?.trim());
@@ -613,9 +613,10 @@ function requireOAuthConfig(env: NodeJS.ProcessEnv) {
 }
 
 function commonConfig(env: NodeJS.ProcessEnv) {
-    let defaultToolCategories;
+    let defaultToolCategories, readOnly;
     try {
         defaultToolCategories = selectToolSurface(env);
+        readOnly = selectReadOnly(env);
     } catch (cause) {
         throw new TypeError("invalid tool surface", { cause });
     }
@@ -640,6 +641,7 @@ function commonConfig(env: NodeJS.ProcessEnv) {
             10_000,
         ),
         defaultToolCategories,
+        readOnly,
     };
 }
 
@@ -719,9 +721,7 @@ async function listen(server: Server, port: number, host: string): Promise<void>
 }
 
 interface HandlerTracker {
-    /** Count one request handed to the Node adapter; call the result when it settles. */
     enter(): () => void;
-    /** Resolves once no handler is running (immediately when none is). */
     idle(): Promise<void>;
 }
 
@@ -751,14 +751,6 @@ function createHandlerTracker(): HandlerTracker {
     };
 }
 
-/**
- * Drain the listener without cutting admitted work (F5). Stop accepting, then
- * wait for every in-flight handler -- however long its Clockify call takes --
- * and only then close the now-idle keep-alive sockets. Force-closing sockets is
- * reserved for the hard deadline; the caller ends the pool after this resolves.
- * In the signal path the SHUTDOWN_DEADLINE_MS process.exit(1) timer is armed
- * first and fires first, so this local bound only matters for startup failures.
- */
 async function closeServer(server: Server, handlers: HandlerTracker): Promise<void> {
     const closed = new Promise<void>((resolve) => {
         server.close(() => {
@@ -789,7 +781,6 @@ function writeOperational(entry: LifecycleLog | DependencyLog | MaintenanceLog):
     try {
         process.stderr.write(`${JSON.stringify(entry)}\n`);
     } catch {
-        // Lifecycle logging is best effort and never owns service state.
     }
 }
 

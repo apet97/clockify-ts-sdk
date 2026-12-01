@@ -1,7 +1,3 @@
-// Tests for run.mjs's evaluatePackage()/runAll(). Every case injects
-// fetchPublishedArtifact/extract/ensureBuilt/linkNodeModules -- no real
-// registry, filesystem tar, dist build, or symlink is touched, so this
-// suite stays offline and deterministic.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -61,10 +57,6 @@ test("evaluatePackage: the SAME breaking removal at major bump is NOT blocked", 
     assert.equal(result.bumpClass, "major");
 });
 
-// evaluatePackage() resolves the (injectable) extractor reference before
-// calling fetchPublishedArtifact, so every case needs SOME extract stub even
-// when the test never expects extraction to run -- it just never gets
-// called in these two, since fetchPublishedArtifact throws first.
 const unusedExtract = async () => {
     throw new Error("extract() should not have been called in this test");
 };
@@ -97,10 +89,6 @@ test("evaluatePackage: a non-PublishedArtifactError still throws (only the docum
 });
 
 test("evaluatePackage: an extraction failure propagates (cleanup's own finally does not swallow it)", async () => {
-    // fakeArtifact()'s unpackedDir does not exist on disk; the real fs.rmSync
-    // in run.mjs's `finally` runs with { force: true }, which is silent on a
-    // missing path -- this proves that path doesn't mask the real error
-    // rather than proving the filesystem call itself (fs is not injected).
     const result = evaluatePackage(SDK_PKG, {
         ensureBuilt: () => {},
         fetchPublishedArtifact: async () => fakeArtifact(),

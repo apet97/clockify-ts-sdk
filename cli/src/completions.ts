@@ -1,35 +1,21 @@
-/**
- * Shell completion scripts for zsh, bash, and fish.
- *
- * Every script is generated from the live Commander tree, so a new command,
- * subcommand, or flag completes the moment it is registered — there is no
- * hand-maintained list to drift. Each shell gets the same model: the words
- * typed so far select a node of the tree, and that node offers its
- * subcommands, its own flags, and the global flags.
- */
 import { InvalidArgumentError, type Command, type Option } from "commander";
 
 import { KNOWN_REGIONS } from "./client.js";
 import { TIME_VIEW_MODES } from "./commands/helpers.js";
+import { OUTPUT_MODES } from "./flags.js";
 
 export const COMPLETION_SHELLS = ["zsh", "bash", "fish"] as const;
 type CompletionShell = (typeof COMPLETION_SHELLS)[number];
 
 const BINARIES = ["clk115", "clockify115"] as const;
 
-/**
- * Values for flags whose accepted set Commander does not model because they
- * use a custom parser. Flags declared with `Option.choices()` are picked up
- * from the tree and need no entry here.
- */
 const FLAG_VALUES: Readonly<Record<string, readonly string[]>> = {
-    "--output": ["table", "json", "ndjson"],
+    "--output": OUTPUT_MODES,
     "--region": KNOWN_REGIONS,
     "--time-view-mode": TIME_VIEW_MODES,
 };
 
 interface CompletionFlag {
-    /** Every spelling, long first: `["--project", "-p"]`. */
     names: string[];
     description: string;
     takesValue: boolean;
@@ -37,15 +23,12 @@ interface CompletionFlag {
 }
 
 interface CompletionNode {
-    /** Space-joined command path; `""` is the root program. */
     path: string;
     subcommands: Array<{ name: string; description: string }>;
     flags: CompletionFlag[];
-    /** Choices for the first positional argument, when it has a closed set. */
     argumentValues: readonly string[];
 }
 
-/** Commander option parser for the `completion [shell]` argument. */
 export function parseCompletionShell(value: string | undefined): CompletionShell {
     const shell = (value ?? "zsh").toLowerCase();
     const match = COMPLETION_SHELLS.find((candidate) => candidate === shell);
@@ -57,7 +40,6 @@ export function parseCompletionShell(value: string | undefined): CompletionShell
     return match;
 }
 
-/** Render the completion script for `shell` from the program's command tree. */
 export function renderCompletion(shell: CompletionShell, program: Command): string {
     const nodes = collectNodes(program);
     if (shell === "zsh") return renderZsh(nodes);
@@ -65,7 +47,6 @@ export function renderCompletion(shell: CompletionShell, program: Command): stri
     return renderFish(nodes);
 }
 
-/** First line only, whitespace collapsed: descriptions become one-line hints. */
 function oneLine(text: string): string {
     return (text.split("\n")[0] ?? "").replace(/\s+/g, " ").trim();
 }
@@ -88,11 +69,6 @@ const HELP_FLAG: CompletionFlag = {
     values: [],
 };
 
-/**
- * Walk the Commander tree into one node per command. `help` is Commander's
- * implicit root subcommand: it is real (`clk115 help status` works) but is
- * not present in `program.commands`, so it is added by hand.
- */
 export function collectNodes(program: Command): CompletionNode[] {
     const nodes: CompletionNode[] = [];
     const visit = (command: Command, path: readonly string[]): void => {
@@ -124,7 +100,6 @@ export function collectNodes(program: Command): CompletionNode[] {
     return nodes;
 }
 
-/** `.version()` already registers `--version`; keep the first of any repeat. */
 function dedupeFlags(flags: CompletionFlag[]): CompletionFlag[] {
     const seen = new Set<string>();
     return flags.filter((flag) => {
@@ -135,7 +110,6 @@ function dedupeFlags(flags: CompletionFlag[]): CompletionFlag[] {
     });
 }
 
-/** Global flags are offered under every command, after the command's own. */
 function flagsFor(node: CompletionNode, root: CompletionNode): CompletionFlag[] {
     return node === root ? node.flags : dedupeFlags([...node.flags, ...root.flags]);
 }
@@ -146,7 +120,6 @@ function rootOf(nodes: CompletionNode[]): CompletionNode {
     return root;
 }
 
-/** Every flag spelling, anywhere in the tree, that consumes the next word. */
 function valueFlagNames(nodes: CompletionNode[]): string[] {
     const names = new Set<string>();
     for (const node of nodes) {
@@ -157,7 +130,6 @@ function valueFlagNames(nodes: CompletionNode[]): string[] {
     return [...names].sort();
 }
 
-/** Flag spellings with a closed value set, grouped by that set. */
 function flagValueTable(nodes: CompletionNode[]): Array<{ names: string[]; values: string[] }> {
     const byName = new Map<string, readonly string[]>();
     for (const node of nodes) {
@@ -169,21 +141,10 @@ function flagValueTable(nodes: CompletionNode[]): Array<{ names: string[]; value
     return [...byName].map(([name, values]) => ({ names: [name], values: [...values] }));
 }
 
-/** Quote for a POSIX-style single-quoted word (bash, zsh). */
 function shQuote(text: string): string {
     return `'${text.replaceAll("'", "'\\''")}'`;
 }
 
-/**
- * The path walk shared by bash and zsh: skip flags (and the value after a
- * value-taking flag), and extend `cmdpath` only with words that name a real
- * child of the current node. `wordAt` is the shell's expression for word `i`.
- *
- * The shell variables are deliberately not called `path` or `commands`: in zsh
- * those are special parameters (`path` is tied to `$PATH`, `commands` is the
- * command hash table), and shadowing them inside a completion function breaks
- * every external command it runs.
- */
 function posixPathWalk(nodes: CompletionNode[], first: number, wordAt: string, limit: string): string {
     const paths = nodes.filter((node) => node.path !== "").map((node) => shQuote(node.path));
     const valueFlags = valueFlagNames(nodes).map(shQuote).join("|");
@@ -245,8 +206,6 @@ ${BINARIES.map((binary) => `complete -o default -F _clk115_completion ${binary}`
 
 function renderZsh(nodes: CompletionNode[]): string {
     const root = rootOf(nodes);
-    // `_describe` reads each entry as `name:description`; a colon inside the
-    // name half would split early, so it is escaped.
     const entry = (name: string, description: string): string =>
         shQuote(`${name.replaceAll(":", "\\:")}:${description}`);
     const nodeCases = nodes
@@ -300,7 +259,6 @@ fi
 `;
 }
 
-/** Quote for a fish single-quoted word: only `\\` and `'` are special. */
 function fishQuote(text: string): string {
     return `'${text.replaceAll("\\", "\\\\").replaceAll("'", "\\'")}'`;
 }
@@ -322,7 +280,6 @@ function renderFish(nodes: CompletionNode[]): string {
             if (node.argumentValues.length > 0) {
                 lines.push(`complete -c ${binary} ${at} -a ${fishQuote(node.argumentValues.join(" "))}`);
             }
-            // Root flags are global: register them once, unconditionally.
             for (const flag of node.flags) {
                 const condition = node === root ? "" : `${at} `;
                 if (node !== root && root.flags.some((global) => global.names[0] === flag.names[0])) {

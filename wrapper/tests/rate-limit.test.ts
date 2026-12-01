@@ -10,7 +10,7 @@ import { ClockifyApiError } from "../src/errors/index.js";
 
 describe("getRateLimit", () => {
     it("parses all three X-RateLimit-* headers", () => {
-        const reset = Math.floor(Date.now() / 1000) + 60; // epoch sec, 60s in the future
+        const reset = Math.floor(Date.now() / 1000) + 60;
         const headers = new Headers({
             "X-RateLimit-Remaining": "4980",
             "X-RateLimit-Limit": "5000",
@@ -20,7 +20,6 @@ describe("getRateLimit", () => {
         expect(snap.remaining).toBe(4980);
         expect(snap.limit).toBe(5000);
         expect(snap.resetAt).toBeInstanceOf(Date);
-        // Reset Date should round-trip to within 1ms of `reset * 1000`
         expect(snap.resetAt!.getTime()).toBe(reset * 1000);
     });
 
@@ -49,7 +48,6 @@ describe("getRateLimit", () => {
         });
         const snap = getRateLimit(headers);
         expect(snap.resetAt).toBeInstanceOf(Date);
-        // Tolerate sub-second precision loss
         expect(Math.abs(snap.resetAt!.getTime() - futureDate.getTime())).toBeLessThan(1000);
     });
 
@@ -130,7 +128,6 @@ describe("retryAfterMs", () => {
             resetAt: new Date(Date.now() + 3_600_000),
         };
         const ms = retryAfterMs(snap);
-        // Hour-wide window: immune to any plausible scheduler delay on a loaded runner.
         expect(ms).toBeGreaterThan(3_000_000);
         expect(ms).toBeLessThanOrEqual(3_600_000);
     });

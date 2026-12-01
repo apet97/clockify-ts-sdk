@@ -23,9 +23,6 @@ export function createMockClockifyServer(options = {}) {
         entries: [],
         invoices: [
             {
-                // Wire-shape fixture: tax/discount are ×100-scaled integers on the
-                // GET (10% reads back as 1000), and note/subject ARE present on a
-                // real invoice (the POST drops them; only a follow-up PUT sets them).
                 id: "000000000000000000000401",
                 number: "INV-1",
                 clientId: "000000000000000000000201",
@@ -49,8 +46,6 @@ export function createMockClockifyServer(options = {}) {
                 status: "APPROVED",
             },
         ],
-        // Captures the most recent PUT /invoices/{id} body so tests can assert the
-        // exact wire bytes (tax/discount name+scale, preserved fields).
         lastInvoicePut: null,
     };
 
@@ -176,7 +171,6 @@ export function createMockClockifyServer(options = {}) {
                         Object.assign(project, changes);
                         if (isPublic !== undefined) project.public = isPublic;
                     }
-                    // Detail responses include flags needed for read-modify-write.
                     return json(res, 200, {billable: true, public: false, ...project});
                 }
                 if (resource === "projects" && rest[2] === "tasks" && rest.length === 3) {
@@ -236,6 +230,11 @@ export function createMockClockifyServer(options = {}) {
                     members.set(id, [...new Set([...(members.get(id) ?? []), body.userId])]);
                     return json(res, 200, { id, userIds: members.get(id) });
                 }
+                if (resource === "reports" && id === "detailed" && req.method === "POST") {
+                    const { page: number = 1, pageSize = 50 } = (await readBody(req)).detailedFilter ?? {};
+                    const timeentries = state.entries.slice((number - 1) * pageSize, number * pageSize);
+                    return json(res, 200, { totals: [], timeentries });
+                }
                 if (resource === "reports" && id === "summary" && req.method === "POST") {
                     return json(res, 200, { totals: [], groupOne: [] });
                 }
@@ -255,10 +254,6 @@ export function createMockClockifyServer(options = {}) {
                     return;
                 }
                 if (req.method === "DELETE" && resource === "tags" && id) {
-                    // Domain fault: a real existence check, not the generic
-                    // route-not-found 404 -- deleting an id nothing seeded or a
-                    // prior request already removed reports not_found instead
-                    // of silently succeeding (H3-followup-mock-fault-paths).
                     if (!state.tags.some((tag) => tag.id === id)) {
                         json(res, 404, { code: "not_found", message: `Tag ${id} not found` });
                         return;
@@ -281,7 +276,6 @@ export function createMockClockifyServer(options = {}) {
                 }
                 if (req.method === "POST" && resource === "invoices" && !id) {
                     const body = await readBody(req);
-                    // POST silently drops note/subject — both echo the workspace placeholder.
                     const invoice = {
                         id: randomUUID().replaceAll("-", "").slice(0, 24),
                         number: body.number ?? "INV-NEW",
@@ -308,7 +302,6 @@ export function createMockClockifyServer(options = {}) {
                 }
                 if (req.method === "PUT" && resource === "invoices" && id) {
                     const body = await readBody(req);
-                    // PUT replaces the document — capture the exact body sent.
                     state.lastInvoicePut = body;
                     const invoice = state.invoices.find((inv) => inv.id === id);
                     if (invoice) Object.assign(invoice, body);

@@ -1,20 +1,3 @@
-/**
- * Live sandbox tests for @apet97/clockify-cli-115. Each test invokes `main()`
- * (the same entrypoint the `clockify115` / `clk115` bin uses) with --json
- * mode, captures stdout, and parses the result against the real
- * Clockify API at the workspace pinned by CLOCKIFY_WORKSPACE_ID.
- *
- * Armed only by `CLOCKIFY_RUN_LIVE_E2E=1`, which `make perfect-live`'s root
- * orchestrator sets together with `CLOCKIFY_API_KEY`, `CLOCKIFY_WORKSPACE_ID`,
- * `CLOCKIFY_LIVE_WORKSPACE_CONFIRM`, and `CLOCKIFY_LIVE_PREFIX`. Without the
- * opt-in the entire suite skips cleanly (`describe.skip`), even when a
- * developer's shell exports real credentials. With it, a missing credential,
- * prefix, or confirmation fails collection instead of skipping.
- *
- * Read smokes are paired with prefixed mutation round-trips. Every created
- * resource is tracked immediately and has an SDK-backed `finally` cleanup,
- * so a failed assertion cannot strand test data.
- */
 import { createClockifyClient, getStableErrorCode } from "clockify-sdk-ts-115";
 import { archiveThenDeleteClient, archiveThenDeleteProject } from "clockify-sdk-ts-115/ensure";
 import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
@@ -85,9 +68,6 @@ describeLive("@apet97/clockify-cli-115 live sandbox", () => {
     });
 
     async function runCli(...args: string[]): Promise<{ code: number; json: unknown }> {
-        // Prepend the conventional argv[0]/argv[1] entries so commander
-        // parses everything after them as the command. --json is set on
-        // every call so the test can JSON.parse stdout.
         const code = await main(["node", "clk115", "--json", ...args]);
         if (code !== 0) {
             throw new Error(
@@ -221,9 +201,6 @@ describeLive("@apet97/clockify-cli-115 live sandbox", () => {
     it("clk115 status returns workspace + user info", async () => {
         const { json } = await runCli("status");
         const data = json as Record<string, unknown>;
-        // status prints a flat object whose `workspaceId` echoes the
-        // env we pinned; if this mismatches, the auth layer or
-        // env-loading regressed.
         expect(data.workspaceId === workspaceId).toBe(true);
         expect(typeof data.userId === "string" || data.userId === undefined).toBe(true);
     }, 20_000);
@@ -443,10 +420,6 @@ describeLive("@apet97/clockify-cli-115 live sandbox", () => {
     }, 20_000);
 
     it("clk115 audit-log search accepts canonical audit actions", async (context) => {
-        // Use a tight 1-day window so we don't pull a lot of rows and
-        // we exercise the Clockify ≤31-day window contract by staying
-        // well within it. Both action names come from AuditLogAction;
-        // CREATE_TIME_ENTRY is not a real Clockify audit action.
         const end = new Date();
         const start = new Date(end.getTime() - 24 * 60 * 60 * 1000);
         try {
@@ -464,8 +437,6 @@ describeLive("@apet97/clockify-cli-115 live sandbox", () => {
                 "--limit",
                 "5",
             );
-            // Clockify returns either an array or a wrapped envelope;
-            // both are valid because the live shape isn't documented.
             expect(json === null || Array.isArray(json) || typeof json === "object").toBe(true);
         } catch (err) {
             const marker = entitlementMarker(err);

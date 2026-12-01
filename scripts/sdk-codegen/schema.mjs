@@ -2,11 +2,6 @@ import { identifier, literal, refToName } from "./naming.mjs";
 
 export function schemaToDeclaration(name, schema, model) {
     if (name === "AuditLogAction") {
-        // GEN-5: this name-keyed special case emits the runtime
-        // AUDIT_LOG_ACTIONS constant the MCP audit tool imports. If the spec
-        // ever stops modelling AuditLogAction as an enum the branch would
-        // silently fall through and the constant would vanish — fail here,
-        // at the cause, instead of in a downstream import error.
         if (!Array.isArray(schema?.enum) || schema.enum.length === 0) {
             throw new Error(
                 "sdk-codegen: AuditLogAction is no longer a non-empty enum in the spec; the AUDIT_LOG_ACTIONS special case needs a deliberate update.",
@@ -20,9 +15,6 @@ export function schemaToDeclaration(name, schema, model) {
     const properties = schemaProperties(schema, model);
     if (properties.length === 0) return `export type ${name} = ${typeFromSchema(schema, model)};`;
     const members = properties.map(fieldLine);
-    // `additionalProperties: true` says the API may return keys beyond the
-    // declared ones. Without the index signature the interface silently claimed
-    // the declared set was exhaustive.
     if (mergeComposedSchema(deref(schema, model), model).additionalProperties === true) {
         members.push("    [key: string]: unknown;");
     }
@@ -109,9 +101,6 @@ export function typeFromSchema(schema, model) {
     else if (resolved.allOf) type = resolved.allOf.map((part) => typeFromSchema(part, model)).join(" & ") || "unknown";
     else if (resolved.type === "array") {
         const item = typeFromSchema(resolved.items, model);
-        // Only a union at the top level needs parentheses before `[]`. A `|`
-        // nested inside an inline object member or a generic argument does not,
-        // and wrapping it produced redundant `({ ... })[]`.
         type = splitTopLevelUnion(item).length > 1 ? `(${item})[]` : `${item}[]`;
     }
     else if (resolved.type === "integer" || resolved.type === "number") type = "number";
@@ -129,22 +118,6 @@ export function typeFromSchema(schema, model) {
     return withNullable(type ?? "unknown", sourceSchema, resolved);
 }
 
-/**
- * Render an inline (unnamed) object schema.
- *
- * A named component schema reaches TypeScript through `schemaToDeclaration`,
- * which emits one interface per property. An object that appears inline — as an
- * array's `items`, or as a nested property — has no name to declare, so it must
- * be rendered as a type expression here. Collapsing every such schema to
- * `Record<string, unknown>` erased the declared properties, including on write
- * paths (`TimeEntryCreate.customFields`), where the caller then had no type-level
- * record of what the API accepts.
- *
- * The shape is emitted anonymously and inline on purpose. Minting a named
- * interface per site would enlarge the governed public surface (`rootSymbols`,
- * `EXPECTED_ROOT_SURFACE_COUNT`, the 1.0 classification) for types that only one
- * property references.
- */
 function objectTypeFromSchema(schema, model) {
     const properties = Object.entries(schema.properties ?? {});
     const additional = schema.additionalProperties;
@@ -157,10 +130,6 @@ function objectTypeFromSchema(schema, model) {
         const key = identifier(name) ? name : JSON.stringify(name);
         return `${key}${required.has(name) ? "" : "?"}: ${typeFromSchema(property, model)}`;
     });
-    // An index signature has to accept every declared property's type. Only
-    // `additionalProperties: true` (which widens to `unknown`) is safe to add
-    // unconditionally; a narrower schema alongside named properties would emit
-    // code TypeScript rejects, so it is dropped rather than guessed at.
     if (additional === true) members.push("[key: string]: unknown");
     return `{ ${members.join("; ")} }`;
 }
@@ -169,25 +138,10 @@ function primitiveType(type) {
     return type === "string" || type === "integer" || type === "number" || type === "boolean" || type === "null";
 }
 
-/**
- * Normalize an OpenAPI 3.1 `type` array (e.g. `["string", "null"]`) into the
- * single-type-plus-`nullable` shape every branch below already expects. 3.1
- * dropped the 3.0 `nullable` keyword in favor of type arrays; folding both
- * dialects into one shape here — instead of teaching every `resolved.type
- * === "..."` branch about arrays — keeps `withNullable` the single
- * nullability sink for either dialect. A 3.0-style schema (`type` is a plain
- * string, or absent) has no `type` array and passes through unchanged, so
- * this is a no-op against the current 3.0.3 corrected spec.
- */
 function normalizeSchema(schema) {
     if (!schema || !Array.isArray(schema.type)) return schema;
     const nonNull = schema.type.filter((entry) => entry !== "null");
     const nullable = schema.nullable === true || nonNull.length !== schema.type.length;
-    // Two or more remaining non-null types (e.g. `["string", "integer",
-    // "null"]`) have no single-type reduction; leave `type` as the array so
-    // every existing `resolved.type === "..."` branch still falls through to
-    // "unknown" exactly as it did before this schema shape was recognized,
-    // rather than guessing at unverified multi-type union semantics.
     if (nonNull.length !== 1) return { ...schema, nullable };
     return { ...schema, type: nonNull[0], nullable };
 }
@@ -216,10 +170,6 @@ function splitTopLevelUnion(type) {
     let quoted = false;
     for (let i = 0; i < type.length; i++) {
         const ch = type[i];
-        // String literals carry enum values and quoted property keys verbatim.
-        // A bracket inside one is text, not structure; counting it would skew
-        // `depth` and hide a real top-level union. Literals come from
-        // `JSON.stringify`, so a backslash always escapes the next character.
         if (quoted && ch === "\\") i++;
         else if (ch === '"') quoted = !quoted;
         else if (quoted) continue;

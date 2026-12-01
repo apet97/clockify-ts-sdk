@@ -17,7 +17,7 @@ function safeText(value) {
             /((?:token|password|secret|authorization|_authToken)\s*[=:]\s*)[^\s]+/gi,
             "$1[redacted]",
         )
-        .slice(0, 2_000);
+        .slice(-2_000);
 }
 
 export function commandDiagnostics(result) {
@@ -95,7 +95,6 @@ export class ReleaseBoundaryError extends Error {
     }
 }
 
-// npm gained tokenless OIDC Trusted Publishing in 11.5.1.
 export const TRUSTED_PUBLISHING_MIN_NPM = "11.5.1";
 
 function versionAtLeast(actual, minimum) {
@@ -109,19 +108,6 @@ function versionAtLeast(actual, minimum) {
     return true;
 }
 
-/**
- * Decide how `npm publish` will authenticate before any registry write.
- *
- * - A non-empty NODE_AUTH_TOKEN (the `secrets.NPM_TOKEN` transition path) wins.
- * - Otherwise the job must expose a GitHub OIDC id-token (`permissions:
- *   id-token: write`) and run npm >= 11.5.1, which exchanges it for a
- *   short-lived publish token (Trusted Publishing).
- *
- * An empty NODE_AUTH_TOKEN is the correct tokenless state and must stay
- * defined: setup-node's .npmrc references `${NODE_AUTH_TOKEN}`, and npm keeps
- * an undefined reference as the literal string, which it would send as a
- * bogus token if OIDC were unavailable.
- */
 export function resolvePublishAuth({ env = process.env, npmVersion } = {}) {
     if (typeof env.NODE_AUTH_TOKEN === "string" && env.NODE_AUTH_TOKEN.trim() !== "") {
         return { mode: "token" };
@@ -164,17 +150,6 @@ function registryQueryArgs(packageName, version) {
     return ["view", `${packageName}@${version}`, "dist.integrity"];
 }
 
-/**
- * Block the thread for `milliseconds`. The publish path is synchronous
- * (`spawnSync` throughout), so the propagation backoff cannot await.
- *
- * This is the DEFAULT deliberately: it used to be `() => {}`, which every test
- * overrides and production therefore inherited. The eight propagation attempts
- * ran back to back with no delay — the whole step took ~9s — so every release
- * since 1.0.0 failed `registry_propagation_timeout` after a successful publish
- * and skipped the provenance check, SBOM, and GitHub release that follow it.
- * Tests still inject their own recorder; only production gets the real wait.
- */
 function sleepSync(milliseconds) {
     if (!Number.isFinite(milliseconds) || milliseconds <= 0) return;
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
@@ -241,20 +216,11 @@ export function publishRelease(
         );
     }
 
-    // This is deliberately the first state write after npm publish returns 0.
     updateStateFile(filePath, "publish-command-succeeded", {}, { clock });
 
     for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
         const polled = classifyRegistryIntegrity(run(registryQueryArgs(packageName, version)));
         if (polled.kind === "present") {
-            // The integrity comparison is NOT skipped here: the state
-            // engine's "publish" transition (scripts/lib/release-state.mjs)
-            // compares remoteIntegrity to the receipt's local artifact and
-            // fails terminal (mode "mismatch", finalStatus
-            // "integrity_mismatch") on any disagreement — pinned by the
-            // "registry serves a different artifact" tests. A local branch on
-            // the same predicate was byte-identical in both arms (REL-3) and
-            // only obscured where the real comparison lives.
             return updateStateFile(
                 filePath,
                 "publish",

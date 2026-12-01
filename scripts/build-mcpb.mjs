@@ -1,29 +1,4 @@
 #!/usr/bin/env node
-// Build the self-contained one-click MCP install bundle (mcp/*.mcpb).
-//
-// `mcpb pack` does NOT install dependencies, and the repo satisfies the MCP
-// server's `clockify-sdk-ts-115` peer via a workspace symlink that does not
-// survive bundling. A naive `mcpb pack mcp` therefore ships a dependency-less
-// bundle that crashes with ERR_MODULE_NOT_FOUND on launch. To avoid that, this
-// script stages a real production install in the OS tmpdir:
-//
-//   1. npm pack the wrapper (zero runtime deps) into a tarball.
-//   2. Copy the fail-closed stdio/App subset of mcp/dist plus
-//      manifest/README/LICENSE into a staging bundle dir.
-//   3. Write a minimal package.json whose deps include a `file:` pointer to the
-//      wrapper tarball alongside the stdio runtime's
-//      @modelcontextprotocol/server + zod ranges. Remote-only dependencies are
-//      deliberately omitted so the local bundle cannot acquire HTTP/database
-//      configuration by accident.
-//   4. Install real production copies, then require a governed production audit
-//      (scripts/check-npm-audit.mjs / docs/npm-audit-exceptions.json).
-//   5. Generate npm's SPDX JSON, normalise temporary file-dependency metadata,
-//      and prune source/tests/symlinks/locks from the distributable tree.
-//   6. Pack to the exact manifest-derived .mcpb path and report both artifact
-//      sizes and SHA-256 hashes.
-//
-// Run via `make mcpb` (which builds the wrapper + MCP first). Needs network for
-// the install + the pinned `npx @anthropic-ai/mcpb` invocation.
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -57,7 +32,6 @@ const MCPB = "@anthropic-ai/mcpb@2.1.2";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const mcpDir = path.join(root, "mcp");
 
-// Throw (not process.exit) so cleanup in the `finally` below always runs.
 function fail(message) {
     throw new Error(message);
 }
@@ -145,7 +119,6 @@ function pruneProductionTree(directory, relative = "") {
 
 let stageRoot;
 try {
-    // 1. Preconditions: both packages must be built before bundling.
     if (!existsSync(path.join(mcpDir, "dist", "index.js"))) {
         fail("mcp/dist/index.js is missing. Build first: npm run build -w @apet97/clockify-mcp-115");
     }
@@ -172,7 +145,6 @@ try {
     rmSync(artifacts.sbom, { force: true });
     rmSync(artifacts.receipt, { force: true });
 
-    // 2. Pack the wrapper into the staging dir; capture the produced tarball name.
     const packJson = execFileSync(
         "npm",
         ["pack", "-w", "clockify-sdk-ts-115", "--pack-destination", stageRoot, "--json"],
@@ -184,14 +156,12 @@ try {
         fail(`expected wrapper tarball at ${wrapperTarballPath} but it was not produced`);
     }
 
-    // 3. Stage the bundle contents.
     mkdirSync(bundleDir, { recursive: true });
     stageLocalMcpDist(path.join(mcpDir, "dist"), path.join(bundleDir, "dist"));
     for (const file of ["manifest.json", "README.md", "LICENSE"]) {
         copyFileSync(path.join(mcpDir, file), path.join(bundleDir, file));
     }
 
-    // 4. Minimal production package.json with a file: dep on the wrapper tarball.
     const stagePkg = {
         name: "clockify115-mcp",
         version,
@@ -208,9 +178,6 @@ try {
     const bundlePkgPath = path.join(bundleDir, "package.json");
     writeFileSync(bundlePkgPath, `${JSON.stringify(stagePkg, null, 2)}\n`);
 
-    // 5. Real production install. Keep the generated lock long enough for the
-    //    production audit and npm's SPDX generator, then remove it from the
-    //    distributable stage.
     execFileSync(
         "npm",
         ["install", "--omit=dev", "--install-links", "--ignore-scripts"],
@@ -233,10 +200,6 @@ try {
         );
     }
 
-    // Replace the temporary file dependency in both package metadata sources
-    // before npm derives the SBOM. The dependency is already materialized, so
-    // this changes provenance metadata only and keeps staging paths out of the
-    // document and archive.
     const installedPkg = JSON.parse(readFileSync(bundlePkgPath, "utf8"));
     installedPkg.dependencies[wrapperPkg.name] = wrapperPkg.version;
     writeFileSync(bundlePkgPath, `${JSON.stringify(installedPkg, null, 2)}\n`);
@@ -268,12 +231,9 @@ try {
     }
     writeFileSync(artifacts.sbom, `${JSON.stringify(sbom.value, null, 2)}\n`, { mode: 0o600 });
 
-    // 6. Locks are build evidence, not distributable content. The materialized
-    //    production dependency tree remains self-contained.
     rmSync(lockPath, { force: true });
     pruneProductionTree(bundleDir);
 
-    // 7. Pack to an explicit output path (the default would be mcp.mcpb).
     execFileSync("npx", ["--yes", `--package=${MCPB}`, "mcpb", "pack", bundleDir, artifacts.bundle], {
         stdio: "inherit",
     });

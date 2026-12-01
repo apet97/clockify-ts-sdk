@@ -1,17 +1,4 @@
 #!/usr/bin/env node
-// Run the official @modelcontextprotocol/conformance server suite against the
-// real authenticated remote HTTP pipeline (createClockifyMcpHttpHandler behind
-// the production Node adapter), fully offline.
-//
-//   node --import tsx scripts/run-conformance.mjs [--json] [--suite all|active|pending]
-//
-// The conformance client is an unauthenticated MCP client, so this harness is
-// the loopback proxy in front of the service: it adds a fixed bearer token to
-// every request and passes Host and Origin through untouched, which keeps the
-// DNS-rebinding scenario honest. The token verifier and the Clockify context
-// are deterministic fakes; no request leaves the machine and Clockify is never
-// called. Scenarios that need fixture tools, prompts, or resources this server
-// does not ship (test_*, test://*) are listed in conformance-baseline.yml.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import { createServer } from "node:http";
@@ -32,7 +19,6 @@ const CONFORMANCE_TOKEN = "conformance-offline-token";
 const ISSUER = "https://issuer.conformance.invalid/";
 
 function offlineClient() {
-    // Every Clockify call fails closed; conformance never needs workspace data.
     const refuse = new Proxy(function () {}, {
         get: (_target, property) => (property === "then" ? undefined : refuse),
         apply: () => Promise.reject(new Error("Clockify is not reachable from the conformance harness")),
@@ -53,7 +39,6 @@ function offlineContext(scopes) {
     };
 }
 
-/** Start the real service on an ephemeral loopback port. */
 export async function startConformanceServer() {
     const listener = createServer();
     await new Promise((resolve) => listener.listen(0, "127.0.0.1", resolve));
@@ -97,7 +82,6 @@ export async function startConformanceServer() {
         });
     });
     return {
-        // Literal loopback address: the run must not depend on how localhost resolves.
         url: `http://127.0.0.1:${port}/mcp`,
         async close() {
             await service.close();
@@ -129,11 +113,6 @@ function readChecks(outputDir) {
     return scenarios;
 }
 
-/**
- * Run the conformance CLI against a fresh server. Resolves with the CLI exit
- * code (non-zero on an unexpected failure or a stale baseline entry) and every
- * scenario's checks.
- */
 export async function runConformance({ suite = "all", timeoutMs = 240_000 } = {}) {
     const server = await startConformanceServer();
     const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "clockify-mcp-conformance-"));

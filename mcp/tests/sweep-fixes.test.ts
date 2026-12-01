@@ -46,7 +46,7 @@ describe("clockify_time_off_requests_update_status — correct method, path, and
                         return { id: "req-1" };
                     },
                     updateStatus: async (r: unknown) => {
-                        captured.updateStatus = r; // must NOT be called (dead route)
+                        captured.updateStatus = r;
                         return {};
                     },
                 },
@@ -91,7 +91,6 @@ describe("clockify_time_off_requests_update_status — correct method, path, and
             arguments: { policyId: POLICY_ID, requestId: "req-1", statusType: "REJECTED" },
         });
         expect(res.isError).toBeFalsy();
-        // A {status}-only body reaches the wire — no note key (live-verified 200).
         expect(captured.change).toEqual({
             workspaceId: "ws-1",
             policyId: POLICY_ID,
@@ -107,7 +106,7 @@ describe("clockify_time_off_requests_update_status — correct method, path, and
             client: {
                 timeOff: {
                     changeTimeOffRequestStatus: async (r: unknown) => {
-                        captured.change = r; // must NOT be reached for invalid status
+                        captured.change = r;
                         return { id: "req-1" };
                     },
                 },
@@ -121,7 +120,6 @@ describe("clockify_time_off_requests_update_status — correct method, path, and
             });
             expect(res.isError).toBeTruthy();
         }
-        // The wire was never hit for either rejected status.
         expect(captured.change).toBeUndefined();
     });
 });
@@ -148,9 +146,6 @@ describe("clockify_expenses_categories_delete — archive before delete", () => 
             } as never,
         };
         const client = await connect(ctx);
-        // The delete is now behind the shared dry_run -> confirm_token guard: a
-        // dry_run must preview without mutating, then the confirmed call archives
-        // before deleting.
         const dry = dataOf(
             await client.callTool({
                 name: "clockify_expenses_categories_delete",
@@ -159,7 +154,7 @@ describe("clockify_expenses_categories_delete — archive before delete", () => 
         );
         const token = (dry.data as { confirm_token?: string }).confirm_token;
         expect(token).toBeTruthy();
-        expect(order).toEqual([]); // dry_run must not archive or delete
+        expect(order).toEqual([]);
         const res = await client.callTool({
             name: "clockify_expenses_categories_delete",
             arguments: { categoryId: "cat-1", confirm_token: token },

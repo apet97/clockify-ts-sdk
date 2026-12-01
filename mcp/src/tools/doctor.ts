@@ -4,32 +4,17 @@ import type { Context } from "../client.js";
 import { failureCode, failureHint } from "../diagnose.js";
 import { defineTool, entityId, successResult } from "../result.js";
 
-/** Local clock more than this far from Clockify server time is a warning. */
 const CLOCK_SKEW_WARN_MS = 5 * 60 * 1000;
 
 interface DoctorCheck {
     name: string;
     ok: boolean;
     detail: string;
-    /** Critical checks decide the overall verdict; informational ones do not. */
     critical?: boolean;
     code?: string;
     remediation?: string;
 }
 
-/**
- * `clockify_doctor` — a read-only live connection preflight. Unlike the
- * no-network `clockify://mcp/doctor` resource, this actually reaches Clockify:
- * it validates the API key against `/user`, confirms the pinned workspace is
- * reachable for that key, reports base-URL posture (host only), and estimates
- * clock skew. The tool *call itself succeeds* even when a check fails — it
- * returns a `successResult` whose `data.ok` is the overall verdict and whose
- * `data.checks[]` carry per-check `ok` + `remediation`, so an agent gets the
- * full diagnostic instead of one short-circuited error. Each network call is
- * wrapped so the handler never throws into `defineTool`'s catch. Per-failure
- * remediation reuses the shared failure-class hints in `diagnose.ts` rather
- * than duplicating strings, so renaming an error code updates both surfaces.
- */
 export function registerDoctorTool(server: McpServer, ctx: Context): void {
     defineTool(
         server,
@@ -41,12 +26,6 @@ export function registerDoctorTool(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async () => {
-            // 0) Not configured: the server started without credentials, so
-            // ctx.client / ctx.workspaceId THROW on access. Short-circuit on the
-            // safe ctx.setupError flag before touching them, returning a
-            // structured "not configured" fail. The diagnostic call still
-            // succeeds (isError stays falsy) — the agent gets a remediation, not
-            // a crash.
             if (ctx.setupError) {
                 const code = "setup_required";
                 const check: DoctorCheck = {
@@ -78,7 +57,6 @@ export function registerDoctorTool(server: McpServer, ctx: Context): void {
             let userEmail = "";
             let userName = "";
 
-            // 1) Auth + connectivity. client.health() never throws.
             const health = await ctx.client.health();
             if (health.ok) {
                 userId = entityId(health.user) ?? "";
@@ -105,7 +83,6 @@ export function registerDoctorTool(server: McpServer, ctx: Context): void {
                 });
             }
 
-            // 2) Workspace pin — only meaningful if auth succeeded.
             if (health.ok) {
                 try {
                     const workspaces = (await ctx.client.workspaces.list()) as unknown[];
@@ -139,9 +116,6 @@ export function registerDoctorTool(server: McpServer, ctx: Context): void {
                 }
             }
 
-            // 3) Routing posture (informational). Read only the sanitized posture
-            // captured when Context was built; ambient process env may differ for
-            // embedded servers and must not overwrite the configuration in use.
             const configuredBaseUrlHost =
                 ctx.routingPosture?.mode === "base-url" ? ctx.routingPosture.host : undefined;
             let baseUrlDetail: string;
@@ -174,7 +148,6 @@ export function registerDoctorTool(server: McpServer, ctx: Context): void {
             }
             checks.push({ name: "routing", ok: true, detail: routingDetail });
 
-            // 4) Clock skew (best-effort; informational unless large).
             if (health.ok && health.serverTime instanceof Date) {
                 const skewMs = health.serverTime.getTime() - Date.now();
                 const within = Math.abs(skewMs) <= CLOCK_SKEW_WARN_MS;

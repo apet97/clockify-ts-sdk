@@ -1,5 +1,6 @@
 import { clockifyErrorDetail, classifyWriteOutcome } from "clockify-sdk-ts-115/errors";
-import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
+import { clientUpdate, projectUpdate, taskUpdate } from "clockify-sdk-ts-115/updates";
 
 
 import { dispatchedWrite, errorResult, PartialWorkflowError, successResult } from "../../result.js";
@@ -18,8 +19,6 @@ import { logWork } from "./time-tracking.js";
 import type { AnyRecord, EntityRef, Warning } from "./types.js";
 import type { WorkflowContext as Context } from "./types.js";
 
-type DemoTaskUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateTasksRequest>;
-type DemoClientUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateClientsRequest>;
 const DEMO_ENTRY_MAX_PAGES = 50;
 const DAY_MS = 86_400_000;
 
@@ -47,86 +46,11 @@ function demoProjectUpdateRequest(value: AnyRecord, workspaceId: string): Clocki
     if (typeof name !== "string" || name.length === 0) {
         throw new Error("cannot archive demo project: current name is missing or invalid");
     }
-    if (typeof value.billable !== "boolean" || typeof value.public !== "boolean") {
-        throw new Error("cannot archive demo project: current billable/public state is invalid");
-    }
     return {
         workspaceId,
         projectId: idOf(value),
-        name,
-        billable: value.billable,
-        isPublic: value.public,
-        archived: true,
+        ...projectUpdate.body(value, { name, archived: true }),
     };
-}
-
-function demoEntity(value: unknown, type: "task" | "client"): AnyRecord {
-    if (!isRecord(value)) {
-        throw new Error(`cannot archive demo ${type}: current state is missing or invalid`);
-    }
-    return value;
-}
-
-function requiredDemoName(value: AnyRecord, type: "task" | "client"): string {
-    const name = value.name;
-    if (typeof name !== "string" || name.length === 0) {
-        throw new Error(`cannot archive demo ${type}: current name is missing or invalid`);
-    }
-    return name;
-}
-
-function stringArrayField(value: unknown, field: string): string[] {
-    if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) {
-        throw new Error(`cannot archive demo task: current ${field} is invalid`);
-    }
-    return [...value];
-}
-
-function demoTaskUpdateBody(value: unknown): DemoTaskUpdateBody {
-    const task = demoEntity(value, "task");
-    const body: DemoTaskUpdateBody = { name: requiredDemoName(task, "task"), status: "DONE" };
-    if (task.assigneeId != null) {
-        if (typeof task.assigneeId !== "string") {
-            throw new Error("cannot archive demo task: current assigneeId is invalid");
-        }
-        body.assigneeId = task.assigneeId;
-    }
-    for (const field of ["assigneeIds", "userGroupIds"] as const) {
-        if (task[field] != null) body[field] = stringArrayField(task[field], field);
-    }
-    if (task.billable != null) {
-        if (typeof task.billable !== "boolean") {
-            throw new Error("cannot archive demo task: current billable is invalid");
-        }
-        body.billable = task.billable;
-    }
-    if (task.budgetEstimate != null) {
-        if (typeof task.budgetEstimate !== "number" || !Number.isFinite(task.budgetEstimate)) {
-            throw new Error("cannot archive demo task: current budgetEstimate is invalid");
-        }
-        body.budgetEstimate = task.budgetEstimate;
-    }
-    if (task.estimate != null) {
-        if (typeof task.estimate !== "string") {
-            throw new Error("cannot archive demo task: current estimate is invalid");
-        }
-        body.estimate = task.estimate;
-    }
-    return body;
-}
-
-function demoClientUpdateBody(value: unknown): DemoClientUpdateBody {
-    const client = demoEntity(value, "client");
-    const body: DemoClientUpdateBody = { name: requiredDemoName(client, "client"), archived: true };
-    for (const field of ["address", "email", "note"] as const) {
-        if (client[field] != null) {
-            if (typeof client[field] !== "string") {
-                throw new Error(`cannot archive demo client: current ${field} is invalid`);
-            }
-            body[field] = client[field];
-        }
-    }
-    return body;
 }
 
 export async function demoSeed(ctx: Context, args: AnyRecord) {
@@ -399,15 +323,9 @@ function exactDemoEntity<T extends { id: string; name: string }>(
 
 export async function demoCleanup(ctx: Context, args: AnyRecord) {
     const prefix = str(args.prefix) || `DEMO-${str(args.run_id) || "phase1"}`;
-    // Defense in depth: this bulk archive+delete is irreversible, so it may only
-    // ever touch objects under the reserved demo namespace. An arbitrary prefix
-    // cannot mass-delete production data even with a valid confirm_token.
     if (!/^(DEMO-|sdk-demo-)/.test(prefix)) {
         return errorResult(
             "clockify_demo_cleanup",
-            // Leading "invalid" is an errorCodeForMessage token: this is pure
-            // input validation, so the receipt must carry invalid_request, not
-            // the catch-all `error` code an agent cannot act on.
             new Error(
                 "invalid prefix: demo cleanup only deletes objects under the reserved DEMO-/sdk-demo- prefix",
             ),
@@ -416,16 +334,10 @@ export async function demoCleanup(ctx: Context, args: AnyRecord) {
             },
         );
     }
-    // Use the per-server single-flight memo (fetched at most once) when present;
-    // fall back to a direct call for hand-built contexts.
     const userId = ctx.currentUserId
         ? await ctx.currentUserId()
         : idOf(await ctx.client.users.getCurrentUser());
 
-    // Phase 1: read-only discovery of everything the cleanup would touch. No
-    // mutation happens before the dry_run -> confirm_token handshake below.
-    // Every sweep walks ALL pages: the default entry window spans 30 UTC days, and a page-1-only read would under-report the preview a human
-    // approves before issuing the confirm_token.
     const today = new Date().toISOString().slice(0, 10);
     const end = str(args.end) || (str(args.start)
         ? new Date(Date.parse(str(args.start)) + 30 * DAY_MS).toISOString()
@@ -524,7 +436,7 @@ export async function demoCleanup(ctx: Context, args: AnyRecord) {
                     workspaceId: ctx.workspaceId,
                     projectId,
                     taskId,
-                    body: demoTaskUpdateBody(current),
+                    body: taskUpdate.body(current, { status: "DONE" }),
                 },
                 deleteRequest: { workspaceId: ctx.workspaceId, projectId, taskId },
             });
@@ -555,7 +467,7 @@ export async function demoCleanup(ctx: Context, args: AnyRecord) {
             updateRequest: {
                 workspaceId: ctx.workspaceId,
                 clientId,
-                body: demoClientUpdateBody(current),
+                body: clientUpdate.body(current, { archived: true }),
             },
             deleteRequest: { workspaceId: ctx.workspaceId, clientId },
         });

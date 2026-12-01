@@ -25,12 +25,6 @@ type CustomFieldsResource = Partial<{
     removeFromProject: (req: unknown) => Promise<unknown>;
 }>;
 
-/**
- * A custom-fields-only Context. Each SDK method records its request into
- * `captured` (keyed by method name) and returns the supplied stub. Overrides
- * replace a default so a single test can force a 4xx by throwing from one
- * method.
- */
 function customFieldsContext(
     captured: Record<string, unknown>,
     overrides: CustomFieldsResource = {},
@@ -110,7 +104,6 @@ describe("clockify_custom_fields_list", () => {
         const res = await client.callTool({ name: "clockify_custom_fields_list", arguments: {} });
 
         expect(res.isError).toBeFalsy();
-        // Defaults: page 1, page-size 50 (note the hyphenated SDK arg name).
         expect(captured.listForWorkspace).toEqual({
             workspaceId: "ws-1",
             page: 1,
@@ -120,7 +113,6 @@ describe("clockify_custom_fields_list", () => {
         expect(json.ok).toBe(true);
         const meta = json.meta as { workspaceId: string; count: number };
         expect(meta).toEqual({ workspaceId: "ws-1", count: 1 });
-        // Read-only tool: no changed receipt.
         expect(json.changed).toBeUndefined();
     });
 
@@ -172,7 +164,6 @@ describe("clockify_custom_fields_create", () => {
         });
 
         expect(res.isError).toBeFalsy();
-        // Only the supplied fields land in the body; optionals are absent.
         expect(captured.createForWorkspace).toEqual({
             workspaceId: "ws-1",
             body: { name: "Cost Center", type: "TXT" },
@@ -204,7 +195,6 @@ describe("clockify_custom_fields_create", () => {
         });
 
         expect(res.isError).toBeFalsy();
-        // required:false is falsy but must still be forwarded (guard is `!== undefined`).
         expect(captured.createForWorkspace).toEqual({
             workspaceId: "ws-1",
             body: {
@@ -227,7 +217,6 @@ describe("clockify_custom_fields_create", () => {
         });
 
         expect(res.isError).toBe(true);
-        // min(1) on name fails in the transport layer; the handler never runs.
         expect(captured.createForWorkspace).toBeUndefined();
     });
 
@@ -439,7 +428,6 @@ describe("clockify_custom_fields_delete", () => {
         });
 
         expect(res.isError).toBeFalsy();
-        // No mutation on a dry run.
         expect(captured.deleteForWorkspace).toBeUndefined();
         const json = envelope(res);
         expect(json.ok).toBe(true);
@@ -592,7 +580,6 @@ describe("clockify_project_custom_fields_update", () => {
         });
 
         expect(res.isError).toBeFalsy();
-        // defaultValue:"" is falsy but must still land via the !== undefined guard.
         expect(captured.updateForProject).toEqual({
             workspaceId: "ws-1",
             projectId: PROJECT_ID,
@@ -615,8 +602,6 @@ describe("clockify_project_custom_fields_update", () => {
     it("rejects allowedValues before the project PATCH (not part of CustomFieldProjectDefaultValuesRequest)", async () => {
         const captured: Record<string, unknown> = {};
         const client = await connect(customFieldsContext(captured));
-        // `allowedValues` is not a schema field. Strict top-level inputs reject it
-        // instead of silently performing a narrower PATCH than the caller requested.
         const res = await client.callTool({
             name: "clockify_project_custom_fields_update",
             arguments: {
@@ -772,7 +757,6 @@ describe("clockify_project_custom_fields_remove", () => {
         });
         const token = (envelope(preview).data as { confirm_token: string }).confirm_token;
 
-        // Same custom field, different project id -> the hashed payload no longer matches.
         const res = await client.callTool({
             name: "clockify_project_custom_fields_remove",
             arguments: {

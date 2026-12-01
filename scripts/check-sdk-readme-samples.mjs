@@ -1,5 +1,3 @@
-// Verify samples in the SDK README directly against the built package.
-// Pipe a previous README with --stdin to compare the diagnostics.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -47,8 +45,6 @@ for (const match of markdown.matchAll(/^```(typescript|ts|javascript)(?: [^\n]*)
         report(line, ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
     }
 
-    // Most snippets illustrate fragments of a larger application. Supply the
-    // surrounding bindings for the manual pagination and proxy examples.
     const heading = [...markdown.slice(0, match.index).matchAll(/^#+ (.+)$/gm)].at(-1)?.[1];
     if (contextualSections.has(heading)) {
         seenSections.add(heading);

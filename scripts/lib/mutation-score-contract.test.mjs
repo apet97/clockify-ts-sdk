@@ -248,8 +248,8 @@ test("the MCP floor contract rejects a missing governed result floor", () => {
 });
 
 test("the MCP floor contract rejects an existing but unmutated source", () => {
-    assert.deepEqual(validateMcp(moduleFloorsFor("mcp", { "mcp/src/error-codes.ts": 1 })), [
-        "mcp.moduleFloors: floor path mcp/src/error-codes.ts is not an active mutate source",
+    assert.deepEqual(validateMcp(moduleFloorsFor("mcp", { "mcp/src/setup-error.ts": 1 })), [
+        "mcp.moduleFloors: floor path mcp/src/setup-error.ts is not an active mutate source",
     ]);
 });
 

@@ -141,18 +141,11 @@ describe("clockify_entries_log", () => {
     });
 
     it("returns the wire entity, not a body-shadowed merge — the server's own timeInterval wins", async () => {
-        // Regression: the response used to be {...entry, ...body}. entry never
-        // has flat start/end (only nested timeInterval), so the merge added
-        // phantom top-level start/end duplicating timeInterval, AND could
-        // shadow any field the server normalizes on write (e.g. millisecond
-        // truncation, live-verified 2026-08-07) with the pre-request value.
         const sentStart = "2026-06-01T09:00:00.000Z";
         const sentEnd = "2026-06-01T11:00:00.000Z";
         const wireEntry = {
             id: "te-1",
             description: "deep work",
-            // Server truncates milliseconds on write — the wire value differs
-            // from what was sent.
             timeInterval: { start: "2026-06-01T09:00:00Z", end: "2026-06-01T11:00:00Z", duration: "PT2H" },
         };
         const create = vi.fn(async () => wireEntry);
@@ -267,7 +260,6 @@ describe("clockify_entries_mark_invoiced", () => {
         const env = JSON.parse(res.content[0]?.text ?? "{}") as {
             changed?: { updated?: Array<{ type: string; id: string }> };
         };
-        // One ref per id — no comma-joined "e1,e2,e3" id.
         expect(env.changed?.updated).toEqual([
             { type: "time_entry", id: "e1" },
             { type: "time_entry", id: "e2" },
@@ -305,8 +297,6 @@ describe("clockify_entries_get / clockify_entries_update", () => {
             arguments: { timeEntryId: "e9", start: "2026-06-01T09:00:00Z" },
         });
 
-        // The whole point of the guard: this call clears every omitted field,
-        // so it must not be reachable without a dry_run the caller has read.
         expect(res.isError).toBe(true);
         expect(update).not.toHaveBeenCalled();
     });
@@ -358,10 +348,8 @@ describe("clockify_entries_get / clockify_entries_update", () => {
         });
 
         expect(res.isError).toBeFalsy();
-        // One call: the dry_run must preview without touching the client.
         expect(update).toHaveBeenCalledTimes(1);
         const req = update.mock.calls[0]?.[0] as { body: Record<string, unknown> };
-        // toEqual, not toMatchObject: a dropped optional must red.
         expect(req.body).toEqual({
             start: "2026-06-01T09:00:00Z",
             end: "2026-06-01T10:00:00Z",
@@ -395,7 +383,6 @@ describe("clockify_entries_get_many", () => {
         expect(calls).toEqual([
             { workspaceId: "ws-1", body: { timeEntryIds: ["e1", "e2", "missing"] } },
         ]);
-        // The endpoint drops IDs it cannot resolve, so the two counts differ.
         expect(envelope(res).meta).toMatchObject({ requestedCount: 3, count: 2 });
     });
 

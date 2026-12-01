@@ -36,6 +36,7 @@
     "request-options.ts",
     "operation-receipt.ts",
     "money.ts",
+    "operations.ts",
     "invoice-body.ts",
     "dates.ts",
     "resolve.ts",
@@ -43,6 +44,9 @@
     "requests.ts",
     "reports.ts",
     "bulk.ts",
+    "updates.ts",
+    "timer.ts",
+    "lookup.ts",
     "compose.ts"
   ],
   "exclude": [

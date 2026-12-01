@@ -29,8 +29,6 @@ services:
 
   mcp:
     image: ${CLOCKIFY_MCP_IMAGE:-clockify115-mcp-remote:local}
-    # Local proof builds from source. Production must set this to `always`
-    # with a digest-qualified image so pull failure is fatal.
     pull_policy: ${CLOCKIFY_MCP_PULL_POLICY:-build}
     build:
       context: ../../..
@@ -59,6 +57,7 @@ services:
       CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS: ${CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS:-180}
       CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS: ${CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS:-64}
       CLOCKIFY_MCP_TOOLS: ${CLOCKIFY_MCP_TOOLS:-lean}
+      CLOCKIFY_MCP_READ_ONLY: ${CLOCKIFY_MCP_READ_ONLY-false}
       CLOCKIFY_MCP_TOOL_CATEGORIES: ${CLOCKIFY_MCP_TOOL_CATEGORIES:-}
       PGHOST: postgres
       PGPORT: 5432

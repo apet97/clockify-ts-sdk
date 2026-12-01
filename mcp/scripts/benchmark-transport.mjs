@@ -1,5 +1,3 @@
-// Measure the built transport, including protocol-era projections. All token
-// counts are o200k_base proxies, not billing estimates for a particular host.
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createInterface } from "node:readline";

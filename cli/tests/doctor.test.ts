@@ -1,6 +1,24 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { buildClient } from "../src/client.js";
+import type { Services } from "../src/commands/types.js";
+import { loadConfig } from "../src/config.js";
 import { main } from "../src/index.js";
+
+const noStoredKeys: Services = {
+    loadConfig,
+    buildClient,
+    credentials: () => ({
+        name: "the test keychain",
+        get: async () => undefined,
+        set: async () => undefined,
+        delete: async () => false,
+    }),
+};
 
 let logged: string[];
 let errored: string[];
@@ -51,10 +69,89 @@ describe("CLI doctor", () => {
 
         expect(code).toBe(0);
         const out = logged.join("\n");
-        // The per-check recovery hint is the point of the command; through
-        // printObject it was buried in a ~560-char `checks` cell.
         expect(out).toMatch(/apiKey[\s\S]*Set CLOCKIFY_API_KEY/);
         expect(out).not.toContain('"checks":{');
+    });
+
+    it("picks the columns of the checks with --fields, and still prints the verdict", async () => {
+        expect(await main(["node", "clk115", "--fields", "check,source", "doctor"])).toBe(0);
+        const out = logged.join("\n");
+        expect(out).toMatch(/check[^\n]*source/);
+        expect(out).not.toContain("recovery");
+        expect(out).toContain("configuration_incomplete");
+    });
+
+    it("prints one row for each check with --output csv, and no verdict", async () => {
+        expect(await main(["node", "clk115", "--output", "csv", "--fields", "check,status", "doctor"])).toBe(0);
+        expect(logged.slice(0, 3)).toEqual(["check,status", "node,supported", "apiKey,missing"]);
+        expect(logged.join("\n")).not.toContain("configuration_incomplete");
+    });
+
+    it.each(["json", "ndjson"])("picks the parts of the receipt with --fields: %s", async (mode) => {
+        expect(await main(["node", "clk115", "--output", mode, "--fields", "ok,checks.apiKey.status", "doctor"])).toBe(0);
+        expect(JSON.parse(logged.join("\n"))).toEqual({ ok: false, "checks.apiKey.status": "missing" });
+        expect(await main(["node", "clk115", "--output", mode, "--fields", "check", "doctor"])).toBe(2);
+        expect(errored.join("\n")).toContain("Unknown --fields check. Provide any of: ok, readiness, checks, next.");
+    });
+
+    it("refuses a field that no check has", async () => {
+        expect(await main(["node", "clk115", "--fields", "check,readiness", "doctor"])).toBe(2);
+        expect(errored.join("\n")).toContain("Unknown --fields readiness. Provide any of: check, ok, status, source, value, recovery.");
+    });
+
+    describe("names the source of each setting", () => {
+        const url = "http://127.0.0.1:1/api/v1";
+        let home: string;
+
+        beforeEach(() => {
+            home = mkdtempSync(path.join(tmpdir(), "clk115-"));
+            vi.stubEnv("CLOCKIFY_HOME", home);
+        });
+
+        afterEach(() => {
+            rmSync(home, { recursive: true, force: true });
+        });
+
+        async function sources(rc: object, env: Record<string, string>, ...flags: string[]) {
+            writeFileSync(path.join(home, ".clockifyrc.json"), JSON.stringify(rc));
+            for (const [name, value] of Object.entries(env)) vi.stubEnv(name, value);
+            expect(await main(["node", "clk115", "--json", ...flags, "doctor"], noStoredKeys)).toBe(0);
+            const { checks } = JSON.parse(logged.join("\n")) as { checks: Record<string, { source?: string }> };
+            return ["workspaceId", "baseUrl", "region", "subdomain"].map((name) => checks[name]?.source);
+        }
+
+        it("from the rc file", async () => {
+            expect(await sources({ workspaceId: "w", region: "eu", subdomain: "acme" }, {})).toEqual(["rc", "default", "rc", "rc"]);
+            logged.length = 0;
+            expect(await sources({ baseUrl: url }, {})).toEqual([undefined, "rc", "default", "default"]);
+        });
+
+        it("from the environment, before the rc file", async () => {
+            const env = { CLOCKIFY_WORKSPACE_ID: "w", CLOCKIFY_REGION: "eu", CLOCKIFY_SUBDOMAIN: "acme" };
+            expect(await sources({ workspaceId: "v", region: "us" }, env)).toEqual(["env", "default", "env", "env"]);
+        });
+
+        it("each on its own", async () => {
+            expect(await sources({}, { CLOCKIFY_REGION: "eu" })).toEqual([undefined, "default", "env", "default"]);
+            logged.length = 0;
+            expect(await sources({ region: "eu" }, { CLOCKIFY_REGION: "" }, "--subdomain", "acme")).toEqual([undefined, "default", "rc", "flag"]);
+        });
+
+        it("from the flags, before the environment", async () => {
+            const env = { CLOCKIFY_WORKSPACE_ID: "w", CLOCKIFY_REGION: "us", CLOCKIFY_SUBDOMAIN: "acme" };
+            const flags = ["--workspace", "v", "--region", "eu", "--subdomain", "other"];
+            expect(await sources({}, env, ...flags)).toEqual(["flag", "default", "flag", "flag"]);
+            logged.length = 0;
+            expect(await sources({}, { CLOCKIFY_REGION: "", CLOCKIFY_SUBDOMAIN: "", CLOCKIFY_BASE_URL: url }, "--base-url", url)).toEqual(
+                ["env", "flag", "default", "default"],
+            );
+        });
+
+        it("from the profile that a flag selects, which no variable changes", async () => {
+            const rc = { profiles: { work: { workspaceId: "w", region: "eu", subdomain: "acme" } } };
+            const env = { CLOCKIFY_WORKSPACE_ID: "v", CLOCKIFY_REGION: "us", CLOCKIFY_SUBDOMAIN: "other" };
+            expect(await sources(rc, env, "--profile", "work")).toEqual(["rc", "default", "rc", "rc"]);
+        });
     });
 
     it("redacts credentials and reports readiness when config is present", async () => {
@@ -92,15 +189,10 @@ describe("CLI doctor", () => {
             readiness?: string;
             checks?: { baseUrl?: { ok?: boolean; recovery?: string } };
         };
-        // The receipt used to print "The client will reject it" beside
-        // `readiness: ready_for_status`, contradicting itself about the very
-        // misconfiguration it was displaying.
         expect(payload.checks?.baseUrl?.ok).toBe(false);
         expect(payload.checks?.baseUrl?.recovery).toMatch(/client will reject it/);
         expect(payload.readiness).toBe("configuration_incomplete");
         expect(payload.ok).toBe(false);
-        // `doctor` reports rather than gates: it exits 0 even when it finds a
-        // problem, exactly as it does for missing credentials above.
         expect(code).toBe(0);
     });
 
@@ -145,8 +237,6 @@ describe("CLI doctor", () => {
         expect(payload.ok).toBe(false);
         expect(payload.checks?.region?.ok).toBe(false);
         expect(payload.checks?.region?.recovery).toMatch(/unrecognized/i);
-        // No subdomain configured, so the routing failure must NOT be attached to
-        // the subdomain check: pins the `&& isPresent(config.subdomain)` operand.
         expect(payload.checks?.subdomain?.recovery).toBeUndefined();
     });
 
@@ -165,8 +255,6 @@ describe("CLI doctor", () => {
         expect(payload.checks?.subdomain?.recovery).toMatch(/--subdomain requires --region/);
     });
 
-    // The runtime here is Node 26, so the 22.13 boundary is only reachable with a
-    // stubbed process.versions; without the stub the minor-version arm is dead code.
     it("reports Node 22.12 as unsupported (engines.node is >=22.13.0)", async () => {
         vi.stubEnv("CLOCKIFY_API_KEY", "super-secret-clockify-token");
         vi.stubEnv("CLOCKIFY_WORKSPACE_ID", "1234567890abcdef12345678");

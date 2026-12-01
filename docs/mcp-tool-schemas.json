@@ -761,8 +761,8 @@
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
           },
           "upsert": {
-            "type": "boolean",
-            "const": true
+            "description": "Only true.",
+            "type": "boolean"
           }
         },
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -851,9 +851,11 @@
             "minLength": 1
           },
           "page": {
+            "description": "Zero-based page number.",
             "type": "string"
           },
           "limit": {
+            "description": "Records per page.",
             "type": "string"
           }
         },
@@ -1933,7 +1935,7 @@
     },
     {
       "name": "clockify_holidays_update",
-      "paramCount": 10,
+      "paramCount": 11,
       "required": [
         "holidayId"
       ],
@@ -1975,6 +1977,9 @@
           "color": {
             "type": "string",
             "pattern": "^#[0-9A-Fa-f]{6}$"
+          },
+          "everyoneIncludingNew": {
+            "type": "boolean"
           },
           "dry_run": {
             "type": "boolean"
@@ -2394,8 +2399,9 @@
             "description": "Name of an EXISTING workspace invoice item type. Item types are created in the Clockify UI and there is no API route that lists them; the API rejects an unknown name with 404 \"Invoice item type with name X not found\". Read an existing invoice with clockify_invoices_items_list to see the names this workspace uses."
           },
           "quantity": {
+            "description": "Greater than 0.",
             "type": "number",
-            "exclusiveMinimum": 0
+            "minimum": 0
           },
           "unitPrice": {
             "description": "Unit price in minor units (cents), for example 100000 for 1,000.00.",
@@ -2575,7 +2581,7 @@
           "amount": {
             "description": "Payment amount in minor units (cents).",
             "type": "integer",
-            "exclusiveMinimum": 0,
+            "minimum": 1,
             "maximum": 9007199254740991
           },
           "paymentDate": {
@@ -3266,7 +3272,7 @@
     },
     {
       "name": "clockify_projects_memberships_update",
-      "paramCount": 7,
+      "paramCount": 5,
       "required": [
         "memberships",
         "projectId"
@@ -3364,12 +3370,6 @@
               }
             },
             "additionalProperties": false
-          },
-          "workspaceId": {
-            "not": {}
-          },
-          "body": {
-            "not": {}
           },
           "dry_run": {
             "type": "boolean"
@@ -3790,9 +3790,7 @@
                         },
                         {
                           "type": "object",
-                          "propertyNames": {
-                            "type": "string"
-                          },
+                          "properties": {},
                           "additionalProperties": {}
                         }
                       ]
@@ -4392,9 +4390,7 @@
                         },
                         {
                           "type": "object",
-                          "propertyNames": {
-                            "type": "string"
-                          },
+                          "properties": {},
                           "additionalProperties": {}
                         }
                       ]
@@ -4573,9 +4569,7 @@
                         },
                         {
                           "type": "object",
-                          "propertyNames": {
-                            "type": "string"
-                          },
+                          "properties": {},
                           "additionalProperties": {}
                         }
                       ]
@@ -5272,9 +5266,7 @@
                         },
                         {
                           "type": "object",
-                          "propertyNames": {
-                            "type": "string"
-                          },
+                          "properties": {},
                           "additionalProperties": {}
                         }
                       ]
@@ -5453,9 +5445,7 @@
                         },
                         {
                           "type": "object",
-                          "propertyNames": {
-                            "type": "string"
-                          },
+                          "properties": {},
                           "additionalProperties": {}
                         }
                       ]
@@ -5801,9 +5791,7 @@
                         },
                         {
                           "type": "object",
-                          "propertyNames": {
-                            "type": "string"
-                          },
+                          "properties": {},
                           "additionalProperties": {}
                         }
                       ]
@@ -5982,9 +5970,7 @@
                         },
                         {
                           "type": "object",
-                          "propertyNames": {
-                            "type": "string"
-                          },
+                          "properties": {},
                           "additionalProperties": {}
                         }
                       ]
@@ -6094,7 +6080,9 @@
               },
               "subgroup": {
                 "type": "string",
-                "const": "TIME",
+                "enum": [
+                  "TIME"
+                ],
                 "description": "Daily time totals within each group."
               }
             },
@@ -6184,7 +6172,7 @@
     },
     {
       "name": "clockify_review_day",
-      "paramCount": 6,
+      "paramCount": 5,
       "required": [],
       "inputSchema": {
         "type": "object",
@@ -6192,9 +6180,6 @@
           "date": {
             "description": "Day to review, as YYYY-MM-DD or a relative word (\"yesterday\", \"last monday\"). Defaults to the UTC calendar day, which is not the account's day near local midnight outside UTC — pass it explicitly there. An impossible day (e.g. 2026-02-30) is rejected, not rolled forward.",
             "type": "string"
-          },
-          "week_start": {
-            "not": {}
           },
           "start": {
             "type": "string"
@@ -6217,14 +6202,11 @@
     },
     {
       "name": "clockify_review_week",
-      "paramCount": 6,
+      "paramCount": 5,
       "required": [],
       "inputSchema": {
         "type": "object",
         "properties": {
-          "date": {
-            "not": {}
-          },
           "week_start": {
             "description": "Day to review, as YYYY-MM-DD or a relative word (\"yesterday\", \"last monday\"). Defaults to the UTC calendar day, which is not the account's day near local midnight outside UTC — pass it explicitly there. An impossible day (e.g. 2026-02-30) is rejected, not rolled forward.",
             "type": "string"
@@ -6639,7 +6621,9 @@
                   },
                   "sourceType": {
                     "type": "string",
-                    "const": "USER_GROUP"
+                    "enum": [
+                      "USER_GROUP"
+                    ]
                   },
                   "status": {
                     "type": "string",
@@ -6803,7 +6787,9 @@
                   },
                   "sourceType": {
                     "type": "string",
-                    "const": "USER_GROUP"
+                    "enum": [
+                      "USER_GROUP"
+                    ]
                   },
                   "status": {
                     "type": "string",
@@ -6945,13 +6931,13 @@
           "event": {
             "type": "string",
             "enum": [
+              "NEW_TIMER_STARTED",
+              "TIMER_STOPPED",
               "NEW_TIME_ENTRY",
               "TIME_ENTRY_UPDATED",
               "TIME_ENTRY_DELETED",
-              "TIME_ENTRY_SPLIT",
               "TIME_ENTRY_RESTORED",
-              "NEW_TIMER_STARTED",
-              "TIMER_STOPPED",
+              "TIME_ENTRY_SPLIT",
               "NEW_PROJECT",
               "PROJECT_UPDATED",
               "PROJECT_DELETED",
@@ -6964,6 +6950,8 @@
               "NEW_TAG",
               "TAG_UPDATED",
               "TAG_DELETED",
+              "NEW_INVOICE",
+              "INVOICE_UPDATED",
               "USER_JOINED_WORKSPACE",
               "USER_DELETED_FROM_WORKSPACE",
               "USER_DEACTIVATED_ON_WORKSPACE",
@@ -6972,42 +6960,40 @@
               "USER_UPDATED",
               "USERS_INVITED_TO_WORKSPACE",
               "LIMITED_USERS_ADDED_TO_WORKSPACE",
-              "NEW_INVOICE",
-              "INVOICE_UPDATED",
               "NEW_APPROVAL_REQUEST",
               "APPROVAL_REQUEST_STATUS_UPDATED",
               "TIME_OFF_REQUESTED",
+              "TIME_OFF_REQUEST_STARTED",
               "TIME_OFF_REQUEST_UPDATED",
               "TIME_OFF_REQUEST_APPROVED",
               "TIME_OFF_REQUEST_REJECTED",
-              "TIME_OFF_REQUEST_STARTED",
               "TIME_OFF_REQUEST_WITHDRAWN",
               "BALANCE_UPDATED",
               "EXPENSE_CREATED",
+              "EXPENSE_RESTORED",
               "EXPENSE_UPDATED",
               "EXPENSE_DELETED",
-              "EXPENSE_RESTORED",
               "ASSIGNMENT_CREATED",
+              "ASSIGNMENT_PUBLISHED",
               "ASSIGNMENT_UPDATED",
               "ASSIGNMENT_DELETED",
-              "ASSIGNMENT_PUBLISHED",
               "USER_GROUP_CREATED",
               "USER_GROUP_UPDATED",
               "USER_GROUP_DELETED",
-              "COST_RATE_UPDATED",
-              "BILLABLE_RATE_UPDATED"
+              "BILLABLE_RATE_UPDATED",
+              "COST_RATE_UPDATED"
             ]
           },
           "webhook_event": {
             "type": "string",
             "enum": [
+              "NEW_TIMER_STARTED",
+              "TIMER_STOPPED",
               "NEW_TIME_ENTRY",
               "TIME_ENTRY_UPDATED",
               "TIME_ENTRY_DELETED",
-              "TIME_ENTRY_SPLIT",
               "TIME_ENTRY_RESTORED",
-              "NEW_TIMER_STARTED",
-              "TIMER_STOPPED",
+              "TIME_ENTRY_SPLIT",
               "NEW_PROJECT",
               "PROJECT_UPDATED",
               "PROJECT_DELETED",
@@ -7020,6 +7006,8 @@
               "NEW_TAG",
               "TAG_UPDATED",
               "TAG_DELETED",
+              "NEW_INVOICE",
+              "INVOICE_UPDATED",
               "USER_JOINED_WORKSPACE",
               "USER_DELETED_FROM_WORKSPACE",
               "USER_DEACTIVATED_ON_WORKSPACE",
@@ -7028,30 +7016,28 @@
               "USER_UPDATED",
               "USERS_INVITED_TO_WORKSPACE",
               "LIMITED_USERS_ADDED_TO_WORKSPACE",
-              "NEW_INVOICE",
-              "INVOICE_UPDATED",
               "NEW_APPROVAL_REQUEST",
               "APPROVAL_REQUEST_STATUS_UPDATED",
               "TIME_OFF_REQUESTED",
+              "TIME_OFF_REQUEST_STARTED",
               "TIME_OFF_REQUEST_UPDATED",
               "TIME_OFF_REQUEST_APPROVED",
               "TIME_OFF_REQUEST_REJECTED",
-              "TIME_OFF_REQUEST_STARTED",
               "TIME_OFF_REQUEST_WITHDRAWN",
               "BALANCE_UPDATED",
               "EXPENSE_CREATED",
+              "EXPENSE_RESTORED",
               "EXPENSE_UPDATED",
               "EXPENSE_DELETED",
-              "EXPENSE_RESTORED",
               "ASSIGNMENT_CREATED",
+              "ASSIGNMENT_PUBLISHED",
               "ASSIGNMENT_UPDATED",
               "ASSIGNMENT_DELETED",
-              "ASSIGNMENT_PUBLISHED",
               "USER_GROUP_CREATED",
               "USER_GROUP_UPDATED",
               "USER_GROUP_DELETED",
-              "COST_RATE_UPDATED",
-              "BILLABLE_RATE_UPDATED"
+              "BILLABLE_RATE_UPDATED",
+              "COST_RATE_UPDATED"
             ]
           },
           "dry_run": {
@@ -7167,16 +7153,12 @@
                 "properties": {
                   "auditFilter": {
                     "type": "object",
-                    "propertyNames": {
-                      "type": "string"
-                    },
+                    "properties": {},
                     "additionalProperties": {}
                   },
                   "options": {
                     "type": "object",
-                    "propertyNames": {
-                      "type": "string"
-                    },
+                    "properties": {},
                     "additionalProperties": {}
                   },
                   "page": {
@@ -7255,7 +7237,9 @@
                   },
                   "subgroup": {
                     "type": "string",
-                    "const": "TIME"
+                    "enum": [
+                      "TIME"
+                    ]
                   }
                 },
                 "required": [
@@ -7434,16 +7418,12 @@
                 "properties": {
                   "auditFilter": {
                     "type": "object",
-                    "propertyNames": {
-                      "type": "string"
-                    },
+                    "properties": {},
                     "additionalProperties": {}
                   },
                   "options": {
                     "type": "object",
-                    "propertyNames": {
-                      "type": "string"
-                    },
+                    "properties": {},
                     "additionalProperties": {}
                   },
                   "page": {
@@ -7522,7 +7502,9 @@
                   },
                   "subgroup": {
                     "type": "string",
-                    "const": "TIME"
+                    "enum": [
+                      "TIME"
+                    ]
                   }
                 },
                 "required": [
@@ -8524,8 +8506,9 @@
     },
     {
       "name": "clockify_time_off_policies_update",
-      "paramCount": 7,
+      "paramCount": 8,
       "required": [
+        "hasExpiration",
         "policyId"
       ],
       "inputSchema": {
@@ -8534,6 +8517,10 @@
           "policyId": {
             "type": "string",
             "minLength": 1
+          },
+          "hasExpiration": {
+            "type": "boolean",
+            "description": "Whether the policy's balance expires. Replaced and never returned: ask the user if you do not know."
           },
           "name": {
             "type": "string",
@@ -8565,7 +8552,8 @@
           }
         },
         "required": [
-          "policyId"
+          "policyId",
+          "hasExpiration"
         ],
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "additionalProperties": false
@@ -8605,7 +8593,7 @@
           "days": {
             "description": "Days requested; DAYS-unit policies need it.",
             "type": "integer",
-            "exclusiveMinimum": 0,
+            "minimum": 1,
             "maximum": 9007199254740991
           },
           "note": {
@@ -9241,57 +9229,57 @@
           "webhookEvent": {
             "type": "string",
             "enum": [
-              "NEW_PROJECT",
-              "NEW_TASK",
-              "NEW_CLIENT",
               "NEW_TIMER_STARTED",
               "TIMER_STOPPED",
+              "NEW_TIME_ENTRY",
               "TIME_ENTRY_UPDATED",
               "TIME_ENTRY_DELETED",
-              "TIME_ENTRY_SPLIT",
-              "NEW_TIME_ENTRY",
               "TIME_ENTRY_RESTORED",
+              "TIME_ENTRY_SPLIT",
+              "NEW_PROJECT",
+              "PROJECT_UPDATED",
+              "PROJECT_DELETED",
+              "NEW_TASK",
+              "TASK_UPDATED",
+              "TASK_DELETED",
+              "NEW_CLIENT",
+              "CLIENT_UPDATED",
+              "CLIENT_DELETED",
               "NEW_TAG",
-              "USER_DELETED_FROM_WORKSPACE",
+              "TAG_UPDATED",
+              "TAG_DELETED",
+              "NEW_INVOICE",
+              "INVOICE_UPDATED",
               "USER_JOINED_WORKSPACE",
+              "USER_DELETED_FROM_WORKSPACE",
               "USER_DEACTIVATED_ON_WORKSPACE",
               "USER_ACTIVATED_ON_WORKSPACE",
               "USER_EMAIL_CHANGED",
               "USER_UPDATED",
-              "NEW_INVOICE",
-              "INVOICE_UPDATED",
+              "USERS_INVITED_TO_WORKSPACE",
+              "LIMITED_USERS_ADDED_TO_WORKSPACE",
               "NEW_APPROVAL_REQUEST",
               "APPROVAL_REQUEST_STATUS_UPDATED",
               "TIME_OFF_REQUESTED",
+              "TIME_OFF_REQUEST_STARTED",
               "TIME_OFF_REQUEST_UPDATED",
               "TIME_OFF_REQUEST_APPROVED",
               "TIME_OFF_REQUEST_REJECTED",
-              "TIME_OFF_REQUEST_STARTED",
               "TIME_OFF_REQUEST_WITHDRAWN",
               "BALANCE_UPDATED",
-              "TAG_UPDATED",
-              "TAG_DELETED",
-              "TASK_UPDATED",
-              "CLIENT_UPDATED",
-              "TASK_DELETED",
-              "CLIENT_DELETED",
+              "EXPENSE_CREATED",
               "EXPENSE_RESTORED",
+              "EXPENSE_UPDATED",
+              "EXPENSE_DELETED",
               "ASSIGNMENT_CREATED",
-              "ASSIGNMENT_DELETED",
               "ASSIGNMENT_PUBLISHED",
               "ASSIGNMENT_UPDATED",
-              "EXPENSE_CREATED",
-              "EXPENSE_DELETED",
-              "EXPENSE_UPDATED",
-              "PROJECT_UPDATED",
-              "PROJECT_DELETED",
+              "ASSIGNMENT_DELETED",
               "USER_GROUP_CREATED",
               "USER_GROUP_UPDATED",
               "USER_GROUP_DELETED",
-              "USERS_INVITED_TO_WORKSPACE",
-              "LIMITED_USERS_ADDED_TO_WORKSPACE",
-              "COST_RATE_UPDATED",
-              "BILLABLE_RATE_UPDATED"
+              "BILLABLE_RATE_UPDATED",
+              "COST_RATE_UPDATED"
             ],
             "description": "Event name, e.g. NEW_TIME_ENTRY, NEW_PROJECT."
           },
@@ -9467,57 +9455,57 @@
           "webhookEvent": {
             "type": "string",
             "enum": [
-              "NEW_PROJECT",
-              "NEW_TASK",
-              "NEW_CLIENT",
               "NEW_TIMER_STARTED",
               "TIMER_STOPPED",
+              "NEW_TIME_ENTRY",
               "TIME_ENTRY_UPDATED",
               "TIME_ENTRY_DELETED",
-              "TIME_ENTRY_SPLIT",
-              "NEW_TIME_ENTRY",
               "TIME_ENTRY_RESTORED",
+              "TIME_ENTRY_SPLIT",
+              "NEW_PROJECT",
+              "PROJECT_UPDATED",
+              "PROJECT_DELETED",
+              "NEW_TASK",
+              "TASK_UPDATED",
+              "TASK_DELETED",
+              "NEW_CLIENT",
+              "CLIENT_UPDATED",
+              "CLIENT_DELETED",
               "NEW_TAG",
-              "USER_DELETED_FROM_WORKSPACE",
+              "TAG_UPDATED",
+              "TAG_DELETED",
+              "NEW_INVOICE",
+              "INVOICE_UPDATED",
               "USER_JOINED_WORKSPACE",
+              "USER_DELETED_FROM_WORKSPACE",
               "USER_DEACTIVATED_ON_WORKSPACE",
               "USER_ACTIVATED_ON_WORKSPACE",
               "USER_EMAIL_CHANGED",
               "USER_UPDATED",
-              "NEW_INVOICE",
-              "INVOICE_UPDATED",
+              "USERS_INVITED_TO_WORKSPACE",
+              "LIMITED_USERS_ADDED_TO_WORKSPACE",
               "NEW_APPROVAL_REQUEST",
               "APPROVAL_REQUEST_STATUS_UPDATED",
               "TIME_OFF_REQUESTED",
+              "TIME_OFF_REQUEST_STARTED",
               "TIME_OFF_REQUEST_UPDATED",
               "TIME_OFF_REQUEST_APPROVED",
               "TIME_OFF_REQUEST_REJECTED",
-              "TIME_OFF_REQUEST_STARTED",
               "TIME_OFF_REQUEST_WITHDRAWN",
               "BALANCE_UPDATED",
-              "TAG_UPDATED",
-              "TAG_DELETED",
-              "TASK_UPDATED",
-              "CLIENT_UPDATED",
-              "TASK_DELETED",
-              "CLIENT_DELETED",
+              "EXPENSE_CREATED",
               "EXPENSE_RESTORED",
+              "EXPENSE_UPDATED",
+              "EXPENSE_DELETED",
               "ASSIGNMENT_CREATED",
-              "ASSIGNMENT_DELETED",
               "ASSIGNMENT_PUBLISHED",
               "ASSIGNMENT_UPDATED",
-              "EXPENSE_CREATED",
-              "EXPENSE_DELETED",
-              "EXPENSE_UPDATED",
-              "PROJECT_UPDATED",
-              "PROJECT_DELETED",
+              "ASSIGNMENT_DELETED",
               "USER_GROUP_CREATED",
               "USER_GROUP_UPDATED",
               "USER_GROUP_DELETED",
-              "USERS_INVITED_TO_WORKSPACE",
-              "LIMITED_USERS_ADDED_TO_WORKSPACE",
-              "COST_RATE_UPDATED",
-              "BILLABLE_RATE_UPDATED"
+              "BILLABLE_RATE_UPDATED",
+              "COST_RATE_UPDATED"
             ]
           },
           "triggerSourceType": {

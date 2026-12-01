@@ -221,9 +221,6 @@ test("generated runtime models empty and mixed responses, prunes dead filter sha
 
         const typeBarrel = await readGenerated(out, "api/types/index.ts");
         assert.doesNotMatch(typeBarrel, /Openapi(?:Attendance|Detailed|Summary|Weekly)Filter/);
-        // Type-only modules are re-exported type-only so the runtime never
-        // loads their empty `export {};` JavaScript; only a module carrying a
-        // value keeps a runtime `export *`.
         assert.match(typeBarrel, /^export type \{ SharedReportData \} from "\.\/SharedReportData\.js";$/m);
         for (const line of typeBarrel.split("\n").filter((entry) => entry.startsWith("export * from"))) {
             const module = /"\.\/([^"]+)\.js"/.exec(line)[1];
@@ -303,9 +300,6 @@ test("emitted request runtime shares replay-safe typed and passthrough execution
             /headers\.has\("X-Api-Key"\) && headers\.has\("X-Addon-Token"\)/,
         );
 
-        // Request-construction safety. Behaviour is proven against the real
-        // generated client in wrapper/tests/generated-request-safety.test.ts;
-        // these pin that the template still routes through the guards.
         assert.match(requestRuntime, /const segment = pathSegment\(key, value\);/);
         assert.doesNotMatch(requestRuntime, /url\.encodePathParam\(String\(value\)\)/);
         assert.equal(requestRuntime.match(/queryValue\(key, /g)?.length, 3);
@@ -320,7 +314,6 @@ test("emitted request runtime shares replay-safe typed and passthrough execution
             await readGenerated(out, "core/headers.ts"),
             /export function rateLimitResetAtMs[\s\S]*?return Number\.isFinite\(ms\) \? ms : undefined;/,
         );
-        // The envelope arm keeps top-level body fields (iterAll's page cursor).
         assert.match(requestRuntime, /return \{ \.\.\.\(envelope as Record<string, unknown>\), \.\.\.overrides \};/);
 
         const client = await readGenerated(out, "Client.ts");
@@ -334,9 +327,6 @@ test("emitted request runtime shares replay-safe typed and passthrough execution
 });
 
 test("an unclassified Openapi* twin schema fails generation loudly (GEN-5)", async () => {
-    // A renamed or new shadow twin used to slip past the name-keyed prune
-    // list silently, so the loose duplicate joined the public surface. The
-    // guard must fail generation with a pointed classification message.
     const temp = await mkdtemp(path.join(os.tmpdir(), "clockify-codegen-shadow-"));
     try {
         const result = await runGenerator(
@@ -440,13 +430,8 @@ test("an OpenAPI 3.1 `type` array and the equivalent 3.0 `nullable` flag emit th
         assert.equal(typeFromSchema(threeOne, model), typeFromSchema(threeZero, model));
     }
 
-    // A single-element array with no null sibling is the 3.1 spelling of a
-    // plain (non-nullable) type — not a nullability signal by itself.
     assert.equal(typeFromSchema({ type: ["string"] }, model), typeFromSchema({ type: "string" }, model));
 
-    // Two or more non-null members have no single-type reduction; this falls
-    // through to the pre-3.1-recognition "unknown" behavior rather than
-    // guessing at unverified multi-type union semantics.
     assert.equal(typeFromSchema({ type: ["string", "integer"] }, model), "unknown");
 });
 
@@ -459,15 +444,6 @@ test("a $ref's OpenAPI 3.1 `type: [\"null\"]` sibling is recognized as nullable,
 });
 
 test("every arm of a request union can carry the operation's request body", async () => {
-    // The property is per-ARM, not per-union. Asserting that *some* arm declares
-    // `body` would be vacuous: the envelope arm always did, including while the
-    // flattened arm sat beside it declaring nothing and type-checking a bulk
-    // edit that sent an empty request. An arm carries the body one of two ways:
-    // as a `body` property, or as the body's own named fields spread across it
-    // (which is what `core.bodyFromRequest` reads back).
-    //
-    // Exhaustive over the corrected spec rather than naming the one array-bodied
-    // operation, so a second array body cannot silently re-open the hole.
     const model = buildModel(YAML.parse(await readFile(path.join(root, INPUT_OPENAPI), "utf8")));
     const bodyless = model.operations
         .filter((operation) => operation.requestBody)
@@ -513,8 +489,6 @@ test("an inline object schema keeps its declared properties instead of collapsin
         '{ customFieldId: string; sourceType?: "WORKSPACE" | "PROJECT"; value?: unknown }',
     );
 
-    // `additionalProperties: true` alongside properties widens to an index
-    // signature; a property-free schema stays a plain Record.
     assert.equal(
         typeFromSchema({ type: "object", additionalProperties: true, properties: { id: { type: "string" } } }, model),
         "{ id?: string; [key: string]: unknown }",
@@ -522,8 +496,6 @@ test("an inline object schema keeps its declared properties instead of collapsin
     assert.equal(typeFromSchema({ type: "object", additionalProperties: true }, model), "Record<string, unknown>");
     assert.equal(typeFromSchema({ type: "object" }, model), "Record<string, unknown>");
 
-    // An inline object member holds its own union; only a top-level union needs
-    // parentheses before `[]`.
     assert.equal(
         typeFromSchema({ type: "array", items: { type: "object", properties: { a: { enum: ["X", "Y"] } } } }, model),
         '{ a?: "X" | "Y" }[]',
@@ -532,8 +504,6 @@ test("an inline object schema keeps its declared properties instead of collapsin
 
 test("a bracket inside a string literal is text, not structure, when splitting a union", () => {
     const model = { doc: {} };
-    // `>` inside an enum value used to decrement the bracket depth, which hid
-    // the real top-level union and dropped the parentheses `[]` needs.
     assert.equal(
         typeFromSchema({ type: "array", items: { enum: ["a>b", "c"] } }, model),
         '("a>b" | "c")[]',
@@ -588,7 +558,6 @@ test("the type barrel re-exports type-only modules type-only and value modules a
         ),
         'export * from "./AuditLogAction.js";',
     );
-    // A member line of an interface never counts as a top-level export.
     assert.equal(
         typeBarrelLine("Wrapper", "export interface Wrapper {\n    export?: string;\n}"),
         'export type { Wrapper } from "./Wrapper.js";',

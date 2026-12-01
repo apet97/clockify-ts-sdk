@@ -1,6 +1,5 @@
 import { exactOperations, type ExactName } from "./exact/catalog.js";
 
-/** Runtime-visible risk classes for the complete MCP tool surface. */
 export type ToolRisk =
     | "read"
     | "routine_write"
@@ -23,11 +22,6 @@ export const GUARDED_TOOL_RISKS = [
 type UnguardedToolRisk = (typeof UNGUARDED_TOOL_RISKS)[number];
 type GuardedToolRisk = (typeof GUARDED_TOOL_RISKS)[number];
 
-/**
- * The single governed classification for all tools exposed by buildServer().
- * Runtime registration tests require this key set to equal the live tool set,
- * so adding or removing a tool cannot silently bypass risk review.
- */
 export const TOOL_RISK_BY_NAME = {
     clockify_approvals_list: "read",
     clockify_approvals_resubmit: "business_write",
@@ -111,7 +105,6 @@ export const TOOL_RISK_BY_NAME = {
     clockify_projects_get: "read",
     clockify_projects_list: "read",
     clockify_projects_memberships_list: "read",
-    // Replaces the WHOLE membership list: members you omit lose access.
     clockify_projects_memberships_update: "destructive",
     clockify_projects_set_member_rate: "business_write",
     clockify_projects_templates_list: "read",
@@ -197,25 +190,14 @@ export const TOOL_RISK_BY_NAME = {
     clockify_workspace_settings: "read",
 } as const satisfies Record<string, ToolRisk>;
 
-/**
- * Raise-only protocol hints for guarded tools whose effect goes beyond what
- * their risk class implies. The risk class still decides confirmation and the
- * remote OAuth scope (scopes.ts), so moving `clockify_users_invite` to
- * `external_side_effect` would have dropped it from admin to write scope.
- * Risk-derived hints are never lowered; scripts/check-mcp-write-safety.mjs
- * refuses an escalation on an unguarded tool.
- */
 export const TOOL_HINT_ESCALATIONS = {
     clockify_tools_write: { openWorldHint: true },
-    // PUT full replace: every omitted optional field is cleared on the entry.
     clockify_entries_update: { destructiveHint: true },
-    // Sends an invitation email to an address outside the workspace.
     clockify_users_invite: { openWorldHint: true },
 } as const satisfies Partial<
     Record<keyof typeof TOOL_RISK_BY_NAME, { destructiveHint?: true; openWorldHint?: true }>
 >;
 
-/** The protocol hints a tool publishes: risk-derived, then raised by TOOL_HINT_ESCALATIONS. */
 export function hintsForTool(
     name: string,
     risk: ToolRisk,

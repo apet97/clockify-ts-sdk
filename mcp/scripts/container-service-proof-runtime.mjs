@@ -11,7 +11,6 @@ const TAG_A = "00000000000000000000a115";
 const TAG_B = "00000000000000000000b115";
 const TAG_RETAINED = "00000000000000000000d115";
 
-/** Prove shared stateless state plus graceful drain across two candidate replicas. */
 export async function proveReplicaRuntime(options) {
     const {
         run,
@@ -239,7 +238,6 @@ export async function proveReplicaRuntime(options) {
     };
 }
 
-/** Preserve the existing startup failure versus signal ordering proof. */
 export async function proveStartupFailureSignalRace(options) {
     const {
         run,
@@ -318,7 +316,6 @@ export async function waitForServiceReady(options) {
             });
             if (response.status === 200) return response;
         } catch {
-            // The listener exists before runtime dependency verification completes.
         }
         if (!(await containerRunning(options.run, options.container))) {
             throw new Error(`${options.container} exited before readiness`);
@@ -418,7 +415,6 @@ function lifecyclePhases(logs) {
                 phases.push(entry.phase);
             }
         } catch {
-            // Runtime dependency warnings are not lifecycle records.
         }
     }
     return phases;

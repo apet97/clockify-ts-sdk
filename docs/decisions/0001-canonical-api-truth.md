@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted.
+Superseded by [0007](./0007-corrected-spec-source.md) on 2026-12-01.
 
 ## Context
 

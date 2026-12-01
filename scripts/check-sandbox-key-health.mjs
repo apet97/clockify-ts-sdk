@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// check-sandbox-key-health: optional live preflight for the sandbox Clockify key.
-// Blank credentials skip the live probe, but env-var shape checks still run
-// offline. Live failures never print the key.
 
 const API_KEY = (process.env.CLOCKIFY_API_KEY ?? "").trim();
 const WORKSPACE_ID = (process.env.CLOCKIFY_WORKSPACE_ID ?? "").trim();

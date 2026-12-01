@@ -79,9 +79,6 @@ export function clientArchiveReplacementBody(
         const value = current[key];
         if (typeof value === "string") body[key] = value;
     }
-    // The update is a replacing PUT, so every field omitted here is cleared.
-    // `ccEmails` is the one that is easy to miss; the currency is the one
-    // exception Clockify keeps under omission.
     if (current.ccEmails != null) body.ccEmails = current.ccEmails;
     return body;
 }
@@ -159,8 +156,6 @@ client-side, since the server ignores those query params for this endpoint
 ```ts sdk-include=sdk-helper-cookbook.ts
 type Expense = { id: string; date?: string };
 const expenseFetcher: ExpenseListFetcher<Expense> = () =>
-    // The raw wire shape doubly-nests: { expenses: { expenses: [...], count } }.
-    // listExpensesFiltered flattens it into a plain items[] array.
     Promise.resolve({
         expenses: {
             expenses: [{ id: "exp-1", date: "2026-06-05" }],
@@ -203,25 +198,26 @@ Clockify's invoice `PUT` is replace semantics — a field you omit is wiped, not
 left unchanged — and the GET response reports tax/discount as ×100 integers
 while the PUT body wants `*Percent` floats. `invoiceUpdateBodyFromExisting`
 carries every editable field forward from the GET response and converts the
-percent scale, so a small patch cannot silently zero out tax or discount:
+percent scale, so a small patch cannot silently zero out tax or discount. It
+only builds a body. `invoiceUpdate` of `clockify-sdk-ts-115/updates` reads,
+builds and sends, and also guards the taxes of the items, so prefer it to change
+an invoice:
 
 ```ts sdk-include=invoice-client.ts
 import { invoiceUpdateBodyFromExisting, type ClockifyApi } from "clockify-sdk-ts-115";
 
-// Use the GET response directly. This fixture has the same declared type.
 const existingInvoice: ClockifyApi.InvoiceDtoFull = {
     id: "invoice_123",
     number: "INV-2026-001",
     note: "Thanks for your business",
-    tax: 2000, // ×100 integer on the GET → 20%
-    tax2: 0, // ×100 integer on the GET → 0% (secondary tax, unused here)
-    discount: 1000, // ×100 integer on the GET → 10%
+    tax: 2000,
+    tax2: 0,
+    discount: 1000,
     currency: "USD",
     issuedDate: "2026-08-01T00:00:00Z",
     dueDate: "2026-08-31T00:00:00Z",
 };
 
-// Carry everything forward, change only the note.
 const body = invoiceUpdateBodyFromExisting(existingInvoice, {
     note: "Updated note — net 30",
 });

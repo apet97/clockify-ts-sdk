@@ -1,22 +1,4 @@
 #!/usr/bin/env node
-// PROJECT-001 (P02-11): controlled live probe for project PUT-update
-// field-omission semantics -- does Clockify PRESERVE or ERASE optional
-// project fields (color, note, isPublic, billable) omitted from a minimal PUT
-// update? Neither the official nor corrected OpenAPI documents this;
-// only a live probe against a real sandbox answers it.
-//
-// SAFETY: mutates real Clockify state. Refuses to run the mutating
-// sequence unless the standard live-proof gate passes (credentials plus
-// an exactly-confirmed, fingerprint-pinned sacrificial workspace -- see
-// scripts/live/orchestrator.mjs#validateLiveEnvironment) AND
-// CLOCKIFY_LIVE_SANDBOX_ACK=1 is explicitly set: one more deliberate step
-// beyond the standard gate, because this is a novel, not-yet-run probe.
-// `--dry-plan` prints the planned action sequence without credentials or
-// mutation.
-//
-// This file only builds and offline-tests the harness (P02-11); per the
-// remediation plan it must not be executed live in that packet. A human
-// runs it against a real sacrificial sandbox at H02-PROJECT.
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -42,9 +24,6 @@ export class ProbeConfigurationError extends Error {
     }
 }
 
-/** Request fields and their GET response keys. Clockify calls the request
- *  field `isPublic` but returns it as `public`; keeping that mapping explicit
- *  prevents a false preservation result from comparing two `undefined`s. */
 export const PROBED_FIELDS = Object.freeze(["color", "note", "isPublic", "billable"]);
 export const GET_FIELD_KEYS = Object.freeze({
     color: "color",
@@ -53,8 +32,6 @@ export const GET_FIELD_KEYS = Object.freeze({
     billable: "billable",
 });
 
-/** Sentinel hydration values -- fixture data, not customer data; never
- *  included in the sanitized receipt regardless (see buildReceipt). */
 export const HYDRATED_VALUES = Object.freeze({
     color: "#00FF00",
     note: "clockify115-live-probe-note",
@@ -62,11 +39,6 @@ export const HYDRATED_VALUES = Object.freeze({
     billable: true,
 });
 
-/**
- * Full live-run gate: the standard live-proof gate (credentials + an
- * exactly-confirmed, fingerprint-pinned sacrificial workspace) plus this
- * probe's own explicit CLOCKIFY_LIVE_SANDBOX_ACK=1 acknowledgment.
- */
 export function validateProbeEnvironment(env, options = {}) {
     const { apiKey, workspaceId } = validateLiveEnvironment(env, options);
     const ack = typeof env?.CLOCKIFY_LIVE_SANDBOX_ACK === "string" ? env.CLOCKIFY_LIVE_SANDBOX_ACK.trim() : "";
@@ -76,12 +48,6 @@ export function validateProbeEnvironment(env, options = {}) {
     return { apiKey, workspaceId };
 }
 
-/**
- * The redacted action plan: what the probe would do, in order, without
- * running any of it. Field values never appear here -- only field names --
- * even though these are fixture sentinels, not secrets, matching the
- * plan's "prints a redacted action plan" requirement.
- */
 export function buildProbePlan({ prefix }) {
     if (typeof prefix !== "string" || !prefix.startsWith("clockify115-live-")) {
         throw new ProbeConfigurationError("live_prefix_invalid");
@@ -105,11 +71,6 @@ export function buildProbePlan({ prefix }) {
     };
 }
 
-/**
- * Confirm cleanup can actually be planned before anything is created --
- * literal action 4's "fail closed before mutation when cleanup cannot be
- * planned". Pure: only inspects the client shape, never touches the network.
- */
 export function assertCleanupPlannable(client) {
     const ok =
         client != null &&
@@ -126,9 +87,6 @@ function fieldsEqual(a, b) {
     return JSON.stringify(a) === JSON.stringify(b);
 }
 
-/** Build the sanitized, boolean-only receipt -- never raw field values or
- *  the created project's id/name (literal action 2: "record only
- *  booleans/hash-free field-preservation outcomes"). */
 export function buildReceipt({ hydrated, afterMinimalUpdate, cleanupOk }) {
     const preserved = {};
     for (const field of PROBED_FIELDS) {
@@ -142,13 +100,6 @@ export function buildReceipt({ hydrated, afterMinimalUpdate, cleanupOk }) {
     };
 }
 
-/**
- * The full create -> hydrate -> minimal-update -> re-fetch -> compare ->
- * archive-then-delete sequence against a real (or fake, for tests) typed
- * client. Fails closed before any mutation when cleanup cannot be planned.
- * Cleanup is attempted even if the probe itself throws partway through,
- * once a project has actually been created.
- */
 export async function runProbe({ client, workspaceId, prefix }) {
     assertCleanupPlannable(client);
     const plan = buildProbePlan({ prefix });
@@ -180,8 +131,6 @@ export async function runProbe({ client, workspaceId, prefix }) {
                 await client.projects.delete({ workspaceId, projectId });
                 cleanupOk = true;
             } catch {
-                // The shared prefix cleanup in main still runs under the live
-                // lock and decides the final zero-leftover outcome.
             }
         }
         throw new ProbeConfigurationError(

@@ -7,10 +7,6 @@ import { budgetFingerprint } from "./budget-fingerprint.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const budgets = JSON.parse(fs.readFileSync(path.join(root, "docs", "performance-budgets.json"), "utf8"));
-// Tool-count single source of truth: derive the expected MCP tool count from
-// the canonical docs/mcp-tools.json summary so this smoke can never disagree
-// with the contract (the value is interpolated into the in-process smoke below).
-// Measure the lean default. Domain tools are discoverable on demand.
 const TOOL_SUMMARY = JSON.parse(
     fs.readFileSync(path.join(root, "docs", "mcp-tools.json"), "utf8"),
 ).summary;
@@ -158,11 +154,6 @@ for (const budget of budgets.fileSize ?? []) {
     else console.log(`${budget.path}: ${size}/${budget.maxBytes} bytes`);
 }
 
-// Set CLOCKIFY_PERF_TIMING=0 to keep running each startup smoke (so a crash or
-// a wrong tool count still reds) while suppressing the wall-clock comparison.
-// Shared CI runners show large per-run startup variance under contention, which
-// would otherwise red the canonical proof on noise rather than a real
-// regression. File-size ceilings and the in-smoke count assertion stay fatal.
 const ENFORCE_TIMING = process.env.CLOCKIFY_PERF_TIMING !== "0";
 
 function recordTiming(name, maxMs, elapsed, failureCountBefore) {
@@ -184,13 +175,6 @@ function recordTiming(name, maxMs, elapsed, failureCountBefore) {
     }
 }
 
-// Startup-time budgets are noise-sensitive on shared CI runners and on a dev
-// laptop under load. Sample the spawn a few times, keep the crash/exit-status
-// check fatal on EVERY run, and compare the BEST (minimum) elapsed to the
-// budget: a real regression slows every sample, whereas contention only inflates
-// some — so the minimum is the truest signal and won't false-red on one noisy
-// spawn. Only a single sample is taken when timing is not enforced (the run then
-// exists solely for the crash / exit-status check).
 const TIMING_SAMPLES = ENFORCE_TIMING ? 3 : 1;
 
 function runNode(name, maxMs, args, options = {}) {

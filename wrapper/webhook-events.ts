@@ -1,71 +1,11 @@
-/**
- * Typed discriminated union of all 50 Clockify webhook event payloads.
- *
- * Categories (13) and event counts:
- *   TimeEntry   (8)  NEW_TIMER_STARTED, TIMER_STOPPED, NEW_TIME_ENTRY,
- *                    TIME_ENTRY_UPDATED, TIME_ENTRY_DELETED, TIME_ENTRY_RESTORED,
- *                    TIME_ENTRY_SPLIT, TIME_ENTRY_BATCH_DELETED
- *   Project     (3)  NEW_PROJECT, PROJECT_UPDATED, PROJECT_DELETED
- *   Task        (3)  NEW_TASK, TASK_UPDATED, TASK_DELETED
- *   Client      (3)  NEW_CLIENT, CLIENT_UPDATED, CLIENT_DELETED
- *   Tag         (3)  NEW_TAG, TAG_UPDATED, TAG_DELETED
- *   Invoice     (2)  NEW_INVOICE, INVOICE_UPDATED
- *   User        (8)  USER_JOINED_WORKSPACE, USER_DELETED_FROM_WORKSPACE,
- *                    USER_DEACTIVATED_ON_WORKSPACE, USER_ACTIVATED_ON_WORKSPACE,
- *                    USER_EMAIL_CHANGED, USER_UPDATED,
- *                    USERS_INVITED_TO_WORKSPACE, LIMITED_USERS_ADDED_TO_WORKSPACE
- *   Approval    (2)  NEW_APPROVAL_REQUEST, APPROVAL_REQUEST_STATUS_UPDATED
- *   TimeOff     (5)  TIME_OFF_REQUESTED, TIME_OFF_REQUEST_APPROVED,
- *                    TIME_OFF_REQUEST_REJECTED, TIME_OFF_REQUEST_WITHDRAWN,
- *                    BALANCE_UPDATED
- *   Expense     (4)  EXPENSE_CREATED, EXPENSE_RESTORED, EXPENSE_UPDATED,
- *                    EXPENSE_DELETED
- *   Assignment  (4)  ASSIGNMENT_CREATED, ASSIGNMENT_PUBLISHED,
- *                    ASSIGNMENT_UPDATED, ASSIGNMENT_DELETED
- *   UserGroup   (3)  USER_GROUP_CREATED, USER_GROUP_UPDATED, USER_GROUP_DELETED
- *   Rate        (2)  BILLABLE_RATE_UPDATED, COST_RATE_UPDATED
- *
- * Total: 50 events.
- *
- * Ported from the reference catalog at
- * `clockify-typescript-sdk/src/webhook-payloads.ts`, adapted to use
- * locally generated types from `./src/api/types/`. Types not cleanly emitted
- * by the generator (e.g., approval/time-off status shapes, invoice line items,
- * rate-change payloads) are inline-defined here.
- *
- * UNVERIFIED SHAPE (no live probe): this flat, `event`-discriminated model
- * and `wrapper/tests/fixtures/webhook-events/*.json`'s synthesized envelope
- * shape (`{webhookEvent, payloadType, payload}`) come from two different
- * unverified sources and disagree — including the discriminant field name
- * itself (`event` here vs. `webhookEvent` in the fixtures). Neither has been
- * confirmed against a real Clockify delivery. `constructEvent`'s tests
- * already work around this by passing an explicit `TPayload` type argument
- * for every fixture rather than relying on this default. See
- * `spec/evidence/discrepancies.md` ("webhook.payload-shape.flat-vs-envelope")
- * before depending on either shape, and pass an explicit `TPayload` to
- * `constructEvent` rather than trusting this default until a live probe
- * resolves it.
- */
+import type { ClockifyApi } from "./src/index.js";
 
-// ===== Shared / Inline Types =====
-
-/**
- * Compact time interval as delivered inside webhook payloads.
- * The generated `TimeIntervalDto` has many optional fields. Webhook
- * payloads carry a narrower shape: start (always present), end and
- * duration may be null (for a running timer).
- */
 export interface ClockifyWebhookTimeInterval {
     start: string;
     end: string | null;
     duration: string | null;
 }
 
-/**
- * Custom-field value as delivered inside time-entry webhook payloads.
- * The generated `CustomFieldValueDto` has all-optional fields; webhook
- * payloads have required `customFieldId` and `value`.
- */
 export interface ClockifyWebhookCustomFieldValue {
     customFieldId: string;
     value: unknown;
@@ -73,12 +13,6 @@ export interface ClockifyWebhookCustomFieldValue {
     sourceType?: string | undefined;
 }
 
-/**
- * Approval request owner shape in webhook payloads.
- * Not matching generated `ApprovalRequestOwnerDtoV1` (which has optional
- * fields and a `DayOfWeek` enum for `startOfWeek`); webhook sends plain
- * strings.
- */
 export interface ClockifyWebhookApprovalOwner {
     userId: string;
     userName: string;
@@ -86,11 +20,6 @@ export interface ClockifyWebhookApprovalOwner {
     startOfWeek: string;
 }
 
-/**
- * Approval request status shape in webhook payloads.
- * Generated `ApprovalRequestStatusDtoV1` uses an enum for `state`; webhook
- * delivers a plain string.
- */
 export interface ClockifyWebhookApprovalStatus {
     state: string;
     updatedBy: string;
@@ -99,11 +28,6 @@ export interface ClockifyWebhookApprovalStatus {
     note: string;
 }
 
-/**
- * Time-off request status shape in webhook payloads.
- * Generated `TimeOffRequestStatus` uses an enum for `statusType`; webhook
- * delivers a plain string and nullable fields.
- */
 export interface ClockifyWebhookTimeOffStatus {
     statusType: string;
     changedByUserId: string | null;
@@ -112,9 +36,6 @@ export interface ClockifyWebhookTimeOffStatus {
     note: string | null;
 }
 
-// ===== TimeEntry (8 events) =====
-
-/** Project shape as embedded within time-entry webhook payloads. */
 export interface WebhookPayloadEmbeddedProject {
     id?: string | undefined;
     name?: string | undefined;
@@ -128,7 +49,6 @@ export interface WebhookPayloadEmbeddedProject {
     note?: string | undefined;
 }
 
-/** Task shape as embedded within time-entry webhook payloads. */
 export interface WebhookPayloadEmbeddedTask {
     id?: string | undefined;
     name?: string | undefined;
@@ -139,7 +59,6 @@ export interface WebhookPayloadEmbeddedTask {
     assigneeIds?: string[] | undefined;
 }
 
-/** User shape as embedded within time-entry webhook payloads. */
 export interface WebhookPayloadEmbeddedUser {
     id?: string | undefined;
     name?: string | undefined;
@@ -147,7 +66,6 @@ export interface WebhookPayloadEmbeddedUser {
     profilePicture?: string | undefined;
 }
 
-/** Tag shape as embedded within time-entry webhook payloads. */
 export interface WebhookPayloadEmbeddedTag {
     id?: string | undefined;
     name?: string | undefined;
@@ -155,7 +73,6 @@ export interface WebhookPayloadEmbeddedTag {
     archived?: boolean | undefined;
 }
 
-/** Core time-entry payload shared by the 7 single-entry events. */
 export interface WebhookPayloadTimeEntry {
     id: string;
     description: string;
@@ -204,15 +121,12 @@ export interface WebhookEventTimeEntrySplit extends WebhookPayloadTimeEntry {
     event: "TIME_ENTRY_SPLIT";
 }
 
-/** Batch-delete payload structure is not documented; accept any extra fields. */
+/** @deprecated Clockify offers no such event. */
 export interface WebhookEventTimeEntryBatchDeleted {
     event: "TIME_ENTRY_BATCH_DELETED";
     [key: string]: unknown;
 }
 
-// ===== Project (3 events) =====
-
-/** Project webhook payload (extends embedded project with hourlyRate). */
 export interface WebhookPayloadProject extends WebhookPayloadEmbeddedProject {
     hourlyRate?:
         | {
@@ -234,9 +148,6 @@ export interface WebhookEventProjectDeleted extends WebhookPayloadProject {
     event: "PROJECT_DELETED";
 }
 
-// ===== Task (3 events) =====
-
-/** Task webhook payload. */
 export type WebhookPayloadTask = WebhookPayloadEmbeddedTask;
 
 export interface WebhookEventNewTask extends WebhookPayloadTask {
@@ -251,9 +162,6 @@ export interface WebhookEventTaskDeleted extends WebhookPayloadTask {
     event: "TASK_DELETED";
 }
 
-// ===== Client (3 events) =====
-
-/** Client webhook payload. */
 export interface WebhookPayloadClient {
     id?: string | undefined;
     name?: string | undefined;
@@ -276,9 +184,6 @@ export interface WebhookEventClientDeleted extends WebhookPayloadClient {
     event: "CLIENT_DELETED";
 }
 
-// ===== Tag (3 events) =====
-
-/** Tag webhook payload. Matches the generated `Tag` / `TagDto` shape. */
 export interface WebhookPayloadTag {
     id?: string | undefined;
     name?: string | undefined;
@@ -298,9 +203,6 @@ export interface WebhookEventTagDeleted extends WebhookPayloadTag {
     event: "TAG_DELETED";
 }
 
-// ===== Invoice (2 events) =====
-
-/** Single line item within an invoice webhook payload. */
 export interface WebhookInvoiceItem {
     order: number;
     quantity: number;
@@ -311,8 +213,6 @@ export interface WebhookInvoiceItem {
     timeEntryIds: string[];
 }
 
-/** Invoice webhook payload. Generated `InvoiceDtoV1` / `InvoiceDtoFull`
- *  use many optional fields; webhook delivers a concrete required shape. */
 export interface WebhookPayloadInvoice {
     id: string;
     number: string;
@@ -345,9 +245,6 @@ export interface WebhookEventInvoiceUpdated extends WebhookPayloadInvoice {
     event: "INVOICE_UPDATED";
 }
 
-// ===== User (8 events) =====
-
-/** User base shape in webhook payloads. */
 export interface WebhookPayloadUser {
     id: string;
     email: string;
@@ -395,9 +292,6 @@ export interface WebhookEventLimitedUsersAddedToWorkspace {
     invitedUserNames: string[];
 }
 
-// ===== Approval (2 events) =====
-
-/** Approval request webhook payload. */
 export interface WebhookPayloadApproval {
     id: string;
     workspaceId: string;
@@ -417,9 +311,6 @@ export interface WebhookEventApprovalRequestStatusUpdated extends WebhookPayload
     event: "APPROVAL_REQUEST_STATUS_UPDATED";
 }
 
-// ===== TimeOff (5 events) =====
-
-/** Time-off request webhook payload. */
 export interface WebhookPayloadTimeOff {
     id: string;
     userId: string;
@@ -447,6 +338,14 @@ export interface WebhookEventTimeOffRequested extends WebhookPayloadTimeOff {
     event: "TIME_OFF_REQUESTED";
 }
 
+export interface WebhookEventTimeOffRequestStarted extends WebhookPayloadTimeOff {
+    event: "TIME_OFF_REQUEST_STARTED";
+}
+
+export interface WebhookEventTimeOffRequestUpdated extends WebhookPayloadTimeOff {
+    event: "TIME_OFF_REQUEST_UPDATED";
+}
+
 export interface WebhookEventTimeOffRequestApproved extends WebhookPayloadTimeOff {
     event: "TIME_OFF_REQUEST_APPROVED";
 }
@@ -468,9 +367,6 @@ export interface WebhookEventBalanceUpdated {
     updatedBy: string;
 }
 
-// ===== Expense (4 events) =====
-
-/** Expense created/restored payload (full shape). */
 export interface WebhookPayloadExpenseCreatedRestored {
     id: string;
     workspaceId: string;
@@ -487,7 +383,6 @@ export interface WebhookPayloadExpenseCreatedRestored {
     locked?: boolean | undefined;
 }
 
-/** Expense updated/deleted payload (slim shape — only IDs). */
 export interface WebhookPayloadExpenseUpdatedDeleted {
     workspaceId: string;
     userId: string;
@@ -512,9 +407,6 @@ export interface WebhookEventExpenseDeleted extends WebhookPayloadExpenseUpdated
     event: "EXPENSE_DELETED";
 }
 
-// ===== Assignment (4 events) =====
-
-/** Assignment webhook payload (scheduling assignment). */
 export interface WebhookPayloadAssignment {
     workspaceId: string;
     userId: string;
@@ -538,9 +430,6 @@ export interface WebhookEventAssignmentDeleted extends WebhookPayloadAssignment 
     event: "ASSIGNMENT_DELETED";
 }
 
-// ===== UserGroup (3 events) =====
-
-/** User-group webhook payload. */
 export interface WebhookPayloadUserGroup {
     id: string;
     name: string;
@@ -561,9 +450,6 @@ export interface WebhookEventUserGroupDeleted extends WebhookPayloadUserGroup {
     event: "USER_GROUP_DELETED";
 }
 
-// ===== Rate (2 events) =====
-
-/** Rate-change webhook payload (billable or cost rate). */
 export interface WebhookPayloadRate {
     workspaceId: string;
     rateChangeSource: string;
@@ -595,12 +481,7 @@ export interface WebhookEventCostRateUpdated extends WebhookPayloadRate {
     event: "COST_RATE_UPDATED";
 }
 
-// ===== Discriminated Union =====
-
-/** Discriminated union of all 50 Clockify webhook event types.
- *  Narrow via `event.event` to get the typed payload for each variant. */
 export type ClockifyWebhookEvent =
-    // TimeEntry (8)
     | WebhookEventNewTimerStarted
     | WebhookEventTimerStopped
     | WebhookEventNewTimeEntry
@@ -608,27 +489,20 @@ export type ClockifyWebhookEvent =
     | WebhookEventTimeEntryDeleted
     | WebhookEventTimeEntryRestored
     | WebhookEventTimeEntrySplit
-    | WebhookEventTimeEntryBatchDeleted
-    // Project (3)
     | WebhookEventNewProject
     | WebhookEventProjectUpdated
     | WebhookEventProjectDeleted
-    // Task (3)
     | WebhookEventNewTask
     | WebhookEventTaskUpdated
     | WebhookEventTaskDeleted
-    // Client (3)
     | WebhookEventNewClient
     | WebhookEventClientUpdated
     | WebhookEventClientDeleted
-    // Tag (3)
     | WebhookEventNewTag
     | WebhookEventTagUpdated
     | WebhookEventTagDeleted
-    // Invoice (2)
     | WebhookEventNewInvoice
     | WebhookEventInvoiceUpdated
-    // User (8)
     | WebhookEventUserJoinedWorkspace
     | WebhookEventUserDeletedFromWorkspace
     | WebhookEventUserDeactivatedOnWorkspace
@@ -637,40 +511,37 @@ export type ClockifyWebhookEvent =
     | WebhookEventUserUpdated
     | WebhookEventUsersInvitedToWorkspace
     | WebhookEventLimitedUsersAddedToWorkspace
-    // Approval (2)
     | WebhookEventNewApprovalRequest
     | WebhookEventApprovalRequestStatusUpdated
-    // TimeOff (5)
     | WebhookEventTimeOffRequested
+    | WebhookEventTimeOffRequestStarted
+    | WebhookEventTimeOffRequestUpdated
     | WebhookEventTimeOffRequestApproved
     | WebhookEventTimeOffRequestRejected
     | WebhookEventTimeOffRequestWithdrawn
     | WebhookEventBalanceUpdated
-    // Expense (4)
     | WebhookEventExpenseCreated
     | WebhookEventExpenseRestored
     | WebhookEventExpenseUpdated
     | WebhookEventExpenseDeleted
-    // Assignment (4)
     | WebhookEventAssignmentCreated
     | WebhookEventAssignmentPublished
     | WebhookEventAssignmentUpdated
     | WebhookEventAssignmentDeleted
-    // UserGroup (3)
     | WebhookEventUserGroupCreated
     | WebhookEventUserGroupUpdated
     | WebhookEventUserGroupDeleted
-    // Rate (2)
     | WebhookEventBillableRateUpdated
     | WebhookEventCostRateUpdated;
 
-/** The `event` discriminant string for any Clockify webhook event. */
-export type WebhookEventName = ClockifyWebhookEvent["event"];
+export type WebhookEventName = ClockifyApi.WebhookEventType;
 
-/** Exhaustive list of all 50 Clockify webhook event names, as a const array.
- *  Useful for validation, routing tables, and runtime narrowing. */
+export type WebhookEventOf<Name extends WebhookEventName> = Extract<
+    ClockifyWebhookEvent,
+    { event: Name }
+>;
+
 export const CLOCKIFY_WEBHOOK_EVENT_NAMES = [
-    // TimeEntry (8)
     "NEW_TIMER_STARTED",
     "TIMER_STOPPED",
     "NEW_TIME_ENTRY",
@@ -678,27 +549,20 @@ export const CLOCKIFY_WEBHOOK_EVENT_NAMES = [
     "TIME_ENTRY_DELETED",
     "TIME_ENTRY_RESTORED",
     "TIME_ENTRY_SPLIT",
-    "TIME_ENTRY_BATCH_DELETED",
-    // Project (3)
     "NEW_PROJECT",
     "PROJECT_UPDATED",
     "PROJECT_DELETED",
-    // Task (3)
     "NEW_TASK",
     "TASK_UPDATED",
     "TASK_DELETED",
-    // Client (3)
     "NEW_CLIENT",
     "CLIENT_UPDATED",
     "CLIENT_DELETED",
-    // Tag (3)
     "NEW_TAG",
     "TAG_UPDATED",
     "TAG_DELETED",
-    // Invoice (2)
     "NEW_INVOICE",
     "INVOICE_UPDATED",
-    // User (8)
     "USER_JOINED_WORKSPACE",
     "USER_DELETED_FROM_WORKSPACE",
     "USER_DEACTIVATED_ON_WORKSPACE",
@@ -707,30 +571,26 @@ export const CLOCKIFY_WEBHOOK_EVENT_NAMES = [
     "USER_UPDATED",
     "USERS_INVITED_TO_WORKSPACE",
     "LIMITED_USERS_ADDED_TO_WORKSPACE",
-    // Approval (2)
     "NEW_APPROVAL_REQUEST",
     "APPROVAL_REQUEST_STATUS_UPDATED",
-    // TimeOff (5)
     "TIME_OFF_REQUESTED",
+    "TIME_OFF_REQUEST_STARTED",
+    "TIME_OFF_REQUEST_UPDATED",
     "TIME_OFF_REQUEST_APPROVED",
     "TIME_OFF_REQUEST_REJECTED",
     "TIME_OFF_REQUEST_WITHDRAWN",
     "BALANCE_UPDATED",
-    // Expense (4)
     "EXPENSE_CREATED",
     "EXPENSE_RESTORED",
     "EXPENSE_UPDATED",
     "EXPENSE_DELETED",
-    // Assignment (4)
     "ASSIGNMENT_CREATED",
     "ASSIGNMENT_PUBLISHED",
     "ASSIGNMENT_UPDATED",
     "ASSIGNMENT_DELETED",
-    // UserGroup (3)
     "USER_GROUP_CREATED",
     "USER_GROUP_UPDATED",
     "USER_GROUP_DELETED",
-    // Rate (2)
     "BILLABLE_RATE_UPDATED",
     "COST_RATE_UPDATED",
-] as const satisfies WebhookEventName[];
+] as const satisfies readonly WebhookEventName[];

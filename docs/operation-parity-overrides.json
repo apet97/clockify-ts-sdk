@@ -585,6 +585,70 @@
     {
       "path": "completion",
       "reason": "Renders a static zsh/bash/fish shell-completion script from a local template; makes no Clockify API calls at all."
+    },
+    {
+      "path": "operations call",
+      "reason": "Takes the operation as a runtime argument and calls it through the SDK's operation catalog; it can reach any operation, so it does not correspond to a single fixed operationId."
+    },
+    {
+      "path": "batch",
+      "reason": "Takes the operation as a runtime argument and calls it through the SDK's operation catalog; it can reach any operation, so it does not correspond to a single fixed operationId."
+    },
+    {
+      "path": "operations list",
+      "reason": "Changes or reads only this machine (the OS keychain, the rc file, a skill directory, a loopback handler or the packaged catalog). No corresponding OpenAPI operation exists to map to."
+    },
+    {
+      "path": "operations show",
+      "reason": "Changes or reads only this machine (the OS keychain, the rc file, a skill directory, a loopback handler or the packaged catalog). No corresponding OpenAPI operation exists to map to."
+    },
+    {
+      "path": "commands",
+      "reason": "Changes or reads only this machine (the OS keychain, the rc file, a skill directory, a loopback handler or the packaged catalog). No corresponding OpenAPI operation exists to map to."
+    },
+    {
+      "path": "auth list",
+      "reason": "Changes or reads only this machine (the OS keychain, the rc file, a skill directory, a loopback handler or the packaged catalog). No corresponding OpenAPI operation exists to map to."
+    },
+    {
+      "path": "auth use",
+      "reason": "Changes or reads only this machine (the OS keychain, the rc file, a skill directory, a loopback handler or the packaged catalog). No corresponding OpenAPI operation exists to map to."
+    },
+    {
+      "path": "auth logout",
+      "reason": "Changes or reads only this machine (the OS keychain, the rc file, a skill directory, a loopback handler or the packaged catalog). No corresponding OpenAPI operation exists to map to."
+    },
+    {
+      "path": "auth exec",
+      "reason": "Changes or reads only this machine (the OS keychain, the rc file, a skill directory, a loopback handler or the packaged catalog). No corresponding OpenAPI operation exists to map to."
+    },
+    {
+      "path": "webhooks events",
+      "reason": "Changes or reads only this machine (the OS keychain, the rc file, a skill directory, a loopback handler or the packaged catalog). No corresponding OpenAPI operation exists to map to."
+    },
+    {
+      "path": "webhooks trigger",
+      "reason": "Changes or reads only this machine (the OS keychain, the rc file, a skill directory, a loopback handler or the packaged catalog). No corresponding OpenAPI operation exists to map to."
+    },
+    {
+      "path": "webhooks listen",
+      "reason": "Changes or reads only this machine (the OS keychain, the rc file, a skill directory, a loopback handler or the packaged catalog). No corresponding OpenAPI operation exists to map to."
+    },
+    {
+      "path": "skill list",
+      "reason": "Changes or reads only this machine (the OS keychain, the rc file, a skill directory, a loopback handler or the packaged catalog). No corresponding OpenAPI operation exists to map to."
+    },
+    {
+      "path": "skill show",
+      "reason": "Changes or reads only this machine (the OS keychain, the rc file, a skill directory, a loopback handler or the packaged catalog). No corresponding OpenAPI operation exists to map to."
+    },
+    {
+      "path": "skill install",
+      "reason": "Changes or reads only this machine (the OS keychain, the rc file, a skill directory, a loopback handler or the packaged catalog). No corresponding OpenAPI operation exists to map to."
+    },
+    {
+      "path": "webhooks recover",
+      "reason": "Reads the delivery log through the SDK's undeliveredWebhookEvents helper, which calls webhooks.getWebhookEventStatusesWithLatestLog for every page."
     }
   ]
 }

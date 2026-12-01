@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-// Reconcile package identities and versions with the generated runtime constants,
-// secondary manifests, peer ranges, both release-please sources of truth, and
-// each package CHANGELOG's heading for the manifest version.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -155,7 +152,6 @@ for (const pkg of policy.packages ?? []) {
             if (!changelog.includes("## [Unreleased]")) {
                 fail(`${pkg.id}-changelog`, `${pkg.changelog} is missing the ## [Unreleased] heading`);
             }
-            // Accept both `## [x.y.z] - date` and the link form `## [x.y.z](url) (date)`.
             const escaped = manifest.version.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
             if (!new RegExp(`^## \\[${escaped}\\](?:[\\s(]|$)`, "m").test(changelog)) {
                 fail(`${pkg.id}-changelog`, `${pkg.changelog} has no ## [${manifest.version}] heading for the manifest version`);
@@ -220,13 +216,6 @@ console.log(
     `version-consistency passed (${summary}; release-please manifest and config in sync)`,
 );
 
-// A checker that dies mid-run (e.g. ENOSPC) leaves this line missing or
-// short instead of looking identical to a clean pass (R2). checksExecuted
-// approximates every assertion this run actually performed: the 3 fixed
-// policy-shape checks, 5 per-package checks (name, version format,
-// runtime-version, release-manifest entry, release-config entry), plus one
-// per declared peer dependency and additional version manifest, plus two
-// (Unreleased + current-version heading) per declared changelog.
 const checksExecuted =
     3 +
     packageContracts.length * 5 +

@@ -1,11 +1,3 @@
-/**
- * Time-off balance tools — what each user has available under a policy.
- * Wraps `client.balances.{listForPolicy, getForUser, update}`.
- *
- * `balances.update` REPLACES the selected users' balance. The per-(user,
- * policy) assignment record and its additive/delta writes live in
- * `./balance-assignments.ts`.
- */
 import type { McpServer } from "@modelcontextprotocol/server";
 import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { resolveUserFilter, resolveUserRefs } from "clockify-sdk-ts-115/resolve";

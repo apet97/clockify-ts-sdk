@@ -1,9 +1,9 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
 import type { AuthInfo } from "@modelcontextprotocol/server";
+import type { ClockifyErrorCode } from "clockify-sdk-ts-115/error-codes";
 
 import type { Context } from "./client.js";
-import type { ClockifyErrorCode } from "./error-codes.js";
 
 export type HttpCredentialSource = "api-key" | "oauth";
 export const httpCredentialSource = new AsyncLocalStorage<HttpCredentialSource>();
@@ -28,7 +28,6 @@ const REQUEST_ID = /^[A-Za-z0-9._-]{1,64}$/u;
 
 export type AuthenticatedContextResolver = (authInfo: AuthInfo) => Promise<Context>;
 
-/** Signal that authentication succeeded but this principal has no active Clockify link. */
 export class PrincipalNotProvisionedError extends Error {
     constructor() {
         super("authenticated principal is not provisioned for this service");
@@ -36,7 +35,6 @@ export class PrincipalNotProvisionedError extends Error {
     }
 }
 
-/** Attach transport correlation without retaining the verified bearer secret. */
 export function withIngressRequestId(authInfo: AuthInfo, requestId: string): AuthInfo {
     const validated = requireRequestId(requestId);
     return {
@@ -49,7 +47,6 @@ export function withIngressRequestId(authInfo: AuthInfo, requestId: string): Aut
     };
 }
 
-/** Read the namespaced per-request correlation metadata at the resolver boundary. */
 export function ingressRequestIdFromAuth(authInfo: AuthInfo): string {
     const metadata = isRecord(authInfo.extra)
         ? authInfo.extra[INGRESS_REQUEST_META]

@@ -103,6 +103,21 @@
       "clockify-sdk-ts-115/bulk": [
         "./bulk.ts"
       ],
+      "clockify-sdk-ts-115/operations": [
+        "./operations.ts"
+      ],
+      "clockify-sdk-ts-115/updates": [
+        "./updates.ts"
+      ],
+      "clockify-sdk-ts-115/timer": [
+        "./timer.ts"
+      ],
+      "clockify-sdk-ts-115/lookup": [
+        "./lookup.ts"
+      ],
+      "clockify-sdk-ts-115/error-codes": [
+        "./error-codes.ts"
+      ],
       "clockify-sdk-ts-115/compose": [
         "./compose.ts"
       ],
@@ -136,6 +151,10 @@
     "request-options.ts",
     "operation-receipt.ts",
     "money.ts",
+    "operations.ts",
+    "updates.ts",
+    "timer.ts",
+    "lookup.ts",
     "invoice-body.ts",
     "dates.ts",
     "resolve.ts",

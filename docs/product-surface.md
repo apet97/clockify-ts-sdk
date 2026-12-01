@@ -8,18 +8,18 @@ Single metadata surface for SDK, CLI, TypeScript MCP, Go MCP, docs, and gates.
 
 | Surface | Path |
 |---|---|
-| canonicalOpenApi | `../GOCLMCP/docs/openapi/clockify-openapi.yaml` |
-| localSnapshot | `spec/corrected/clockify.corrected.openapi.yaml` |
+| correctedSpec | `spec/corrected/clockify.corrected.openapi.yaml` |
+| specProvenance | `spec/corrected/local-spec-provenance.json` |
 | generatedCore | `output/ts-sdk` |
 | handwrittenSdkLayer | `wrapper/*.ts` |
-| generatedEditRule | `Do not hand-edit spec/corrected, output/ts-sdk, or wrapper/src.` |
+| generatedEditRule | `Do not hand-edit output/ts-sdk or wrapper/src.` |
 
 ## Packages
 
 | Surface | Folder | Package | Version | Runtime | SDK peer | Ship files | Last-resort publish gate | Main gates |
 |---|---|---|---|---|---|---|---|---|
 | sdk | `wrapper` | clockify-sdk-ts-115 | 6.0.0 | >=22.13.0 | - | dist<br>LICENSE<br>README.md | `npm run sync && npm run type-check && npm test && npm run clean && npm run build && npm run build:smoke && node ../scripts/pack-consumer-smoke.mjs --package=wrapper` | npm run type-check<br>npm test<br>npm run build<br>npm run build:smoke<br>npm pack --dry-run |
-| cli | `cli` | @apet97/clockify-cli-115 | 6.0.0 | >=22.13.0 | ^6.0.0 | dist<br>LICENSE<br>README.md | `npm run type-check && npm test && npm run build && node ../scripts/pack-consumer-smoke.mjs --package=cli` | npm run type-check<br>npm test<br>npm run build<br>npm pack --dry-run |
+| cli | `cli` | @apet97/clockify-cli-115 | 6.0.0 | >=22.13.0 | ^6.0.0 | dist<br>LICENSE<br>plugin<br>README.md | `npm run type-check && npm test && npm run build && node ../scripts/pack-consumer-smoke.mjs --package=cli` | npm run type-check<br>npm test<br>npm run build<br>npm pack --dry-run |
 | tsMcp | `mcp` | @apet97/clockify-mcp-115 | 7.0.0 | >=22.13.0 | ^6.0.0 | dist<br>LICENSE<br>migrations<br>README.md | `npm run type-check && npm test && npm run build && node ../scripts/pack-consumer-smoke.mjs --package=mcp` | npm run type-check<br>npm test<br>npm run build<br>npm pack --dry-run |
 | goMcp | `../GOCLMCP` | - | - | - | - | - | - | make openapi-drift<br>make catalog-drift<br>make selfinspect-drift<br>make raw-allowlist-drift<br>go test ./internal/tools/... |
 

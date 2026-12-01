@@ -1,14 +1,3 @@
-/**
- * Create a 1-minute fixed-duration time entry tagged with a
- * timestamp slug, then delete it. Pattern: every create has a
- * paired delete in the same flow so a partial run doesn't litter
- * the workspace.
- *
- * Run: `CLOCKIFY_API_KEY=xxx CLOCKIFY_WORKSPACE_ID=yyy npx tsx examples/log-time-entry.ts`
- *
- * WARNING: writes to your sandbox workspace. Never run against
- * production data.
- */
 import { createClockifyClient, ClockifyApiError } from "clockify-sdk-ts-115";
 
 const apiKey = process.env.CLOCKIFY_API_KEY;

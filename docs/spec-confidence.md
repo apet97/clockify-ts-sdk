@@ -19,7 +19,7 @@ against the evidence ledger (`spec/evidence/discrepancies.md`).
 
 - **HIGH** operations have a recorded live response from the sandbox workspace.
 - **MEDIUM** operations are backed by probe-lab fixtures and the discrepancy ledger.
-- **LOW** operations are documented from upstream sources but not yet probed.
+- **LOW** operations are documented from the official spec but not yet probed.
 - **Phantom/dead** routes are quarantined and listed under PHANTOM_RISK in
   [`spec-diff-official.md`](./spec-diff-official.md); they are not advertised as tools.
 

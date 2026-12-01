@@ -42,7 +42,6 @@ test("checks one distinct coverage summary for each package", t => {
         const result = check(manifest.packages);
         assert.equal(result.status, 1, `${evidence}: ${result.stdout}`);
         assert.match(result.stderr, problem);
-        // Only the invalid package is reported, and nothing claims a pass.
         assert.doesNotMatch(result.stderr, /wrapper\.|mcp\./);
         assert.equal(result.stdout, "");
     }

@@ -1,12 +1,4 @@
-/**
- * `clk115 users {me,list,invite,update-profile}`. `me` resolves the API-key
- * owner (`GET /user`, no workspace needed); `list` pages the workspace
- * members — both read-only (no receipt). `invite` adds a user to the
- * workspace and `update-profile` patches a member profile — both writes
- * (receipt-shaped). The member-profile write stays under `users` (no new
- * top-level command group).
- */
-import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { DAYS_OF_WEEK, type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
 import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
@@ -18,27 +10,9 @@ import { clampPageSize, parseIntArg, resolveBaseContext, resolveContext } from "
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
-/** Day-of-week enum for the member-profile write. Re-declared here because the
- *  MCP twin's copy (mcp/src/tools/users.ts) is file-local, not an SDK export;
- *  the `satisfies` clause plus the exhaustiveness probe below red the
- *  type-check if the generated union ever moves. */
-const USER_DAYS = [
-    "MONDAY",
-    "TUESDAY",
-    "WEDNESDAY",
-    "THURSDAY",
-    "FRIDAY",
-    "SATURDAY",
-    "SUNDAY",
-] as const satisfies readonly ClockifyApi.UsersDayOfWeek[];
-type MissingUserDay = Exclude<ClockifyApi.UsersDayOfWeek, (typeof USER_DAYS)[number]>;
-const userDaysExhaustive: MissingUserDay extends never ? true : false = true;
-void userDaysExhaustive;
-
-/** Uppercase and validate one day-of-week flag value. */
 function requireUserDay(value: unknown, message: string): ClockifyApi.UsersDayOfWeek {
     const day = String(value).toUpperCase();
-    if (!(USER_DAYS as readonly string[]).includes(day)) {
+    if (!(DAYS_OF_WEEK as readonly string[]).includes(day)) {
         throw new UsageError(message);
     }
     return day as ClockifyApi.UsersDayOfWeek;
@@ -51,8 +25,6 @@ export const registerUsersCommand: Registrar = (program, services) => {
         .description("Show the current authenticated user (the API-key owner).")
         .addHelpText("after", "\nExamples:\n" + "  $ clk115 users me\n")
         .action(async function (this: Command) {
-            // GET /user is workspace-independent — use the base context so
-            // `users me` works even before a workspace is configured.
             const { client, output } = await resolveBaseContext(this, services);
             const me = await client.users.getCurrentUser();
             printObject(me, output);
@@ -111,9 +83,6 @@ export const registerUsersCommand: Registrar = (program, services) => {
                     data: { email, sendEmail, message: `invited ${email}` },
                     changed: {
                         created: [
-                            // `workspaces.addUser` returns the WORKSPACE DTO, not the
-                            // invited member — the email is the only honest identifier
-                            // at invite time, so `id` stays empty.
                             { type: "workspace_member", id: "", name: email },
                         ],
                     },
@@ -149,8 +118,6 @@ export const registerUsersCommand: Registrar = (program, services) => {
                 "  $ clk115 users update-profile user_123 --week-start MONDAY --work-capacity PT8H\n",
         )
         .action(async function (this: Command, userId: string, opts) {
-            // CLI-3: without this guard a zero-flag invocation sent an empty
-            // {} PATCH and printed success; copy the clients.update shape.
             const hasChanges =
                 opts.name !== undefined ||
                 opts.imageUrl !== undefined ||
@@ -171,7 +138,7 @@ export const registerUsersCommand: Registrar = (program, services) => {
             if (opts.weekStart !== undefined) {
                 body.weekStart = requireUserDay(
                     opts.weekStart,
-                    `--week-start must be one of: ${USER_DAYS.join(", ")}.`,
+                    `--week-start must be one of: ${DAYS_OF_WEEK.join(", ")}.`,
                 );
             }
             if (opts.workCapacity !== undefined) body.workCapacity = opts.workCapacity;
@@ -181,7 +148,7 @@ export const registerUsersCommand: Registrar = (program, services) => {
                     days.push(
                         requireUserDay(
                             raw,
-                            `--working-days entries must be one of: ${USER_DAYS.join(", ")}.`,
+                            `--working-days entries must be one of: ${DAYS_OF_WEEK.join(", ")}.`,
                         ),
                     );
                 }

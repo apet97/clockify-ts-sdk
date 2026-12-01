@@ -2,12 +2,6 @@ import { BINARY_CONTENT_TYPES, COLLATOR, HTTP_METHOD_ORDER, HTTP_METHODS, JSON_C
 import { deref } from "./schema.mjs";
 import { refToName, tagToResource, toCamel, toPascal } from "./naming.mjs";
 
-// Approved Clockify service families (H02-ROUTING, docs/service-routing-matrix.json
-// `profiles.global`). "regular" is the vocabulary the SDK's public routing
-// surface (wrapper/internal/routing.ts's ClockifyService) already uses --
-// this stays the single name for the concept end to end, generator through
-// wrapper. A host resolving to none of these is a locked-upstream-contract
-// gap, not something to guess at (see buildModel's thrown error below).
 const HOST_TO_SERVICE = {
     "api.clockify.me": "regular",
     "reports.api.clockify.me": "reports",
@@ -42,8 +36,6 @@ export function buildModel(doc) {
                 ...getResponse(operation.responses ?? {}, doc),
                 allowsEmptyBody: operation["x-clockify-empty-body-is-valid"] === true,
             };
-            // Operations on Clockify's reports/audit-log hosts carry a per-operation
-            // `servers` override; route them there instead of the default api host.
             const operationServer = (operation.servers ?? pathItem.servers)?.[0]?.url;
             const baseUrl = operationServer && operationServer !== defaultServer ? operationServer : undefined;
             const service = deriveService(operationServer ?? defaultServer, operation.operationId ?? methodName);
@@ -74,11 +66,6 @@ export function buildModel(doc) {
     return { doc, operations, resources, requestTypeNames, schemas };
 }
 
-// Every operation must resolve to exactly one approved service (P02-06's
-// completion test). An effective server that isn't in HOST_TO_SERVICE is a
-// gap in the locked upstream OpenAPI contract, not something to guess at --
-// fail loudly with the offending operation named, same posture as
-// assertUniqueNames below.
 function deriveService(effectiveServer, operationId) {
     const url = effectiveServer ?? "https://api.clockify.me/api/v1";
     let hostname;
@@ -97,9 +84,6 @@ function deriveService(effectiveServer, operationId) {
     return service;
 }
 
-// A duplicate operationId or request-type name silently overwrites a generated
-// file (or collides in the resource barrel), so fail loudly with the offenders
-// named instead of shipping a truncated SDK.
 function assertUniqueNames(operations) {
     const byOperationId = new Map();
     const byRequestType = new Map();
@@ -127,9 +111,6 @@ function compareOperations(a, b) {
 export function collectDiagnostics(doc) {
     const diagnostics = [];
     visitSchema(doc.components?.schemas ?? {}, "#/components/schemas");
-    // Inline schemas live under `paths`, and they are exactly the ones rendered
-    // by `objectTypeFromSchema` — walking only `components` would leave the
-    // renderer's own territory unchecked.
     visitSchema(doc.paths ?? {}, "#/paths");
     return diagnostics;
 
@@ -146,12 +127,6 @@ export function collectDiagnostics(doc) {
                 message: "Unsupported schema keyword: not",
             });
         }
-        // `objectTypeFromSchema` emits an index signature only for
-        // `additionalProperties: true`, which widens to `unknown` and therefore
-        // accepts every declared property's type. A narrower schema alongside
-        // named properties has no sound rendering, so the generator would drop
-        // it silently. The corrected spec contains no such schema today; this
-        // fails the run loudly on the day one appears.
         if (value.properties && value.additionalProperties && value.additionalProperties !== true) {
             diagnostics.push({
                 severity: "error",

@@ -1,6 +1,3 @@
-// P1: the 3 packages this differ covers, and where each one's local
-// candidate build lives. Kept as its own tiny module so run.mjs and its
-// test can both import the same list without duplicating it.
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 

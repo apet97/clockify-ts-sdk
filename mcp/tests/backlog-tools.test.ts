@@ -7,14 +7,6 @@ import { buildServer } from "../src/server.js";
 
 import { callGuarded } from "./guarded-call.js";
 
-/**
- * Behavior tests for the nine tools that closed the ADR 0006 backlog:
- * invoice items and payments, project estimates and templates, workspace
- * settings, and the on-behalf-of time-off request. Each asserts the exact
- * request envelope the guarded execute path sends after a
- * dry_run/confirm_token handshake.
- */
-
 const USER = "aaaaaaaaaaaaaaaaaaaaaaaa";
 const POLICY = "cccccccccccccccccccccccc";
 const PROJECT = "dddddddddddddddddddddddd";
@@ -28,20 +20,10 @@ afterEach(async () => {
 
 type Calls = Record<string, unknown[]>;
 
-/**
- * How the fake invoice behaves around a payment write. The payment POST answers
- * with the invoice, so the tool recovers the new id by diffing the payments list
- * — these knobs drive the one-new-id, zero-diff, ambiguous-diff, and
- * beyond-page-one cases.
- */
 interface PaymentLedger {
-    /** Payment ids already recorded on the invoice. */
     existing?: readonly string[];
-    /** Payment ids the POST makes appear in the list. */
     adds?: readonly string[];
-    /** Return a distinct full page forever to exercise the recovery safety cap. */
     endlessFullPages?: boolean;
-    /** Fail only the read that follows a successful payment POST. */
     failAfterCreateRead?: boolean;
 }
 
@@ -119,9 +101,6 @@ function envelope(result: unknown): Record<string, unknown> {
 }
 
 describe("invoice line items", () => {
-    // `unitPrice` is minor x100 on the wire — the only money field on the API
-    // with that scale. Live-probed 2026-08-09: quantity 1 at unitPrice 100000
-    // bills amount 1000, so sending plain minor units undercharges by 100x.
     it("scales unitPrice to the item wire value and defaults applyTaxes to NONE", async () => {
         const calls: Calls = {};
         const client = await connect(context(calls));
@@ -189,8 +168,6 @@ describe("invoice line items", () => {
             name: "clockify_invoices_items_delete",
             arguments: { invoiceId: "inv-1", order: 2 },
         });
-        // `order` binds to a Java int on the wire: a string body reaches the
-        // API as a 400 conversion error, so the tool sends a number.
         expect(calls.itemDelete?.[0]).toEqual({
             workspaceId: "ws-1",
             invoiceId: "inv-1",
@@ -219,10 +196,6 @@ describe("invoice payments", () => {
         });
     });
 
-    // The POST answers with the updated INVOICE, not the payment (live-probed
-    // 2026-08-09), so the receipt id has to come from a list diff around the
-    // write. Naming the invoice id there points a caller's reconcile or delete
-    // at the wrong record.
     it("reports the recovered payment id, not the invoice id", async () => {
         const calls: Calls = {};
         const body = await recordPayment(calls, { existing: ["pay-old"], adds: ["pay-new"] });

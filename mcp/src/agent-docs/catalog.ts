@@ -1,9 +1,3 @@
-/**
- * Static, no-network knowledge index for agent discovery tools. Each
- * chunk maps a Clockify task area to the recommended MCP tools, SDK
- * imports, CLI examples, and next steps so an agent can orient without
- * reading the full tool catalog.
- */
 export interface AgentDocChunk {
     id: string;
     title: string;

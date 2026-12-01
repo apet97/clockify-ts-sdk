@@ -5,13 +5,6 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { ClockifyApiClient } from "../index.js";
 
-/**
- * `client.fetch()` returns the raw `Response`, so the caller consumes the body
- * after the SDK has returned. `timeoutInSeconds` bounds the wait for response
- * headers; the caller's `abortSignal` must keep cancelling the body read after
- * that. Real `fetch` against a local server that sends headers and then stalls,
- * so the body stream is tied to the request signal exactly as in production.
- */
 const servers: Server[] = [];
 const stalled: ServerResponse[] = [];
 

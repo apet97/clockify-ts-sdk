@@ -6,7 +6,30 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-- Tests for the mutants that survived in `money`, `ensure`, `errors`, `iter` and `composed-fetch`. No source change.
+### Added
+
+- `createWebhookReceiver`: one typed handler per event, for Fetch and Node servers. It checks the secret before it reads the body, limits the body size and accepts several secrets during a rotation.
+- `createTestDelivery` signs a delivery for tests. `undeliveredWebhookEvents` reads the deliveries Clockify could not complete.
+- `constructEvent` sets `event` from the `Clockify-Webhook-Event-Type` header, so the typed event union can be narrowed.
+- `clockify-sdk-ts-115/error-codes`: the error-code registry without the error classes.
+- `clockify-sdk-ts-115/updates`: updates that keep every field you do not mention and that Clockify returns, for the 11 entities whose update replaces the record. A record that lacks a field the update would reset, and an invoice with an item that would lose or gain a tax, are refused before anything is sent.
+- `clockify-sdk-ts-115/lookup`: records that have no route of their own, and every member of a user group. `clockify-sdk-ts-115/timer`: find and stop the running timer.
+- `clockify-sdk-ts-115/operations`: the catalog of all 175 operations. Search it, check input against its schemas and call an operation chosen at run time. A path value that cannot go into a URL, and ill-formed text in a path or query, is refused before anything is sent.
+- `clockify-sdk-ts-115/requests`: `defined` drops undefined members at every depth, `typedApprovalRequest` names the approval type, and `DAYS_OF_WEEK` and `SHARED_REPORT_TYPES` list their values.
+- `mapPage` and `readPage` on `clockify-sdk-ts-115/iter`: page through an envelope without losing the `Last-Page` header.
+- The API reference documents every entry point of the package, not only the root.
+- `docs/api-behavior.md`: what the live API does that its documentation does not say, and the helper for each case.
+
+### Changed
+
+- `WebhookEventName` is the specification's list of 51 events: it gains `TIME_OFF_REQUEST_STARTED` and `TIME_OFF_REQUEST_UPDATED` and loses `TIME_ENTRY_BATCH_DELETED`, which Clockify does not offer.
+- Types that can break a build: the value and literal type of `CLOCKIFY_SIGNATURE_HEADER` are `"Clockify-Signature"`, `CLOCKIFY_WEBHOOK_EVENT_NAMES` is a readonly list, and `expectedToken` of `VerifyClockifyWebhookInput` and `ConstructEventInput` is `string | readonly string[]`.
+
+### Fixed
+
+- Webhook verification rejected every real delivery. Clockify sends `Clockify-Signature`; the SDK read only `Clockify-Signature-Token`, which is still accepted.
+- `Retry-After` values with a decimal fraction are honoured.
+- `classifyClockifyError` classifies a request timeout as `connection_error`. It returned `undefined`, so the CLI and MCP reported the code `error`.
 
 ## [6.0.0] — 2026-11-29
 

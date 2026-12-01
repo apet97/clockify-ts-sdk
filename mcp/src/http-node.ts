@@ -17,7 +17,6 @@ import {
 } from "./http-limits.js";
 import type { ClockifyMcpHttpHandler } from "./http.js";
 
-/** Adapt the portable Fetch handler to Node without allowing its adapter to buffer unbounded input. */
 export function toClockifyMcpNodeHandler(
     handler: ClockifyMcpHttpHandler,
     onerror?: (error: Error) => void,
@@ -60,8 +59,6 @@ export function toClockifyMcpNodeHandler(
             if (metadata && handler.fetchMcpPostBeforeBody) {
                 const fetchPost = handler.fetchMcpPostBeforeBody.bind(handler);
                 const outcome = { rejected: false };
-                // The SDK adapter owns disconnect signals and response backpressure.
-                // Give it the original headers and defer the real body to admission.
                 const serve = toNodeHandler({
                     async fetch(headersOnly) {
                         const deferred = new Request(headersOnly, {
@@ -102,8 +99,6 @@ export function toClockifyMcpNodeHandler(
                 try {
                     decodeUtf8Strict(collected.body);
                 } catch {
-                    // Preserve handler ordering (auth -> media -> parse) while preventing
-                    // the SDK adapter from replacing malformed UTF-8 before JSON parsing.
                     forwardedBody = new Uint8Array([0x7b]);
                     syntheticLength = forwardedBody.byteLength;
                 }
@@ -125,7 +120,6 @@ export function toClockifyMcpNodeHandler(
             try {
                 onerror?.(error);
             } catch {
-                // Observability never owns the request outcome.
             }
             await safelyEndNodeFetchResponse(
                 response,
@@ -141,8 +135,6 @@ export function toClockifyMcpNodeHandler(
     };
 }
 
-// A high-water mark of zero keeps even the first read behind authentication.
-// The portable pipeline owns admission, cancellation, strict UTF-8 and size limits.
 function lazyMcpBody(incoming: NodeIncomingMessageLike): ReadableStream<Uint8Array> {
     let iterator: AsyncIterator<unknown> | undefined;
     return new ReadableStream<Uint8Array>({
@@ -154,7 +146,6 @@ function lazyMcpBody(incoming: NodeIncomingMessageLike): ReadableStream<Uint8Arr
         },
         cancel() {
             if (isPausableNodeRequest(incoming)) incoming.pause();
-            // The adapter closes the socket after sending the rejection.
         },
     }, { highWaterMark: 0 });
 }
@@ -221,7 +212,6 @@ function closeIteratorWithoutWaiting(iterator: AsyncIterator<unknown>): void {
     try {
         void Promise.resolve(iterator.return()).catch(() => {});
     } catch {
-        // Cleanup must not replace or delay the bounded-read outcome.
     }
 }
 
@@ -268,7 +258,6 @@ function safelyDestroyNodeRequest(request: DestroyableNodeRequest): void {
     try {
         request.destroy();
     } catch {
-        // The peer may already have closed the socket.
     }
 }
 
@@ -285,7 +274,6 @@ function safelyEndNodeResponse(
         });
         response.end(JSON.stringify({ error }));
     } catch {
-        // An aborted peer can make both response operations fail.
     }
 }
 

@@ -95,7 +95,6 @@ describe("operation-receipt", () => {
 describe("entityId", () => {
     it("returns a string id and nothing else", () => {
         expect(entityId({ id: "abc" })).toBe("abc");
-        // a numeric id must NOT be stringified — that would leak "42" into receipts
         expect(entityId({ id: 42 })).toBeUndefined();
         expect(entityId({})).toBeUndefined();
         expect(entityId(null)).toBeUndefined();
@@ -130,7 +129,6 @@ describe("toOperationErrorReceipt for a write", () => {
         const repeat = receipt.replaySafe ? (await createTag(lost)).posts : 0;
 
         expect(posts + repeat).toBe(1);
-        // `retryable` keeps describing the error, so it cannot carry this answer.
         expect(receipt).toMatchObject({ retryable: true, replaySafe: false });
         expect(receipt.recovery).toEqual([expect.stringMatching(READ_BACK)]);
     });

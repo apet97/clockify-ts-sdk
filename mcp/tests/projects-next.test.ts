@@ -1,9 +1,3 @@
-/**
- * Track-C next-action hints on the projects domain-WRITE receipts:
- * `clockify_projects_create` should chain to `clockify_tasks_create` (carrying
- * the new project id). The delete next-hint is pinned in
- * `archive-then-delete.test.ts`.
- */
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, describe, expect, it } from "vitest";

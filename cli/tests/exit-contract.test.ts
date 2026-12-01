@@ -3,12 +3,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import { ClockifyApiError } from "clockify-sdk-ts-115";
+import { Command } from "commander";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ClockifyClient } from "../src/client.js";
+import { leafCommand } from "../src/commands/leaf-command.js";
 import type { Services } from "../src/commands/types.js";
+import { reportFailure, UsageError } from "../src/failure.js";
 import { PACKAGE_VERSION } from "../src/generated/version.js";
 import { buildProgram, main, resolveFlags } from "../src/index.js";
+import { dispatchedWrite } from "../src/write-outcome.js";
+
+import { clientRecord, taskRecord } from "./records.js";
 
 let logged: string[];
 let errored: string[];
@@ -27,7 +33,6 @@ beforeEach(() => {
     });
     vi.stubEnv("CLOCKIFY_API_KEY", "");
     vi.stubEnv("CLOCKIFY_WORKSPACE_ID", "");
-    // Keep a developer's real ~/.clockifyrc.json out of these assertions.
     emptyHome = mkdtempSync(join(tmpdir(), "clk115-exit-home-"));
     vi.stubEnv("CLOCKIFY_HOME", emptyHome);
 });
@@ -54,11 +59,19 @@ describe("CLI exit and JSON error contract", () => {
         expect(payload.error).toMatch(/unknown option/i);
     });
 
+    it.each([
+        ["read", false, 2],
+        ["write", false, 2],
+        ["read", true, 2],
+        ["write", true, 1],
+    ] as const)("a usage error of a %s command whose request was sent (%s) exits %i", async (risk, sent, code) => {
+        const command = leafCommand(new Command(), "some", risk);
+        if (sent) await dispatchedWrite(command, Promise.resolve({}));
+        expect(await reportFailure(new UsageError("too late"), { mode: "json", color: false }, command)).toBe(code);
+        expect(JSON.parse(errored.at(-1)!)).toMatchObject({ error: "too late", ...(code === 1 && { stage: "applied_render_failed", replaySafe: false }) });
+    });
+
     it("returns 2 and a JSON envelope for a SUBCOMMAND usage error", async () => {
-        // exitOverride() must reach subcommands, not just the root: `tags list
-        // --limit 0` is rejected by the subcommand's parseIntArg parser. Before the
-        // recursive override the child still had _exitCallback=null and called
-        // process.exit(1), bypassing both the exit-2 contract and this JSON envelope.
         const code = await main(["node", "clk115", "--json", "tags", "list", "--limit", "0"]);
 
         expect(code).toBe(2);
@@ -81,9 +94,6 @@ describe("CLI exit and JSON error contract", () => {
     });
 
     it("returns 2 for locally rejected input before credentials are even checked", async () => {
-        // No CLOCKIFY_API_KEY is set, so reaching credential resolution would
-        // print "API key not set" with exit 1. Each case names the message it
-        // must produce, so a commander parse error cannot stand in for it.
         const cases: Array<[string[], RegExp]> = [
             [["api", "FETCH", "/x"], /Unsupported method/],
             [["api", "GET", "//evil.example/x"], /single \//],
@@ -207,12 +217,6 @@ describe("CLI exit and JSON error contract", () => {
     });
 
     it("returns 2 for an invalid --output, like every other bad flag value", async () => {
-        // `--output` carries a commander parse-arg validator, so a bad value is
-        // a PARSE-time usage error (exit 2, matching docs/cli-contract.json's
-        // usageError) rather than the action-site resolveMode throw that used to
-        // land in main()'s runtime branch and exit 1. main()'s catch still
-        // re-resolves the flags to format it, and resolveFlagsSafe keeps that
-        // from throwing a second time.
         vi.stubEnv("CLOCKIFY_API_KEY", "fake-key-for-output-test");
         const code = await main([
             "node",
@@ -226,8 +230,6 @@ describe("CLI exit and JSON error contract", () => {
     });
 
     it("resolveFlags still rejects an invalid output mode set programmatically", () => {
-        // Defence-in-depth path: parse-time validation cannot see a value that
-        // never went through argv.
         const program = buildProgram();
         program.setOptionValue("output", "xml");
         expect(() => resolveFlags(program)).toThrow(/Unsupported output mode/);
@@ -278,7 +280,7 @@ function offline(client: object): Services {
 }
 
 it("preserves a concurrent rename and reports the completed DONE stage", async () => {
-    const task = { name: "Original", status: "ACTIVE", billable: false };
+    const task = taskRecord({ name: "Original" });
     const id = crypto.randomUUID();
     const project = crypto.randomUUID();
     const code = await main(["node", "clk115", "--json", "tasks", "delete", project, id], offline({
@@ -322,7 +324,7 @@ it.each(["clients", "projects"])("reports a completed archive for %s in both out
     const updates = vi.fn();
     const failure = new ClockifyApiError({ statusCode: 403, body: { code: 501 } });
     const services = offline({ [resource]: {
-        get: async () => ({ name: "Original", public: false, billable: true }),
+        get: async () => clientRecord({ name: "Original", public: false, billable: true }),
         update: updates, delete: async () => { throw failure; },
     } });
     for (const mode of ["json", "table"]) {
@@ -414,6 +416,27 @@ it("keeps the default expense JSON array past 25 matches and resumes from stderr
     expect(errored).toEqual([]);
 });
 
+it.each([
+    ["the limit", [[{ id: "a" }, { id: "b" }]], ["--limit", "1"], /--limit of 1 expenses/],
+    ["the page cap", [[{ id: "a" }], [{ id: "b" }]], ["--page-size", "1", "--max-pages", "1"], /--max-pages cap/],
+])("--require-complete prints the rows and exits 1 at %s", async (_name, pages, flags, message) => {
+    const services = expensePages(...pages);
+    const args = ["node", "clk115", "expenses", "list", "--json", "--require-complete"];
+    expect(await main([...args, ...flags], services)).toBe(1);
+    expect(JSON.parse(logged.join(""))).toMatchObject([{ id: "a" }]);
+    expect(JSON.parse(errored.join(""))).toMatchObject({ ok: false, error: expect.stringMatching(message) as string });
+    logged = [];
+    errored = [];
+    expect(await main([...args, ...flags, "--with-meta"], services)).toBe(1);
+    expect(JSON.parse(logged.join(""))).toMatchObject({ items: [{ id: "a" }], meta: { hasMore: true } });
+});
+
+it("--require-complete succeeds when every page was read", async () => {
+    const args = ["node", "clk115", "expenses", "list", "--json", "--require-complete"];
+    expect(await main(args, expensePages([{ id: "a" }]))).toBe(0);
+    expect(errored).toEqual([]);
+});
+
 it("warns when the page cap leaves matches unexamined and resumes on the next page", async () => {
     const services = expensePages([{ id: "old", date: "2026-05-01" }], [{ id: "match", date: "2026-06-01" }]);
     const args = ["node", "clk115", "expenses", "list", "--json", "--start", "2026-06-01", "--page-size", "1"];
@@ -458,6 +481,31 @@ it.each(["json", "ndjson"])("opts into stable expense metadata in %s for either 
             expect(logged.join("\n").split("\n").map(line => JSON.parse(line))).toMatchObject([...items, { meta }]);
         }
     }
+});
+
+it("applies --fields to the rows, not to the metadata around them, and warns about an unknown one", async () => {
+    const services = expensePages([{ id: "a", date: "2026-06-01" }]);
+    const args = ["node", "clk115", "--json", "expenses", "list", "--with-meta"];
+    expect(await main([...args, "--fields", "id,date"], services)).toBe(0);
+    expect(JSON.parse(logged.join("\n"))).toEqual({ items: [{ id: "a", date: "2026-06-01" }], meta: expect.objectContaining({ hasMore: false }) as unknown });
+    logged = [];
+    expect(await main([...args, "--fields", "id,meta"], services)).toBe(0);
+    expect(errored.join("\n")).toContain("Unknown --fields meta. Provide any of: id, date, category,");
+    expect(JSON.parse(logged.join("\n"))).toMatchObject({ items: [{ id: "a", meta: null }], meta: { hasMore: false } });
+});
+
+it("prints expenses without metadata as a sheet", async () => {
+    const args = ["node", "clk115", "expenses", "list", "--output", "csv", "--fields", "id,date"];
+    expect(await main(args, expensePages([{ id: "a", date: "2026-06-01" }]))).toBe(0);
+    expect(logged).toEqual(["id,date", "a,2026-06-01"]);
+});
+
+it("refuses metadata in a sheet before it reads anything", async () => {
+    const list = vi.fn();
+    const args = ["node", "clk115", "expenses", "list", "--with-meta", "--output", "csv"];
+    expect(await main(args, offline({ expenses: { list } }))).toBe(2);
+    expect(errored.join("\n")).toContain("--with-meta needs --output json or ndjson.");
+    expect(list).not.toHaveBeenCalled();
 });
 
 it("prints only the metadata line when a capped NDJSON scan has zero matching expenses", async () => {

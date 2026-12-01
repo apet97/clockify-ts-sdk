@@ -1,4 +1,3 @@
-/** Compile-checked migration example for the 1.0 archive/delete adapter. */
 import type { createClockifyClient } from "clockify-sdk-ts-115";
 import {
     archiveThenDeleteProject,

@@ -9,10 +9,6 @@ import {
     wireFieldPaths,
 } from "./live-differential.mjs";
 
-// These fixtures reproduce the three shipped defects this gate exists to catch,
-// all caused by GOCLMCP's first-writer-wins schema-name collision resolution:
-// Client.ccEmails/currencyId, Webhook.deliveryEnabled/planEnabled, and
-// SharedReport declaring public/url when the wire says isPublic/link.
 const spec = {
     components: {
         schemas: {
@@ -21,7 +17,6 @@ const spec = {
                 properties: {
                     id: { type: "string" },
                     name: { type: "string" },
-                    // ccEmails and currencyId deliberately absent -- the real bug.
                 },
             },
             Webhook: {
@@ -74,7 +69,6 @@ test("array responses compare per item", () => {
 });
 
 test("a renamed wire field surfaces as both a drop and a schema-only field", () => {
-    // The SharedReport case: schema says url, wire says link.
     const result = diffOperation({
         spec,
         schema: {
@@ -158,8 +152,6 @@ test("a cyclic schema terminates instead of hanging", () => {
 });
 
 test("an unresolvable ref is treated as open, not as zero known fields", () => {
-    // Fail-open here is deliberate: claiming a dangling ref declares no fields
-    // would report every wire key as dropped data and bury real findings.
     const result = diffOperation({
         spec,
         schema: { $ref: "#/components/schemas/Missing" },
