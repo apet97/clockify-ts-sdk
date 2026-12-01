@@ -142,25 +142,30 @@ describe("PostgreSQL environment boundary", () => {
         });
         await expect(PostgresPool.fromEnvironment(env)).rejects.toThrow(/no entry/u);
 
-        await writeFile(passFile, "malformed\n", { mode: 0o600 });
-        await expect(PostgresPool.fromEnvironment(env)).rejects.toThrow(/malformed/u);
+        for (const line of ["malformed", "*:*:*:*", "*:*:*:*:secret:more", "*:*:*:*:secret\\"]) {
+            await writeFile(passFile, `${line}\n`, { mode: 0o600 });
+            await expect(PostgresPool.fromEnvironment(env)).rejects.toThrow(/malformed/u);
+        }
 
         await chmod(passFile, 0o644);
         await expect(PostgresPool.fromEnvironment(env)).rejects.toThrow(/0600/u);
     });
 
-    it("rejects PGPASSFILE alongside the database URL file", async () => {
-        const urlFile = join(directory, "database-url");
-        await writeFile(urlFile, "postgresql://db.invalid/clockify\n", { mode: 0o600 });
-        await writeFile(passFile, "*:*:*:*:secret\n", { mode: 0o600 });
+    it.each(["PGHOST", "PGPORT", "PGDATABASE", "PGUSER", "PGPASSFILE", "PGSSLMODE"])(
+        "rejects %s alongside the database URL file",
+        async (name) => {
+            const urlFile = join(directory, "database-url");
+            await writeFile(urlFile, "postgresql://db.invalid/clockify\n", { mode: 0o600 });
+            await writeFile(passFile, "*:*:*:*:secret\n", { mode: 0o600 });
 
-        await expect(
-            PostgresPool.fromEnvironment({
-                CLOCKIFY_MCP_DATABASE_URL_FILE: urlFile,
-                PGPASSFILE: passFile,
-            }),
-        ).rejects.toThrow(/cannot be combined/u);
-    });
+            await expect(
+                PostgresPool.fromEnvironment({
+                    CLOCKIFY_MCP_DATABASE_URL_FILE: urlFile,
+                    [name]: name === "PGPASSFILE" ? passFile : "",
+                }),
+            ).rejects.toThrow(/cannot be combined/u);
+        },
+    );
 
     it.each([
         ["disable", false],
