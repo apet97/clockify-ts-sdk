@@ -18,6 +18,7 @@ const LOCAL_DIST_MODULES = [
     "listed-schema",
     "output-schema",
     "prompts",
+    "read-only",
     "request-cancellation",
     "resources",
     "result",
