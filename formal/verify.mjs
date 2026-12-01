@@ -7,6 +7,27 @@ import { cpus, homedir, tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+const HELP = `Formal verification runner (TLA+ / TLC).
+
+  node formal/verify.mjs              current-code suite
+  node formal/verify.mjs --mutants    broken variants and defence-in-depth controls
+  node formal/verify.mjs --deep       larger SDK and SQL bounds
+  node formal/verify.mjs --all        default, mutants and deep
+  node formal/verify.mjs --only ID    one run, of any suite
+  node formal/verify.mjs --list       run IDs
+  node formal/verify.mjs --coverage   covered sources, functions and model actions
+  node formal/verify.mjs --trace      print the counterexample of every violation
+
+Exit codes, highest priority first:
+  3  Java 11+ or the pinned tla2tools.jar is missing (checked first; nothing runs)
+  1  unexpected result: a violated property, a finding that no longer reproduces, a mutant
+     that was not caught, a parse error, a deadlock or a crash
+  4  a sync pin, a covered source or a code anchor has drifted
+  2  only documented open findings reproduced
+  0  everything passed and no finding is open
+
+TLA2TOOLS_JAR names another jar; a different sha256 is then a warning.`;
+
 const FORMAL = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(FORMAL, "..");
 const SYNC_COMMIT = "4f58ea34dec49bdaab7b0249a99e6193edc7192b";
@@ -26,6 +47,9 @@ const RECOVERY = "mcp/WriteRecovery.tla";
 const RECOVERY_CFG = "mcp/write-recovery.cfg";
 const API_KEY_CFG = "mcp/api-key-confirm.cfg";
 const DRAIN = "mcp/HttpDrain.tla";
+const BATCH = "cli/BatchRun.tla";
+const BATCH_CFG = "cli/batch-run.cfg";
+const READ_ONLY_CFG = "mcp/confirm-read-only.cfg";
 
 const FINDINGS = {};
 
@@ -38,12 +62,30 @@ const DEFAULT_RUNS = [
     { id: "compose-current", spec: COMPOSE, cfg: "sdk/compose-current.cfg", expect: "pass" },
     { id: "compose-ambiguous", spec: COMPOSE, cfg: "sdk/compose-ambiguous.cfg", expect: "pass" },
     { id: "confirm-race", spec: CONFIRM, cfg: "mcp/confirm-race.cfg", expect: "pass" },
+    { id: "confirm-read-only", spec: CONFIRM, cfg: READ_ONLY_CFG, expect: "pass" },
     { id: "confirm-admin", spec: CONFIRM, cfg: "mcp/confirm-admin.cfg", expect: "pass" },
     { id: "confirm-clients", spec: CONFIRM, cfg: "mcp/confirm-clients.cfg", expect: "pass" },
     { id: "drain-current", spec: DRAIN, cfg: "mcp/drain-current.cfg", expect: "pass" },
+    { id: "batch-run", spec: BATCH, cfg: BATCH_CFG, expect: "pass" },
 ];
 
 const MUTANT_RUNS = [
+    m("mut-batch-resend-unknown", BATCH, BATCH_CFG, { ResendUnknown: "TRUE" }, "ResentOnlyAfter429", "send a row again after an unknown outcome"),
+    m("mut-batch-apply-twice", BATCH, BATCH_CFG, { ResendUnknown: "TRUE" }, "AppliedAtMostOnce", "the same, seen as a duplicate write"),
+    m("mut-batch-resend-refused", BATCH, BATCH_CFG, { ResendRefused: "TRUE" }, "ResentOnlyAfter429", "send a row again after any 4xx"),
+    m("mut-batch-unbounded-waits", BATCH, BATCH_CFG, { UnboundedWaits: "TRUE" }, "ResentOnlyAfter429", "wait for a rate limit without a limit"),
+    m("mut-batch-unknown-goes-on", BATCH, BATCH_CFG, { KeepGoingOnUnknown: "TRUE" }, "StopIsFinal", "--on-error continue passes over an unknown outcome"),
+    m("mut-batch-limit-goes-on", BATCH, BATCH_CFG, { KeepGoingOnLimit: "TRUE" }, "StopIsFinal", "--on-error continue passes over a rate limit that outlasted the waits"),
+    m("mut-batch-ignore-stop", BATCH, BATCH_CFG, { IgnoreStop: "TRUE" }, "StopIsFinal", "take a row without reading the stop signal"),
+    m("mut-batch-wake-ignores-stop", BATCH, BATCH_CFG, { WakeIgnoresStop: "TRUE" }, "StopIsFinal", "send a waiting row after the batch stopped"),
+    m("mut-batch-skip-sends", BATCH, BATCH_CFG, { SkipSends: "TRUE" }, "SkippedWasNotSent", "call the operation before the stop check"),
+    m("mut-batch-hide-refused", BATCH, BATCH_CFG, { HideRefused: "TRUE" }, "EveryRowReportedOnce", "emit nothing for a rejected row"),
+    m("mut-batch-drop-in-flight", BATCH, BATCH_CFG, { DropInFlight: "TRUE" }, "EveryRowReportedOnce", "exit on an interrupt without waiting for the requests in flight"),
+    m("mut-batch-send-unchecked", BATCH, BATCH_CFG, { SendBeforeCheck: "TRUE" }, "InvalidBatchSendsNothing", "send rows before every row is checked"),
+    m("mut-batch-split-take", BATCH, BATCH_CFG, { SplitTake: "TRUE" }, "AppliedAtMostOnce", "an await between reading a row and advancing past it"),
+    m("mut-batch-rejected-may-apply", BATCH, BATCH_CFG, { LostIsRejected: "TRUE" }, "OutcomeIsTruthful", "report a lost answer to a write as rejected"),
+    m("mut-read-only-executes", CONFIRM, READ_ONLY_CFG, { MUT_NoReadOnlyCheck: "TRUE" }, "ReadOnlyNeverDispatches", "tool-authorization.ts readOnly check removed on one replica of a mixed deployment"),
+    m("mut-read-only-burns", CONFIRM, READ_ONLY_CFG, { MUT_ReadOnlyAfterConsume: "TRUE" }, "ReadOnlyKeepsTokens", "result.ts authorizes after the confirmation was consumed"),
     m("mut-verification-slots", VERIFY_KEY, VERIFY_CFG, { IgnoreSlots: "TRUE" }, "ProbeSlotBound", "start a fifth key probe"),
     m("mut-duplicate-probe", VERIFY_KEY, VERIFY_CFG, { DuplicateProbe: "TRUE" }, "SingleFlight", "probe a fingerprint that already has a pending verification"),
     m("mut-positive-cache", VERIFY_KEY, VERIFY_CFG, { IgnorePositiveCache: "TRUE" }, "PositiveCacheHit", "probe before positive verdict expiry"),
@@ -475,7 +517,8 @@ const ANCHORS = [
     a("mcp/src/result.ts", "dispatchedWrite, errorResult and invokeTool: invocation-local read-back recovery", [
         "if (outcome && classifyWriteOutcome(cause) !== \"definitely-failed\") { outcome.needsVerification = true;",
         "if (!acknowledged && writeOutcome.getStore()?.needsVerification) { envelope.recovery = { retryable: false,",
-        'risk === "read" ? run() : writeOutcome.run({ needsVerification: false }, run)',
+        "const call = () => readOnlyCall.run(isReadOnly(server), run);",
+        'risk === "read" ? call() : writeOutcome.run({ needsVerification: false }, call)',
     ]),
     a("mcp/src/result.ts", "defineGuardedTool: same scope at issue and consume, execute the stored preview", [
         "toolName: name, workspaceId, risk, businessArgs: transition.businessArgs,",
@@ -483,6 +526,37 @@ const ANCHORS = [
         "toolName: name, workspaceId: ctx.workspaceId, risk, businessArgs: transition.businessArgs,",
         "const storedPreview = (await confirmationStore(ctx).consume(",
         "return await handlers.execute(storedPreview, extra);",
+    ]),
+    a("mcp/src/result.ts", "every invocation is authorized before its handler, and so before its confirmation is consumed (RefusedAtOnce)", [
+        "throwIfRequestAborted(); await authorizeToolRequest(server, name); result = await handler();",
+    ]),
+    a("mcp/src/tool-authorization.ts", "a read-only deployment refuses everything but a read (RefusedAtOnce)", [
+        'if (authorization.readOnly && risk !== "read") { throw new ToolAuthorizationError(',
+        "await authorization.authorizeTool?.({ toolName, risk });",
+    ]),
+    a("mcp/src/server.ts", "both servers carry the deployment's read-only setting (ReadOnlyProcs)", [
+        "configureToolAuthorization(server, ctx.authorizeTool, readOnly);",
+        'if (!operation || (readOnly && operation.risk !== "read")) return undefined;',
+        "configureToolAuthorization(exactServer, ctx.authorizeTool, readOnly);",
+    ]),
+    a("cli/src/commands/batch.ts", "every row is checked before the client exists (SendBeforeCheck)", [
+        "const rows = await parseRows(",
+        "const client = await services.buildClient(config, this);",
+    ]),
+    a("cli/src/commands/batch.ts", "taking a row, the stop check and the call share a synchronous section (Take)", [
+        "const row = rows[next++]!; const result = stop.signal.aborted ? { ...described(row), outcome: \"skipped\" as Outcome } : await attempt(sdk, client, row, stop);",
+    ]),
+    a("cli/src/commands/batch.ts", "only a 429 is sent again, after a bounded wait which the stop signal ends (Answer, Wake)", [
+        "for (let waits = 0; ; waits += 1) { try { const data = await sdk.callOperation(client, row.operation.name, row.input);",
+        "if (promoted instanceof sdk.RateLimitError) {",
+        "if (waits < RATE_LIMIT_WAITS && wait <= LONGEST_WAIT_MS) { await delay(wait, undefined, { signal: stop.signal }).catch(() => undefined); if (!stop.signal.aborted) continue; } stop.abort(); }",
+        'row.operation.effect === "read" ? "failed" : sdk.classifyWriteOutcome(err) === "definitely-failed" ? "rejected" : "unknown";',
+    ]),
+    a("cli/src/commands/batch.ts", "an unknown outcome stops both modes, and every result is emitted (Answer, Report)", [
+        'if (result.outcome === "unknown" || (result.outcome !== "ok" && opts.onError === "stop")) stop.abort(); emit(result);',
+    ]),
+    a("cli/src/commands/batch.ts", "an interrupt stops the batch and waits for the requests in flight (Interrupt, Finish)", [
+        'process.once("SIGINT", interrupt).once("SIGTERM", interrupt); process.stdout.once("error", closed); try { await Promise.all(',
     ]),
     a("mcp/src/remote/credentials.ts", "admin paths delete confirmations under the principal lock (AdminCommit)", [
         '"DELETE FROM mcp_confirmations WHERE principal_id = $1",',
@@ -554,6 +628,9 @@ const COVERAGE = [
     ["mcp/src/orchestration/confirmation.ts", "forBinding, issueBound, makeRoom, deleteStored, transitionConsume, pruneExpired", API_KEY, "Request, MakeRoom, Consume, Sweep, Tick"],
     ["mcp/src/result.ts", "dispatchedWrite, invokeTool, errorResult", RECOVERY, "Fail, ErrorResult"],
     ["mcp/src/result.ts", "classifyGuardedCall, defineGuardedTool, confirmationStore", CONFIRM, "IssueCommit, ConsumeDelete, Execute"],
+    ["mcp/src/tool-authorization.ts", "authorizeToolRequest, configureToolAuthorization", CONFIRM, "Load, RefusedAtOnce"],
+    ["mcp/src/server.ts", "buildServer", CONFIRM, "Load, RefusedAtOnce"],
+    ["cli/src/commands/batch.ts", "parseRows, attempt, registerBatchCommand", BATCH, "Take, Answer, Wake, Interrupt, Finish"],
     ["mcp/src/remote/confirmations.ts", "issue, consume, verifyConsumedRow, pruneExpiredConfirmations, insertConfirmation", CONFIRM, "IssuePrune, IssueLock, IssueCred, IssueQuota, IssueCommit, ConsumeDelete, Verified, Execute, Sweep"],
     ["mcp/src/remote/credentials.ts", "load, disablePrincipal, setCredential, revokeCredential", CONFIRM, "Load, AdminLock, AdminCommit"],
     ["mcp/src/remote/context.ts", "createPostgresContextResolver", CONFIRM, "Load"],
@@ -569,7 +646,7 @@ const COVERED_FILES = [...new Set([...COVERAGE.map(([file]) => file), ...ANCHORS
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
 if (flag("--help") || flag("-h")) {
-    console.log(readFileSync(fileURLToPath(import.meta.url), "utf8").split("\nimport ", 1)[0].split("\n").slice(1).join("\n"));
+    console.log(HELP);
     process.exit(0);
 }
 if (flag("--coverage")) {

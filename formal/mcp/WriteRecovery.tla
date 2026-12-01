@@ -8,8 +8,6 @@ vars == <<phase, flagged, uncertain, wrongRecovery>>
 Init == /\ phase = [i \in Calls |-> "running"] /\ flagged = {} /\ uncertain = {}
         /\ wrongRecovery = FALSE
 
-\* One invocation may handle a best-effort failure and continue. Only a
-\* rejected promise passed to dispatchedWrite may set its sticky ALS flag.
 Fail(i,write,class) ==
     /\ phase[i] = "running"
     /\ LET ambiguous == class # "definitely-failed"
@@ -18,8 +16,6 @@ Fail(i,write,class) ==
           /\ uncertain' = IF write /\ ambiguous THEN uncertain \cup {i} ELSE uncertain
     /\ UNCHANGED <<phase, wrongRecovery>>
 
-\* The tool's ordinary recovery may itself be non-retryable. Check when
-\* errorResult overrides it with the specific read-back-before-retry hint.
 ErrorResult(i,answered,limited) ==
     /\ phase[i] = "running" /\ phase' = [phase EXCEPT ![i] = "done"]
     /\ LET stage == IF answered /\ ~DropAcknowledgement THEN "applied_render_failed" ELSE "ordinary"

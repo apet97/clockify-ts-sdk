@@ -1,0 +1,119 @@
+------------------------------ MODULE BatchRun ------------------------------
+EXTENDS Naturals, FiniteSets
+
+CONSTANTS Rows, Workers, MaxWaits,
+          ResendUnknown, ResendRefused, KeepGoingOnUnknown, KeepGoingOnLimit,
+          IgnoreStop, WakeIgnoresStop, SkipSends, HideRefused, UnboundedWaits,
+          SendBeforeCheck, DropInFlight, SplitTake, LostIsRejected
+
+R == 1..Rows
+VARIABLES mode, valid, kind, next, stopped, phase, row, waits, sends, applied, maybe, outcome,
+          halted, badResend, lateStart, wrong
+vars == <<mode, valid, kind, next, stopped, phase, row, waits, sends, applied, maybe, outcome,
+          halted, badResend, lateStart, wrong>>
+
+Init ==
+    /\ mode \in {"stop", "continue"} /\ valid \in BOOLEAN /\ kind \in [R -> {"read", "write"}]
+    /\ next = 1 /\ stopped = FALSE
+    /\ phase = [w \in Workers |-> IF valid \/ SendBeforeCheck THEN "idle" ELSE "done"]
+    /\ row = [w \in Workers |-> 0] /\ waits = [w \in Workers |-> 0]
+    /\ sends = [r \in R |-> 0] /\ applied = [r \in R |-> 0] /\ maybe = [r \in R |-> FALSE]
+    /\ outcome = [r \in R |-> "none"]
+    /\ halted = FALSE /\ badResend = FALSE /\ lateStart = FALSE /\ wrong = FALSE
+
+Report(r, what) ==
+    /\ outcome' = [outcome EXCEPT ![r] = what]
+    /\ wrong' = (wrong \/ outcome[r] # "none")
+
+Take(w) ==
+    /\ phase[w] = "idle" /\ next <= Rows
+    /\ next' = IF SplitTake THEN next ELSE next + 1
+    /\ row' = [row EXCEPT ![w] = next] /\ waits' = [waits EXCEPT ![w] = 0]
+    /\ IF stopped /\ ~IgnoreStop
+       THEN /\ Report(next, "skipped")
+            /\ sends' = IF SkipSends THEN [sends EXCEPT ![next] = @ + 1] ELSE sends
+            /\ UNCHANGED <<phase, lateStart>>
+            /\ SplitTake => next' = next
+       ELSE /\ phase' = [phase EXCEPT ![w] = IF SplitTake THEN "taking" ELSE "flight"]
+            /\ sends' = IF SplitTake THEN sends ELSE [sends EXCEPT ![next] = @ + 1]
+            /\ lateStart' = (lateStart \/ halted)
+            /\ UNCHANGED <<outcome, wrong>>
+    /\ UNCHANGED <<mode, valid, kind, stopped, applied, maybe, halted, badResend>>
+
+Advance(w) ==
+    /\ SplitTake /\ phase[w] = "taking"
+    /\ next' = row[w] + 1 /\ phase' = [phase EXCEPT ![w] = "flight"]
+    /\ sends' = [sends EXCEPT ![row[w]] = @ + 1]
+    /\ UNCHANGED <<mode, valid, kind, stopped, row, waits, applied, maybe, outcome, halted, badResend, lateStart, wrong>>
+
+Answer(w, answer, hit) ==
+    LET r == row[w]
+        isWrite == kind[r] = "write"
+        commits == isWrite /\ (answer = "ok" \/ (answer = "lost" /\ hit))
+        limited == answer \in {"limited", "busy"}
+        wait == answer = "limited" /\ ~stopped /\ (UnboundedWaits \/ waits[w] < MaxWaits)
+        resend == wait \/ (ResendUnknown /\ answer = "lost") \/ (ResendRefused /\ answer = "refused")
+        final == CASE answer = "ok" -> "ok"
+                   [] answer = "lost" /\ isWrite /\ ~LostIsRejected -> "unknown"
+                   [] isWrite -> "rejected"
+                   [] OTHER -> "failed"
+        stops == \/ (final = "unknown" /\ ~KeepGoingOnUnknown)
+                 \/ (limited /\ ~KeepGoingOnLimit)
+                 \/ (mode = "stop" /\ final # "ok")
+    IN
+    /\ phase[w] = "flight" /\ (answer # "lost" => ~hit)
+    /\ applied' = IF commits THEN [applied EXCEPT ![r] = @ + 1] ELSE applied
+    /\ maybe' = [maybe EXCEPT ![r] = @ \/ (isWrite /\ answer = "lost")]
+    /\ IF resend
+       THEN /\ phase' = [phase EXCEPT ![w] = "waiting"] /\ waits' = [waits EXCEPT ![w] = @ + 1]
+            /\ badResend' = (badResend \/ answer # "limited" \/ waits[w] >= MaxWaits)
+            /\ UNCHANGED <<outcome, wrong, stopped, halted>>
+       ELSE /\ phase' = [phase EXCEPT ![w] = "idle"]
+            /\ IF HideRefused /\ final = "rejected" THEN UNCHANGED <<outcome, wrong>> ELSE Report(r, final)
+            /\ stopped' = (stopped \/ stops)
+            /\ halted' = (halted \/ final = "unknown" \/ limited \/ (mode = "stop" /\ final # "ok"))
+            /\ UNCHANGED <<waits, badResend>>
+    /\ UNCHANGED <<mode, valid, kind, next, row, sends, lateStart>>
+
+Wake(w) ==
+    LET r == row[w] IN
+    /\ phase[w] = "waiting"
+    /\ IF stopped /\ ~WakeIgnoresStop
+       THEN /\ phase' = [phase EXCEPT ![w] = "idle"]
+            /\ Report(r, IF kind[r] = "write" THEN "rejected" ELSE "failed")
+            /\ UNCHANGED <<sends, lateStart>>
+       ELSE /\ phase' = [phase EXCEPT ![w] = "flight"] /\ sends' = [sends EXCEPT ![r] = @ + 1]
+            /\ lateStart' = (lateStart \/ halted)
+            /\ UNCHANGED <<outcome, wrong>>
+    /\ UNCHANGED <<mode, valid, kind, next, stopped, row, waits, applied, maybe, halted, badResend>>
+
+Interrupt ==
+    /\ ~stopped /\ stopped' = TRUE /\ halted' = TRUE
+    /\ IF DropInFlight
+       THEN phase' = [w \in Workers |-> IF phase[w] \in {"flight", "waiting"} THEN "idle" ELSE phase[w]]
+       ELSE UNCHANGED phase
+    /\ UNCHANGED <<mode, valid, kind, next, row, waits, sends, applied, maybe, outcome, badResend, lateStart, wrong>>
+
+Finish(w) ==
+    /\ phase[w] = "idle" /\ next > Rows /\ phase' = [phase EXCEPT ![w] = "done"]
+    /\ UNCHANGED <<mode, valid, kind, next, stopped, row, waits, sends, applied, maybe, outcome, halted, badResend, lateStart, wrong>>
+
+Ended == \A w \in Workers : phase[w] = "done"
+
+Next ==
+    \/ \E w \in Workers : Take(w) \/ Advance(w) \/ Wake(w) \/ Finish(w)
+    \/ \E w \in Workers, a \in {"ok", "refused", "limited", "busy", "lost"}, hit \in BOOLEAN : Answer(w, a, hit)
+    \/ Interrupt
+    \/ (Ended /\ UNCHANGED vars)
+Spec == Init /\ [][Next]_vars
+
+InvalidBatchSendsNothing == ~valid => \A r \in R : sends[r] = 0
+AppliedAtMostOnce == \A r \in R : applied[r] <= 1
+ResentOnlyAfter429 == ~badResend
+StopIsFinal == ~lateStart
+SkippedWasNotSent == \A r \in R : outcome[r] = "skipped" => sends[r] = 0
+OutcomeIsTruthful == \A r \in R : kind[r] = "write" =>
+    /\ outcome[r] = "ok" => applied[r] = 1
+    /\ outcome[r] = "rejected" => applied[r] = 0 /\ ~maybe[r]
+EveryRowReportedOnce == ~wrong /\ ((valid /\ Ended) => \A r \in R : outcome[r] # "none")
+=============================================================================
