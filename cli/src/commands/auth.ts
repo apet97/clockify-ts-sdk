@@ -122,10 +122,14 @@ export const registerAuthCommand: Registrar = (program, services) => {
             }
             const { current, previous } = saved;
             const replaced = previous && credentialAccount({ ...previous, profile: name });
-            if (replaced !== undefined && replaced !== account) await credentials.delete(replaced);
-
-            const overriding = process.env.CLOCKIFY_API_KEY?.trim() ? ["CLOCKIFY_API_KEY is set and wins unless you pass --profile."] : [];
-            for (const warning of overriding) printWarning(warning, output);
+            const warnings = process.env.CLOCKIFY_API_KEY?.trim() ? ["CLOCKIFY_API_KEY is set and wins unless you pass --profile."] : [];
+            if (replaced !== undefined && replaced !== account) {
+                await credentials.delete(replaced).catch((err: unknown) => {
+                    const reason = err instanceof Error ? err.message : String(err);
+                    warnings.push(`The replaced key, ${replaced}, is still in ${credentials.name}: ${reason}`);
+                });
+            }
+            for (const warning of warnings) printWarning(warning, output);
             printReceipt(
                 {
                     ok: true,
@@ -141,7 +145,7 @@ export const registerAuthCommand: Registrar = (program, services) => {
                         user: user.name,
                         storedIn: credentials.name,
                     },
-                    warnings: overriding,
+                    warnings,
                     next: [
                         current === name
                             ? { command: "clk115 status", reason: "Show the workspace and the running timer." }

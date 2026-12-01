@@ -119,6 +119,12 @@ describe("webhooks events", () => {
         const { out: text } = await run("--json", "webhooks", "events");
         expect(JSON.parse(text)).toEqual(CLOCKIFY_WEBHOOK_EVENT_NAMES.map((event) => ({ event })));
     });
+
+    it("refuses an unknown column", async () => {
+        const { code, out: text, err: told } = await run("webhooks", "events", "--fields", "nme");
+        expect({ code, text }).toEqual({ code: 2, text: "" });
+        expect(told).toContain("Unknown --fields nme. Provide any of: event.");
+    });
 });
 
 describe("webhooks listen", () => {
@@ -647,6 +653,14 @@ describe("webhooks recover", () => {
         const { code, out: text } = await run("--json", "webhooks", "recover", "hook", "--forward", handlerUrl);
         expect({ code, received: received.length }).toEqual({ code: expected, received: 2 });
         expect(JSON.parse(text)).toMatchObject([{ forwarded: status }, { forwarded: status }]);
+    });
+
+    it("ends at --limit as without the interrupt that came during the last delivery", async () => {
+        pages = [[failed("d1"), failed("d2"), failed("d3")]];
+        reached = () => received.length === 2 && process.emit("SIGINT", "SIGINT");
+        const { code, err: told } = await run("--json", "webhooks", "recover", "hook", "--forward", handlerUrl, "--limit", "2");
+        expect({ code, received: received.length }).toEqual({ code: 0, received: 2 });
+        expect(told).toContain("--limit 2 was reached; there are more deliveries.");
     });
 
     it("reports a log that cannot be read although it was interrupted once", async () => {

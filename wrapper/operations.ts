@@ -217,8 +217,10 @@ function fieldProblems(schema: OperationSchema, value: Record<string, unknown>, 
     ];
 }
 
+const hasLoneSurrogate = (value: unknown): boolean => typeof value === "string" && /\p{Surrogate}/u.test(value);
+
 function segmentProblems(value: unknown, at: string): string[] {
-    const unsafe = typeof value === "string" && (["", ".", ".."].includes(value.trim()) || /\p{Surrogate}/u.test(value));
+    const unsafe = hasLoneSurrogate(value) || (typeof value === "string" && ["", ".", ".."].includes(value.trim()));
     return unsafe ? [`${at} must not be ${JSON.stringify(value)}`] : [];
 }
 
@@ -246,6 +248,9 @@ export function operationInputProblems(operation: Operation, input: OperationInp
         ...partProblems(operation, "path", path),
         ...Object.entries(path).flatMap(([name, value]) => segmentProblems(value, `path.${name}`)),
         ...partProblems(operation, "query", query),
+        ...Object.entries(query ?? {})
+            .filter(([, value]) => [value].flat().some(hasLoneSurrogate))
+            .map(([name]) => `query.${name} must be well-formed Unicode`),
         ...partProblems(operation, "body", body),
     ];
 }

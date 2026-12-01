@@ -98,6 +98,9 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - A policy's `hasExpiration` is returned by no read (`schemas.minor-wire-mismatches`). Know it before you update a
   policy: `timeOffPolicyUpdate` and `clockify_time_off_policies_update` ask for it.
 - A holiday's color is returned by no read either. Pass it with the update if the holiday has one.
+- A holiday that creates time entries is written back only when the read has both `projectId` and `taskId`, even as null.
+  Whether the list of holidays always returns them, and the flag itself, is not known. Otherwise set
+  `automaticTimeEntryCreation` in the update.
 - An update of a client can archive its projects and finish their tasks (`archive-projects`, `mark-tasks-as-done`).
 - `projects.updateMemberships` replaces the whole list. A member you leave out loses access.
 - The PATCH of a project's custom field takes only `defaultValue` and `status`. The allowed values belong to the
@@ -165,7 +168,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - A create ignores `note` and `subject`. Set them with an update (`invoices.create.note-subject-dropped`).
 - An update with a `taxPercent` sets `applyTaxes` of every item to `TAX1`, and the tax amount is 0 unless
   `visibleZeroFields` contains `TAX`. This was seen on 2026-11-18 in another workspace and is not in the ledger.
-  `invoiceUpdate` adds `TAX`, and refuses an invoice whose items do not all apply that tax unless you set `taxPercent`.
+  `invoiceUpdate` adds `TAX`, and refuses an invoice with an item that would lose or gain a tax, for example the second
+  one, unless you set `taxPercent`.
 - The status has its own PATCH.
 - An item whose type does not exist answers 404 "Invoice item type with name X not found".
 - Recording a payment answers with the invoice, not the payment (`invoices.payments.post-returns-invoice`).

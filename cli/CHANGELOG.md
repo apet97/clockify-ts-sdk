@@ -15,13 +15,14 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 - Output that cannot be written exits 1 with one `fatal:` line. It was an unhandled exception, and a file that took only a part of the output exited 0.
 - `--body -` waits for a slow pipe and reads one of any length. It failed with EAGAIN.
 - `reports` commands print an answer without a body, or one that is no report, as it is.
+- A region that Clockify does not have, a subdomain without one, and a region together with a base URL exit 2, as the README says of invalid values. They exited 1.
 - `reports detailed` warns when its page is full.
 - An API key that no request header can carry is refused before anything is sent (exit 2).
 - `completion --output csv` prints the script. `doctor` prints one row for each check as CSV, and `--fields` picks their columns there and in the table.
 - `api --all --require-complete` and `expenses list --require-complete` print the rows and exit 1 when the collection is not known to be complete. Without the flag both still exit 0 and warn.
 - `api --all` reads lists whose first page is 0 or whose page size has another name (entity changes, a webhook's delivery log, shared reports). It left out the first page of the first two and could stop early on the third, as on any list without `Last-Page` when `--page-size` was above 200.
 - `doctor` names the profile as the source of the key, and no longer reports environment variables that an explicit `--profile` ignores.
-- `tags update` and `tasks delete` refuse to replace a record whose current state is incomplete. A tag read without `archived` was silently un-archived.
+- `tags`, `clients`, `projects` and `tasks update`, and `tasks delete`, refuse to replace a record whose current state is incomplete. A tag read without `archived` was silently un-archived.
 - `webhooks create` refuses a trigger source that contains the workspace ID when its type is not `WORKSPACE_ID`.
 - A build starts from an empty `dist`, as in the SDK and the MCP server, so the package cannot carry a module that was removed.
 - This version needs the next SDK release: it imports `clockify-sdk-ts-115/error-codes`, `/lookup`, `/operations`, `/timer` and `/updates`, which 6.0.0 does not have. The peer range has to follow when the SDK version is set.

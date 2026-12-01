@@ -19,11 +19,10 @@ import { resolveClientId, resolveProjectId } from "./resolve-refs.js";
 import type { Registrar } from "./types.js";
 
 function printReport(report: unknown, lists: readonly string[], output: OutputOptions): readonly unknown[] {
-    const rows = lists
-        .map((list) => (report as Record<string, unknown> | null | undefined)?.[list])
-        .filter((list) => Array.isArray(list))
-        .find((list) => list.length > 0) as unknown[] | undefined;
-    if (output.mode === "csv" && typeof report !== "string") printData(rows ?? [], output);
+    const answer = (report ?? { totals: [] }) as Record<string, unknown>;
+    const isReport = ["totals", ...lists].some((list) => Array.isArray(answer[list]));
+    const rows = lists.map((list) => answer[list]).find((list) => Array.isArray(list) && list.length > 0) as unknown[] | undefined;
+    if (output.mode === "csv" && isReport) printData(rows ?? [], output);
     else printObject(report, output);
     return rows ?? [];
 }

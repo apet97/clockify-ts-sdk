@@ -198,7 +198,10 @@ Clockify's invoice `PUT` is replace semantics — a field you omit is wiped, not
 left unchanged — and the GET response reports tax/discount as ×100 integers
 while the PUT body wants `*Percent` floats. `invoiceUpdateBodyFromExisting`
 carries every editable field forward from the GET response and converts the
-percent scale, so a small patch cannot silently zero out tax or discount:
+percent scale, so a small patch cannot silently zero out tax or discount. It
+only builds a body. `invoiceUpdate` of `clockify-sdk-ts-115/updates` reads,
+builds and sends, and also guards the taxes of the items, so prefer it to change
+an invoice:
 
 ```ts sdk-include=invoice-client.ts
 import { invoiceUpdateBodyFromExisting, type ClockifyApi } from "clockify-sdk-ts-115";

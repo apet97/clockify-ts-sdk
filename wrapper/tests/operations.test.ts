@@ -196,6 +196,21 @@ describe("operationInputProblems", () => {
         expect(check(above)).toEqual([`body must be at most 3${unit}`]);
     });
 
+    it("takes a member of a body that the API leaves open", () => {
+        const open = [...operations().values()].find(({ input }) => {
+            const body = input.properties?.body;
+            return body?.type === "object" && body.properties !== undefined && body.additionalProperties !== false;
+        })!;
+        const input = inputFor(open, false);
+        const body = { ...(input.body as object), unheardOf: 1 };
+        expect(operationInputProblems(open, { ...input, body })).toEqual([]);
+    });
+
+    it.each(["\ud800", "a\udc00b", ["x", "\ud800"]])("refuses the query value %j, which no URL can carry", (name) => {
+        expect(problems("tags.list", { workspaceId: "w", query: { name } as never })).toContain("query.name must be well-formed Unicode");
+        expect(problems("tags.list", { workspaceId: "w", query: { name: "\u{1f600}" } })).toEqual([]);
+    });
+
     it("does not take a member every object has for a declared field", () => {
         const body = { name: "Name", toString: "x" } as unknown;
         expect(problems("projects.update", { ...project, body })).toEqual(["body.toString is not a field of this operation"]);

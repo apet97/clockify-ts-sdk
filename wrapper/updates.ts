@@ -58,6 +58,7 @@ interface Field {
     readonly nullable?: boolean;
     readonly optional?: boolean;
     readonly kept?: boolean;
+    readonly unlessEmpty?: boolean;
 }
 type Fields = Readonly<Record<string, Field>>;
 type FieldsOf<Body> = { readonly [Key in keyof Body]-?: Field };
@@ -86,7 +87,7 @@ const optional = (field: Field): Field => ({ ...field, optional: true });
 const name: Field = { is: isName, required: true };
 const text: Field = { is: isText };
 const texts: Field = { is: isTexts };
-const textIfAny: Field = { is: isText, to: (value) => (value === "" ? undefined : value), takes: isText, optional: true };
+const textIfAny: Field = { is: isText, optional: true, unlessEmpty: true };
 const flag: Field = { is: isBoolean };
 const requiredFlag: Field = { is: isBoolean, required: true };
 const number: Field = { is: isNumber };
@@ -127,7 +128,7 @@ function carry(
     for (const [key, field] of Object.entries(fields)) {
         if (field.kept || given.has(key)) continue;
         const value = carryField(entity, prefix + key, key, field, current);
-        if (value !== undefined) body[key] = value;
+        if (value !== undefined && !(field.unlessEmpty && value === "")) body[key] = value;
     }
     return body;
 }
@@ -147,16 +148,16 @@ const blank = (fields: Fields): Json => Object.fromEntries(Object.keys(fields).m
 function patched(entity: string, fields: Fields, key: string, current: unknown, value: unknown, prefix = ""): unknown {
     const label = prefix + key;
     const field = fieldOf(entity, fields, key, label);
+    const accepted = (given: unknown, takes?: (value: unknown) => boolean): unknown => {
+        if (takes && !takes(given)) throw new TypeError(`The ${entity} update's ${label} is invalid.`);
+        return given;
+    };
     if (field.fields && isRecord(value)) {
         const part = valueAt(current, field.from ?? key);
         const whole = part === null && !field.required ? blank(field.fields) : (part ?? {});
-        return merge(entity, field.fields, whole, value, `${label}.`);
+        return accepted(merge(entity, field.fields, whole, value, `${label}.`), field.takes);
     }
-    const takes = field.fields ? isRecord : (field.takes ?? (field.to ? undefined : field.is));
-    if (takes && !takes(value)) {
-        throw new TypeError(`The ${entity} update's ${label} is invalid.`);
-    }
-    return value;
+    return accepted(value, field.fields ? isRecord : (field.takes ?? (field.to ? undefined : field.is)));
 }
 
 function merge(entity: string, fields: Fields, current: unknown, patch: object, prefix = ""): Json {
@@ -423,6 +424,7 @@ const automaticEntries: Field = {
         if (enabled !== true) return undefined;
         throw new UnsafeUpdateError("time-off policy", "automaticTimeEntryCreation.defaultEntities");
     },
+    takes: (value) => isRecord(value) && (value.enabled !== true || isRecord(value.defaultEntities)),
 };
 
 export const timeOffPolicyUpdate = entityUpdate<
@@ -601,18 +603,21 @@ const percent = (from: string): Field => ({
 });
 const date: Field = { is: (value) => isName(value) && Number.isFinite(Date.parse(value as string)), required: true };
 const isZeroField = oneOf("TAX", "TAX_2", "DISCOUNT");
+const isZeroFields = (value: unknown): boolean => isZeroField(value) || (Array.isArray(value) && value.every(isZeroField));
 
 export type InvoiceUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateInvoicesRequest>;
 
 function keepTaxes(body: InvoiceUpdateBody, current: unknown, patch: Partial<InvoiceUpdateBody>): InvoiceUpdateBody {
-    if (!body.taxPercent) return body;
+    const { taxPercent, tax2Percent } = body;
+    if (!taxPercent && !tax2Percent) return body;
     const items = valueAt(current, "items");
-    const taxed = (item: unknown): boolean => oneOf("TAX1", "TAX1TAX2")(valueAt(item, "applyTaxes"));
-    if (patch.taxPercent === undefined && Array.isArray(items) && !items.every(taxed)) {
+    const sameAsTax1 = oneOf("TAX1", ...(taxPercent ? [] : ["NONE"]), ...(tax2Percent ? [] : ["TAX1TAX2"]));
+    const keepsTaxes = (item: unknown): boolean => sameAsTax1(valueAt(item, "applyTaxes"));
+    if (patch.taxPercent === undefined && Array.isArray(items) && !items.every(keepsTaxes)) {
         throw new UnsafeUpdateError("invoice", "items.applyTaxes");
     }
     const shown = [body.visibleZeroFields ?? []].flat();
-    if (patch.visibleZeroFields !== undefined || shown.includes("TAX")) return body;
+    if (!taxPercent || patch.visibleZeroFields !== undefined || shown.includes("TAX")) return body;
     return { ...body, visibleZeroFields: [...shown, "TAX"] };
 }
 
@@ -635,7 +640,9 @@ export const invoiceUpdate = entityUpdate<
         subject: optional(text),
         taxType: { is: oneOf("COMPOUND", "SIMPLE", "NONE"), optional: true },
         visibleZeroFields: {
-            is: (value) => isZeroField(value) || (Array.isArray(value) && value.every(isZeroField)),
+            is: isZeroFields,
+            to: (value) => [value].flat(),
+            takes: isZeroFields,
             optional: true,
         },
         discountPercent: percent("discount"),

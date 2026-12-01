@@ -94,13 +94,14 @@ function unknownPaths(option: PathOption, paths: readonly string[], known: reado
 type PathOption = "--fields" | "--select";
 
 export function fixedColumns(columns: readonly string[], opts: OutputOptions): OutputOptions {
-    const outside = (path: string) => {
-        const root = rootOf(path);
-        return root !== undefined && !columns.includes(root);
+    const roots = (paths: readonly string[]) => paths.flatMap((path) => rootOf(path) ?? []);
+    const refuse = (option: PathOption, paths: readonly string[], known: readonly string[]) => {
+        const unknown = paths.filter((path) => !roots([path]).every((root) => known.includes(root)));
+        if (unknown.length > 0) throw new UsageError(unknownPaths(option, unknown, known));
     };
-    const fields = (opts.fields ?? []).filter(outside);
-    if (fields.length > 0) throw new UsageError(unknownPaths("--fields", fields, columns));
-    if (opts.select !== undefined && outside(opts.select)) throw new UsageError(unknownPaths("--select", [opts.select], columns));
+    const { fields = [], select } = opts;
+    refuse("--fields", fields, columns);
+    if (select !== undefined) refuse("--select", [select], opts.fields ? roots(fields) : columns);
     return { ...opts, columns };
 }
 

@@ -32,6 +32,16 @@ async function manifest(): Promise<Manifest> {
 }
 
 describe("the command manifest", () => {
+    it.each([
+        [["--json"], "version"],
+        [[], "command, risk, description."],
+    ])("refuses an unknown column: %j", async (mode, names) => {
+        const told = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        expect(await main(["node", "clk115", "commands", "--fields", "nme", ...mode])).toBe(2);
+        expect(out).toEqual([]);
+        expect(told.mock.calls.flat().join("\n")).toMatch(new RegExp(`Unknown --fields nme\\. Provide any of: .*${names}`));
+    });
+
     it("is the command tree", async () => {
         const { commands } = await manifest();
         const leaves = collectClassifiedLeaves(buildProgram());

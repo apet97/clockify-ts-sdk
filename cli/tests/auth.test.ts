@@ -179,6 +179,18 @@ describe("auth login", () => {
         expect(sent.at(-1)!.host).toBe("localhost:4010");
     });
 
+    it("saves the new login when the replaced key cannot be deleted, and names that key", async () => {
+        await run("auth", "login");
+        out.length = 0;
+        err.length = 0;
+        const code = await main(["node", "clk115", "--json", "--base-url", "http://localhost:4010/api/v1", "auth", "login"], deletesNothing);
+        const warning = "The replaced key, default@global, is still in the test keychain: deleted default@global";
+        expect(code).toBe(0);
+        expect(JSON.parse(out.join("\n"))).toMatchObject({ ok: true, warnings: [warning] });
+        expect(err.join("\n")).toContain(warning);
+        expect([...keys.keys()]).toEqual(["default@global", "default@http://localhost:4010"]);
+    });
+
     it("refuses a host that is not Clockify's before the key is sent anywhere", async () => {
         const { code, err: text } = await run("--base-url", "https://clockify.example/api/v1", "auth", "login");
         expect(code).toBe(1);
@@ -397,17 +409,18 @@ describe("the other auth commands", () => {
     });
 
     it.each([
-        ["two routes", {}, { CLOCKIFY_BASE_URL: "http://localhost:4010/api/v1", CLOCKIFY_REGION: "eu" }, "provide only one of them"],
+        ["two routes", {}, { CLOCKIFY_BASE_URL: "http://localhost:4010/api/v1", CLOCKIFY_REGION: "eu" }, "provide only one of them", 2],
+        ["a subdomain of no region", { subdomain: "acme" }, {}, "--subdomain requires --region", 2],
         ["a host with the name of another route", { region: "eu", subdomain: "acme" }, { CLOCKIFY_BASE_URL: "https://acme.eu/api/v1" }, "not an allowlisted Clockify host"],
         ["a host with the name of the global route", {}, { CLOCKIFY_BASE_URL: "http://global/api/v1" }, "must use https:// for non-loopback hosts"],
-        ["a region Clockify does not have", {}, { CLOCKIFY_REGION: "mars" }, "Unrecognized Clockify region"],
+        ["a region Clockify does not have", {}, { CLOCKIFY_REGION: "mars" }, "Unrecognized Clockify region", 2],
         ["the key of the environment and a foreign host", {}, { CLOCKIFY_API_KEY: "ambient-key", CLOCKIFY_BASE_URL: "https://clockify.example/api/v1" }, "not an allowlisted Clockify host"],
-    ])("exec gives no key to a route that no command accepts: %s", async (_label, route, environment, message) => {
+    ])("exec gives no key to a route that no command accepts: %s", async (_label, route, environment, message, expected = 1) => {
         writeFileSync(path.join(home, ".clockifyrc.json"), JSON.stringify({ profile: "work", profiles: { work: { workspaceId: "ws-a", ...route } } }));
         keys.set(credentialAccount(loadConfig())!, KEY);
         for (const [name, value] of Object.entries(environment)) vi.stubEnv(name, value);
         const { code, err: text } = await run("auth", "exec", "--", process.execPath, "-e", "process.exit(7)");
-        expect(code).toBe(1);
+        expect(code).toBe(expected);
         expect(text).toContain(message);
     });
 

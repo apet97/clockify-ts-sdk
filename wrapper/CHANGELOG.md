@@ -12,9 +12,9 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 - `createTestDelivery` signs a delivery for tests. `undeliveredWebhookEvents` reads the deliveries Clockify could not complete.
 - `constructEvent` sets `event` from the `Clockify-Webhook-Event-Type` header, so the typed event union can be narrowed.
 - `clockify-sdk-ts-115/error-codes`: the error-code registry without the error classes.
-- `clockify-sdk-ts-115/updates`: updates that keep every field you do not mention and that Clockify returns, for the 11 entities whose update replaces the record. A record that lacks a field the update would reset, and an invoice whose items carry different taxes, are refused before anything is sent.
+- `clockify-sdk-ts-115/updates`: updates that keep every field you do not mention and that Clockify returns, for the 11 entities whose update replaces the record. A record that lacks a field the update would reset, and an invoice with an item that would lose or gain a tax, are refused before anything is sent.
 - `clockify-sdk-ts-115/lookup`: records that have no route of their own, and every member of a user group. `clockify-sdk-ts-115/timer`: find and stop the running timer.
-- `clockify-sdk-ts-115/operations`: the catalog of all 175 operations. Search it, check input against its schemas and call an operation chosen at run time. A path value that cannot go into a URL, ill-formed text included, is refused before anything is sent.
+- `clockify-sdk-ts-115/operations`: the catalog of all 175 operations. Search it, check input against its schemas and call an operation chosen at run time. A path value that cannot go into a URL, and ill-formed text in a path or query, is refused before anything is sent.
 - `clockify-sdk-ts-115/requests`: `defined` drops undefined members at every depth, `typedApprovalRequest` names the approval type, and `DAYS_OF_WEEK` and `SHARED_REPORT_TYPES` list their values.
 - `mapPage` and `readPage` on `clockify-sdk-ts-115/iter`: page through an envelope without losing the `Last-Page` header.
 - The API reference documents every entry point of the package, not only the root.

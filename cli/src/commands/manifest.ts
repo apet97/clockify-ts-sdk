@@ -2,7 +2,7 @@ import type { Argument, Command, Option } from "commander";
 
 import { resolveFlags } from "../flags.js";
 import { PACKAGE_VERSION } from "../generated/version.js";
-import { printObject, printRecords } from "../output.js";
+import { fixedColumns, printObject, printRecords } from "../output.js";
 
 import { collectClassifiedLeaves, leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
@@ -62,7 +62,8 @@ export const registerCommandsCommand: Registrar = (program) => {
         .action(function (this: Command) {
             const output = resolveFlags(program);
             const manifest = commandManifest(program);
-            if (output.mode === "json" || output.mode === "ndjson") printObject(manifest, output);
-            else printRecords(manifest.commands.map(({ command, risk, description }) => ({ command, risk, description })), output);
+            const rows = manifest.commands.map(({ command, risk, description }) => ({ command, risk, description }));
+            if (output.mode === "json" || output.mode === "ndjson") printObject(manifest, fixedColumns(Object.keys(manifest), output));
+            else printRecords(rows, fixedColumns(["command", "risk", "description"], output));
         });
 };

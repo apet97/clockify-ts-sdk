@@ -44,14 +44,14 @@ clk115 auth exec -- clockify115-mcp                 # run a program with the cre
 - `CLOCKIFY_API_KEY` in the environment wins over the current profile. An explicit `--profile` wins over the whole
   environment: no `CLOCKIFY_*` key, workspace or route applies. `CLOCKIFY_API_KEY` and `CLOCKIFY_PROFILE` together are
   an error.
-- A stored key belongs to one profile and one route. With another `--base-url`, `--region` or `--subdomain` it is not
-  found, so it is never sent there. A route without `--base-url` has up to three hosts, all of them Clockify's: the API,
+- A stored key belongs to one profile and one route: the region and subdomain, or the scheme, host and port of
+  `--base-url`. With another route it is not found, so it is never sent there. A route without `--base-url` has up to three hosts, all of them Clockify's: the API,
   the reports, and the audit log, which Clockify serves for every region from one host.
 - `auth login` takes the route from its flags or from the profile it replaces, not from the environment or the top of
   the rc file. A new profile uses the global host unless you pass `--region`, `--subdomain` or `--base-url`.
 - `auth exec` gives the program the route that the key was stored for, whatever its own environment or rc file says.
   Ctrl-C in a terminal reaches the program directly. SIGTERM and SIGHUP are passed on to it; a SIGINT sent to `clk115`
-  alone is not, because it would reach a program in the same terminal twice.
+  alone is passed on only without a terminal, because it would reach a program in the same terminal twice.
 - `auth logout` deletes the key from the keychain. It stays valid in Clockify until you replace it there.
 - Any program that runs as you can ask the keychain for the key. The gain over a shell profile is that the key is
   encrypted at rest and appears in no file, argument or host configuration.

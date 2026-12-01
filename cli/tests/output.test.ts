@@ -246,6 +246,13 @@ describe("a result whose columns are fixed", () => {
         expect(fixedColumns(columns, ndjson)).toEqual({ ...ndjson, columns });
     });
 
+    it("refuses to select what --fields leaves out", () => {
+        expect(() => fixedColumns(columns, { ...ndjson, fields: ["event", "payload.id"], select: "payload" })).not.toThrow();
+        expect(() => fixedColumns(columns, { ...ndjson, fields: ["event"], select: "payload" })).toThrow(
+            new UsageError("Unknown --select payload. Provide any of: event."),
+        );
+    });
+
     it("does not warn about a column that no record carries, and prints it empty", () => {
         const fields = ["event", "payload", "payload.id"];
         printRecords([{ event: "e" }], fixedColumns(columns, { ...json, fields, select: "payload" }));

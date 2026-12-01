@@ -584,6 +584,7 @@ describe("report output", () => {
         ["attendance", { totals: [], entities: rows }],
         ["attendance", { totals: [], groupOne: [], entities: rows }],
         ["detailed", { totals: [], timeentries: [], timeEntries: rows }],
+        ["detailed", { timeentries: rows }],
     ])("%s prints its rows, not the report around them, as csv: %j", async (command, data) => {
         expect(await report(command, data, "--output", "csv")).toEqual(["_id,duration", "a,1", "b,2"]);
     });
@@ -600,6 +601,13 @@ describe("report output", () => {
             logSpy.mockClear();
             if (data === "no report") expect(await report(command, data, "--output", "csv")).toEqual(["value", "no report"]);
         });
+
+        it.each([[{ message: "maintenance" }, ["message", "maintenance"]], [[{ id: "a" }], ["id", "a"]]])(
+            "prints %j, which is no report, as it is in csv",
+            async (data, lines) => {
+                expect(await report(command, data, "--output", "csv")).toEqual(lines);
+            },
+        );
     });
 
     it.each(["json", "ndjson"])("stays one report as %s, whose rows can be selected", async (mode) => {

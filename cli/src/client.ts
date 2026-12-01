@@ -22,14 +22,14 @@ export function buildRoutingOptions(
     if (region === undefined && subdomain === undefined) return undefined;
 
     if (baseUrl !== undefined) {
-        throw new Error(
+        throw new UsageError(
             "clk115: --region/--subdomain and --base-url configure the same thing two different ways; provide only one of them.",
         );
     }
 
     if (subdomain !== undefined) {
         if (region === undefined || !(REGIONAL_PREFIXES as readonly string[]).includes(region)) {
-            throw new Error(
+            throw new UsageError(
                 `--subdomain requires --region (got ${JSON.stringify(region)}). Provide one of: ${REGIONAL_PREFIXES.join(", ")}.`,
             );
         }
@@ -44,7 +44,7 @@ export function buildRoutingOptions(
     if (region === "global") return { profile: "global" };
 
     if (region === undefined || !(KNOWN_REGIONS as readonly string[]).includes(region)) {
-        throw new Error(
+        throw new UsageError(
             `Unrecognized Clockify region ${JSON.stringify(region)}. Provide one of ${KNOWN_REGIONS.join(", ")}.`,
         );
     }

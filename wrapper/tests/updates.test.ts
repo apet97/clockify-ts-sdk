@@ -350,10 +350,7 @@ const ENTITIES: readonly Entity[] = [
             number: name,
             subject: orNull(text),
             taxType: fc.constantFrom("COMPOUND", "SIMPLE", "NONE"),
-            visibleZeroFields: fc.oneof(
-                fc.constantFrom("TAX", "TAX_2", "DISCOUNT"),
-                fc.uniqueArray(fc.constantFrom("TAX", "TAX_2", "DISCOUNT")),
-            ),
+            visibleZeroFields: fc.uniqueArray(fc.constantFrom("TAX", "TAX_2", "DISCOUNT")),
             discount: money,
             tax: fc.constant(0),
             tax2: money,
@@ -534,6 +531,7 @@ describe("update details", () => {
         [holidayUpdate, { ...HOLIDAY_PATCH, users: null }, "holiday update's users"],
         [holidayUpdate, { ...HOLIDAY_PATCH, userGroups: ["g"] }, "holiday update's userGroups"],
         [holidayUpdate, { ...HOLIDAY_PATCH, automaticTimeEntryCreation: true }, "holiday update's automaticTimeEntryCreation"],
+        [invoiceUpdate, { visibleZeroFields: ["VAT"] }, "invoice update's visibleZeroFields"],
     ] as const)("rejects a patch value the API would not accept: %#", (update, patch, message) => {
         const current = {
             ...CLIENT, ...TASK, ...PROJECT, ...HOLIDAY, ...ENTRY, ...INVOICE, name: "Old",
@@ -609,6 +607,15 @@ describe("update details", () => {
         });
     });
 
+    it("does not take an empty value that an update leaves out for a change", () => {
+        const project = { ...PROJECT, color: "" };
+        expect(projectUpdate.changed(project, { clientId: "", color: "" })).toEqual([]);
+        expect(projectUpdate.changed({ ...project, clientId: "c" }, { clientId: "" })).toEqual(["clientId"]);
+        expect(projectUpdate.body({ ...project, clientId: "c" }, { clientId: "" })).toMatchObject({ clientId: "" });
+        expect(projectUpdate.body(project, { note: "x" })).not.toHaveProperty("clientId");
+        expect(clientUpdate.changed({ ...CLIENT, currencyId: "" }, { currencyId: "" })).toEqual([]);
+    });
+
     it("sends a holiday's color only when it is given, because no read returns it", () => {
         expect(holidayUpdate.body({ ...HOLIDAY, color: "#000000" }, { name: "New" })).not.toHaveProperty("color");
         expect(holidayUpdate.body(HOLIDAY, { color: "#123456" }).color).toBe("#123456");
@@ -666,11 +673,22 @@ describe("update details", () => {
     const AUTOMATIC = { enabled: true, defaultEntities: { projectId: "p", taskId: "t" } };
 
     it.each([
+        [null, { enabled: true }],
+        [{ enabled: false, defaultEntities: null }, { enabled: true }],
+    ])("sends no policy automatic time entries that are on and lack their project: %j with %j", (current, part) => {
+        const patch = { hasExpiration: true, automaticTimeEntryCreation: part };
+        expect(() => timeOffPolicyUpdate.body({ ...POLICY, automaticTimeEntryCreation: current }, patch)).toThrow(
+            new TypeError("The time-off policy update's automaticTimeEntryCreation is invalid."),
+        );
+    });
+
+    it.each([
         ["approve", APPROVE, { requiresApproval: false }, { ...APPROVE, requiresApproval: false }],
         ["approve", APPROVE, { userIds: undefined, teamManagers: true }, { ...APPROVE, teamManagers: true }],
         ["approve", APPROVE, { userIds: [] }, { ...APPROVE, userIds: [] }],
         ["negativeBalance", NEGATIVE, { amount: 6 }, { ...NEGATIVE, amount: 6 }],
         ["negativeBalance", null, { amount: 6 }, { amount: 6 }],
+        ["automaticTimeEntryCreation", null, { enabled: false }, { enabled: false }],
         ["automaticAccrual", ACCRUAL, { amount: 3 }, { ...ACCRUAL, amount: 3 }],
         ["automaticTimeEntryCreation", AUTOMATIC, { enabled: false }, { ...AUTOMATIC, enabled: false }],
         [
@@ -820,32 +838,44 @@ describe("update details", () => {
         [["DISCOUNT"], undefined, ["DISCOUNT", "TAX"]],
         ["DISCOUNT", undefined, ["DISCOUNT", "TAX"]],
         [["TAX"], undefined, ["TAX"]],
-        ["TAX", undefined, "TAX"],
+        ["TAX", undefined, ["TAX"]],
         [[], ["TAX_2"], ["TAX_2"]],
         [["TAX"], [], []],
     ] as const)("keeps the tax of an invoice that shows %j, patched with %j", (visibleZeroFields, given, expected) => {
         const invoice = { ...INVOICE, tax: 1500, visibleZeroFields };
         const patch = given === undefined ? { note: "x" } : { visibleZeroFields: [...given] };
         expect(invoiceUpdate.body(invoice, patch).visibleZeroFields).toEqual(expected);
-        expect(invoiceUpdate.body({ ...invoice, tax: 0 }, { note: "x" }).visibleZeroFields).toEqual(visibleZeroFields ?? undefined);
+        const kept = visibleZeroFields === undefined || visibleZeroFields === null ? undefined : [visibleZeroFields].flat();
+        expect(invoiceUpdate.body({ ...invoice, tax: 0 }, { note: "x" }).visibleZeroFields).toEqual(kept);
+        expect(invoiceUpdate.body({ ...invoice, tax: 0, tax2: 500 }, { note: "x" }).visibleZeroFields).toEqual(kept);
         expect(invoiceUpdate.body({ ...invoice, tax: 0 }, { taxPercent: 15, ...patch }).visibleZeroFields).toEqual(expected);
-        expect(invoiceUpdate.body(invoice, { taxPercent: 0 }).visibleZeroFields).toEqual(visibleZeroFields ?? undefined);
+        expect(invoiceUpdate.body(invoice, { taxPercent: 0 }).visibleZeroFields).toEqual(kept);
     });
 
     it.each([
-        [["TAX1", "TAX1TAX2"], true],
-        [[], true],
-        [["TAX1", "NONE"], false],
-        [["TAX2"], false],
-        [[undefined], false],
-    ])("refuses to rewrite the taxes of an invoice's items: %j", (taxes, safe) => {
-        const invoice = { ...INVOICE, tax: 1500, items: taxes.map((applyTaxes) => ({ applyTaxes })) };
+        [1500, 0, ["TAX1", "TAX1TAX2"], true],
+        [1500, 0, [], true],
+        [1500, 0, ["TAX1", "NONE"], false],
+        [1500, 0, ["TAX2"], false],
+        [1500, 0, [undefined], false],
+        [1500, 500, ["TAX1"], true],
+        [1500, 500, ["TAX1", "TAX1TAX2"], false],
+        [1500, 500, ["TAX1TAX2"], false],
+        [1500, 500, ["NONE"], false],
+        [0, 500, ["NONE", "TAX1"], true],
+        [0, 500, ["TAX2"], false],
+        [0, 500, ["TAX1TAX2"], false],
+        [0, 500, [undefined], false],
+        [0, 0, ["NONE", "TAX1", "TAX2", "TAX1TAX2"], true],
+    ])("rewrites the items of an invoice with the taxes %i and %i only where that keeps them: %j", (tax, tax2, taxes, safe) => {
+        const invoice = { ...INVOICE, tax, tax2, items: taxes.map((applyTaxes) => ({ applyTaxes })) };
         const refusal = new UnsafeUpdateError("invoice", "items.applyTaxes");
-        if (safe) expect(invoiceUpdate.body(invoice, { note: "x" }).taxPercent).toBe(15);
+        const written = { taxPercent: tax / 100, tax2Percent: tax2 / 100 };
+        if (safe) expect(invoiceUpdate.body(invoice, { note: "x" })).toMatchObject(written);
         else expect(() => invoiceUpdate.body(invoice, { note: "x" })).toThrow(refusal);
-        expect(invoiceUpdate.body({ ...invoice, tax: 0 }, { note: "x" }).taxPercent).toBe(0);
+        expect(invoiceUpdate.body({ ...invoice, tax: 0, tax2: 0 }, { note: "x" }).taxPercent).toBe(0);
         expect(invoiceUpdate.body(invoice, { taxPercent: 10 }).taxPercent).toBe(10);
-        expect(invoiceUpdate.body({ ...invoice, items: undefined }, { note: "x" }).taxPercent).toBe(15);
+        expect(invoiceUpdate.body({ ...invoice, items: undefined }, { note: "x" })).toMatchObject(written);
     });
 
     it.each([

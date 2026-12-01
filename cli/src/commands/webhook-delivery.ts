@@ -182,7 +182,8 @@ export function registerWebhookDeliveryCommands(webhooks: Command, services: Ser
         .description("List the event names a webhook can subscribe to. Needs no credentials.")
         .addHelpText("after", "\nExamples:\n  $ clk115 webhooks events\n")
         .action(function (this: Command) {
-            printRecords(CLOCKIFY_WEBHOOK_EVENT_NAMES.map((event) => ({ event })), resolveFlags(rootProgram(this)));
+            const output = fixedColumns(["event"], resolveFlags(rootProgram(this)));
+            printRecords(CLOCKIFY_WEBHOOK_EVENT_NAMES.map((event) => ({ event })), output);
         });
 
     secretOptions(leafCommand(webhooks, "listen", "local"))
@@ -337,12 +338,12 @@ export function registerWebhookDeliveryCommands(webhooks: Command, services: Ser
             const events = undeliveredWebhookEvents(client, { workspaceId, webhookId: id, status, signal: quit.signal });
             try {
                 for await (const { body, payload, ...row } of events) {
-                    if (interrupts.exitCode() !== undefined) {
-                        cut += 1;
-                        break;
-                    }
                     if (rows.length === limit) {
                         printWarning(`--limit ${limit} was reached; there are more deliveries.`, output);
+                        break;
+                    }
+                    if (interrupts.exitCode() !== undefined) {
+                        cut += 1;
                         break;
                     }
                     let forwarded: number | string | undefined;

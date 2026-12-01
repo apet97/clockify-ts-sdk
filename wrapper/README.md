@@ -1019,8 +1019,9 @@ try {
 
 Most Clockify updates replace the whole record: a field you leave out is reset.
 `clockify-sdk-ts-115/updates` reads the current record, merges your change and
-sends the complete body. It sends nothing when nothing would change, except for a
-policy, whose `hasExpiration` cannot be compared. It throws `UnsafeUpdateError`
+sends the complete body. It sends nothing when every field you give already has
+that value; a reordered list counts as a change, and so does a policy's
+`hasExpiration`, which no read returns. It throws `UnsafeUpdateError`
 when the record cannot be written back, for example because it lacks a field that
 the update would reset, and `TypeError` for a field it does not know or a value of
 the wrong type.
@@ -1050,8 +1051,8 @@ never returns it. It never returns the color of a holiday either, so pass `color
 to `holidayUpdate` if it has one.
 
 `invoiceUpdate` adds `TAX` to `visibleZeroFields` when the invoice has a tax, and
-refuses an invoice whose items carry different taxes unless the patch sets
-`taxPercent`: the update would give all of them the same one.
+refuses an invoice with an item that does not apply exactly the first tax, unless
+the patch sets `taxPercent`: the update would make every item apply only that one.
 
 Another write between the read and the update is overwritten: Clockify has no
 conditional writes. An invoice is read back after its update. If only that fails,
@@ -1442,7 +1443,7 @@ restructures the success path.
 | Create a tag/project/client only if it does not already exist | `ensureTag`, `ensureProject`, `ensureClient` (or `ws.ensureTag`/`ensureProject`/`ensureClient` on a scoped client) | `clockify-sdk-ts-115/ensure` |
 | Delete a project/client the way the live API allows (GET name → archive → delete; clients use the body-envelope archive quirk) | `archiveThenDeleteProject`, `archiveThenDeleteClient` | `clockify-sdk-ts-115/ensure` |
 | Encode Clockify's non-uniform money units | `toMinor`, `toMajor`, `expenseAmountToWire`, `invoiceItemUnitPrice*` | `clockify-sdk-ts-115/money` |
-| Build a safe replace-semantics invoice `PUT` body | `invoiceUpdateBodyFromExisting` | `clockify-sdk-ts-115/invoice-body` |
+| Change an invoice and keep the rest of it, its taxes included | `invoiceUpdate` | `clockify-sdk-ts-115/updates` |
 | Resolve relative dates server-side ("yesterday", periods) and validate weekly windows | `resolveRelativeDay`, `resolvePeriod`, `parseWeeklyDateTime`, `isExactWeeklyRange` | `clockify-sdk-ts-115` (or `clockify-sdk-ts-115/dates`) |
 | Build typed report filters + narrow report responses | `summaryFilter`, `detailedFilter`, `detailedEntries` | `clockify-sdk-ts-115/reports` |
 | Run a bounded-parallel bulk operation with collected failures | `mapBounded` | `clockify-sdk-ts-115/bulk` |
