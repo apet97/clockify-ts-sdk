@@ -421,7 +421,7 @@ function parseErrorResponse(): Response {
     );
 }
 
-function serviceOverloaded(): Response {
+export function serviceOverloaded(): Response {
     return new Response(JSON.stringify({ error: "service_overloaded" }), {
         status: 503,
         headers: {
@@ -437,7 +437,7 @@ function copyArrayBuffer(value: Uint8Array): ArrayBuffer {
     return copy;
 }
 
-function jsonResponse(status: number, body: Record<string, string>): Response {
+export function jsonResponse(status: number, body: Record<string, string>): Response {
     return Response.json(body, { status });
 }
 
