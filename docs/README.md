@@ -15,11 +15,9 @@ See the [MCP host compatibility guide](./mcp-host-compatibility.md) for client s
 
 Then:
 
-- [`install-personas.md`](./install-personas.md) — which install path fits you, and the mock vs. live boundary.
-- [`quickstart-receipt.md`](./quickstart-receipt.md) — a diagnostics-first first run with no live calls.
 - [`../examples/README.md`](../examples/README.md) — every user job with its SDK script, CLI command and MCP tool.
 - [`cookbook.md`](./cookbook.md) — compile-checked SDK helper snippets (ensure, resolve, money, dates, reports, bulk).
-- [`migration-guide.md`](./migration-guide.md) — package naming, import, auth, CLI, and MCP migration notes.
+- [`migration-guide.md`](./migration-guide.md) — what changed in each recent major and what replaces it.
 - [`troubleshooting.md`](./troubleshooting.md) and [`error-codes.md`](./error-codes.md) — every stable error code with recovery steps (generated).
 - [`api-behavior.md`](./api-behavior.md) — what the live API does that its documentation does not say, and the helper for it.
 
@@ -33,30 +31,10 @@ Then:
 | [`maintenance-playbook.md`](./maintenance-playbook.md) | Procedures: key rotation, dependency and spec bumps, Clockify API drift, the live-evidence campaign, rollback. |
 | [`live-tests.md`](./live-tests.md) | Sandbox-only live proof: env vars, workspace confirmation, cleanup. |
 | [`mcp-remote-operations.md`](./mcp-remote-operations.md) | Remote MCP deployment with caller API keys, plus advanced OAuth and PostgreSQL operations. |
-| [`support-runbook.md`](./support-runbook.md) | Triage path and the redacted support bundle (`node scripts/create-support-bundle.mjs`). |
 | [`releasing.md`](./releasing.md) | Prepare, prove, tag and check a release. |
-| [`risk-register.md`](./risk-register.md) | Known limitations and open risks. |
 | [`security-threat-model.md`](./security-threat-model.md) | SDK/CLI/MCP threats and their mitigations. |
-| [`decisions/`](./decisions/) | Architecture decision records (corrected-spec source, generated-core boundary, no default publish, sandbox-only live proof, local generator, MCP tool scope). |
-
-## Product rules and policies
-
-| Document | Purpose |
-|---|---|
-| [`product-north-star.md`](./product-north-star.md) | Product rules and the final-state quality bar. |
-| [`naming-taxonomy-policy.md`](./naming-taxonomy-policy.md) | One Clockify vocabulary across SDK, CLI, MCP, and docs. |
-| [`compatibility-policy.md`](./compatibility-policy.md) / [`breaking-change-review-policy.md`](./breaking-change-review-policy.md) | Public compatibility rules and replacement-first breaking changes. |
-| [`config-precedence-policy.md`](./config-precedence-policy.md) | Flag, env, rc-file, and base-URL override precedence. |
-| [`dependency-policy.md`](./dependency-policy.md) | Local codegen tooling, runtime floors, dependency update rules. |
-| [`ci-policy.md`](./ci-policy.md) | Workflow roles, CI safety rules, tag-only release posture, trusted publishing. |
-| [`cli-write-safety-policy.md`](./cli-write-safety-policy.md) / [`mcp-write-safety-policy.md`](./mcp-write-safety-policy.md) | Write-safety rules for CLI commands and MCP tools. |
-| [`receipts-policy.md`](./receipts-policy.md) / [`receipt-examples.md`](./receipt-examples.md) | Cross-surface receipts and golden examples. |
-| [`schema-quality-policy.md`](./schema-quality-policy.md) | OpenAPI model-quality rules. |
-| [`service-routing-matrix-policy.md`](./service-routing-matrix-policy.md) | Evidence-backed service host routing. |
-| [`snippet-compile-policy.md`](./snippet-compile-policy.md) | README snippets pinned to compiled examples. |
-| [`operation-coverage-policy.md`](./operation-coverage-policy.md) | Operation coverage thresholds. |
 | [`openapi-source-lock-policy.md`](./openapi-source-lock-policy.md) | How the corrected OpenAPI is pinned to an exact public commit of this repository. |
-| [`acceptance-scenarios.md`](./acceptance-scenarios.md) | User journeys and the proof behind each of them. |
+| [`decisions/`](./decisions/) | Architecture decision records (generated-core boundary, sandbox-only live proof, local generator, corrected-spec source). |
 
 ## Generated truth surfaces
 
@@ -67,7 +45,7 @@ Regenerate with the listed target; the paired `*-drift` / check target in
 |---|---|---|
 | [`openapi-operations.md`](./openapi-operations.md) / [`openapi-operations.json`](./openapi-operations.json) | `make openapi-operations` | All 175 operations in the corrected OpenAPI. |
 | [`operation-parity.md`](./operation-parity.md) / [`operation-parity.json`](./operation-parity.json) | `make operation-parity` | OpenAPI ↔ SDK ↔ CLI ↔ MCP parity. |
-| [`product-surface.md`](./product-surface.md) / [`product-surface.json`](./product-surface.json) | `make product-surface` | Package, workflow, and root-gate matrix. |
+| [`product-surface.json`](./product-surface.json) | `make product-surface` | Package, workflow, and root-gate matrix. |
 | [`mcp-tool-manifest.json`](./mcp-tool-manifest.json) / [`mcp-tool-schemas.json`](./mcp-tool-schemas.json) | `make mcp-tool-manifest` / `make mcp-tool-schemas` | Runtime-introspected MCP tool list and input schemas. |
 | [`spec-diff-official.md`](./spec-diff-official.md), [`spec-confidence.md`](./spec-confidence.md) | `make official-openapi-report` | Official-vs-corrected OpenAPI drift and confidence. |
 | [`error-codes.md`](./error-codes.md) / [`troubleshooting.md`](./troubleshooting.md) | `make error-docs` / `make troubleshooting` | From [`error-codes.json`](./error-codes.json). |

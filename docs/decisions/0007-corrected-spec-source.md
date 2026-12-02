@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted on 2026-12-01. Supersedes [0001](./0001-canonical-api-truth.md).
+Accepted on 2026-12-01. Supersedes 0001, which made the Go MCP server in GOCLMCP the
+canonical API truth.
 
 ## Context
 

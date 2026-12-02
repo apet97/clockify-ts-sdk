@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Every tool of the generated manifest has a risk and the confirmation and annotations that the risk requires, and only
-// the helpers of mcp/src/result.ts register tools (docs/mcp-write-safety-policy.md).
+// the helpers of mcp/src/result.ts register tools.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

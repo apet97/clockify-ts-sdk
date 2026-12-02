@@ -40,8 +40,7 @@
         "mcp/tests/remote-http-main.test.ts",
         "mcp/tests/remote-admin.test.ts",
         "cli/README.md",
-        "mcp/README.md",
-        "docs/install-personas.md"
+        "mcp/README.md"
       ]
     },
     {
@@ -83,8 +82,7 @@
         "mcp/tests/remote-http-main.test.ts",
         "mcp/tests/remote-admin.test.ts",
         "cli/README.md",
-        "mcp/README.md",
-        "docs/install-personas.md"
+        "mcp/README.md"
       ]
     },
     {
@@ -180,9 +178,7 @@
         "mcp/src/client.ts",
         "mcp/src/http-main.ts",
         "cli/README.md",
-        "mcp/README.md",
-        "docs/config-precedence-policy.md",
-        "docs/dependency-policy.md"
+        "mcp/README.md"
       ],
       "mustMentionSafety": true
     },
@@ -197,8 +193,7 @@
       ],
       "evidence": [
         "cli/src/config.ts",
-        "cli/README.md",
-        "docs/config-precedence-policy.md"
+        "cli/README.md"
       ]
     },
     {
@@ -217,8 +212,7 @@
         "mcp/src/client.ts",
         "mcp/src/http-main.ts",
         "cli/README.md",
-        "mcp/README.md",
-        "docs/config-precedence-policy.md"
+        "mcp/README.md"
       ]
     },
     {
@@ -237,8 +231,7 @@
         "mcp/src/client.ts",
         "mcp/src/http-main.ts",
         "cli/README.md",
-        "mcp/README.md",
-        "docs/config-precedence-policy.md"
+        "mcp/README.md"
       ]
     },
     {

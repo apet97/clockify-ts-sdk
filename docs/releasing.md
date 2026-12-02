@@ -4,17 +4,22 @@ CI publishes a package to npm when a maintainer pushes its version tag. Nothing 
 from a laptop. Every tag needs the explicit approval of a maintainer. `prepublishOnly` and
 `publishConfig.provenance` are safety equipment, not that approval.
 
-[CI and workflow policy](./ci-policy.md) describes what each release workflow proves before
-it writes anything. If Clockify adopts the project, follow the
-[vendor adoption procedure](./naming-taxonomy-policy.md#if-clockify-adopts-the-project).
+[`ci-contract.json`](./ci-contract.json) and the workflows in `.github/workflows/` say what
+each release workflow proves before it writes anything.
+
+**npm Trusted Publishing.** The three release workflows grant `id-token: write` and install a
+pinned npm 11.20.0 right before publish (Node 22.13.0 bundles npm 10.x; OIDC publishing needs
+npm >= 11.5.1). With `secrets.NPM_TOKEN` unset, `NODE_AUTH_TOKEN` is empty and npm exchanges
+the job's OIDC id-token for a short-lived publish token; a set `NPM_TOKEN` remains an optional
+fallback. `scripts/release-publish.mjs` fails closed before any registry write when neither
+credential is usable.
 
 ## Prepare
 
 1. **Changelog.** Every change since the last tag has an entry. Rename `[Unreleased]` to
    `[X.Y.Z] — YYYY-MM-DD` and put a new empty `[Unreleased]` above it.
 2. **Version.** A new public name is a minor. A removed name or a changed default is a major,
-   and the [migration guide](./migration-guide.md) says what replaces it
-   ([breaking changes](./breaking-change-review-policy.md)).
+   and the [migration guide](./migration-guide.md) says what replaces it.
 3. **Manifests.** Change `version` in the `package.json` of the package. MCP has a second copy
    in `mcp/manifest.json`. A new SDK major also moves the peer range of the CLI and MCP.
    `make version-consistency` names a file that was forgotten. Do not edit
@@ -28,8 +33,7 @@ it writes anything. If Clockify adopts the project, follow the
 ## Evidence
 
 A release is not ready because the code looks finished. Each row needs the output of a real
-run on the commit that gets the tag. Open blockers are in the [risk register](./risk-register.md),
-and only the listed closure gate closes one.
+run on the commit that gets the tag.
 
 | Evidence | Command |
 |---|---|
@@ -41,8 +45,8 @@ and only the listed closure gate closes one.
 | A run in the sacrificial sandbox passed with zero leftovers. A failed run is rerun. | `make perfect-live` |
 
 For a handoff, attach the output and the support bundle
-(`node scripts/create-support-bundle.mjs --output /tmp/clockify-support-bundle.json`). The
-[support runbook](./support-runbook.md) says what to redact.
+(`node scripts/create-support-bundle.mjs --output /tmp/clockify-support-bundle.json`). Never
+attach API keys, workspace ids, `.env` files, raw logs or probe captures.
 
 ## Tag
 
@@ -86,3 +90,13 @@ tarball with the output. A GitHub release without npm, or a change of a release 
 of a maintainer and proof that the tag does not publish by accident.
 
 release-please is retired. Never merge a release-please pull request.
+
+## If Clockify adopts the project
+
+Adoption requires the vendor to accept ownership. Transfer the repository,
+choose the vendor npm scope and three package names, and switch npm trusted
+publishing and provenance to the transferred repository and release workflows.
+Agree on new binary names for `clk115`, `clockify115` and the `clockify115-mcp*`
+commands. Register the vendor-owned MCP registry identity. Replace the
+independence and trademark notice with vendor-approved wording and point
+support and private security reports at the vendor's contacts.

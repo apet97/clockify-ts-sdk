@@ -21,6 +21,17 @@ npm run build
 npm test
 ```
 
+### Try a package from this checkout
+
+To use a version that is not on npm yet, install its tarball:
+
+1. In a set-up checkout, run `cd wrapper && npm run build && npm pack`. Pack `cli` or `mcp`
+   from its own folder the same way.
+2. In the consuming project, run `npm install /path/to/the-generated.tgz`.
+3. `make pack-smoke` installs the packed packages in a new project and imports their public
+   surface. `make pack-snapshot-check` compares the packed files with each package's
+   `.packsnapshot`.
+
 ## The packages
 
 Three npm workspaces share one lockfile. Run a script as `npm run <script> -w <package>`

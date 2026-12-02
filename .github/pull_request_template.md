@@ -38,12 +38,11 @@ Do not paste secrets, customer data, raw live probe captures, or private tokens.
 
 - [ ] User-facing behavior documented in README, migration guide, cookbook, or examples.
 - [ ] Touched package changelog updated when public package behavior changed.
-- [ ] Support/risk docs updated for new workaround, limitation, live-proof deferral, or provisional state.
-- [ ] Breaking-change review completed when any public surface was renamed, removed, or changed meaningfully.
+- [ ] `docs/api-behavior.md` updated for a new workaround or limitation of the live API.
+- [ ] A renamed, removed or changed public surface has its entry in `docs/migration-guide.md`.
 
 ## Diagnostics and support bundle
 
-- [ ] Quickstart receipt impact considered (`docs/quickstart-receipt.md`).
 - [ ] SDK diagnostics impact considered: `clockifyDiagnostics()`.
 - [ ] CLI diagnostics impact considered: `clk115 doctor --json`.
 - [ ] MCP diagnostics impact considered: `clockify://mcp/doctor`.

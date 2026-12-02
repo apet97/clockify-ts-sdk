@@ -9,7 +9,7 @@ body:
         Thanks for the suggestion. Please describe the user job first, then the API you want.
 
         - **Method missing from the generated SDK?** Name the API route; a method starts with the route in the corrected spec.
-        - **Public rename or removal?** Read `docs/breaking-change-review-policy.md`; replacement-first migration evidence is required.
+        - **Public rename or removal?** Say what replaces it; `docs/migration-guide.md` needs an entry.
         - **High-risk write workflow?** Include dry-run, confirmation, receipt, cleanup, and sandbox boundaries.
 
   - type: dropdown
@@ -64,7 +64,7 @@ body:
     attributes:
       label: Acceptance evidence (optional)
       description: If known, which acceptance scenario, mock/live proof, receipt fields, cleanup behavior, or generated truth surface should prove this works?
-      placeholder: "docs/acceptance-scenarios.md row, mock route, live sandbox cleanup, receipt fields, operation coverage..."
+      placeholder: "examples/README.md row, mock route, live sandbox cleanup, receipt fields, operation coverage..."
 
   - type: dropdown
     id: breaking-change-risk
@@ -92,5 +92,5 @@ body:
           required: true
         - label: I stated the user job and current workaround, not only the desired API name.
           required: true
-        - label: If this changes a public surface, I considered `docs/breaking-change-review-policy.md`.
+        - label: If this changes a public surface, I said what replaces it.
           required: true

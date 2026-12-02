@@ -90,8 +90,8 @@ Known limitation: DNS rebinding is outside that offline guard. Clockify owns the
 outbound socket that later connects to the callback URL, so a hostname that
 passes local literal-host checks could still resolve differently for Clockify.
 For sensitive deployments, mitigate this operationally with resolve-then-pin or
-egress-allowlist controls at the receiving edge, and treat
-`webhook-url-guard-no-dns-rebinding` in the threat model as an accepted
+egress-allowlist controls at the receiving edge. The
+[threat model](./docs/security-threat-model.md) treats this as an accepted
 limitation unless a future network-aware guard is added.
 
 Out of scope (report upstream):

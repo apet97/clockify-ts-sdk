@@ -25,7 +25,7 @@ than a live probe, the entry says so. Read
 | **`@apet97/clockify-cli-115`** ([docs](./cli/README.md)) | CLI — the `clk115` / `clockify115` binaries | You want time tracking and admin from the terminal or scripts: every API operation, batches, webhooks, and `table`/`json`/`ndjson`/`csv` output. |
 | **`@apet97/clockify-mcp-115`** ([docs](./mcp/README.md)) | MCP server — 165 tools, local stdio or authenticated stateless HTTP, plus a Reports App | You want an AI agent or MCP host to drive Clockify safely, with dry-run + confirm-token writes. |
 
-The CLI and MCP packages use the personal `@apet97` npm scope. The SDK is unscoped. The install commands below install the published versions. To try the versions in this checkout before publication, use the [local tarball instructions](./docs/install-personas.md#1-local-tarball-user-default).
+The CLI and MCP packages use the personal `@apet97` npm scope. The SDK is unscoped. The install commands below install the published versions. To try the versions in this checkout before publication, use the [local tarball instructions](./CONTRIBUTING.md#try-a-package-from-this-checkout).
 
 ## Get started
 

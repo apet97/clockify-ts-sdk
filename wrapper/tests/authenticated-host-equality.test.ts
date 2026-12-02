@@ -18,7 +18,6 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const generatorTemplatePath = path.join(repoRoot, "scripts", "sdk-codegen", "emitter.mjs");
 const generatedRequestPath = path.join(repoRoot, "wrapper", "src", "core", "request.ts");
 const generatedApiRoot = path.join(repoRoot, "wrapper", "src", "api");
-const policyPath = path.join(repoRoot, "docs", "config-precedence-policy.md");
 
 function extractSetLiteral(source: string, name: string, label: string): string[] {
     const match = source.match(new RegExp(`const ${name} = new Set\\(\\[([\\s\\S]*?)\\]\\)`));
@@ -107,7 +106,6 @@ describe("authenticated-host equality", () => {
     });
 
     it.each([
-        ["docs/config-precedence-policy.md", policyPath],
         ["wrapper/README.md", path.join(repoRoot, "wrapper", "README.md")],
     ])("keeps the prose host list equal to the allowlist: %s", (label, filePath) => {
         const prose = readFileSync(filePath, "utf8");

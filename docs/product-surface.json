@@ -123,14 +123,7 @@
         "workflow": 17,
         "domain": 137,
         "raw": 2
-      },
-      "gates": [
-        "make openapi-drift",
-        "make catalog-drift",
-        "make selfinspect-drift",
-        "make raw-allowlist-drift",
-        "go test ./internal/tools/..."
-      ]
+      }
     }
   },
   "workflows": [
@@ -179,7 +172,6 @@
       "userGoal": "Diagnose first-run setup issues and prepare a safe support handoff before mock or live proof.",
       "sdk": [
         "clockifyDiagnostics",
-        "docs/quickstart-receipt.md",
         "scripts/create-support-bundle.mjs"
       ],
       "cli": [
@@ -195,13 +187,12 @@
         "clockify://mcp/doctor"
       ],
       "proof": [
-        "docs/quickstart-receipt.md",
-        "docs/support-runbook.md",
-        "docs/acceptance-scenarios.md"
+        "docs/troubleshooting.md",
+        "scripts/create-support-bundle.mjs"
       ],
       "surfaceAvailability": {
         "sdk": "supported through no-network diagnostics and generated support bundle metadata",
-        "cli": "supported through doctor/status plus the quickstart receipt and support-bundle script",
+        "cli": "supported through doctor/status plus the support-bundle script",
         "tsMcp": "supported through the doctor resource, not a mutating tool",
         "goMcp": "supported through the matching doctor resource"
       },
@@ -350,9 +341,8 @@
         "clockify_setup_webhook"
       ],
       "proof": [
-        "spec/evidence/discrepancies.md",
-        "mcp/tests/sandbox.test.ts",
-        "../GOCLMCP/docs/api-parity-matrix.md"
+        "docs/api-behavior.md",
+        "mcp/tests/sandbox.test.ts"
       ],
       "surfaceAvailability": {
         "sdk": "supported through generated resources plus wrapper recovery helpers",
@@ -436,8 +426,7 @@
       ],
       "proof": [
         "scripts/live/orchestrator.mjs",
-        "scripts/live/cleanup.mjs",
-        "../GOCLMCP/docs/live-tests.md"
+        "scripts/live/cleanup.mjs"
       ],
       "surfaceAvailability": {
         "sdk": "supported through underlying resources used by the demo workflow",

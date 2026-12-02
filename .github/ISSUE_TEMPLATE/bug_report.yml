@@ -100,7 +100,7 @@ body:
     id: quickstart-diagnostics-context
     attributes:
       label: Quickstart and diagnostics context (optional)
-      description: For first-run/setup issues, if available, attach the redacted output of `node scripts/create-support-bundle.mjs`, say whether the quickstart receipt was used, which diagnostic surface produced evidence (`clockifyDiagnostics()`, `clk115 doctor --json`, or `clockify://mcp/doctor`), and any safeCommandHints. Do not paste env values.
+      description: For first-run/setup issues, if available, attach the redacted output of `node scripts/create-support-bundle.mjs`, which diagnostic surface produced evidence (`clockifyDiagnostics()`, `clk115 doctor --json`, or `clockify://mcp/doctor`), and any safeCommandHints. Do not paste env values.
       render: text
 
   - type: textarea
@@ -142,5 +142,5 @@ body:
           required: false
         - label: If I used the generated support bundle, I reviewed it before attaching or pasting any content.
           required: false
-        - label: For first-run/setup issues, I included the quickstart receipt or diagnostic surface context when available.
+        - label: For first-run/setup issues, I included the diagnostic surface context when available.
           required: false

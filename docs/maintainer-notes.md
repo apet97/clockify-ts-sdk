@@ -89,7 +89,7 @@ and a human approved its exact hashes.
 - Guarded tools store one canonical preview for five minutes and execute that
   exact stored preview once; token calls never recompute resolution or state.
   If semantics change, update `scripts/check-mcp-write-safety.mjs`, the tests, and
-  `mcp/README.md` together. See [`mcp-write-safety-policy.md`](./mcp-write-safety-policy.md).
+  `mcp/README.md` together.
 - Receipts carry `ids`, `changed`, `warnings`, `next`, stable error codes, and
   recovery hints. Domain create/update/delete tools populate `entity` and
   `changed` via `writeReceipt`; read-only tools stay receipt-free.

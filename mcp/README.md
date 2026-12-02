@@ -34,18 +34,14 @@ single `ui://clockify115/reports-dashboard` MCP App; all other tools are
 model-only. Paged reports fetch the canonical App page only for a direct call
 from a UI-capable host. Plain and delegated calls return the requested report page.
 
-Product posture: this is the pure-Node, SDK-vendor-style MCP sibling to
-the Go reference server. Keep it workflow-first, easy to install, and
+Product posture: keep it workflow-first, easy to install, and
 strict about receipts (`ids`, `changed`, `next`, stable errors,
-recovery). For the repo-level quality bar, see
-[`docs/product-north-star.md`](../docs/product-north-star.md).
+recovery).
 
 `clockify_entity_changes_list` is an explicitly experimental read surface. Its
 required `changeType` selects exactly one created, updated, or deleted generated
 endpoint per call; responses are returned unchanged with an experimental API
 warning, not merged into a synthetic audit timeline.
-
-New here? See [how this compares to other Clockify MCP servers and the first-run path](./POSITIONING.md).
 
 See the [MCP host compatibility guide](../docs/mcp-host-compatibility.md) for client setup and Reports App support.
 
@@ -177,7 +173,7 @@ HTTP uses the same `CLOCKIFY_MCP_TOOLS` selector. The deprecated
 more groups per request with `x-clockify-tool-categories`. API-key HTTP
 authenticates the key with `GET /user` before discovery or previews and reuses a successful
 check for 60 seconds by default. Search and execution work
-with the original headers throughout. See [context measurements](../docs/mcp-context-efficiency.md).
+with the original headers throughout.
 
 ```json
 {
@@ -529,10 +525,9 @@ verb-phrases (`clockify_log_work`, `clockify_review_day`,
 `clockify_create_work_package`) so an agent picks them by intent.
 **Domain tools** follow `clockify_<group>_<action>`
 (`clockify_projects_create`, `clockify_entries_delete`) to mirror the
-underlying Clockify resource. The canonical rules — and how they map to
-SDK methods, CLI commands, and OpenAPI operations — live in
-[`docs/naming-taxonomy-policy.md`](../docs/naming-taxonomy-policy.md),
-the source of truth.
+underlying Clockify resource. How each tool maps to SDK methods, CLI
+commands and OpenAPI operations is generated into
+[`docs/operation-parity.md`](../docs/operation-parity.md).
 
 ## Domain Tools
 

@@ -50,8 +50,8 @@ Clockify sandbox and the repository secrets must do it.
 
 1. Identify the package surface: SDK wrapper, CLI, MCP, root scripts, local generator,
    corrected spec, or documentation-only.
-2. Read `docs/dependency-policy.md`, `docs/package-contract.json`, and
-   `scripts/check-dependency-boundary.mjs` before changing versions.
+2. Read `docs/package-contract.json`, `scripts/check-dependency-boundary.mjs` and
+   [ADR 0002](./decisions/0002-generated-core-boundary.md) before changing versions.
 3. Keep runtime dependencies small. Prefer dev tooling over runtime expansion.
 4. Update lockfiles only for the package being changed.
 5. Update changelogs when package behavior, installs, commands, exports, or
@@ -74,7 +74,6 @@ pins. A bump is not a routine dependency update.
    runtime seams, CLI/MCP contracts, and packed-consumer proof.
 5. Get the maintainer's approval of the new
    [source lock](./openapi-source-lock-policy.md) and live-evidence campaign.
-6. Close or update related risk-register entries only after receipt-backed proof.
 
 ## Clockify API drift response
 

@@ -164,7 +164,6 @@ mcp-schema-parity:
 operation-parity: mcp-tool-manifest
 	node scripts/generate-operation-parity.mjs --write
 	node scripts/generate-operations.mjs
-	node scripts/check-operation-coverage.mjs --write-table
 operation-parity-drift: mcp-tool-manifest-drift
 	node scripts/generate-operation-parity.mjs --check
 	node scripts/generate-operations.mjs --check
