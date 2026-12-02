@@ -52,12 +52,9 @@ jobs:
         run: npm run build:smoke -w clockify-sdk-ts-115
       - if: matrix.target.package == 'wrapper' && matrix.node == '22.13.0'
         run: npm run docs -w clockify-sdk-ts-115
-      # Runs on exactly one leg: the release workflows' pinned Node version,
-      # not an arbitrary matrix member. The leg CHOICE is the load-bearing
-      # part (R3b) -- a pack-snapshot proof gathered at any other Node
-      # version says nothing about what actually gets packed and published,
-      # so check-ci-contract asserts this version matches release.yml,
-      # ci-cli-release.yml, and ci-mcp-release.yml's node-version.
+      # Runs on one leg only: the Node version that the release workflows
+      # pin. A pack snapshot taken on another Node version says nothing about
+      # what gets packed and published, so change both together.
       - if: matrix.node == '22.13.0'
         run: node scripts/pack-snapshot.mjs --pkg=${{ matrix.target.package }} --check
 

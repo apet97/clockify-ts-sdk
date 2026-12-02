@@ -1,5 +1,4 @@
 {
-  "schemaVersion": 1,
   "purpose": "Maps each committed golden fixture under spec/evidence/fixtures/*.json to the mock-clockify-server route and assertion that must agree with fixture.wire. scripts/check-fixture-mock-parity.mjs boots the mock on loopback, drives served routes, and compares the responses; fixtures not served by the mock are explicitly recorded with the static assertion that covers them.",
   "served": [
     {

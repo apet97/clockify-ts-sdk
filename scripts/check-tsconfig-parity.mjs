@@ -20,10 +20,6 @@ function fail(message) {
     failures.push(message);
 }
 
-if (contract.schemaVersion !== 1) fail("schemaVersion must be 1");
-if (typeof contract.purpose !== "string" || contract.purpose.trim().length === 0) {
-    fail("purpose must be a non-empty string");
-}
 if (!Array.isArray(contract.packages) || contract.packages.length !== 3) {
     fail("packages must list exactly 3 entries");
 }

@@ -203,12 +203,8 @@ function floorObject(value) {
 }
 
 function contractFloorSnapshot(contractValue, label) {
-    if (contractValue?.schemaVersion !== 1) fail(`${label}.schemaVersion`, "must be 1");
     if (contractValue?.ratchet !== "monotonic-up") {
         fail(`${label}.ratchet`, 'must be "monotonic-up"');
-    }
-    if (typeof contractValue?.purpose !== "string" || contractValue.purpose.trim() === "") {
-        fail(`${label}.purpose`, "must be a non-empty string");
     }
     if (!Array.isArray(contractValue?.packages)) {
         fail(`${label}.packages`, "must be an array");
@@ -392,11 +388,7 @@ if (contract == null) {
     process.exit(1);
 }
 
-if (contract.schemaVersion !== 1) fail("schemaVersion", "must be 1");
 if (contract.ratchet !== "monotonic-up") fail("ratchet", 'must be "monotonic-up"');
-if (typeof contract.purpose !== "string" || contract.purpose.trim().length === 0) {
-    fail("purpose", "must be a non-empty string");
-}
 
 const wiring = contract.wiring ?? {};
 for (const [key, expected] of [

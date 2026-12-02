@@ -4,8 +4,8 @@ CI publishes a package to npm when a maintainer pushes its version tag. Nothing 
 from a laptop. Every tag needs the explicit approval of a maintainer. `prepublishOnly` and
 `publishConfig.provenance` are safety equipment, not that approval.
 
-[`ci-contract.json`](./ci-contract.json) and the workflows in `.github/workflows/` say what
-each release workflow proves before it writes anything.
+The workflows in `.github/workflows/` say what each release workflow proves before it writes
+anything.
 
 **npm Trusted Publishing.** The three release workflows grant `id-token: write` and install a
 pinned npm 11.20.0 right before publish (Node 22.13.0 bundles npm 10.x; OIDC publishing needs

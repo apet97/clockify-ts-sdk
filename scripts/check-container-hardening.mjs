@@ -5,8 +5,6 @@ import { fileURLToPath } from "node:url";
 
 import { parse } from "yaml";
 
-import { reportGateFailure, reportGateSuccess } from "./lib/gate-failure-footer.mjs";
-
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const COMPOSE_PATH = "deploy/mcp-remote/compose.yaml";
 export const OAUTH_COMPOSE_PATH = "deploy/mcp-remote/oauth/compose.yaml";
@@ -23,19 +21,17 @@ export function composeDefault(value) {
 
 export function checkCompose(source, composePath = OAUTH_COMPOSE_PATH) {
     const failures = [];
-    let checks = 0;
     let doc;
     try {
         doc = parse(source);
     } catch (error) {
-        return { failures: [`${composePath}: not valid YAML (${error.message})`], checks: 1 };
+        return { failures: [`${composePath}: not valid YAML (${error.message})`] };
     }
     const services = doc?.services;
     if (services == null || typeof services !== "object") {
-        return { failures: [`${composePath}: no services`], checks: 1 };
+        return { failures: [`${composePath}: no services`] };
     }
     for (const [name, service] of Object.entries(services)) {
-        checks += 1;
         const securityOpt = Array.isArray(service?.security_opt) ? service.security_opt : [];
         if (!securityOpt.includes("no-new-privileges:true")) {
             failures.push(`${composePath}: service ${name} must set security_opt no-new-privileges:true`);
@@ -44,7 +40,6 @@ export function checkCompose(source, composePath = OAUTH_COMPOSE_PATH) {
     const oauth = composePath === OAUTH_COMPOSE_PATH;
     for (const name of oauth ? MCP_IMAGE_SERVICES : ["mcp"]) {
         const service = services[name];
-        checks += 2;
         if (service == null) {
             failures.push(`${composePath}: service ${name} is missing`);
             continue;
@@ -55,7 +50,6 @@ export function checkCompose(source, composePath = OAUTH_COMPOSE_PATH) {
     }
     if (!oauth) {
         const mcp = services.mcp;
-        checks += 4;
         if (mcp?.ports?.length !== 1 || !/^127\.0\.0\.1:\d+:\d+$/.test(mcp.ports[0])) {
             failures.push(`${composePath}: publish only on host loopback`);
         }
@@ -64,20 +58,18 @@ export function checkCompose(source, composePath = OAUTH_COMPOSE_PATH) {
         }
     }
     const postgresImage = composeDefault(services.postgres?.image);
-    if (oauth) checks += 1;
     if (oauth && (!postgresImage?.startsWith("postgres:") || !DIGEST_PINNED.test(postgresImage))) {
         failures.push(
             `${composePath}: postgres image default must be a digest-pinned postgres:<tag>@sha256:<digest> (got ${JSON.stringify(postgresImage ?? null)})`,
         );
     }
-    checks += 1;
     const nodeImage = composeDefault(services.mcp?.build?.args?.NODE_IMAGE);
     if (!nodeImage || !DIGEST_PINNED.test(nodeImage)) {
         failures.push(
             `${composePath}: mcp build arg NODE_IMAGE default must be digest-pinned <image>@sha256:<digest> (got ${JSON.stringify(nodeImage ?? null)})`,
         );
     }
-    return { failures, checks };
+    return { failures };
 }
 
 function instructions(source) {
@@ -124,7 +116,7 @@ export function checkDockerfile(source) {
     if (!health.includes('CMD ["node",') || !health.includes("/healthz")) {
         failures.push(`${DOCKERFILE_PATH}: final stage requires a Node HEALTHCHECK for /healthz`);
     }
-    return { failures, checks: 4 + froms.length };
+    return { failures };
 }
 
 function main() {
@@ -133,13 +125,10 @@ function main() {
     const dockerfile = checkDockerfile(readFileSync(path.join(root, DOCKERFILE_PATH), "utf8"));
     const failures = [...compose.failures, ...oauth.failures, ...dockerfile.failures];
     if (failures.length > 0) {
-        reportGateFailure({ label: "container hardening contract", failures, makeTarget: "container-hardening" });
+        console.error(`container hardening contract failed:\n${failures.map((failure) => `- ${failure}`).join("\n")}`);
+        process.exit(1);
     }
-    reportGateSuccess({
-        checksExecuted: compose.checks + oauth.checks + dockerfile.checks,
-        makeTarget: "container-hardening",
-        extra: `${COMPOSE_PATH}, ${OAUTH_COMPOSE_PATH}, ${DOCKERFILE_PATH}`,
-    });
+    console.log(`container hardening contract passed (${COMPOSE_PATH}, ${OAUTH_COMPOSE_PATH}, ${DOCKERFILE_PATH})`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main();

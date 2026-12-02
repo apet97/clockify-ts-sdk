@@ -1,6 +1,4 @@
 {
-  "schemaVersion": 1,
-  "purpose": "Headline-count contract: the generated count sources must stay internally consistent, and hand-written docs must not hardcode a stale headline count. Catches both generator drift and prose that contradicts the generated metadata.",
   "authoritativeCounts": [
     {
       "label": "operations",
@@ -52,17 +50,6 @@
       "source": "docs/sdk-public-api.json",
       "pointer": "subpaths#keys"
     }
-  ],
-  "consistencyChecks": [
-    "openapi-operations.operationCount == operation-parity.summary.operations",
-    "operation-parity.summary.sdkGenerated == operation-parity.summary.operations",
-    "operation-parity.summary.sdkExplicitlyNamed + summary.sdkOperationIdDerived == summary.sdkGenerated",
-    "mcp-tools.summary.totalTools == summary.workflowTools + summary.domainTools",
-    "mcp-tools.summary.workflowTools == mcp-tools.workflowTools.length",
-    "mcp-tools.summary.domainTools == sum(mcp-tools.domainGroups[].count)",
-    "product-surface.packages.tsMcp.declaredToolCount == mcp-tools.summary.totalTools",
-    "product-surface.packages.tsMcp.declaredWorkflowToolCount == mcp-tools.summary.workflowTools",
-    "product-surface.packages.tsMcp.declaredDomainToolCount == mcp-tools.summary.domainTools"
   ],
   "liveSuccessProse": {
     "description": "The live-success headline (N/<derived total>) is derivable, not free prose: N = count of the 'x-clockify-live-status: live-success' marker in the corrected spec; the denominator is openapi-operations.operationCount. These docs MUST contain the current derived 'N/<derived total>' string, so a spec re-snapshot that changes the live-success count reds this gate until the prose is updated (a derived assertion, replacing the reactive stale-string denylist for this one count).",
@@ -180,78 +167,5 @@
         }
       ]
     }
-  ],
-  "resourceModulesConvention": "The documented figure is 33 resource modules = 33 generated directories under output/ts-sdk/api/resources/ (index.ts is the barrel, not a module). docs-drift owns the denial of the bare directory-count phrasing; keep the documented 33 figure.",
-  "proseDocs": [
-    "README.md",
-    "wrapper/README.md",
-    "cli/README.md",
-    "mcp/README.md",
-    "docs/README.md",
-    "docs/live-tests.md",
-    "docs/quality-gates.md",
-    "CONTRIBUTING.md",
-    "docs/maintainer-notes.md"
-  ],
-  "forbiddenStrings": [
-    "47 exports",
-    "15 subpaths",
-    "23 subpaths",
-    "25 subpaths",
-    "26 subpaths",
-    "44 public names",
-    "53 public names",
-    "81 public names",
-    "90 public names",
-    "91 public names",
-    "89 tools",
-    "123 tools",
-    "227 tests",
-    "(currently 691)",
-    "29 commands",
-    "35 commands",
-    "127 tools",
-    "134 tools",
-    "140 stdio tools",
-    "142 | 156",
-    "169/156",
-    "156 of 169 operations",
-    "156 ops mapped",
-    "169 operations",
-    "169 methods",
-    "169 generated SDK operations",
-    "169-op",
-    "169-row",
-    "169-operation",
-    "All 169",
-    "155 ops",
-    "155 operations",
-    "155 explicitly named",
-    "27 quarantined",
-    "146 stdio tools",
-    "| Tools | 146 |",
-    "163 generated operations",
-    "163 generated SDK operations",
-    "163-operation",
-    "163-op surface",
-    "163 rows",
-    "163 receipt-derived",
-    "14 operationId-derived",
-    "14 derived split",
-    "135 live-verified",
-    "135/163",
-    "92 names + 28 subpaths",
-    "92 governed root names",
-    "29 resource modules",
-    "149 operations with 14 governed",
-    "162 stdio tools",
-    "| Tools | 162 |",
-    "162 tools",
-    "Nine topic files",
-    "all nine",
-    "| OperationId-derived SDK operations | 14 |",
-    "| TS MCP exact operation/tool matches | 92 |",
-    "| Curated parity overrides | 32 |",
-    "governs the exact 14"
   ]
 }

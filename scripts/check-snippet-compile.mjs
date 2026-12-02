@@ -27,10 +27,6 @@ function normalizeBlock(text) {
 }
 
 function validateContract(contract) {
-    if (contract.schemaVersion !== 1) fail("schemaVersion must be 1");
-    if (typeof contract.purpose !== "string" || contract.purpose.trim() === "") {
-        fail("purpose must be non-empty");
-    }
     if (typeof contract.marker !== "string" || contract.marker.trim() === "") {
         fail("marker must be non-empty");
     }

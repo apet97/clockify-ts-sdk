@@ -61,9 +61,6 @@ function assertUnique(label, values) {
 }
 
 function validateBudgetsShape() {
-    if (budgets.schemaVersion !== 2) fail("schemaVersion: must be 2");
-    assertNonEmptyString("purpose", budgets.purpose);
-
     const policy = budgets.calibrationPolicy ?? {};
     if (policy == null || typeof policy !== "object" || Array.isArray(policy)) {
         fail("calibrationPolicy: must be an object");

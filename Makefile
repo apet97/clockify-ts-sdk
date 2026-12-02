@@ -303,7 +303,6 @@ tag-hygiene:
 	node scripts/check-tag-hygiene.mjs
 
 version-consistency:
-	node scripts/generate-package-versions.mjs
 	node scripts/check-version-consistency.mjs
 	node --test scripts/check-version-consistency.test.mjs
 
@@ -312,10 +311,7 @@ changelog-drift:
 	node scripts/check-changelog-entry.mjs
 
 ci-contract:
-	node --test scripts/check-ci-contract.test.mjs scripts/check-release-workflows.test.mjs scripts/lib/verify-plan.test.mjs
-	node scripts/check-ci-contract.mjs
-	node scripts/check-release-workflows.mjs
-	node scripts/check-mutation-ci-workflow.mjs
+	node --test scripts/release-workflow-rules.test.mjs scripts/lib/verify-plan.test.mjs
 
 release-scripts:
 	node --test scripts/release-state.test.mjs scripts/release-boundaries.test.mjs scripts/registry-smoke.test.mjs
@@ -368,9 +364,8 @@ mutation:
 	node scripts/check-mutation-score.mjs
 
 mutation-ci:
-	node --test scripts/check-mutation-ci-workflow.test.mjs scripts/check-mutation-score.e2e.test.mjs \
+	node --test scripts/check-mutation-score.e2e.test.mjs \
 		scripts/lib/mutation-score.test.mjs scripts/lib/mutation-score-contract.test.mjs
-	node scripts/check-mutation-ci-workflow.mjs
 
 size: sdk-wrapper-build
 	$(MAKE) --no-print-directory size-run

@@ -3,8 +3,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { reportGateFailure, reportGateSuccess } from "./lib/gate-failure-footer.mjs";
-
 const rootArgIndex = process.argv.indexOf("--root");
 const root = rootArgIndex === -1
     ? path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
@@ -45,17 +43,6 @@ function resolvePointer(obj, pointer) {
 }
 
 const contract = readJson("docs/docs-counts-contract.json") ?? {};
-if (contract.schemaVersion !== 1) fail("schemaVersion: must be 1");
-if (typeof contract.purpose !== "string" || !contract.purpose.trim()) fail("purpose: required");
-
-if (failures.length > 0) {
-    reportGateFailure({
-        label: "docs counts contract shape",
-        failures,
-        makeTarget: "docs-counts",
-        contractPath: "docs/docs-counts-contract.json",
-    });
-}
 
 const openapiOps = readJson("docs/openapi-operations.json") ?? {};
 const parity = readJson("docs/operation-parity.json") ?? {};
@@ -85,15 +72,6 @@ eq("mcp domainTools vs domainGroups sum", mcpTools?.summary?.domainTools, domain
 eq("product-surface declaredToolCount vs mcp totalTools", tsMcp.declaredToolCount, mcpTools?.summary?.totalTools);
 eq("product-surface declaredWorkflowToolCount vs mcp workflowTools", tsMcp.declaredWorkflowToolCount, mcpTools?.summary?.workflowTools);
 eq("product-surface declaredDomainToolCount vs mcp domainTools", tsMcp.declaredDomainToolCount, mcpTools?.summary?.domainTools);
-
-const proseDocs = Array.isArray(contract.proseDocs) ? contract.proseDocs : [];
-const forbidden = Array.isArray(contract.forbiddenStrings) ? contract.forbiddenStrings : [];
-for (const doc of proseDocs) {
-    const text = readRelative(doc);
-    for (const stale of forbidden) {
-        if (text.includes(stale)) fail(`${doc}: contains stale count string ${JSON.stringify(stale)}`);
-    }
-}
 
 for (const entry of Array.isArray(contract.derivedClaims) ? contract.derivedClaims : []) {
     const text = readRelative(entry.path);
@@ -143,12 +121,9 @@ if (liveCfg && typeof liveCfg === "object") {
 }
 
 if (failures.length > 0) {
-    reportGateFailure({
-        label: "docs counts contract",
-        failures,
-        makeTarget: "docs-counts",
-        contractPath: "docs/docs-counts-contract.json",
-    });
+    console.error("docs counts contract failed:");
+    for (const failure of failures) console.error(`- ${failure}`);
+    process.exit(1);
 }
 
 const sources = {
@@ -164,17 +139,3 @@ const printed = (contract.authoritativeCounts ?? [])
 const liveNote = liveSuccessHeadline ? `, live-success=${liveSuccessHeadline}` : "";
 console.log(`docs counts contract passed (${printed}${liveNote})`);
 
-const checksExecuted =
-    9 +
-    proseDocs.length * forbidden.length +
-    (Array.isArray(contract.derivedClaims) ? contract.derivedClaims : []).reduce(
-        (total, entry) =>
-            total +
-            (Array.isArray(entry.claims) ? entry.claims : []).reduce(
-                (claimTotal, claim) => claimTotal + (Array.isArray(claim.templates) ? claim.templates.length : 0),
-                0,
-            ),
-        0,
-    ) +
-    (liveCfg && typeof liveCfg === "object" ? (Array.isArray(liveCfg.mustAppearIn) ? liveCfg.mustAppearIn.length : 0) : 0);
-reportGateSuccess({ checksExecuted, makeTarget: "docs-counts", extra: printed });

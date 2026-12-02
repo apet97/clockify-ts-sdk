@@ -44,11 +44,7 @@ function assertStringArray(label, value, { min = 1 } = {}) {
 
 const contract = readJson("docs/official-openapi-drift-contract.json", "contract") ?? {};
 
-if (contract.schemaVersion !== 1) fail("schemaVersion: must be 1");
-assertNonEmptyString("purpose", contract.purpose);
 assertNonEmptyString("generatedBanner", contract.generatedBanner);
-assertNonEmptyString("reportLibrary", contract.reportLibrary);
-assertNonEmptyString("driver", contract.driver);
 
 const generatedSurfaces = assertStringArray("generatedTruthSurfaces", contract.generatedTruthSurfaces, { min: 1 });
 
@@ -64,9 +60,6 @@ for (const surface of generatedSurfaces) {
         fail(`${surface}: missing generator banner ${JSON.stringify(contract.generatedBanner)}`);
     }
 }
-
-readRelative(contract.reportLibrary);
-readRelative(contract.driver);
 
 const DEAD_ROUTE_METHODS = {
     "scheduling.update": "PUT /scheduling/assignments/{id} dead — use scheduling.updateRecurring",

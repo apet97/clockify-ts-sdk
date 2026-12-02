@@ -1,21 +1,14 @@
 {
-  "schemaVersion": 1,
-  "purpose": "Package version and identity contract read by check-version-consistency: manifests, generated runtime version constants, peer ranges, secondary manifests, and the newest heading of each package CHANGELOG must agree before any pack or release claim.",
   "versionConsistency": {
-    "purpose": "Each package identity and package.json version must agree with generated runtime metadata, declared peer ranges, and any secondary package manifest. The package version must also be the newest heading of the package changelog, so a lone package.json change reds this gate instead of reaching a tag.",
     "packages": [
       {
         "id": "wrapper",
         "manifest": "wrapper/package.json",
-        "packageName": "clockify-sdk-ts-115",
-        "runtimeVersionFile": "wrapper/generated/version.ts",
         "changelog": "wrapper/CHANGELOG.md"
       },
       {
         "id": "cli",
         "manifest": "cli/package.json",
-        "packageName": "@apet97/clockify-cli-115",
-        "runtimeVersionFile": "cli/src/generated/version.ts",
         "peerDependencies": {
           "clockify-sdk-ts-115": "^7.0.0"
         },
@@ -24,8 +17,6 @@
       {
         "id": "mcp",
         "manifest": "mcp/package.json",
-        "packageName": "@apet97/clockify-mcp-115",
-        "runtimeVersionFile": "mcp/src/generated/version.ts",
         "peerDependencies": {
           "clockify-sdk-ts-115": "^7.0.0"
         },

@@ -5,8 +5,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { reportGateFailure, reportGateSuccess } from "./lib/gate-failure-footer.mjs";
-
 const LEAN_EXECUTORS = ["clockify_tools_read", "clockify_tools_write"];
 const RESOURCES = [
     "clockify://guide/axioms",
@@ -22,9 +20,7 @@ const PROMPTS = ["clockify-workflow-plan", "clockify-getting-started"];
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const failures = [];
-let checksExecuted = 0;
 function check(ok, message) {
-    checksExecuted += 1;
     if (!ok) failures.push(message);
 }
 
@@ -60,9 +56,8 @@ check(read("mcp/src/output-schema.ts").includes("MCP_RESULT_OUTPUT_SCHEMA"), "MC
 check(serverTest.includes("outputSchema"), "mcp/tests/server.test.ts does not test the advertised outputSchema");
 check(readme.includes("output schema"), "mcp/README.md does not describe the output schema");
 
-if (failures.length > 0) reportGateFailure({ label: "MCP contract check", failures, makeTarget: "mcp-contract" });
-reportGateSuccess({
-    checksExecuted,
-    makeTarget: "mcp-contract",
-    extra: `${summary.totalTools} tools, ${RESOURCES.length} resources, ${PROMPTS.length} prompts`,
-});
+if (failures.length > 0) {
+    console.error(`MCP contract check failed:\n${failures.map((failure) => `- ${failure}`).join("\n")}`);
+    process.exit(1);
+}
+console.log(`MCP contract check passed (${summary.totalTools} tools, ${RESOURCES.length} resources, ${PROMPTS.length} prompts)`);

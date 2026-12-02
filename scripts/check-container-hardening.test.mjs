@@ -37,7 +37,7 @@ test("the checker passes end to end on the real files", () => {
     const out = execFileSync(process.execPath, [path.join(root, "scripts/check-container-hardening.mjs")], {
         encoding: "utf8",
     });
-    assert.match(out, /checks executed, 0 failures/);
+    assert.match(out, /container hardening contract passed/);
 });
 
 test("composeDefault reads the committed default, never the override", () => {

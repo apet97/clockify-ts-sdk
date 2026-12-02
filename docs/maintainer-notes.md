@@ -51,7 +51,7 @@ and a human approved its exact hashes.
   target `all`/`wrapper`/`mcp`/`cli`). A local run costs 30+ minutes, pins two
   cores, and writes the report that `scripts/check-mutation-score.mjs` reads,
   so a stale or partial local report yields a wrong score, not a missing one.
-  `make mutation-ci` verifies the wiring offline and is the only mutation gate
+  `make mutation-ci` tests the score reader offline and is the only mutation gate
   in `perfect-full`.
 - Dispatch the workflow after every substantive change, not only at release.
   The weekly scheduled run (Mondays 05:00 UTC, `target=all`) is a safety net,
@@ -154,9 +154,7 @@ and a human approved its exact hashes.
   `make docs-counts`, which keeps headline counts derived from generated sources.
 - `docs/troubleshooting.md` is generated from `docs/error-codes.json`; run
   `make troubleshooting` after error-registry changes.
-- `docs/ci-contract.json` is enforced by `check-ci-contract.mjs`
-  (`workflows[]`, `supportingDocs[]`, `retiredWorkflows[]`, `crossWorkflowNodeVersion`).
-  `workflows[]` must name every file in `.github/workflows`, and every action in those
-  files must be pinned; the pin regex matches both `uses:` and `- uses:`.
-- A release workflow has the steps that `scripts/check-release-workflows.mjs` lists. Change
-  the workflow and the list together.
+- `scripts/release-workflow-rules.test.mjs` (`make ci-contract`) keeps the release rules
+  that broke releases before: each release workflow runs only on its own tag, the publish
+  job has `id-token: write`, the publish step defines an empty `NODE_AUTH_TOKEN`, publish
+  comes after `make release-proof`, and every action is pinned to a full commit.

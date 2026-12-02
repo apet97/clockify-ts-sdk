@@ -17,7 +17,6 @@ function readJson(rel) {
 }
 
 const map = readJson("docs/fixture-mock-parity-map.json");
-if (map.schemaVersion !== 1) fail("map", "schemaVersion must be 1");
 if (!Array.isArray(map.served)) fail("map", "served must be an array");
 if (!Array.isArray(map.unservedByDesign)) fail("map", "unservedByDesign must be an array");
 

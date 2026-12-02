@@ -18,8 +18,6 @@ function run(command, args, cwd) {
 
 function contract(moduleFloor) {
     return {
-        schemaVersion: 1,
-        purpose: "isolated mutation ratchet fixture",
         ratchet: "monotonic-up",
         packages: [
             {

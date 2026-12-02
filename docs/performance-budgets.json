@@ -1,6 +1,4 @@
 {
-  "schemaVersion": 2,
-  "purpose": "Local deterministic budgets for package size and startup/import smoke. Ceilings are intentionally explicit so regressions are visible before publish or handoff.",
   "calibrationPolicy": {
     "status": "calibrated",
     "finalStatus": "calibrated",
