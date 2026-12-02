@@ -122,13 +122,19 @@ describe("Reports MCP App resource", () => {
 
     it("keeps App-only modules in typecheck and esbuild but out of the server emit graph", async () => {
         const tsc = resolve(mcpDirectory, "node_modules", "typescript", "bin", "tsc");
-        const [{ stdout: buildFiles }, { stdout: typecheckFiles }] = await Promise.all([
-            execFileAsync(process.execPath, [tsc, "-p", "tsconfig.build.json", "--listFilesOnly"], {
-                cwd: mcpDirectory,
-            }),
-            execFileAsync(process.execPath, [tsc, "-p", "tsconfig.json", "--listFilesOnly"], {
-                cwd: mcpDirectory,
-            }),
+        const listFiles = async (project: string): Promise<string> =>
+            (await execFileAsync(process.execPath, [tsc, "-p", project, "--listFilesOnly"], { cwd: mcpDirectory }))
+                .stdout;
+        const { scripts } = JSON.parse(await readFile(resolve(mcpDirectory, "package.json"), "utf8")) as {
+            scripts: Record<string, string>;
+        };
+        const typecheckProjects = [...(scripts["type-check"] ?? "").matchAll(/tsc -p (\S+)/g)].flatMap((match) =>
+            match[1] === undefined ? [] : [match[1]],
+        );
+        expect(typecheckProjects.length).toBeGreaterThan(0);
+        const [buildFiles, typecheckFiles] = await Promise.all([
+            listFiles("tsconfig.build.json"),
+            Promise.all(typecheckProjects.map(listFiles)).then((lists) => lists.join("\n")),
         ]);
         const appModules = [
             "app-policy.ts",
