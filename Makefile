@@ -19,7 +19,7 @@
 	readme-tables readme-tables-drift changelog-drift docs-counts doc-integrity docs-quality \
 	wrapper-gates cli-gates mcp-gates \
 	ci-contract release-scripts performance-budgets performance-receipt sandbox-key-health mock-clockify \
-	coverage coverage-run mutation mutation-ci size size-run repo-doctor
+	coverage coverage-run mutation mutation-ci size size-run
 
 help:
 	@printf '%s\n' \
@@ -219,7 +219,7 @@ mcp-context-benchmark: sdk-wrapper-build
 	node mcp/scripts/context-benchmark.mjs
 mcp-context-budget: sdk-wrapper-build
 	npm run build -w @apet97/clockify-mcp-115
-	node --test scripts/check-mcp-context-budget.test.mjs mcp/scripts/host-benchmark.test.mjs
+	node --test scripts/check-mcp-context-budget.test.mjs
 	node scripts/check-mcp-context-budget.mjs
 
 mcp-contract:
@@ -338,8 +338,6 @@ doc-integrity:
 	node --test scripts/check-doc-links.test.mjs
 	node scripts/check-doc-links.mjs --format=json
 docs-quality: doc-integrity docs-counts
-repo-doctor:
-	node scripts/repo-doctor.mjs
 
 performance-budgets:
 	node scripts/check-performance-budgets.mjs

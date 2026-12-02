@@ -81,7 +81,7 @@ body:
     id: maintenance-impact
     attributes:
       label: Scope + maintenance impact (optional)
-      description: If known, describe docs, changelog, generated metadata, tests, live proof, or support-bundle implications.
+      description: If known, describe docs, changelog, generated metadata, tests, or live proof implications.
 
   - type: checkboxes
     id: agreements

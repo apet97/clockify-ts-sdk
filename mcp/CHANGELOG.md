@@ -6,6 +6,7 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 
 - Docs: the README no longer compares this server with `go-clockify` or links the removed positioning, north-star, naming and context-measurement docs. Tool naming points at `docs/operation-parity.md`.
 - Internal: lint rejects `as never` and an assertion to a request type in `src`. It replaces the consumer cast budget, a release-only analyzer of request casts.
+- Internal: the benchmark that drove real Claude and Codex hosts against the server is gone (`mcp/scripts/host-*.mjs` except `host-upstream.mjs`). Its results were already recorded, and its test ran on every context-budget check.
 
 ## [9.0.0] — 2026-12-02
 

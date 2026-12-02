@@ -14,7 +14,6 @@ shell completion are skipped when zsh or fish is not installed.
 ```bash
 git clone https://github.com/apet97/clockify-ts-sdk.git
 cd clockify-ts-sdk
-node scripts/repo-doctor.mjs   # checks the shape of the checkout, without network
 npm ci
 make sdk-codegen               # generates output/ts-sdk and wrapper/src
 npm run build
@@ -128,7 +127,7 @@ CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' make perfect-fast
 | Retry, redirect, abort, composition, confirmation or drain code | `make formal-verify` |
 | `docs/**`, READMEs | `make docs-quality`, and the target that regenerates a generated file |
 | `.github/workflows/**` | `make ci-contract release-scripts` and `actionlint .github/workflows/*.yml` |
-| Dependencies or the runtime floor | `make repo-doctor package-contract dependency-boundary performance-budgets` and `node scripts/check-npm-audit.mjs` |
+| Dependencies or the runtime floor | `make package-contract dependency-boundary performance-budgets` and `node scripts/check-npm-audit.mjs` |
 | `scripts/live/**` | `make live-harness-tests live-evidence-currentness` |
 
 `type-check` and `test` of a package do not lint. Run `npm run lint -w <package>` too.

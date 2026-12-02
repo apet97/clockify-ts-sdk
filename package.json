@@ -26,7 +26,7 @@
   "overrides": {
     "vitest": "4.1.12",
     "minimatch": "11.0.9",
-    "typedoc@0.28.20": {
+    "typedoc": {
       "minimatch": "6.2.3"
     },
     "qs": "6.17.1"

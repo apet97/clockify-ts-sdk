@@ -41,13 +41,11 @@ Do not paste secrets, customer data, raw live probe captures, or private tokens.
 - [ ] `docs/api-behavior.md` updated for a new workaround or limitation of the live API.
 - [ ] A renamed, removed or changed public surface has its entry in `docs/migration-guide.md`.
 
-## Diagnostics and support bundle
+## Diagnostics
 
 - [ ] SDK diagnostics impact considered: `clockifyDiagnostics()`.
 - [ ] CLI diagnostics impact considered: `clk115 doctor --json`.
 - [ ] MCP diagnostics impact considered: `clockify://mcp/doctor`.
-- [ ] Support bundle impact considered: `node scripts/create-support-bundle.mjs --output /tmp/clockify-support-bundle.json`.
-- [ ] If this changes first-run/setup support or a diagnostic surface, the support bundle's `safeCommandHints` impact is described.
 - [ ] No support artifact includes env values, tokens, workspace IDs, raw logs, probe captures, browser cookies, shell history, or `.env` files.
 
 ## Generated-path discipline

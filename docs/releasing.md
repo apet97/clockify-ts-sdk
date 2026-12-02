@@ -44,9 +44,8 @@ run on the commit that gets the tag.
 | The remote service works, if MCP runtime code changed. | `make mcp-remote-proof mcp-container-smoke mcp-container-service-proof` |
 | A run in the sacrificial sandbox passed with zero leftovers. A failed run is rerun. | `make perfect-live` |
 
-For a handoff, attach the output and the support bundle
-(`node scripts/create-support-bundle.mjs --output /tmp/clockify-support-bundle.json`). Never
-attach API keys, workspace ids, `.env` files, raw logs or probe captures.
+For a handoff, attach the output. Never attach API keys, workspace ids, `.env` files, raw logs
+or probe captures.
 
 ## Tag
 

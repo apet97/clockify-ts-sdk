@@ -72,7 +72,6 @@ Never part of an offline aggregate. Live targets require
 | `make wrapper-gates` | `cd wrapper && npm run type-check && npm test && npm run build && npm run build:smoke && npm pack --dry-run` |
 | `make cli-gates` / `make mcp-gates` | type-check, test, build, `npm pack --dry-run` for that package |
 | `make sdk-codegen` / `make sdk-codegen-drift` / `make sdk-codegen-test` | Regenerate `output/ts-sdk/**` + `wrapper/src/**`; check reproducibility; generator fixture tests |
-| `make repo-doctor` | No-network JSON setup diagnosis |
 
 ## Failure handling
 

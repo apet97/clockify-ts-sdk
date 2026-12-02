@@ -89,18 +89,10 @@ body:
       render: json
 
   - type: textarea
-    id: generated-support-bundle
-    attributes:
-      label: Generated support bundle (optional)
-      description: |
-        If local repo metadata matters, run `node scripts/create-support-bundle.mjs --output /tmp/clockify-support-bundle.json`, review the JSON, and paste or attach only the redacted, safe parts. For setup or proof issues, include its `safeCommandHints`, `environmentShape`, and `diagnostics` sections.
-      render: json
-
-  - type: textarea
     id: quickstart-diagnostics-context
     attributes:
       label: Quickstart and diagnostics context (optional)
-      description: For first-run/setup issues, if available, attach the redacted output of `node scripts/create-support-bundle.mjs`, which diagnostic surface produced evidence (`clockifyDiagnostics()`, `clk115 doctor --json`, or `clockify://mcp/doctor`), and any safeCommandHints. Do not paste env values.
+      description: For first-run/setup issues, if available, attach the redacted output of `clk115 doctor --json`, or say which other diagnostic surface produced evidence (`clockifyDiagnostics()` or `clockify://mcp/doctor`). Do not paste env values.
       render: text
 
   - type: textarea
@@ -139,8 +131,6 @@ body:
         - label: My report does not include real API keys, addon tokens, npm tokens, webhook secrets, customer workspace data, invoice details, or cookies.
           required: true
         - label: I included the affected surface, package/version, entry point, sanitized receipt, proof attempted, and mock/live boundary when available.
-          required: false
-        - label: If I used the generated support bundle, I reviewed it before attaching or pasting any content.
           required: false
         - label: For first-run/setup issues, I included the diagnostic surface context when available.
           required: false

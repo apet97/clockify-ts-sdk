@@ -31,7 +31,7 @@ webhooks, exports, bulk imports and agent setup step by step.
 
 | Job | SDK | CLI | MCP | Safety |
 |---|---|---|---|---|
-| **First run**: diagnose the setup | `quickstart.ts`, `first-health-check.ts` | `clk115 doctor`, `make repo-doctor` | `clockify://mcp/doctor` | No network for diagnostics. |
+| **First run**: diagnose the setup | `quickstart.ts`, `first-health-check.ts` | `clk115 doctor` | `clockify://mcp/doctor` | No network for diagnostics. |
 | **Credentials**: confirm key and workspace | `auth.ts` | `clk115 status` | `clockify_status` | Keys come from the environment or the keychain. |
 | **Pagination**: walk every page | `paginate-all.ts`, `paginated-list-basic.ts` | `clk115 projects list --json` (one page), `clk115 api GET … --all` (all pages) | `clockify_*` list tools | Read-only. |
 | **Time**: start, stop, switch, log, review, fix | `log-time-entry.ts`, `start-stop-timer.ts` | `clk115 start`, `stop`, `log`, `entries list`, `entries delete <id>` | `clockify_start_work`, `clockify_stop_work`, `clockify_switch_work`, `clockify_log_work`, `clockify_review_day`, `clockify_review_week`, `clockify_fix_entry` | Change and delete by the returned id. |

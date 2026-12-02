@@ -57,11 +57,11 @@ alongside the behavior they pin.
 
 | File | Read by |
 |---|---|
-| [`package-contract.json`](./package-contract.json) | `check-package-contract`, `repo-doctor` |
+| [`package-contract.json`](./package-contract.json) | `check-package-contract` |
 | [`sdk-public-api.json`](./sdk-public-api.json) | `check-sdk-public-api`, `wrapper/scripts/verify-dual-build.mjs` |
 | [`cli-commands.json`](./cli-commands.json), [`cli-write-safety-contract.json`](./cli-write-safety-contract.json) | CLI completions/exit-code tests, `check-cli-contract`, `check-cli-write-safety` |
 | [`mcp-tools.json`](./mcp-tools.json) | MCP discovery, `check-mcp-contract` |
-| [`env-contract.json`](./env-contract.json) | `check-env-contract`, support bundle |
+| [`env-contract.json`](./env-contract.json) | `check-env-contract` |
 | [`fixture-mock-parity-map.json`](./fixture-mock-parity-map.json), [`replay-fixtures-contract.json`](./replay-fixtures-contract.json) | fixture and replay gates |
 | [`service-routing-matrix.json`](./service-routing-matrix.json) | `service-routing-matrix`, `wrapper/tests/routing-matrix-equality.test.ts` |
 | [`coverage-contract.json`](./coverage-contract.json), [`mutation-score-contract.json`](./mutation-score-contract.json) | coverage floors and Stryker score floors |
