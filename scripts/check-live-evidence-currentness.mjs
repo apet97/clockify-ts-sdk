@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { validateLiveEvidenceManifest } from "./check-live-evidence-manifest.mjs";
 import {
+    governedDigest,
     validateApprovalReceipt,
     validateCampaignReceipt,
 } from "./live/live-evidence-attestation.mjs";
@@ -57,7 +58,7 @@ export function hashGovernedInputs(governedInputs, readFileBytes) {
             missing.push(inputPath);
             continue;
         }
-        hashes[inputPath] = sha256Hex(bytes);
+        hashes[inputPath] = governedDigest(inputPath, bytes);
     }
     return { hashes, missing };
 }

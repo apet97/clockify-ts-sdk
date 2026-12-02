@@ -140,6 +140,16 @@ export function sha256Hex(bytes) {
     return createHash("sha256").update(bytes).digest("hex");
 }
 
+// The SDK version is not live behavior: a version-only change to wrapper/package.json keeps the
+// live evidence current, so a release bump needs no new sandbox campaign.
+const VERSION_BLIND_INPUTS = new Set(["wrapper/package.json"]);
+
+export function governedDigest(relativePath, bytes) {
+    if (!VERSION_BLIND_INPUTS.has(relativePath)) return sha256Hex(bytes);
+    const { version: _version, ...rest } = JSON.parse(bytes.toString("utf8"));
+    return sha256Hex(Buffer.from(JSON.stringify(rest), "utf8"));
+}
+
 export function computeHashesFingerprint(paths, hashes) {
     return sha256Hex(
         Buffer.from(paths.map((entry) => `${entry}:${hashes[entry] ?? ""}`).join("\n"), "utf8"),
@@ -152,7 +162,7 @@ export function hashRelativeFiles(paths, readFileBytes) {
         const bytes = readFileBytes(relativePath);
         if (!Buffer.isBuffer(bytes))
             throw new TypeError(`campaign input is not bytes: ${relativePath}`);
-        hashes[relativePath] = sha256Hex(bytes);
+        hashes[relativePath] = governedDigest(relativePath, bytes);
     }
     return {
         hashes,

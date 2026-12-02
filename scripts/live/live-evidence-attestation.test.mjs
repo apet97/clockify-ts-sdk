@@ -423,3 +423,12 @@ test("a failure on a previously live or unknown operation is never silently defe
         false,
     );
 });
+
+test("a version-only change to wrapper/package.json keeps its governed digest", async () => {
+    const { governedDigest } = await import("./live-evidence-attestation.mjs");
+    const manifest = (fields) => Buffer.from(JSON.stringify({ name: "sdk", version: "0.1.0", type: "module", ...fields }, null, 2));
+    const base = governedDigest("wrapper/package.json", manifest({}));
+    assert.equal(governedDigest("wrapper/package.json", manifest({ version: "0.1.1" })), base);
+    assert.notEqual(governedDigest("wrapper/package.json", manifest({ type: "commonjs" })), base);
+    assert.notEqual(governedDigest("cli/package.json", manifest({ version: "0.1.1" })), governedDigest("cli/package.json", manifest({})));
+});
