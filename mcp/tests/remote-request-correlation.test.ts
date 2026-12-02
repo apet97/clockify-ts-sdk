@@ -41,7 +41,11 @@ describe("remote request correlation", () => {
             );
             const requestId = headers.get("x-request-id");
             if (requestId !== null) outboundIds.push(requestId);
-            const serializedHeaders = JSON.stringify(Object.fromEntries(headers));
+            const headerRecord: Record<string, string> = {};
+            headers.forEach((value, key) => {
+                headerRecord[key] = value;
+            });
+            const serializedHeaders = JSON.stringify(headerRecord);
             expect(serializedHeaders).not.toContain("verified-bearer-is-not-retained");
             expect(serializedHeaders).not.toContain("principal-subject");
             if (outboundIds.length === 2) release();

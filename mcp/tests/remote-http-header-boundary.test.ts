@@ -101,7 +101,11 @@ describe("authenticated MCP header boundary", () => {
 
         expect(response.status).toBe(200);
         expect(captured.request).toBeDefined();
-        expect(Object.fromEntries(captured.request?.headers ?? [])).toEqual({
+        const sentHeaders: Record<string, string> = {};
+        captured.request?.headers.forEach((value, key) => {
+            sentHeaders[key] = value;
+        });
+        expect(sentHeaders).toEqual({
             accept: "application/json, text/event-stream",
             "content-type": "application/json",
             "mcp-method": "tools/call",
