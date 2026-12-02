@@ -88,7 +88,7 @@ test("docs-counts rejects a stale README tool count", async () => {
         const text = await readFile(file, "utf8");
         await writeFile(
             file,
-            stale(text, "165 tools, local stdio", "146 tools, local stdio"),
+            stale(text, "165 MCP tools", "146 MCP tools"),
         );
     });
     assert.equal(result.code, 1);

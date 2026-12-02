@@ -71,35 +71,21 @@
           "source": "docs/mcp-tools.json",
           "pointer": "summary.totalTools",
           "templates": [
-            "{value} tools, local stdio"
+            "{value} MCP tools"
           ]
         },
         {
           "source": "docs/openapi-operations.json",
           "pointer": "operationCount",
           "templates": [
-            "{value} generated operations"
-          ]
-        },
-        {
-          "source": "docs/operation-parity.json",
-          "pointer": "summary.sdkExplicitlyNamed",
-          "templates": [
-            "({value} explicit +"
-          ]
-        },
-        {
-          "source": "docs/operation-parity.json",
-          "pointer": "summary.sdkOperationIdDerived",
-          "templates": [
-            "{value} operationId-derived)"
+            "all {value} Clockify API operations"
           ]
         },
         {
           "source": "docs/cli-commands.json",
           "pointer": "commands#length",
           "templates": [
-            "| {value} commands incl."
+            "{value} CLI commands"
           ]
         }
       ]

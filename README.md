@@ -1,89 +1,75 @@
-# Clockify TypeScript SDK · CLI · MCP
+# Clockify for TypeScript: SDK, CLI and MCP server
 
-An **unofficial, community-built** TypeScript toolkit for [Clockify](https://clockify.me/) in
-three install-and-go layers — an **SDK**, a **CLI**, and an **MCP server**. The published
-OpenAPI and the live API disagree in a few dozen places; each one this toolkit works around
-is written down with the evidence behind it — and where that evidence is a document rather
-than a live probe, the entry says so. Read
-[`docs/api-behavior.md`](./docs/api-behavior.md).
+Use [Clockify](https://clockify.me/) from code, from your terminal, or from an AI agent.
 
-> Not affiliated with, endorsed by, or sponsored by CAKE.com or Clockify. "Clockify" is a
-> trademark of CAKE.com, used here only nominatively to identify the public API these packages
-> integrate against; the `-115` / `115` suffixes are deliberate trademark distance. See
-> [NOTICE.md](./NOTICE.md).
+| Package | What you get |
+|---|---|
+| [`clockify-sdk-ts-115`](./wrapper/README.md) | TypeScript SDK with all 175 Clockify API operations, typed errors, pagination and webhook verification. |
+| [`@apet97/clockify-cli-115`](./cli/README.md) | CLI with 84 CLI commands for time tracking, projects, reports, invoices and more. |
+| [`@apet97/clockify-mcp-115`](./mcp/README.md) | MCP server with 165 MCP tools, so Claude or another agent can work in Clockify. |
 
-> **MCP 7.0.0 and later:** the package ships the MCP `2026-07-28` transport,
-> authenticated stateless HTTP service, administration CLI, and Reports App
-> described below. The remote service is self-hosted; this repository does not
-> operate a public Clockify MCP endpoint.
+> Unofficial and community-built. Not affiliated with, endorsed by, or sponsored by CAKE.com
+> or Clockify. "Clockify" is a trademark of CAKE.com. See [NOTICE.md](./NOTICE.md).
 
-## Pick your layer
+## Your API key and workspace
 
-| Package | What it is | Reach for it when… |
-|---|---|---|
-| **`clockify-sdk-ts-115`** ([docs](./wrapper/README.md)) | SDK — 33 resource modules, 175 generated operations (149 explicit + 26 operationId-derived), dual ESM/CJS | You call Clockify from Node/TypeScript and want typed errors, pagination, webhooks, and OTel hooks. |
-| **`@apet97/clockify-cli-115`** ([docs](./cli/README.md)) | CLI — the `clk115` / `clockify115` binaries | You want time tracking and admin from the terminal or scripts: every API operation, batches, webhooks, and `table`/`json`/`ndjson`/`csv` output. |
-| **`@apet97/clockify-mcp-115`** ([docs](./mcp/README.md)) | MCP server — 165 tools, local stdio or authenticated stateless HTTP, plus a Reports App | You want an AI agent or MCP host to drive Clockify safely, with dry-run + confirm-token writes. |
-
-The CLI and MCP packages use the personal `@apet97` npm scope. The SDK is unscoped. The install commands below install the published versions. To try the versions in this checkout before publication, use the [local tarball instructions](./CONTRIBUTING.md#try-a-package-from-this-checkout).
-
-## Get started
-
-**1 · Get your credentials (once).** In Clockify, open **Profile → API** and generate an API
-key, then copy your **Workspace ID** from the workspace URL
-(`app.clockify.me/workspaces/<workspaceId>/…`).
+1. In Clockify, open **Profile settings → API** and generate an API key.
+2. Copy your workspace ID from the address bar: `app.clockify.me/workspaces/<workspaceId>/…`.
 
 ```sh
-export CLOCKIFY_API_KEY=...        # your Clockify API key
-export CLOCKIFY_WORKSPACE_ID=...   # the workspace to act on
+export CLOCKIFY_API_KEY=...
+export CLOCKIFY_WORKSPACE_ID=...
 ```
 
-**2 · Pick a layer and run it.**
-
-### 🖥️ CLI — the fastest way to try it
+## CLI
 
 ```sh
-npm i -g @apet97/clockify-cli-115        # installs the clk115 + clockify115 binaries
-clk115 auth login                        # keeps the key in the OS keychain, instead of the two variables
+npm install --global @apet97/clockify-cli-115
+clk115 auth login                              # stores the key in your OS keychain
 
-clk115 status                                  # who am I, which workspace, any running timer?
-clk115 start "WIP refactor" --project "Acme"   # resolves the project name to an id for you
-clk115 operations list archive a project       # finds the operation when no command fits
-clk115 batch @rows.ndjson --dry-run            # checks every row before anything is sent
-clk115 --help                                  # every command and flag
+clk115 status                                  # who you are, the workspace, any running timer
+clk115 start "Website redesign" --project "Acme"
+clk115 stop
+clk115 reports summary --period this_month
+clk115 --help                                  # every command
 ```
 
-### 📦 SDK — call Clockify from TypeScript
+Output comes as a table, JSON, NDJSON or CSV. Everything else is in the [CLI guide](./cli/README.md).
+
+## SDK
 
 ```sh
-npm i clockify-sdk-ts-115
+npm install clockify-sdk-ts-115
 ```
 
 ```ts
 import { createClockifyClient } from "clockify-sdk-ts-115";
 
-const clockify = createClockifyClient();
+const clockify = createClockifyClient(); // reads CLOCKIFY_API_KEY
 const workspaceId = process.env.CLOCKIFY_WORKSPACE_ID!;
 
 const projects = await clockify.projects.list({ workspaceId, "page-size": 50 });
 ```
 
-Auth, pagination, typed errors, webhooks, and observability hooks are documented in the
-[SDK README](./wrapper/README.md); runnable scripts live in [`examples/`](./examples/README.md).
-Small subpaths do the rest: `/resolve` turns a **name** into an id, `/dates` turns `"yesterday"` into
-the instants the API wants, `/updates` changes one field without resetting the others, and
-`/operations` searches, checks and calls any operation by name.
+The [SDK guide](./wrapper/README.md) covers authentication, pagination, errors, webhooks and
+regions. [`examples/`](./examples/README.md) has runnable scripts, and the
+[cookbook](./docs/cookbook.md) has short recipes.
 
-### 🤖 MCP server — let an AI agent drive Clockify
+## MCP server for AI agents
 
 ```sh
-npm i -g @apet97/clockify-mcp-115        # provides the clockify115-mcp binary
+npm install --global @apet97/clockify-mcp-115
 ```
 
-With the CLI installed, the key stays in the keychain: `claude mcp add clockify -- clk115 auth exec -- clockify115-mcp`.
-Or add it to your MCP client (Claude Desktop, or any `mcpServers` config):
+Claude Code:
 
-```jsonc
+```sh
+claude mcp add clockify -- clockify115-mcp
+```
+
+Claude Desktop or any client with an `mcpServers` config:
+
+```json
 {
   "mcpServers": {
     "clockify": {
@@ -94,88 +80,25 @@ Or add it to your MCP client (Claude Desktop, or any `mcpServers` config):
 }
 ```
 
-Call `clockify_status` first; read the `clockify://guide/which-tool` resource to route a request
-to the right tool. Risky writes preview with `dry_run: true` and commit with the returned
-`confirm_token`; `CLOCKIFY_MCP_READ_ONLY=true` leaves writes out altogether. For a one-click
-Claude Desktop `.mcpb` bundle, see the [MCP README](./mcp/README.md).
+Ask the agent to start with `clockify_status`. Changes that delete or overwrite data show a
+preview first and run only after you confirm. Set `CLOCKIFY_MCP_READ_ONLY=true` to allow reads
+only. The [MCP guide](./mcp/README.md) covers the Claude Desktop bundle and the other tools, and
+the [host guide](./docs/mcp-host-compatibility.md) covers Cursor, VS Code, Codex and others. To
+run it as a shared HTTP service, see [remote operations](./docs/mcp-remote-operations.md).
 
-The self-hosted `clockify115-mcp-http` service runs in one container. Send your
-own Clockify key and workspace with each request. The default lean list has 25
-tools. Use `clockify_tools_search`, then call the returned workflow,
-`clockify_tools_read` or `clockify_tools_write`. Set `CLOCKIFY_MCP_TOOLS=full`
-for direct access to the entire catalog. Operators who need OAuth can deploy
-the separate PostgreSQL configuration and provision principals with
-`clockify115-mcp-admin`. See the [remote operations guide](./docs/mcp-remote-operations.md)
-and [host compatibility guide](./docs/mcp-host-compatibility.md).
-
-### 🤝 Agents and automation
-
-Claude Code gets the skills and the MCP server as one plugin:
+The Claude Code plugin installs the MCP server and the agent skills together:
 
 ```
 /plugin install clockify115 --marketplace apet97/clockify-ts-sdk
 ```
 
-Other agents: `clk115 skill install --dir <folder>`, or point them at [`llms.txt`](./llms.txt). The
-[recipes](./docs/recipes.md) cover webhook receivers, nightly exports, bulk imports and agent setup, and
-[API behavior](./docs/api-behavior.md) lists what the live API does that its documentation does not say.
+## When something goes wrong
 
-## Build from source / contribute
-
-The three packages are npm workspaces. The SDK source is generated locally from the corrected
-OpenAPI in `spec/corrected/`, offline and without Docker, a hosted generator or Clockify
-credentials:
-
-```sh
-git clone https://github.com/apet97/clockify-ts-sdk.git
-cd clockify-ts-sdk
-node scripts/repo-doctor.mjs   # checks the shape of the checkout, without network
-npm ci                         # installs all three workspaces
-make sdk-codegen               # generates output/ts-sdk and wrapper/src
-make perfect-fast              # type-check, lint, build, tests, smoke and budgets
-```
-
-[`CONTRIBUTING.md`](./CONTRIBUTING.md) has the rules and the checks for each kind of change.
-[Quality gates](./docs/quality-gates.md) lists every check, among them the TLA+ models
-(`make formal-verify`) and the live proof, which needs a dedicated sandbox workspace
-(`make perfect-live`). The [documentation index](./docs/README.md) has the rest.
-
-## Layout
-
-```
-clockify-ts-sdk/
-├── wrapper/   clockify-sdk-ts-115        — the SDK package
-├── cli/       @apet97/clockify-cli-115   — the CLI package
-├── mcp/       @apet97/clockify-mcp-115   — local/remote MCP and Reports App
-├── deploy/    portable deployment examples
-├── examples/  runnable SDK / CLI / MCP examples
-├── formal/    TLA+ models and pinned TLC runner (make formal-verify)
-├── spec/      corrected + official OpenAPI snapshots and the evidence ledger
-├── scripts/   local generator + contract checkers
-├── docs/      product docs, policies, and generated truth surfaces (see docs/README.md)
-└── Makefile   one-command local / full / live gates
-```
-
-## Status
-
-| Package | Version | Surface |
-|---|---|---|
-| `clockify-sdk-ts-115` | 7.0.1 | 33 resource modules, 175 generated operations (149 explicit + 26 operationId-derived), dual ESM/CJS, typed multi-service routing, pagination, webhook verification, typed errors, scoped clients, OTel/health/rate-limit helpers, name/date resolution, safe updates, an operation catalog |
-| `@apet97/clockify-cli-115` | 8.0.0 | 84 commands incl. CRUD for `projects`/`clients`/`tags`/`tasks`/`expenses`, `reports`, `shared-reports`, `users`, every operation by name, NDJSON batches, webhook receiving and recovery, a raw `api`, keychain profiles, `--region`/`--subdomain` routing, `table`/`json`/`ndjson`/`csv` output, recovery hints, shell completion |
-| `@apet97/clockify-mcp-115` | 9.0.0 | 165 tools (25 workflow + 140 domain), dual-era stdio, stateless authenticated HTTP, read-only deployments, Reports App, guide resources, `changed`/`next` envelopes, dry-run confirmation |
-
-**Upgrading these three packages together.** Install SDK 7 alongside CLI 7 or MCP 8. The [migration guide](./docs/migration-guide.md) gives the previous and current behavior of each major and the settings for retaining the full MCP catalog or an existing OAuth deployment.
-
-Two defaults are worth knowing either way. **Routing:** a typed `routing`
-option selects a region, workspace subdomain, or per-service host; only the
-`global` profile is live-confirmed, so anything else needs an explicit
-`acknowledgeUnconfirmedRegion: true`. **Retries are read-only:** `PUT` and
-`DELETE` are not auto-retried, because a failure after a mutation is ambiguous
-— opt in with `retryMutationMethods: true`. Both are covered in
-[`wrapper/README.md`](./wrapper/README.md).
-
-Release history is in each package's `CHANGELOG.md`.
+- [Troubleshooting](./docs/troubleshooting.md): every error code and what to do about it.
+- [How the Clockify API behaves](./docs/api-behavior.md): what the API does that its own
+  documentation does not say.
+- [Issues](https://github.com/apet97/clockify-ts-sdk/issues): report a bug or ask for a feature.
 
 ## License
 
-MIT. See [`SECURITY.md`](./SECURITY.md) for vulnerability reporting.
+MIT
