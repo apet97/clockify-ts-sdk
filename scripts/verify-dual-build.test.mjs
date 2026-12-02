@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cp, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import test, { before } from "node:test";
+import test, { before, describe } from "node:test";
+
+import { runProcess } from "./lib/run-process.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const copied = [
@@ -21,10 +24,10 @@ before(() => {
     assert.equal(built.status, 0);
 });
 
-function smoke(edit = () => undefined) {
-    const fixture = mkdtempSync(path.join(tmpdir(), "verify-dual-build-"));
+async function smoke(edit = () => undefined) {
+    const fixture = await mkdtemp(path.join(tmpdir(), "verify-dual-build-"));
     try {
-        for (const file of copied) cpSync(path.join(root, file), path.join(fixture, file), { recursive: true });
+        await Promise.all(copied.map((file) => cp(path.join(root, file), path.join(fixture, file), { recursive: true })));
         edit((file, change) => {
             const target = path.join(fixture, file);
             const text = readFileSync(target, "utf8");
@@ -32,9 +35,9 @@ function smoke(edit = () => undefined) {
             assert.notEqual(next, text, `the edit of ${file} changed nothing`);
             writeFileSync(target, next);
         }, fixture);
-        return spawnSync(process.execPath, ["wrapper/scripts/verify-dual-build.mjs"], { cwd: fixture, encoding: "utf8" });
+        return await runProcess(process.execPath, ["wrapper/scripts/verify-dual-build.mjs"], { cwd: fixture });
     } finally {
-        rmSync(fixture, { recursive: true, force: true });
+        await rm(fixture, { recursive: true, force: true });
     }
 }
 
@@ -45,25 +48,27 @@ const contract = (change) => (edit) =>
         return JSON.stringify(value);
     });
 
-test("the real build passes", () => {
-    const { status, stdout, stderr } = smoke();
-    assert.equal(status, 0, stderr);
-    assert.match(stdout, /^Dual-build smoke passed: \d+ entry points and \d+ names, ESM and CJS\.$/m);
-});
-
-for (const [name, edit, expected] of [
-    ["an ESM root export is missing", (edit) => { edit("wrapper/dist/esm/index.js", (text) => text.replace('export { createClockifyClient, } from "./create-client.js";', "")); }, /^import \. does not export createClockifyClient$/m],
-    ["a CJS subpath export is missing", (edit) => { edit("wrapper/dist/cjs/timer.js", (text) => `${text}\ndelete exports.stopRunningEntry;\n`); }, /^require \.\/timer does not export stopRunningEntry$/m],
-    ["an ESM subpath exports an unlisted name", (edit) => { edit("wrapper/dist/esm/bulk.js", (text) => `${text}\nexport const leaked = 1;\n`); }, /^import \.\/bulk exports names .*: leaked$/m],
-    ["a CJS root exports an unlisted name", (edit) => { edit("wrapper/dist/cjs/index.js", (text) => `${text}\nexports.leaked = 1;\n`); }, /^require \. exports names .*: leaked$/m],
-    ["the contract lists a name nothing exports", contract((value) => value.subpaths["./timer"].push("absent")), /^import \.\/timer does not export absent$/m],
-    ["a type is missing from the declarations", contract((value) => value.typeExports["./requests"].push("AbsentType")), /requests\.d\.ts does not export the type AbsentType$/m],
-    ["an operation is missing from the catalog", (edit) => { edit("spec/surface/openapi-operations.json", (text) => text.replace(/("operationCount":\s*)(\d+)/, (_match, key, count) => key + (Number(count) + 1))); }, /^require \.\/operations has \d+ operations, expected \d+$/m],
-    ["a build is absent", (_edit, fixture) => { rmSync(path.join(fixture, "wrapper/dist/cjs"), { recursive: true }); }, /dist\/esm or dist\/cjs is missing/],
-]) {
-    test(`fails when ${name}`, () => {
-        const { status, stderr } = smoke(edit);
-        assert.equal(status, 1);
-        assert.match(stderr, expected);
+describe("dual-build smoke", { concurrency: true }, () => {
+    test("the real build passes", async () => {
+        const { status, stdout, stderr } = await smoke();
+        assert.equal(status, 0, stderr);
+        assert.match(stdout, /^Dual-build smoke passed: \d+ entry points and \d+ names, ESM and CJS\.$/m);
     });
-}
+
+    for (const [name, edit, expected] of [
+        ["an ESM root export is missing", (edit) => { edit("wrapper/dist/esm/index.js", (text) => text.replace('export { createClockifyClient, } from "./create-client.js";', "")); }, /^import \. does not export createClockifyClient$/m],
+        ["a CJS subpath export is missing", (edit) => { edit("wrapper/dist/cjs/timer.js", (text) => `${text}\ndelete exports.stopRunningEntry;\n`); }, /^require \.\/timer does not export stopRunningEntry$/m],
+        ["an ESM subpath exports an unlisted name", (edit) => { edit("wrapper/dist/esm/bulk.js", (text) => `${text}\nexport const leaked = 1;\n`); }, /^import \.\/bulk exports names .*: leaked$/m],
+        ["a CJS root exports an unlisted name", (edit) => { edit("wrapper/dist/cjs/index.js", (text) => `${text}\nexports.leaked = 1;\n`); }, /^require \. exports names .*: leaked$/m],
+        ["the contract lists a name nothing exports", contract((value) => value.subpaths["./timer"].push("absent")), /^import \.\/timer does not export absent$/m],
+        ["a type is missing from the declarations", contract((value) => value.typeExports["./requests"].push("AbsentType")), /requests\.d\.ts does not export the type AbsentType$/m],
+        ["an operation is missing from the catalog", (edit) => { edit("spec/surface/openapi-operations.json", (text) => text.replace(/("operationCount":\s*)(\d+)/, (_match, key, count) => key + (Number(count) + 1))); }, /^require \.\/operations has \d+ operations, expected \d+$/m],
+        ["a build is absent", (_edit, fixture) => { rmSync(path.join(fixture, "wrapper/dist/cjs"), { recursive: true }); }, /dist\/esm or dist\/cjs is missing/],
+    ]) {
+        test(`fails when ${name}`, async () => {
+            const { status, stderr } = await smoke(edit);
+            assert.equal(status, 1);
+            assert.match(stderr, expected);
+        });
+    }
+});

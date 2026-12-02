@@ -278,6 +278,7 @@ test("publish success plus propagation timeout preserves pending publication evi
                         calls,
                     ),
                     maxAttempts: 3,
+                    sleep: () => {},
                     clock: () => FIXED_TIME,
                 },
             ),
