@@ -6,6 +6,8 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Internal: tests cover how `mapPage` keeps the `Last-Page` header for `readPage`. They kill the five `iter.ts` mutants that held the module below its 100% mutation floor since 7.0.0.
+
 ## [7.0.1] — 2026-12-02
 
 - The error that `composedFetch` throws when no `fetch` implementation exists named Node 18+. It now names Node 22.13+, the minimum in `engines`.

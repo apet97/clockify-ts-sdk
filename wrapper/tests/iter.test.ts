@@ -5,6 +5,8 @@ import {
     iterAll,
     iterPages,
     KNOWN_PAGINATED_METHODS,
+    mapPage,
+    readPage,
     RepeatedPageError,
     type PaginatedRequest,
 } from "../iter.js";
@@ -663,4 +665,28 @@ it("recognises a RepeatedPageError that another copy of the package threw", () =
     const brand = Symbol.for("clockify-sdk-ts-115.errors.RepeatedPageError");
     expect(Object.assign(new Error("foreign"), { [brand]: true })).toBeInstanceOf(RepeatedPageError);
     expect(new Error("unbranded")).not.toBeInstanceOf(RepeatedPageError);
+});
+
+describe("readPage and mapPage", () => {
+    function withLastPage<T>(data: T, lastPage: string | null) {
+        return Object.assign(Promise.resolve(data), {
+            withRawResponse: () =>
+                Promise.resolve({ data, rawResponse: { headers: { get: () => lastPage } } }),
+        });
+    }
+    const ids = (page: { rows: number[] }) => page.rows;
+
+    it("reads the Last-Page header through a mapped page", async () => {
+        const mapped = mapPage(withLastPage({ rows: [1, 2] }, "true"), ids);
+        await expect(mapped).resolves.toEqual([1, 2]);
+        await expect(readPage(mapped)).resolves.toStrictEqual({ data: [1, 2], lastPageHeader: true });
+    });
+
+    it("maps a plain promise without inventing a raw response", async () => {
+        await expect(readPage(mapPage(Promise.resolve({ rows: [3] }), ids))).resolves.toStrictEqual({ data: [3] });
+    });
+
+    it("leaves lastPageHeader out when the header is missing", async () => {
+        await expect(readPage(withLastPage([4], null))).resolves.toStrictEqual({ data: [4] });
+    });
 });
