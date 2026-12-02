@@ -84,6 +84,16 @@ describe("webhook SSRF guard (create/update preflight)", () => {
         });
     }
 
+    it("clockify_setup_webhook refuses a private URL and its recovery repeats the arguments of the call", async () => {
+        const captured = { created: 0, updated: 0 };
+        const client = await connect(webhooksContext(captured));
+        const args = { name: "Audit", url: "https://127.0.0.1/hook", event: "NEW_TIME_ENTRY" };
+        const res = await client.callTool({ name: "clockify_setup_webhook", arguments: { ...args, dry_run: true } });
+        expect(res.isError).toBe(true);
+        expect(captured.created).toBe(0);
+        expect((envelope(res).recovery as { args: object }).args).toEqual(args);
+    });
+
     it("clockify_webhooks_create accepts a public HTTPS URL", async () => {
         const captured = { created: 0, updated: 0 };
         const client = await connect(webhooksContext(captured));
