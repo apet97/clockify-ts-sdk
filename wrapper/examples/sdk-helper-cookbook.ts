@@ -1,11 +1,11 @@
-import { mapBounded } from "clockify-sdk-ts-115/bulk";
-import { runComposition } from "clockify-sdk-ts-115/compose";
-import { resolvePeriod } from "clockify-sdk-ts-115/dates";
-import { archiveThenDeleteProject, ensureTag } from "clockify-sdk-ts-115/ensure";
-import { listExpensesFiltered, type ExpenseListFetcher } from "clockify-sdk-ts-115/expense-list";
-import { toMinor, invoiceItemUnitPriceToWire } from "clockify-sdk-ts-115/money";
-import { detailedFilter } from "clockify-sdk-ts-115/reports";
-import { resolveEntityRef } from "clockify-sdk-ts-115/resolve";
+import { mapBounded } from "@apet97/clockify115-sdk/bulk";
+import { runComposition } from "@apet97/clockify115-sdk/compose";
+import { resolvePeriod } from "@apet97/clockify115-sdk/dates";
+import { archiveThenDeleteProject, ensureTag } from "@apet97/clockify115-sdk/ensure";
+import { listExpensesFiltered, type ExpenseListFetcher } from "@apet97/clockify115-sdk/expense-list";
+import { toMinor, invoiceItemUnitPriceToWire } from "@apet97/clockify115-sdk/money";
+import { detailedFilter } from "@apet97/clockify115-sdk/reports";
+import { resolveEntityRef } from "@apet97/clockify115-sdk/resolve";
 
 const TAG_ID = "000000000000000000000101";
 const PROJECT_ID = "000000000000000000000201";

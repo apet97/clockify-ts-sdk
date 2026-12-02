@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const packageName = "clockify-sdk-ts-115";
+const packageName = "@apet97/clockify115-sdk";
 const artifactTree = "wrapper/dist";
 const dist = path.join(root, artifactTree);
 

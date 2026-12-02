@@ -2,12 +2,12 @@
 
 Runnable, copy-paste examples for all three surfaces of this repo. Pick your surface:
 
-- **SDK** (`clockify-sdk-ts-115`) — runnable TypeScript scripts in
+- **SDK** (`@apet97/clockify115-sdk`) — runnable TypeScript scripts in
   [`wrapper/examples/`](../wrapper/examples/README.md).
-- **CLI** (`@apet97/clockify-cli-115`) — runnable shell scripts in
+- **CLI** (`@apet97/clockify115-cli`) — runnable shell scripts in
   [`cli/examples/`](../cli/examples/) (status, log time, list projects,
   daily timesheet, JSON export, mock run).
-- **MCP** (`@apet97/clockify-mcp-115`) — agent tool-call recipes plus
+- **MCP** (`@apet97/clockify115-mcp`) — agent tool-call recipes plus
   `claude-desktop.json`, a compact `agent-mode.md`, and `workflow-transcripts/`
   in [`mcp/examples/`](../mcp/examples/README.md).
 
@@ -49,8 +49,8 @@ exit status if any archive fails.
 
 ## Shared helpers (any surface)
 
-The CLI and MCP use the SDK's `clockify-sdk-ts-115/resolve` and
-`clockify-sdk-ts-115/dates` helpers. Use `clk115 start --project "Acme"` to
+The CLI and MCP use the SDK's `@apet97/clockify115-sdk/resolve` and
+`@apet97/clockify115-sdk/dates` helpers. Use `clk115 start --project "Acme"` to
 resolve a project by name. For an expense, pass `--date "2026-06-10"`.
 For a relative report range, use `clk115 reports summary --from yesterday --to today`. See
 `wrapper/examples/auth.ts` for the client setup every example shares.

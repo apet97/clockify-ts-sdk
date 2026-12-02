@@ -171,7 +171,7 @@ function preserveAmbiguousAttempt(err: unknown, promoted: unknown): unknown {
     return promoted;
 }
 
-const AMBIGUOUS_WRITE = Symbol.for("clockify-sdk-ts-115.ambiguousWrite");
+const AMBIGUOUS_WRITE = Symbol.for("@apet97/clockify115-sdk.ambiguousWrite");
 
 function hadAmbiguousAttempt(err: unknown): boolean {
     const marked = (value: unknown) => typeof value === "object" && value !== null &&

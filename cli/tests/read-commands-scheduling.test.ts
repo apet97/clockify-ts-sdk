@@ -1,4 +1,4 @@
-import { ClockifyApiError } from "clockify-sdk-ts-115";
+import { ClockifyApiError } from "@apet97/clockify115-sdk";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ClockifyClient } from "../src/client.js";

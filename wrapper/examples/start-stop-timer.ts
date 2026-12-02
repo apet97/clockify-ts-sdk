@@ -1,5 +1,5 @@
-import { ClockifyApiError, createClockifyClient } from "clockify-sdk-ts-115";
-import { stopRunningEntry } from "clockify-sdk-ts-115/timer";
+import { ClockifyApiError, createClockifyClient } from "@apet97/clockify115-sdk";
+import { stopRunningEntry } from "@apet97/clockify115-sdk/timer";
 
 const apiKey = process.env.CLOCKIFY_API_KEY;
 const workspaceId = process.env.CLOCKIFY_WORKSPACE_ID;

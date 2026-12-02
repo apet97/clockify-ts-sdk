@@ -1,4 +1,4 @@
-import { ClockifyConnectionError, ConflictError } from "clockify-sdk-ts-115/errors";
+import { ClockifyConnectionError, ConflictError } from "@apet97/clockify115-sdk/errors";
 import { describe, expect, it } from "vitest";
 
 import { FAILURE_HINTS, failureCode, failureHint } from "../src/diagnose.js";

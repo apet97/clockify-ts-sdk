@@ -1,4 +1,4 @@
-import { iterPages, mapPage, readPage } from "clockify-sdk-ts-115/iter";
+import { iterPages, mapPage, readPage } from "@apet97/clockify115-sdk/iter";
 
 const DEFAULT_MAX_PAGES = 1000;
 

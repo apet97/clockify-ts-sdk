@@ -20,7 +20,7 @@ describe("MCP package contract", () => {
     it("does not throw on missing env; defers to a setup_required context", () => {
         const ctx = loadContext({});
         expect(ctx.setupError).toBeInstanceOf(MissingCredentialsError);
-        expect(ctx.setupError?.message).toMatch(/@apet97\/clockify-mcp-115/);
+        expect(ctx.setupError?.message).toMatch(/@apet97\/clockify115-mcp/);
         expect(ctx.setupError?.message).toMatch(/clockify115-mcp/);
         expect(() => ctx.client).toThrow(MissingCredentialsError);
         expect(() => ctx.workspaceId).toThrow(MissingCredentialsError);

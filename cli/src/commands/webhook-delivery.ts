@@ -1,13 +1,13 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AddressInfo, Socket } from "node:net";
 
-import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "clockify-sdk-ts-115/webhook-events";
+import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-events";
 import {
     CLOCKIFY_SIGNATURE_HEADER,
     CLOCKIFY_WEBHOOK_EVENT_HEADER,
     createWebhookReceiver,
     undeliveredWebhookEvents,
-} from "clockify-sdk-ts-115/webhooks";
+} from "@apet97/clockify115-sdk/webhooks";
 import { InvalidArgumentError, Option, type Command } from "commander";
 
 import type { ClockifyClient } from "../client.js";

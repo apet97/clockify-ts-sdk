@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
+import type { ClockifyErrorCode } from "@apet97/clockify115-sdk/error-codes";
 import type { AuthInfo } from "@modelcontextprotocol/server";
-import type { ClockifyErrorCode } from "clockify-sdk-ts-115/error-codes";
 
 import type { Context } from "./client.js";
 import { isRecord } from "./is-record.js";

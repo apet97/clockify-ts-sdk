@@ -12,7 +12,7 @@ export default {
     ],
     entryPointStrategy: "expand",
     out: "../docs/api",
-    name: "clockify-sdk-ts-115",
+    name: "@apet97/clockify115-sdk",
     includeVersion: true,
     readme: "./README.md",
     excludePrivate: true,
@@ -24,7 +24,7 @@ export default {
     hideGenerator: false,
     navigationLinks: {
         GitHub: "https://github.com/apet97/clockify-ts-sdk",
-        npm: "https://www.npmjs.com/package/clockify-sdk-ts-115",
+        npm: "https://www.npmjs.com/package/@apet97/clockify115-sdk",
     },
     sort: ["source-order"],
 };

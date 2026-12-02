@@ -662,7 +662,7 @@ describe("iterAll over a body-paginated operation (auditLogReport.search)", () =
 });
 
 it("recognises a RepeatedPageError that another copy of the package threw", () => {
-    const brand = Symbol.for("clockify-sdk-ts-115.errors.RepeatedPageError");
+    const brand = Symbol.for("@apet97/clockify115-sdk.errors.RepeatedPageError");
     expect(Object.assign(new Error("foreign"), { [brand]: true })).toBeInstanceOf(RepeatedPageError);
     expect(new Error("unbranded")).not.toBeInstanceOf(RepeatedPageError);
 });

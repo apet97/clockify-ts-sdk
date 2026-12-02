@@ -17,7 +17,7 @@ const copied = [
 
 before(() => {
     if (existsSync(path.join(root, "wrapper/dist/esm/index.js")) && existsSync(path.join(root, "wrapper/dist/cjs/index.js"))) return;
-    const built = spawnSync("npm", ["run", "build", "-w", "clockify-sdk-ts-115"], { cwd: root, stdio: "inherit" });
+    const built = spawnSync("npm", ["run", "build", "-w", "@apet97/clockify115-sdk"], { cwd: root, stdio: "inherit" });
     assert.equal(built.status, 0);
 });
 

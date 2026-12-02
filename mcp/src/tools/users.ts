@@ -1,7 +1,7 @@
+import { toMinor } from "@apet97/clockify115-sdk/money";
+import { DAYS_OF_WEEK, defined, type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
+import { resolveUserRef } from "@apet97/clockify115-sdk/resolve";
 import type { McpServer } from "@modelcontextprotocol/server";
-import { toMinor } from "clockify-sdk-ts-115/money";
-import { DAYS_OF_WEEK, defined, type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
-import { resolveUserRef } from "clockify-sdk-ts-115/resolve";
 import { z } from "zod";
 
 import { zNumberLike } from "../arg-shapes.js";

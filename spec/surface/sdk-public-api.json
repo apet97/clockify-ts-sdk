@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "packageName": "clockify-sdk-ts-115",
+  "packageName": "@apet97/clockify115-sdk",
   "purpose": "The SDK's public names. rootSymbols and subpaths are the supported API, typeExports the names that exist only as types, and rootPlumbing what the root re-exports from the generated runtime. wrapper/scripts/verify-dual-build.mjs compares them with both builds exactly; make sdk-public-api compares the entry points with wrapper/package.json and wrapper/tsconfig.json.",
   "rootSymbols": [
     "ClockifyApiClient",

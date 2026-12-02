@@ -6,9 +6,9 @@ import { describe, expect, it } from "vitest";
 const SRC = path.resolve(import.meta.dirname, "../src");
 
 const HEAVY = new Set([
-    "clockify-sdk-ts-115",
-    "clockify-sdk-ts-115/create-client",
-    "clockify-sdk-ts-115/scoped-client",
+    "@apet97/clockify115-sdk",
+    "@apet97/clockify115-sdk/create-client",
+    "@apet97/clockify115-sdk/scoped-client",
     "zod",
     "cli-table3",
 ]);

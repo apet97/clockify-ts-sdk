@@ -127,7 +127,7 @@ export const registerApiCommand: Registrar = (program, services) => {
             };
             const write = await writeFailure(this, cause);
             if (write) {
-                const { classifyClockifyError } = await import("clockify-sdk-ts-115/errors");
+                const { classifyClockifyError } = await import("@apet97/clockify115-sdk/errors");
                 const classified = classifyClockifyError(cause);
                 Object.assign(payload, { retryable: classified?.retryable, recovery: classified?.recovery }, write);
             }
@@ -230,7 +230,7 @@ const PAGE_SIZE_NAMES = ["page-size", "pageSize", "size", "limit"];
 const LARGEST_PAGE = 200;
 
 async function pagingOf(path: string): Promise<{ first: number; sizeName: string }> {
-    const { operations } = await import("clockify-sdk-ts-115/operations");
+    const { operations } = await import("@apet97/clockify115-sdk/operations");
     const segments = path.split("?", 1)[0]?.split("/") ?? [];
     for (const operation of operations().values()) {
         const { page, ...query } = operation.input.properties?.query?.properties ?? {};
@@ -319,7 +319,7 @@ function parseLastPageHeader(value: string | null): boolean | undefined {
 }
 
 async function rawApiError(response: Response, body: unknown, page?: number, cause?: Error) {
-    const { ClockifyApiError } = await import("clockify-sdk-ts-115");
+    const { ClockifyApiError } = await import("@apet97/clockify115-sdk");
     return new ClockifyApiError({
         message: `HTTP ${response.status}${page === undefined ? "" : ` on page ${page}`}`,
         statusCode: response.status,

@@ -77,7 +77,7 @@ observed on a real workspace. Clockify can change any of this without notice.
 ## Updates that replace the record
 
 A PUT replaces the record. A field that the body leaves out is cleared, reset, kept or refused, depending on the field.
-`clockify-sdk-ts-115/updates` reads the record, carries over every field that the read returns, in the form that the
+`@apet97/clockify115-sdk/updates` reads the record, carries over every field that the read returns, in the form that the
 PUT accepts, and applies only your change. A record without a field that the live read always has is refused.
 
 | Record | A PUT without the field |
@@ -149,7 +149,7 @@ PUT accepts, and applies only your change. A record without a field that the liv
 | Expense `amount`, written | major units (dollars) |
 | Expense `total`, read | minor units (cents) |
 
-`clockify-sdk-ts-115/money` converts each of them and refuses an amount that is not exact.
+`@apet97/clockify115-sdk/money` converts each of them and refuses an amount that is not exact.
 
 - A rate is written as `{amount}`. Reading a rate route answers 405; the project or the membership holds the value.
 

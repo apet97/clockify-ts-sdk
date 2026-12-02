@@ -1,4 +1,4 @@
-import { createClockifyClient, paginatedList } from "clockify-sdk-ts-115";
+import { createClockifyClient, paginatedList } from "@apet97/clockify115-sdk";
 
 async function main(): Promise<void> {
     const client = createClockifyClient();

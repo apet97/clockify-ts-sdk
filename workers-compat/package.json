@@ -2,13 +2,13 @@
   "name": "workers-compat",
   "private": true,
   "type": "module",
-  "description": "Proves clockify-sdk-ts-115 runs on Cloudflare Workers with nodejs_compat: import, construct a client, issue a request in workerd, and bundle with wrangler.",
+  "description": "Proves @apet97/clockify115-sdk runs on Cloudflare Workers with nodejs_compat: import, construct a client, issue a request in workerd, and bundle with wrangler.",
   "scripts": {
     "test": "vitest run",
     "bundle": "wrangler deploy --dry-run --outdir dist"
   },
   "dependencies": {
-    "clockify-sdk-ts-115": "file:../wrapper"
+    "@apet97/clockify115-sdk": "file:../wrapper"
   },
   "devDependencies": {
     "@cloudflare/vitest-pool-workers": "^0.20.3",

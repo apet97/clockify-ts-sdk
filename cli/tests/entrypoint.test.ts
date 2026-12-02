@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { createTestDelivery } from "clockify-sdk-ts-115/webhooks";
+import { createTestDelivery } from "@apet97/clockify115-sdk/webhooks";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const CLI_ENTRY = path.resolve(import.meta.dirname, "../src/index.ts");

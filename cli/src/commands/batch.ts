@@ -1,6 +1,6 @@
 import { setTimeout as delay } from "node:timers/promises";
 
-import type { Operation, OperationInput } from "clockify-sdk-ts-115/operations";
+import type { Operation, OperationInput } from "@apet97/clockify115-sdk/operations";
 import { Option, type Command } from "commander";
 
 import type { ClockifyClient } from "../client.js";
@@ -34,7 +34,7 @@ const LONGEST_WAIT_MS = 60_000;
 const IS_A_FILE = "The response is a file; use `clk115 operations call --output-file`.";
 
 async function parseRows(text: string, workspaceId: () => string): Promise<Row[]> {
-    const { operationInputProblems } = await import("clockify-sdk-ts-115/operations");
+    const { operationInputProblems } = await import("@apet97/clockify115-sdk/operations");
     const rows: Row[] = [];
     const problems: string[] = [];
     for (const [number, line] of text.split("\n").entries()) {
@@ -82,8 +82,8 @@ function described({ index, id, operation }: Row) {
 }
 
 async function loadSdk() {
-    const operations = await import("clockify-sdk-ts-115/operations");
-    return { ...operations, ...(await import("clockify-sdk-ts-115/errors")) };
+    const operations = await import("@apet97/clockify115-sdk/operations");
+    return { ...operations, ...(await import("@apet97/clockify115-sdk/errors")) };
 }
 
 interface Control {

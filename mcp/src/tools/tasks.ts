@@ -1,7 +1,7 @@
+import { toMinor } from "@apet97/clockify115-sdk/money";
+import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
+import { taskUpdate } from "@apet97/clockify115-sdk/updates";
 import type { McpServer } from "@modelcontextprotocol/server";
-import { toMinor } from "clockify-sdk-ts-115/money";
-import { type ClockifyApi } from "clockify-sdk-ts-115/requests";
-import { taskUpdate } from "clockify-sdk-ts-115/updates";
 import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../arg-shapes.js";

@@ -1,7 +1,7 @@
+import type { ClockifyApi } from "@apet97/clockify115-sdk";
+import { findUserGroup, listGroupMembers } from "@apet97/clockify115-sdk/lookup";
+import { resolveUserRef } from "@apet97/clockify115-sdk/resolve";
 import type { McpServer } from "@modelcontextprotocol/server";
-import type { ClockifyApi } from "clockify-sdk-ts-115";
-import { findUserGroup, listGroupMembers } from "clockify-sdk-ts-115/lookup";
-import { resolveUserRef } from "clockify-sdk-ts-115/resolve";
 import { z } from "zod";
 
 import { zNumberLike } from "../arg-shapes.js";

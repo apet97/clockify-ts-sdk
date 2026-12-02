@@ -1,7 +1,7 @@
+import { type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
+import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-events";
+import { assertSafeWebhookUrl } from "@apet97/clockify115-sdk/webhooks";
 import type { CallToolResult } from "@modelcontextprotocol/server";
-import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
-import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "clockify-sdk-ts-115/webhook-events";
-import { assertSafeWebhookUrl } from "clockify-sdk-ts-115/webhooks";
 
 import { dispatchedWrite, createdRefs, successResult } from "../../result.js";
 import { totalUnitOf } from "../expenses.js";

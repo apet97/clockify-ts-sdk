@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { ConflictError, createClockifyClient, promoteApiError } from "clockify-sdk-ts-115";
+import { ConflictError, createClockifyClient, promoteApiError } from "@apet97/clockify115-sdk";
 
 const apiKey = process.env.CLOCKIFY_API_KEY;
 const workspaceId = process.env.CLOCKIFY_WORKSPACE_ID;

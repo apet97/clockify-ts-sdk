@@ -1,4 +1,4 @@
-name: Release clockify-sdk-ts-115 to npm
+name: Release @apet97/clockify115-sdk to npm
 
 # A pushed clockify115-sdk-v* tag may publish only after the complete proof and exact
 # artifact/integrity checks. Manual repository proof runs in ci.yml; this
@@ -14,7 +14,7 @@ env:
 
 jobs:
   publish:
-    name: Prove and release clockify-sdk-ts-115
+    name: Prove and release @apet97/clockify115-sdk
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -81,16 +81,16 @@ jobs:
           make sdk-codegen-drift sdk-codegen-test
 
       # Build before test: wrapper/examples import the published subpaths
-      # (clockify-sdk-ts-115/ensure), which resolve only once dist/ exists.
+      # (@apet97/clockify115-sdk/ensure), which resolve only once dist/ exists.
       # A developer machine always has a stale dist, so this ordering bug is
       # visible only in a fresh checkout.
       - name: Sync, type-check, build (ESM + CJS), test, verify dual build
         working-directory: .
         run: |
-          npm run type-check -w clockify-sdk-ts-115
-          npm run build -w clockify-sdk-ts-115
-          npm test -w clockify-sdk-ts-115
-          npm run build:smoke -w clockify-sdk-ts-115
+          npm run type-check -w @apet97/clockify115-sdk
+          npm run build -w @apet97/clockify115-sdk
+          npm test -w @apet97/clockify115-sdk
+          npm run build:smoke -w @apet97/clockify115-sdk
 
       - name: Run release-blocking contract proof
         working-directory: .
@@ -102,7 +102,7 @@ jobs:
 
       - name: Pack (dry-run smoke before publish)
         working-directory: .
-        run: npm pack --dry-run -w clockify-sdk-ts-115
+        run: npm pack --dry-run -w @apet97/clockify115-sdk
 
       - name: Verify tag matches package version
         working-directory: .
@@ -121,7 +121,7 @@ jobs:
           PACK_DIR="$RUNNER_TEMP/clockify-sdk-pack"
           PACK_JSON="$PACK_DIR/pack.json"
           mkdir -p "$PACK_DIR"
-          npm pack -w clockify-sdk-ts-115 --json --pack-destination "$PACK_DIR" > "$PACK_JSON"
+          npm pack -w @apet97/clockify115-sdk --json --pack-destination "$PACK_DIR" > "$PACK_JSON"
           PACKAGE_FILENAME="$(node -e '
             const { readFileSync } = require("node:fs");
             process.stdout.write(JSON.parse(readFileSync(process.argv[1], "utf8"))[0].filename);

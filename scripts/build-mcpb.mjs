@@ -120,10 +120,10 @@ function pruneProductionTree(directory, relative = "") {
 let stageRoot;
 try {
     if (!existsSync(path.join(mcpDir, "dist", "index.js"))) {
-        fail("mcp/dist/index.js is missing. Build first: npm run build -w @apet97/clockify-mcp-115");
+        fail("mcp/dist/index.js is missing. Build first: npm run build -w @apet97/clockify115-mcp");
     }
     if (!existsSync(path.join(root, "wrapper", "dist"))) {
-        fail("wrapper/dist is missing. Build first: npm run build -w clockify-sdk-ts-115");
+        fail("wrapper/dist is missing. Build first: npm run build -w @apet97/clockify115-sdk");
     }
 
     const mcpPkg = JSON.parse(readFileSync(path.join(mcpDir, "package.json"), "utf8"));
@@ -147,7 +147,7 @@ try {
 
     const packJson = execFileSync(
         "npm",
-        ["pack", "-w", "clockify-sdk-ts-115", "--pack-destination", stageRoot, "--json"],
+        ["pack", "-w", "@apet97/clockify115-sdk", "--pack-destination", stageRoot, "--json"],
         { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], maxBuffer: 64 * 1024 * 1024 },
     );
     const wrapperTarball = JSON.parse(packJson)[0].filename;

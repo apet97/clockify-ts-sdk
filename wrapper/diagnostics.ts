@@ -190,7 +190,7 @@ function runtimeCheck(nodeVersion: string | undefined): ClockifyDiagnosticCheck 
     const ok = major > 22 || (major === 22 && minor >= 13);
     const recovery = ok
         ? undefined
-        : "Install Node.js 22.13 or newer before using clockify-sdk-ts-115.";
+        : "Install Node.js 22.13 or newer before using @apet97/clockify115-sdk.";
     return {
         ok,
         status: ok ? "supported" : "unsupported",

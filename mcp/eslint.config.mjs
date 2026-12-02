@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * ESLint config for the @apet97/clockify-mcp-115 hand-written surface
+ * ESLint config for the @apet97/clockify115-mcp hand-written surface
  * (src/** plus tests/**). Type-aware rules read each file in the first program
  * that holds it. tsconfig.lint.json holds the Node sources and their tests
  * without the DOM library, as the build compiles them. tsconfig.app.json holds

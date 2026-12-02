@@ -1,6 +1,6 @@
 import { Buffer } from "node:buffer";
 
-import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
+import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 
 import { isCurrencyCode, isRecord, REPORTS_APP_MODEL_BYTE_LIMIT } from "./constants.js";
 import {

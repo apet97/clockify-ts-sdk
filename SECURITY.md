@@ -2,8 +2,8 @@
 
 ## Supported versions
 
-The packages are `clockify-sdk-ts-115`, `@apet97/clockify-cli-115` and
-`@apet97/clockify-mcp-115`. Security fixes go into the latest version of each.
+The packages are `@apet97/clockify115-sdk`, `@apet97/clockify115-cli` and
+`@apet97/clockify115-mcp`. Security fixes go into the latest version of each.
 
 ## Reporting a Vulnerability
 
@@ -17,7 +17,7 @@ Use one of the private disclosure channels below:
    This gives us a private channel to discuss the issue + draft a
    CVE if needed.
 2. **Direct email** — `petkovic.aleksandar037@gmail.com` with
-   subject prefix `[security] clockify-sdk-ts-115:`. PGP key
+   subject prefix `[security] @apet97/clockify115-sdk:`. PGP key
    fingerprint not yet published; ping if you need one.
 
 ### What to include

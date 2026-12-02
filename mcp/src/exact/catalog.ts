@@ -1,5 +1,5 @@
+import { operations, type Operation, type OperationSchema } from "@apet97/clockify115-sdk/operations";
 import type { JsonSchemaType } from "@modelcontextprotocol/server";
-import { operations, type Operation, type OperationSchema } from "clockify-sdk-ts-115/operations";
 
 export type ExactName = Operation["mcp"]["exact"];
 export interface ExactOperation extends Omit<Operation, "name" | "effect" | "input" | "mcp"> {

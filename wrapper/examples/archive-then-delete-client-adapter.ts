@@ -1,9 +1,9 @@
-import type { createClockifyClient } from "clockify-sdk-ts-115";
+import type { createClockifyClient } from "@apet97/clockify115-sdk";
 import {
     archiveThenDeleteClient,
     type ArchiveThenDeleteAdapter,
-} from "clockify-sdk-ts-115/ensure";
-import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+} from "@apet97/clockify115-sdk/ensure";
+import type { ClockifyApi, ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 
 type ClockifyClient = ReturnType<typeof createClockifyClient>;
 

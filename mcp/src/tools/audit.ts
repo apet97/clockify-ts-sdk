@@ -1,5 +1,5 @@
+import { AUDIT_LOG_ACTIONS, type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import type { McpServer } from "@modelcontextprotocol/server";
-import { AUDIT_LOG_ACTIONS, type ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../arg-shapes.js";

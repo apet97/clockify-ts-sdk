@@ -1,4 +1,4 @@
-import type { ResponseAwarePromise } from "clockify-sdk-ts-115/with-response";
+import type { ResponseAwarePromise } from "@apet97/clockify115-sdk/with-response";
 import type { Command } from "commander";
 
 import { isMutationCommand } from "./commands/leaf-command.js";
@@ -103,6 +103,6 @@ async function writeStage(attempt: WriteAttempt | undefined, cause: unknown, sta
     if (attempt === undefined) return "before_dispatch";
     if (applied(attempt.progress) || (status !== undefined && isSuccess(status))) return "applied_render_failed";
     if (attempt.afterAppliedWrite) return "partially_applied";
-    const { classifyWriteOutcome } = await import("clockify-sdk-ts-115/errors");
+    const { classifyWriteOutcome } = await import("@apet97/clockify115-sdk/errors");
     return classifyWriteOutcome(cause) === "definitely-failed" ? "dispatched_rejected" : "dispatched_unknown";
 }

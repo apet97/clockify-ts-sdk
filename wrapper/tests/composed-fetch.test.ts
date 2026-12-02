@@ -71,7 +71,7 @@ async function fetchOutcomeWithin(
 
 describe("defaultUserAgent", () => {
     it("starts with the package name + version", () => {
-        expect(defaultUserAgent()).toMatch(/^clockify-sdk-ts-115\/[\d.]+/);
+        expect(defaultUserAgent()).toMatch(/^clockify115-sdk\/[\d.]+/);
     });
 
     it("includes Node.js runtime, platform, and arch", () => {
@@ -101,7 +101,7 @@ describe("composedFetch — header injection", () => {
         const f = composedFetch({ fetch: fn });
         await f("https://example.test/x");
         const headers = new Headers(calls[0]!.init?.headers);
-        expect(headers.get(USER_AGENT_HEADER)).toMatch(/^clockify-sdk-ts-115\//);
+        expect(headers.get(USER_AGENT_HEADER)).toMatch(/^clockify115-sdk\//);
     });
 
     it("respects a string userAgent override", async () => {
@@ -2429,7 +2429,7 @@ describe("composedFetch — hook-failure warning prefix (mutant 422)", () => {
             expect(res.status).toBe(200);
             expect(warn).toHaveBeenCalledTimes(1);
             expect(warn).toHaveBeenCalledWith(
-                "clockify-sdk-ts-115 composedFetch hook failed:",
+                "@apet97/clockify115-sdk composedFetch hook failed:",
                 hookErr,
             );
         } finally {

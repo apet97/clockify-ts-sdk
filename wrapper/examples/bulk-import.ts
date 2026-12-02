@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 
-import { createClockifyClient, iterAll } from "clockify-sdk-ts-115";
-import { classifyWriteOutcome, clockifyErrorDetail } from "clockify-sdk-ts-115/errors";
+import { createClockifyClient, iterAll } from "@apet97/clockify115-sdk";
+import { classifyWriteOutcome, clockifyErrorDetail } from "@apet97/clockify115-sdk/errors";
 
 interface Row {
     readonly start: string;

@@ -1,5 +1,5 @@
-import type { createClockifyClient } from "clockify-sdk-ts-115";
-import type { ClockifyRoutingOptions } from "clockify-sdk-ts-115/create-client";
+import type { createClockifyClient } from "@apet97/clockify115-sdk";
+import type { ClockifyRoutingOptions } from "@apet97/clockify115-sdk/create-client";
 import type { Command } from "commander";
 
 import { isMutationCommand } from "./commands/leaf-command.js";
@@ -24,7 +24,7 @@ export async function buildRoutingOptions(
         );
     }
 
-    const { CLOCKIFY_REGIONAL_PREFIXES, CLOCKIFY_REGIONS, routingFromRegion } = await import("clockify-sdk-ts-115/create-client");
+    const { CLOCKIFY_REGIONAL_PREFIXES, CLOCKIFY_REGIONS, routingFromRegion } = await import("@apet97/clockify115-sdk/create-client");
     return routingFromRegion(region, subdomain, {
         subdomainNeedsRegionalPrefix: (got) =>
             new UsageError(`--subdomain requires --region (got ${JSON.stringify(got)}). Provide one of: ${CLOCKIFY_REGIONAL_PREFIXES.join(", ")}.`),
@@ -84,7 +84,7 @@ async function createRoutedClient(
     transport?: typeof fetch,
 ) {
     const routing = await buildRoutingOptions(config.region, config.subdomain, config.baseUrl);
-    const { createClockifyClient } = await import("clockify-sdk-ts-115");
+    const { createClockifyClient } = await import("@apet97/clockify115-sdk");
     const options = { apiKey, allowNonClockifyHttpsHost: false, ...(transport && { fetch: transport }) };
     const client = routing === undefined
         ? createClockifyClient({ ...options, ...(config.baseUrl !== undefined && { environment: config.baseUrl }) })

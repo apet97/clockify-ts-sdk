@@ -1,6 +1,6 @@
-import { entityId } from "clockify-sdk-ts-115/operation-receipt";
-import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
-import { runningEntryOf } from "clockify-sdk-ts-115/timer";
+import { entityId } from "@apet97/clockify115-sdk/operation-receipt";
+import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
+import { runningEntryOf } from "@apet97/clockify115-sdk/timer";
 import type { Command } from "commander";
 
 import { formatIsoDuration } from "../duration.js";

@@ -1,4 +1,4 @@
-import type { ClockifyApi } from "clockify-sdk-ts-115";
+import type { ClockifyApi } from "@apet97/clockify115-sdk";
 import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";

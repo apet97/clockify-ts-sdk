@@ -1,5 +1,5 @@
-import { createClockifyClient } from "clockify-sdk-ts-115";
-import { projectUpdate, UnsafeUpdateError } from "clockify-sdk-ts-115/updates";
+import { createClockifyClient } from "@apet97/clockify115-sdk";
+import { projectUpdate, UnsafeUpdateError } from "@apet97/clockify115-sdk/updates";
 
 const apiKey = process.env.CLOCKIFY_API_KEY;
 const workspaceId = process.env.CLOCKIFY_WORKSPACE_ID;

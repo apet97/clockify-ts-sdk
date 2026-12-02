@@ -1,4 +1,4 @@
-import { ClockifyApiError } from "clockify-sdk-ts-115";
+import { ClockifyApiError } from "@apet97/clockify115-sdk";
 import { describe, expect, it } from "vitest";
 
 import { startWork, stopWork, switchWork } from "../src/tools/workflows/time-tracking.js";

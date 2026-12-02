@@ -1,4 +1,4 @@
-import { DAYS_OF_WEEK, type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { DAYS_OF_WEEK, type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";

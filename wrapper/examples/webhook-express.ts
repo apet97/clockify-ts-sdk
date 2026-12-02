@@ -1,4 +1,4 @@
-import { createTestDelivery, createWebhookReceiver } from "clockify-sdk-ts-115/webhooks";
+import { createTestDelivery, createWebhookReceiver } from "@apet97/clockify115-sdk/webhooks";
 
 const token = process.env.CLOCKIFY_WEBHOOK_TOKEN ?? "demo-token-32-chars-aaaaaaaaaaaa";
 

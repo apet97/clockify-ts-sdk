@@ -1,7 +1,7 @@
-# @apet97/clockify-cli-115
+# @apet97/clockify115-cli
 
 Command-line interface for [Clockify](https://clockify.me/), built on
-top of `clockify-sdk-ts-115`.
+top of `@apet97/clockify115-sdk`.
 
 Requires Node.js `>=22.13.0`.
 
@@ -11,7 +11,7 @@ Two binaries, identical behavior:
 - `clk115` — short alias
 
 ```sh
-npm i -g @apet97/clockify-cli-115
+npm i -g @apet97/clockify115-cli
 clk115 auth login                # or: export CLOCKIFY_API_KEY=... and CLOCKIFY_WORKSPACE_ID=...
 
 clk115 status

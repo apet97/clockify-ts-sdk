@@ -1,4 +1,4 @@
-import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import type { Command } from "commander";
 
 import { printRecords } from "../output.js";

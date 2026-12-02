@@ -1,6 +1,6 @@
-import { listExpensesFiltered } from "clockify-sdk-ts-115/expense-list";
-import { expenseAmountToWire } from "clockify-sdk-ts-115/money";
-import { expenseChangeFields } from "clockify-sdk-ts-115/updates";
+import { listExpensesFiltered } from "@apet97/clockify115-sdk/expense-list";
+import { expenseAmountToWire } from "@apet97/clockify115-sdk/money";
+import { expenseChangeFields } from "@apet97/clockify115-sdk/updates";
 import { InvalidArgumentError, type Command } from "commander";
 
 import { UsageError } from "../failure.js";

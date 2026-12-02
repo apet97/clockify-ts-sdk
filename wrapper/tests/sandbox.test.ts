@@ -34,7 +34,7 @@ if (!liveSandboxAvailable) {
     );
 }
 
-describeLive("clockify-sdk-ts-115 live sandbox", () => {
+describeLive("@apet97/clockify115-sdk live sandbox", () => {
     let client: ClockifyClient;
     beforeAll(() => {
         client = createClockifyClient({ apiKey: apiKey! });

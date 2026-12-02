@@ -1,5 +1,5 @@
+import { assertSafeWebhookUrl } from "@apet97/clockify115-sdk/webhooks";
 import type { McpServer } from "@modelcontextprotocol/server";
-import { assertSafeWebhookUrl } from "clockify-sdk-ts-115/webhooks";
 
 import { cancelReaderWithoutWaiting, readStreamChunk, releaseReaderLock } from "../bounded-stream.js";
 import type { Context } from "../client.js";
@@ -11,7 +11,7 @@ import { redactWebhook } from "../tools/webhooks.js";
 
 import type { ExactOperation } from "./catalog.js";
 
-const sdk = () => import("clockify-sdk-ts-115");
+const sdk = () => import("@apet97/clockify115-sdk");
 
 type Fields = Record<string, unknown>;
 function fields(value: unknown): Fields {

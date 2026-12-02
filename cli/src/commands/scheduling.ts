@@ -1,4 +1,4 @@
-import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import type { Command } from "commander";
 
 import type { ClockifyClient } from "../client.js";
@@ -181,7 +181,7 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
                     publication = { kind: "published" };
                 } catch (err) {
                     const detail = err instanceof Error ? err.message : String(err);
-                    const { classifyWriteOutcome } = await import("clockify-sdk-ts-115/errors");
+                    const { classifyWriteOutcome } = await import("@apet97/clockify115-sdk/errors");
                     const published = classifyWriteOutcome(err) === "definitely-failed"
                         ? false
                         : await readPublication(client, { workspaceId, start, end }, created.id);

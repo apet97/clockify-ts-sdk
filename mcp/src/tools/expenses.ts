@@ -1,9 +1,9 @@
+import { listExpensesFiltered } from "@apet97/clockify115-sdk/expense-list";
+import { mapPage } from "@apet97/clockify115-sdk/iter";
+import { expenseCategoriesOf, findExpenseCategory } from "@apet97/clockify115-sdk/lookup";
+import { defined, type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
+import { expenseCategoryUpdate, expenseChangeFields } from "@apet97/clockify115-sdk/updates";
 import type { McpServer } from "@modelcontextprotocol/server";
-import { listExpensesFiltered } from "clockify-sdk-ts-115/expense-list";
-import { mapPage } from "clockify-sdk-ts-115/iter";
-import { expenseCategoriesOf, findExpenseCategory } from "clockify-sdk-ts-115/lookup";
-import { defined, type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
-import { expenseCategoryUpdate, expenseChangeFields } from "clockify-sdk-ts-115/updates";
 import { z } from "zod";
 
 import { zNumberLike } from "../arg-shapes.js";

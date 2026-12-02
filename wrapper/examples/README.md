@@ -1,8 +1,8 @@
-# clockify-sdk-ts-115 examples
+# @apet97/clockify115-sdk examples
 
 Runnable starter scripts for every major SDK surface. Each file
 imports from the package via its name (`import { ... } from
-"clockify-sdk-ts-115"`) so copy-pasting into a real project requires
+"@apet97/clockify115-sdk"`) so copy-pasting into a real project requires
 no path changes.
 
 ## Running locally (from the wrapper/ directory)

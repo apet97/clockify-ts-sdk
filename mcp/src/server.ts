@@ -75,7 +75,7 @@ export function buildServer(ctx: Context, options: BuildServerOptions = {}): Mcp
     const readOnly = options.readOnly ?? false;
     const server = new McpServer(
         {
-            name: "@apet97/clockify-mcp-115",
+            name: "@apet97/clockify115-mcp",
             version: PACKAGE_VERSION,
         },
         {

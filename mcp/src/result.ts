@@ -1,16 +1,16 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
-import { fromJsonSchema, type JsonSchemaType } from "@modelcontextprotocol/server";
-import type { CallToolResult, McpServer, RegisteredTool, ServerContext, StandardSchemaWithJSON } from "@modelcontextprotocol/server";
 import {
     errorCodeForMessage,
     errorCodeForStatus,
     recoveryForCode,
     retryableForCode,
     type ClockifyErrorCode,
-} from "clockify-sdk-ts-115/error-codes";
-import { classifyWriteOutcome, classifyClockifyError, clockifyErrorDetail, promoteApiError, RateLimitError } from "clockify-sdk-ts-115/errors";
-import { entityId } from "clockify-sdk-ts-115/operation-receipt";
+} from "@apet97/clockify115-sdk/error-codes";
+import { classifyWriteOutcome, classifyClockifyError, clockifyErrorDetail, promoteApiError, RateLimitError } from "@apet97/clockify115-sdk/errors";
+import { entityId } from "@apet97/clockify115-sdk/operation-receipt";
+import { fromJsonSchema, type JsonSchemaType } from "@modelcontextprotocol/server";
+import type { CallToolResult, McpServer, RegisteredTool, ServerContext, StandardSchemaWithJSON } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 import type { Context } from "./client.js";

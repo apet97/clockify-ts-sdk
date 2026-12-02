@@ -1,10 +1,10 @@
-import type { McpServer } from "@modelcontextprotocol/server";
 import {
     defined,
     SHARED_REPORT_TYPES,
     type ClockifyApi,
     type ClockifyRequestBody,
-} from "clockify-sdk-ts-115/requests";
+} from "@apet97/clockify115-sdk/requests";
+import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 import { zNumberLike, zTimeViewMode } from "../arg-shapes.js";

@@ -1,4 +1,4 @@
-import { createClockifyClient } from "clockify-sdk-ts-115";
+import { createClockifyClient } from "@apet97/clockify115-sdk";
 import { randomUUID } from "node:crypto";
 
 async function main(): Promise<void> {

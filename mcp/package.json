@@ -1,6 +1,6 @@
 {
-  "name": "@apet97/clockify-mcp-115",
-  "version": "9.0.0",
+  "name": "@apet97/clockify115-mcp",
+  "version": "0.1.0",
   "description": "Unofficial, community-built \u2014 not affiliated with CAKE.com or Clockify. Model Context Protocol server for Clockify. TypeScript sibling to go-clockify (the Go MCP).",
   "license": "MIT",
   "author": "Aleksandar Petkovi\u0107 <petkovic.aleksandar037@gmail.com>",
@@ -61,7 +61,7 @@
     "dev": "node ../scripts/generate-package-versions.mjs && tsx src/index.ts",
     "test": "node ../scripts/generate-package-versions.mjs && vitest run",
     "test:coverage": "node ../scripts/generate-package-versions.mjs && vitest run --coverage",
-    "mutation": "node ../scripts/generate-package-versions.mjs && npm run build -w clockify-sdk-ts-115 && cd .. && CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' stryker run mcp/stryker.conf.json",
+    "mutation": "node ../scripts/generate-package-versions.mjs && npm run build -w @apet97/clockify115-sdk && cd .. && CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' stryker run mcp/stryker.conf.json",
     "test:watch": "node ../scripts/generate-package-versions.mjs && vitest",
     "type-check": "node ../scripts/generate-package-versions.mjs && tsc -p tsconfig.json --noEmit && tsc -p tsconfig.app.json --noEmit",
     "lint": "eslint .",
@@ -76,7 +76,7 @@
     "zod": "^4.4.3"
   },
   "peerDependencies": {
-    "clockify-sdk-ts-115": "^7.0.0"
+    "@apet97/clockify115-sdk": "^0.1.0"
   },
   "devDependencies": {
     "@modelcontextprotocol/client": "^2.0.0",
@@ -84,7 +84,7 @@
     "@modelcontextprotocol/ext-apps": "^2.0.4",
     "@modelcontextprotocol/sdk": "^1.30.0",
     "@types/pg": "^8.23.1",
-    "clockify-sdk-ts-115": "*",
+    "@apet97/clockify115-sdk": "*",
     "fast-check": "^4.9.0",
     "happy-dom": "^21.0.4",
     "typescript": "^7.0.2"

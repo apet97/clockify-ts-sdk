@@ -31,5 +31,5 @@
       "examplesDir": "wrapper/examples"
     }
   ],
-  "compiledBy": "npm run type-check -w clockify-sdk-ts-115"
+  "compiledBy": "npm run type-check -w @apet97/clockify115-sdk"
 }

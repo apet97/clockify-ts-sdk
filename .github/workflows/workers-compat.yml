@@ -23,7 +23,7 @@ jobs:
         run: |
           npm ci
           make sdk-codegen
-          npm run build -w clockify-sdk-ts-115
+          npm run build -w @apet97/clockify115-sdk
       - name: Run workerd tests
         working-directory: workers-compat
         run: |

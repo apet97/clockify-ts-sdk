@@ -1,5 +1,5 @@
-import { iterAll, type PaginatedRequest } from "clockify-sdk-ts-115/iter";
-import { looksLikeClockifyId, matchByName } from "clockify-sdk-ts-115/resolve";
+import { iterAll, type PaginatedRequest } from "@apet97/clockify115-sdk/iter";
+import { looksLikeClockifyId, matchByName } from "@apet97/clockify115-sdk/resolve";
 
 import type { ClockifyClient } from "../client.js";
 import { LookupError } from "../failure.js";

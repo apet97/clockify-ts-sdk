@@ -1,4 +1,4 @@
-import { errorCodeForMessage } from "clockify-sdk-ts-115/error-codes";
+import { errorCodeForMessage } from "@apet97/clockify115-sdk/error-codes";
 import { describe, expect, it } from "vitest";
 
 

@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 
-import { createClockifyClient } from "clockify-sdk-ts-115";
-import { clockifyDiagnostics } from "clockify-sdk-ts-115/diagnostics";
-import { ClockifyResponseDecodeError } from "clockify-sdk-ts-115/errors";
+import { createClockifyClient } from "@apet97/clockify115-sdk";
+import { clockifyDiagnostics } from "@apet97/clockify115-sdk/diagnostics";
+import { ClockifyResponseDecodeError } from "@apet97/clockify115-sdk/errors";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { buildClient, type ClockifyClient } from "../src/client.js";

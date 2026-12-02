@@ -6,7 +6,7 @@ import { PublishedArtifactError } from "../lib/published-artifact.mjs";
 
 const SDK_PKG = {
     id: "sdk",
-    registrySpec: "clockify-sdk-ts-115@latest",
+    registrySpec: "@apet97/clockify115-sdk@latest",
     candidateRoot: "/fake/wrapper",
 };
 

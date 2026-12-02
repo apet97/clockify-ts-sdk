@@ -1,6 +1,6 @@
+import { entityId } from "@apet97/clockify115-sdk/operation-receipt";
+import { resolveGroupRefs, resolveUserRefs } from "@apet97/clockify115-sdk/resolve";
 import type { CallToolResult } from "@modelcontextprotocol/server";
-import { entityId } from "clockify-sdk-ts-115/operation-receipt";
-import { resolveGroupRefs, resolveUserRefs } from "clockify-sdk-ts-115/resolve";
 
 import type { Context } from "../client.js";
 

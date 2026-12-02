@@ -364,7 +364,7 @@ test("all four surfaces run after a failure and cleanup still runs exactly once"
             wrapperCall && { command: wrapperCall.command, args: wrapperCall.args },
             {
                 command: "npm",
-                args: ["run", "test:sandbox", "-w", "clockify-sdk-ts-115"],
+                args: ["run", "test:sandbox", "-w", "@apet97/clockify115-sdk"],
             },
         );
         assert.equal(new Set(calls.map(({ prefix }) => prefix)).size, 1);

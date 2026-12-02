@@ -98,7 +98,7 @@ sdk-codegen-sync:
 	cd wrapper && npm run sync
 sdk-codegen: sdk-codegen-sync
 sdk-wrapper-build: sdk-codegen-sync
-	npm run build -w clockify-sdk-ts-115
+	npm run build -w @apet97/clockify115-sdk
 sdk-codegen-drift:
 	node scripts/generate-sdk-from-openapi.mjs --check
 sdk-codegen-test:
@@ -204,7 +204,7 @@ dependency-boundary:
 	node scripts/check-dependency-boundary.mjs
 .PHONY: mcp-context-budget
 mcp-context-budget: sdk-wrapper-build
-	npm run build -w @apet97/clockify-mcp-115
+	npm run build -w @apet97/clockify115-mcp
 	node --test scripts/check-mcp-context-budget.test.mjs
 	node scripts/check-mcp-context-budget.mjs
 
@@ -231,9 +231,9 @@ mcp-gates:
 	cd mcp && npm run type-check && npm test && npm run build && npm pack --dry-run
 
 lint:
-	npm run lint -w clockify-sdk-ts-115
-	npm run lint -w @apet97/clockify-cli-115
-	npm run lint -w @apet97/clockify-mcp-115
+	npm run lint -w @apet97/clockify115-sdk
+	npm run lint -w @apet97/clockify115-cli
+	npm run lint -w @apet97/clockify115-mcp
 
 pack-snapshot:
 	npm run build
@@ -251,8 +251,8 @@ pack-smoke:
 	node scripts/pack-consumer-smoke.mjs
 
 mcpb: mcpb-validate
-	npm run build -w clockify-sdk-ts-115
-	npm run build -w @apet97/clockify-mcp-115
+	npm run build -w @apet97/clockify115-sdk
+	npm run build -w @apet97/clockify115-mcp
 	node scripts/build-mcpb.mjs
 
 mcpb-validate:
@@ -263,7 +263,7 @@ mcpb-smoke: mcpb
 	node scripts/smoke-mcpb.mjs
 
 breaking-typecheck:
-	npm run type-check:breaking -w clockify-sdk-ts-115
+	npm run type-check:breaking -w @apet97/clockify115-sdk
 
 published-surface-diff:
 	node --test scripts/lib/published-artifact.test.mjs scripts/published-surface-diff/diff-engine.test.mjs \
@@ -330,17 +330,17 @@ coverage: sdk-codegen
 	$(MAKE) --no-print-directory coverage-run
 
 coverage-run:
-	CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' npm run test:coverage -w clockify-sdk-ts-115
-	CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' npm run test:coverage -w @apet97/clockify-cli-115
-	CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' npm run test:coverage -w @apet97/clockify-mcp-115
+	CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' npm run test:coverage -w @apet97/clockify115-sdk
+	CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' npm run test:coverage -w @apet97/clockify115-cli
+	CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' npm run test:coverage -w @apet97/clockify115-mcp
 	node scripts/check-coverage-floor.mjs
 
 mutation:
 	@test "$$GITHUB_ACTIONS" = 'true' || { printf '%s\n' 'mutation is GitHub Actions-only; dispatch the Mutation workflow instead' >&2; exit 2; }
 	$(MAKE) --no-print-directory sdk-codegen
-	CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' npm run mutation -w clockify-sdk-ts-115
-	CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' npm run mutation -w @apet97/clockify-mcp-115
-	CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' npm run mutation -w @apet97/clockify-cli-115
+	CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' npm run mutation -w @apet97/clockify115-sdk
+	CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' npm run mutation -w @apet97/clockify115-mcp
+	CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' npm run mutation -w @apet97/clockify115-cli
 	node scripts/check-mutation-score.mjs
 
 mutation-ci:
@@ -351,4 +351,4 @@ size: sdk-wrapper-build
 	$(MAKE) --no-print-directory size-run
 
 size-run:
-	npm run size -w clockify-sdk-ts-115
+	npm run size -w @apet97/clockify115-sdk

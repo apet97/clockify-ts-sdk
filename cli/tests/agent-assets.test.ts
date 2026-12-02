@@ -1,9 +1,9 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
-import { createClockifyClient } from "clockify-sdk-ts-115";
-import { operations } from "clockify-sdk-ts-115/operations";
-import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "clockify-sdk-ts-115/webhook-events";
+import { createClockifyClient } from "@apet97/clockify115-sdk";
+import { operations } from "@apet97/clockify115-sdk/operations";
+import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-events";
 import type { Command } from "commander";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -84,11 +84,11 @@ describe.each(PAGES)("%s", (page) => {
         for (const [, name] of text.matchAll(/--event (\S+)|webhooks trigger (\S+)/g)) {
             if (name !== undefined) expect(CLOCKIFY_WEBHOOK_EVENT_NAMES).toContain(name);
         }
-        for (const [name] of text.matchAll(/\bclockify115(?:-[a-z]+)*\b/g)) expect([...binaries, "clockify115"]).toContain(name);
+        for (const [name] of text.matchAll(/(?<![\w/-])clockify115(?:-[a-z]+)*\b/g)) expect([...binaries, "clockify115"]).toContain(name);
     });
 
     it("names packages and subpaths that exist", () => {
-        for (const [, name = "", subpath] of text.matchAll(/(clockify-sdk-ts-115|@apet97\/clockify-(?:cli|mcp)-115)(\/[a-z-]+)?/g)) {
+        for (const [, name = "", subpath] of text.matchAll(/(@apet97\/clockify115-(?:sdk|cli|mcp))(\/[a-z-]+)?/g)) {
             expect([...packages.keys()]).toContain(name);
             if (subpath) expect(Object.keys(packages.get(name)!.exports ?? {})).toContain(`.${subpath}`);
         }
@@ -140,7 +140,7 @@ describe("commands that choose fields", () => {
 
 describe("the skills", () => {
     it("name update helpers that exist", async () => {
-        const updates = Object.keys(await import("clockify-sdk-ts-115/updates"));
+        const updates = Object.keys(await import("@apet97/clockify115-sdk/updates"));
         const named = [...read("cli/plugin/skills/clockify-sdk/SKILL.md").matchAll(/`(\w+Update)`/g)].map(([, name]) => name);
         expect(named.length).toBeGreaterThan(5);
         expect(named.sort()).toEqual(updates.filter((name) => name.endsWith("Update")).sort());
@@ -171,8 +171,8 @@ describe("docs/api-behavior.md", () => {
     const spans = [...read("docs/api-behavior.md").matchAll(/`([^`]+)`/g)].map(([, span = ""]) => span);
 
     it("names helpers and fields that exist", async () => {
-        const subpaths = Object.keys(packages.get("clockify-sdk-ts-115")!.exports ?? {}).filter((name) => name !== "./package.json");
-        const modules: object[] = await Promise.all(subpaths.map((name) => import(`clockify-sdk-ts-115${name.slice(1)}`)));
+        const subpaths = Object.keys(packages.get("@apet97/clockify115-sdk")!.exports ?? {}).filter((name) => name !== "./package.json");
+        const modules: object[] = await Promise.all(subpaths.map((name) => import(`@apet97/clockify115-sdk${name.slice(1)}`)));
         const helpers = new Set(modules.flatMap((exports) => Object.keys(exports)));
         const spec = read("spec/corrected/clockify.corrected.openapi.yaml");
         const names = spans.filter((span) => /^[a-z]+[A-Z]\w*$/.test(span));

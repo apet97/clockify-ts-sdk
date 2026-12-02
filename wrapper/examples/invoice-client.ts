@@ -1,4 +1,4 @@
-import { invoiceUpdateBodyFromExisting, type ClockifyApi } from "clockify-sdk-ts-115";
+import { invoiceUpdateBodyFromExisting, type ClockifyApi } from "@apet97/clockify115-sdk";
 
 const existingInvoice: ClockifyApi.InvoiceDtoFull = {
     id: "invoice_123",

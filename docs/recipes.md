@@ -103,7 +103,7 @@ for await (const { timeInterval, description } of iterAll(listEntries, { workspa
 The key goes to the OS keychain once. No host configuration holds it.
 
 ```sh
-npm install -g @apet97/clockify-cli-115 @apet97/clockify-mcp-115
+npm install -g @apet97/clockify115-cli @apet97/clockify115-mcp
 clk115 auth login
 claude mcp add clockify -- clk115 auth exec -- clockify115-mcp
 clk115 skill install

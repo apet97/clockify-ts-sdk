@@ -8,7 +8,7 @@ const MARKERS = ["output/ts-sdk", "../wrapper/src", "wrapper/src"];
 test("a line comment mentioning a forbidden marker does not fail the gate", () => {
     const text = [
         "// Never import from output/ts-sdk or wrapper/src — those are generated.",
-        'import { createClockifyClient } from "clockify-sdk-ts-115";',
+        'import { createClockifyClient } from "@apet97/clockify115-sdk";',
     ].join("\n");
     assert.deepEqual(forbiddenMarkerFindings(text, MARKERS), []);
 });

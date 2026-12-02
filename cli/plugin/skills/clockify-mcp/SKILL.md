@@ -1,6 +1,6 @@
 ---
 name: clockify-mcp
-description: Set up and use the Clockify MCP server (@apet97/clockify-mcp-115) - tool choice, the preview and confirmation flow, read-only deployment and recovery. Use when Clockify tools named clockify_* are available, or when an MCP host has to be connected to Clockify.
+description: Set up and use the Clockify MCP server (@apet97/clockify115-mcp) - tool choice, the preview and confirmation flow, read-only deployment and recovery. Use when Clockify tools named clockify_* are available, or when an MCP host has to be connected to Clockify.
 ---
 
 # Clockify through MCP
@@ -8,7 +8,7 @@ description: Set up and use the Clockify MCP server (@apet97/clockify-mcp-115) -
 ## Connect
 
 ```sh
-npm install -g @apet97/clockify-mcp-115 @apet97/clockify-cli-115
+npm install -g @apet97/clockify115-mcp @apet97/clockify115-cli
 clk115 auth login
 claude mcp add clockify -- clk115 auth exec -- clockify115-mcp
 ```

@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * ESLint config for the @apet97/clockify-cli-115 hand-written surface
+ * ESLint config for the @apet97/clockify115-cli hand-written surface
  * (src/** plus tests/**). The shared rules live in ../eslint.base.mjs.
  */
 import { lintConfig, noRequestCasts } from "../eslint.base.mjs";

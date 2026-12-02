@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { ClockifyApiError } from "clockify-sdk-ts-115";
+import { ClockifyApiError } from "@apet97/clockify115-sdk";
 import { describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";
@@ -82,7 +82,7 @@ function responseAware<T>(data: T, headers: Record<string, string>) {
 
 const connect = connectEach({ discoveryEnv: { CLOCKIFY_MCP_TOOLS: "full" } });
 
-describe("@apet97/clockify-mcp-115", () => {
+describe("@apet97/clockify115-mcp", () => {
     it("advertises every tool of the committed manifest", async () => {
         const client = await connect(fakeContext());
         const list = await client.listTools();
@@ -93,7 +93,7 @@ describe("@apet97/clockify-mcp-115", () => {
     it("advertises the generated package version", async () => {
         const client = await connect(fakeContext());
         expect(client.getServerVersion()).toEqual({
-            name: "@apet97/clockify-mcp-115",
+            name: "@apet97/clockify115-mcp",
             version: PACKAGE_VERSION,
         });
     });

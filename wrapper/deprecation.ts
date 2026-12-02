@@ -6,7 +6,7 @@ export function warnOnce(key: string, message: string): void {
     if (seen.has(key)) return;
     seen.add(key);
     if (hostEnvVar("NODE_ENV") === "test") return;
-    console.warn(`[clockify-sdk-ts-115] DEPRECATION: ${message}`);
+    console.warn(`[@apet97/clockify115-sdk] DEPRECATION: ${message}`);
 }
 
 export function _resetWarnOnceForTests(): void {

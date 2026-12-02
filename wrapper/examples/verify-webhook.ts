@@ -3,7 +3,7 @@ import {
     createTestDelivery,
     verifyClockifyWebhook,
     WebhookSignatureMismatchError,
-} from "clockify-sdk-ts-115/webhooks";
+} from "@apet97/clockify115-sdk/webhooks";
 
 const token = process.env.CLOCKIFY_WEBHOOK_TOKEN ?? "demo-token-32-chars-aaaaaaaaaaaa";
 

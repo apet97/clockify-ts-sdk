@@ -1,8 +1,8 @@
+import { toMinor } from "@apet97/clockify115-sdk/money";
+import { defined, type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
+import { resolveGroupRefs, resolveUserRef } from "@apet97/clockify115-sdk/resolve";
+import { projectUpdate } from "@apet97/clockify115-sdk/updates";
 import type { McpServer } from "@modelcontextprotocol/server";
-import { toMinor } from "clockify-sdk-ts-115/money";
-import { defined, type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
-import { resolveGroupRefs, resolveUserRef } from "clockify-sdk-ts-115/resolve";
-import { projectUpdate } from "clockify-sdk-ts-115/updates";
 import { z } from "zod";
 
 import { zNumberLike } from "../arg-shapes.js";

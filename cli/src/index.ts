@@ -51,7 +51,7 @@ export function buildProgram(services: Services = defaultServices): Command {
     const program = new Command();
     program
         .name("clockify115")
-        .description("Clockify CLI from @apet97/clockify-cli-115, built on clockify-sdk-ts-115.")
+        .description("Clockify CLI from @apet97/clockify115-cli, built on @apet97/clockify115-sdk.")
         .version(PACKAGE_VERSION)
         .option("--workspace <id>", "Clockify workspace ID (or CLOCKIFY_WORKSPACE_ID env var).")
         .option(

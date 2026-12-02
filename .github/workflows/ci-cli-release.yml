@@ -1,4 +1,4 @@
-name: Release @apet97/clockify-cli-115 to npm
+name: Release @apet97/clockify115-cli to npm
 
 # A pushed clockify115-cli-v* tag may publish only after the complete proof and exact
 # artifact/integrity checks. Manual repository proof runs in ci.yml; this
@@ -14,7 +14,7 @@ env:
 
 jobs:
   publish:
-    name: Prove and release @apet97/clockify-cli-115
+    name: Prove and release @apet97/clockify115-cli
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -79,7 +79,7 @@ jobs:
         run: |
           make sdk-codegen
           make sdk-codegen-drift sdk-codegen-test
-          npm run build -w clockify-sdk-ts-115
+          npm run build -w @apet97/clockify115-sdk
 
       - name: Install completion shells
         run: sudo apt-get update && sudo apt-get install -y zsh fish
@@ -87,9 +87,9 @@ jobs:
       - name: Type-check, test, build, and smoke CLI
         working-directory: .
         run: |
-          npm run type-check -w @apet97/clockify-cli-115
-          npm test -w @apet97/clockify-cli-115
-          npm run build -w @apet97/clockify-cli-115
+          npm run type-check -w @apet97/clockify115-cli
+          npm test -w @apet97/clockify115-cli
+          npm run build -w @apet97/clockify115-cli
           node cli/dist/index.js --version
           node cli/dist/index.js --help > /dev/null
 
@@ -103,7 +103,7 @@ jobs:
 
       - name: Pack (dry-run smoke before publish)
         working-directory: .
-        run: npm pack --dry-run -w @apet97/clockify-cli-115
+        run: npm pack --dry-run -w @apet97/clockify115-cli
 
       - name: Verify tag matches package version
         working-directory: .
@@ -122,7 +122,7 @@ jobs:
           PACK_DIR="$RUNNER_TEMP/clockify-cli-pack"
           PACK_JSON="$PACK_DIR/pack.json"
           mkdir -p "$PACK_DIR"
-          npm pack -w @apet97/clockify-cli-115 --json --pack-destination "$PACK_DIR" > "$PACK_JSON"
+          npm pack -w @apet97/clockify115-cli --json --pack-destination "$PACK_DIR" > "$PACK_JSON"
           PACKAGE_FILENAME="$(node -e '
             const { readFileSync } = require("node:fs");
             process.stdout.write(JSON.parse(readFileSync(process.argv[1], "utf8"))[0].filename);

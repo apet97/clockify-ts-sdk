@@ -1,6 +1,6 @@
-import { createClockifyClient, getStableErrorCode } from "clockify-sdk-ts-115";
-import { archiveThenDeleteClient, archiveThenDeleteProject } from "clockify-sdk-ts-115/ensure";
-import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { createClockifyClient, getStableErrorCode } from "@apet97/clockify115-sdk";
+import { archiveThenDeleteClient, archiveThenDeleteProject } from "@apet97/clockify115-sdk/ensure";
+import type { ClockifyApi, ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { main } from "../src/index.js";
@@ -38,7 +38,7 @@ if (!liveSandboxAvailable) {
     );
 }
 
-describeLive("@apet97/clockify-cli-115 live sandbox", () => {
+describeLive("@apet97/clockify115-cli live sandbox", () => {
     type ClockifyClient = ReturnType<typeof createClockifyClient>;
 
     let sdkClient: ClockifyClient;

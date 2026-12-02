@@ -1,4 +1,4 @@
-import { ConflictError } from "clockify-sdk-ts-115/errors";
+import { ConflictError } from "@apet97/clockify115-sdk/errors";
 import { describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";

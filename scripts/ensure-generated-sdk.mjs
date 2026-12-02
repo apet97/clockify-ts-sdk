@@ -46,7 +46,7 @@ if (!fs.existsSync(distMarker)) {
         });
     } catch {
         console.error(
-            "ensure-generated-sdk: build failed. Run `npm run build -w clockify-sdk-ts-115` and inspect its output.",
+            "ensure-generated-sdk: build failed. Run `npm run build -w @apet97/clockify115-sdk` and inspect its output.",
         );
         process.exit(1);
     }

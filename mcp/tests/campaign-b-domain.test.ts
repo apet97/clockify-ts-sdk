@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import { ClockifyApiError } from "clockify-sdk-ts-115";
+import { ClockifyApiError } from "@apet97/clockify115-sdk";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { normalizeExpenseReport } from "../src/apps/report-app/normalize-expense.js";

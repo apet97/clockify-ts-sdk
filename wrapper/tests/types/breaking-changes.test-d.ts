@@ -4,21 +4,21 @@ import {
     createClockifyClient,
     ensureClient as rootEnsureClient,
     type ArchiveThenDeleteAdapter as RootArchiveThenDeleteAdapter,
-} from "clockify-sdk-ts-115";
+} from "@apet97/clockify115-sdk";
 // @ts-expect-error: removed from the 1.0 root package; use ensureClient
-import { findOrCreateClient as _rootFindOrCreateClient } from "clockify-sdk-ts-115";
+import { findOrCreateClient as _rootFindOrCreateClient } from "@apet97/clockify115-sdk";
 // @ts-expect-error: removed from the 1.0 root package; use ArchiveThenDeleteAdapter<TCurrent>
-import type { ArchiveThenDeleteResource as _RootArchiveThenDeleteResource } from "clockify-sdk-ts-115";
+import type { ArchiveThenDeleteResource as _RootArchiveThenDeleteResource } from "@apet97/clockify115-sdk";
 import {
     ensureClient,
     type ArchiveThenDeleteAdapter,
     type EnsureResult,
     type NamedRecord,
-} from "clockify-sdk-ts-115/ensure";
+} from "@apet97/clockify115-sdk/ensure";
 // @ts-expect-error: removed in 1.0; use ensureClient
-import { findOrCreateClient as _findOrCreateClient } from "clockify-sdk-ts-115/ensure";
+import { findOrCreateClient as _findOrCreateClient } from "@apet97/clockify115-sdk/ensure";
 // @ts-expect-error: removed in 1.0; use ArchiveThenDeleteAdapter<TCurrent>
-import type { ArchiveThenDeleteResource as _ArchiveThenDeleteResource } from "clockify-sdk-ts-115/ensure";
+import type { ArchiveThenDeleteResource as _ArchiveThenDeleteResource } from "@apet97/clockify115-sdk/ensure";
 
 type IsAny<T> = 0 extends 1 & T ? true : false;
 type AssertFalse<T extends false> = T;

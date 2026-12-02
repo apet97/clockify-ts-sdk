@@ -1,5 +1,5 @@
-import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
-import { taskUpdate, type TaskUpdateBody } from "clockify-sdk-ts-115/updates";
+import { type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
+import { taskUpdate, type TaskUpdateBody } from "@apet97/clockify115-sdk/updates";
 import type { Command } from "commander";
 
 import { PartialDeleteError, UsageError } from "../failure.js";

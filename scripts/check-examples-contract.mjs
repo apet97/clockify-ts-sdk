@@ -14,7 +14,7 @@ const failures = [];
 const fail = (message) => failures.push(message);
 
 const FORBIDDEN = [
-    // The package was renamed to clockify-sdk-ts-115.
+    // The package was renamed to @apet97/clockify115-sdk.
     /clockify-sdk-ts(?:["']|\/README)/,
     /sk-[A-Za-z0-9_-]{20,}/,
     /xox[baprs]-[A-Za-z0-9-]{20,}/,
@@ -26,7 +26,7 @@ function checkText(file, text) {
 
 const catalog = read("wrapper/examples/README.md");
 checkText("wrapper/examples/README.md", catalog);
-if (!catalog.includes("clockify-sdk-ts-115")) fail("wrapper/examples/README.md does not name the package");
+if (!catalog.includes("@apet97/clockify115-sdk")) fail("wrapper/examples/README.md does not name the package");
 const examples = list("wrapper/examples", ".ts");
 for (const [, name] of catalog.matchAll(/\]\(\.\/([\w-]+\.ts)\)/g)) {
     if (!examples.includes(name)) fail(`wrapper/examples/${name} is missing`);
@@ -36,7 +36,7 @@ for (const name of examples) {
     const text = read(file);
     checkText(file, text);
     if (!catalog.includes(`./${name}`)) fail(`wrapper/examples/README.md does not list ${name}`);
-    if (!/from\s+["']clockify-sdk-ts-115(?:\/[^"']*)?["']/.test(text)) fail(`${file} does not import clockify-sdk-ts-115`);
+    if (!/from\s+["']@apet97\/clockify115-sdk(?:\/[^"']*)?["']/.test(text)) fail(`${file} does not import @apet97/clockify115-sdk`);
     if (/from\s+["'](?:\.\.?\/|\/Users\/)/.test(text)) fail(`${file} imports a local file`);
 }
 // Clockify replaces a client, so the body that archives it must repeat its current fields.

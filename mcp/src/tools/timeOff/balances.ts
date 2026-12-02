@@ -1,6 +1,6 @@
+import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
+import { resolveUserFilter, resolveUserRefs } from "@apet97/clockify115-sdk/resolve";
 import type { McpServer } from "@modelcontextprotocol/server";
-import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
-import { resolveUserFilter, resolveUserRefs } from "clockify-sdk-ts-115/resolve";
 import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../../arg-shapes.js";

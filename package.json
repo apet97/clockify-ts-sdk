@@ -2,7 +2,7 @@
   "name": "clockify-ts-sdk-workspace",
   "private": true,
   "license": "MIT",
-  "description": "npm workspaces root for clockify-sdk-ts-115 (SDK), @apet97/clockify-cli-115, and @apet97/clockify-mcp-115. Published to npm under the unofficial @apet97 scope.",
+  "description": "npm workspaces root for @apet97/clockify115-sdk (SDK), @apet97/clockify115-cli, and @apet97/clockify115-mcp. Published to npm under the unofficial @apet97 scope.",
   "workspaces": [
     "wrapper",
     "cli",
@@ -36,9 +36,9 @@
     "qs": "6.17.1"
   },
   "scripts": {
-    "type-check": "npm run type-check -w clockify-sdk-ts-115 && npm run type-check -w @apet97/clockify-cli-115 && npm run type-check -w @apet97/clockify-mcp-115",
-    "build": "npm run build -w clockify-sdk-ts-115 && npm run build -w @apet97/clockify-cli-115 && npm run build -w @apet97/clockify-mcp-115",
-    "test": "npm test -w clockify-sdk-ts-115 && npm test -w @apet97/clockify-cli-115 && npm test -w @apet97/clockify-mcp-115",
+    "type-check": "npm run type-check -w @apet97/clockify115-sdk && npm run type-check -w @apet97/clockify115-cli && npm run type-check -w @apet97/clockify115-mcp",
+    "build": "npm run build -w @apet97/clockify115-sdk && npm run build -w @apet97/clockify115-cli && npm run build -w @apet97/clockify115-mcp",
+    "test": "npm test -w @apet97/clockify115-sdk && npm test -w @apet97/clockify115-cli && npm test -w @apet97/clockify115-mcp",
     "test:codegen": "node --test scripts/sdk-codegen/test-generate-sdk-from-openapi.mjs scripts/sdk-codegen/safe-output.test.mjs scripts/test-sync-sdk-atomic.mjs"
   }
 }

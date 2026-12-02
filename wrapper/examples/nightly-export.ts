@@ -1,6 +1,6 @@
-import { createClockifyClient } from "clockify-sdk-ts-115";
-import { resolvePeriod } from "clockify-sdk-ts-115/dates";
-import { detailedEntries, detailedFilter } from "clockify-sdk-ts-115/reports";
+import { createClockifyClient } from "@apet97/clockify115-sdk";
+import { resolvePeriod } from "@apet97/clockify115-sdk/dates";
+import { detailedEntries, detailedFilter } from "@apet97/clockify115-sdk/reports";
 
 const apiKey = process.env.CLOCKIFY_API_KEY;
 const workspaceId = process.env.CLOCKIFY_WORKSPACE_ID;

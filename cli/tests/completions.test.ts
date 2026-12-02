@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { CLOCKIFY_REGIONS } from "clockify-sdk-ts-115/create-client";
+import { CLOCKIFY_REGIONS } from "@apet97/clockify115-sdk/create-client";
 import { describe, expect, it, vi } from "vitest";
 
 import { collectClassifiedLeaves } from "../src/commands/leaf-command.js";

@@ -1,6 +1,6 @@
-import { classifyWriteOutcome, clockifyErrorDetail } from "clockify-sdk-ts-115/errors";
-import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
-import { findRunningEntry as findEntry } from "clockify-sdk-ts-115/timer";
+import { classifyWriteOutcome, clockifyErrorDetail } from "@apet97/clockify115-sdk/errors";
+import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
+import { findRunningEntry as findEntry } from "@apet97/clockify115-sdk/timer";
 
 import type { Context } from "../client.js";
 import { dispatchedWrite, PartialWorkflowError } from "../result.js";

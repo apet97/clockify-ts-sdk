@@ -1,7 +1,7 @@
+import { classifyWriteOutcome, clockifyErrorDetail } from "@apet97/clockify115-sdk/errors";
+import { defined, type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
+import { resolveEntityRef, resolveUserRef } from "@apet97/clockify115-sdk/resolve";
 import type { McpServer } from "@modelcontextprotocol/server";
-import { classifyWriteOutcome, clockifyErrorDetail } from "clockify-sdk-ts-115/errors";
-import { defined, type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
-import { resolveEntityRef, resolveUserRef } from "clockify-sdk-ts-115/resolve";
 import { z } from "zod";
 
 import { zNumberLike } from "../arg-shapes.js";

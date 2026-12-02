@@ -1,14 +1,14 @@
 import { expectTypeOf, test } from "vitest";
 
-import type { ClockifyApi } from "clockify-sdk-ts-115";
+import type { ClockifyApi } from "@apet97/clockify115-sdk";
 import type {
     CLOCKIFY_WEBHOOK_EVENT_NAMES,
     ClockifyWebhookEvent,
     WebhookEventName,
     WebhookEventOf,
     WebhookPayloadTag,
-} from "clockify-sdk-ts-115/webhook-events";
-import { createTestDelivery, createWebhookReceiver } from "clockify-sdk-ts-115/webhooks";
+} from "@apet97/clockify115-sdk/webhook-events";
+import { createTestDelivery, createWebhookReceiver } from "@apet97/clockify115-sdk/webhooks";
 
 test("the event list and the event union are exactly the specification's events", () => {
     expectTypeOf<(typeof CLOCKIFY_WEBHOOK_EVENT_NAMES)[number]>().toEqualTypeOf<

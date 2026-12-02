@@ -52,17 +52,17 @@ const SURFACES = Object.freeze([
     {
         name: "wrapper",
         command: "npm",
-        args: ["run", "test:sandbox", "-w", "clockify-sdk-ts-115"],
+        args: ["run", "test:sandbox", "-w", "@apet97/clockify115-sdk"],
     },
     {
         name: "cli",
         command: "npm",
-        args: ["test", "-w", "@apet97/clockify-cli-115", "--", "tests/sandbox.test.ts"],
+        args: ["test", "-w", "@apet97/clockify115-cli", "--", "tests/sandbox.test.ts"],
     },
     {
         name: "mcp",
         command: "npm",
-        args: ["test", "-w", "@apet97/clockify-mcp-115", "--", "tests/sandbox.test.ts"],
+        args: ["test", "-w", "@apet97/clockify115-mcp", "--", "tests/sandbox.test.ts"],
     },
     {
         name: "goclmcp",

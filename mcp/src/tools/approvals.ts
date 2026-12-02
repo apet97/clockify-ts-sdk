@@ -1,5 +1,5 @@
+import { defined, typedApprovalRequest, type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import type { McpServer } from "@modelcontextprotocol/server";
-import { defined, typedApprovalRequest, type ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { z } from "zod";
 
 import { zNumberLike } from "../arg-shapes.js";

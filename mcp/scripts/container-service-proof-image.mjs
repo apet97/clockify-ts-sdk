@@ -2,8 +2,8 @@ import { resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
 const RUNTIME_PACKAGES = {
-    "@apet97/clockify-mcp-115": ["mcp/package.json", "mcp"],
-    "clockify-sdk-ts-115": ["wrapper/package.json", "wrapper"],
+    "@apet97/clockify115-mcp": ["mcp/package.json", "mcp"],
+    "@apet97/clockify115-sdk": ["wrapper/package.json", "wrapper"],
     "@modelcontextprotocol/node": [
         "node_modules/@modelcontextprotocol/node/package.json",
         "node_modules/@modelcontextprotocol/node",

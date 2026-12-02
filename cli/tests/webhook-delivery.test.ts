@@ -3,9 +3,9 @@ import { createServer, type IncomingHttpHeaders, type Server } from "node:http";
 import { connect, type AddressInfo, type Socket } from "node:net";
 import path from "node:path";
 
-import { createClockifyClient } from "clockify-sdk-ts-115";
-import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "clockify-sdk-ts-115/webhook-events";
-import { createTestDelivery } from "clockify-sdk-ts-115/webhooks";
+import { createClockifyClient } from "@apet97/clockify115-sdk";
+import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-events";
+import { createTestDelivery } from "@apet97/clockify115-sdk/webhooks";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Services } from "../src/commands/types.js";

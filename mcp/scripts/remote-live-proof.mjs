@@ -110,7 +110,7 @@ export async function main(env = process.env) {
         subject = `remote-live-${randomBytes(12).toString("hex")}`;
 
         phase = "candidate-build";
-        await runner.run("npm", ["run", "build", "-w", "@apet97/clockify-mcp-115"]);
+        await runner.run("npm", ["run", "build", "-w", "@apet97/clockify115-mcp"]);
         directory = await mkdtemp(join(tmpdir(), "clockify-mcp-remote-live-"));
         const candidate = await loadCandidate(directory);
 

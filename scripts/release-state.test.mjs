@@ -27,7 +27,7 @@ function metadata(overrides = {}) {
         eventName: "push",
         refName: "clockify115-sdk-v0.15.0",
         sourceSha: "abc123",
-        packageName: "clockify-sdk-ts-115",
+        packageName: "@apet97/clockify115-sdk",
         version: "0.15.0",
         ...overrides,
     };

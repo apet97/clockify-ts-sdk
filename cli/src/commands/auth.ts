@@ -1,4 +1,4 @@
-import { entityId } from "clockify-sdk-ts-115/operation-receipt";
+import { entityId } from "@apet97/clockify115-sdk/operation-receipt";
 import type { Command } from "commander";
 
 import { requireHeaderValue, requireRoute, type ClockifyClient } from "../client.js";

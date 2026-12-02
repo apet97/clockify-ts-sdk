@@ -1,4 +1,4 @@
-# clockify-sdk-ts-115
+# @apet97/clockify115-sdk
 
 [![CI](https://img.shields.io/github/actions/workflow/status/apet97/clockify-ts-sdk/ci.yml?branch=main&label=CI)](https://github.com/apet97/clockify-ts-sdk/actions/workflows/ci.yml)
 [![CodeQL](https://img.shields.io/github/actions/workflow/status/apet97/clockify-ts-sdk/codeql.yml?branch=main&label=CodeQL)](https://github.com/apet97/clockify-ts-sdk/actions/workflows/codeql.yml)
@@ -77,7 +77,7 @@ See the [MCP host compatibility guide](../docs/mcp-host-compatibility.md) for cl
 ## Install
 
 ```bash
-npm install clockify-sdk-ts-115
+npm install @apet97/clockify115-sdk
 ```
 
 This is an **unofficial, community-built** package (not affiliated with
@@ -93,7 +93,7 @@ that flag provides.
 ## Quick start
 
 ```typescript
-import { createClockifyClient } from "clockify-sdk-ts-115";
+import { createClockifyClient } from "@apet97/clockify115-sdk";
 
 // Reads CLOCKIFY_API_KEY (or CLOCKIFY_ADDON_TOKEN) from env.
 const client = createClockifyClient();
@@ -181,7 +181,7 @@ The generated runtime's `serviceBaseUrls` map is intentionally not accepted by
 acknowledgement cannot be bypassed.
 
 ```typescript
-import { createClockifyClient, type ClockifyRoutingOptions } from "clockify-sdk-ts-115/create-client";
+import { createClockifyClient, type ClockifyRoutingOptions } from "@apet97/clockify115-sdk/create-client";
 
 const routing: ClockifyRoutingOptions = { profile: "global" };
 const client = createClockifyClient({ routing }); // auth from env
@@ -215,7 +215,7 @@ Bypass the factory and construct `ClockifyApiClient` directly for
 non-header auth (mock client, custom OAuth, addon-token-from-JWT):
 
 ```typescript
-import { ClockifyApiClient } from "clockify-sdk-ts-115";
+import { ClockifyApiClient } from "@apet97/clockify115-sdk";
 
 const client = new ClockifyApiClient({
     apiKey: "...",
@@ -284,7 +284,7 @@ tokens; auth values are reported only as configured/redacted. Pair it with
 `client.health()` for the first live credential probe.
 
 ```typescript
-import { clockifyDiagnostics, clockifyHealth, createClockifyClient } from "clockify-sdk-ts-115";
+import { clockifyDiagnostics, clockifyHealth, createClockifyClient } from "@apet97/clockify115-sdk";
 
 const diagnostics = clockifyDiagnostics();
 if (!diagnostics.ok) {
@@ -348,7 +348,7 @@ A scoped `Workspace` exposes `iterProjects` / `iterTags` /
 fetcher wired for you — no `.bind` ritual:
 
 ```typescript
-import { createClockifyClient } from "clockify-sdk-ts-115";
+import { createClockifyClient } from "@apet97/clockify115-sdk";
 
 const ws = createClockifyClient().workspace("...");
 
@@ -366,7 +366,7 @@ For a resource without a scoped iterator (or to walk across
 workspaces), call `iterAll` directly with a bound fetcher:
 
 ```typescript
-import { createClockifyClient, iterAll } from "clockify-sdk-ts-115";
+import { createClockifyClient, iterAll } from "@apet97/clockify115-sdk";
 
 const client = createClockifyClient();
 const listProjects = client.projects.list.bind(client.projects);
@@ -390,7 +390,7 @@ takes the same single-request-object shape (e.g. a third-party client
 with matching method signatures):
 
 ```typescript
-import { createClockifyClient, wrapResource } from "clockify-sdk-ts-115";
+import { createClockifyClient, wrapResource } from "@apet97/clockify115-sdk";
 
 const client = createClockifyClient();
 const tags = wrapResource(client.tags, "...");
@@ -414,7 +414,7 @@ applies inclusive date-only or RFC3339 bounds (up to nine fractional digits) wit
 client-side, and returns a warning plus lossless continuation metadata:
 
 ```typescript
-import { createClockifyClient, listExpensesFiltered } from "clockify-sdk-ts-115";
+import { createClockifyClient, listExpensesFiltered } from "@apet97/clockify115-sdk";
 
 const client = createClockifyClient();
 const result = await listExpensesFiltered(
@@ -448,7 +448,7 @@ continuation-specific page bound stays runnable near the supported ceiling.
 ### `iterPages` — for per-page envelopes
 
 ```typescript
-import { iterPages } from "clockify-sdk-ts-115";
+import { iterPages } from "@apet97/clockify115-sdk";
 
 const listTags = client.tags.list.bind(client.tags);
 
@@ -469,7 +469,7 @@ for await (const { items, page, hasNextPage } of iterPages(
 state, then iterate, collect, or page through later:
 
 ```ts sdk-include=paginated-list-basic.ts
-import { createClockifyClient, paginatedList } from "clockify-sdk-ts-115";
+import { createClockifyClient, paginatedList } from "@apet97/clockify115-sdk";
 
 async function main(): Promise<void> {
     const client = createClockifyClient();
@@ -504,7 +504,7 @@ on later).
 ### `paginate` — the low-level callback iterator
 
 ```typescript
-import { paginate } from "clockify-sdk-ts-115";
+import { paginate } from "@apet97/clockify115-sdk";
 
 for await (const c of paginate(
     (page, pageSize) => client.clients.list({ workspaceId: "...", page, "page-size": pageSize }),
@@ -577,7 +577,7 @@ import {
     RateLimitError,
     promoteApiError,
     getRequestIdFromError,
-} from "clockify-sdk-ts-115";
+} from "@apet97/clockify115-sdk";
 
 try {
     await client.tags.get({ workspaceId: "...", tagId: "deleted-tag-id" });
@@ -630,7 +630,7 @@ it off a **successful** one — so you can back off before a 429 ever
 happens — call `getRateLimit` on the headers `withResponse` exposes:
 
 ```typescript
-import { createClockifyClient, withResponse, getRateLimit } from "clockify-sdk-ts-115";
+import { createClockifyClient, withResponse, getRateLimit } from "@apet97/clockify115-sdk";
 
 const client = createClockifyClient();
 const result = await withResponse(client.tags.list({ workspaceId: "..." }));
@@ -657,7 +657,7 @@ import {
     isAbortError,
     isConnectionError,
     promoteApiError,
-} from "clockify-sdk-ts-115";
+} from "@apet97/clockify115-sdk";
 
 const client = createClockifyClient();
 const controller = new AbortController();
@@ -686,7 +686,7 @@ Use `classifyClockifyError(err)` when you want the same stable
 recovery vocabulary used by the CLI and MCP surfaces:
 
 ```typescript
-import { classifyClockifyError } from "clockify-sdk-ts-115";
+import { classifyClockifyError } from "@apet97/clockify115-sdk";
 
 try {
     await client.tags.create({ workspaceId, name });
@@ -714,7 +714,7 @@ needed. Use `getErrorCode(err)` when you specifically want the
 server-side body code from Clockify:
 
 ```typescript
-import { getErrorCode, isClockifyApiError } from "clockify-sdk-ts-115";
+import { getErrorCode, isClockifyApiError } from "@apet97/clockify115-sdk";
 
 try {
     await client.tags.create({ workspaceId, name });
@@ -837,7 +837,7 @@ earlier attempt had an ambiguous outcome, the final 4xx (e.g. DELETE: 502 then
 404) is still `"possibly-committed"`: the earlier attempt may have applied.
 
 ```typescript
-import { classifyWriteOutcome, createClockifyClient } from "clockify-sdk-ts-115";
+import { classifyWriteOutcome, createClockifyClient } from "@apet97/clockify115-sdk";
 
 const client = createClockifyClient();
 
@@ -881,7 +881,7 @@ The axioms doc and most of the JS ecosystem use **milliseconds**
 option is `timeoutInSeconds`. The conversion is straightforward:
 
 ```typescript
-import { createClockifyClient } from "clockify-sdk-ts-115";
+import { createClockifyClient } from "@apet97/clockify115-sdk";
 
 const client = createClockifyClient();
 
@@ -913,7 +913,7 @@ import {
     requestOptions,
     withHeaders,
     withRequestTimeout,
-} from "clockify-sdk-ts-115";
+} from "@apet97/clockify115-sdk";
 
 const client = createClockifyClient();
 
@@ -938,7 +938,7 @@ the CLI and MCP surfaces emit — `status`, `headers`, `requestId`, `rateLimit`,
 `changed`, `warnings`, `next` — without swallowing errors:
 
 ```typescript
-import { createClockifyClient, toOperationReceipt } from "clockify-sdk-ts-115";
+import { createClockifyClient, toOperationReceipt } from "@apet97/clockify115-sdk";
 
 const client = createClockifyClient();
 
@@ -958,7 +958,7 @@ hints. For a write, pass `{ write: true }` and decide on `replaySafe`.
 whose write may already have applied.
 
 ```typescript
-import { toOperationErrorReceipt } from "clockify-sdk-ts-115";
+import { toOperationErrorReceipt } from "@apet97/clockify115-sdk";
 
 try {
     await toOperationReceipt(client.tags.list({ workspaceId }), { action: "tags.list" });
@@ -982,7 +982,7 @@ try {
 ## Safe updates
 
 Most Clockify updates replace the whole record: a field you leave out is reset.
-`clockify-sdk-ts-115/updates` reads the current record, merges your change and
+`@apet97/clockify115-sdk/updates` reads the current record, merges your change and
 sends the complete body. It sends nothing when every field you give already has
 that value; a reordered list counts as a change, and so does a policy's
 `hasExpiration`, which no read returns. It throws `UnsafeUpdateError`
@@ -991,7 +991,7 @@ the update would reset, and `TypeError` for a field it does not know or a value 
 the wrong type.
 
 ```typescript
-import { clientUpdate } from "clockify-sdk-ts-115/updates";
+import { clientUpdate } from "@apet97/clockify115-sdk/updates";
 
 const { entity, changed } = await clientUpdate.apply(
     client,
@@ -1024,17 +1024,17 @@ the error says that the invoice was updated.
 
 ## Lookups and the running timer
 
-Some records have no route of their own. `clockify-sdk-ts-115/lookup` finds
+Some records have no route of their own. `@apet97/clockify115-sdk/lookup` finds
 them in their list: `findCustomField`, `findExpenseCategory`, `findHoliday`,
 `findTimeOffRequest` and `findUserGroup`. `undefined` means that every page was
 read. `listGroupMembers` reads every member of a user group.
 
-`clockify-sdk-ts-115/timer` finds and stops the running timer of one user. The
+`@apet97/clockify115-sdk/timer` finds and stops the running timer of one user. The
 documented routes for a group's members and for stopping a timer do not work, so
 the client has no method for them.
 
 ```typescript
-import { stopRunningEntry } from "clockify-sdk-ts-115/timer";
+import { stopRunningEntry } from "@apet97/clockify115-sdk/timer";
 
 const stopped = await stopRunningEntry(client, { workspaceId, userId });
 console.log(stopped.running ? `stopped ${stopped.entry.id}` : "no timer was running");
@@ -1042,14 +1042,14 @@ console.log(stopped.running ? `stopped ${stopped.entry.id}` : "no timer was runn
 
 ## Operation catalog
 
-`clockify-sdk-ts-115/operations` describes every operation of the API as data:
+`@apet97/clockify115-sdk/operations` describes every operation of the API as data:
 method, path, host, effect, JSON schema of the input, and the MCP tool and CLI
 command that cover it. Use it to find an operation, check input before sending
 it, and call an operation chosen at run time. Importing `/operations` is the
 only way to load the catalog; nothing else in the SDK pulls it in.
 
 ```typescript
-import { callOperation, findOperation, operationInputProblems, searchOperations } from "clockify-sdk-ts-115/operations";
+import { callOperation, findOperation, operationInputProblems, searchOperations } from "@apet97/clockify115-sdk/operations";
 
 const [operation] = searchOperations("archive a client");
 if (operation) {
@@ -1135,7 +1135,7 @@ envelope. `createWebhookReceiver` checks the secret before it reads the body,
 limits the body size and calls one typed handler per event:
 
 ```typescript sdk-include=webhook-express.ts
-import { createTestDelivery, createWebhookReceiver } from "clockify-sdk-ts-115/webhooks";
+import { createTestDelivery, createWebhookReceiver } from "@apet97/clockify115-sdk/webhooks";
 
 const token = process.env.CLOCKIFY_WEBHOOK_TOKEN ?? "demo-token-32-chars-aaaaaaaaaaaa";
 
@@ -1201,7 +1201,7 @@ To verify a delivery yourself, use `verifyClockifyWebhook` (boolean) or
 `constructEvent` (throws, returns the typed payload):
 
 ```typescript
-import { verifyClockifyWebhook } from "clockify-sdk-ts-115";
+import { verifyClockifyWebhook } from "@apet97/clockify115-sdk";
 
 if (!verifyClockifyWebhook({ headers: req.headers, expectedToken: secret })) {
     return res.status(401).send("invalid");
@@ -1221,7 +1221,7 @@ that header. Find the deliveries your endpoint missed in the last seven days wit
 it before the end:
 
 ```typescript
-import { undeliveredWebhookEvents } from "clockify-sdk-ts-115/webhooks";
+import { undeliveredWebhookEvents } from "@apet97/clockify115-sdk/webhooks";
 
 for await (const missed of undeliveredWebhookEvents(client, { workspaceId, webhookId })) {
     console.log(missed);
@@ -1275,7 +1275,7 @@ To reuse the composed fetch outside the SDK (e.g. wrap another SDK
 with the same observability layer):
 
 ```typescript
-import { composedFetch } from "clockify-sdk-ts-115/composed-fetch";
+import { composedFetch } from "@apet97/clockify115-sdk/composed-fetch";
 
 const myFetch = composedFetch({
     hooks: { beforeRequest: ({ method }) => console.debug(method) },
@@ -1285,14 +1285,14 @@ const myFetch = composedFetch({
 
 ### OpenTelemetry spans
 
-`clockify-sdk-ts-115/otel-hooks` turns the same lifecycle hooks into
+`@apet97/clockify115-sdk/otel-hooks` turns the same lifecycle hooks into
 OpenTelemetry HTTP semantic-convention (v1.27, stable) span
 attributes. Bring your own tracer — the SDK does not depend on
 `@opentelemetry/api` at runtime, only on the convention strings:
 
 ```typescript
-import { createClockifyClient } from "clockify-sdk-ts-115";
-import { otelHooks, type OtelLikeSpan } from "clockify-sdk-ts-115/otel-hooks";
+import { createClockifyClient } from "@apet97/clockify115-sdk";
+import { otelHooks, type OtelLikeSpan } from "@apet97/clockify115-sdk/otel-hooks";
 import { trace } from "@opentelemetry/api";
 
 const tracer = trace.getTracer("my-app");
@@ -1323,7 +1323,7 @@ header on any write — the value passes through unchanged so that:
   idempotency support.
 
 ```typescript
-import { createClockifyClient } from "clockify-sdk-ts-115";
+import { createClockifyClient } from "@apet97/clockify115-sdk";
 import { randomUUID } from "node:crypto";
 
 const client = createClockifyClient();
@@ -1342,17 +1342,17 @@ sent on the wire as `Idempotency-Key: <uuid>`. See
 
 ```javascript
 // ESM
-import { createClockifyClient } from "clockify-sdk-ts-115";
+import { createClockifyClient } from "@apet97/clockify115-sdk";
 ```
 
 ```javascript
 // CommonJS
-const { createClockifyClient } = require("clockify-sdk-ts-115");
+const { createClockifyClient } = require("@apet97/clockify115-sdk");
 ```
 
 Both module systems resolve via the modern dual-tier `exports`
 map (`import`/`require`, each `{ types, default }`). TypeScript picks the correct `.d.ts` per consumer's
-`moduleResolution`. Subpaths (`clockify-sdk-ts-115/iter`,
+`moduleResolution`. Subpaths (`@apet97/clockify115-sdk/iter`,
 `/webhooks`, `/composed-fetch`, `/create-client`, `/diagnostics`,
 `/pagination`, `/with-response`) work in both. The
 `/with-response` subpath ships the `withResponse(...)` helper for
@@ -1360,7 +1360,7 @@ lifting `HttpResponsePromise` into a flat `{ data, response, headers,
 requestId, status }` shape:
 
 ```typescript
-import { createClockifyClient, withResponse } from "clockify-sdk-ts-115";
+import { createClockifyClient, withResponse } from "@apet97/clockify115-sdk";
 
 const client = createClockifyClient();
 const { data: tags, requestId, status, headers } = await withResponse(
@@ -1381,15 +1381,15 @@ restructures the success path.
 
 | You want to… | Use | Subpath |
 |---|---|---|
-| Turn a name/"me" into a real id (or a grounded "did you mean?") | `resolveEntityRef`, `resolveUserRef`, `matchByName` | `clockify-sdk-ts-115/resolve` |
-| Resolve a **list** of user/group/tag names (or a single user filter) to ids in one call | `resolveUserRefs`, `resolveGroupRefs`, `resolveTagRefs`, `resolveUserFilter` | `clockify-sdk-ts-115/resolve` |
-| Create a tag/project/client only if it does not already exist | `ensureTag`, `ensureProject`, `ensureClient` (or `ws.ensureTag`/`ensureProject`/`ensureClient` on a scoped client) | `clockify-sdk-ts-115/ensure` |
-| Delete a project/client the way the live API allows (GET name → archive → delete; clients use the body-envelope archive quirk) | `archiveThenDeleteProject`, `archiveThenDeleteClient` | `clockify-sdk-ts-115/ensure` |
-| Encode Clockify's non-uniform money units | `toMinor`, `toMajor`, `expenseAmountToWire`, `invoiceItemUnitPrice*` | `clockify-sdk-ts-115/money` |
-| Change an invoice and keep the rest of it, its taxes included | `invoiceUpdate` | `clockify-sdk-ts-115/updates` |
-| Resolve relative dates server-side ("yesterday", periods) and validate weekly windows | `resolveRelativeDay`, `resolvePeriod`, `parseWeeklyDateTime`, `isExactWeeklyRange` | `clockify-sdk-ts-115` (or `clockify-sdk-ts-115/dates`) |
-| Build typed report filters + narrow report responses | `summaryFilter`, `detailedFilter`, `detailedEntries` | `clockify-sdk-ts-115/reports` |
-| Run a bounded-parallel bulk operation with collected failures | `mapBounded` | `clockify-sdk-ts-115/bulk` |
+| Turn a name/"me" into a real id (or a grounded "did you mean?") | `resolveEntityRef`, `resolveUserRef`, `matchByName` | `@apet97/clockify115-sdk/resolve` |
+| Resolve a **list** of user/group/tag names (or a single user filter) to ids in one call | `resolveUserRefs`, `resolveGroupRefs`, `resolveTagRefs`, `resolveUserFilter` | `@apet97/clockify115-sdk/resolve` |
+| Create a tag/project/client only if it does not already exist | `ensureTag`, `ensureProject`, `ensureClient` (or `ws.ensureTag`/`ensureProject`/`ensureClient` on a scoped client) | `@apet97/clockify115-sdk/ensure` |
+| Delete a project/client the way the live API allows (GET name → archive → delete; clients use the body-envelope archive quirk) | `archiveThenDeleteProject`, `archiveThenDeleteClient` | `@apet97/clockify115-sdk/ensure` |
+| Encode Clockify's non-uniform money units | `toMinor`, `toMajor`, `expenseAmountToWire`, `invoiceItemUnitPrice*` | `@apet97/clockify115-sdk/money` |
+| Change an invoice and keep the rest of it, its taxes included | `invoiceUpdate` | `@apet97/clockify115-sdk/updates` |
+| Resolve relative dates server-side ("yesterday", periods) and validate weekly windows | `resolveRelativeDay`, `resolvePeriod`, `parseWeeklyDateTime`, `isExactWeeklyRange` | `@apet97/clockify115-sdk` (or `@apet97/clockify115-sdk/dates`) |
+| Build typed report filters + narrow report responses | `summaryFilter`, `detailedFilter`, `detailedEntries` | `@apet97/clockify115-sdk/reports` |
+| Run a bounded-parallel bulk operation with collected failures | `mapBounded` | `@apet97/clockify115-sdk/bulk` |
 
 Archive/delete helpers take an `ArchiveThenDeleteAdapter<TCurrent>` with typed
 `getCurrent`, `archive`, and `delete` callbacks; see the compile-checked

@@ -1,12 +1,12 @@
 ---
 name: clockify-sdk
-description: Write TypeScript or JavaScript that calls the Clockify API with clockify-sdk-ts-115 - clients, pagination, safe updates, bulk work, webhooks and error handling. Use when adding or changing code that talks to Clockify.
+description: Write TypeScript or JavaScript that calls the Clockify API with @apet97/clockify115-sdk - clients, pagination, safe updates, bulk work, webhooks and error handling. Use when adding or changing code that talks to Clockify.
 ---
 
 # Clockify from TypeScript
 
 ```sh
-npm install clockify-sdk-ts-115
+npm install @apet97/clockify115-sdk
 ```
 
 The client retries reads and rate limits, paces itself by the response headers, and never repeats a write by itself.
@@ -31,7 +31,7 @@ const projects = await callOperation(client, "projects.list", { workspaceId, que
 ## Update without losing fields
 
 Most Clockify `PUT` routes replace the record, so a field that is left out is cleared. The helpers in
-`clockify-sdk-ts-115/updates` read the record, keep what you did not mention, and send nothing when the read is not
+`@apet97/clockify115-sdk/updates` read the record, keep what you did not mention, and send nothing when the read is not
 complete: `clientUpdate`, `projectUpdate`, `taskUpdate`, `tagUpdate`, `timeEntryUpdate`, `customFieldUpdate`,
 `expenseCategoryUpdate`, `timeOffPolicyUpdate`, `holidayUpdate`, `webhookUpdate` and `invoiceUpdate`.
 

@@ -1,5 +1,5 @@
-import { parseWeeklyDateTime } from "clockify-sdk-ts-115/dates";
-import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
+import { parseWeeklyDateTime } from "@apet97/clockify115-sdk/dates";
+import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 
 import { isRecord, REPORTS_APP_MODEL_VERSION } from "./constants.js";
 import {

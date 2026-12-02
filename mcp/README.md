@@ -1,7 +1,7 @@
-# @apet97/clockify-mcp-115
+# @apet97/clockify115-mcp
 
 TypeScript MCP server for Clockify, built on
-`clockify-sdk-ts-115`. Local stdio
+`@apet97/clockify115-sdk`. Local stdio
 serves one user and one pinned `CLOCKIFY_WORKSPACE_ID`; the optional remote
 binary accepts each caller’s Clockify API key over stateless HTTP. Both keep
 workflow tools first and domain CRUD second.
@@ -51,7 +51,7 @@ config follow for other setups.
 ### npm (recommended)
 
 ```sh
-npm i -g @apet97/clockify-mcp-115
+npm i -g @apet97/clockify115-mcp
 ```
 
 Unofficial, published under the personal `@apet97` scope. It installs
@@ -247,7 +247,7 @@ Programmatic deployments can import the transport without starting a process:
 import {
   createClockifyMcpHttpHandler,
   PrincipalNotProvisionedError,
-} from "@apet97/clockify-mcp-115/http";
+} from "@apet97/clockify115-mcp/http";
 ```
 
 An injected `resolveContext` can throw `PrincipalNotProvisionedError` to return
@@ -635,9 +635,9 @@ The generated registry ([`docs/error-codes.md`](../docs/error-codes.md)) is the 
 tests can wire OpenTelemetry without forking the MCP server:
 
 ```ts
-import { buildServer } from "@apet97/clockify-mcp-115/server";
-import { loadContext } from "@apet97/clockify-mcp-115/client";
-import { otelHooks } from "clockify-sdk-ts-115/otel-hooks";
+import { buildServer } from "@apet97/clockify115-mcp/server";
+import { loadContext } from "@apet97/clockify115-mcp/client";
+import { otelHooks } from "@apet97/clockify115-sdk/otel-hooks";
 
 const ctx = loadContext(process.env, {
     hooks: otelHooks({

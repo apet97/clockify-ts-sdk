@@ -17,9 +17,9 @@ body:
       label: Target surface
       multiple: true
       options:
-        - SDK wrapper (`clockify-sdk-ts-115`)
-        - CLI (`@apet97/clockify-cli-115`)
-        - MCP server (`@apet97/clockify-mcp-115`)
+        - SDK wrapper (`@apet97/clockify115-sdk`)
+        - CLI (`@apet97/clockify115-cli`)
+        - MCP server (`@apet97/clockify115-mcp`)
         - OpenAPI spec / local generation contract
         - Examples / docs
         - Mock/replay / acceptance scenario

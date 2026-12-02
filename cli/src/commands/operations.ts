@@ -1,7 +1,7 @@
 import { closeSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import type { Operation, OperationEffect, OperationInput, OperationSchema } from "clockify-sdk-ts-115/operations";
+import type { Operation, OperationEffect, OperationInput, OperationSchema } from "@apet97/clockify115-sdk/operations";
 import { Option, type Command } from "commander";
 
 import { requireWorkspaceId } from "../config.js";
@@ -33,7 +33,7 @@ const OPERATION_KEYS = Object.keys({
 } satisfies Record<keyof Operation, true>);
 
 export async function requireOperation(reference: string): Promise<Operation> {
-    const { findOperation, searchOperations } = await import("clockify-sdk-ts-115/operations");
+    const { findOperation, searchOperations } = await import("@apet97/clockify115-sdk/operations");
     const operation = findOperation(reference);
     if (operation !== undefined) return operation;
     const near = searchOperations(reference.replace(/[._-]/g, " ")).slice(0, 3).map(({ name }) => name);
@@ -123,7 +123,7 @@ export const registerOperationsCommand: Registrar = (program, services) => {
         )
         .action(async function (this: Command, words: string[], opts: { effect?: string; tag?: string; limit: number; all: boolean }) {
             const output = fixedColumns(LIST_KEYS, resolveFlags(rootProgram(this)));
-            const catalog = await import("clockify-sdk-ts-115/operations");
+            const catalog = await import("@apet97/clockify115-sdk/operations");
             const found = words.length > 0 ? catalog.searchOperations(words.join(" ")) : [...catalog.operations().values()];
             const rows = found
                 .filter(({ effect }) => opts.effect === undefined || effect === opts.effect)
@@ -179,7 +179,7 @@ export const registerOperationsCommand: Registrar = (program, services) => {
             const operation = await requireOperation(reference);
             const reads = operation.effect === "read";
             declareMutation(this, !reads);
-            const { callOperation, operationInputProblems } = await import("clockify-sdk-ts-115/operations");
+            const { callOperation, operationInputProblems } = await import("@apet97/clockify115-sdk/operations");
             const root = rootProgram(this);
             const output = resolveFlags(root);
             const schema = operation.input.properties;

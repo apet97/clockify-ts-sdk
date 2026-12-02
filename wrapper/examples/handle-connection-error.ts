@@ -1,4 +1,4 @@
-import { createClockifyClient, isConnectionError, promoteApiError } from "clockify-sdk-ts-115";
+import { createClockifyClient, isConnectionError, promoteApiError } from "@apet97/clockify115-sdk";
 
 async function main(): Promise<void> {
     const client = createClockifyClient({

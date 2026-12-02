@@ -3,7 +3,7 @@ import {
     SHARED_REPORT_TYPES,
     type ClockifyApi,
     type ClockifyRequestBody,
-} from "clockify-sdk-ts-115/requests";
+} from "@apet97/clockify115-sdk/requests";
 import { z } from "zod";
 
 import { UsageError } from "../failure.js";

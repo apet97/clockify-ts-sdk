@@ -1,6 +1,6 @@
-import { archiveThenDeleteClient } from "clockify-sdk-ts-115/ensure";
-import { type ClockifyApi } from "clockify-sdk-ts-115/requests";
-import { clientUpdate, type ClientUpdateBody } from "clockify-sdk-ts-115/updates";
+import { archiveThenDeleteClient } from "@apet97/clockify115-sdk/ensure";
+import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
+import { clientUpdate, type ClientUpdateBody } from "@apet97/clockify115-sdk/updates";
 import type { Command } from "commander";
 
 import { PartialDeleteError, UsageError } from "../failure.js";

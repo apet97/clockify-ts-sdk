@@ -1,4 +1,4 @@
-import { createClockifyClient } from "clockify-sdk-ts-115";
+import { createClockifyClient } from "@apet97/clockify115-sdk";
 import { expect, it, vi } from "vitest";
 
 import { collectClassifiedLeaves } from "../src/commands/leaf-command.js";

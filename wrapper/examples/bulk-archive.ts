@@ -1,4 +1,4 @@
-import { createClockifyClient, iterAll, mapBounded } from "clockify-sdk-ts-115";
+import { createClockifyClient, iterAll, mapBounded } from "@apet97/clockify115-sdk";
 
 const apiKeyEnv = process.env.CLOCKIFY_API_KEY;
 const workspaceIdEnv = process.env.CLOCKIFY_WORKSPACE_ID;

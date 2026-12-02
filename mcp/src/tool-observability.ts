@@ -1,7 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
+import type { ClockifyErrorCode } from "@apet97/clockify115-sdk/error-codes";
 import type { CallToolResult, McpServer } from "@modelcontextprotocol/server";
-import type { ClockifyErrorCode } from "clockify-sdk-ts-115/error-codes";
 
 import type { ToolRisk } from "./tool-risk.js";
 

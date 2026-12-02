@@ -1,4 +1,4 @@
-import { SHARED_REPORT_TYPES, type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+import { SHARED_REPORT_TYPES, type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";

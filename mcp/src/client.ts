@@ -1,5 +1,5 @@
-import { createClockifyClient } from "clockify-sdk-ts-115";
-import type { ComposedFetchHooks } from "clockify-sdk-ts-115/composed-fetch";
+import { createClockifyClient } from "@apet97/clockify115-sdk";
+import type { ComposedFetchHooks } from "@apet97/clockify115-sdk/composed-fetch";
 import {
     CLOCKIFY_REGIONAL_PREFIXES,
     CLOCKIFY_REGIONS,
@@ -8,7 +8,7 @@ import {
     type ClockifyRegion,
     type ClockifyRoutingOptions,
     type ClockifyService,
-} from "clockify-sdk-ts-115/create-client";
+} from "@apet97/clockify115-sdk/create-client";
 
 import {
     ConfirmationTokenStore,
@@ -23,7 +23,7 @@ export { MissingCredentialsError };
 export {
     CLOCKIFY_REGIONAL_PREFIXES as REGIONAL_PREFIXES,
     CLOCKIFY_REGIONS as KNOWN_REGIONS,
-} from "clockify-sdk-ts-115/create-client";
+} from "@apet97/clockify115-sdk/create-client";
 
 const REQUEST_ID = /^[A-Za-z0-9._-]{1,64}$/u;
 

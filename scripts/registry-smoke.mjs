@@ -6,9 +6,9 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 export const REGISTRY_PACKAGES = Object.freeze({
-    sdk: "clockify-sdk-ts-115",
-    cli: "@apet97/clockify-cli-115",
-    mcp: "@apet97/clockify-mcp-115",
+    sdk: "@apet97/clockify115-sdk",
+    cli: "@apet97/clockify115-cli",
+    mcp: "@apet97/clockify115-mcp",
 });
 
 export const SDK_REQUIRED_EXPORTS = Object.freeze([

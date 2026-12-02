@@ -1,10 +1,10 @@
-import { leftBehindNote, runComposition, type CompositionStep } from "clockify-sdk-ts-115/compose";
-import { resolveRelativeDay } from "clockify-sdk-ts-115/dates";
-import { classifyWriteOutcome, type WriteOutcomeClassification } from "clockify-sdk-ts-115/errors";
-import { iterAll, mapPage } from "clockify-sdk-ts-115/iter";
-import { type ClockifyApi } from "clockify-sdk-ts-115/requests";
-import { looksLikeClockifyId, matchByName } from "clockify-sdk-ts-115/resolve";
-import { clientUpdate, taskUpdate } from "clockify-sdk-ts-115/updates";
+import { leftBehindNote, runComposition, type CompositionStep } from "@apet97/clockify115-sdk/compose";
+import { resolveRelativeDay } from "@apet97/clockify115-sdk/dates";
+import { classifyWriteOutcome, type WriteOutcomeClassification } from "@apet97/clockify115-sdk/errors";
+import { iterAll, mapPage } from "@apet97/clockify115-sdk/iter";
+import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
+import { looksLikeClockifyId, matchByName } from "@apet97/clockify115-sdk/resolve";
+import { clientUpdate, taskUpdate } from "@apet97/clockify115-sdk/updates";
 
 import { dispatchedWrite, PartialWorkflowError, successResult } from "../../result.js";
 import { collectPagedList } from "../paging.js";

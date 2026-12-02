@@ -60,7 +60,7 @@ jobs:
 
       - name: Run wrapper mutation
         if: ${{ env.MUTATION_TARGET == 'wrapper' }}
-        run: npm run mutation -w clockify-sdk-ts-115
+        run: npm run mutation -w @apet97/clockify115-sdk
 
       - name: Check wrapper mutation floor
         if: ${{ env.MUTATION_TARGET == 'wrapper' }}
@@ -68,7 +68,7 @@ jobs:
 
       - name: Run MCP mutation
         if: ${{ env.MUTATION_TARGET == 'mcp' }}
-        run: npm run mutation -w @apet97/clockify-mcp-115
+        run: npm run mutation -w @apet97/clockify115-mcp
 
       - name: Check MCP mutation floor
         if: ${{ env.MUTATION_TARGET == 'mcp' }}
@@ -76,7 +76,7 @@ jobs:
 
       - name: Run CLI mutation
         if: ${{ env.MUTATION_TARGET == 'cli' }}
-        run: npm run mutation -w @apet97/clockify-cli-115
+        run: npm run mutation -w @apet97/clockify115-cli
 
       - name: Check CLI mutation floor
         if: ${{ env.MUTATION_TARGET == 'cli' }}

@@ -1,4 +1,4 @@
-import { ClockifyConnectionError, UnauthorizedError } from "clockify-sdk-ts-115/errors";
+import { ClockifyConnectionError, UnauthorizedError } from "@apet97/clockify115-sdk/errors";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";

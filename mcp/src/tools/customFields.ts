@@ -1,7 +1,7 @@
+import { findCustomField } from "@apet97/clockify115-sdk/lookup";
+import { type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
+import { customFieldUpdate } from "@apet97/clockify115-sdk/updates";
 import type { McpServer } from "@modelcontextprotocol/server";
-import { findCustomField } from "clockify-sdk-ts-115/lookup";
-import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
-import { customFieldUpdate } from "clockify-sdk-ts-115/updates";
 import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../arg-shapes.js";

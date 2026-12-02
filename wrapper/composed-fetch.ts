@@ -5,7 +5,8 @@ import { PACKAGE_VERSION } from "./generated/version.js";
 import { RedirectNotAllowedError } from "./internal/redirect-not-allowed-error.js";
 import { rateLimitResetAtMs, retryAfterDelayMs } from "./src/core/headers.js";
 
-const PACKAGE_NAME = "clockify-sdk-ts-115" as const;
+// The User-Agent product token: no scope, since "@" is not a token character.
+const PACKAGE_NAME = "clockify115-sdk" as const;
 
 export const REQUEST_ID_HEADER = "X-Request-Id" as const;
 
@@ -188,8 +189,8 @@ export function getRequestIdFromError(err: unknown): string | undefined {
     return undefined;
 }
 
-const AMBIGUOUS_WRITE = Symbol.for("clockify-sdk-ts-115.ambiguousWrite");
-const BLOCKED_REDIRECT = Symbol.for("clockify-sdk-ts-115.blockedRedirect");
+const AMBIGUOUS_WRITE = Symbol.for("@apet97/clockify115-sdk.ambiguousWrite");
+const BLOCKED_REDIRECT = Symbol.for("@apet97/clockify115-sdk.blockedRedirect");
 const READ_ONLY_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 function latch(target: unknown, key: symbol, value: unknown): void {
@@ -702,6 +703,6 @@ async function safeHook<T>(
     try {
         await hook(arg);
     } catch (err) {
-        console.warn("clockify-sdk-ts-115 composedFetch hook failed:", err);
+        console.warn("@apet97/clockify115-sdk composedFetch hook failed:", err);
     }
 }

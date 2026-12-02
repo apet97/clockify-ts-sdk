@@ -1,4 +1,4 @@
-import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
+import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";

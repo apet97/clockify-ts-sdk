@@ -250,8 +250,8 @@ it("classifies an error built from a retried raw DELETE response", async () => {
 });
 
 describe("the latches composed-fetch leaves for the generated loop", () => {
-    const AMBIGUOUS_WRITE = Symbol.for("clockify-sdk-ts-115.ambiguousWrite");
-    const BLOCKED_REDIRECT = Symbol.for("clockify-sdk-ts-115.blockedRedirect");
+    const AMBIGUOUS_WRITE = Symbol.for("@apet97/clockify115-sdk.ambiguousWrite");
+    const BLOCKED_REDIRECT = Symbol.for("@apet97/clockify115-sdk.blockedRedirect");
     const url = "https://example.test/resource";
 
     function latched(target: unknown, key: symbol): unknown {

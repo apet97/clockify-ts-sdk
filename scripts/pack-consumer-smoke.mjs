@@ -71,11 +71,11 @@ function writeAndRun(cwd, fileName, content) {
 function useSdk(project) {
     writeAndRun(project, "sdk-esm.mjs", `
 import assert from "node:assert/strict";
-import * as sdk from "clockify-sdk-ts-115";
-import * as iter from "clockify-sdk-ts-115/iter";
-import * as webhooks from "clockify-sdk-ts-115/webhooks";
-import { operations } from "clockify-sdk-ts-115/operations";
-import { projectUpdate } from "clockify-sdk-ts-115/updates";
+import * as sdk from "@apet97/clockify115-sdk";
+import * as iter from "@apet97/clockify115-sdk/iter";
+import * as webhooks from "@apet97/clockify115-sdk/webhooks";
+import { operations } from "@apet97/clockify115-sdk/operations";
+import { projectUpdate } from "@apet97/clockify115-sdk/updates";
 assert.equal(operations().get("tags.create").method, "POST");
 assert.equal(typeof projectUpdate.apply, "function");
 assert.equal(typeof sdk.createClockifyClient, "function");
@@ -84,15 +84,15 @@ assert.equal(typeof webhooks.verifyClockifyWebhook, "function");
 `);
     writeAndRun(project, "sdk-cjs.cjs", `
 const assert = require("node:assert/strict");
-const sdk = require("clockify-sdk-ts-115");
-const errors = require("clockify-sdk-ts-115/errors");
+const sdk = require("@apet97/clockify115-sdk");
+const errors = require("@apet97/clockify115-sdk/errors");
 assert.equal(typeof sdk.createClockifyClient, "function");
 assert.equal(typeof errors.promoteApiError, "function");
 `);
 }
 
 function useCli(project) {
-    run("node", [path.join(project, "node_modules", "@apet97", "clockify-cli-115", "dist", "index.js"), "--version"], { cwd: project });
+    run("node", [path.join(project, "node_modules", "@apet97", "clockify115-cli", "dist", "index.js"), "--version"], { cwd: project });
     const clk115 = (...args) => JSON.parse(run(path.join(project, "node_modules", ".bin", "clk115"), ["--json", ...args], { cwd: project, capture: true }));
     if (clk115("operations", "show", "tags.create").name !== clk115("operations", "list", "tags.create")[0].name) {
         throw new Error("the packed CLI does not find tags.create");
@@ -105,9 +105,9 @@ function useCli(project) {
 function useMcp(project) {
     writeAndRun(project, "mcp-imports.mjs", `
 import assert from "node:assert/strict";
-const server = await import("@apet97/clockify-mcp-115/server");
-const client = await import("@apet97/clockify-mcp-115/client");
-const http = await import("@apet97/clockify-mcp-115/http");
+const server = await import("@apet97/clockify115-mcp/server");
+const client = await import("@apet97/clockify115-mcp/client");
+const http = await import("@apet97/clockify115-mcp/http");
 assert.equal(typeof server.buildServer, "function");
 assert.equal(typeof client.loadContext, "function");
 assert.equal(typeof http.createClockifyMcpHttpHandler, "function");
@@ -128,7 +128,7 @@ assert.equal(new http.PrincipalNotProvisionedError().name, "PrincipalNotProvisio
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 
-const server = spawn(process.execPath, ["node_modules/@apet97/clockify-mcp-115/dist/index.js"], {
+const server = spawn(process.execPath, ["node_modules/@apet97/clockify115-mcp/dist/index.js"], {
     cwd: process.cwd(),
     env: { ...process.env, CLOCKIFY_API_KEY: "", CLOCKIFY_WORKSPACE_ID: "", CLOCKIFY_BASE_URL: "" },
     stdio: ["pipe", "pipe", "ignore"],

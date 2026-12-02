@@ -1,5 +1,5 @@
-import { type ClockifyApi } from "clockify-sdk-ts-115/requests";
-import { tagUpdate, type TagUpdateBody } from "clockify-sdk-ts-115/updates";
+import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
+import { tagUpdate, type TagUpdateBody } from "@apet97/clockify115-sdk/updates";
 import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";

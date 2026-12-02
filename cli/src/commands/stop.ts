@@ -1,4 +1,4 @@
-import { findRunningEntry } from "clockify-sdk-ts-115/timer";
+import { findRunningEntry } from "@apet97/clockify115-sdk/timer";
 import type { Command } from "commander";
 
 import { printReceipt } from "../receipt.js";

@@ -1,5 +1,5 @@
+import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-events";
 import type { McpServer } from "@modelcontextprotocol/server";
-import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "clockify-sdk-ts-115/webhook-events";
 import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../../arg-shapes.js";

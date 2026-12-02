@@ -168,7 +168,7 @@ export function createWebhookReceiver(options: WebhookReceiverOptions): WebhookR
         try {
             await options.onError?.(error, delivery);
         } catch (failure) {
-            console.warn("clockify-sdk-ts-115 webhook receiver onError failed:", failure);
+            console.warn("@apet97/clockify115-sdk webhook receiver onError failed:", failure);
         }
     }
 

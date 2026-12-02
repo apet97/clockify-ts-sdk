@@ -9,8 +9,8 @@ describe("buildProgram", () => {
         const commandNames = program.commands.map((command) => command.name()).sort();
 
         expect(program.name()).toBe("clockify115");
-        expect(program.description()).toContain("@apet97/clockify-cli-115");
-        expect(program.description()).toContain("clockify-sdk-ts-115");
+        expect(program.description()).toContain("@apet97/clockify115-cli");
+        expect(program.description()).toContain("@apet97/clockify115-sdk");
         expect(program.version()).toBe(PACKAGE_VERSION);
         expect(commandNames).toEqual([
             "api",

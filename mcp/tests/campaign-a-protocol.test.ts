@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 
+import { ClockifyApiError } from "@apet97/clockify115-sdk";
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { ClockifyApiError } from "clockify-sdk-ts-115";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { createContext, type Context } from "../src/client.js";
@@ -129,7 +129,7 @@ it("MCP-26 preserves the SDK wait, except on ambiguous writes", async () => {
     let ambiguous = false;
     const fetch = vi.fn(async () => {
         const rawResponse = new Response(null, { status: 429, headers: after ? { "Retry-After": after } : {} });
-        if (ambiguous) Object.defineProperty(rawResponse, Symbol.for("clockify-sdk-ts-115.ambiguousWrite"), { value: true });
+        if (ambiguous) Object.defineProperty(rawResponse, Symbol.for("@apet97/clockify115-sdk.ambiguousWrite"), { value: true });
         throw new ClockifyApiError({ statusCode: 429, rawResponse });
     });
     const call = await session({ workspaceId, client: { fetch } } as unknown as Context);

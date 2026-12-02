@@ -52,7 +52,7 @@ for (const match of markdown.matchAll(/^```(typescript|ts|javascript)(?: [^\n]*)
         const bindings = heading === "Manual loop"
             ? "declare const client: ReturnType<typeof createClockifyClient>; declare function handle(value: unknown): void;"
             : "";
-        examples.set(file, `import { createClockifyClient } from "clockify-sdk-ts-115";\n${bindings}\n${code}`);
+        examples.set(file, `import { createClockifyClient } from "@apet97/clockify115-sdk";\n${bindings}\n${code}`);
     }
 }
 for (const section of contextualSections) {

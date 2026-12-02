@@ -1,6 +1,6 @@
+import { readPage } from "@apet97/clockify115-sdk/iter";
+import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import type { McpServer } from "@modelcontextprotocol/server";
-import { readPage } from "clockify-sdk-ts-115/iter";
-import { type ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { z } from "zod";
 
 import { zNumberLike } from "../../arg-shapes.js";

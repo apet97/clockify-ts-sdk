@@ -1,12 +1,12 @@
 import { createRequire } from "node:module";
 
-import type Table from "cli-table3";
 import {
     errorCodeForMessage,
     errorCodeForStatus,
     recoveryForCode,
     retryableForCode,
-} from "clockify-sdk-ts-115/error-codes";
+} from "@apet97/clockify115-sdk/error-codes";
+import type Table from "cli-table3";
 import pc from "picocolors";
 
 import type { WriteStage } from "./write-outcome.js";

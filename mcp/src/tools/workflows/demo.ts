@@ -1,6 +1,6 @@
-import { clockifyErrorDetail, classifyWriteOutcome } from "clockify-sdk-ts-115/errors";
-import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
-import { clientUpdate, projectUpdate, taskUpdate } from "clockify-sdk-ts-115/updates";
+import { clockifyErrorDetail, classifyWriteOutcome } from "@apet97/clockify115-sdk/errors";
+import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
+import { clientUpdate, projectUpdate, taskUpdate } from "@apet97/clockify115-sdk/updates";
 
 
 import { isRecord } from "../../is-record.js";

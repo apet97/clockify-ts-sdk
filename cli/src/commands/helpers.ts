@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 
-import { parseWeeklyDateTime } from "clockify-sdk-ts-115/dates";
-import { entityId } from "clockify-sdk-ts-115/operation-receipt";
-import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
+import { parseWeeklyDateTime } from "@apet97/clockify115-sdk/dates";
+import { entityId } from "@apet97/clockify115-sdk/operation-receipt";
+import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { InvalidArgumentError, type Command } from "commander";
 
 import type { ClockifyClient } from "../client.js";

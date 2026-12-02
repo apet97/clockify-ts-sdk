@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { forbiddenMarkerFindings } from "./lib/dependency-boundary-markers.mjs";
 
-const SDK = "clockify-sdk-ts-115";
+const SDK = "@apet97/clockify115-sdk";
 const PACKAGES = {
     wrapper: { runtime: [], development: ["typescript"] },
     cli: { runtime: ["cli-table3", "commander", "picocolors", "zod"], development: ["typescript"] },

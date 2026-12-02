@@ -1,7 +1,7 @@
+import { ClockifyApiError, ClockifyApiTimeoutError } from "@apet97/clockify115-sdk";
+import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { ClockifyApiError, ClockifyApiTimeoutError } from "clockify-sdk-ts-115";
-import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";

@@ -32,7 +32,7 @@ if (liveDecision.kind === "skip") {
     console.warn(`[sandbox.test] MCP live tests skipped: ${liveDecision.reason}.`);
 }
 
-describeLive("@apet97/clockify-mcp-115 live sandbox", () => {
+describeLive("@apet97/clockify115-mcp live sandbox", () => {
     let teardown: () => Promise<void> = async () => {};
 
     afterEach(async () => {

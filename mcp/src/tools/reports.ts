@@ -1,7 +1,7 @@
+import { isExactWeeklyRange, parseWeeklyDateTime } from "@apet97/clockify115-sdk/dates";
+import { toMajor } from "@apet97/clockify115-sdk/money";
+import { DAYS_OF_WEEK, defined, type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import type { McpServer, ServerContext } from "@modelcontextprotocol/server";
-import { isExactWeeklyRange, parseWeeklyDateTime } from "clockify-sdk-ts-115/dates";
-import { toMajor } from "clockify-sdk-ts-115/money";
-import { DAYS_OF_WEEK, defined, type ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { z } from "zod";
 
 import { REPORTS_APP_MIME_TYPE, REPORTS_APP_RESOURCE_URI } from "../apps/report-app/constants.js";

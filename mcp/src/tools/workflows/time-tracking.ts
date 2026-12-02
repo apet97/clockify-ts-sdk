@@ -1,6 +1,6 @@
-import { clockifyErrorDetail } from "clockify-sdk-ts-115/errors";
-import { type ClockifyApi } from "clockify-sdk-ts-115/requests";
-import { timeEntryUpdate } from "clockify-sdk-ts-115/updates";
+import { clockifyErrorDetail } from "@apet97/clockify115-sdk/errors";
+import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
+import { timeEntryUpdate } from "@apet97/clockify115-sdk/updates";
 import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../../arg-shapes.js";

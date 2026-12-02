@@ -1,7 +1,7 @@
+import { ClockifyApiError, ClockifyApiTimeoutError } from "@apet97/clockify115-sdk";
+import { ClockifyConnectionError, ConflictError } from "@apet97/clockify115-sdk/errors";
 import type { McpServer } from "@modelcontextprotocol/server";
 import type { CallToolResult } from "@modelcontextprotocol/server";
-import { ClockifyApiError, ClockifyApiTimeoutError } from "clockify-sdk-ts-115";
-import { ClockifyConnectionError, ConflictError } from "clockify-sdk-ts-115/errors";
 import { describe, expect, it } from "vitest";
 
 import { MissingCredentialsError } from "../src/client.js";

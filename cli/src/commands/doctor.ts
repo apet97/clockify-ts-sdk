@@ -134,7 +134,7 @@ async function buildDoctorReceipt(
     const workspaceOk = isPresent(config.workspaceId);
     const baseUrl = config.baseUrl === undefined
         ? DEFAULT_CLOCKIFY_BASE_URL
-        : (await import("clockify-sdk-ts-115/diagnostics")).clockifyDiagnostics({
+        : (await import("@apet97/clockify115-sdk/diagnostics")).clockifyDiagnostics({
               baseUrl: config.baseUrl,
               env: {},
           }).checks.baseUrl.value;
@@ -167,7 +167,7 @@ async function buildDoctorReceipt(
                 ok: nodeOk,
                 status: nodeOk ? "supported" : "unsupported",
                 value: process.versions.node,
-                ...(nodeOk ? {} : { recovery: `${INSTALL_NODE} before using @apet97/clockify-cli-115.` }),
+                ...(nodeOk ? {} : { recovery: `${INSTALL_NODE} before using @apet97/clockify115-cli.` }),
             },
             apiKey,
             workspaceId: {

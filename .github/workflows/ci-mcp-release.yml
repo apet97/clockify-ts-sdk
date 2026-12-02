@@ -1,4 +1,4 @@
-name: Release @apet97/clockify-mcp-115 to npm
+name: Release @apet97/clockify115-mcp to npm
 
 # A pushed clockify115-mcp-v* tag may publish only after the complete MCP proof, exact
 # artifact/integrity checks, and explicit MCPB/SPDX asset validation. Manual
@@ -15,7 +15,7 @@ env:
 
 jobs:
   proof-and-release:
-    name: Prove and release @apet97/clockify-mcp-115
+    name: Prove and release @apet97/clockify115-mcp
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -85,10 +85,10 @@ jobs:
           MCP_VERSION="$(node -p "require('./mcp/package.json').version")"
           MANIFEST_NAME="$(node -p "require('./mcp/manifest.json').name")"
           MANIFEST_VERSION="$(node -p "require('./mcp/manifest.json').version")"
-          SDK_PEER_RANGE="$(node -p "require('./mcp/package.json').peerDependencies['clockify-sdk-ts-115']")"
+          SDK_PEER_RANGE="$(node -p "require('./mcp/package.json').peerDependencies['@apet97/clockify115-sdk']")"
           TAG_VERSION=""
 
-          if [ "$MCP_PACKAGE_NAME" != "@apet97/clockify-mcp-115" ]; then
+          if [ "$MCP_PACKAGE_NAME" != "@apet97/clockify115-mcp" ]; then
             echo "::error::Unexpected MCP package name: $MCP_PACKAGE_NAME"
             exit 1
           fi
@@ -117,7 +117,7 @@ jobs:
               ;;
           esac
           if [ -z "$SDK_VERSION" ]; then
-            echo "::error::Unexpected clockify-sdk-ts-115 peer range: $SDK_PEER_RANGE"
+            echo "::error::Unexpected @apet97/clockify115-sdk peer range: $SDK_PEER_RANGE"
             exit 1
           fi
 
@@ -127,7 +127,7 @@ jobs:
             exit 1
           fi
 
-          npm view "clockify-sdk-ts-115@${SDK_VERSION}" version > /dev/null
+          npm view "@apet97/clockify115-sdk@${SDK_VERSION}" version > /dev/null
           {
             echo "MCP_PACKAGE_NAME=$MCP_PACKAGE_NAME"
             echo "MCP_VERSION=$MCP_VERSION"
@@ -142,17 +142,17 @@ jobs:
         run: |
           make sdk-codegen
           make sdk-codegen-drift sdk-codegen-test
-          npm run build -w clockify-sdk-ts-115
+          npm run build -w @apet97/clockify115-sdk
 
       - name: Run full MCP gates
         working-directory: .
         run: |
-          npm run lint -w @apet97/clockify-mcp-115
-          npm run type-check -w @apet97/clockify-mcp-115
-          npm test -w @apet97/clockify-mcp-115
-          npm run build -w @apet97/clockify-mcp-115
+          npm run lint -w @apet97/clockify115-mcp
+          npm run type-check -w @apet97/clockify115-mcp
+          npm test -w @apet97/clockify115-mcp
+          npm run build -w @apet97/clockify115-mcp
           make mcp-tool-manifest-drift mcp-write-safety mcp-contract
-          npm pack --dry-run -w @apet97/clockify-mcp-115
+          npm pack --dry-run -w @apet97/clockify115-mcp
 
       - name: Run release-blocking contract proof
         working-directory: .
@@ -183,7 +183,7 @@ jobs:
           PACK_DIR="$RUNNER_TEMP/clockify-mcp-pack"
           PACK_JSON="$PACK_DIR/pack.json"
           mkdir -p "$PACK_DIR"
-          npm pack -w @apet97/clockify-mcp-115 --json --pack-destination "$PACK_DIR" > "$PACK_JSON"
+          npm pack -w @apet97/clockify115-mcp --json --pack-destination "$PACK_DIR" > "$PACK_JSON"
           PACKAGE_FILENAME="$(node -e '
             const { readFileSync } = require("node:fs");
             process.stdout.write(JSON.parse(readFileSync(process.argv[1], "utf8"))[0].filename);

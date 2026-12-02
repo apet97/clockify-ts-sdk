@@ -1,5 +1,5 @@
-import { createClockifyClient } from "clockify-sdk-ts-115";
-import { callOperation, operationInputProblems, operations, searchOperations } from "clockify-sdk-ts-115/operations";
+import { createClockifyClient } from "@apet97/clockify115-sdk";
+import { callOperation, operationInputProblems, operations, searchOperations } from "@apet97/clockify115-sdk/operations";
 
 const apiKey = process.env.CLOCKIFY_API_KEY;
 const workspaceId = process.env.CLOCKIFY_WORKSPACE_ID;

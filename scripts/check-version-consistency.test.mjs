@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const peer = { "clockify-sdk-ts-115": "^2.0.0" };
+const peer = { "@apet97/clockify115-sdk": "^2.0.0" };
 
 function stage(edit = () => {}) {
     const files = {
@@ -45,8 +45,8 @@ test("passes when versions, changelogs, secondary manifests and peer ranges agre
 });
 
 for (const [name, edit, message] of [
-    ["the peer range is missing", (f) => delete f["mcp/package.json"].peerDependencies, /peer dependency clockify-sdk-ts-115 is missing/],
-    ["the peer range is stale", (f) => (f["mcp/package.json"].peerDependencies["clockify-sdk-ts-115"] = "^1.0.0"), /is \^1\.0\.0, policy requires \^2\.0\.0/],
+    ["the peer range is missing", (f) => delete f["mcp/package.json"].peerDependencies, /peer dependency @apet97\/clockify115-sdk is missing/],
+    ["the peer range is stale", (f) => (f["mcp/package.json"].peerDependencies["@apet97/clockify115-sdk"] = "^1.0.0"), /is \^1\.0\.0, policy requires \^2\.0\.0/],
     ["the secondary manifest is stale", (f) => (f["mcp/manifest.json"].version = "2.0.0"), /mcp\/manifest\.json version 2\.0\.0/],
     ["a bump has no changelog heading", (f) => (f["wrapper/package.json"].version = "2.2.0"), /must be ## \[2\.2\.0\], got ## \[2\.1\.0\]/],
     ["the changelog has no Unreleased heading", (f) => (f["mcp/CHANGELOG.md"] = "## [3.0.0]\n"), /no ## \[Unreleased\] heading/],

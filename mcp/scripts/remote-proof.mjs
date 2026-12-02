@@ -62,7 +62,7 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
 
 try {
     phase = "candidate-build";
-    await run("npm", ["run", "build", "-w", "@apet97/clockify-mcp-115"]);
+    await run("npm", ["run", "build", "-w", "@apet97/clockify115-mcp"]);
     phase = "api-key-service";
     await proveApiKeyService();
     if (process.argv.slice(2).join(" ") === "--api-key-only") process.exit(0);

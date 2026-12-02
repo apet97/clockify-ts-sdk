@@ -1,5 +1,5 @@
+import type { ClockifyErrorCode } from "@apet97/clockify115-sdk/error-codes";
 import type { McpServer } from "@modelcontextprotocol/server";
-import type { ClockifyErrorCode } from "clockify-sdk-ts-115/error-codes";
 
 import type { Context } from "../client.js";
 import { failureHint } from "../diagnose.js";

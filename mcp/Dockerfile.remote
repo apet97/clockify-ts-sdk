@@ -18,15 +18,15 @@ RUN --mount=type=secret,id=npmrc,target=/root/.npmrc,required=false \
 
 COPY . .
 RUN node scripts/generate-sdk-from-openapi.mjs --write \
-    && npm run sync -w clockify-sdk-ts-115 \
-    && npm run build -w clockify-sdk-ts-115 \
-    && npm run build -w @apet97/clockify-mcp-115
+    && npm run sync -w @apet97/clockify115-sdk \
+    && npm run build -w @apet97/clockify115-sdk \
+    && npm run build -w @apet97/clockify115-mcp
 
 RUN --mount=type=secret,id=npmrc,target=/root/.npmrc,required=false \
     --mount=type=secret,id=npm-ca,target=/run/secrets/npm-ca,required=false \
     npm ci --ignore-scripts --omit=dev \
-        --workspace clockify-sdk-ts-115 \
-        --workspace @apet97/clockify-mcp-115 \
+        --workspace @apet97/clockify115-sdk \
+        --workspace @apet97/clockify115-mcp \
     && npm cache clean --force \
     && find wrapper/dist/esm mcp/dist -type f \( -name "*.map" -o -name "*.d.ts" \) -delete
 

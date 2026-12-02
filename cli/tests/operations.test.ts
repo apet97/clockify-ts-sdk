@@ -2,8 +2,8 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileS
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { createClockifyClient } from "clockify-sdk-ts-115";
-import { operations } from "clockify-sdk-ts-115/operations";
+import { createClockifyClient } from "@apet97/clockify115-sdk";
+import { operations } from "@apet97/clockify115-sdk/operations";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Services } from "../src/commands/types.js";

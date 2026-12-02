@@ -59,12 +59,12 @@ Clients use a replacement-body envelope. Preserve every editable value from
 those values can erase client state:
 
 ```ts sdk-include=archive-then-delete-client-adapter.ts
-import type { createClockifyClient } from "clockify-sdk-ts-115";
+import type { createClockifyClient } from "@apet97/clockify115-sdk";
 import {
     archiveThenDeleteClient,
     type ArchiveThenDeleteAdapter,
-} from "clockify-sdk-ts-115/ensure";
-import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
+} from "@apet97/clockify115-sdk/ensure";
+import type { ClockifyApi, ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 
 type ClockifyClient = ReturnType<typeof createClockifyClient>;
 
@@ -199,12 +199,12 @@ left unchanged — and the GET response reports tax/discount as ×100 integers
 while the PUT body wants `*Percent` floats. `invoiceUpdateBodyFromExisting`
 carries every editable field forward from the GET response and converts the
 percent scale, so a small patch cannot silently zero out tax or discount. It
-only builds a body. `invoiceUpdate` of `clockify-sdk-ts-115/updates` reads,
+only builds a body. `invoiceUpdate` of `@apet97/clockify115-sdk/updates` reads,
 builds and sends, and also guards the taxes of the items, so prefer it to change
 an invoice:
 
 ```ts sdk-include=invoice-client.ts
-import { invoiceUpdateBodyFromExisting, type ClockifyApi } from "clockify-sdk-ts-115";
+import { invoiceUpdateBodyFromExisting, type ClockifyApi } from "@apet97/clockify115-sdk";
 
 const existingInvoice: ClockifyApi.InvoiceDtoFull = {
     id: "invoice_123",

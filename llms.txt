@@ -3,8 +3,8 @@
 > Unofficial tooling for the Clockify public API: a typed SDK, the `clk115` command line and an MCP server over the same
 > 175 operations. Not affiliated with CAKE.com or Clockify.
 
-Pick the surface by the job: code uses `clockify-sdk-ts-115`, scripts and terminals use `@apet97/clockify-cli-115`, and
-MCP hosts use `@apet97/clockify-mcp-115`. Keys come from the environment or the OS keychain, never from arguments.
+Pick the surface by the job: code uses `@apet97/clockify115-sdk`, scripts and terminals use `@apet97/clockify115-cli`, and
+MCP hosts use `@apet97/clockify115-mcp`. Keys come from the environment or the OS keychain, never from arguments.
 
 ## Start here
 

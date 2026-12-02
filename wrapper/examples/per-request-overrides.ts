@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { ClockifyApiTimeoutError, createClockifyClient } from "clockify-sdk-ts-115";
+import { ClockifyApiTimeoutError, createClockifyClient } from "@apet97/clockify115-sdk";
 
 const apiKey = process.env.CLOCKIFY_API_KEY;
 const workspaceId = process.env.CLOCKIFY_WORKSPACE_ID;

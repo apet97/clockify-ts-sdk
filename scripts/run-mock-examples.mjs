@@ -15,13 +15,13 @@ function ensureWrapperBuilt() {
         ensureWrapperBuiltPromise = (async () => {
             const alreadyBuilt = await readFile(wrapperDistIndex, "utf8").catch(() => null);
             if (alreadyBuilt == null) {
-                const result = spawnSync("npm", ["run", "build", "-w", "clockify-sdk-ts-115"], {
+                const result = spawnSync("npm", ["run", "build", "-w", "@apet97/clockify115-sdk"], {
                     cwd: root,
                     encoding: "utf8",
                     stdio: "inherit",
                 });
                 if (result.status !== 0) {
-                    throw new Error("npm run build -w clockify-sdk-ts-115 failed");
+                    throw new Error("npm run build -w @apet97/clockify115-sdk failed");
                 }
             }
         })();

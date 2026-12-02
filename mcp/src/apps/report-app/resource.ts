@@ -67,7 +67,7 @@ async function readBuiltOrSourceApp(): Promise<string> {
         }
     }
     throw new Error(
-        "Reports App bundle is missing. Run `npm run build:app -w @apet97/clockify-mcp-115`.",
+        "Reports App bundle is missing. Run `npm run build:app -w @apet97/clockify115-mcp`.",
     );
 }
 

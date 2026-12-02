@@ -5,9 +5,9 @@ import {
     type ReportPeriod,
     resolveInstant,
     resolvePeriod,
-} from "clockify-sdk-ts-115/dates";
-import { detailedFilter, summaryFilter, weeklyFilter } from "clockify-sdk-ts-115/reports";
-import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
+} from "@apet97/clockify115-sdk/dates";
+import { detailedFilter, summaryFilter, weeklyFilter } from "@apet97/clockify115-sdk/reports";
+import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";

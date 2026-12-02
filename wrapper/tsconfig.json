@@ -9,10 +9,10 @@
       "DOM.Iterable"
     ],
     "paths": {
-      "clockify-sdk-ts-115": [
+      "@apet97/clockify115-sdk": [
         "./index.ts"
       ],
-      "clockify-sdk-ts-115/*": [
+      "@apet97/clockify115-sdk/*": [
         "./*.ts"
       ]
     }

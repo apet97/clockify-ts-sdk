@@ -1,8 +1,8 @@
+import { findHoliday } from "@apet97/clockify115-sdk/lookup";
+import type { ClockifyApi, ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
+import { resolveUserFilter } from "@apet97/clockify115-sdk/resolve";
+import { holidayUpdate } from "@apet97/clockify115-sdk/updates";
 import type { McpServer } from "@modelcontextprotocol/server";
-import { findHoliday } from "clockify-sdk-ts-115/lookup";
-import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
-import { resolveUserFilter } from "clockify-sdk-ts-115/resolve";
-import { holidayUpdate } from "clockify-sdk-ts-115/updates";
 import { z } from "zod";
 
 import { zStringList } from "../arg-shapes.js";

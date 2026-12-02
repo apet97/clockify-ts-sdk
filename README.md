@@ -4,9 +4,9 @@ Use [Clockify](https://clockify.me/) from code, from your terminal, or from an A
 
 | Package | What you get |
 |---|---|
-| [`clockify-sdk-ts-115`](./wrapper/README.md) | TypeScript SDK with all 175 Clockify API operations, typed errors, pagination and webhook verification. |
-| [`@apet97/clockify-cli-115`](./cli/README.md) | CLI with 84 CLI commands for time tracking, projects, reports, invoices and more. |
-| [`@apet97/clockify-mcp-115`](./mcp/README.md) | MCP server with 165 MCP tools, so Claude or another agent can work in Clockify. |
+| [`@apet97/clockify115-sdk`](./wrapper/README.md) | TypeScript SDK with all 175 Clockify API operations, typed errors, pagination and webhook verification. |
+| [`@apet97/clockify115-cli`](./cli/README.md) | CLI with 84 CLI commands for time tracking, projects, reports, invoices and more. |
+| [`@apet97/clockify115-mcp`](./mcp/README.md) | MCP server with 165 MCP tools, so Claude or another agent can work in Clockify. |
 
 > Unofficial and community-built. Not affiliated with, endorsed by, or sponsored by CAKE.com
 > or Clockify. "Clockify" is a trademark of CAKE.com. See [NOTICE.md](./NOTICE.md).
@@ -24,7 +24,7 @@ export CLOCKIFY_WORKSPACE_ID=...
 ## CLI
 
 ```sh
-npm install --global @apet97/clockify-cli-115
+npm install --global @apet97/clockify115-cli
 clk115 auth login                              # stores the key in your OS keychain
 
 clk115 status                                  # who you are, the workspace, any running timer
@@ -39,11 +39,11 @@ Output comes as a table, JSON, NDJSON or CSV. Everything else is in the [CLI gui
 ## SDK
 
 ```sh
-npm install clockify-sdk-ts-115
+npm install @apet97/clockify115-sdk
 ```
 
 ```ts
-import { createClockifyClient } from "clockify-sdk-ts-115";
+import { createClockifyClient } from "@apet97/clockify115-sdk";
 
 const clockify = createClockifyClient(); // reads CLOCKIFY_API_KEY
 const workspaceId = process.env.CLOCKIFY_WORKSPACE_ID!;
@@ -58,7 +58,7 @@ regions. [`examples/`](./examples/README.md) has runnable scripts, and the
 ## MCP server for AI agents
 
 ```sh
-npm install --global @apet97/clockify-mcp-115
+npm install --global @apet97/clockify115-mcp
 ```
 
 Claude Code:

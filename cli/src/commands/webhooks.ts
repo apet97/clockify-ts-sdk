@@ -1,9 +1,9 @@
-import { webhooksOf } from "clockify-sdk-ts-115/lookup";
-import { requestOptions } from "clockify-sdk-ts-115/request-options";
-import { type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
-import { WEBHOOK_TRIGGER_SOURCE_TYPES, webhookTriggerSource } from "clockify-sdk-ts-115/updates";
-import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "clockify-sdk-ts-115/webhook-events";
-import { assertSafeWebhookUrl } from "clockify-sdk-ts-115/webhooks";
+import { webhooksOf } from "@apet97/clockify115-sdk/lookup";
+import { requestOptions } from "@apet97/clockify115-sdk/request-options";
+import { type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
+import { WEBHOOK_TRIGGER_SOURCE_TYPES, webhookTriggerSource } from "@apet97/clockify115-sdk/updates";
+import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-events";
+import { assertSafeWebhookUrl } from "@apet97/clockify115-sdk/webhooks";
 import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";

@@ -1,9 +1,9 @@
+import { webhooksOf } from "@apet97/clockify115-sdk/lookup";
+import { defined, type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
+import { WEBHOOK_TRIGGER_SOURCE_TYPES, webhookTriggerSource, webhookUpdate } from "@apet97/clockify115-sdk/updates";
+import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-events";
+import { assertSafeWebhookUrl } from "@apet97/clockify115-sdk/webhooks";
 import type { McpServer } from "@modelcontextprotocol/server";
-import { webhooksOf } from "clockify-sdk-ts-115/lookup";
-import { defined, type ClockifyApi, type ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
-import { WEBHOOK_TRIGGER_SOURCE_TYPES, webhookTriggerSource, webhookUpdate } from "clockify-sdk-ts-115/updates";
-import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "clockify-sdk-ts-115/webhook-events";
-import { assertSafeWebhookUrl } from "clockify-sdk-ts-115/webhooks";
 import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../arg-shapes.js";

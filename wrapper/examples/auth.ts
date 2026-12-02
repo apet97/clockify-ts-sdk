@@ -1,4 +1,4 @@
-import { createClockifyClient } from "clockify-sdk-ts-115";
+import { createClockifyClient } from "@apet97/clockify115-sdk";
 
 const envApiKey = process.env.CLOCKIFY_API_KEY;
 const personal = createClockifyClient({
@@ -18,7 +18,7 @@ function loadFromSecretManager(): string {
     return key && key.length > 0 ? key : "fresh-token-each-call";
 }
 
-import { ClockifyApiClient } from "clockify-sdk-ts-115";
+import { ClockifyApiClient } from "@apet97/clockify115-sdk";
 
 const noAuth = new ClockifyApiClient({
     auth: false,

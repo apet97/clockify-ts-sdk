@@ -1,4 +1,4 @@
-import { ClockifyApiError } from "clockify-sdk-ts-115";
+import { ClockifyApiError } from "@apet97/clockify115-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { reportFailure, UsageError } from "../src/failure.js";

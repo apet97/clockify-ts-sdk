@@ -1,4 +1,4 @@
-import { recoveryForCode } from "clockify-sdk-ts-115/error-codes";
+import { recoveryForCode } from "@apet97/clockify115-sdk/error-codes";
 import type { Command } from "commander";
 
 import {
@@ -89,7 +89,7 @@ export async function reportFailure(
     }
 
     const { classifyClockifyError, clockifyErrorDetail } = await import(
-        "clockify-sdk-ts-115/errors"
+        "@apet97/clockify115-sdk/errors"
     );
     const partial = err instanceof PartialDeleteError ? err : undefined;
     if (partial) err = partial.cause;

@@ -1282,14 +1282,14 @@ describe("error identity across package copies", () => {
         ["ClockifyAbortError", ClockifyAbortError],
         ["AddonTokenRestrictionError", AddonTokenRestrictionError],
     ])("recognises a branded %s from another copy", (name, type) => {
-        const brand = Symbol.for(`clockify-sdk-ts-115.errors.${name}`);
+        const brand = Symbol.for(`@apet97/clockify115-sdk.errors.${name}`);
         expect(Object.assign(new Error("foreign"), { [brand]: true })).toBeInstanceOf(type);
         expect(new Error("unbranded")).not.toBeInstanceOf(type);
     });
 });
 
 describe("promoteApiError keeps what the original error carried", () => {
-    const AMBIGUOUS_WRITE = Symbol.for("clockify-sdk-ts-115.ambiguousWrite");
+    const AMBIGUOUS_WRITE = Symbol.for("@apet97/clockify115-sdk.ambiguousWrite");
 
     it("keeps a latch that only the error itself carries", () => {
         const err = Object.assign(new ClockifyApiError({ message: "conflict", statusCode: 409 }), {

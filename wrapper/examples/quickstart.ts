@@ -1,4 +1,4 @@
-import { clockifyDiagnostics, createClockifyClient } from "clockify-sdk-ts-115";
+import { clockifyDiagnostics, createClockifyClient } from "@apet97/clockify115-sdk";
 
 const diagnostics = clockifyDiagnostics();
 console.log(`Quickstart: local diagnostics computed (readiness=${diagnostics.readiness}).`);

@@ -1,7 +1,7 @@
-import { createClockifyClient, isClockifyApiError, verifyClockifyWebhook } from "clockify-sdk-ts-115";
+import { createClockifyClient, isClockifyApiError, verifyClockifyWebhook } from "@apet97/clockify115-sdk";
 import { describe, expect, it } from "vitest";
 
-describe("clockify-sdk-ts-115 on Cloudflare Workers (nodejs_compat)", () => {
+describe("@apet97/clockify115-sdk on Cloudflare Workers (nodejs_compat)", () => {
   it("constructs a client and sends the expected request in workerd", async () => {
     let seen;
     const client = createClockifyClient({
@@ -17,7 +17,7 @@ describe("clockify-sdk-ts-115 on Cloudflare Workers (nodejs_compat)", () => {
     expect(new URL(seen.url).href).toBe("https://api.clockify.me/api/v1/user");
     expect(seen.headers.get("x-api-key")).toBe("workers-compat");
     expect(seen.headers.get("x-request-id")).toBeTruthy();
-    expect(seen.headers.get("user-agent")).toContain("clockify-sdk-ts-115");
+    expect(seen.headers.get("user-agent")).toContain("@apet97/clockify115-sdk");
   });
 
   it("surfaces upstream errors as ClockifyApiError", async () => {

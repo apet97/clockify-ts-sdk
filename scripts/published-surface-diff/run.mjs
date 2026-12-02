@@ -21,9 +21,9 @@ const DIST_MARKERS = {
     mcp: "dist/server.js",
 };
 const BUILD_COMMANDS = {
-    sdk: ["run", "build", "-w", "clockify-sdk-ts-115"],
-    cli: ["run", "build", "-w", "@apet97/clockify-cli-115"],
-    mcp: ["run", "build", "-w", "@apet97/clockify-mcp-115"],
+    sdk: ["run", "build", "-w", "@apet97/clockify115-sdk"],
+    cli: ["run", "build", "-w", "@apet97/clockify115-cli"],
+    mcp: ["run", "build", "-w", "@apet97/clockify115-mcp"],
 };
 
 function ensureBuilt(pkg) {

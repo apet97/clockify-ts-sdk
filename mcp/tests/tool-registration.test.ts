@@ -1,5 +1,5 @@
+import { findOperation } from "@apet97/clockify115-sdk/operations";
 import type { CallToolResult, McpServer, RegisteredTool, StandardSchemaWithJSON } from "@modelcontextprotocol/server";
-import { findOperation } from "clockify-sdk-ts-115/operations";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
