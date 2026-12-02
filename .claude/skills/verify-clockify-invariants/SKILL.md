@@ -7,7 +7,7 @@ description: Check bounded TLA+ safety properties when changing Clockify SDK req
 
 TLC explores interleavings of SDK dispatch, cancellation, garbage collection, retry and rollback, the workers of a CLI batch, MCP key verification and preview consumption, and HTTP shutdown. The properties constrain duplicate or misdirected writes, lost cancellations and request bodies, misleading recovery, unauthorized token use and premature teardown within the [bounds and assumptions](references/bounds.md).
 
-Sync commit: `fc01e96387f8e113136484285bcda19ff97cc910`
+Sync commit: `a1d51362088489e506fe1b6eb0d9e8ce1b50b44c`
 
 Use this skill for changes to those behaviours, including the generated request emitter, fetch boundary, batch command, tool authorization, guarded-tool helpers, confirmation stores and HTTP handlers. From the repository root, `node formal/verify.mjs --coverage` prints the authoritative file/function → model/action table. Read the [coverage record](references/coverage.md) for the current correspondence and the conditions for adding a guarded tool.
 
