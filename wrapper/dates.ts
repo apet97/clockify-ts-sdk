@@ -121,80 +121,40 @@ export function resolvePeriod(now: Date, period: ReportPeriod): { dateRangeStart
         return date;
     };
     const range = (s: Date, e: Date) => ({ dateRangeStart: s.toISOString(), dateRangeEnd: e.toISOString() });
-    const lastDayOf = (yy: number, mm: number): number => startOf(yy, mm + 1, 0).getUTCDate();
-    const dow = (now.getUTCDay() + 6) % 7;
+    const monday = d - ((now.getUTCDay() + 6) % 7);
     const qStart = Math.floor(m / 3) * 3;
 
     switch (period) {
         case "today":
             return range(startOf(y, m, d), endOf(y, m, d));
-        case "yesterday": {
-            const yd = new Date(startOf(y, m, d).getTime() - DAY_MS);
-            return range(
-                startOf(yd.getUTCFullYear(), yd.getUTCMonth(), yd.getUTCDate()),
-                endOf(yd.getUTCFullYear(), yd.getUTCMonth(), yd.getUTCDate()),
-            );
-        }
-        case "this_week": {
-            const ws = new Date(startOf(y, m, d).getTime() - dow * DAY_MS);
-            return range(startOf(ws.getUTCFullYear(), ws.getUTCMonth(), ws.getUTCDate()), now);
-        }
-        case "last_week": {
-            const ws = new Date(startOf(y, m, d).getTime() - (dow + 7) * DAY_MS);
-            const we = new Date(ws.getTime() + 6 * DAY_MS);
-            return range(
-                startOf(ws.getUTCFullYear(), ws.getUTCMonth(), ws.getUTCDate()),
-                endOf(we.getUTCFullYear(), we.getUTCMonth(), we.getUTCDate()),
-            );
-        }
+        case "yesterday":
+            return range(startOf(y, m, d - 1), endOf(y, m, d - 1));
+        case "this_week":
+            return range(startOf(y, m, monday), now);
+        case "last_week":
+            return range(startOf(y, m, monday - 7), endOf(y, m, monday - 1));
         case "this_month":
             return range(startOf(y, m, 1), now);
-        case "last_month": {
-            const yy = m === 0 ? y - 1 : y;
-            const mm = m === 0 ? 11 : m - 1;
-            return range(startOf(yy, mm, 1), endOf(yy, mm, lastDayOf(yy, mm)));
-        }
+        case "last_month":
+            return range(startOf(y, m - 1, 1), endOf(y, m, 0));
         case "last_7_days":
             return range(new Date(now.getTime() - 7 * DAY_MS), now);
         case "last_30_days":
             return range(new Date(now.getTime() - 30 * DAY_MS), now);
         case "this_quarter":
             return range(startOf(y, qStart, 1), now);
-        case "last_quarter": {
-            let qm = qStart - 3;
-            let qy = y;
-            if (qm < 0) {
-                qm += 12;
-                qy -= 1;
-            }
-            return range(startOf(qy, qm, 1), endOf(qy, qm + 2, lastDayOf(qy, qm + 2)));
-        }
+        case "last_quarter":
+            return range(startOf(y, qStart - 3, 1), endOf(y, qStart, 0));
         case "this_year":
             return range(startOf(y, 0, 1), now);
         case "last_year":
             return range(startOf(y - 1, 0, 1), endOf(y - 1, 11, 31));
-        case "next_week": {
-            const ws = new Date(startOf(y, m, d).getTime() + (7 - dow) * DAY_MS);
-            const we = new Date(ws.getTime() + 6 * DAY_MS);
-            return range(
-                startOf(ws.getUTCFullYear(), ws.getUTCMonth(), ws.getUTCDate()),
-                endOf(we.getUTCFullYear(), we.getUTCMonth(), we.getUTCDate()),
-            );
-        }
-        case "next_month": {
-            const yy = m === 11 ? y + 1 : y;
-            const mm = m === 11 ? 0 : m + 1;
-            return range(startOf(yy, mm, 1), endOf(yy, mm, lastDayOf(yy, mm)));
-        }
-        case "next_quarter": {
-            let qm = qStart + 3;
-            let qy = y;
-            if (qm > 11) {
-                qm -= 12;
-                qy += 1;
-            }
-            return range(startOf(qy, qm, 1), endOf(qy, qm + 2, lastDayOf(qy, qm + 2)));
-        }
+        case "next_week":
+            return range(startOf(y, m, monday + 7), endOf(y, m, monday + 13));
+        case "next_month":
+            return range(startOf(y, m + 1, 1), endOf(y, m + 2, 0));
+        case "next_quarter":
+            return range(startOf(y, qStart + 3, 1), endOf(y, qStart + 6, 0));
         case "next_year":
             return range(startOf(y + 1, 0, 1), endOf(y + 1, 11, 31));
     }
@@ -246,20 +206,8 @@ export function parseWeeklyDateTime(value: unknown): WeeklyDateTime | undefined 
     const match = WEEKLY_DATE_TIME.exec(value);
     if (match === null) return undefined;
 
-    const year = Number(match[1]);
-    const month = Number(match[2]);
-    const date = Number(match[3]);
-    const parsedDay = new Date(0);
-    parsedDay.setUTCFullYear(year, month - 1, date);
-    parsedDay.setUTCHours(0, 0, 0, 0);
-    if (
-        Number.isNaN(parsedDay.getTime()) ||
-        parsedDay.getUTCFullYear() !== year ||
-        parsedDay.getUTCMonth() !== month - 1 ||
-        parsedDay.getUTCDate() !== date
-    ) {
-        return undefined;
-    }
+    const day = value.slice(0, 10);
+    if (!isRealDay(day)) return undefined;
 
     const hour = Number(match[4]);
     const minute = Number(match[5]);
@@ -270,7 +218,7 @@ export function parseWeeklyDateTime(value: unknown): WeeklyDateTime | undefined 
     const fractionNanos = Number(fraction.padEnd(9, "0"));
     return {
         raw: value,
-        day: Math.trunc(parsedDay.getTime() / DAY_MS),
+        day: Date.parse(day) / DAY_MS,
         nanosOfDay: ((hour * 60 + minute) * 60 + second) * 1_000_000_000 + fractionNanos,
     };
 }

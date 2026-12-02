@@ -6,6 +6,7 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Internal: `resolvePeriod` lets `Date.prototype.setUTCFullYear` carry day and month overflow, so each period is one line. `parseWeeklyDateTime` reuses the calendar-day check of the other date helpers. Results are unchanged.
 - Internal: lint finds import cycles again. The rule was on, but it could not resolve `./x.js` to `./x.ts`.
 
 ## [7.0.0] — 2026-12-01
