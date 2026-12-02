@@ -8,12 +8,12 @@
   "approvalReceiptSha256": "887f030d0947c0f4511962f4d683cf8a5f8f765f6ec68e8314278a9feb306394",
   "inputFingerprint": "43369df1a18475179cf55d26238f0a04729b8323c4684c4fa99c097a3b390408",
   "inputHashes": {
-    "docs/openapi-source-lock.json": "d78c518c0abce24eee3ce125499cb5a64c9d92c1d8ece8df2421912f4d63931a",
+    "spec/surface/openapi-source-lock.json": "d78c518c0abce24eee3ce125499cb5a64c9d92c1d8ece8df2421912f4d63931a",
     "spec/corrected/clockify.corrected.openapi.yaml": "54c0724c0878229e218e77575155a826f4cd60e45b1a5ddfd997c369ec9084d3",
-    "docs/openapi-operations.json": "e375254a4ec9fa3ededc6bc3b320336f51e59e7bb263bad717334a57cd85dc1c",
-    "docs/live-sandbox-fingerprint.json": "2e07aaf6dd1ac80a65f2278d3103b49f60d141a3ab0294bd8b29ce9657c85a36",
-    "docs/live-evidence-currentness-contract.json": "e4a68e6c28046cb38f61634764590744127368b133d5d378715edadc9283ccf1",
-    "docs/live-evidence-manifest.schema.json": "8bea8245b92b8ddb74946c70e084f57bc5128a768785ac37b09fb3c9002c7f63",
+    "spec/surface/openapi-operations.json": "e375254a4ec9fa3ededc6bc3b320336f51e59e7bb263bad717334a57cd85dc1c",
+    "spec/evidence/live-sandbox-fingerprint.json": "2e07aaf6dd1ac80a65f2278d3103b49f60d141a3ab0294bd8b29ce9657c85a36",
+    "spec/evidence/live-evidence-currentness-contract.json": "e4a68e6c28046cb38f61634764590744127368b133d5d378715edadc9283ccf1",
+    "spec/evidence/live-evidence-manifest.schema.json": "8bea8245b92b8ddb74946c70e084f57bc5128a768785ac37b09fb3c9002c7f63",
     "wrapper/package.json": "c15fd5dee35e6ef15628f2dec8f30aa55f59155a555f8a9bd950ec89fb2ffb50",
     "wrapper/tsconfig.json": "0eca496c80acbdd3dc9de6be278d0c1ef22d64b78e797117263418000bf6882f",
     "wrapper/tsconfig.esm.json": "09ac38bd6a7897b937ff7df7e0abee6497b1a7738d645de15479a99c43adad65",
@@ -43,6 +43,6 @@
     "scripts/import-live-evidence-manifest.mjs": "ce8e5ee069e765a4e16ce5844f8e693280c15a7dc5350580198cf08991eabc8e",
     "spec/evidence/live-evidence-manifest.json": "0de12ae731e061b332eb2c85c4c7d2851c5e80e034775bc18421b22cdfe7124f",
     "spec/evidence/live-evidence-campaign-receipt.json": "bd5c7f1eba276760426c7a0e422660c5370c8beb8cba60f110f8835d0827eb7c",
-    "docs/live-evidence-approval.json": "887f030d0947c0f4511962f4d683cf8a5f8f765f6ec68e8314278a9feb306394"
+    "spec/evidence/live-evidence-approval.json": "887f030d0947c0f4511962f4d683cf8a5f8f765f6ec68e8314278a9feb306394"
   }
 }

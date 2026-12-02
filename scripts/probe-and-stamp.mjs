@@ -114,6 +114,6 @@ for (const entry of selected) {
 }
 
 if (rows.length > 0) {
-    console.log("\nAppend these rows to docs/live-probe-ledger.json `rows`:");
+    console.log("\nAppend these rows to spec/evidence/live-probe-ledger.json `rows`:");
     console.log(JSON.stringify(rows, null, 2));
 }

@@ -94,7 +94,7 @@ describe("static tool selection", () => {
 describe("ALWAYS_ADVERTISED_TOOLS tracks the generated manifest", () => {
     it("equals the manifest's workflow group", () => {
         const manifestPath = fileURLToPath(
-            new URL("../../docs/mcp-tool-manifest.json", import.meta.url),
+            new URL("../../spec/surface/mcp-tool-manifest.json", import.meta.url),
         );
         const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
             tools: Array<{ name: string; group: string }>;
@@ -117,7 +117,7 @@ describe("ALWAYS_ADVERTISED_TOOLS tracks the generated manifest", () => {
 
     it("keeps the fail-closed floor strictly below the surface it guards", () => {
         const manifestPath = fileURLToPath(
-            new URL("../../docs/mcp-tool-manifest.json", import.meta.url),
+            new URL("../../spec/surface/mcp-tool-manifest.json", import.meta.url),
         );
         const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as {
             summary: { totalTools: number };

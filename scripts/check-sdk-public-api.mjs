@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// docs/sdk-public-api.json lists the entry points of wrapper/package.json, each is built from the source of its own
+// spec/surface/sdk-public-api.json lists the entry points of wrapper/package.json, each is built from the source of its own
 // name, and nothing uses the old name of the package. wrapper/scripts/verify-dual-build.mjs compares
 // the names that the built entry points export.
 import fs from "node:fs";
@@ -12,13 +12,13 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const list = (directory) => fs.readdirSync(path.join(root, directory)).filter((name) => name.endsWith(".ts"));
 const failures = [];
 
-const { packageName, rootSymbols, rootPlumbing, subpaths, typeExports } = JSON.parse(read("docs/sdk-public-api.json"));
+const { packageName, rootSymbols, rootPlumbing, subpaths, typeExports } = JSON.parse(read("spec/surface/sdk-public-api.json"));
 const { name, exports: entryPoints } = JSON.parse(read("wrapper/package.json"));
 const { compilerOptions } = JSON.parse(read("wrapper/tsconfig.json"));
 
 if (name !== packageName) failures.push(`wrapper/package.json has the name ${name}, not ${packageName}`);
 for (const subpath of new Set([...Object.keys(subpaths), ...Object.keys(entryPoints)])) {
-    if (!subpaths[subpath]) failures.push(`docs/sdk-public-api.json does not list the entry point ${subpath}`);
+    if (!subpaths[subpath]) failures.push(`spec/surface/sdk-public-api.json does not list the entry point ${subpath}`);
     if (!entryPoints[subpath]) failures.push(`wrapper/package.json has no entry point ${subpath}`);
 }
 for (const subpath of Object.keys(typeExports)) {

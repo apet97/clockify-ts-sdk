@@ -10,7 +10,7 @@ const root = path.resolve(here, "..");
 const script = path.join(root, "scripts/generate-product-surface.mjs");
 const catalogPath = path.join(root, "../GOCLMCP/docs/tool-catalog.json");
 const warningNeedle =
-    "absent; packages.goMcp.detectedToolCount/detectedCategoryCounts were echoed from docs/product-surface.json and NOT verified";
+    "absent; packages.goMcp.detectedToolCount/detectedCategoryCounts were echoed from spec/surface/product-surface.json and NOT verified";
 
 function runCheck() {
     return new Promise((resolve) => {

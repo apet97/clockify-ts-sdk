@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Every variable of docs/env-contract.json is named in the files that the contract gives as evidence, a variable that
+// Every variable of scripts/contracts/env-contract.json is named in the files that the contract gives as evidence, a variable that
 // can send credentials elsewhere has its warnings there, and the CLI knows exactly the rc file keys of the contract.
 import fs from "node:fs";
 import path from "node:path";
@@ -9,7 +9,7 @@ import ts from "typescript";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
-const { rcFile, variables, requiredSafetyMarkers } = JSON.parse(read("docs/env-contract.json"));
+const { rcFile, variables, requiredSafetyMarkers } = JSON.parse(read("scripts/contracts/env-contract.json"));
 const failures = [];
 
 const isTextList = (value) =>

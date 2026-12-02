@@ -186,7 +186,7 @@ try {
 
     const audit = runJson("npm", ["audit", "--omit=dev", "--json"], bundleDir);
     const register = JSON.parse(
-        readFileSync(path.join(root, "docs", "npm-audit-exceptions.json"), "utf8"),
+        readFileSync(path.join(root, "scripts", "contracts", "npm-audit-exceptions.json"), "utf8"),
     );
     const { failures, observed, diagnostics } = evaluateAuditCommand(audit, register);
     if (failures.length > 0) {

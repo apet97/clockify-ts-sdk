@@ -8,7 +8,7 @@
     "status": "calibrated",
     "finalStatus": "calibrated",
     "requiredSuccessfulRuns": 3,
-    "receiptPath": "docs/performance-baseline-latest.json",
+    "receiptPath": "scripts/contracts/performance-baseline-latest.json",
     "tighteningRule": "After calibrationPolicy.requiredSuccessfulRuns successful runs on a clean built tree, set each ceiling to the greater of actual * 1.35 or actual + the smallest practical fixed buffer."
   },
   "measurements": [

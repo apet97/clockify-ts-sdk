@@ -22,15 +22,15 @@ function stale(text, from, to) {
 
 async function createFixture() {
     const fixtureRoot = await mkdtemp(path.join(os.tmpdir(), "clockify-doc-counts-"));
-    const contract = JSON.parse(await readFile(path.join(root, "docs", "docs-counts-contract.json"), "utf8"));
+    const contract = JSON.parse(await readFile(path.join(root, "scripts", "contracts", "docs-counts-contract.json"), "utf8"));
     const files = new Set([
-        "docs/docs-counts-contract.json",
-        "docs/openapi-operations.json",
-        "docs/operation-parity.json",
-        "docs/mcp-tools.json",
-        "docs/product-surface.json",
-        "docs/cli-commands.json",
-        "docs/sdk-public-api.json",
+        "scripts/contracts/docs-counts-contract.json",
+        "spec/surface/openapi-operations.json",
+        "spec/surface/operation-parity.json",
+        "spec/surface/mcp-tools.json",
+        "spec/surface/product-surface.json",
+        "spec/surface/cli-commands.json",
+        "spec/surface/sdk-public-api.json",
         "spec/corrected/clockify.corrected.openapi.yaml",
         ...(contract.derivedClaims ?? []).map((entry) => entry.path),
     ]);

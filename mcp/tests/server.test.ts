@@ -10,7 +10,7 @@ import { PACKAGE_VERSION } from "../src/generated/version.js";
 import { connectEach } from "./harness.js";
 import { clientRecord, taskRecord } from "./records.js";
 
-const MANIFEST = new URL("../../docs/mcp-tool-manifest.json", import.meta.url);
+const MANIFEST = new URL("../../spec/surface/mcp-tool-manifest.json", import.meta.url);
 const fakeUser = { id: "user-1", email: "alice@example.com", name: "Alice" };
 
 function fakeContext(overrides?: {

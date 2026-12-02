@@ -4,8 +4,8 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 import { checkBudget } from "./check-mcp-context-budget.mjs";
 
-const load = (name) => JSON.parse(readFileSync(new URL("../docs/" + name, import.meta.url)));
-const limits = load("mcp-context-budget.json");
+const load = (file) => JSON.parse(readFileSync(new URL(`../${file}`, import.meta.url)));
+const limits = load("scripts/contracts/mcp-context-budget.json");
 
 /** A measurement that is exactly at every limit. */
 function atLimits() {
@@ -69,7 +69,7 @@ test("the packaged listing cache contains the exact live schema contract for eve
         readFileSync(new URL("../mcp/dist/generated/tool-inputs.json", import.meta.url)),
     );
     const expected = Object.fromEntries(
-        load("mcp-tool-schemas.json").tools.map(({ name, inputSchema }) => [name, inputSchema]),
+        load("spec/surface/mcp-tool-schemas.json").tools.map(({ name, inputSchema }) => [name, inputSchema]),
     );
     assert.deepEqual(built, expected);
 });

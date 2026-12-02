@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "purpose": "Receipt-derived operation-level parity map across generated SDK methods, TypeScript MCP tools, GOCLMCP tools, and CLI leaf commands.",
   "sources": {
-    "openapi": "docs/openapi-operations.json",
+    "openapi": "spec/surface/openapi-operations.json",
     "sdkCodegenReceipt": "output/ts-sdk/codegen-receipt.json",
-    "sdkNamingClassifications": "docs/sdk-operation-naming-classifications.json",
-    "tsMcp": "docs/mcp-tool-manifest.json",
+    "sdkNamingClassifications": "spec/surface/sdk-operation-naming-classifications.json",
+    "tsMcp": "spec/surface/mcp-tool-manifest.json",
     "goMcp": {
       "path": "../GOCLMCP/docs/tool-catalog.json",
       "catalogPresent": false,
@@ -13,7 +13,7 @@
       "carriedFromVerifiedAt": "2026-11-29"
     },
     "cli": "cli/src/commands/*.ts (live-introspected via scripts/lib/operation-parity-cli.mjs)",
-    "overrides": "docs/operation-parity-overrides.json"
+    "overrides": "spec/surface/operation-parity-overrides.json"
   },
   "summary": {
     "operations": 175,

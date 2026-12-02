@@ -390,7 +390,7 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 ### Added
 
 - New `mcp/scripts/generate-mcp-tool-schemas.mjs` emits
-  `docs/mcp-tool-schemas.json` (every registered tool's real Zod input
+  `spec/surface/mcp-tool-schemas.json` (every registered tool's real Zod input
   schema, via `z.toJSONSchema()`) by introspecting the built server, the
   same runtime-introspection technique `generate-tool-manifest.mjs`
   already uses. Read-only: it never changes any tool's model-visible
@@ -628,7 +628,7 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
   empty window reports `count: 0` instead of omitting the field.
 - The tool surface is 163 tools, 23 workflow plus 140 domain. The one new tool
   is `clockify_tools_search`, classified `read`.
-- `docs/mcp-tool-manifest.json` marks each tool `discoveryOnly`, derived from
+- `spec/surface/mcp-tool-manifest.json` marks each tool `discoveryOnly`, derived from
   whether it is enabled in a default environment. Registered and advertised are
   no longer the same number — 163 tools are registered, 162 are advertised
   unless discovery mode is on — and consumers of the manifest need to know
@@ -704,7 +704,7 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 
 ### Changed
 
-- Recorded a coverage decision for every `docs/operation-parity.json` row
+- Recorded a coverage decision for every `spec/surface/operation-parity.json` row
   that previously reported `tsMcp:null` with no `overrideReason` (64 of
   168 operations). Classified by ground truth — cross-referencing each
   operation's exact SDK call against every tool handler's actual source,
@@ -784,7 +784,7 @@ are frozen under semantic versioning.
 - The time-off and invoice tool modules are split by resource group:
   `tools/timeOff/{requests,policies,balances,balance-assignments}.ts` and
   `tools/invoices/{invoices,items,payments}.ts`. This is a pure move --
-  `docs/mcp-tool-manifest.json` regenerates byte-identical at 162 tools and
+  `spec/surface/mcp-tool-manifest.json` regenerates byte-identical at 162 tools and
   every published input and output JSON Schema is unchanged.
 
 - Strict TypeScript is complete: `noImplicitReturns`,
@@ -904,7 +904,7 @@ plus 131 domain).
   Windows via encoded backslash). 1.30.0 widens its declared range to
   `^1.19.9 || ^2.0.5`, so the transitive resolves to `@hono/node-server@2.0.12`
   — above the vulnerable `<2.0.5`. The governed exception in
-  `docs/npm-audit-exceptions.json` is **removed**, leaving that register empty:
+  `scripts/contracts/npm-audit-exceptions.json` is **removed**, leaving that register empty:
   the advisory is fixed, not excepted.
   This surfaced as a release-blocking `build-mcpb` failure. The MCPB stage does a
   *fresh* production install rather than using the committed lock, so it
@@ -934,7 +934,7 @@ plus 131 domain).
 - **Model-visible schema note:** zod 4 emits an explicit
   `"maximum": 9007199254740991` (`Number.MAX_SAFE_INTEGER`) for `.int()` fields
   where zod 3 left it implicit. This is the JS safe-integer ceiling that always
-  held in practice, it does not reach `docs/mcp-tools.json` (a names-and-counts
+  held in practice, it does not reach `spec/surface/mcp-tools.json` (a names-and-counts
   summary carrying no schemas), and it does not change the tool count.
 
 ### Fixed
@@ -1137,7 +1137,7 @@ plus 131 domain).
 ### Fixed
 
 - MCPB staging audit now uses the same governed production exception register as
-  main CI (`docs/npm-audit-exceptions.json`), so the unreachable
+  main CI (`scripts/contracts/npm-audit-exceptions.json`), so the unreachable
   `@hono/node-server` advisory no longer blocks `make mcpb` / release asset
   build. Sync `package-lock.json` with the MCP package version.
 
@@ -1169,7 +1169,7 @@ plus 131 domain).
   2.0.5+ and no patched 1.x exists). This server is stdio-only and never
   constructs the SDK's HTTP transport or serves static files, so the
   vulnerable code path is unreachable. Tracked in
-  `docs/npm-audit-exceptions.json` with expiry 2026-10-20; the repo audit
+  `scripts/contracts/npm-audit-exceptions.json` with expiry 2026-10-20; the repo audit
   gate (`scripts/check-npm-audit.mjs`) goes red when the exception expires,
   the severity changes, or an upstream fix makes it stale.
 
@@ -1479,7 +1479,7 @@ plus 131 domain).
   classification branches.
 - Added `mcp/tests/entries.test.ts` (list / log / get / update behavior) and
   raised the mcp coverage floors (branches 67->69, statements 82->84, lines
-  86->88, functions 85->86) in `vitest.config.ts` + `docs/coverage-contract.json`.
+  86->88, functions 85->86) in `vitest.config.ts` + `scripts/contracts/coverage-contract.json`.
 - Added `mcp/tests/webhooks-redact.test.ts` (no raw `authToken` leaves any webhook
   tool), `mcp/tests/iter-maxpages.test.ts` (the review + groups_get walks stop at
   the `maxPages` cap), `mcp/tests/projects-next.test.ts` (projects-create next
@@ -1553,7 +1553,7 @@ plus 131 domain).
   `clockify_projects_set_member_rate`, `clockify_tasks_set_rate`) now accept a
   numeric-string `amount` (`"75"` -> 75) via `zNumberLike`, matching every other
   money field. The model-visible JSON Schema stays `number` (the `z.preprocess`
-  unwraps before validation), so `docs/mcp-tools.json` and the tool count are
+  unwraps before validation), so `spec/surface/mcp-tools.json` and the tool count are
   unchanged.
 - `clockify_timer_start` now emits a `writeReceipt("created","time_entry",…)`
   so an agent gets a chainable `changed.created[].id` (the blessed
@@ -1624,7 +1624,7 @@ plus 131 domain).
   `approvals`, `audit`, `tags`, `customFields`, `tasks`, `clients`, and
   `sharedReports` tools lifted the honest v4 coverage (functions 79->86,
   branches 59->68), so the `mcp` floors in `vitest.config.ts` and
-  `docs/coverage-contract.json` are pinned to the new measured baseline
+  `scripts/contracts/coverage-contract.json` are pinned to the new measured baseline
   (lines 86, functions 85, branches 67, statements 82). The Stryker mutation
   run executes via `@stryker-mutator/vitest-runner`.
 - `clockify_projects_delete` and `clockify_clients_delete` now call the SDK
@@ -1655,12 +1655,12 @@ plus 131 domain).
   `src/orchestration/confirmation.ts`, `src/orchestration/confirm-guard.ts`, and
   `src/result.ts` (`mcp/stryker.conf.json`, `npm run mutation`). The run mutates
   the existing Vitest 2 suite; floors are pinned in
-  `docs/mutation-score-contract.json` and enforced by `make mutation`. No runtime
+  `scripts/contracts/mutation-score-contract.json` and enforced by `make mutation`. No runtime
   code changed.
 
 ### Added
 
-- Structural MCP tool manifest: `docs/mcp-tool-manifest.json`, generated by
+- Structural MCP tool manifest: `spec/surface/mcp-tool-manifest.json`, generated by
   `mcp/scripts/generate-tool-manifest.mjs`, now supplies the tool-name set for
   write-safety and operation-parity gates so registration-format changes do not
   break discovery.
@@ -1669,7 +1669,7 @@ plus 131 domain).
   schema is covered by `mcp/tests/time-off-search-statuses.test.ts`.
 - Measured code coverage: `@vitest/coverage-v8` (v2, version-matched) wired
   into `vitest.config.ts` over `src/**`. New `npm run test:coverage` script;
-  floors pinned in `docs/coverage-contract.json` and enforced by
+  floors pinned in `scripts/contracts/coverage-contract.json` and enforced by
   `make coverage`.
 - Behavioral confirm-guard matrix (`mcp/tests/confirm-guard-matrix.test.ts`):
   drives all 17 guarded domain deletes plus 5 high-risk workflow writes through
@@ -1677,7 +1677,7 @@ plus 131 domain).
   fires exactly once and only on a valid token.
 - Behavioral parity-stamp test
   (`mcp/tests/operation-parity.behavioral.test.ts`): every non-null `sdk` and
-  `tsMcp` stamp in `docs/operation-parity.json` resolves to a real callable or
+  `tsMcp` stamp in `spec/surface/operation-parity.json` resolves to a real callable or
   registered tool.
 - Typed the consumer->SDK list-request boundary:
   `projects/clients/tags/tasks/entries/groups/approvals/scheduling` list calls
@@ -1772,7 +1772,7 @@ plus 131 domain).
   enforce structural floors instead of exact-count pins, so legitimate tool
   additions do not require a hand-bumped test.
 - Coverage thresholds in `vitest.config.ts` now mirror the measured floor in
-  `docs/coverage-contract.json`, so bare MCP coverage runs enforce the same
+  `scripts/contracts/coverage-contract.json`, so bare MCP coverage runs enforce the same
   floor as the cross-package ratchet.
 - Internal type-safety: domain/workflow write calls now use generated
   `ClockifyApi.*Request` bindings and the new SDK `requests` seam where the
@@ -1979,7 +1979,7 @@ plus 131 domain).
   the new `mcp/src/arg-shapes.ts`. Coercion is conservative — never `"" -> 0`
   (a silent zero-amount money bug) and no comma splitting. Because the MCP SDK's
   zod-to-json-schema unwraps `z.preprocess`, the model-visible tool schema and
-  `docs/mcp-tools.json` are unchanged and no new tools are added (surface stays
+  `spec/surface/mcp-tools.json` are unchanged and no new tools are added (surface stays
   127). Applied to the holidays, scheduling, time-off, and expenses
   list/number/array fields.
 

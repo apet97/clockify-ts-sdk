@@ -46,7 +46,7 @@ for (const marker of ["body: clientArchiveReplacementBody(current)", "client.cli
 }
 
 const commands = new Set();
-for (const { command } of JSON.parse(read("docs/cli-commands.json")).commands) {
+for (const { command } of JSON.parse(read("spec/surface/cli-commands.json")).commands) {
     const words = command.match(/^\S+((?: [a-zA-Z][a-zA-Z0-9-]*)+)/)?.[1].trim().split(" ") ?? [];
     for (const depth of words.keys()) commands.add(words.slice(0, depth + 1).join(" "));
 }

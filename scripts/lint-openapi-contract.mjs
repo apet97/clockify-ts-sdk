@@ -6,9 +6,9 @@ import { fileURLToPath } from "node:url";
 import { specProvenanceIssues } from "./lib/spec-provenance.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const inventory = JSON.parse(fs.readFileSync(path.join(root, "docs", "openapi-operations.json"), "utf8"));
+const inventory = JSON.parse(fs.readFileSync(path.join(root, "spec", "surface", "openapi-operations.json"), "utf8"));
 const coverageContract = JSON.parse(
-    fs.readFileSync(path.join(root, "docs", "operation-coverage-contract.json"), "utf8"),
+    fs.readFileSync(path.join(root, "scripts", "contracts", "operation-coverage-contract.json"), "utf8"),
 );
 const failures = [];
 

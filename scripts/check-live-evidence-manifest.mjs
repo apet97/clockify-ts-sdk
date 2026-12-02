@@ -327,10 +327,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     }
     const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
     const sourceLock = JSON.parse(
-        fs.readFileSync(path.join(root, "docs", "openapi-source-lock.json"), "utf8"),
+        fs.readFileSync(path.join(root, "spec", "surface", "openapi-source-lock.json"), "utf8"),
     );
     const operationInventory = JSON.parse(
-        fs.readFileSync(path.join(root, "docs", "openapi-operations.json"), "utf8"),
+        fs.readFileSync(path.join(root, "spec", "surface", "openapi-operations.json"), "utf8"),
     ).operations;
 
     const errors = validateLiveEvidenceManifest(manifest, { sourceLock, operationInventory });

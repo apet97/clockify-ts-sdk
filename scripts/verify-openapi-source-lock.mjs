@@ -6,11 +6,11 @@ import { fileURLToPath } from "node:url";
 import { verifyOpenApiSourceLock } from "./lib/openapi-source-lock-verify.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const lockPath = path.join(root, "docs", "openapi-source-lock.json");
+const lockPath = path.join(root, "spec", "surface", "openapi-source-lock.json");
 
 if (!fs.existsSync(lockPath)) {
     console.error(
-        `docs/openapi-source-lock.json does not exist yet -- it is created only once a human has supplied and approved real values (H01-LOCK).`,
+        `spec/surface/openapi-source-lock.json does not exist yet -- it is created only once a human has supplied and approved real values (H01-LOCK).`,
     );
     process.exit(1);
 }

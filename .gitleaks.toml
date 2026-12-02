@@ -27,7 +27,7 @@ paths = [
     # scripts/record-live-evidence-currentness.mjs and the campaign runner from
     # fixed templates of hashes and timestamps. No code path puts a credential
     # in them.
-    '''docs/live-evidence-currentness\.json''',
+    '''spec/evidence/live-evidence-currentness\.json''',
     '''spec/evidence/live-evidence-campaign-receipt\.json''',
     '''spec/evidence/live-evidence-manifest\.json''',
     # Negative-test fixtures. That suite asserts the MCPB bundler REFUSES to

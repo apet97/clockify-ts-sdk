@@ -1,16 +1,16 @@
 {
   "schemaVersion": 2,
-  "purpose": "Bind the imported live-evidence manifest, sanitized campaign receipt, and explicit operator approval to a tracked baseline, a deterministic SDK rebuild, and the content hashes that actually ran. baseCommit records the existing repository commit from which the content-snapshotted campaign started; it does not claim that uncommitted governed bytes are contained in that commit. Local approval is a process attestation, not cryptographic identity proof. Staleness is fixed only by a fresh sandbox campaign and exact artifact approval, never by editing docs/live-evidence-currentness.json to match.",
+  "purpose": "Bind the imported live-evidence manifest, sanitized campaign receipt, and explicit operator approval to a tracked baseline, a deterministic SDK rebuild, and the content hashes that actually ran. baseCommit records the existing repository commit from which the content-snapshotted campaign started; it does not claim that uncommitted governed bytes are contained in that commit. Local approval is a process attestation, not cryptographic identity proof. Staleness is fixed only by a fresh sandbox campaign and exact artifact approval, never by editing spec/evidence/live-evidence-currentness.json to match.",
   "manifestPath": "spec/evidence/live-evidence-manifest.json",
   "campaignReceiptPath": "spec/evidence/live-evidence-campaign-receipt.json",
-  "approvalReceiptPath": "docs/live-evidence-approval.json",
+  "approvalReceiptPath": "spec/evidence/live-evidence-approval.json",
   "campaignInputs": [
-    "docs/openapi-source-lock.json",
+    "spec/surface/openapi-source-lock.json",
     "spec/corrected/clockify.corrected.openapi.yaml",
-    "docs/openapi-operations.json",
-    "docs/live-sandbox-fingerprint.json",
-    "docs/live-evidence-currentness-contract.json",
-    "docs/live-evidence-manifest.schema.json",
+    "spec/surface/openapi-operations.json",
+    "spec/evidence/live-sandbox-fingerprint.json",
+    "spec/evidence/live-evidence-currentness-contract.json",
+    "spec/evidence/live-evidence-manifest.schema.json",
     "wrapper/package.json",
     "tsconfig.base.json",
     "wrapper/tsconfig.json",
@@ -41,12 +41,12 @@
     "scripts/live/cleanup.mjs"
   ],
   "governedInputs": [
-    "docs/openapi-source-lock.json",
+    "spec/surface/openapi-source-lock.json",
     "spec/corrected/clockify.corrected.openapi.yaml",
-    "docs/openapi-operations.json",
-    "docs/live-sandbox-fingerprint.json",
-    "docs/live-evidence-currentness-contract.json",
-    "docs/live-evidence-manifest.schema.json",
+    "spec/surface/openapi-operations.json",
+    "spec/evidence/live-sandbox-fingerprint.json",
+    "spec/evidence/live-evidence-currentness-contract.json",
+    "spec/evidence/live-evidence-manifest.schema.json",
     "wrapper/package.json",
     "tsconfig.base.json",
     "wrapper/tsconfig.json",
@@ -77,12 +77,12 @@
     "scripts/import-live-evidence-manifest.mjs",
     "spec/evidence/live-evidence-manifest.json",
     "spec/evidence/live-evidence-campaign-receipt.json",
-    "docs/live-evidence-approval.json"
+    "spec/evidence/live-evidence-approval.json"
   ],
   "wiring": {
     "makeTarget": "live-evidence-currentness",
     "checker": "scripts/check-live-evidence-currentness.mjs",
     "recorder": "scripts/record-live-evidence-currentness.mjs",
-    "recordPath": "docs/live-evidence-currentness.json"
+    "recordPath": "spec/evidence/live-evidence-currentness.json"
   }
 }

@@ -12,21 +12,21 @@ import { computeHashesFingerprint } from "./live/live-evidence-attestation.mjs";
 import { CLEANUP_ENTITY_ORDER } from "./live/cleanup.mjs";
 
 const CAMPAIGN_INPUTS = [
-    "docs/openapi-source-lock.json",
+    "spec/surface/openapi-source-lock.json",
     "spec/corrected/clockify.corrected.openapi.yaml",
-    "docs/openapi-operations.json",
-    "docs/live-sandbox-fingerprint.json",
+    "spec/surface/openapi-operations.json",
+    "spec/evidence/live-sandbox-fingerprint.json",
     "scripts/live/generate-live-evidence-manifest.mjs",
     "scripts/live/live-evidence-attestation.mjs",
 ];
 const GOVERNED_INPUTS = [
     ...CAMPAIGN_INPUTS.slice(0, 4),
-    "docs/live-evidence-manifest.schema.json",
+    "spec/evidence/live-evidence-manifest.schema.json",
     ...CAMPAIGN_INPUTS.slice(4),
     "scripts/check-live-evidence-manifest.mjs",
     "spec/evidence/live-evidence-manifest.json",
     "spec/evidence/live-evidence-campaign-receipt.json",
-    "docs/live-evidence-approval.json",
+    "spec/evidence/live-evidence-approval.json",
 ];
 const SOURCE_LOCK = Object.freeze({
     commit: "a".repeat(40),
@@ -69,11 +69,11 @@ function reader(bytesByPath) {
 
 function buildFixture() {
     const bytes = {
-        "docs/openapi-source-lock.json": Buffer.from("source-lock-v1"),
+        "spec/surface/openapi-source-lock.json": Buffer.from("source-lock-v1"),
         "spec/corrected/clockify.corrected.openapi.yaml": Buffer.from("corrected-openapi-v1"),
-        "docs/openapi-operations.json": Buffer.from("operation-inventory-v1"),
-        "docs/live-sandbox-fingerprint.json": Buffer.from("sandbox-v1"),
-        "docs/live-evidence-manifest.schema.json": Buffer.from("schema-v1"),
+        "spec/surface/openapi-operations.json": Buffer.from("operation-inventory-v1"),
+        "spec/evidence/live-sandbox-fingerprint.json": Buffer.from("sandbox-v1"),
+        "spec/evidence/live-evidence-manifest.schema.json": Buffer.from("schema-v1"),
         "scripts/live/generate-live-evidence-manifest.mjs": Buffer.from("generator-v1"),
         "scripts/live/live-evidence-attestation.mjs": Buffer.from("attestation-v1"),
         "scripts/check-live-evidence-manifest.mjs": Buffer.from("validator-v1"),
@@ -124,7 +124,7 @@ function buildFixture() {
         approvedBy: "apet97",
         approvedAt: "2026-08-04T00:02:00Z",
     };
-    bytes["docs/live-evidence-approval.json"] = Buffer.from(`${JSON.stringify(approvalReceipt)}\n`);
+    bytes["spec/evidence/live-evidence-approval.json"] = Buffer.from(`${JSON.stringify(approvalReceipt)}\n`);
     const inputHashes = hashGovernedInputs(GOVERNED_INPUTS, reader(bytes)).hashes;
     const record = {
         schemaVersion: 2,
@@ -133,7 +133,7 @@ function buildFixture() {
         verifiedAt: "2026-08-04T00:02:30Z",
         manifestSha256: campaignReceipt.manifestSha256,
         campaignReceiptSha256: approvalReceipt.campaignReceiptSha256,
-        approvalReceiptSha256: sha256(bytes["docs/live-evidence-approval.json"]),
+        approvalReceiptSha256: sha256(bytes["spec/evidence/live-evidence-approval.json"]),
         inputFingerprint: computeInputFingerprint(GOVERNED_INPUTS, inputHashes),
         inputHashes,
     };
@@ -219,13 +219,13 @@ test("rejects a source lock whose sourceBytes diverges from the shipped snapshot
 });
 
 for (const inputPath of [
-    "docs/openapi-source-lock.json",
+    "spec/surface/openapi-source-lock.json",
     "spec/corrected/clockify.corrected.openapi.yaml",
-    "docs/openapi-operations.json",
+    "spec/surface/openapi-operations.json",
     "scripts/live/generate-live-evidence-manifest.mjs",
     "spec/evidence/live-evidence-manifest.json",
     "spec/evidence/live-evidence-campaign-receipt.json",
-    "docs/live-evidence-approval.json",
+    "spec/evidence/live-evidence-approval.json",
 ]) {
     test(`rejects governed input drift: ${inputPath}`, () => {
         const fixture = buildFixture();
@@ -263,10 +263,10 @@ test("rejects an approval that does not bind the exact campaign receipt", () => 
 
 test("flags an unreadable governed input as stale rather than throwing", () => {
     const fixture = buildFixture();
-    delete fixture.bytes["docs/openapi-operations.json"];
+    delete fixture.bytes["spec/surface/openapi-operations.json"];
     const result = check(fixture);
     assert.equal(result.ok, false);
-    assert.ok(result.staleReasons.some((entry) => entry.path === "docs/openapi-operations.json"));
+    assert.ok(result.staleReasons.some((entry) => entry.path === "spec/surface/openapi-operations.json"));
 });
 
 test("rejects duplicate governed and campaign paths", () => {

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// docs/cli-write-safety-contract.json is the reviewed risk class of every command. The suites prove what the classes
+// scripts/contracts/cli-write-safety-contract.json is the reviewed risk class of every command. The suites prove what the classes
 // promise. mutation-leaves.test.ts has a case for every command that writes.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -11,7 +11,7 @@ import { inspectCli, withoutCredentials } from "./lib/cli-program.mjs";
 const SUITES = ["command-risk", "mutation-leaves", "exit-contract", "operations", "batch", "auth"];
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const { riskPaths } = JSON.parse(readFileSync(path.join(root, "docs/cli-write-safety-contract.json"), "utf8"));
+const { riskPaths } = JSON.parse(readFileSync(path.join(root, "scripts/contracts/cli-write-safety-contract.json"), "utf8"));
 const { leaves } = inspectCli();
 
 const reviewed = Object.entries(riskPaths).flatMap(([risk, paths]) => paths.map((leaf) => `${leaf}: ${risk}`));

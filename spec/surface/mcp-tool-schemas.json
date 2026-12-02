@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "purpose": "Parameter-level JSON Schema for every registered MCP tool, captured from one public tools/list protocol result after enabling all registered handles for inventory. Complements docs/mcp-tool-manifest.json (tool metadata) with the actual model-visible accepted shape, for scripts/check-mcp-schema-parity.mjs.",
+  "purpose": "Parameter-level JSON Schema for every registered MCP tool, captured from one public tools/list protocol result after enabling all registered handles for inventory. Complements spec/surface/mcp-tool-manifest.json (tool metadata) with the actual model-visible accepted shape, for scripts/check-mcp-schema-parity.mjs.",
   "generator": "mcp/scripts/generate-mcp-tool-schemas.mjs",
   "toolCount": 165,
   "tools": [

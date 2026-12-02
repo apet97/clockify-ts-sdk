@@ -7,7 +7,7 @@ import { checkErrorRegistry } from "./check-error-registry.mjs";
 const readReal = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 
 function check(changeCodes = () => {}, changeText = (_file, text) => text) {
-    const { codes } = JSON.parse(readReal("docs/error-codes.json"));
+    const { codes } = JSON.parse(readReal("spec/surface/error-codes.json"));
     changeCodes(codes);
     return checkErrorRegistry(codes, (file) => changeText(file, readReal(file)));
 }

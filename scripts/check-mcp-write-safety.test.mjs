@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 
 import { checkManifest } from "./check-mcp-write-safety.mjs";
 
-const originalManifest = readFileSync(new URL("../docs/mcp-tool-manifest.json", import.meta.url), "utf8");
+const originalManifest = readFileSync(new URL("../spec/surface/mcp-tool-manifest.json", import.meta.url), "utf8");
 
 test("gate passes on the unmodified repo manifest", () => {
     assert.deepEqual(checkManifest(JSON.parse(originalManifest)), []);

@@ -20,7 +20,7 @@ import type { ClockifyApi } from "../requests.js";
 import * as updates from "../updates.js";
 
 const all = [...operations().values()];
-const parity = JSON.parse(readFileSync(new URL("../../docs/operation-parity.json", import.meta.url), "utf8")) as {
+const parity = JSON.parse(readFileSync(new URL("../../spec/surface/operation-parity.json", import.meta.url), "utf8")) as {
     operations: { operationId: string; sdk: string; method: string; path: string }[];
 };
 

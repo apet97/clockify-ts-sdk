@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Each package version is the newest heading of its changelog, the secondary manifests carry the
-// same version, and the SDK peer ranges are the ones docs/version-policy.json names.
+// same version, and the SDK peer ranges are the ones spec/surface/version-policy.json names.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -10,7 +10,7 @@ const read = (relativePath) => fs.readFileSync(path.join(root, relativePath), "u
 const failures = [];
 const versions = [];
 
-for (const pkg of JSON.parse(read("docs/version-policy.json")).versionConsistency.packages) {
+for (const pkg of JSON.parse(read("spec/surface/version-policy.json")).versionConsistency.packages) {
     const { version, peerDependencies = {} } = JSON.parse(read(pkg.manifest));
     versions.push(`${pkg.id}=${version}`);
     for (const [name, range] of Object.entries(pkg.peerDependencies ?? {})) {

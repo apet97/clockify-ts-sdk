@@ -291,7 +291,7 @@ function extractOperations(doc) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    const matrixPath = path.join(root, "docs", "service-routing-matrix.json");
+    const matrixPath = path.join(root, "spec", "surface", "service-routing-matrix.json");
     const matrix = JSON.parse(fs.readFileSync(matrixPath, "utf8"));
     const matrixResult = validateServiceRoutingMatrix(matrix);
     if (!matrixResult.ok) {

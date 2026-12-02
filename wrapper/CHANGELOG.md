@@ -13,7 +13,7 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 - Internal: the two Stryker comments in `ensure.ts` that a comment cleanup cut mid-sentence are whole again, the lint config names its scope without a stale file list, and `tsconfig.json` drops its `_strictnessNote`, which pointed at the deleted evidence ledger.
 - Internal: `tsconfig.json` extends the shared `tsconfig.base.json` at the repository root, which holds the strictness flags of all three packages. The tsconfig parity gate that kept three copies equal is gone. The resolved compiler options and the build output are unchanged.
 - Internal: the ESLint config extends the shared `eslint.base.mjs` at the repository root and keeps only its own parser project, ignores and rule exceptions. The lint config gate and its allowlist contract, which kept three copies aligned, are gone. `eslint --print-config` gives the same result for sampled files, and lint visits the same files.
-- Internal: `exports` in `package.json` is the one list of subpaths. The build tsconfigs compile every top-level source, `tsconfig.json` resolves `clockify-sdk-ts-115/*` with one wildcard, and `typedoc.config.mjs` takes its entry points from `exports`. `docs/package-contract.json` no longer repeats the SDK entry points. The build output and the generated API docs are unchanged.
+- Internal: `exports` in `package.json` is the one list of subpaths. The build tsconfigs compile every top-level source, `tsconfig.json` resolves `clockify-sdk-ts-115/*` with one wildcard, and `typedoc.config.mjs` takes its entry points from `exports`. `scripts/contracts/package-contract.json` no longer repeats the SDK entry points. The build output and the generated API docs are unchanged.
 - Internal: `eslint`, `typescript-eslint`, `eslint-plugin-import-x`, `tsx`, `vitest`, `@vitest/coverage-v8` and `@types/node` are declared once, in the root `package.json`, so a bump touches one manifest. `typescript` stays here. The published `package.json` lists fewer `devDependencies`, and nothing else in the package changes.
 
 ## [7.0.1] — 2026-12-02
@@ -1310,7 +1310,7 @@ the one being committed to.
   runtime-support table no longer claims Bun/Deno are exercised in CI.
 - Documentation only: `README.md` advertised `Current release: 0.12.2`, two
   releases behind the published package. A new derived `versionProse` gate
-  (`docs/version-policy.json` + `scripts/lib/version-prose.mjs`) now recomputes
+  (`spec/surface/version-policy.json` + `scripts/lib/version-prose.mjs`) now recomputes
   every documented version and peer range from the package manifests and fails
   on any stale occurrence, so this cannot recur silently. No runtime or type
   surface change.
@@ -1658,7 +1658,7 @@ the one being committed to.
   `time-off.requests.delete.policy-scoped-only-pending` to its MCP test, keeping the
   ledger-coverage gate in lockstep with `spec/evidence/discrepancies.md`.
 - Added mutation-killing tests for `composed-fetch.ts`, `dates.ts`, and
-  `errors.ts`. The Stryker module floors in `docs/mutation-score-contract.json`
+  `errors.ts`. The Stryker module floors in `scripts/contracts/mutation-score-contract.json`
   rise accordingly (`composed-fetch` 72→82, `dates` 76→84, `errors` 74→80,
   wrapper global 77→82). No runtime code changed.
 - Added tests pinning every `MONTHS`/`WEEKDAYS` literal in `dates.ts`
@@ -1721,7 +1721,7 @@ the one being committed to.
   into `vitest.config.ts` over the hand-written wrapper surface (`*.ts` root;
   generated `src/**` and the flat `webhook-events.ts` catalog excluded). New
   `npm run test:coverage` script; floors pinned in
-  `docs/coverage-contract.json` and enforced by `make coverage`.
+  `scripts/contracts/coverage-contract.json` and enforced by `make coverage`.
 - Documented (inline in `tsconfig.json`) why `noImplicitOverride` and
   `exactOptionalPropertyTypes` stay disabled on the wrapper package: both red on
   generated `src/**` the hard stop forbids editing. No behavioral change.
@@ -1772,7 +1772,7 @@ the one being committed to.
   live-success promotions and required-field response schema fixes; generated
   resource docs now reflect the updated expense create request shape.
 - Coverage thresholds in `vitest.config.ts` now mirror the measured floor in
-  `docs/coverage-contract.json`, so a bare wrapper coverage run enforces the
+  `scripts/contracts/coverage-contract.json`, so a bare wrapper coverage run enforces the
   same floor as the cross-package ratchet.
 - Wrapper builds no longer emit `.map` files into `dist`, removing dead source
   and declaration maps from the npm dry-run package.
@@ -2002,7 +2002,7 @@ the one being committed to.
 ### Internal
 
 - Regenerated `wrapper/.packsnapshot` from current codegen so it matches the local generator output again: it had drifted from the renamed generated request types (e.g. `ClientCreate`, `UpdateStatusApprovalsRequest`) and now also carries the new `request-options` and `operation-receipt` subpath artifacts. Narrowed a `createClockifyClient` test's captured request body to `string` so the stricter `@typescript-eslint/no-base-to-string` rule passes.
-- Raised the `.size-limit.json` ceiling for the CJS root entry from 2.5 kB to 3 kB. The `money`/`invoice-body`/`resolve`/`dates` root re-exports grew the bundled CJS barrel to 2.74 kB brotlied; the raw-size budget in `docs/performance-budgets.json` was already recalibrated for these helpers (CJS → 18500 B, ~9% headroom) but the brotli `size-limit` gate was missed in lockstep. The ESM root stays tree-shaken at 1.48 kB.
+- Raised the `.size-limit.json` ceiling for the CJS root entry from 2.5 kB to 3 kB. The `money`/`invoice-body`/`resolve`/`dates` root re-exports grew the bundled CJS barrel to 2.74 kB brotlied; the raw-size budget in `scripts/contracts/performance-budgets.json` was already recalibrated for these helpers (CJS → 18500 B, ~9% headroom) but the brotli `size-limit` gate was missed in lockstep. The ESM root stays tree-shaken at 1.48 kB.
 - Pinned the generated retry-delay template's sub-cap branch in `generated-retry-delay.test.ts`: a fake-timers `X-RateLimit-Reset` ~5s ahead now asserts the time-relative `5000ms` result (previously only the over-cap path was covered).
 
 ## [0.10.0](https://github.com/apet97/clockify-ts-sdk/compare/wrapper-v0.9.0...wrapper-v0.10.0) (2026-06-29)

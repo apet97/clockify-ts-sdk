@@ -43,7 +43,7 @@ function extractKnownPaginatedMethods() {
 
 function buildOperationNameIndex(document) {
     const fallback = new Map(
-        readJson("docs/sdk-operation-naming-classifications.json").classifications.map((entry) => [
+        readJson("spec/surface/sdk-operation-naming-classifications.json").classifications.map((entry) => [
             entry.operationId,
             [entry.generatedGroup, entry.generatedMethod],
         ]),

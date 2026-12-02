@@ -5,7 +5,7 @@ import test from "node:test";
 import { validateMutationModuleFloorScope } from "./mutation-score-contract.mjs";
 
 const contract = JSON.parse(
-    readFileSync(new URL("../../docs/mutation-score-contract.json", import.meta.url), "utf8"),
+    readFileSync(new URL("../../scripts/contracts/mutation-score-contract.json", import.meta.url), "utf8"),
 );
 const wrapperStryker = JSON.parse(
     readFileSync(new URL("../../wrapper/stryker.conf.json", import.meta.url), "utf8"),

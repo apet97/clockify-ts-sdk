@@ -162,7 +162,7 @@ async function main() {
         console.error(
             "Set CLOCKIFY_API_KEY, CLOCKIFY_WORKSPACE_ID, CLOCKIFY_LIVE_WORKSPACE_CONFIRM " +
                 "(= CLOCKIFY_WORKSPACE_ID), and CLOCKIFY_LIVE_SANDBOX_ACK=1, against the pinned " +
-                "sacrificial sandbox in docs/live-sandbox-fingerprint.json.",
+                "sacrificial sandbox in spec/evidence/live-sandbox-fingerprint.json.",
         );
         process.exitCode = 1;
         return;

@@ -216,8 +216,8 @@ test("validateTrackedBaseline accepts a prior tracked manifest across a source-l
     );
     const readGitBytes = (_commit, relativePath) => {
         if (relativePath === "spec/evidence/live-evidence-manifest.json") return priorManifestBytes;
-        if (relativePath === "docs/openapi-source-lock.json") return advancedLockBytes;
-        if (relativePath === "docs/openapi-operations.json") return advancedOperationsBytes;
+        if (relativePath === "spec/surface/openapi-source-lock.json") return advancedLockBytes;
+        if (relativePath === "spec/surface/openapi-operations.json") return advancedOperationsBytes;
         throw new Error(`unexpected git path: ${relativePath}`);
     };
 
@@ -233,7 +233,7 @@ test("validateTrackedBaseline accepts a prior tracked manifest across a source-l
 test("generate-live-evidence-manifest covers every canonical operation including deprecated documented-only endpoints", () => {
     const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
     const operations = JSON.parse(
-        fs.readFileSync(path.join(root, "docs/openapi-operations.json"), "utf8"),
+        fs.readFileSync(path.join(root, "spec/surface/openapi-operations.json"), "utf8"),
     ).operations;
     const generatorSource = fs.readFileSync(
         path.join(root, "scripts/live/generate-live-evidence-manifest.mjs"),

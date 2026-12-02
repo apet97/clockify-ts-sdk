@@ -31,7 +31,7 @@ const schemasResult = runNode(
 );
 if (schemasResult.status !== 0) {
     fail(
-        `docs/mcp-tool-schemas.json is stale or the generator failed: ${schemasResult.stdout}${schemasResult.stderr}`,
+        `spec/surface/mcp-tool-schemas.json is stale or the generator failed: ${schemasResult.stdout}${schemasResult.stderr}`,
     );
 }
 
@@ -41,17 +41,17 @@ const manifestResult = runNode(
 );
 if (manifestResult.status !== 0) {
     fail(
-        `docs/mcp-tool-manifest.json is stale (tools/list surface changed?): ${manifestResult.stdout}${manifestResult.stderr}`,
+        `spec/surface/mcp-tool-manifest.json is stale (tools/list surface changed?): ${manifestResult.stdout}${manifestResult.stderr}`,
     );
 }
 
-const licenses = JSON.parse(await readRoot("docs/surface-divergence-licenses.json"));
+const licenses = JSON.parse(await readRoot("spec/surface/surface-divergence-licenses.json"));
 if (!Array.isArray(licenses.entries)) {
-    fail("docs/surface-divergence-licenses.json entries must be an array");
+    fail("spec/surface/surface-divergence-licenses.json entries must be an array");
 } else {
     const widenedTypeEntries = licenses.entries.filter((entry) => entry.kind === "widened-type");
     if (widenedTypeEntries.length === 0) {
-        fail("docs/surface-divergence-licenses.json has no widened-type entry for the coercion family");
+        fail("spec/surface/surface-divergence-licenses.json has no widened-type entry for the coercion family");
     }
     const argShapesSource = await readRoot("mcp/src/arg-shapes.ts").catch(() => null);
     const discoveredHelpers = new Set();
@@ -151,8 +151,8 @@ if (Array.isArray(licenses.entries)) {
     }
 
     const specText = await readRoot("spec/corrected/clockify.corrected.openapi.yaml").catch(() => null);
-    const parityText = await readRoot("docs/operation-parity.json").catch(() => null);
-    const schemasText = await readRoot("docs/mcp-tool-schemas.json").catch(() => null);
+    const parityText = await readRoot("spec/surface/operation-parity.json").catch(() => null);
+    const schemasText = await readRoot("spec/surface/mcp-tool-schemas.json").catch(() => null);
 
     if (specText == null || parityText == null || schemasText == null) {
         fail("W2b extra-param diff: missing spec, operation-parity, or mcp-tool-schemas input");
@@ -188,7 +188,7 @@ if (Array.isArray(licenses.entries)) {
                 fail(
                     `${operation.operationId} -> ${toolName}: MCP param "${param}" is not in the SDK ` +
                         `path/query/body param set and has no extra-param license -- add one to ` +
-                        `docs/surface-divergence-licenses.json or remove the param`,
+                        `spec/surface/surface-divergence-licenses.json or remove the param`,
                 );
             }
         }

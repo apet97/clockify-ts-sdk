@@ -6,15 +6,23 @@ import path from "node:path";
 import test from "node:test";
 
 const root = path.resolve(import.meta.dirname, "..");
-const COVERAGE = "docs/operation-coverage-contract.json";
-const INVENTORY = "docs/openapi-operations.json";
+const COVERAGE = "scripts/contracts/operation-coverage-contract.json";
+const INVENTORY = "spec/surface/openapi-operations.json";
 const SCRIPT = "scripts/lint-openapi-contract.mjs";
 
 function lint(file, edit) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "openapi-lint-"));
     try {
         for (const copied of [COVERAGE, INVENTORY, SCRIPT]) fs.cpSync(path.join(root, copied), path.join(dir, copied));
-        for (const linked of ["spec", "scripts/lib"]) fs.symlinkSync(path.join(root, linked), path.join(dir, linked));
+        // Link the rest of the repository the script reads, next to the copies it edits.
+        const linkMissing = (rel) => {
+            for (const entry of fs.readdirSync(path.join(root, rel))) {
+                const target = path.join(rel, entry);
+                if (fs.existsSync(path.join(dir, target))) continue;
+                fs.symlinkSync(path.join(root, target), path.join(dir, target));
+            }
+        };
+        for (const rel of ["spec/surface", "spec", "scripts/contracts", "scripts"]) linkMissing(rel);
         const value = JSON.parse(fs.readFileSync(path.join(dir, file), "utf8"));
         edit(value);
         fs.writeFileSync(path.join(dir, file), JSON.stringify(value));

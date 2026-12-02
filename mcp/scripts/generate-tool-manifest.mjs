@@ -15,8 +15,8 @@ import {
 import { fakeContext } from "./introspect-harness.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const outputPath = path.resolve(here, "..", "..", "docs", "mcp-tool-manifest.json");
-const mcpToolsPath = path.resolve(here, "..", "..", "docs", "mcp-tools.json");
+const outputPath = path.resolve(here, "..", "..", "spec", "surface", "mcp-tool-manifest.json");
+const mcpToolsPath = path.resolve(here, "..", "..", "spec", "surface", "mcp-tools.json");
 const args = new Set(process.argv.slice(2));
 
 function workflowNames() {
@@ -142,7 +142,7 @@ const content = render();
 if (args.has("--check")) {
     const current = fs.existsSync(outputPath) ? fs.readFileSync(outputPath, "utf8") : "";
     if (current !== content) {
-        console.error("docs/mcp-tool-manifest.json is stale. Run `make mcp-tool-manifest`.");
+        console.error("spec/surface/mcp-tool-manifest.json is stale. Run `make mcp-tool-manifest`.");
         process.exit(1);
     }
     console.log("mcp tool manifest is current");
@@ -151,7 +151,7 @@ if (args.has("--check")) {
 
 if (args.has("--write")) {
     fs.writeFileSync(outputPath, content);
-    console.log("wrote docs/mcp-tool-manifest.json");
+    console.log("wrote spec/surface/mcp-tool-manifest.json");
     process.exit(0);
 }
 

@@ -62,7 +62,7 @@ export function checkBudget(result, limits) {
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const limits = JSON.parse(
-        await readFile(new URL("../docs/mcp-context-budget.json", import.meta.url)),
+        await readFile(new URL("../scripts/contracts/mcp-context-budget.json", import.meta.url)),
     );
     const { benchmark } = await import("../mcp/scripts/context-benchmark.mjs");
     checkBudget(await benchmark(false, undefined, "contract"), limits);

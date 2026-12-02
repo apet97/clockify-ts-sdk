@@ -71,7 +71,7 @@ export function checkErrorRegistry(codes, read) {
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
-    const { codes } = JSON.parse(read("docs/error-codes.json"));
+    const { codes } = JSON.parse(read("spec/surface/error-codes.json"));
     const failures = checkErrorRegistry(codes, read);
     if (failures.length > 0) {
         console.error("error registry integrity failed:");

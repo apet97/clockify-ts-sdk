@@ -37,7 +37,7 @@ export function buildCurrentnessRecord({
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    const contractRelativePath = "docs/live-evidence-currentness-contract.json";
+    const contractRelativePath = "spec/evidence/live-evidence-currentness-contract.json";
     const contractBytes = fs.readFileSync(path.join(root, contractRelativePath));
     const contract = JSON.parse(contractBytes.toString("utf8"));
     const read = captureInputSnapshot(contract.governedInputs, (relativePath) =>
@@ -56,9 +56,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const manifest = JSON.parse(manifestBytes.toString("utf8"));
     const campaignReceipt = JSON.parse(campaignReceiptBytes.toString("utf8"));
     const approvalReceipt = JSON.parse(approvalReceiptBytes.toString("utf8"));
-    const sourceLock = JSON.parse(read("docs/openapi-source-lock.json").toString("utf8"));
+    const sourceLock = JSON.parse(read("spec/surface/openapi-source-lock.json").toString("utf8"));
     const operationInventory = JSON.parse(
-        read("docs/openapi-operations.json").toString("utf8"),
+        read("spec/surface/openapi-operations.json").toString("utf8"),
     ).operations;
     const record = buildCurrentnessRecord({
         governedInputs: contract.governedInputs,

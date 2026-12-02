@@ -219,14 +219,14 @@ try {
     const toolSelector = manifest.server.mcp_config.env.CLOCKIFY_MCP_TOOLS;
     const surface = await probeExtractedServer(extractRoot, toolSelector);
     const toolManifest = JSON.parse(
-        readFileSync(path.join(root, "docs", "mcp-tool-manifest.json"), "utf8"),
+        readFileSync(path.join(root, "spec", "surface", "mcp-tool-manifest.json"), "utf8"),
     );
     const registeredTools = toolManifest.tools.map((tool) => tool.name);
     if (registeredTools.length !== toolManifest.summary?.totalTools) {
         fail("committed MCP manifest summary and its tool rows disagree");
     }
     const toolSummary = JSON.parse(
-        readFileSync(path.join(root, "docs", "mcp-tools.json"), "utf8"),
+        readFileSync(path.join(root, "spec", "surface", "mcp-tools.json"), "utf8"),
     ).summary;
     const discoveryOnly = new Set(
         toolManifest.tools
@@ -235,7 +235,7 @@ try {
     );
     if (discoveryOnly.size !== toolSummary.discoveryOnlyTools) {
         fail(
-            `manifest marks ${discoveryOnly.size} discovery-only tools but docs/mcp-tools.json says ${toolSummary.discoveryOnlyTools}`,
+            `manifest marks ${discoveryOnly.size} discovery-only tools but spec/surface/mcp-tools.json says ${toolSummary.discoveryOnlyTools}`,
         );
     }
     const expectedTools = expectedMcpbTools(toolManifest.tools, toolSelector);

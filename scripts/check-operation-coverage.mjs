@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// No surface covers fewer operations than docs/operation-coverage-contract.json says. An exact value changes only
+// No surface covers fewer operations than scripts/contracts/operation-coverage-contract.json says. An exact value changes only
 // together with the contract, a floor may be exceeded.
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -19,8 +19,8 @@ const METRICS = {
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const readJson = (file) => JSON.parse(readFileSync(path.join(root, file), "utf8"));
-const { thresholds } = readJson("docs/operation-coverage-contract.json");
-const { operations, summary } = readJson("docs/operation-parity.json");
+const { thresholds } = readJson("scripts/contracts/operation-coverage-contract.json");
+const { operations, summary } = readJson("spec/surface/operation-parity.json");
 const problems = [];
 
 for (const [key, [label, kind]] of Object.entries(METRICS)) {

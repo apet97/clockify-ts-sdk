@@ -40,7 +40,7 @@ const FAR_FUTURE_DAY_END = "2099-06-07T23:59:59.999Z";
 const PAST_UTC_MONTH_START = "2026-01-01T00:00:00.000Z";
 const PAST_UTC_MONTH_END = "2026-01-31T23:59:59.999Z";
 const contract = JSON.parse(
-    fs.readFileSync(path.join(root, "docs", "live-evidence-currentness-contract.json"), "utf8"),
+    fs.readFileSync(path.join(root, "spec", "evidence", "live-evidence-currentness-contract.json"), "utf8"),
 );
 
 function shapeOf(value) {
@@ -83,7 +83,7 @@ function httpClassOf(status) {
 }
 
 const CANONICAL_OPERATIONS = JSON.parse(
-    fs.readFileSync(new URL("../../docs/openapi-operations.json", import.meta.url), "utf8"),
+    fs.readFileSync(new URL("../../spec/surface/openapi-operations.json", import.meta.url), "utf8"),
 ).operations;
 const OPERATION_ID_BY_KEY = new Map(
     CANONICAL_OPERATIONS.map((op) => [`${op.method} ${op.path}`, op.operationId]),
@@ -3229,7 +3229,7 @@ async function runCampaignWorker() {
         );
         artifactBefore = hashArtifactTree(path.join(root, "wrapper", "dist"));
         sourceLock = JSON.parse(
-            fs.readFileSync(path.join(root, "docs", "openapi-source-lock.json"), "utf8"),
+            fs.readFileSync(path.join(root, "spec", "surface", "openapi-source-lock.json"), "utf8"),
         );
 
         cancellation.throwIfRequested();

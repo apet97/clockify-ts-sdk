@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = new Set(process.argv.slice(2));
-const jsonPath = path.join(root, "docs", "product-surface.json");
+const jsonPath = path.join(root, "spec", "surface", "product-surface.json");
 
 function readJson(relativePath) {
     return JSON.parse(fs.readFileSync(path.join(root, relativePath), "utf8"));
@@ -32,7 +32,7 @@ function prepublishGate(pkg) {
 const wrapperPkg = readJson("wrapper/package.json");
 const cliPkg = readJson("cli/package.json");
 const mcpPkg = readJson("mcp/package.json");
-const mcpTools = readJson("docs/mcp-tools.json");
+const mcpTools = readJson("spec/surface/mcp-tools.json");
 let goMcpVerified = true;
 function goMcpMetadata() {
     const goCatalog = maybeReadJson("../GOCLMCP/docs/tool-catalog.json");
@@ -50,7 +50,7 @@ function goMcpMetadata() {
     }
 
     goMcpVerified = false;
-    const current = maybeReadJson("docs/product-surface.json");
+    const current = maybeReadJson("spec/surface/product-surface.json");
     const currentGoMcp = current?.packages?.goMcp ?? {};
     return {
         detectedToolCount: currentGoMcp.detectedToolCount ?? null,
@@ -67,12 +67,12 @@ function requirePositiveInteger(label, value) {
 
 const tsMcpSummary = mcpTools.summary ?? {};
 const tsMcpToolCounts = {
-    total: requirePositiveInteger("docs/mcp-tools.json summary.totalTools", tsMcpSummary.totalTools),
+    total: requirePositiveInteger("spec/surface/mcp-tools.json summary.totalTools", tsMcpSummary.totalTools),
     workflow: requirePositiveInteger(
-        "docs/mcp-tools.json summary.workflowTools",
+        "spec/surface/mcp-tools.json summary.workflowTools",
         tsMcpSummary.workflowTools,
     ),
-    domain: requirePositiveInteger("docs/mcp-tools.json summary.domainTools", tsMcpSummary.domainTools),
+    domain: requirePositiveInteger("spec/surface/mcp-tools.json summary.domainTools", tsMcpSummary.domainTools),
 };
 
 const workflows = [
@@ -316,21 +316,21 @@ const expectedJson = jsonFor(surface);
 
 if (args.has("--write")) {
     fs.writeFileSync(jsonPath, expectedJson);
-    console.log("wrote docs/product-surface.json");
+    console.log("wrote spec/surface/product-surface.json");
     process.exit(0);
 }
 
 if (args.has("--check")) {
     const currentJson = fs.existsSync(jsonPath) ? fs.readFileSync(jsonPath, "utf8") : "";
     const stale = [];
-    if (currentJson !== expectedJson) stale.push("docs/product-surface.json");
+    if (currentJson !== expectedJson) stale.push("spec/surface/product-surface.json");
     if (stale.length > 0) {
         console.error(`Product surface drift: ${stale.join(", ")}. Run make product-surface.`);
         process.exit(1);
     }
     if (!goMcpVerified) {
         console.warn(
-            "WARNING: ../GOCLMCP/docs/tool-catalog.json absent; packages.goMcp.detectedToolCount/detectedCategoryCounts were echoed from docs/product-surface.json and NOT verified. Re-run with the GOCLMCP sibling checked out to verify the Go MCP tool counts.",
+            "WARNING: ../GOCLMCP/docs/tool-catalog.json absent; packages.goMcp.detectedToolCount/detectedCategoryCounts were echoed from spec/surface/product-surface.json and NOT verified. Re-run with the GOCLMCP sibling checked out to verify the Go MCP tool counts.",
         );
     }
     console.log("product surface is current");

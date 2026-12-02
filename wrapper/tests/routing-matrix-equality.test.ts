@@ -8,7 +8,7 @@ import { describe, test } from "vitest";
 import { resolveServiceBaseUrl, type ClockifyRegion, type ClockifyService } from "../internal/routing.js";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-const matrix = JSON.parse(fs.readFileSync(path.join(repoRoot, "docs", "service-routing-matrix.json"), "utf8"));
+const matrix = JSON.parse(fs.readFileSync(path.join(repoRoot, "spec", "surface", "service-routing-matrix.json"), "utf8"));
 
 const REGIONS: readonly Exclude<ClockifyRegion, "global">[] = ["eu", "us", "uk", "au", "developer"];
 const SERVICES: readonly ClockifyService[] = ["regular", "reports"];
@@ -29,7 +29,7 @@ describe("routing.ts region/subdomain templates match the approved service-routi
         }
     }
 
-    test("subdomain reports template matches docs/service-routing-matrix.json#/subdomainReportsTemplate", () => {
+    test("subdomain reports template matches spec/surface/service-routing-matrix.json#/subdomainReportsTemplate", () => {
         const resolved = resolveServiceBaseUrl(
             "reports",
             { profile: "subdomain", region: "eu", subdomain: "acme", acknowledgeUnconfirmedRegion: true },

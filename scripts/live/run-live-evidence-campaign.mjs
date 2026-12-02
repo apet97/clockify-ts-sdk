@@ -23,7 +23,7 @@ import {
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const contract = JSON.parse(
-    fs.readFileSync(path.join(root, "docs/live-evidence-currentness-contract.json"), "utf8"),
+    fs.readFileSync(path.join(root, "spec/evidence/live-evidence-currentness-contract.json"), "utf8"),
 );
 const WORKER_TIMEOUT_MS = 45 * 60_000;
 const WORKER_OUTPUT_LIMIT_BYTES = 8 * 1024 * 1024;
@@ -232,10 +232,10 @@ export function validateTrackedBaseline(baseCommit, targetBytes, readGitBytes = 
     }
     const trackedManifest = JSON.parse(trackedBytes.toString("utf8"));
     const trackedSourceLock = JSON.parse(
-        readGitBytes(baseCommit, "docs/openapi-source-lock.json").toString("utf8"),
+        readGitBytes(baseCommit, "spec/surface/openapi-source-lock.json").toString("utf8"),
     );
     const trackedOperations = JSON.parse(
-        readGitBytes(baseCommit, "docs/openapi-operations.json").toString("utf8"),
+        readGitBytes(baseCommit, "spec/surface/openapi-operations.json").toString("utf8"),
     ).operations;
     const errors = validateLiveEvidenceManifest(trackedManifest, {
         sourceLock: trackedSourceLock,
@@ -373,10 +373,10 @@ async function main() {
         const manifest = JSON.parse(manifestCandidate.toString("utf8"));
         const receipt = JSON.parse(receiptCandidate.toString("utf8"));
         const sourceLock = JSON.parse(
-            campaignInputBytes.get("docs/openapi-source-lock.json").toString("utf8"),
+            campaignInputBytes.get("spec/surface/openapi-source-lock.json").toString("utf8"),
         );
         const operationInventory = JSON.parse(
-            campaignInputBytes.get("docs/openapi-operations.json").toString("utf8"),
+            campaignInputBytes.get("spec/surface/openapi-operations.json").toString("utf8"),
         ).operations;
         const validationErrors = [
             ...validateLiveEvidenceManifest(manifest, { sourceLock, operationInventory }),

@@ -2,52 +2,52 @@
   "authoritativeCounts": [
     {
       "label": "operations",
-      "source": "docs/openapi-operations.json",
+      "source": "spec/surface/openapi-operations.json",
       "pointer": "operationCount"
     },
     {
       "label": "SDK generated operations",
-      "source": "docs/operation-parity.json",
+      "source": "spec/surface/operation-parity.json",
       "pointer": "summary.sdkGenerated"
     },
     {
       "label": "SDK explicitly named operations",
-      "source": "docs/operation-parity.json",
+      "source": "spec/surface/operation-parity.json",
       "pointer": "summary.sdkExplicitlyNamed"
     },
     {
       "label": "SDK operationId-derived operations",
-      "source": "docs/operation-parity.json",
+      "source": "spec/surface/operation-parity.json",
       "pointer": "summary.sdkOperationIdDerived"
     },
     {
       "label": "MCP tools (total)",
-      "source": "docs/mcp-tools.json",
+      "source": "spec/surface/mcp-tools.json",
       "pointer": "summary.totalTools"
     },
     {
       "label": "MCP workflow tools",
-      "source": "docs/mcp-tools.json",
+      "source": "spec/surface/mcp-tools.json",
       "pointer": "summary.workflowTools"
     },
     {
       "label": "MCP domain tools",
-      "source": "docs/mcp-tools.json",
+      "source": "spec/surface/mcp-tools.json",
       "pointer": "summary.domainTools"
     },
     {
       "label": "CLI commands",
-      "source": "docs/cli-commands.json",
+      "source": "spec/surface/cli-commands.json",
       "pointer": "commands#length"
     },
     {
       "label": "SDK public names",
-      "source": "docs/sdk-public-api.json",
+      "source": "spec/surface/sdk-public-api.json",
       "pointer": "rootSymbols#length"
     },
     {
       "label": "SDK subpaths",
-      "source": "docs/sdk-public-api.json",
+      "source": "spec/surface/sdk-public-api.json",
       "pointer": "subpaths#keys"
     }
   ],
@@ -56,7 +56,7 @@
       "path": "docs/README.md",
       "claims": [
         {
-          "source": "docs/openapi-operations.json",
+          "source": "spec/surface/openapi-operations.json",
           "pointer": "operationCount",
           "templates": [
             "{value} operations"
@@ -68,21 +68,21 @@
       "path": "README.md",
       "claims": [
         {
-          "source": "docs/mcp-tools.json",
+          "source": "spec/surface/mcp-tools.json",
           "pointer": "summary.totalTools",
           "templates": [
             "{value} MCP tools"
           ]
         },
         {
-          "source": "docs/openapi-operations.json",
+          "source": "spec/surface/openapi-operations.json",
           "pointer": "operationCount",
           "templates": [
             "all {value} Clockify API operations"
           ]
         },
         {
-          "source": "docs/cli-commands.json",
+          "source": "spec/surface/cli-commands.json",
           "pointer": "commands#length",
           "templates": [
             "{value} CLI commands"
@@ -94,7 +94,7 @@
       "path": "mcp/README.md",
       "claims": [
         {
-          "source": "docs/mcp-tools.json",
+          "source": "spec/surface/mcp-tools.json",
           "pointer": "summary.totalTools",
           "templates": [
             "{value} tools:"
@@ -106,7 +106,7 @@
       "path": "wrapper/README.md",
       "claims": [
         {
-          "source": "docs/openapi-operations.json",
+          "source": "spec/surface/openapi-operations.json",
           "pointer": "operationCount",
           "templates": [
             "{value} generated SDK operations",

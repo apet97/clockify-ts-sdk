@@ -10,7 +10,7 @@ import { buildServer, registeredToolsFor } from "../src/server.ts";
 import { fakeContext } from "./introspect-harness.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const outputPath = path.resolve(here, "..", "..", "docs", "mcp-tool-schemas.json");
+const outputPath = path.resolve(here, "..", "..", "spec", "surface", "mcp-tool-schemas.json");
 const args = new Set(process.argv.slice(2));
 
 const EXPECTED_TOOL_COUNT = 165;
@@ -63,7 +63,7 @@ function render(tools) {
         {
             schemaVersion: 1,
             purpose:
-                "Parameter-level JSON Schema for every registered MCP tool, captured from one public tools/list protocol result after enabling all registered handles for inventory. Complements docs/mcp-tool-manifest.json (tool metadata) with the actual model-visible accepted shape, for scripts/check-mcp-schema-parity.mjs.",
+                "Parameter-level JSON Schema for every registered MCP tool, captured from one public tools/list protocol result after enabling all registered handles for inventory. Complements spec/surface/mcp-tool-manifest.json (tool metadata) with the actual model-visible accepted shape, for scripts/check-mcp-schema-parity.mjs.",
             generator: "mcp/scripts/generate-mcp-tool-schemas.mjs",
             toolCount: tools.length,
             tools,
@@ -85,7 +85,7 @@ const content = render(tools);
 if (args.has("--check")) {
     const current = fs.existsSync(outputPath) ? fs.readFileSync(outputPath, "utf8") : "";
     if (current !== content) {
-        console.error("docs/mcp-tool-schemas.json is stale. Run `make mcp-tool-schemas`.");
+        console.error("spec/surface/mcp-tool-schemas.json is stale. Run `make mcp-tool-schemas`.");
         process.exit(1);
     }
     console.log("mcp tool schemas are current");
@@ -94,7 +94,7 @@ if (args.has("--check")) {
 
 if (args.has("--write")) {
     fs.writeFileSync(outputPath, content);
-    console.log("wrote docs/mcp-tool-schemas.json");
+    console.log("wrote spec/surface/mcp-tool-schemas.json");
     process.exit(0);
 }
 

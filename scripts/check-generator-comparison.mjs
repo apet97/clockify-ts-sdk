@@ -25,7 +25,7 @@ for (const group of fs.readdirSync(path.join(root, resources))) {
     methods.set(group, new Set(names));
 }
 
-const { operationCount, operations } = JSON.parse(read("docs/openapi-operations.json"));
+const { operationCount, operations } = JSON.parse(read("spec/surface/openapi-operations.json"));
 for (const { operationId, sdkGroup, sdkMethod } of operations) {
     if (sdkGroup && sdkMethod && !methods.get(sdkGroup)?.has(sdkMethod)) {
         fail(`${operationId}: the generated client has no ${sdkGroup}.${sdkMethod}`);

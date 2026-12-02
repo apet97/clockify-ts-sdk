@@ -229,7 +229,7 @@ test("exactly one listed definition per official and corrected operation", () =>
     assert.equal(tools.length, 175);
     assert.equal(new Set(tools.map((t) => t.name)).size, 175);
     assert.ok(tools.every((t) => /^clockify_api_[a-z0-9_]+$/.test(t.name) && t.name.length <= 60));
-    const parity = JSON.parse(readFileSync(new URL("../../docs/operation-parity.json", import.meta.url)));
+    const parity = JSON.parse(readFileSync(new URL("../../spec/surface/operation-parity.json", import.meta.url)));
     assert.equal(parity.summary.mcpOperationTools, tools.length);
     for (const row of parity.operations) assert.equal(lookup(row.operationId).name, row.exactOperation);
     assert.equal(tools.filter((tool) => tool._meta.deprecated === true).length, 9);

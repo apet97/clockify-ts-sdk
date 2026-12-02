@@ -94,7 +94,7 @@ function checkRegistration(root) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-    const manifest = JSON.parse(fs.readFileSync(path.join(root, "docs/mcp-tool-manifest.json"), "utf8"));
+    const manifest = JSON.parse(fs.readFileSync(path.join(root, "spec/surface/mcp-tool-manifest.json"), "utf8"));
     const failures = [...checkManifest(manifest), ...checkRegistration(root)];
     if (failures.length > 0) {
         console.error("MCP write-safety contract failed:");

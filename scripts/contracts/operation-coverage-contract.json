@@ -4,7 +4,7 @@
   "thresholds": {
     "operations": {
       "value": 175,
-      "reason": "corrected OpenAPI operation count; docs/openapi-operations.json is the operation inventory truth this repo derives from",
+      "reason": "corrected OpenAPI operation count; spec/surface/openapi-operations.json is the operation inventory truth this repo derives from",
       "changedOn": "2026-09-11"
     },
     "sdkGenerated": {

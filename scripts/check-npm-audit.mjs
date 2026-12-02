@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { evaluateAuditCommand } from "./lib/npm-audit-exceptions.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const register = JSON.parse(readFileSync(path.join(root, "docs", "npm-audit-exceptions.json"), "utf8"));
+const register = JSON.parse(readFileSync(path.join(root, "scripts", "contracts", "npm-audit-exceptions.json"), "utf8"));
 
 const result = spawnSync("npm", ["audit", "--json"], {
     cwd: root,

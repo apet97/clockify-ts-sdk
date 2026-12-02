@@ -20,8 +20,8 @@ const PAGES = [...SKILLS, "docs/recipes.md", "docs/api-behavior.md", "llms.txt"]
 const program = buildProgram();
 const leaves = new Map(collectClassifiedLeaves(program).map(({ path: names, command }) => [names.join(" "), command]));
 const groups = new Set([...leaves.keys()].map((name) => name.split(" ")[0]!));
-const tools = new Set((json("docs/mcp-tool-manifest.json") as { tools: Array<{ name: string }> }).tools.map(({ name }) => name));
-const variables = new Set((json("docs/env-contract.json") as { variables: Array<{ name: string }> }).variables.map(({ name }) => name));
+const tools = new Set((json("spec/surface/mcp-tool-manifest.json") as { tools: Array<{ name: string }> }).tools.map(({ name }) => name));
+const variables = new Set((json("scripts/contracts/env-contract.json") as { variables: Array<{ name: string }> }).variables.map(({ name }) => name));
 const packages = new Map(
     ["wrapper", "cli", "mcp"].map((directory) => {
         const manifest = json(`${directory}/package.json`) as { name: string; exports?: Record<string, unknown>; bin?: Record<string, string> };

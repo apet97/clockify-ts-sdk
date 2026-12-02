@@ -49,7 +49,7 @@ function responseSchemaFor(operationId) {
     return null;
 }
 
-const contractPath = "docs/replay-fixtures-contract.json";
+const contractPath = "scripts/contracts/replay-fixtures-contract.json";
 const contract = fs.existsSync(path.join(root, contractPath)) ? readJson(contractPath) : null;
 const fixturesDir = contract?.fixturesDir ?? "spec/evidence/fixtures";
 const fixturesAbs = path.join(root, fixturesDir);
@@ -60,7 +60,7 @@ for (const required of contract?.requiredFixtures ?? []) {
     if (!fs.existsSync(path.join(root, required))) fail(required, "required fixture missing");
 }
 
-const secretPolicy = readJson("docs/secret-hygiene.json");
+const secretPolicy = readJson("scripts/contracts/secret-hygiene.json");
 const secretPatterns = (secretPolicy.patterns ?? []).map((item) => ({
     id: item.id,
     re: new RegExp(item.regex),
@@ -161,7 +161,7 @@ function escapeRe(literal) {
 
 const tripwires = contract?.sourceGrepTripwires;
 if (!Array.isArray(tripwires) || tripwires.length === 0) {
-    fail("docs/replay-fixtures-contract.json", "sourceGrepTripwires must be a non-empty array");
+    fail("scripts/contracts/replay-fixtures-contract.json", "sourceGrepTripwires must be a non-empty array");
 }
 for (const tripwire of tripwires ?? []) {
     const triggerRe = new RegExp(tripwire.triggers.map(escapeRe).join("|"), "i");

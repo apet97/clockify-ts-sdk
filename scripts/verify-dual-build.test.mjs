@@ -11,8 +11,8 @@ const copied = [
     "wrapper/dist",
     "wrapper/package.json",
     "wrapper/scripts/verify-dual-build.mjs",
-    "docs/sdk-public-api.json",
-    "docs/openapi-operations.json",
+    "spec/surface/sdk-public-api.json",
+    "spec/surface/openapi-operations.json",
 ];
 
 before(() => {
@@ -39,7 +39,7 @@ function smoke(edit = () => undefined) {
 }
 
 const contract = (change) => (edit) =>
-    edit("docs/sdk-public-api.json", (text) => {
+    edit("spec/surface/sdk-public-api.json", (text) => {
         const value = JSON.parse(text);
         change(value);
         return JSON.stringify(value);
@@ -58,7 +58,7 @@ for (const [name, edit, expected] of [
     ["a CJS root exports an unlisted name", (edit) => { edit("wrapper/dist/cjs/index.js", (text) => `${text}\nexports.leaked = 1;\n`); }, /^require \. exports names .*: leaked$/m],
     ["the contract lists a name nothing exports", contract((value) => value.subpaths["./timer"].push("absent")), /^import \.\/timer does not export absent$/m],
     ["a type is missing from the declarations", contract((value) => value.typeExports["./requests"].push("AbsentType")), /requests\.d\.ts does not export the type AbsentType$/m],
-    ["an operation is missing from the catalog", (edit) => { edit("docs/openapi-operations.json", (text) => text.replace(/("operationCount":\s*)(\d+)/, (_match, key, count) => key + (Number(count) + 1))); }, /^require \.\/operations has \d+ operations, expected \d+$/m],
+    ["an operation is missing from the catalog", (edit) => { edit("spec/surface/openapi-operations.json", (text) => text.replace(/("operationCount":\s*)(\d+)/, (_match, key, count) => key + (Number(count) + 1))); }, /^require \.\/operations has \d+ operations, expected \d+$/m],
     ["a build is absent", (_edit, fixture) => { rmSync(path.join(fixture, "wrapper/dist/cjs"), { recursive: true }); }, /dist\/esm or dist\/cjs is missing/],
 ]) {
     test(`fails when ${name}`, () => {

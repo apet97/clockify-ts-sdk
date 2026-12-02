@@ -178,7 +178,7 @@ export function validateRoutingOptions(routing: ClockifyRoutingOptions | undefin
     }
     if (raw.acknowledgeUnconfirmedRegion !== true) {
         throw new TypeError(
-            `createClockifyClient: routing.acknowledgeUnconfirmedRegion must be true to select the ${JSON.stringify(profile)} profile -- it is documented but not yet live-confirmed. See docs/service-routing-matrix.json.`,
+            `createClockifyClient: routing.acknowledgeUnconfirmedRegion must be true to select the ${JSON.stringify(profile)} profile -- it is documented but not yet live-confirmed. See spec/surface/service-routing-matrix.json.`,
         );
     }
 }

@@ -8,9 +8,9 @@ import test from "node:test";
 test("checks one distinct coverage summary for each package", t => {
     const root = mkdtempSync(path.join(tmpdir(), "coverage-floor-"));
     t.after(() => rmSync(root, { recursive: true }));
-    const manifest = JSON.parse(readFileSync(new URL("../docs/coverage-contract.json", import.meta.url)));
+    const manifest = JSON.parse(readFileSync(new URL("../scripts/contracts/coverage-contract.json", import.meta.url)));
     mkdirSync(path.join(root, "scripts"));
-    mkdirSync(path.join(root, "docs"));
+    mkdirSync(path.join(root, "scripts/contracts"));
     const script = path.join(root, "scripts/check-coverage-floor.mjs");
     copyFileSync(new URL("./check-coverage-floor.mjs", import.meta.url), script);
     for (const pkg of manifest.packages) {
@@ -20,7 +20,7 @@ test("checks one distinct coverage summary for each package", t => {
         writeFileSync(dest, JSON.stringify({ total }));
     }
     const check = packages => {
-        writeFileSync(path.join(root, "docs/coverage-contract.json"), JSON.stringify({ ...manifest, packages }));
+        writeFileSync(path.join(root, "scripts/contracts/coverage-contract.json"), JSON.stringify({ ...manifest, packages }));
         return spawnSync(process.execPath, [script], { cwd: root, encoding: "utf8" });
     };
     assert.equal(check(manifest.packages).status, 0);
@@ -46,7 +46,7 @@ test("checks one distinct coverage summary for each package", t => {
         assert.equal(result.stdout, "");
     }
     writeFileSync(summary, valid);
-    writeFileSync(path.join(root, "docs/coverage-contract.json"), "null");
+    writeFileSync(path.join(root, "scripts/contracts/coverage-contract.json"), "null");
     const noContract = spawnSync(process.execPath, [script], { cwd: root, encoding: "utf8" });
     assert.equal(noContract.status, 1, noContract.stdout);
     assert.match(noContract.stderr, /contract: .* must contain a JSON object/);

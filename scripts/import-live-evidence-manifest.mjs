@@ -252,7 +252,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         "evidence",
         "live-evidence-campaign-receipt.json",
     );
-    const contractRelativePath = "docs/live-evidence-currentness-contract.json";
+    const contractRelativePath = "spec/evidence/live-evidence-currentness-contract.json";
     const contractBytes = fs.readFileSync(path.join(root, contractRelativePath));
     const contract = JSON.parse(contractBytes.toString("utf8"));
     const currentRead = captureInputSnapshot(contract.campaignInputs, (relativePath) =>
@@ -260,9 +260,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
             ? contractBytes
             : fs.readFileSync(path.join(root, relativePath)),
     );
-    const sourceLock = JSON.parse(currentRead("docs/openapi-source-lock.json").toString("utf8"));
+    const sourceLock = JSON.parse(currentRead("spec/surface/openapi-source-lock.json").toString("utf8"));
     const operationInventory = JSON.parse(
-        currentRead("docs/openapi-operations.json").toString("utf8"),
+        currentRead("spec/surface/openapi-operations.json").toString("utf8"),
     ).operations;
     const { hashes: campaignInputHashes } = hashRelativeFiles(
         contract.campaignInputs,

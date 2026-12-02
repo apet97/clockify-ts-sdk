@@ -9,7 +9,7 @@ import { diffOperation, responseSchemaFor } from "../lib/live-differential.mjs";
 import { validateLiveEnvironment } from "./orchestrator.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-const CONTRACT_PATH = "docs/live-differential-contract.json";
+const CONTRACT_PATH = "spec/evidence/live-differential-contract.json";
 const contract = JSON.parse(fs.readFileSync(path.join(root, CONTRACT_PATH), "utf8"));
 
 const apiKey = process.env.CLOCKIFY_API_KEY ?? "";

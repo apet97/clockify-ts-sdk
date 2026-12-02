@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = new Set(process.argv.slice(2));
 const specPath = path.join(root, "spec", "corrected", "clockify.corrected.openapi.yaml");
-const jsonPath = path.join(root, "docs", "openapi-operations.json");
+const jsonPath = path.join(root, "spec", "surface", "openapi-operations.json");
 const mdPath = path.join(root, "docs", "openapi-operations.md");
 
 const ruby = String.raw`
@@ -105,7 +105,7 @@ const expectedMd = markdownFor(inventory);
 if (args.has("--write")) {
     fs.writeFileSync(jsonPath, expectedJson);
     fs.writeFileSync(mdPath, expectedMd);
-    console.log("wrote docs/openapi-operations.json and docs/openapi-operations.md");
+    console.log("wrote spec/surface/openapi-operations.json and docs/openapi-operations.md");
     process.exit(0);
 }
 
@@ -113,7 +113,7 @@ if (args.has("--check")) {
     const currentJson = fs.existsSync(jsonPath) ? fs.readFileSync(jsonPath, "utf8") : "";
     const currentMd = fs.existsSync(mdPath) ? fs.readFileSync(mdPath, "utf8") : "";
     const stale = [];
-    if (currentJson !== expectedJson) stale.push("docs/openapi-operations.json");
+    if (currentJson !== expectedJson) stale.push("spec/surface/openapi-operations.json");
     if (currentMd !== expectedMd) stale.push("docs/openapi-operations.md");
     if (stale.length > 0) {
         console.error(`OpenAPI operation inventory drift: ${stale.join(", ")}. Run make openapi-operations.`);

@@ -106,8 +106,8 @@ describe("shell completions", () => {
         expect(await main(["node", "clk115", "--json", "completion", "powershell"])).toBe(2);
     });
 
-    it("completes every top-level group documented in docs/cli-commands.json", () => {
-        const docsPath = fileURLToPath(new URL("../../docs/cli-commands.json", import.meta.url));
+    it("completes every top-level group documented in spec/surface/cli-commands.json", () => {
+        const docsPath = fileURLToPath(new URL("../../spec/surface/cli-commands.json", import.meta.url));
         const doc = JSON.parse(readFileSync(docsPath, "utf8")) as {
             commands: { command: string }[];
         };

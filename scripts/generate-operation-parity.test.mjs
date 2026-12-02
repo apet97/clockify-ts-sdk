@@ -151,14 +151,14 @@ test("withoutGoMcpProvenance passes through non-goMcp content and malformed JSON
 
 function realInventoryOperations() {
     const doc = JSON.parse(
-        readFileSync(new URL("../docs/openapi-operations.json", import.meta.url), "utf8"),
+        readFileSync(new URL("../spec/surface/openapi-operations.json", import.meta.url), "utf8"),
     );
     return doc.operations ?? [];
 }
 
 function realManifestToolNames() {
     const doc = JSON.parse(
-        readFileSync(new URL("../docs/mcp-tool-manifest.json", import.meta.url), "utf8"),
+        readFileSync(new URL("../spec/surface/mcp-tool-manifest.json", import.meta.url), "utf8"),
     );
     return new Set((doc.tools ?? []).map((tool) => tool.name).filter(Boolean));
 }
@@ -194,7 +194,7 @@ test("every resourceAliases target produces a candidate tool name that exists in
         assert.ok(
             hit,
             `resourceAliases ${JSON.stringify(key)} -> ${JSON.stringify(target)} produces no candidate ` +
-                "tool name present in docs/mcp-tool-manifest.json",
+                "tool name present in spec/surface/mcp-tool-manifest.json",
         );
     }
 });
@@ -208,7 +208,7 @@ test("every methodAliases key produces a candidate tool name that exists in the 
         assert.ok(
             hit,
             `methodAliases key ${JSON.stringify(key)} produces no candidate tool name present in ` +
-                "docs/mcp-tool-manifest.json",
+                "spec/surface/mcp-tool-manifest.json",
         );
     }
 });
@@ -255,7 +255,7 @@ test("REAL cli/src/commands/*.ts: every leaf makes a client call or carries a cl
     const root = new URL("..", import.meta.url).pathname;
     const rows = scanCliLeafCallSites({ root });
     const overrides = JSON.parse(
-        readFileSync(new URL("../docs/operation-parity-overrides.json", import.meta.url), "utf8"),
+        readFileSync(new URL("../spec/surface/operation-parity-overrides.json", import.meta.url), "utf8"),
     );
     const exclusions = new Set((overrides.cliLeafExclusions ?? []).map((entry) => entry.path));
     for (const row of rows) {
@@ -269,22 +269,22 @@ test("REAL cli/src/commands/*.ts: every leaf makes a client call or carries a cl
     }
 });
 
-test("REAL docs/operation-parity.json: every non-null cli field names a leaf that really calls that operation's sdk clientPath", () => {
+test("REAL spec/surface/operation-parity.json: every non-null cli field names a leaf that really calls that operation's sdk clientPath", () => {
     const root = new URL("..", import.meta.url).pathname;
     const rows = scanCliLeafCallSites({ root });
     const callsByLeaf = new Map(rows.map((row) => [row.path, new Set(row.calls)]));
     const parity = JSON.parse(
-        readFileSync(new URL("../docs/operation-parity.json", import.meta.url), "utf8"),
+        readFileSync(new URL("../spec/surface/operation-parity.json", import.meta.url), "utf8"),
     );
     let checked = 0;
     for (const op of parity.operations) {
         if (!op.cli) continue;
         checked += 1;
         const calls = callsByLeaf.get(op.cli);
-        assert.ok(calls, `docs/operation-parity.json cites CLI leaf ${JSON.stringify(op.cli)} which does not exist`);
+        assert.ok(calls, `spec/surface/operation-parity.json cites CLI leaf ${JSON.stringify(op.cli)} which does not exist`);
         assert.ok(
             calls.has(op.sdk),
-            `docs/operation-parity.json says CLI leaf ${JSON.stringify(op.cli)} covers ` +
+            `spec/surface/operation-parity.json says CLI leaf ${JSON.stringify(op.cli)} covers ` +
                 `${op.operationId} (${op.sdk}), but that leaf's real calls are ${JSON.stringify([...calls])}`,
         );
     }

@@ -59,13 +59,13 @@ function safeExamplePath(fileToken) {
     return true;
 }
 
-const contractText = readRelative("docs/snippet-compile-contract.json");
+const contractText = readRelative("scripts/contracts/snippet-compile-contract.json");
 let contract = {};
 if (contractText) {
     try {
         contract = JSON.parse(contractText);
     } catch (error) {
-        fail(`docs/snippet-compile-contract.json invalid JSON: ${error.message}`);
+        fail(`scripts/contracts/snippet-compile-contract.json invalid JSON: ${error.message}`);
     }
 }
 validateContract(contract);

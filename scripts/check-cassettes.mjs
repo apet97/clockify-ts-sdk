@@ -15,7 +15,7 @@ function readJson(relPath) {
     return JSON.parse(fs.readFileSync(path.join(root, relPath), "utf8"));
 }
 
-const secretPolicy = readJson("docs/secret-hygiene.json");
+const secretPolicy = readJson("scripts/contracts/secret-hygiene.json");
 const secretPatterns = (secretPolicy.patterns ?? []).map((item) => ({
     id: item.id,
     re: new RegExp(item.regex),

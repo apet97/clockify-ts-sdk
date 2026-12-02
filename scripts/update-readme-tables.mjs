@@ -25,7 +25,7 @@ function replaceSection(readme, heading, nextHeading, generated) {
 }
 
 function cliCommandsTable() {
-    const { commands } = readJson("docs/cli-commands.json");
+    const { commands } = readJson("spec/surface/cli-commands.json");
     const lines = ["| Command | What it does |", "|---|---|"];
     for (const row of commands) {
         lines.push(`| \`${escapeCell(row.command)}\` | ${escapeCell(row.description)} |`);
@@ -34,7 +34,7 @@ function cliCommandsTable() {
 }
 
 function mcpWorkflowTable() {
-    const { workflowTools } = readJson("docs/mcp-tools.json");
+    const { workflowTools } = readJson("spec/surface/mcp-tools.json");
     const lines = ["| Tool | Purpose |", "|---|---|"];
     for (const row of workflowTools) {
         lines.push(`| \`${escapeCell(row.tool)}\` | ${escapeCell(row.purpose)} |`);
@@ -43,7 +43,7 @@ function mcpWorkflowTable() {
 }
 
 function mcpDomainTable() {
-    const { domainGroups } = readJson("docs/mcp-tools.json");
+    const { domainGroups } = readJson("spec/surface/mcp-tools.json");
     const lines = ["| Resource group | Count | Tools |", "|---|---:|---|"];
     for (const row of domainGroups) {
         lines.push(`| \`${escapeCell(row.resourceGroup)}\` | ${row.count} | ${escapeCell(row.tools)} |`);

@@ -16,7 +16,7 @@ function readJson(rel) {
     return JSON.parse(fs.readFileSync(path.join(root, rel), "utf8"));
 }
 
-const map = readJson("docs/fixture-mock-parity-map.json");
+const map = readJson("scripts/contracts/fixture-mock-parity-map.json");
 if (!Array.isArray(map.served)) fail("map", "served must be an array");
 if (!Array.isArray(map.unservedByDesign)) fail("map", "unservedByDesign must be an array");
 
@@ -35,7 +35,7 @@ for (const fixture of allFixtures) {
     }
 }
 
-const REPLAY_GATE_FILES = ["scripts/check-replay-fixtures.mjs", "docs/replay-fixtures-contract.json"];
+const REPLAY_GATE_FILES = ["scripts/check-replay-fixtures.mjs", "scripts/contracts/replay-fixtures-contract.json"];
 const replaySource = REPLAY_GATE_FILES.map((rel) =>
     fs.readFileSync(path.join(root, rel), "utf8"),
 ).join("\n");

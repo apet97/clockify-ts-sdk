@@ -21,7 +21,7 @@ interface DomainGroup {
 }
 
 const DOCS = JSON.parse(
-    readFileSync(new URL("../../docs/mcp-tools.json", import.meta.url), "utf8"),
+    readFileSync(new URL("../../spec/surface/mcp-tools.json", import.meta.url), "utf8"),
 ) as { domainGroups: DomainGroup[] };
 
 function domainToolNames(): string[] {

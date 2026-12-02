@@ -128,7 +128,7 @@ test("register shape violations fail closed", () => {
 
 test("the committed register matches the checker's expectations", () => {
     const register = JSON.parse(
-        readFileSync(path.join(root, "docs", "npm-audit-exceptions.json"), "utf8"),
+        readFileSync(path.join(root, "scripts", "contracts", "npm-audit-exceptions.json"), "utf8"),
     );
     assert.equal(register.schemaVersion, 1);
     assert.equal(register.auditCommand, "npm audit --json");

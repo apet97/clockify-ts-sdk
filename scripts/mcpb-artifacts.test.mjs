@@ -386,7 +386,7 @@ test("make mcpb and mcpb-smoke both execute the artifact unit tests", () => {
 
 test("expects the workflow tools plus the report group that the bundle selects", () => {
     const readJson = (file) => JSON.parse(readFileSync(new URL(file, import.meta.url), "utf8"));
-    const { summary, tools } = readJson("../docs/mcp-tool-manifest.json");
+    const { summary, tools } = readJson("../spec/surface/mcp-tool-manifest.json");
     const selector = readJson("../mcp/manifest.json").server.mcp_config.env.CLOCKIFY_MCP_TOOLS;
     const reports = ["attendance", "detailed", "expense", "summary", "weekly"].map(
         (name) => `clockify_reports_${name}`,

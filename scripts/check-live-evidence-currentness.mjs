@@ -225,7 +225,7 @@ export function checkLiveEvidenceCurrentness({
         const actualSpecSha256 = actualHashes[shippedSpecPath];
         if (actualSpecSha256 !== undefined && sourceLock.sourceSha256 !== actualSpecSha256) {
             errors.push(
-                `docs/openapi-source-lock.json sourceSha256 (${sourceLock.sourceSha256}) does not match the shipped snapshot's real hash (${actualSpecSha256}) -- the lock diverged from the bytes this repo ships`,
+                `spec/surface/openapi-source-lock.json sourceSha256 (${sourceLock.sourceSha256}) does not match the shipped snapshot's real hash (${actualSpecSha256}) -- the lock diverged from the bytes this repo ships`,
             );
         }
         const shippedBytes = readFileBytes(shippedSpecPath)?.length;
@@ -235,7 +235,7 @@ export function checkLiveEvidenceCurrentness({
             sourceLock.sourceBytes !== shippedBytes
         ) {
             errors.push(
-                `docs/openapi-source-lock.json sourceBytes (${sourceLock.sourceBytes}) does not match the shipped snapshot's real size (${shippedBytes})`,
+                `spec/surface/openapi-source-lock.json sourceBytes (${sourceLock.sourceBytes}) does not match the shipped snapshot's real size (${shippedBytes})`,
             );
         }
     }
@@ -249,7 +249,7 @@ export function checkLiveEvidenceCurrentness({
 
     const manifestSha256 = actualHashes["spec/evidence/live-evidence-manifest.json"];
     const campaignReceiptSha256 = actualHashes["spec/evidence/live-evidence-campaign-receipt.json"];
-    const approvalReceiptSha256 = actualHashes["docs/live-evidence-approval.json"];
+    const approvalReceiptSha256 = actualHashes["spec/evidence/live-evidence-approval.json"];
     if (record != null) {
         for (const [field, actual] of [
             ["manifestSha256", manifestSha256],
@@ -305,7 +305,7 @@ export function checkLiveEvidenceCurrentness({
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    const contractRelativePath = "docs/live-evidence-currentness-contract.json";
+    const contractRelativePath = "spec/evidence/live-evidence-currentness-contract.json";
     const contractBytes = fs.readFileSync(path.join(root, contractRelativePath));
     const contract = JSON.parse(contractBytes.toString("utf8"));
     const snapshotRead = captureInputSnapshot(contract.governedInputs, (relativePath) =>
@@ -332,8 +332,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     const manifest = parseSnapshot(contract.manifestPath);
     const campaignReceipt = parseSnapshot(contract.campaignReceiptPath);
     const approvalReceipt = parseSnapshot(contract.approvalReceiptPath);
-    const sourceLock = parseSnapshot("docs/openapi-source-lock.json");
-    const operationInventory = parseSnapshot("docs/openapi-operations.json")?.operations;
+    const sourceLock = parseSnapshot("spec/surface/openapi-source-lock.json");
+    const operationInventory = parseSnapshot("spec/surface/openapi-operations.json")?.operations;
 
     const result = checkLiveEvidenceCurrentness({
         governedInputs: contract.governedInputs,

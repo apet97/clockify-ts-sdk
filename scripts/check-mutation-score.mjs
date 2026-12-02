@@ -76,7 +76,7 @@ function readJson(relPath, label) {
     }
 }
 
-const CONTRACT_PATH = "docs/mutation-score-contract.json";
+const CONTRACT_PATH = "scripts/contracts/mutation-score-contract.json";
 
 function sameValues(actual, expected) {
     return (
@@ -381,7 +381,7 @@ function assertMeasured(label, measured, floor) {
     }
 }
 
-const contract = readJson("docs/mutation-score-contract.json", "contract");
+const contract = readJson("scripts/contracts/mutation-score-contract.json", "contract");
 if (contract == null) {
     for (const failure of failures) console.error(`- ${failure}`);
     console.error("mutation score contract could not be read");

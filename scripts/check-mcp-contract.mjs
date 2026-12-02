@@ -24,10 +24,10 @@ function check(ok, message) {
     if (!ok) failures.push(message);
 }
 
-const { summary = {}, workflowTools = [], domainGroups = [] } = JSON.parse(read("docs/mcp-tools.json"));
-const { summary: expected = {}, tools = [] } = JSON.parse(read("docs/mcp-tool-manifest.json"));
+const { summary = {}, workflowTools = [], domainGroups = [] } = JSON.parse(read("spec/surface/mcp-tools.json"));
+const { summary: expected = {}, tools = [] } = JSON.parse(read("spec/surface/mcp-tool-manifest.json"));
 for (const field of ["totalTools", "workflowTools", "domainTools"]) {
-    check(Number.isInteger(expected[field]), `docs/mcp-tool-manifest.json has no summary.${field}`);
+    check(Number.isInteger(expected[field]), `spec/surface/mcp-tool-manifest.json has no summary.${field}`);
     check(summary[field] === expected[field], `expected ${expected[field]} ${field}, got ${summary[field]}`);
 }
 check(workflowTools.length === expected.workflowTools, `workflowTools has ${workflowTools.length} entries`);

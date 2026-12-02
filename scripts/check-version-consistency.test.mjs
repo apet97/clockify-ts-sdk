@@ -11,7 +11,7 @@ const peer = { "clockify-sdk-ts-115": "^2.0.0" };
 
 function stage(edit = () => {}) {
     const files = {
-        "docs/version-policy.json": {
+        "spec/surface/version-policy.json": {
             versionConsistency: {
                 packages: [
                     { id: "wrapper", manifest: "wrapper/package.json", changelog: "wrapper/CHANGELOG.md" },

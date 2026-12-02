@@ -7,9 +7,9 @@ const root = new URL("../", import.meta.url);
 const read = (path) => readFileSync(new URL(path, root), "utf8");
 const document = parse(read("spec/corrected/clockify.corrected.openapi.yaml"));
 const parity = new Map(
-    JSON.parse(read("docs/operation-parity.json")).operations.map((row) => [row.operationId, row]),
+    JSON.parse(read("spec/surface/operation-parity.json")).operations.map((row) => [row.operationId, row]),
 );
-const manifest = new Map(JSON.parse(read("docs/mcp-tool-manifest.json")).tools.map((tool) => [tool.name, tool]));
+const manifest = new Map(JSON.parse(read("spec/surface/mcp-tool-manifest.json")).tools.map((tool) => [tool.name, tool]));
 
 const EFFECTS = ["read", "routine_write", "business_write", "external_side_effect", "privileged", "destructive"];
 const SERVICES = {

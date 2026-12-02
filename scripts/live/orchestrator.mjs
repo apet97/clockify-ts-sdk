@@ -88,7 +88,7 @@ function pinnedWorkspaceFingerprint() {
     let manifest;
     try {
         manifest = JSON.parse(
-            readFileSync(new URL("../../docs/live-sandbox-fingerprint.json", import.meta.url), "utf8"),
+            readFileSync(new URL("../../spec/evidence/live-sandbox-fingerprint.json", import.meta.url), "utf8"),
         );
     } catch {
         throw new LiveProofError("live_fingerprint_invalid");

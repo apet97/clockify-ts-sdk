@@ -10,7 +10,7 @@ import { registeredToolsFor } from "../src/tool-registry.js";
 import { hintsForTool, TOOL_RISK_BY_NAME, type ToolRisk } from "../src/tool-risk.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const manifestPath = path.resolve(here, "..", "..", "docs", "mcp-tool-manifest.json");
+const manifestPath = path.resolve(here, "..", "..", "spec", "surface", "mcp-tool-manifest.json");
 
 function fakeContext(): Context {
     const guard: unknown = new Proxy(function () {}, {

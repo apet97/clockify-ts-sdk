@@ -78,8 +78,8 @@ test("MCP schema parity check reds (rot) when a licensed helper's definition is 
     }
 });
 
-test("MCP schema parity check reds when docs/mcp-tool-schemas.json is stale", async () => {
-    const schemasPath = path.join(root, "docs", "mcp-tool-schemas.json");
+test("MCP schema parity check reds when spec/surface/mcp-tool-schemas.json is stale", async () => {
+    const schemasPath = path.join(root, "spec", "surface", "mcp-tool-schemas.json");
     const original = await readFile(schemasPath, "utf8");
     const mutated = original.replace('"toolCount":', '"toolCount_STALE_MARKER":');
     assert.notEqual(mutated, original);
@@ -87,18 +87,18 @@ test("MCP schema parity check reds when docs/mcp-tool-schemas.json is stale", as
         await writeFile(schemasPath, mutated);
         const result = runChecker();
         assert.notEqual(result.status, 0, `${result.stdout}\n${result.stderr}`);
-        assert.match(result.stdout + result.stderr, /docs\/mcp-tool-schemas\.json is stale/);
+        assert.match(result.stdout + result.stderr, /spec\/surface\/mcp-tool-schemas\.json is stale/);
     } finally {
         await writeFile(schemasPath, original);
     }
 });
 
 test("MCP schema parity check reds when an MCP tool gains an unlicensed extra param", async () => {
-    const schemasPath = path.join(root, "docs", "mcp-tool-schemas.json");
+    const schemasPath = path.join(root, "spec", "surface", "mcp-tool-schemas.json");
     const original = await readFile(schemasPath, "utf8");
     const schemas = JSON.parse(original);
     const tagsList = schemas.tools.find((tool) => tool.name === "clockify_tags_list");
-    assert.ok(tagsList, "clockify_tags_list must exist in docs/mcp-tool-schemas.json");
+    assert.ok(tagsList, "clockify_tags_list must exist in spec/surface/mcp-tool-schemas.json");
     tagsList.inputSchema.properties.debugFlag = { type: "boolean" };
     const mutated = `${JSON.stringify(schemas, null, 2)}\n`;
     assert.notEqual(mutated, original);
@@ -117,7 +117,7 @@ test("MCP schema parity check reds when an MCP tool gains an unlicensed extra pa
 });
 
 test("MCP schema parity check reds (rot) when an extra-param license's param no longer diverges on any member", async () => {
-    const licensesPath = path.join(root, "docs", "surface-divergence-licenses.json");
+    const licensesPath = path.join(root, "spec", "surface", "surface-divergence-licenses.json");
     const original = await readFile(licensesPath, "utf8");
     const licenses = JSON.parse(original);
     const groupsEntry = licenses.entries.find(

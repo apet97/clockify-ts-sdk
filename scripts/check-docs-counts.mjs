@@ -42,14 +42,14 @@ function resolvePointer(obj, pointer) {
     return value;
 }
 
-const contract = readJson("docs/docs-counts-contract.json") ?? {};
+const contract = readJson("scripts/contracts/docs-counts-contract.json") ?? {};
 
-const openapiOps = readJson("docs/openapi-operations.json") ?? {};
-const parity = readJson("docs/operation-parity.json") ?? {};
-const mcpTools = readJson("docs/mcp-tools.json") ?? {};
-const productSurface = readJson("docs/product-surface.json") ?? {};
-const cliCommands = readJson("docs/cli-commands.json") ?? {};
-const sdkApi = readJson("docs/sdk-public-api.json") ?? {};
+const openapiOps = readJson("spec/surface/openapi-operations.json") ?? {};
+const parity = readJson("spec/surface/operation-parity.json") ?? {};
+const mcpTools = readJson("spec/surface/mcp-tools.json") ?? {};
+const productSurface = readJson("spec/surface/product-surface.json") ?? {};
+const cliCommands = readJson("spec/surface/cli-commands.json") ?? {};
+const sdkApi = readJson("spec/surface/sdk-public-api.json") ?? {};
 
 function eq(label, a, b) {
     if (a !== b) fail(`consistency: ${label} (${a} != ${b})`);
@@ -108,11 +108,11 @@ if (failures.length > 0) {
 }
 
 const sources = {
-    "docs/openapi-operations.json": openapiOps,
-    "docs/operation-parity.json": parity,
-    "docs/mcp-tools.json": mcpTools,
-    "docs/cli-commands.json": cliCommands,
-    "docs/sdk-public-api.json": sdkApi,
+    "spec/surface/openapi-operations.json": openapiOps,
+    "spec/surface/operation-parity.json": parity,
+    "spec/surface/mcp-tools.json": mcpTools,
+    "spec/surface/cli-commands.json": cliCommands,
+    "spec/surface/sdk-public-api.json": sdkApi,
 };
 const printed = (contract.authoritativeCounts ?? [])
     .map((c) => `${c.label}=${resolvePointer(sources[c.source] ?? {}, c.pointer)}`)

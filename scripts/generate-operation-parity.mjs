@@ -10,19 +10,19 @@ import { scanCliLeafCallSites, cliLeafByClientPath } from "./lib/operation-parit
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = new Set(process.argv.slice(2));
-const openapiPath = path.join(root, "docs", "openapi-operations.json");
+const openapiPath = path.join(root, "spec", "surface", "openapi-operations.json");
 const receiptPath = path.join(root, "output", "ts-sdk", "codegen-receipt.json");
 const goCatalogPath = path.join(root, "..", "GOCLMCP", "docs", "tool-catalog.json");
-const overridesPath = path.join(root, "docs", "operation-parity-overrides.json");
-const classificationsPath = path.join(root, "docs", "sdk-operation-naming-classifications.json");
-const jsonPath = path.join(root, "docs", "operation-parity.json");
+const overridesPath = path.join(root, "spec", "surface", "operation-parity-overrides.json");
+const classificationsPath = path.join(root, "spec", "surface", "sdk-operation-naming-classifications.json");
+const jsonPath = path.join(root, "spec", "surface", "operation-parity.json");
 
 function readJson(file) {
     return JSON.parse(fs.readFileSync(file, "utf8"));
 }
 
 function readTsMcpTools() {
-    const manifest = readJson(path.join(root, "docs", "mcp-tool-manifest.json"));
+    const manifest = readJson(path.join(root, "spec", "surface", "mcp-tool-manifest.json"));
     return new Set((manifest.tools ?? []).map((tool) => tool.name).filter(Boolean));
 }
 
@@ -107,7 +107,7 @@ function build({ inventory, receipt }) {
         if (row.calls.length === 0 && !cliLeafExclusions.has(row.path)) {
             console.error(
                 `CLI leaf "${row.path}" makes no client.<resource>.<method> call and has no ` +
-                    `docs/operation-parity-overrides.json cliLeafExclusions entry -- ` +
+                    `spec/surface/operation-parity-overrides.json cliLeafExclusions entry -- ` +
                     "a leaf must map to at least one operation or carry an explicit exclusion reason.",
             );
             process.exit(1);
@@ -165,10 +165,10 @@ function build({ inventory, receipt }) {
         schemaVersion: 1,
         purpose: "Receipt-derived operation-level parity map across generated SDK methods, TypeScript MCP tools, GOCLMCP tools, and CLI leaf commands.",
         sources: {
-            openapi: "docs/openapi-operations.json",
+            openapi: "spec/surface/openapi-operations.json",
             sdkCodegenReceipt: "output/ts-sdk/codegen-receipt.json",
-            sdkNamingClassifications: "docs/sdk-operation-naming-classifications.json",
-            tsMcp: "docs/mcp-tool-manifest.json",
+            sdkNamingClassifications: "spec/surface/sdk-operation-naming-classifications.json",
+            tsMcp: "spec/surface/mcp-tool-manifest.json",
             goMcp: {
                 path: "../GOCLMCP/docs/tool-catalog.json",
                 catalogPresent: goSurface.catalogPresent,
@@ -176,7 +176,7 @@ function build({ inventory, receipt }) {
                 carriedFromVerifiedAt: goSurface.verifiedAt,
             },
             cli: "cli/src/commands/*.ts (live-introspected via scripts/lib/operation-parity-cli.mjs)",
-            overrides: "docs/operation-parity-overrides.json",
+            overrides: "spec/surface/operation-parity-overrides.json",
         },
         summary,
         operations,
@@ -201,7 +201,7 @@ const expectedJson = jsonFor(parity);
 
 if (args.has("--write")) {
     fs.writeFileSync(jsonPath, expectedJson);
-    console.log("wrote docs/operation-parity.json");
+    console.log("wrote spec/surface/operation-parity.json");
     process.exit(0);
 }
 
@@ -209,7 +209,7 @@ if (args.has("--check")) {
     const currentJson = fs.existsSync(jsonPath) ? fs.readFileSync(jsonPath, "utf8") : "";
     const stale = [];
     if (withoutGoMcpProvenance(currentJson) !== withoutGoMcpProvenance(expectedJson)) {
-        stale.push("docs/operation-parity.json");
+        stale.push("spec/surface/operation-parity.json");
     }
     if (stale.length > 0) {
         console.error(`Operation parity drift: ${stale.join(", ")}. Run make operation-parity.`);

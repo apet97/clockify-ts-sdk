@@ -988,7 +988,7 @@ test("generator keeps ambiguous creates prefix-discoverable and demotes unsafe i
     );
 
     const canonicalOperations = JSON.parse(
-        fs.readFileSync(new URL("../../docs/openapi-operations.json", import.meta.url), "utf8"),
+        fs.readFileSync(new URL("../../spec/surface/openapi-operations.json", import.meta.url), "utf8"),
     ).operations;
     const canonicalKeys = new Set(
         canonicalOperations.map((operation) => `${operation.method} ${operation.path}`),

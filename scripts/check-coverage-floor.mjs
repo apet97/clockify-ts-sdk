@@ -49,7 +49,7 @@ function readJson(relPath, label) {
 
 function readHeadContract() {
     try {
-        const text = execFileSync("git", ["show", "HEAD:docs/coverage-contract.json"], {
+        const text = execFileSync("git", ["show", "HEAD:scripts/contracts/coverage-contract.json"], {
             cwd: root,
             encoding: "utf8",
             stdio: ["ignore", "pipe", "ignore"],
@@ -67,7 +67,7 @@ function headFloor(headContract, id, metric) {
     return Number.isInteger(value) ? value : null;
 }
 
-const contract = readJson("docs/coverage-contract.json", "contract");
+const contract = readJson("scripts/contracts/coverage-contract.json", "contract");
 if (contract == null) {
     for (const failure of failures) console.error(`- ${failure}`);
     console.error("coverage floor contract could not be read");

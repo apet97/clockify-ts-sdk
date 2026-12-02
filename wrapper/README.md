@@ -160,7 +160,7 @@ const client = createClockifyClient({
 ### Service routing
 
 `routing` is a typed, validated way to select a per-service base URL from the
-[H02-ROUTING-approved](../docs/service-routing-matrix.json) profile set,
+[H02-ROUTING-approved](../spec/surface/service-routing-matrix.json) profile set,
 instead of the single blanket `environment`/`baseUrl` override (the two are
 mutually exclusive — pass one or the other, never both — and an invalid
 `routing` value throws synchronously, before the client is constructed).
@@ -706,7 +706,7 @@ try {
 
 `classifyClockifyError` returns `{ code, recovery, retryable,
 statusCode?, serverCode?, message }`. The stable `code` comes from
-`docs/error-codes.json`; `serverCode` preserves any Clockify
+`spec/surface/error-codes.json`; `serverCode` preserves any Clockify
 body-level code.
 
 Use `getStableErrorCode(err)` when only the shared stable code is

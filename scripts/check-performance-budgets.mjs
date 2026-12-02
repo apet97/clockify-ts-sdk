@@ -6,9 +6,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { budgetFingerprint } from "./budget-fingerprint.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const budgets = JSON.parse(fs.readFileSync(path.join(root, "docs", "performance-budgets.json"), "utf8"));
+const budgets = JSON.parse(fs.readFileSync(path.join(root, "scripts", "contracts", "performance-budgets.json"), "utf8"));
 const TOOL_SUMMARY = JSON.parse(
-    fs.readFileSync(path.join(root, "docs", "mcp-tools.json"), "utf8"),
+    fs.readFileSync(path.join(root, "spec", "surface", "mcp-tools.json"), "utf8"),
 ).summary;
 const EXPECTED_TOOLS = TOOL_SUMMARY.totalTools - TOOL_SUMMARY.discoveryOnlyTools;
 let failures = [];
@@ -113,8 +113,8 @@ const receiptPath =
         "receipt path",
         receiptArg?.slice("--receipt=".length) ||
             budgets.calibrationPolicy?.receiptPath ||
-            "docs/performance-baseline-latest.json",
-    ) ?? "docs/performance-baseline-latest.json";
+            "scripts/contracts/performance-baseline-latest.json",
+    ) ?? "scripts/contracts/performance-baseline-latest.json";
 
 function record(measurement) {
     measurements.push({ ...measurement, measuredAt });

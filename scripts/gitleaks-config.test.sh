@@ -44,15 +44,15 @@ expect() {
 hex="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
 ghp="ghp_$(python3 -c 'import secrets,string; a=string.ascii_letters+string.digits; print("".join(secrets.choice(a) for _ in range(36)))')"
 
-mkdir -p "${work}/docs"
-printf '{"h": "%s"}\n' "${hex}" >"${work}/docs/live-evidence-currentness.json"
-expect "digest inside an attestation file is quiet" quiet "${work}/docs/live-evidence-currentness.json"
+mkdir -p "${work}/spec/evidence"
+printf '{"h": "%s"}\n' "${hex}" >"${work}/spec/evidence/live-evidence-currentness.json"
+expect "digest inside an attestation file is quiet" quiet "${work}/spec/evidence/live-evidence-currentness.json"
 
 printf 'CLOCKIFY_API_KEY=%s\n' "${hex}" >"${work}/leak.env"
 expect "same digest as a credential elsewhere is reported" reported "${work}/leak.env"
 
-printf '{"t": "%s"}\n' "${ghp}" >"${work}/docs/neighbour.json"
-expect "secret in a file beside an attestation file is reported" reported "${work}/docs/neighbour.json"
+printf '{"t": "%s"}\n' "${ghp}" >"${work}/spec/evidence/neighbour.json"
+expect "secret in a file beside an attestation file is reported" reported "${work}/spec/evidence/neighbour.json"
 
 api_key="$(python3 -c 'import base64,uuid; print(base64.b64encode(str(uuid.uuid4()).encode()).decode())')"
 printf 'x-api-key: %s\n' "${api_key}" >"${work}/header.txt"

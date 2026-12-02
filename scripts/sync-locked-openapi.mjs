@@ -100,12 +100,12 @@ export async function syncLockedOpenApi({ lock, targetPath, fetchImpl } = {}) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-    const lockPath = path.join(root, "docs", "openapi-source-lock.json");
+    const lockPath = path.join(root, "spec", "surface", "openapi-source-lock.json");
     const targetPath = path.join(root, "spec", "corrected", "clockify.corrected.openapi.yaml");
 
     if (!fs.existsSync(lockPath)) {
         console.error(
-            "docs/openapi-source-lock.json does not exist yet -- it is created only once a human has supplied and approved real values (H01-LOCK).",
+            "spec/surface/openapi-source-lock.json does not exist yet -- it is created only once a human has supplied and approved real values (H01-LOCK).",
         );
         process.exit(1);
     }

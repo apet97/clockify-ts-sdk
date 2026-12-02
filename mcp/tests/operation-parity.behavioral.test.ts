@@ -11,7 +11,7 @@ import { buildServer } from "../src/server.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, "..", "..");
-const parityPath = path.join(repoRoot, "docs", "operation-parity.json");
+const parityPath = path.join(repoRoot, "spec", "surface", "operation-parity.json");
 const wrapperEsm = path.join(repoRoot, "wrapper", "dist", "esm", "create-client.js");
 
 const parity = JSON.parse(readFileSync(parityPath, "utf8")) as {

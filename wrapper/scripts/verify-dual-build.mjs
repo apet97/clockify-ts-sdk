@@ -6,9 +6,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const wrapper = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const readJson = (file) => JSON.parse(readFileSync(path.join(wrapper, file), "utf8"));
-const { rootSymbols, rootPlumbing, subpaths, typeExports } = readJson("../docs/sdk-public-api.json");
+const { rootSymbols, rootPlumbing, subpaths, typeExports } = readJson("../spec/surface/sdk-public-api.json");
 const { exports: entryPoints } = readJson("package.json");
-const { operationCount } = readJson("../docs/openapi-operations.json");
+const { operationCount } = readJson("../spec/surface/openapi-operations.json");
 
 const require = createRequire(import.meta.url);
 const formats = {
@@ -29,7 +29,7 @@ async function check(subpath, format) {
     const missing = expected.filter((name) => module[name] === undefined);
     const unlisted = actual.filter((name) => !expected.includes(name));
     if (missing.length > 0) problems.push(`${format} ${subpath} does not export ${missing.join(", ")}`);
-    if (unlisted.length > 0) problems.push(`${format} ${subpath} exports names that docs/sdk-public-api.json does not list: ${unlisted.join(", ")}`);
+    if (unlisted.length > 0) problems.push(`${format} ${subpath} exports names that spec/surface/sdk-public-api.json does not list: ${unlisted.join(", ")}`);
     const declarations = readFileSync(path.join(wrapper, types), "utf8");
     for (const name of typeExports[subpath] ?? []) {
         if (!exportsType(declarations, name)) problems.push(`${types} does not export the type ${name}`);

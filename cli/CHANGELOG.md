@@ -328,7 +328,7 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
   Rewritten against the real command surface. The examples-contract gate
   now also covers `cli/examples/*.sh`: `bash -n` plus a command-existence
   scan of every `clk115 …`/`clockify115 …` invocation against
-  `docs/cli-commands.json`.
+  `spec/surface/cli-commands.json`.
 
 - Removed dead `printSuccess` (`{"ok": true, "message": "..."}"`) — zero
   production callers since write commands moved to receipt-shaped output.
@@ -362,7 +362,7 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 
 ### Changed
 
-- `docs/cli-commands.json` is now cross-checked against the real
+- `spec/surface/cli-commands.json` is now cross-checked against the real
   Commander tree (`check-cli-contract.mjs`), not just README
   self-consistency: every documented command path and `--flag` must
   match a real registered command/option, in both directions.
@@ -373,7 +373,7 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 - `cli/tests/mutation-leaves.test.ts` behaviorally proves 5 more leaves
   (`approvals submit-with-type`, `approvals submit-for-user-with-type`, and
   `timeoff balance-assignment create`/`update`/`delete`) that shipped with
-  `docs/cli-write-safety-contract.json` already claiming `mutatingLeaves: 35`
+  `scripts/contracts/cli-write-safety-contract.json` already claiming `mutatingLeaves: 35`
   while the suite's own pinned count stayed at 30 -- a gap invisible to
   `scripts/check-cli-write-safety.mjs` because it only checked the suite's
   exit status, which stays 0 as long as the suite agrees with itself. The
@@ -545,11 +545,11 @@ under semantic versioning.
   maintainer-facing catch-all `error` code.
 - `entries list --from/--to` help now says `(YYYY-MM-DD or RFC3339)`, matching
   what the handler actually accepts (it routes both through
-  `promoteDateBoundary`) and what `docs/cli-commands.json` advertises.
+  `promoteDateBoundary`) and what `spec/surface/cli-commands.json` advertises.
   Conversely `scheduling create --start/--end` help drops the bare-date form it
   wrongly promised: those values are forwarded to the wire verbatim, and the
   endpoint requires `yyyy-MM-ddThh:mm:ssZ`.
-- `docs/cli-commands.json` (and the generated README table) now show
+- `spec/surface/cli-commands.json` (and the generated README table) now show
   `scheduling list` with its `--from`/`--to` required options; the documented
   invocation could not be run as printed.
 - `clk115 api --all` now warns on **stderr** when the walk stops because it hit
@@ -903,7 +903,7 @@ under semantic versioning.
   create/get/update subcommands (including the tags `--no-archived` boolean
   branch) that previously had thin coverage.
 - Raised the cli branch-coverage floor 79->80 (`vitest.config.ts` +
-  `docs/coverage-contract.json`) after this session's new behavior tests.
+  `scripts/contracts/coverage-contract.json`) after this session's new behavior tests.
 
 ### Fixed
 
@@ -943,7 +943,7 @@ under semantic versioning.
   (mirroring `log`'s `--end` guard).
 - `clk115 completion` now offers the `reports`, `shared-reports`, and `users`
   command groups, which the shell-completion list previously omitted. A new
-  contract test asserts every top-level group in `docs/cli-commands.json`
+  contract test asserts every top-level group in `spec/surface/cli-commands.json`
   appears in the completion `COMMANDS` list.
 - `printError` classifies a `400` "X doesn't belong to Workspace/Project" body
   as `not_found` (the id is wrong) instead of `invalid_request`, and the
@@ -961,7 +961,7 @@ under semantic versioning.
   granularly than v2; rather than rebaseline down, new behavior tests for the
   `timeoff`, `entries`, and `invoices` commands lifted the honest v4 coverage
   (functions 79->88, branches 70->80), so the `cli` floors in `vitest.config.ts`
-  and `docs/coverage-contract.json` are pinned to the new measured baseline
+  and `scripts/contracts/coverage-contract.json` are pinned to the new measured baseline
   (lines 90, functions 87, branches 79, statements 88 — lines and statements now
   exceed the old v2 floors).
 - `clk115 projects delete` and `clk115 clients delete` now call the SDK helpers
@@ -982,7 +982,7 @@ under semantic versioning.
 
 - Measured code coverage: `@vitest/coverage-v8` (v2, version-matched) wired
   into `vitest.config.ts` over `src/**`. New `npm run test:coverage` script;
-  floors pinned in `docs/coverage-contract.json` and enforced by
+  floors pinned in `scripts/contracts/coverage-contract.json` and enforced by
   `make coverage`.
 - Commands now use the SDK's `entityId()` helper (from the
   `clockify-sdk-ts-115/operation-receipt` subpath) for safe single-id
@@ -1042,7 +1042,7 @@ under semantic versioning.
   suites that exercise real request shapes, row mapping, and branch behavior;
   CLI coverage now measures above 80% for both branches and statements, and
   `vitest.config.ts` thresholds now mirror the raised floor in
-  `docs/coverage-contract.json`.
+  `scripts/contracts/coverage-contract.json`.
 - Internal type-safety: create/update/delete/report/audit call sites now bind
   SDK requests through generated `ClockifyApi.*Request` types and the new
   `clockify-sdk-ts-115/requests` seam, cutting the remaining `as never`
