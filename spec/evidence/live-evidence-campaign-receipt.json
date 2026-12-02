@@ -1,39 +1,40 @@
 {
-  "baseCommit": "4932be636a252a9b72046e212ff31980b611b87b",
-  "campaignInputFingerprint": "5cd5c06d9806b9ef7fe0817e9db1824c627621c5691bb9901d8dd4a653b7b88b",
+  "baseCommit": "b09313b24b9c864498c3bea1d369f0ef630948a6",
+  "campaignInputFingerprint": "a859b686ef26b876728bab890f6ceaa16a22a6ba93cd94dedce3ee35aabf1183",
   "campaignInputHashes": {
-    "spec/evidence/live-evidence-currentness-contract.json": "e4a68e6c28046cb38f61634764590744127368b133d5d378715edadc9283ccf1",
-    "spec/evidence/live-evidence-manifest.schema.json": "8bea8245b92b8ddb74946c70e084f57bc5128a768785ac37b09fb3c9002c7f63",
-    "spec/evidence/live-sandbox-fingerprint.json": "2e07aaf6dd1ac80a65f2278d3103b49f60d141a3ab0294bd8b29ce9657c85a36",
-    "spec/surface/openapi-operations.json": "e375254a4ec9fa3ededc6bc3b320336f51e59e7bb263bad717334a57cd85dc1c",
-    "spec/surface/openapi-source-lock.json": "d78c518c0abce24eee3ce125499cb5a64c9d92c1d8ece8df2421912f4d63931a",
-    "scripts/check-live-evidence-currentness.mjs": "7d3b0e62293f00481831e71f9b2e3f5d087c4feb0e2b0b0e2035b161bcb48fad",
-    "scripts/check-live-evidence-manifest.mjs": "ff282f006f8841bb81920b6447a5cb74317f070513a9c30dd47d692e493763ff",
+    "scripts/check-live-evidence-currentness.mjs": "162358a5815a55ac989e615e0a6fe129c7e08562e1c07cc1a5d9ff321a0571fa",
+    "scripts/check-live-evidence-manifest.mjs": "25f86a1b7606a0fda534a4f076c290a4ba4dfba65f182a0ab7944043c5707cdc",
     "scripts/generate-sdk-from-openapi.mjs": "369e41e4075478568848081c6ef2bbe80d6a4433921c16eac2e2130196228987",
-    "scripts/import-live-evidence-manifest.mjs": "ce8e5ee069e765a4e16ce5844f8e693280c15a7dc5350580198cf08991eabc8e",
+    "scripts/import-live-evidence-manifest.mjs": "36145226c03c0a87fdac26378231b7c83961cf20c3bd21f79ea4dbefbd2b15c5",
     "scripts/live/cleanup.mjs": "2fd4b2bc4c9582a542d3cd82443b66a7b1139c3ce8ad6e9ccac5d7b73be7ec09",
-    "scripts/live/generate-live-evidence-manifest.mjs": "729bd66e73f811e0107311184bc37e00b5fe3a948de410d8e747b9a3cd8ac6f3",
-    "scripts/live/live-evidence-attestation.mjs": "b3b4a5af673000297d86ec81d253075471945def690aa932febe7234298f7fb9",
-    "scripts/live/orchestrator.mjs": "64910a5904ccd0824d3c0539ade499607fd7c93633ed7fc0d11c58ee6918f61c",
-    "scripts/live/run-live-evidence-campaign.mjs": "48ab26a4d6bf046f868622a6cf901dbe3fb3b63c7a5df2cb0f63756b5c157bca",
-    "scripts/record-live-evidence-currentness.mjs": "f0840830b7201bbec79860c91f740c4be9f51625a0d95a393a3fefcaabbad40c",
+    "scripts/live/generate-live-evidence-manifest.mjs": "a2e79414ab3af2d46c37de1c3fe706ab7f723697bd7c3a1fba560c7a9d09988d",
+    "scripts/live/live-evidence-attestation.mjs": "d47b4eda9a7fbf74459e959f25f7dbe3feb5e25666ab13a09150c0c3147891f3",
+    "scripts/live/orchestrator.mjs": "f278da41f0d3cd5085d8b38e6303df44642738f1420ae01a05ec524ec5276937",
+    "scripts/live/run-live-evidence-campaign.mjs": "b2f6bacef4f29eec06d3c1d0a76c00090d253ef2d13fc84a6fa8815bdd45ee06",
+    "scripts/record-live-evidence-currentness.mjs": "322e8c51cd78d01d0bf9b58a344acc0921e2ec3346ad07c5b41b613386c216b7",
     "scripts/sdk-codegen/constants.mjs": "d38deff0f2fd571050557ad68a3f7f1e8bcf409e6bd883514675e04fd0dead77",
-    "scripts/sdk-codegen/emitter.mjs": "791ec5bfb94a7ba3d6772c509d57ca16203c72caab60137210a687b03b14a92c",
+    "scripts/sdk-codegen/emitter.mjs": "6dedf087cd1b79efb433de022acb241c176e73124d51c555cca31aa3a8e8a09f",
     "scripts/sdk-codegen/fs-utils.mjs": "c1d1fc704a4d7c2fb68989924d8a21133b9c02c3d1ecd28b270786153c5239cf",
     "scripts/sdk-codegen/model.mjs": "76573e053bf12a566f1f4ae9741e9f4e6741695b28be640180115e235c01af7c",
     "scripts/sdk-codegen/naming.mjs": "26c3a6e3f29f9fad9bab5ce1d99208cea2c40dcc4ca0743e7a4e2fc0e1f108c7",
     "scripts/sdk-codegen/paths.mjs": "95d97f6ae7056cbf3c2277e1f195b86161a6ecea76ea224e13362a040a1d19cb",
     "scripts/sdk-codegen/safe-output.mjs": "dd839998b7c5d60c389a9c43e1d44301903e82250b6a81483a0b18dbb6b576f9",
     "spec/corrected/clockify.corrected.openapi.yaml": "54c0724c0878229e218e77575155a826f4cd60e45b1a5ddfd997c369ec9084d3",
-    "wrapper/composed-fetch.ts": "fc95db1d11adbb122887cc68b7400073988a6be9a6401c4b4f2c516a64aa837c",
-    "wrapper/create-client.ts": "fa0fa5051f08eb1a5c90ec07eab0865b0b27e9d03455b9de1995787427b77c47",
+    "spec/evidence/live-evidence-currentness-contract.json": "8ffc33aa3035898d3cdeaedf47c0f04020eb0718ae323a11c6b1010788b899cf",
+    "spec/evidence/live-evidence-manifest.schema.json": "77db49ef7cf39f189c7904074016ee25a518899fff34f306107abdc8bd37659f",
+    "spec/evidence/live-sandbox-fingerprint.json": "2e07aaf6dd1ac80a65f2278d3103b49f60d141a3ab0294bd8b29ce9657c85a36",
+    "spec/surface/openapi-operations.json": "e375254a4ec9fa3ededc6bc3b320336f51e59e7bb263bad717334a57cd85dc1c",
+    "spec/surface/openapi-source-lock.json": "d78c518c0abce24eee3ce125499cb5a64c9d92c1d8ece8df2421912f4d63931a",
+    "tsconfig.base.json": "7637ec7f0146dd39ceedc799fb4fcc87f2b34abb7d672965c69bda0ce5f3c0ca",
+    "wrapper/composed-fetch.ts": "53812c4d2cb379adbca1492e18f6130873c3766e6eb5f801608a4230a56f802a",
+    "wrapper/create-client.ts": "669d499ac8b8642e48be01556142705219bc7a7f7d74af67a2b27bddae954182",
     "wrapper/internal/authenticated-boundary-fetch.ts": "37544d57eb9dbe389ddfd92f97541d67990ad3f8880e73010170182bae1a9660",
-    "wrapper/internal/routing.ts": "e73c82a3a9298d039f49d522e3e0b63c5759f168659606b0c750bf26aa2ccc76",
-    "wrapper/package.json": "c15fd5dee35e6ef15628f2dec8f30aa55f59155a555f8a9bd950ec89fb2ffb50",
+    "wrapper/internal/routing.ts": "02b7befe8e6cb92dcedb70c0aa29f22c16e8a0eae8c5602fa20f49307701acd7",
+    "wrapper/package.json": "cd500836fe062e7cf8ff3b79229fbce2d5dce89e69b0de22aa4e144f48107275",
     "wrapper/scripts/sync-sdk.mjs": "922a7267b250d78f4e4d097ded3f4eb1d4ffb0cbf95c3ed71b86eaab5cec413f",
-    "wrapper/tsconfig.cjs.json": "072dcce4168b6e6dd2b6c2a216044a5a87184f316b3fa1465aa1859f26ec8e0c",
-    "wrapper/tsconfig.esm.json": "09ac38bd6a7897b937ff7df7e0abee6497b1a7738d645de15479a99c43adad65",
-    "wrapper/tsconfig.json": "0eca496c80acbdd3dc9de6be278d0c1ef22d64b78e797117263418000bf6882f",
+    "wrapper/tsconfig.cjs.json": "f92535e941d935298f8fff6d85cb5cefe9d0bac290f868d078993e38c71c21aa",
+    "wrapper/tsconfig.esm.json": "271e615d206e10d0f6e5f1d9e148e38408749cdfd382b80745d60d112507213a",
+    "wrapper/tsconfig.json": "706b87c59d6a8ed1b72fe266f5f420e6ac22878db47458670b19a17b80c951a5",
     "wrapper/with-response.ts": "e3347c19bf52626916adab30beee4c824085c504ef525a0d374230c50d452310"
   },
   "cleanup": {
@@ -187,11 +188,11 @@
     "prefixCount": 9,
     "status": "passed"
   },
-  "completedAt": "2026-12-02T13:56:31.090Z",
+  "completedAt": "2026-12-02T18:53:17.291Z",
   "lock": {
     "released": true
   },
-  "manifestSha256": "0de12ae731e061b332eb2c85c4c7d2851c5e80e034775bc18421b22cdfe7124f",
+  "manifestSha256": "f01da2fa4f66d71fe6bcf1e8b280c16d62c22d10014818fd235d2f3c22cb8d10",
   "outcomes": {
     "deferredProbeFailures": 2,
     "liveSuccessCount": 134,
@@ -229,15 +230,15 @@
     "statusRegressions": 0,
     "unexpectedProbeFailures": 0
   },
-  "previousManifestSha256": "06989c8b3a76526aba4f23597fe07bcff64d088a5604ed7e5cdca4945c5e9b59",
+  "previousManifestSha256": "0de12ae731e061b332eb2c85c4c7d2851c5e80e034775bc18421b22cdfe7124f",
   "runtime": {
     "nodeVersion": "v26.13.0"
   },
   "schemaVersion": 1,
   "sdkArtifact": {
-    "fileCount": 3033,
+    "fileCount": 3029,
     "root": "wrapper/dist",
-    "sha256": "8ff95d31eb34b09ee6e52056a35cf94cf8ed23d0f05694aa7c9b29c9b4765ccf"
+    "sha256": "8e3fed893d888d3b75d8cc7e5eade09b5f221ba6d18b24b7a966f5fa834d41e2"
   },
-  "startedAt": "2026-12-02T13:55:23.864Z"
+  "startedAt": "2026-12-02T18:52:15.265Z"
 }
