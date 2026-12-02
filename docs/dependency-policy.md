@@ -83,16 +83,10 @@ range of typescript-eslint does not admit TypeScript 7, so lint parses the code
 with version 5 while type-check, build and tests use version 7. If lint and `tsc`
 disagree about a construct, trust `tsc`.
 
-The root `nanoid@3.3.18` override keeps Vite/PostCSS's development-only
-transitive copy on the patched 3.x release. Project code does not import it and
-the MCP runtime does not ship it. Keep both the full and production-only npm
-audits clear before changing this override.
-
-The root `browserslist`, `fast-uri`, and `qs` overrides pin patched versions
-for repository tooling and the Stryker/JSON-schema dependency graph. They are
-development-only security fixes, not runtime API dependencies. Keep the pins
-aligned with the root lockfile and remove an override only after `npm audit`
-and `node scripts/check-npm-audit.mjs` prove that the transitive advisory is
+The root `qs` override replaces the exact `qs@6.15.2` that `typed-rest-client`
+asks for with 6.17.1. It is a development-only security fix, not a runtime API
+dependency. Remove an override only after `npm audit` and
+`node scripts/check-npm-audit.mjs` prove that the transitive advisory is
 resolved without it.
 
 The root `minimatch@11.0.7` pin avoids GHSA-g3hv-75wg-m249 (versions
