@@ -181,8 +181,7 @@ three continuation values.
 
 ### Money units
 
-Clockify's wire units are not uniform, and the CLI keeps its established
-`amount` field names for JSON compatibility:
+Clockify's wire units are not uniform. The CLI's amount fields use these units:
 
 - `expenses create --amount` and `expenses update --amount` accept major
   currency units, so `42.50` means 42.50 in the selected currency. An amount

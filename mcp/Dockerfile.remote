@@ -2,7 +2,7 @@
 
 ARG NODE_IMAGE=node:22.23.1-bookworm-slim@sha256:6c74791e557ce11fc957704f6d4fe134a7bc8d6f5ca4403205b2966bd488f6b3
 ARG SOURCE_REVISION=unknown
-ARG IMAGE_VERSION=9.0.0
+ARG IMAGE_VERSION=0.1.0
 ARG SOURCE_URL=https://github.com/apet97/clockify-ts-sdk
 
 FROM ${NODE_IMAGE} AS build

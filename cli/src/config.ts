@@ -224,7 +224,7 @@ function refuseSecrets(value: Record<string, unknown>): void {
     const secretKeys = Object.keys(value).filter((key) => SECRET_RC_FILE_KEY.test(key));
     if (secretKeys.length > 0) {
         throw new Error(
-            `legacy rc-file secret detected: remove ${secretKeys.join(", ")} from the rc file and set CLOCKIFY_API_KEY in the process environment`,
+            `rc-file secret detected: remove ${secretKeys.join(", ")} from the rc file and set CLOCKIFY_API_KEY in the process environment`,
         );
     }
 }

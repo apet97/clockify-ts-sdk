@@ -121,12 +121,6 @@ export interface WebhookEventTimeEntrySplit extends WebhookPayloadTimeEntry {
     event: "TIME_ENTRY_SPLIT";
 }
 
-/** @deprecated Clockify offers no such event. */
-export interface WebhookEventTimeEntryBatchDeleted {
-    event: "TIME_ENTRY_BATCH_DELETED";
-    [key: string]: unknown;
-}
-
 export interface WebhookPayloadProject extends WebhookPayloadEmbeddedProject {
     hourlyRate?:
         | {

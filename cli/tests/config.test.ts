@@ -180,8 +180,8 @@ describe("loadConfig", () => {
         expect(rest).toEqual(route);
     });
 
-    it("rejects legacy rc-file apiKey secrets with migration guidance", () => {
-        writeFileSync(join(home, "clockifyrc.json"), JSON.stringify({ apiKey: "legacy-secret" }));
+    it("rejects an rc-file apiKey secret and points to CLOCKIFY_API_KEY", () => {
+        writeFileSync(join(home, "clockifyrc.json"), JSON.stringify({ apiKey: "rc-secret" }));
         expect(() => loadConfig({}, envWithHome())).toThrow(/remove apiKey.*CLOCKIFY_API_KEY/i);
         expect(() => loadConfig({}, envWithHome())).not.toThrow(/failed to read/);
     });
