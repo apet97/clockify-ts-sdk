@@ -1,9 +1,7 @@
 export class MissingCredentialsError extends Error {
-    readonly missing: readonly string[];
     constructor(missing: readonly string[]) {
         super(buildSetupMessage(missing));
         this.name = "MissingCredentialsError";
-        this.missing = missing;
     }
 }
 
