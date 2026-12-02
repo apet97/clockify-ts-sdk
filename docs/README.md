@@ -44,8 +44,7 @@ Then:
 
 | Document | Purpose |
 |---|---|
-| [`axioms.md`](./axioms.md) | Durable SDK/CLI/MCP product rules. |
-| [`product-north-star.md`](./product-north-star.md) | Final-state quality bar. |
+| [`product-north-star.md`](./product-north-star.md) | Product rules and the final-state quality bar. |
 | [`naming-taxonomy-policy.md`](./naming-taxonomy-policy.md) | One Clockify vocabulary across SDK, CLI, MCP, and docs. |
 | [`compatibility-policy.md`](./compatibility-policy.md) / [`breaking-change-review-policy.md`](./breaking-change-review-policy.md) | Public compatibility rules and replacement-first breaking changes. |
 | [`config-precedence-policy.md`](./config-precedence-policy.md) | Flag, env, rc-file, and base-URL override precedence. |
