@@ -13,9 +13,6 @@ const wrapperStryker = JSON.parse(
 const mcpStryker = JSON.parse(
     readFileSync(new URL("../../mcp/stryker.conf.json", import.meta.url), "utf8"),
 );
-const cliStryker = JSON.parse(
-    readFileSync(new URL("../../cli/stryker.conf.json", import.meta.url), "utf8"),
-);
 
 function wrapperModuleFloors(overrides = {}) {
     return {
@@ -52,12 +49,6 @@ function validate(moduleFloors, mutate = wrapperStryker.mutate) {
 
 function validateMcp(moduleFloors, mutate = mcpStryker.mutate) {
     return validatePackage("mcp", moduleFloors, mutate);
-}
-
-function cliModuleFloors(value = 0) {
-    return Object.fromEntries(
-        cliStryker.mutate.filter((entry) => !entry.startsWith("!")).map((entry) => [entry, value]),
-    );
 }
 
 test("the wrapper floor contract exactly matches its positive Stryker source scope", () => {
