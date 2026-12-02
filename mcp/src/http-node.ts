@@ -63,7 +63,7 @@ export function toClockifyMcpNodeHandler(
                     async fetch(headersOnly) {
                         const deferred = new Request(headersOnly, {
                             body: lazyMcpBody(request), duplex: "half",
-                        } as RequestInit);
+                        });
                         const result = await fetchPost(deferred, bodyLimit);
                         outcome.rejected = result.status >= 400;
                         if (outcome.rejected) forceConnectionClose(response);

@@ -380,7 +380,7 @@ async function readBoundedRequest(
     limit: number,
 ): Promise<Uint8Array | undefined> {
     if (!request.body) return new Uint8Array();
-    const reader = request.body.getReader();
+    const reader: ReadableStreamDefaultReader<Uint8Array> = request.body.getReader();
     const chunks: Uint8Array[] = [];
     let total = 0;
     try {

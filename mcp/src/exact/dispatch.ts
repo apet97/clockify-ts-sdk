@@ -51,7 +51,7 @@ async function requestPreview(ctx: Context, op: ExactOperation, args: Fields) {
     });
     if (args.body !== undefined) {
         if (op.media === "multipart/form-data") {
-            const reader = new Response(multipart(op, args.body)).body!.getReader();
+            const reader: ReadableStreamDefaultReader<Uint8Array> = new Response(multipart(op, args.body)).body!.getReader();
             let size = 0;
             try {
                 for (;;) {
@@ -102,7 +102,7 @@ function multipart(op: ExactOperation, body: unknown) {
 }
 
 async function boundedBytes(response: Response) {
-    const reader = response.body?.getReader();
+    const reader: ReadableStreamDefaultReader<Uint8Array> | undefined = response.body?.getReader();
     if (!reader) return Buffer.alloc(0);
     const chunks: Uint8Array[] = [];
     const signal = currentRequestSignal();

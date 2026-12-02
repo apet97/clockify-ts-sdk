@@ -12,6 +12,7 @@ examples/
 *.tsbuildinfo
 tsconfig.json
 tsconfig.lint.json
+tsconfig.app.json
 vitest.config.ts
 eslint.config.mjs
 stryker.conf.json

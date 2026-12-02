@@ -413,7 +413,7 @@ async function readBoundedBody(
         }
     }
     if (!response.body) return "";
-    const reader = response.body.getReader();
+    const reader: ReadableStreamDefaultReader<Uint8Array> = response.body.getReader();
     const chunks: Uint8Array[] = [];
     let total = 0;
     try {

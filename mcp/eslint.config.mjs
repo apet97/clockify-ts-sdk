@@ -1,8 +1,10 @@
 // @ts-check
 /**
  * ESLint flat config for the @apet97/clockify-mcp-115 hand-written surface
- * (src/** plus tests/**). Type-aware rules use a dedicated
- * `project: ["./tsconfig.lint.json"]` (which includes tests/**). dist/,
+ * (src/** plus tests/**). Type-aware rules read each file in the first program
+ * that holds it. tsconfig.lint.json holds the Node sources and their tests
+ * without the DOM library, as the build compiles them. tsconfig.app.json holds
+ * the browser files of the report app and the tests that load them. dist/,
  * node_modules/, and scripts/ are excluded.
  */
 import importPlugin, { createNodeResolver } from "eslint-plugin-import-x";
@@ -24,7 +26,7 @@ export default [
     {
         languageOptions: {
             parserOptions: {
-                project: ["./tsconfig.lint.json"],
+                project: ["./tsconfig.lint.json", "./tsconfig.app.json"],
             },
         },
         plugins: {

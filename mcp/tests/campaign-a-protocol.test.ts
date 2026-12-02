@@ -183,7 +183,9 @@ it.each(["api-key", "oauth"] as const)("MCP-32 uses the %s HTTP credential sourc
             "io.modelcontextprotocol/protocolVersion": version, "io.modelcontextprotocol/clientCapabilities": {},
         } } }),
     }));
-    const r = (await reply.json()).result.structuredContent;
+    const r = ((await reply.json()) as {
+        result: { structuredContent: { error: { code: string }; recovery: { hint: string } } };
+    }).result.structuredContent;
     expect(fetch).toHaveBeenCalledTimes(mode === "api-key" ? 2 : 1);
     expect(r.error.code).toBe("auth_or_permission");
     expect(r.recovery.hint).toMatch(mode === "api-key" ? /X-API-Key/i : /linked Clockify credential/i);
