@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// Packs the packages, installs the tarballs in empty projects and uses them as a consumer does: the SDK imports (ESM and
+// CJS), the CLI binary and its skills, the MCP imports, binaries and stdio server. `--package=` runs one of the three
+// consumers, which prepublishOnly of each package does. KEEP_CLOCKIFY_PACK_SMOKE_TEMP=1 keeps the projects.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -7,17 +10,13 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const contractPath = path.join(root, "docs", "pack-consumer-smoke-contract.json");
-const contract = JSON.parse(fs.readFileSync(contractPath, "utf8"));
-const packed = [];
-const tempRoots = [];
-const contractFailures = [];
-
-const SINGLE_PACKAGE_MODES = {
-    wrapper: { packageIds: ["wrapper"], consumerIds: ["sdk"] },
-    cli: { packageIds: ["wrapper", "cli"], consumerIds: ["cli"] },
-    mcp: { packageIds: ["wrapper", "mcp"], consumerIds: ["mcp"] },
+const PACKAGES = {
+    wrapper: { consumer: "sdk", installs: ["wrapper"], use: useSdk },
+    cli: { consumer: "cli", installs: ["wrapper", "cli"], use: useCli },
+    mcp: { consumer: "mcp", installs: ["wrapper", "mcp"], use: useMcp },
 };
+const tarballs = new Map();
+const tempRoots = [];
 
 let selectedPackageId = null;
 for (const arg of process.argv.slice(2)) {
@@ -28,154 +27,9 @@ for (const arg of process.argv.slice(2)) {
     console.error(`pack-consumer-smoke: unknown argument ${arg} (allowed: --package=wrapper|cli|mcp)`);
     process.exit(2);
 }
-if (selectedPackageId !== null && !(selectedPackageId in SINGLE_PACKAGE_MODES)) {
-    console.error(
-        `pack-consumer-smoke: unknown package id ${selectedPackageId} (allowed: wrapper, cli, mcp)`,
-    );
+if (selectedPackageId !== null && !Object.hasOwn(PACKAGES, selectedPackageId)) {
+    console.error(`pack-consumer-smoke: unknown package id ${selectedPackageId} (allowed: wrapper, cli, mcp)`);
     process.exit(2);
-}
-const packageIdsToPack = selectedPackageId === null
-    ? ["wrapper", "cli", "mcp"]
-    : SINGLE_PACKAGE_MODES[selectedPackageId].packageIds;
-const consumerIdsToRun = selectedPackageId === null
-    ? ["sdk", "cli", "mcp"]
-    : SINGLE_PACKAGE_MODES[selectedPackageId].consumerIds;
-
-function failContract(id, message) {
-    contractFailures.push(`${id}: ${message}`);
-}
-
-function safeRelativePath(label, relativePath) {
-    if (typeof relativePath !== "string" || relativePath.trim().length === 0) {
-        failContract(label, "must be a non-empty string");
-        return null;
-    }
-    const normalized = path.normalize(relativePath);
-    if (path.isAbsolute(relativePath) || normalized === ".." || normalized.startsWith(`..${path.sep}`)) {
-        failContract(label, "must be a repo-relative path without parent traversal");
-        return null;
-    }
-    return normalized;
-}
-
-function assertNonEmptyString(label, value) {
-    if (typeof value !== "string" || value.trim().length === 0) {
-        failContract(label, "must be a non-empty string");
-    }
-}
-
-function assertStringArray(label, value, { allowEmpty = true } = {}) {
-    if (!Array.isArray(value)) {
-        failContract(label, "must be an array");
-        return [];
-    }
-    if (!allowEmpty && value.length === 0) {
-        failContract(label, "must be a non-empty array");
-    }
-    for (const entry of value) {
-        if (typeof entry !== "string" || entry.trim().length === 0) {
-            failContract(label, "contains non-string or empty entry");
-        }
-    }
-    return value.filter((entry) => typeof entry === "string" && entry.trim().length > 0);
-}
-
-function assertUnique(label, values) {
-    const seen = new Set();
-    for (const value of values ?? []) {
-        if (seen.has(value)) failContract(label, `duplicate ${value}`);
-        seen.add(value);
-    }
-}
-
-function assertObject(label, value) {
-    if (value == null || typeof value !== "object" || Array.isArray(value)) {
-        failContract(label, "must be an object");
-        return false;
-    }
-    return true;
-}
-
-function validateContractShape() {
-    if (contract.schemaVersion !== 1) failContract("schemaVersion", "must be 1");
-    assertNonEmptyString("purpose", contract.purpose);
-
-    if (!Array.isArray(contract.packages) || contract.packages.length === 0) {
-        failContract("packages", "must be a non-empty array");
-    }
-    const packageIds = (contract.packages ?? []).map((pkg) => pkg?.id).filter((id) => typeof id === "string");
-    assertUnique("packages.id", packageIds);
-    for (const requiredPackageId of ["wrapper", "cli", "mcp"]) {
-        if (!packageIds.includes(requiredPackageId)) failContract("packages", `missing ${requiredPackageId}`);
-    }
-
-    for (const [index, pkg] of (contract.packages ?? []).entries()) {
-        const label = pkg?.id ?? `packages[${index}]`;
-        if (!assertObject(label, pkg)) continue;
-        assertNonEmptyString(`${label}.id`, pkg.id);
-        assertNonEmptyString(`${label}.npmName`, pkg.npmName);
-        const packageDir = safeRelativePath(`${label}.packageDir`, pkg.packageDir);
-        if (packageDir != null && !fs.existsSync(path.join(root, packageDir, "package.json"))) {
-            failContract(`${label}.packageDir`, "must contain package.json");
-        }
-    }
-
-    if (!Array.isArray(contract.consumers) || contract.consumers.length === 0) {
-        failContract("consumers", "must be a non-empty array");
-    }
-    assertUnique(
-        "consumers.id",
-        (contract.consumers ?? []).map((consumer) => consumer?.id).filter((id) => typeof id === "string"),
-    );
-    for (const [index, consumer] of (contract.consumers ?? []).entries()) {
-        const label = consumer?.id ?? `consumers[${index}]`;
-        if (!assertObject(label, consumer)) continue;
-        assertNonEmptyString(`${label}.id`, consumer.id);
-        assertNonEmptyString(`${label}.tempPrefix`, consumer.tempPrefix);
-        if (typeof consumer.tempPrefix === "string" && !consumer.tempPrefix.startsWith("clockify-")) {
-            failContract(`${label}.tempPrefix`, "must use a clockify- prefix");
-        }
-        const installPackageIds = assertStringArray(`${label}.installPackageIds`, consumer.installPackageIds, {
-            allowEmpty: false,
-        });
-        assertUnique(`${label}.installPackageIds`, installPackageIds);
-        for (const packageId of installPackageIds) {
-            if (!packageIds.includes(packageId)) failContract(`${label}.installPackageIds`, `unknown package ${packageId}`);
-        }
-    }
-
-    const markers = assertStringArray("requiredScriptMarkers", contract.requiredScriptMarkers, {
-        allowEmpty: false,
-    });
-    assertUnique("requiredScriptMarkers", markers);
-    const scriptText = fs.readFileSync(fileURLToPath(import.meta.url), "utf8");
-    for (const marker of markers) {
-        if (!scriptText.includes(marker)) failContract("requiredScriptMarkers", `script missing marker ${marker}`);
-    }
-
-    assertNonEmptyString("keepTempEnv", contract.keepTempEnv);
-    if (contract.keepTempEnv !== "KEEP_CLOCKIFY_PACK_SMOKE_TEMP") {
-        failContract("keepTempEnv", "must remain KEEP_CLOCKIFY_PACK_SMOKE_TEMP");
-    }
-
-    if (assertObject("wiring", contract.wiring)) {
-        assertNonEmptyString("wiring.makeTarget", contract.wiring.makeTarget);
-        assertNonEmptyString("wiring.checker", contract.wiring.checker);
-        assertNonEmptyString("wiring.enterpriseAuditId", contract.wiring.enterpriseAuditId);
-        if (contract.wiring.makeTarget !== "pack-smoke") {
-            failContract("wiring.makeTarget", "must be pack-smoke");
-        }
-        if (contract.wiring.checker !== "scripts/pack-consumer-smoke.mjs") {
-            failContract("wiring.checker", "must be scripts/pack-consumer-smoke.mjs");
-        }
-    }
-}
-
-function failIfInvalidContract() {
-    if (contractFailures.length === 0) return;
-    console.error("pack consumer smoke contract shape failed");
-    for (const failure of contractFailures) console.error(`- ${failure}`);
-    process.exit(1);
 }
 
 function run(command, args, options = {}) {
@@ -183,7 +37,6 @@ function run(command, args, options = {}) {
         cwd: options.cwd ?? root,
         stdio: options.capture ? "pipe" : "inherit",
         encoding: "utf8",
-        env: { ...process.env, ...(options.env ?? {}) },
     });
     if (result.status !== 0) {
         if (options.capture && result.stderr) process.stderr.write(result.stderr);
@@ -192,47 +45,21 @@ function run(command, args, options = {}) {
     return result.stdout ?? "";
 }
 
-function packageContract(packageId) {
-    const found = contract.packages.find((pkg) => pkg.id === packageId);
-    if (found == null) throw new Error(`missing package contract ${packageId}`);
-    return found;
-}
-
-function integrityOf(file) {
-    return `sha512-${createHash("sha512").update(fs.readFileSync(file)).digest("base64")}`;
-}
-
 function pack(packageId) {
-    const pkg = packageContract(packageId);
-    const cwd = path.join(root, pkg.packageDir);
-    const output = run("npm", ["pack", "--silent", "--json"], { cwd, capture: true });
-    const parsed = JSON.parse(output.trim());
-    const file = path.resolve(cwd, parsed[0].filename);
-    packed.push(file);
-    console.log(`exact-artifact ${packageId} (${pkg.npmName}): ${parsed[0].filename} ${integrityOf(file)}`);
-    return file;
+    const cwd = path.join(root, packageId);
+    const [{ name, filename }] = JSON.parse(run("npm", ["pack", "--silent", "--json"], { cwd, capture: true }));
+    const file = path.resolve(cwd, filename);
+    tarballs.set(packageId, file);
+    const integrity = `sha512-${createHash("sha512").update(fs.readFileSync(file)).digest("base64")}`;
+    console.log(`exact-artifact ${packageId} (${name}): ${filename} ${integrity}`);
 }
 
-function consumerContract(consumerId) {
-    const found = contract.consumers.find((consumer) => consumer.id === consumerId);
-    if (found == null) throw new Error(`missing consumer contract ${consumerId}`);
-    return found;
-}
-
-function tempProject(name) {
-    const consumer = consumerContract(name);
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), consumer.tempPrefix));
-    tempRoots.push(dir);
-    run("npm", ["init", "-y"], { cwd: dir, capture: true });
-    return dir;
-}
-
-function packageFilesForConsumer(consumerId, tgzByPackageId) {
-    return consumerContract(consumerId).installPackageIds.map((packageId) => tgzByPackageId.get(packageId));
-}
-
-function install(cwd, packages) {
-    run("npm", ["install", "--silent", ...packages], { cwd });
+function installConsumer({ consumer, installs }) {
+    const project = fs.mkdtempSync(path.join(os.tmpdir(), `clockify-${consumer}-consumer-`));
+    tempRoots.push(project);
+    run("npm", ["init", "-y"], { cwd: project, capture: true });
+    run("npm", ["install", "--silent", ...installs.map((id) => tarballs.get(id))], { cwd: project });
+    return project;
 }
 
 function writeAndRun(cwd, fileName, content) {
@@ -241,13 +68,8 @@ function writeAndRun(cwd, fileName, content) {
     run("node", [file], { cwd });
 }
 
-validateContractShape();
-failIfInvalidContract();
-
-function runSdkConsumer(tgzByPackageId) {
-    const sdkConsumer = tempProject("sdk");
-    install(sdkConsumer, packageFilesForConsumer("sdk", tgzByPackageId));
-    writeAndRun(sdkConsumer, "sdk-esm.mjs", `
+function useSdk(project) {
+    writeAndRun(project, "sdk-esm.mjs", `
 import assert from "node:assert/strict";
 import * as sdk from "clockify-sdk-ts-115";
 import * as iter from "clockify-sdk-ts-115/iter";
@@ -260,7 +82,7 @@ assert.equal(typeof sdk.createClockifyClient, "function");
 assert.equal(typeof iter.iterAll, "function");
 assert.equal(typeof webhooks.verifyClockifyWebhook, "function");
 `);
-    writeAndRun(sdkConsumer, "sdk-cjs.cjs", `
+    writeAndRun(project, "sdk-cjs.cjs", `
 const assert = require("node:assert/strict");
 const sdk = require("clockify-sdk-ts-115");
 const errors = require("clockify-sdk-ts-115/errors");
@@ -269,11 +91,9 @@ assert.equal(typeof errors.promoteApiError, "function");
 `);
 }
 
-function runCliConsumer(tgzByPackageId) {
-    const cliConsumer = tempProject("cli");
-    install(cliConsumer, packageFilesForConsumer("cli", tgzByPackageId));
-    run("node", [path.join(cliConsumer, "node_modules", "@apet97", "clockify-cli-115", "dist", "index.js"), "--version"], { cwd: cliConsumer });
-    const clk115 = (...args) => JSON.parse(run(path.join(cliConsumer, "node_modules", ".bin", "clk115"), ["--json", ...args], { cwd: cliConsumer, capture: true }));
+function useCli(project) {
+    run("node", [path.join(project, "node_modules", "@apet97", "clockify-cli-115", "dist", "index.js"), "--version"], { cwd: project });
+    const clk115 = (...args) => JSON.parse(run(path.join(project, "node_modules", ".bin", "clk115"), ["--json", ...args], { cwd: project, capture: true }));
     if (clk115("operations", "show", "tags.create").name !== clk115("operations", "list", "tags.create")[0].name) {
         throw new Error("the packed CLI does not find tags.create");
     }
@@ -282,10 +102,8 @@ function runCliConsumer(tgzByPackageId) {
     }
 }
 
-function runMcpConsumer(tgzByPackageId) {
-    const mcpConsumer = tempProject("mcp");
-    install(mcpConsumer, packageFilesForConsumer("mcp", tgzByPackageId));
-    writeAndRun(mcpConsumer, "mcp-imports.mjs", `
+function useMcp(project) {
+    writeAndRun(project, "mcp-imports.mjs", `
 import assert from "node:assert/strict";
 const server = await import("@apet97/clockify-mcp-115/server");
 const client = await import("@apet97/clockify-mcp-115/client");
@@ -298,15 +116,15 @@ assert.equal(typeof http.PrincipalNotProvisionedError, "function");
 assert.equal(new http.PrincipalNotProvisionedError().name, "PrincipalNotProvisionedError");
 `);
     for (const binary of ["clockify115-mcp-http", "clockify115-mcp-admin"]) {
-        const help = run(path.join(mcpConsumer, "node_modules", ".bin", binary), ["--help"], {
-            cwd: mcpConsumer,
+        const help = run(path.join(project, "node_modules", ".bin", binary), ["--help"], {
+            cwd: project,
             capture: true,
         });
         if (!help.includes(binary)) {
             throw new Error(`${binary} did not execute through its packed npm bin symlink`);
         }
     }
-    writeAndRun(mcpConsumer, "mcp-stdio.mjs", `
+    writeAndRun(project, "mcp-stdio.mjs", `
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 
@@ -367,31 +185,14 @@ try {
 `);
 }
 
-const CONSUMER_RUNNERS = { sdk: runSdkConsumer, cli: runCliConsumer, mcp: runMcpConsumer };
-
+const selected = selectedPackageId === null ? Object.values(PACKAGES) : [PACKAGES[selectedPackageId]];
 try {
-    const tgzByPackageId = new Map();
-    for (const packageId of packageIdsToPack) {
-        tgzByPackageId.set(packageId, pack(packageId));
-    }
-
-    for (const consumerId of consumerIdsToRun) {
-        CONSUMER_RUNNERS[consumerId](tgzByPackageId);
-    }
-
-    if (selectedPackageId === null) {
-        console.log("packed consumer smoke passed for SDK, CLI, and MCP");
-    } else {
-        console.log(`packed consumer smoke passed for ${selectedPackageId}`);
-    }
+    for (const packageId of new Set(selected.flatMap(({ installs }) => installs))) pack(packageId);
+    for (const entry of selected) entry.use(installConsumer(entry));
+    console.log(`packed consumer smoke passed for ${selectedPackageId ?? "SDK, CLI, and MCP"}`);
 } finally {
-    const keepTemp = process.env[contract.keepTempEnv] === "1";
-    if (!keepTemp) {
-        for (const file of packed) {
-            try { fs.unlinkSync(file); } catch {}
-        }
-        for (const dir of tempRoots) {
-            try { fs.rmSync(dir, { recursive: true, force: true }); } catch {}
-        }
+    if (process.env.KEEP_CLOCKIFY_PACK_SMOKE_TEMP !== "1") {
+        for (const file of tarballs.values()) fs.rmSync(file, { force: true });
+        for (const project of tempRoots) fs.rmSync(project, { recursive: true, force: true });
     }
 }
