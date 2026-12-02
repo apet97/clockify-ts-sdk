@@ -14,7 +14,7 @@ For local stdio, install the MCP package and make `clockify115-mcp` available to
 | ChatGPT connectors | Remote only | Cannot present a custom API key | Workspace approval freezes tools and inputs | not supported |
 | OpenAI Responses API | Remote only | MCP tool with headers | Imports the list up front; can filter or defer | vendor-documented, not tested here |
 
-The two repository checks below cover only the steps explicitly named. Host-managed discovery is independent of this server's stable lean list of 25 tools. Select `CLOCKIFY_MCP_TOOLS=full` for 165 direct tools or `lean,group:reports` for the five direct report tools alongside lean. In lean mode, call `clockify_tools_search` and invoke the returned target through `clockify_tools_read` or `clockify_tools_write`.
+The two "Tested here" notes below cover only the steps explicitly named. Host-managed discovery is independent of this server's stable lean list of 25 tools. Select `CLOCKIFY_MCP_TOOLS=full` for 165 direct tools or `lean,group:reports` for the five direct report tools alongside lean. In lean mode, call `clockify_tools_search` and invoke the returned target through `clockify_tools_read` or `clockify_tools_write`.
 
 ## Claude Code
 
@@ -24,7 +24,7 @@ Local registration is `claude mcp add --transport stdio clockify -- clockify115-
 claude mcp add --transport http clockify 'https://mcp.example.com/mcp?workspace_id=WORKSPACE' --header 'Authorization: Bearer ${CLOCKIFY_API_KEY}'
 ```
 
-Repository check on 2026-11-29: Claude Code 2.1.332 registered the compiled stdio entry and `claude mcp get clockify-docs` reported **Connected** with credentials blank. The same host connected to the compiled HTTP service with the documented Bearer header and workspace query. A loopback upstream verified receipt of the ephemeral key. These checks cover both handshakes.
+Tested here: Claude Code 2.1.332 registered the compiled stdio entry and `claude mcp get clockify-docs` reported **Connected** with credentials blank. The same host connected to the compiled HTTP service with the documented Bearer header and workspace query. A loopback upstream verified receipt of the ephemeral key. These checks cover both handshakes.
 
 ## Claude Desktop
 
@@ -50,7 +50,7 @@ url = "https://mcp.example.com/mcp"
 env_http_headers = { "X-Api-Key" = "CLOCKIFY_API_KEY", "X-Clockify-Workspace-Id" = "CLOCKIFY_WORKSPACE_ID" }
 ```
 
-Repository check on 2026-11-29: Codex CLI 0.169.0 parsed both entries with `codex mcp get clockify`. It reported the stdio command and the HTTP transport with both environment-header mappings. This check covers configuration only.
+Tested here: Codex CLI 0.169.0 parsed both entries with `codex mcp get clockify`. It reported the stdio command and the HTTP transport with both environment-header mappings. This check covers configuration only.
 
 ## Cursor
 

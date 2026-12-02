@@ -26,4 +26,3 @@ MCP hosts use `@apet97/clockify-mcp-115`. Keys come from the environment or the 
 
 - [MCP host compatibility](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/mcp-host-compatibility.md)
 - [Remote MCP operations](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/mcp-remote-operations.md)
-- [Migration guide](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/docs/migration-guide.md)

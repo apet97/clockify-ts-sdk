@@ -1,64 +1,19 @@
 #!/usr/bin/env node
-import fs from "node:fs";
-import path from "node:path";
 import { pathToFileURL } from "node:url";
 import {
-    ROOT,
-    SPEC_PATHS,
-    GENERATED_DOCS,
     OFFICIAL_OPENAPI_URL,
     buildOfficialDriftReport,
     renderReportLines,
-    renderSpecDiff,
-    renderSpecConfidence,
     indexOperations,
     parseSpec,
 } from "./official-openapi-report.mjs";
 
 const args = new Set(process.argv.slice(2));
-const wantWrite = args.has("--write");
-const wantCheck = args.has("--check");
 const wantReport = args.has("--report");
 const wantFetch = args.has("--fetch");
 
-function renderAllSurfaces() {
-    const report = buildOfficialDriftReport();
-    return {
-        report,
-        files: {
-            [GENERATED_DOCS.specDiff]: renderSpecDiff(report.diff, { officialSource: SPEC_PATHS.official }),
-            [GENERATED_DOCS.specConfidence]: renderSpecConfidence(report.corrected),
-        },
-    };
-}
-
-function writeSurfaces() {
-    const { files } = renderAllSurfaces();
-    for (const [rel, content] of Object.entries(files)) {
-        fs.writeFileSync(path.join(ROOT, rel), content);
-        console.log(`wrote ${rel}`);
-    }
-}
-
-function checkSurfaces() {
-    const { files } = renderAllSurfaces();
-    const stale = [];
-    for (const [rel, content] of Object.entries(files)) {
-        const abs = path.join(ROOT, rel);
-        const current = fs.existsSync(abs) ? fs.readFileSync(abs, "utf8") : null;
-        if (current !== content) stale.push(rel);
-    }
-    if (stale.length > 0) {
-        console.error("Official OpenAPI drift surfaces are stale:");
-        for (const rel of stale) console.error(`- ${rel}`);
-        console.error("Run `make official-openapi-report` to regenerate.");
-        process.exit(1);
-    }
-    console.log(`Official OpenAPI drift surfaces up to date (${Object.keys(files).length} files).`);
-}
-
 function printReport() {
-    const { report } = renderAllSurfaces();
+    const report = buildOfficialDriftReport();
     const lines = renderReportLines(report.diff);
     const s = report.diff.summary;
     console.log(
@@ -107,19 +62,11 @@ async function main() {
         }
         return;
     }
-    if (wantWrite) {
-        writeSurfaces();
-        return;
-    }
-    if (wantCheck) {
-        checkSurfaces();
-        return;
-    }
     if (wantReport) {
         printReport();
         return;
     }
-    console.error("usage: official-openapi-drift.mjs [--write|--check|--report|--fetch]");
+    console.error("usage: official-openapi-drift.mjs [--report|--fetch]");
     process.exit(2);
 }
 

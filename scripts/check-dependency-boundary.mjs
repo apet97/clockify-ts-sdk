@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // What may depend on what: the runtime dependencies of each package and its lockfile entry, the generators that this
-// repository does not use, and the generated code that only the wrapper package may reach
-// (docs/decisions/0002-generated-core-boundary.md).
+// repository does not use, and the generated code that only the wrapper package may reach.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

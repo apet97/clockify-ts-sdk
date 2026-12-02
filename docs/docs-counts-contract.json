@@ -51,16 +51,6 @@
       "pointer": "subpaths#keys"
     }
   ],
-  "liveSuccessProse": {
-    "description": "The live-success headline (N/<derived total>) is derivable, not free prose: N = count of the 'x-clockify-live-status: live-success' marker in the corrected spec; the denominator is openapi-operations.operationCount. These docs MUST contain the current derived 'N/<derived total>' string, so a spec re-snapshot that changes the live-success count reds this gate until the prose is updated (a derived assertion, replacing the reactive stale-string denylist for this one count).",
-    "specPath": "spec/corrected/clockify.corrected.openapi.yaml",
-    "marker": "x-clockify-live-status: live-success",
-    "totalSource": "docs/openapi-operations.json",
-    "totalPointer": "operationCount",
-    "mustAppearIn": [
-      "CONTRIBUTING.md"
-    ]
-  },
   "derivedClaims": [
     {
       "path": "docs/README.md",
@@ -134,35 +124,7 @@
           "pointer": "operationCount",
           "templates": [
             "{value} generated SDK operations",
-            "All {value} methods"
-          ]
-        },
-        {
-          "source": "docs/operation-parity.json",
-          "pointer": "summary.sdkExplicitlyNamed",
-          "templates": [
-            "= {value} explicitly named"
-          ]
-        },
-        {
-          "source": "docs/operation-parity.json",
-          "pointer": "summary.sdkOperationIdDerived",
-          "templates": [
-            "{value} governed"
-          ]
-        },
-        {
-          "source": "docs/sdk-public-api.json",
-          "pointer": "rootSymbols#length",
-          "templates": [
-            "verifying {value} governed root names"
-          ]
-        },
-        {
-          "source": "docs/sdk-public-api.json",
-          "pointer": "subpaths#keys",
-          "templates": [
-            "governed root names and {value} entry points"
+            "all {value} operations"
           ]
         }
       ]

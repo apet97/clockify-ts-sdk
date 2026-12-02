@@ -6,8 +6,7 @@ serves one user and one pinned `CLOCKIFY_WORKSPACE_ID`; the optional remote
 binary accepts each caller’s Clockify API key over stateless HTTP. Both keep
 workflow tools first and domain CRUD second.
 
-Version in this checkout: `9.0.0`. Requires Node.js `>=22.13.0` and
-`clockify-sdk-ts-115 ^7.0.0`.
+Requires Node.js `>=22.13.0`.
 
 This checkout ships MCP `2026-07-28`, the remote HTTP/admin service, and the
 Reports App. Remote mode is self-hosted. An internet-facing API-key deployment needs a TLS proxy with per-IP rate limiting.
@@ -46,8 +45,8 @@ See the [MCP host compatibility guide](../docs/mcp-host-compatibility.md) for cl
 
 ## Install
 
-The fastest working path is npm. A one-click bundle, a manual MCP-client
-config, and a build-from-source flow follow for other setups.
+The fastest working path is npm. A one-click bundle and a manual MCP-client
+config follow for other setups.
 
 ### npm (recommended)
 
@@ -55,17 +54,14 @@ config, and a build-from-source flow follow for other setups.
 npm i -g @apet97/clockify-mcp-115
 ```
 
-Unofficial, published under the personal `@apet97` scope. Version 9.0.0 installs
+Unofficial, published under the personal `@apet97` scope. It installs
 `clockify115-mcp`, `clockify115-mcp-http`, and `clockify115-mcp-admin`.
 
 ### One-click bundle
 
 Download the `clockify115-mcp-<version>.mcpb` asset from the
 [latest `mcp-v*` release](https://github.com/apet97/clockify-ts-sdk/releases)
-and open it with Claude Desktop. `mcp-v5.0.0` is the first release to carry it:
-every release from 1.0.0 to 4.0.0 published to npm, then failed on registry
-propagation before the asset was attached. An older `mcp-v*` tag may still have
-none, so check the tag you pick, or build the bundle from a clone:
+and open it with Claude Desktop, or build the bundle from a clone:
 
 ```sh
 make mcpb
@@ -77,33 +73,12 @@ only local stdio plus the Reports App. It excludes HTTP, admin, OAuth,
 PostgreSQL, migrations, and their remote-only dependencies; use the npm package
 or its source-built container image for remote mode.
 
-Maintainers should run `make mcpb-smoke` before attaching the bundle to a GitHub
-Release. Routine local gates run `make mcpb-validate`, which checks the manifest
-without producing the binary bundle.
-
 ### Manual MCP client config
 
 If your MCP client reads an `mcpServers` config instead of an `.mcpb`, use the
 JSON block in [Configure local stdio](#configure-local-stdio). Note that `"command": "clockify115-mcp"`
-requires the binary to be on your `PATH` first — install the package globally or
-`npm link` it from a source build (below). Otherwise point `command` at an
+requires the binary to be on your `PATH` first, so install the package globally. Otherwise point `command` at an
 absolute executable path, or use `"command": "node", "args": ["/absolute/path/to/mcp/dist/index.js"]`.
-
-### Build from source
-
-For development, or to produce the `clockify115-mcp` binary for the manual config
-above:
-
-```sh
-npm ci && make sdk-codegen              # from the repo root, once
-npm run build -w clockify-sdk-ts-115    # build the workspace-linked SDK
-cd mcp
-npm run build
-npm link
-```
-
-This builds the server against `clockify-sdk-ts-115` and links all binaries in
-the current source manifest onto your `PATH`.
 
 ### Where to get your two values
 
@@ -262,8 +237,7 @@ Confirmation tokens expire after five minutes and live on one replica. Route a
 caller’s preview and confirmation to that replica, or repeat the preview.
 
 For the advanced service with OAuth metadata, encrypted credentials and
-cross-replica confirmations, set `CLOCKIFY_MCP_AUTH_MODE=oauth`. Existing OAuth
-operators must set this before upgrading. Deployment, client configuration,
+cross-replica confirmations, set `CLOCKIFY_MCP_AUTH_MODE=oauth`. Deployment, client configuration,
 proxy requirements, admin procedures and rollback are in the
 [remote operations guide](../docs/mcp-remote-operations.md).
 
@@ -456,11 +430,7 @@ Demo fixture helpers (one call per line):
 { "name": "clockify_demo_cleanup", "arguments": { "run_id": "smoke", "confirm_token": "TOKEN_FROM_PREVIEW" } }
 ```
 
-`clockify_demo_seed` and `clockify_demo_cleanup` ship by default rather
-than behind a flag: they participate in the root `make perfect-live`
-sandbox proof that the SDK, CLI and MCP surfaces leave zero objects
-behind. `demo_seed`
-creates only prefix-namespaced objects, and `clockify_demo_cleanup` requires a
+`clockify_demo_seed` creates only prefix-namespaced objects, and `clockify_demo_cleanup` requires a
 stored-preview confirmation token and publishes `destructiveHint:true` so a
 client surfaces it as destructive before execution.
 
@@ -524,9 +494,7 @@ verb-phrases (`clockify_log_work`, `clockify_review_day`,
 `clockify_create_work_package`) so an agent picks them by intent.
 **Domain tools** follow `clockify_<group>_<action>`
 (`clockify_projects_create`, `clockify_entries_delete`) to mirror the
-underlying Clockify resource. How each tool maps to SDK methods, CLI
-commands and OpenAPI operations is generated into
-[`docs/operation-parity.md`](../docs/operation-parity.md).
+underlying Clockify resource.
 
 ## Domain Tools
 
@@ -680,45 +648,10 @@ const ctx = loadContext(process.env, {
 const server = buildServer(ctx);
 ```
 
-## Development
+## Check the tool count
 
 ```sh
-npm ci && make sdk-codegen              # from the repo root, once
-npm run build -w clockify-sdk-ts-115    # build the workspace-linked SDK
-cd mcp
-npm run type-check
-npm test
-npm run build
-npm pack --dry-run
-```
-
-`npm test` includes the official
-[`@modelcontextprotocol/conformance`](https://github.com/modelcontextprotocol/conformance)
-server suite, run offline against the authenticated remote HTTP pipeline. Run
-it on its own with `node --import tsx scripts/run-conformance.mjs`. Scenarios
-that need conformance-only fixtures, undeclared capabilities, or session-based
-SSE are listed in `conformance-baseline.yml`, and `tests/conformance.test.ts`
-asserts the reason each one fails for. The suite
-(0.1.16) tests Streamable HTTP only, so it does not cover stdio or the
-`2026-07-28` revision.
-
-Offline `npm test` never runs the live sandbox suite, even when Clockify
-credentials are set in your shell. Run live sandbox proof only through the
-repository-root orchestrator. It sets `CLOCKIFY_RUN_LIVE_E2E=1`, requires an
-explicit match for the sacrificial workspace, supplies one governed prefix,
-and emits a sanitized zero-leftover receipt:
-
-```sh
-cd ..
-export CLOCKIFY_LIVE_WORKSPACE_CONFIRM="$CLOCKIFY_WORKSPACE_ID"
-make perfect-live
-make mcp-remote-live-proof  # separate; run serially after remote fixture proof
-```
-
-Runtime tool-count smoke:
-
-```sh
-node dist/index.js <<<'{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' \
+clockify115-mcp <<<'{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}' \
   | jq '.result.tools | length'
 ```
 

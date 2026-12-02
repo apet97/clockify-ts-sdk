@@ -79,7 +79,7 @@ body:
     attributes:
       label: Command, tool, import path, or operation (optional)
       description: If known, include the exact SDK import/method, CLI command, MCP tool, OpenAPI operation ID, or docs path.
-      placeholder: "clk115 status --json | clockify_status | createClockifyClient() | docs/migration-guide.md"
+      placeholder: "clk115 status --json | clockify_status | createClockifyClient() | docs/api-behavior.md"
 
   - type: textarea
     id: sanitized-receipt

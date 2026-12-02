@@ -65,10 +65,6 @@ These examples use client-side secret references. Replace `WORKSPACE` in a URL w
 
 Once connected, list tools, call `clockify_status` and verify the intended account and workspace. For a domain read, search its name with `clockify_tools_search` and call the returned read executor. See the [host compatibility guide](mcp-host-compatibility.md) for Desktop, API connector and editor settings.
 
-### Offline acceptance
-
-Run `make mcp-remote-proof MCP_REMOTE_PROOF_ARGS=--api-key-only` for the loopback API-key proof. The default `make mcp-remote-proof` additionally runs the PostgreSQL/OAuth proof. With the MCP package built, run `node scripts/smoke-mcp-container.mjs --compose-config-only` to render the default Compose environment and check startup, readiness and shutdown on loopback. Both container targets exercise the API-key image. The service proof also exercises the advanced deployment.
-
 ### Health, sizing and upgrades
 
 `GET /healthz` checks liveness. `GET /readyz` succeeds after the listener is ready and fails when drain starts. Use an allowlisted Host for both probes. Keep readiness private. The initial Compose limits are 512 MiB, one CPU and 128 PIDs. Validate these limits with representative report sizes and request concurrency. The Node heap also holds request bodies, results and parsed objects beyond the serialized-preview byte limit.
@@ -342,25 +338,6 @@ credential or confirmation key ID absent from this process's loaded key ring.
 It does not load or decrypt ciphertext rows. Readiness checks are single-flight
 and cache their result for one second to bound anonymous database work.
 
-`make mcp-remote-proof` owns a uniquely labeled PostgreSQL volume and local
-OAuth plus Clockify fixtures. It drives the real admin process through
-stdin-only credential set and stored-credential validation. Its TLS OAuth
-fixture proves real-socket JWKS and opaque introspection behavior,
-redirect/timeout/oversize rejection, cross-client and cross-principal
-confirmation isolation, database-owned five-minute expiry, migration-history
-shape and checksum enforcement, custom-format dump/restore, restored credential
-decryption, and the remaining successful admin CLI paths. Its `finally`
-cleanup fails unless both its container and volume are absent.
-
-`make mcp-remote-live-proof` is the separate credentialed composition gate.
-It retains the local OAuth issuer and ephemeral database but replaces the fake
-Clockify boundary with the exact fingerprint-pinned sacrificial workspace. It
-provisions the Clockify key only through admin-CLI stdin, proves JWT and opaque
-stateless calls, report App envelopes or exact entitlement recovery, DEMO
-retry/cleanup, database row teardown, and a direct zero-leftover fallback
-sweep. Run it serially with `make perfect-live`; neither gate deploys a service
-or rotates the Clockify key.
-
 Each principal may retain at most 256 active confirmation previews totaling
 4 MiB. Each request removes at most 256 expired confirmations before it applies
 those limits. A process-local maintenance task removes at most 10,000
@@ -577,39 +554,10 @@ and Clockify rate-limit receipts. During an incident:
 5. Rotate the database encryption key if its material may have been exposed.
 6. Validate zero plaintext secrets in database extracts and support artifacts.
 
-### Local proof and deployment acceptance
+### Deployment acceptance
 
-Use Node 22.13 or newer. The remote integration proof owns and removes a
-digest-pinned ephemeral PostgreSQL container and local OAuth fixture:
-
-```sh
-make mcp-remote-proof
-make mcp-remote-live-proof  # credentialed sacrificial-workspace acceptance
-make mcp-container-smoke
-make mcp-container-service-proof
-make mcp-gates
-make mcpb-smoke
-make pack-smoke
-```
-
-The container-service proof starts two independent non-root replicas of the
-exact built image against one digest-pinned PostgreSQL database and synthetic
-OAuth fixture. It alternates JWT and opaque stateless discovery across both
-replicas, and proves that a confirmation issued on one replica is visible on
-the other. Wrong business arguments from the same principal and OAuth client
-burn that owner's token without dispatching a Clockify mutation; another
-principal or client can neither read nor burn it. The surviving replica remains
-ready for both token forms.
-
-The same proof holds a credential read behind a PostgreSQL lock, sends SIGTERM
-to the replica with the admitted request, and requires that request to finish
-with HTTP 200 before the drain deadline while new admission stops. It also
-retains migration apply/verify separation, readiness, deterministic
-startup-failure precedence, ordered lifecycle events, and zero owned
-containers or temporary files after cleanup.
-
-`make perfect-fast` intentionally excludes containerized remote proof. A
-deployment is accepted only after the chosen immutable image digest, restored
+Accept a
+deployment only after the chosen immutable image digest, restored
 secret files, migration status, `/readyz`, OAuth issuer metadata, JWT and opaque
 token paths, all three authorization ceilings, and credential revocation have
 been exercised in that environment.

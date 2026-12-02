@@ -9,7 +9,6 @@ body:
         Thanks for the suggestion. Please describe the user job first, then the API you want.
 
         - **Method missing from the generated SDK?** Name the API route; a method starts with the route in the corrected spec.
-        - **Public rename or removal?** Say what replaces it; `docs/migration-guide.md` needs an entry.
         - **High-risk write workflow?** Include dry-run, confirmation, receipt, cleanup, and sandbox boundaries.
 
   - type: dropdown

@@ -36,10 +36,9 @@ Do not paste secrets, customer data, raw live probe captures, or private tokens.
 
 ## Docs, changelog, and support
 
-- [ ] User-facing behavior documented in README, migration guide, cookbook, or examples.
+- [ ] User-facing behavior documented in README, cookbook, or examples.
 - [ ] Touched package changelog updated when public package behavior changed.
 - [ ] `docs/api-behavior.md` updated for a new workaround or limitation of the live API.
-- [ ] A renamed, removed or changed public surface has its entry in `docs/migration-guide.md`.
 
 ## Diagnostics
 

@@ -3,8 +3,7 @@
 Command-line interface for [Clockify](https://clockify.me/), built on
 top of `clockify-sdk-ts-115`.
 
-Version in this checkout: `8.0.0`. Requires Node.js `>=22.13.0` and
-`clockify-sdk-ts-115 ^7.0.0`.
+Requires Node.js `>=22.13.0`.
 
 Two binaries, identical behavior:
 
@@ -12,11 +11,7 @@ Two binaries, identical behavior:
 - `clk115` — short alias
 
 ```sh
-npm ci && make sdk-codegen              # from the repo root, once
-npm run build -w clockify-sdk-ts-115    # build the workspace-linked SDK
-cd cli
-npm run build
-npm link
+npm i -g @apet97/clockify-cli-115
 clk115 auth login                # or: export CLOCKIFY_API_KEY=... and CLOCKIFY_WORKSPACE_ID=...
 
 clk115 status
@@ -98,7 +93,7 @@ refines that route. Flags and variables combine: `--region us` with `CLOCKIFY_SU
 For each unknown rc-file key, the CLI writes one warning to stderr, names the
 nearest known key, ignores the unknown key, and continues.
 
-Legacy rc files containing `apiKey` are rejected with migration guidance. Remove the secret and
+An rc file that contains `apiKey` is rejected. Remove the secret and
 set `CLOCKIFY_API_KEY` in the process environment instead.
 
 Do not set `baseUrl` for normal Clockify use. It exists so tests can
@@ -141,7 +136,7 @@ ambiguous or applied write, read the record back before taking further action.
 A raw response that cannot be rendered exits 1 with its HTTP status.
 Successful write commands in JSON and NDJSON include receipt fields:
 `ok`, `action`, `entity`, `ids`, `changed`, `warnings`, and `next`.
-Legacy top-level fields such as `id` remain for simple shell scripts.
+Top-level fields such as `id` are also present for simple shell scripts.
 Read-only commands (e.g. `status`, `entries list`) print the requested
 object or array directly, with no `ok` wrapper. `--no-color` disables
 ANSI codes, and color is off when a stream is not a TTY unless `FORCE_COLOR`
@@ -196,13 +191,13 @@ Clockify's wire units are not uniform, and the CLI keeps its established
 - `expenses list` exposes the response total as `totalMinor` in minor units
   (42.50 is `4250` for a two-decimal currency), with `amountSource: "total"`.
   An omitted total gives `totalMinor: null`, `amountSource: "unavailable"`, and
-  an em dash in the table. Legacy JSON `amount` falls back to the per-unit
+  an em dash in the table. The JSON `amount` field falls back to the per-unit
   amount, quantity or zero.
 - Invoice `amount` values from `invoices list` and `invoices create` receipts
   are also minor units. `invoices list` adds `totalMinor` and `amountSource` with
   the same rules: an omitted amount gives `totalMinor: null`,
-  `amountSource: "unavailable"`, and an em dash in the table, while legacy JSON
-  `amount` stays `0`.
+  `amountSource: "unavailable"`, and an em dash in the table, while the JSON
+  `amount` field stays `0`.
 
 Use an emitted `currency` value when present; otherwise apply the workspace or
 entity currency. The raw `api` command always returns Clockify's response
@@ -463,22 +458,6 @@ For a one-off in the current shell: `source <(clk115 completion bash)`. The
 `webhooks recover` and `webhooks listen --max` exit with `129` (SIGHUP), `130` (SIGINT) or `143` (SIGTERM) exactly when
 an interrupt cut their work short, and report what they did. Any other command that a signal ends prints nothing more: a
 write that was in flight may have applied.
-
-## Development
-
-```sh
-git clone https://github.com/apet97/clockify-ts-sdk
-cd clockify-ts-sdk && npm ci && make sdk-codegen   # populate the gitignored generated SDK sources
-npm run build -w clockify-sdk-ts-115               # build the workspace-linked SDK
-cd cli
-npm run dev -- status        # via tsx, no build needed
-npm test                     # unit tests across duration / config / output / CLI contract / mock server
-npm run build                # tsc → dist/
-node dist/index.js status    # smoke test (or invoke installed clk115/clockify115)
-```
-
-`clockify-sdk-ts-115` is workspace-linked for local development and is a
-`^7.0.0` peer dependency for published consumers.
 
 ## License
 

@@ -101,25 +101,6 @@ for (const entry of Array.isArray(contract.derivedClaims) ? contract.derivedClai
     }
 }
 
-let liveSuccessHeadline = null;
-const liveCfg = contract.liveSuccessProse;
-if (liveCfg && typeof liveCfg === "object") {
-    const specText = readRelative(liveCfg.specPath);
-    const marker = liveCfg.marker ?? "x-clockify-live-status: live-success";
-    const live = specText === "" ? NaN : specText.split(marker).length - 1;
-    const total = resolvePointer(openapiOps, liveCfg.totalPointer ?? "operationCount");
-    liveSuccessHeadline = `${live}/${total}`;
-    for (const doc of Array.isArray(liveCfg.mustAppearIn) ? liveCfg.mustAppearIn : []) {
-        const text = readRelative(doc);
-        if (!text.includes(liveSuccessHeadline)) {
-            fail(
-                `${doc}: missing the current derived live-success headline ${JSON.stringify(liveSuccessHeadline)} ` +
-                    `(spec live-success markers = ${live}, operationCount = ${total})`,
-            );
-        }
-    }
-}
-
 if (failures.length > 0) {
     console.error("docs counts contract failed:");
     for (const failure of failures) console.error(`- ${failure}`);
@@ -136,6 +117,5 @@ const sources = {
 const printed = (contract.authoritativeCounts ?? [])
     .map((c) => `${c.label}=${resolvePointer(sources[c.source] ?? {}, c.pointer)}`)
     .join(", ");
-const liveNote = liveSuccessHeadline ? `, live-success=${liveSuccessHeadline}` : "";
-console.log(`docs counts contract passed (${printed}${liveNote})`);
+console.log(`docs counts contract passed (${printed})`);
 

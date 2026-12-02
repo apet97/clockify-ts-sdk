@@ -1,23 +1,9 @@
 # Security Policy
 
-## Supported Versions
+## Supported versions
 
-The public packages in this repo are `clockify-sdk-ts-115`,
-`@apet97/clockify-cli-115`, and `@apet97/clockify-mcp-115`. Security fixes
-land on the latest minor of the latest major; older majors receive
-security fixes only when there's no migration path and the fix is
-trivial.
-
-| Version | Supported |
-|---|---|
-| Latest major | Supported on the latest minor |
-| Older majors from `1.x` | Security fixes only where there is no migration path and the fix is trivial |
-| `0.x` (pre-1.0) | Unsupported |
-
-### npm distribution tags
-
-Successful npm releases use the default `latest` dist-tag.
-The release process does not publish to a `next` dist-tag.
+The packages are `clockify-sdk-ts-115`, `@apet97/clockify-cli-115` and
+`@apet97/clockify-mcp-115`. Security fixes go into the latest version of each.
 
 ## Reporting a Vulnerability
 
@@ -36,9 +22,7 @@ Use one of the private disclosure channels below:
 
 ### What to include
 
-- The package and version affected, for example
-  `clockify-sdk-ts-115@2.0.0`, `@apet97/clockify-cli-115@2.0.0`, or
-  `@apet97/clockify-mcp-115@2.0.0`.
+- The package and version affected.
 - A minimal reproducer (TypeScript or JavaScript). Don't include
   real API keys or workspace IDs.
 - The expected vs actual behavior.
@@ -54,28 +38,14 @@ Use one of the private disclosure channels below:
 | Fix shipped or patched (for high) | within **30 days** |
 | CVE published (if applicable) | with the fix release |
 
-Slower-cadence issues (moderate / low) move on the regular
-release schedule but always get an acknowledgment and private
-tracking. npm publication remains an explicit tag-gated action rather than a
-routine development step. If a supported fix is intentionally not published to
-npm, it ships as a tagged commit, tarball, or maintainer-approved artifact.
+Moderate and low issues are fixed in a regular release, and are always
+acknowledged and tracked privately.
 
 ## Scope
 
-In scope:
-- The hand-written SDK wrapper surface in `wrapper/`
-  (`create-client.ts`, `composed-fetch.ts`, `iter.ts`,
-  `webhooks.ts`, `pagination.ts`, `index.ts`).
-- The CLI surface in `cli/`, including JSON output and exit codes.
-- The MCP surface in `mcp/`, including tool envelopes, output
-  schemas, resources, prompts, and confirmation flow.
-- The publish pipeline (`.github/workflows/release.yml`) if a
-  maintainer explicitly chooses to publish.
-- The dual ESM + CJS build chain (`tsconfig.{esm,cjs}.json`,
-  `scripts/finalize-cjs.sh`, `scripts/verify-dual-build.mjs`).
-- Webhook signature verification (`webhooks.ts`).
-- The generated SDK in the published package, through its generator
-  (`scripts/sdk-codegen/`) and the corrected spec.
+In scope: the SDK, the CLI and the MCP server as published to npm, including
+the generated SDK code, webhook signature verification and the MCP
+confirmation flow.
 
 ### Webhook callback URL validation
 
@@ -90,15 +60,12 @@ Known limitation: DNS rebinding is outside that offline guard. Clockify owns the
 outbound socket that later connects to the callback URL, so a hostname that
 passes local literal-host checks could still resolve differently for Clockify.
 For sensitive deployments, mitigate this operationally with resolve-then-pin or
-egress-allowlist controls at the receiving edge. The
-[threat model](./docs/security-threat-model.md) treats this as an accepted
-limitation unless a future network-aware guard is added.
+egress-allowlist controls at the receiving edge.
 
 Out of scope (report upstream):
 - The Clockify API itself. Report to Clockify directly.
-- Third-party dependencies. Dependabot tracks devDep updates;
-  for runtime CVEs in a transitive, file a bug against the
-  upstream library.
+- Third-party dependencies. Report a vulnerability in a dependency to
+  that library.
 
 ## Disclosure policy
 
@@ -111,13 +78,3 @@ we'll publish:
 We won't publish technical details before the fix has been
 available on npm for at least 14 days, unless the vulnerability
 is already public.
-
-## Past incidents
-
-- **Sandbox API key in repository history (2026-08).** An API key for the
-  project's dedicated sandbox workspace was committed in local working files
-  and in a test fixture. The key was revoked and rotated, and on 2026-08-30 the
-  repository history was rewritten to remove the affected files and redact the
-  fixture. The key only ever granted access to a throwaway sandbox workspace
-  that holds no customer data. If you cloned the repository before that date,
-  re-clone it: the commit hashes changed.

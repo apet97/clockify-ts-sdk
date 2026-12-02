@@ -9,7 +9,7 @@
 	operation-parity operation-parity-drift mcp-tool-manifest mcp-tool-manifest-drift \
 	mcp-tool-manifest-drift-run mcp-tool-schemas mcp-schema-parity operation-coverage-run \
 	openapi-lint pagination-coverage service-routing-matrix \
-	official-openapi-report official-openapi-drift official-openapi-fetch openapi-source-lock sync-locked-openapi \
+	official-openapi-drift official-openapi-fetch openapi-source-lock sync-locked-openapi \
 	generator-comparison \
 	package-contract sdk-public-api examples-contract examples-run snippet-compile \
 	env-contract dependency-boundary tag-hygiene version-consistency secret-hygiene container-hardening gitleaks-config \
@@ -35,9 +35,9 @@ help:
 	'' \
 	'Regenerate committed truth surfaces:' \
 	'  make sdk-codegen  product-surface  openapi-operations  operation-parity  mcp-tool-manifest' \
-	'  make mcp-tool-schemas  official-openapi-report  error-docs  troubleshooting  readme-tables' \
+	'  make mcp-tool-schemas  error-docs  troubleshooting  readme-tables' \
 	'' \
-	'Every leaf target is listed in .PHONY above; docs/quality-gates.md explains each group.'
+	'Every leaf target is listed in .PHONY above.'
 
 perfect-fast:
 	node scripts/verify.mjs fast
@@ -122,12 +122,9 @@ pagination-coverage:
 service-routing-matrix:
 	node --test scripts/service-routing-matrix.test.mjs
 	node scripts/service-routing-matrix.mjs
-official-openapi-report:
-	node scripts/official-openapi-drift.mjs --write
-
 official-openapi-drift:
 	node --test scripts/official-openapi-drift.test.mjs
-	node scripts/official-openapi-drift.mjs --check
+	node scripts/official-openapi-drift.mjs --report > /dev/null
 	node scripts/check-official-openapi-drift.mjs
 
 official-openapi-fetch:

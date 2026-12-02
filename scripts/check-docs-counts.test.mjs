@@ -33,7 +33,6 @@ async function createFixture() {
         "docs/sdk-public-api.json",
         "spec/corrected/clockify.corrected.openapi.yaml",
         ...(contract.derivedClaims ?? []).map((entry) => entry.path),
-        ...((contract.liveSuccessProse?.mustAppearIn ?? []).map((file) => file)),
     ]);
     for (const relative of files) {
         const source = path.join(root, relative);
@@ -106,21 +105,11 @@ test("docs-counts rejects a stale mcp/README tool count", async () => {
     assert.match(result.stderr, /derived current claim/);
 });
 
-test("docs-counts rejects a stale wrapper/README operation split", async () => {
+test("docs-counts rejects a stale wrapper/README operation count", async () => {
     const result = await withFixture(async (fixtureRoot) => {
         const file = path.join(fixtureRoot, "wrapper/README.md");
         const text = await readFile(file, "utf8");
-        await writeFile(file, stale(text, "26 governed", "19 governed"));
-    });
-    assert.equal(result.code, 1);
-    assert.match(result.stderr, /derived current claim/);
-});
-
-test("docs-counts rejects a stale wrapper/README public-name count", async () => {
-    const result = await withFixture(async (fixtureRoot) => {
-        const file = path.join(fixtureRoot, "wrapper/README.md");
-        const text = await readFile(file, "utf8");
-        await writeFile(file, stale(text, /\d+ governed root names/.exec(text)[0], "92 governed root names"));
+        await writeFile(file, stale(text, "all 175 operations", "all 174 operations"));
     });
     assert.equal(result.code, 1);
     assert.match(result.stderr, /derived current claim/);

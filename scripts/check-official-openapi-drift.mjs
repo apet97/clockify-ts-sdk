@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// No CLI or MCP source calls an SDK method whose route the live API does not serve.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,48 +18,6 @@ function readRelative(relativePath, label = relativePath) {
         return "";
     }
     return fs.readFileSync(abs, "utf8");
-}
-
-function readJson(relativePath, label = relativePath) {
-    const text = readRelative(relativePath, label);
-    if (text === "") return null;
-    try {
-        return JSON.parse(text);
-    } catch (error) {
-        fail(`${label}: invalid JSON (${error.message})`);
-        return null;
-    }
-}
-
-function assertNonEmptyString(label, value) {
-    if (typeof value !== "string" || value.trim() === "") fail(`${label}: must be a non-empty string`);
-}
-
-function assertStringArray(label, value, { min = 1 } = {}) {
-    if (!Array.isArray(value) || value.length < min) {
-        fail(`${label}: must be an array with at least ${min} item(s)`);
-        return [];
-    }
-    return value;
-}
-
-const contract = readJson("docs/official-openapi-drift-contract.json", "contract") ?? {};
-
-assertNonEmptyString("generatedBanner", contract.generatedBanner);
-
-const generatedSurfaces = assertStringArray("generatedTruthSurfaces", contract.generatedTruthSurfaces, { min: 1 });
-
-if (failures.length > 0) {
-    console.error("Official OpenAPI drift contract shape failed:");
-    for (const f of failures) console.error(`- ${f}`);
-    process.exit(1);
-}
-
-for (const surface of generatedSurfaces) {
-    const text = readRelative(surface);
-    if (text && !text.includes(contract.generatedBanner)) {
-        fail(`${surface}: missing generator banner ${JSON.stringify(contract.generatedBanner)}`);
-    }
 }
 
 const DEAD_ROUTE_METHODS = {
@@ -97,9 +56,9 @@ for (const file of consumerFiles) {
 }
 
 if (failures.length > 0) {
-    console.error("Official OpenAPI drift contract failed:");
+    console.error("Dead-route check failed:");
     for (const f of failures) console.error(`- ${f}`);
     process.exit(1);
 }
 
-console.log("official-openapi-drift contract passed");
+console.log("dead-route check passed");

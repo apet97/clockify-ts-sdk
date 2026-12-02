@@ -90,77 +90,77 @@
       "surfaces": ["live-tests"],
       "secret": false,
       "requiredFor": ["exact confirmation of the fingerprint-pinned sacrificial workspace"],
-      "evidence": ["scripts/live/orchestrator.mjs", "docs/live-tests.md"]
+      "evidence": ["scripts/live/orchestrator.mjs"]
     },
     {
       "name": "CLOCKIFY_LIVE_PREFIX",
       "surfaces": ["live-tests"],
       "secret": false,
       "requiredFor": ["orchestrator-generated ownership prefix for every live mutation and cleanup rescan"],
-      "evidence": ["scripts/live/orchestrator.mjs", "docs/live-tests.md"]
+      "evidence": ["scripts/live/orchestrator.mjs"]
     },
     {
       "name": "CLOCKIFY_RUN_LIVE_E2E",
       "surfaces": ["live-tests"],
       "secret": false,
       "requiredFor": ["orchestrator-generated opt-in for credentialed live suites"],
-      "evidence": ["scripts/live/orchestrator.mjs", "docs/live-tests.md"]
+      "evidence": ["scripts/live/orchestrator.mjs"]
     },
     {
       "name": "CLOCKIFY_LIVE_SANDBOX_ACK",
       "surfaces": ["live-tests"],
       "secret": false,
       "requiredFor": ["additional explicit approval for the standalone project field-omission mutation probe"],
-      "evidence": ["scripts/live/project-update-omission-probe.mjs", "docs/live-tests.md"]
+      "evidence": ["scripts/live/project-update-omission-probe.mjs"]
     },
     {
       "name": "CLOCKIFY_TEST_USER_ID",
       "surfaces": ["live-tests"],
       "secret": false,
       "requiredFor": ["optional live-evidence discovery fallback; must be unset for a broad campaign unless deliberately pinned"],
-      "evidence": ["scripts/live/generate-live-evidence-manifest.mjs", "docs/live-tests.md"]
+      "evidence": ["scripts/live/generate-live-evidence-manifest.mjs"]
     },
     {
       "name": "CLOCKIFY_TEST_PROJECT_ID",
       "surfaces": ["live-tests"],
       "secret": false,
       "requiredFor": ["optional live-evidence discovery fallback; must be unset for a broad campaign unless deliberately pinned"],
-      "evidence": ["scripts/live/generate-live-evidence-manifest.mjs", "docs/live-tests.md"]
+      "evidence": ["scripts/live/generate-live-evidence-manifest.mjs"]
     },
     {
       "name": "CLOCKIFY_LIVE_EVIDENCE_WORKER",
       "surfaces": ["live-tests"],
       "secret": false,
       "requiredFor": ["campaign-launcher recursion guard; launcher-owned and not an operator input"],
-      "evidence": ["scripts/live/run-live-evidence-campaign.mjs", "scripts/live/generate-live-evidence-manifest.mjs", "docs/live-tests.md"]
+      "evidence": ["scripts/live/run-live-evidence-campaign.mjs", "scripts/live/generate-live-evidence-manifest.mjs"]
     },
     {
       "name": "CLOCKIFY_LIVE_BASE_COMMIT",
       "surfaces": ["live-tests"],
       "secret": false,
       "requiredFor": ["campaign-launcher candidate provenance; launcher-owned and not an operator input"],
-      "evidence": ["scripts/live/run-live-evidence-campaign.mjs", "scripts/live/generate-live-evidence-manifest.mjs", "docs/live-tests.md"]
+      "evidence": ["scripts/live/run-live-evidence-campaign.mjs", "scripts/live/generate-live-evidence-manifest.mjs"]
     },
     {
       "name": "CLOCKIFY_LIVE_OPTIONAL_DOMAINS",
       "surfaces": ["live-tests"],
       "secret": false,
       "requiredFor": ["GOCLMCP optional-domain override explicitly cleared by the root live orchestrator"],
-      "evidence": ["scripts/live/orchestrator.mjs", "docs/live-tests.md"]
+      "evidence": ["scripts/live/orchestrator.mjs"]
     },
     {
       "name": "CLOCKIFY_LIVE_HIGH_RISK_WORKFLOWS",
       "surfaces": ["live-tests"],
       "secret": false,
       "requiredFor": ["GOCLMCP high-risk workflow override explicitly cleared by the root live orchestrator"],
-      "evidence": ["scripts/live/orchestrator.mjs", "docs/live-tests.md"]
+      "evidence": ["scripts/live/orchestrator.mjs"]
     },
     {
       "name": "CLOCKIFY_LIVE_HAPPY_PATH_CAMPAIGNS",
       "surfaces": ["live-tests"],
       "secret": false,
       "requiredFor": ["GOCLMCP extra campaign override explicitly cleared by the root live orchestrator"],
-      "evidence": ["scripts/live/orchestrator.mjs", "docs/live-tests.md"]
+      "evidence": ["scripts/live/orchestrator.mjs"]
     },
     {
       "name": "CLOCKIFY_BASE_URL",
@@ -259,7 +259,6 @@
       ],
       "evidence": [
         "mcp/src/tools/discovery.ts",
-        "docs/migration-guide.md",
         "mcp/README.md"
       ]
     },

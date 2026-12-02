@@ -19,10 +19,8 @@ All examples are safe to read offline and never contain secrets. Live runs use a
 New here? Start with
 [`wrapper/examples/quickstart.ts`](https://github.com/apet97/clockify-ts-sdk/blob/main/wrapper/examples/quickstart.ts)
 — three steps (local diagnostics, client construction, a health probe) as one
-runnable script. It is
-mock-safe: point `CLOCKIFY_BASE_URL` at a mock or sandbox endpoint to run it
-with no live Clockify account. `make examples-run` proves it (and every other
-mock-safe example) against a real mock server on every `perfect-full` run.
+runnable script. Point `CLOCKIFY_BASE_URL` at a mock endpoint to run it
+with no live Clockify account.
 
 ## Job → surface map
 
@@ -56,11 +54,3 @@ The CLI and MCP use the SDK's `clockify-sdk-ts-115/resolve` and
 resolve a project by name. For an expense, pass `--date "2026-06-10"`.
 For a relative report range, use `clk115 reports summary --from yesterday --to today`. See
 `wrapper/examples/auth.ts` for the client setup every example shares.
-
-## Adding an example
-
-An SDK script imports `clockify-sdk-ts-115`, never a local source path, and is listed in
-`wrapper/examples/README.md` (`make examples-contract`). Use placeholders, never secrets or
-customer data. Say whether it runs against a mock, reads live, or writes live and cleans up.
-`make examples-run` runs the mock-safe ones that `scripts/run-mock-examples.mjs` lists and
-checks their output.

@@ -61,7 +61,7 @@ observed on a real workspace. Clockify can change any of this without notice.
   `iterAll` follows it.
 - Page numbers start at 1, with two exceptions that start at 0: the entity changes and a webhook's delivery log. The
   page size has other names too: `limit` for the entity changes, `size` for the delivery log, `pageSize` for shared
-  reports. On 2026-12-01 the web app read the first rows of the log as page 0. `undeliveredWebhookEvents` and
+  reports. The web app reads the first rows of the log as page 0. `undeliveredWebhookEvents` and
   `clk115 api --all` allow for all of it, and the first refuses a `pageSize` above 200.
 - The holidays and the custom fields come as one list, whatever `page-size` says, without `Last-Page`.
 - Without `archived`, a list returns archived and active rows. Only `archived=false` leaves the archived ones out.
@@ -159,7 +159,7 @@ PUT accepts, and applies only your change. A record without a field that the liv
   `discountPercent` in percent. Writing the read names sets them to zero. `invoiceUpdate` converts them.
 - A create ignores `note` and `subject`. Set them with an update.
 - An update with a `taxPercent` sets `applyTaxes` of every item to `TAX1`, and the tax amount is 0 unless
-  `visibleZeroFields` contains `TAX`. This was seen on 2026-11-18 in another workspace and is not in the ledger.
+  `visibleZeroFields` contains `TAX`.
   `invoiceUpdate` adds `TAX`, and refuses an invoice with an item that would lose or gain a tax, for example the second
   one, unless you set `taxPercent`.
 - The status has its own PATCH.
@@ -212,7 +212,7 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 - A delivery carries the webhook's secret in `Clockify-Signature`: a shared secret to compare, not a signature of the
   body. The event's name is in `Clockify-Webhook-Event-Type`, and the body is the record itself, without an envelope.
-  Seen on 2026-12-01 with a webhook made in the web app; add-on webhooks were not observed.
+  Seen with a webhook made in the web app; add-on webhooks were not observed.
 - A delivery that is not accepted is sent again, 34 to 58 seconds later in the three cases seen. The second attempt has a
   new `Idempotency-Key`, so the header identifies the attempt. The log has one row per event, with the body that was sent,
   and keeps seven days; `undeliveredWebhookEvents` reads what never arrived.
