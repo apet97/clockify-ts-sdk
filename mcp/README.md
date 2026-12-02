@@ -1,8 +1,7 @@
 # @apet97/clockify-mcp-115
 
 TypeScript MCP server for Clockify, built on
-`clockify-sdk-ts-115`. It is the Node sibling to
-[`apet97/go-clockify`](https://github.com/apet97/go-clockify). Local stdio
+`clockify-sdk-ts-115`. Local stdio
 serves one user and one pinned `CLOCKIFY_WORKSPACE_ID`; the optional remote
 binary accepts each caller’s Clockify API key over stateless HTTP. Both keep
 workflow tools first and domain CRUD second.
@@ -459,7 +458,7 @@ Demo fixture helpers (one call per line):
 
 `clockify_demo_seed` and `clockify_demo_cleanup` ship by default rather
 than behind a flag: they participate in the root `make perfect-live`
-sandbox proof that all SDK/CLI/MCP/GOCLMCP surfaces leave zero objects
+sandbox proof that the SDK, CLI and MCP surfaces leave zero objects
 behind. `demo_seed`
 creates only prefix-namespaced objects, and `clockify_demo_cleanup` requires a
 stored-preview confirmation token and publishes `destructiveHint:true` so a
@@ -680,16 +679,6 @@ const ctx = loadContext(process.env, {
 
 const server = buildServer(ctx);
 ```
-
-## TypeScript vs Go MCP
-
-| | `@apet97/clockify-mcp-115` | `go-clockify` |
-|---|---|---|
-| Language | TypeScript / Node 22.13+ | Go |
-| Transport | dual-era stdio; authenticated stateless HTTP | stdio |
-| Tools | 165 | 156 |
-| Strength | Node install, SDK-vendor style workflows, full domain CRUD | Drift gates, reports, raw API fallback, broader live evidence |
-| Use when | You want a pure-JS Clockify MCP with workflow-complete daily use | You need the canonical, drift-gated reference server |
 
 ## Development
 

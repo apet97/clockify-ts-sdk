@@ -6,8 +6,8 @@ Accepted.
 
 ## Context
 
-Live proof mutates Clockify state. SDK, CLI, MCP, and GOCLMCP live tests
-can create, update, delete, and inspect real workspace objects. Running
+Live proof mutates Clockify state. SDK, CLI, and MCP live tests can
+create, update, delete, and inspect real workspace objects. Running
 those flows against a customer workspace would turn proof into an
 incident.
 

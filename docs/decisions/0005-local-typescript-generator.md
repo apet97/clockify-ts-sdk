@@ -7,8 +7,8 @@ Accepted. Since 2026-12-01 the corrected spec's source is this repository
 
 ## Context
 
-GOCLMCP remains the canonical API truth, and
-`spec/corrected/clockify.corrected.openapi.yaml` remains the local snapshot.
+`spec/corrected/clockify.corrected.openapi.yaml` is the API shape the SDK is
+generated from.
 The TypeScript package needs reproducible code generation without a hosted
 generator account, Docker-only generator container, API token, or paid
 entitlement.

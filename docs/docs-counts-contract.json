@@ -134,8 +134,7 @@
           "source": "docs/mcp-tools.json",
           "pointer": "summary.totalTools",
           "templates": [
-            "{value} tools:",
-            "| Tools | {value} |"
+            "{value} tools:"
           ]
         }
       ]

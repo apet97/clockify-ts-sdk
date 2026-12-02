@@ -183,7 +183,7 @@ instead of the single blanket `environment`/`baseUrl` override (the two are
 mutually exclusive — pass one or the other, never both — and an invalid
 `routing` value throws synchronously, before the client is constructed).
 
-Since 0.13.0 (ROUTE-002) `routing` is applied at request dispatch: the factory
+`routing` is applied at request dispatch: the factory
 resolves it into a sparse per-service base-URL map that the generated request
 runtime consults per operation. Precedence is `baseUrl` > `environment` > the
 routing service URL > the operation's own `servers` override > the default

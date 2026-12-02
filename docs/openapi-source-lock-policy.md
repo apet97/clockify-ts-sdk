@@ -7,11 +7,8 @@ checkable question instead of an implicit claim in a roadmap receipt.
 
 ## The source is this repository
 
-Since 2026-12-01 `apet97/go-clockify` is no longer the spec source. This
-repository is: spec changes are made here and land on `main` here.
-
-The lock therefore no longer compares the spec with an independent upstream.
-The locked commit, the spec and the provenance record it pins as the composer
+Spec changes are made here and land on `main` here
+([ADR 0007](./decisions/0007-corrected-spec-source.md)). The locked commit, the spec and the provenance record it pins as the composer
 all belong to this repository. A passing `make openapi-source-lock` proves that
 the locked commit is public and still serves the approved bytes. It does not
 prove that a second, separately maintained source agrees with them; the

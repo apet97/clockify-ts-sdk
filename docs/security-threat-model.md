@@ -69,7 +69,7 @@ changes from weakening the boring safety rails that matter.
   pack snapshot without requiring live credentials.
 - `make perfect-full` adds contract-gates, release-proof, generator, local SDK
   codegen, package, and packed-consumer proof.
-- `make perfect-live` is the accepted local SDK/CLI/MCP/GOCLMCP cleanup proof;
+- `make perfect-live` is the accepted local SDK/CLI/MCP cleanup proof;
   `make mcp-remote-live-proof` separately proves the authenticated remote
   composition and its database teardown against the same guarded sandbox.
 - `make mcp-remote-proof` exercises API-key requests and owns isolated PostgreSQL, OAuth, encryption,

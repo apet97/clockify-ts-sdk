@@ -4,6 +4,8 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 
 ## [Unreleased]
 
+- Docs: the README no longer compares this server with `go-clockify` or links the removed positioning, north-star, naming and context-measurement docs. Tool naming points at `docs/operation-parity.md`.
+
 ## [9.0.0] — 2026-12-02
 
 - **BREAKING** `MissingCredentialsError` from `./client` no longer has a `missing` property. Its message still names each missing variable, and nothing in this repository read the property.
