@@ -1,15 +1,15 @@
 {
   "schemaVersion": 2,
   "attestationMode": "base-commit-plus-content-hashes",
-  "baseCommit": "b09313b24b9c864498c3bea1d369f0ef630948a6",
-  "verifiedAt": "2026-12-02T18:56:10.438Z",
-  "manifestSha256": "f01da2fa4f66d71fe6bcf1e8b280c16d62c22d10014818fd235d2f3c22cb8d10",
-  "campaignReceiptSha256": "ff18a6cf1486a6e1ce53a9aad330f37e2bb42f76da370e6a07199a9b2257be25",
-  "approvalReceiptSha256": "57c59a192371c87e1c4be2bedc24e06b2fb4c8cf7522fc9dfb60f7596b326776",
-  "inputFingerprint": "0bb7ba198ca9cb5a49f4c724d69027cab08fdb9a13ae3d97206bd9de3be97f94",
+  "baseCommit": "ec23bd694cd4872f5cd85d20eb51888b1ed87743",
+  "verifiedAt": "2026-12-02T18:59:51.325Z",
+  "manifestSha256": "b678178f7a0f346593194170b9bf552655d441cde29f73a0152a020a25560058",
+  "campaignReceiptSha256": "9a5ea74436b5fad92c160324a17f1049017c25712dab1ee42b31b8538bc29000",
+  "approvalReceiptSha256": "45be3add80c43995463f69dd5a18f50869fb3274161983ce93674b29900cfb22",
+  "inputFingerprint": "0584ed22250897d049687dba361138ef2825c69c5b51b1527e78dd687e53be4b",
   "inputHashes": {
-    "spec/surface/openapi-source-lock.json": "d78c518c0abce24eee3ce125499cb5a64c9d92c1d8ece8df2421912f4d63931a",
-    "spec/corrected/clockify.corrected.openapi.yaml": "54c0724c0878229e218e77575155a826f4cd60e45b1a5ddfd997c369ec9084d3",
+    "spec/surface/openapi-source-lock.json": "3da87e37ee005e53967764010b494929e09d6452aa9f4b498068705683c50500",
+    "spec/corrected/clockify.corrected.openapi.yaml": "91fb4ce4b605a4cb6da883d1b1483a64ded6c916c37ae1b07dec6918d0f5f6be",
     "spec/surface/openapi-operations.json": "e375254a4ec9fa3ededc6bc3b320336f51e59e7bb263bad717334a57cd85dc1c",
     "spec/evidence/live-sandbox-fingerprint.json": "2e07aaf6dd1ac80a65f2278d3103b49f60d141a3ab0294bd8b29ce9657c85a36",
     "spec/evidence/live-evidence-currentness-contract.json": "8ffc33aa3035898d3cdeaedf47c0f04020eb0718ae323a11c6b1010788b899cf",
@@ -42,8 +42,8 @@
     "scripts/check-live-evidence-currentness.mjs": "162358a5815a55ac989e615e0a6fe129c7e08562e1c07cc1a5d9ff321a0571fa",
     "scripts/record-live-evidence-currentness.mjs": "322e8c51cd78d01d0bf9b58a344acc0921e2ec3346ad07c5b41b613386c216b7",
     "scripts/import-live-evidence-manifest.mjs": "36145226c03c0a87fdac26378231b7c83961cf20c3bd21f79ea4dbefbd2b15c5",
-    "spec/evidence/live-evidence-manifest.json": "f01da2fa4f66d71fe6bcf1e8b280c16d62c22d10014818fd235d2f3c22cb8d10",
-    "spec/evidence/live-evidence-campaign-receipt.json": "ff18a6cf1486a6e1ce53a9aad330f37e2bb42f76da370e6a07199a9b2257be25",
-    "spec/evidence/live-evidence-approval.json": "57c59a192371c87e1c4be2bedc24e06b2fb4c8cf7522fc9dfb60f7596b326776"
+    "spec/evidence/live-evidence-manifest.json": "b678178f7a0f346593194170b9bf552655d441cde29f73a0152a020a25560058",
+    "spec/evidence/live-evidence-campaign-receipt.json": "9a5ea74436b5fad92c160324a17f1049017c25712dab1ee42b31b8538bc29000",
+    "spec/evidence/live-evidence-approval.json": "45be3add80c43995463f69dd5a18f50869fb3274161983ce93674b29900cfb22"
   }
 }
