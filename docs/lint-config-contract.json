@@ -31,27 +31,27 @@
     },
     {
       "rule": "@typescript-eslint/no-unsafe-member-access",
-      "packages": ["cli", "mcp"],
+      "packages": ["cli"],
       "rationale": "marshals loosely-typed"
     },
     {
       "rule": "@typescript-eslint/no-unsafe-assignment",
-      "packages": ["cli", "mcp"],
+      "packages": ["cli"],
       "rationale": "marshals loosely-typed"
     },
     {
       "rule": "@typescript-eslint/no-unsafe-call",
-      "packages": ["cli", "mcp"],
+      "packages": ["cli"],
       "rationale": "marshals loosely-typed"
     },
     {
       "rule": "@typescript-eslint/no-unsafe-argument",
-      "packages": ["cli", "mcp"],
+      "packages": ["cli"],
       "rationale": "marshals loosely-typed"
     },
     {
       "rule": "@typescript-eslint/no-unsafe-return",
-      "packages": ["cli", "mcp"],
+      "packages": ["cli"],
       "rationale": "marshals loosely-typed"
     },
     {

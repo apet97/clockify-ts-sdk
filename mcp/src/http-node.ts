@@ -338,7 +338,9 @@ function nodeRequestDeclaresBody(request: NodeIncomingMessageLike): boolean {
     );
 }
 
-function forceConnectionClose(response: Parameters<NodeMcpRequestHandler>[1]): void {
+function forceConnectionClose(
+    response: Parameters<NodeMcpRequestHandler>[1] & { setHeader?: (name: string, value: string) => unknown },
+): void {
     if (
         "shouldKeepAlive" in response &&
         typeof response.shouldKeepAlive === "boolean"

@@ -80,16 +80,9 @@ export default [
                 },
             ],
             "import-x/no-cycle": "error",
-            // The server marshals loosely-typed Clockify API responses; the
-            // unsafe-* family floods on that legitimate `unknown` handling, and
-            // tool/resource handlers are async by SDK interface. The
-            // higher-value rules (no-base-to-string, restrict-template-
-            // expressions, no-redundant-type-constituents, import order) stay on.
-            "@typescript-eslint/no-unsafe-member-access": "off",
-            "@typescript-eslint/no-unsafe-assignment": "off",
-            "@typescript-eslint/no-unsafe-call": "off",
-            "@typescript-eslint/no-unsafe-argument": "off",
-            "@typescript-eslint/no-unsafe-return": "off",
+            // The server marshals loosely-typed Clockify API responses through
+            // tool and resource handlers that are async by SDK interface, so a
+            // handler that awaits nothing is normal here.
             "@typescript-eslint/require-await": "off",
         },
     },

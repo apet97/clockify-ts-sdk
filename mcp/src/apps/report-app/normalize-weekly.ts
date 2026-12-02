@@ -110,7 +110,7 @@ function weeklyRow(
         const scanCount = Math.min(days.length, WEEKLY_DAY_SCAN_LIMIT);
         ignoredDays += days.length - scanCount;
         for (let index = 0; index < scanCount; index += 1) {
-            const rawDay = days[index];
+            const rawDay: unknown = days[index];
             if (!isRecord(rawDay)) {
                 ignoredDays += 1;
                 continue;

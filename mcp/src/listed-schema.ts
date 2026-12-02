@@ -13,7 +13,7 @@ export type ListedSchemaCache = Map<string, JsonSchema>;
 export function initialListedSchemaCache(): ListedSchemaCache {
     const file = new URL("./generated/tool-inputs.json", import.meta.url);
     if (!existsSync(file)) return new Map();
-    const inputs: Record<string, JsonSchema> = JSON.parse(readFileSync(file, "utf8"));
+    const inputs = JSON.parse(readFileSync(file, "utf8")) as Record<string, JsonSchema>;
     return new Map(Object.entries(inputs).map(([name, schema]) => [
         JSON.stringify([name, "input", "draft-2020-12"]),
         deepFreeze(schema),
