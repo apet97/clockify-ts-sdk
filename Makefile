@@ -222,8 +222,7 @@ cli-contract:
 cli-write-safety:
 	node scripts/check-cli-write-safety.mjs
 lint-config:
-	node --test scripts/check-lint-config.test.mjs
-	node scripts/check-lint-config.mjs
+	node --test scripts/eslint-config.test.mjs
 
 wrapper-gates:
 	cd wrapper && npm run type-check && npm test && npm run build && npm run build:smoke && npm pack --dry-run

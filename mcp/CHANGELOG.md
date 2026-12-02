@@ -8,6 +8,7 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 - Internal: lint rejects `as never` and an assertion to a request type in `src`. It replaces the consumer cast budget, a release-only analyzer of request casts.
 - Internal: the benchmark that drove real Claude and Codex hosts against the server is gone (`mcp/scripts/host-*.mjs` except `host-upstream.mjs`). Its results were already recorded, and its test ran on every context-budget check.
 - Internal: `tsconfig.json` extends the shared `tsconfig.base.json` at the repository root, which holds the strictness flags of all three packages. The tsconfig parity gate that kept three copies equal is gone. The resolved compiler options and the build output are unchanged.
+- Internal: the ESLint config extends the shared `eslint.base.mjs` at the repository root and keeps only its own parser project, ignores and rule exceptions. The lint config gate and its allowlist contract, which kept three copies aligned, are gone. `eslint --print-config` gives the same result for sampled files, and lint visits the same files.
 
 ## [9.0.0] — 2026-12-02
 
