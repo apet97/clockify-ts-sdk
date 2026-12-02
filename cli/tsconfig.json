@@ -1,29 +1,16 @@
 {
+    "extends": "../tsconfig.base.json",
     "compilerOptions": {
-        "target": "ES2022",
         "module": "ESNext",
         "moduleResolution": "Bundler",
         "lib": ["ES2022"],
-        "types": ["node"],
-        "noEmit": true,
         "rootDir": ".",
-        "strict": true,
-        "esModuleInterop": true,
-        "skipLibCheck": true,
         "forceConsistentCasingInFileNames": true,
         "declaration": false,
         "sourceMap": false,
         "removeComments": true,
         "resolveJsonModule": true,
-        "allowSyntheticDefaultImports": true,
-        "isolatedModules": true,
-        "noUncheckedIndexedAccess": true,
-        "noImplicitOverride": true,
-        "exactOptionalPropertyTypes": true,
-        "noImplicitReturns": true,
-        "noFallthroughCasesInSwitch": true,
-        "noUnusedLocals": true,
-        "noUnusedParameters": true
+        "allowSyntheticDefaultImports": true
     },
     "include": ["src/**/*.ts", "tests/**/*.ts"],
     "exclude": ["node_modules", "dist"]

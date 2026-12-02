@@ -6,6 +6,7 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 
 - Internal: a test no longer checks that `docs/api-behavior.md` cites entries of the evidence ledger, which is gone. The test that the doc names helpers and fields that exist stays.
 - Internal: lint rejects `as never` and an assertion to a request type in `src`. It replaces the consumer cast budget, a release-only analyzer of request casts that missed `as never` on `tags.create`.
+- Internal: `tsconfig.json` extends the shared `tsconfig.base.json` at the repository root, which holds the strictness flags of all three packages. The tsconfig parity gate that kept three copies equal is gone. The resolved compiler options and the build output are unchanged.
 
 ## [8.0.0] — 2026-12-02
 

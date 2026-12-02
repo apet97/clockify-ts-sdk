@@ -14,7 +14,7 @@
 	package-contract sdk-public-api examples-contract examples-run snippet-compile \
 	env-contract dependency-boundary tag-hygiene version-consistency secret-hygiene container-hardening gitleaks-config \
 	breaking-typecheck published-surface-diff \
-	mcp-contract mcp-write-safety mcp-write-safety-run cli-contract cli-write-safety lint-config tsconfig-parity \
+	mcp-contract mcp-write-safety mcp-write-safety-run cli-contract cli-write-safety lint-config \
 	mock-contract replay-fixtures cassettes-run fixture-mock-parity \
 	readme-tables readme-tables-drift changelog-drift docs-counts doc-integrity docs-quality \
 	wrapper-gates cli-gates mcp-gates \
@@ -51,7 +51,7 @@ contract-gates: \
 	mock-contract replay-fixtures cassettes-run fixture-mock-parity \
 	package-contract sdk-public-api examples-contract examples-run snippet-compile \
 	env-contract dependency-boundary mcp-contract mcp-schema-parity mcp-write-safety-run mcp-context-budget \
-	cli-contract cli-write-safety lint-config tsconfig-parity \
+	cli-contract cli-write-safety lint-config \
 	secret-hygiene container-hardening tag-hygiene version-consistency changelog-drift ci-contract release-scripts live-harness-tests \
 	error-docs-drift error-registry troubleshooting-drift readme-tables-drift docs-quality
 
@@ -224,9 +224,6 @@ cli-write-safety:
 lint-config:
 	node --test scripts/check-lint-config.test.mjs
 	node scripts/check-lint-config.mjs
-tsconfig-parity:
-	node --test scripts/check-tsconfig-parity.test.mjs
-	node scripts/check-tsconfig-parity.mjs
 
 wrapper-gates:
 	cd wrapper && npm run type-check && npm test && npm run build && npm run build:smoke && npm pack --dry-run

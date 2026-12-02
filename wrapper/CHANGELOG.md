@@ -11,6 +11,7 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 - Internal: tests cover how `mapPage` keeps the `Last-Page` header for `readPage`. They kill the five `iter.ts` mutants that held the module below its 100% mutation floor since 7.0.0.
 - Internal: `tsconfig.json` no longer names the deleted consumer cast budget contract.
 - Internal: the two Stryker comments in `ensure.ts` that a comment cleanup cut mid-sentence are whole again, the lint config names its scope without a stale file list, and `tsconfig.json` drops its `_strictnessNote`, which pointed at the deleted evidence ledger.
+- Internal: `tsconfig.json` extends the shared `tsconfig.base.json` at the repository root, which holds the strictness flags of all three packages. The tsconfig parity gate that kept three copies equal is gone. The resolved compiler options and the build output are unchanged.
 
 ## [7.0.1] — 2026-12-02
 
