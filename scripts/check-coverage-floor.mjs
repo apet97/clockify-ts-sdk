@@ -92,7 +92,13 @@ if (!Array.isArray(contract.packages) || contract.packages.length !== 3) {
 }
 
 const expectedPackages = new Set(["wrapper", "cli", "mcp"]);
+const packageFlag = process.argv.indexOf("--package");
+const onlyPackage = packageFlag === -1 ? null : process.argv[packageFlag + 1];
+if (onlyPackage !== null && !expectedPackages.has(onlyPackage)) {
+    fail("--package", `must be one of ${[...expectedPackages].join(", ")}`);
+}
 const verified = new Set();
+const checked = [];
 const headContract = readHeadContract();
 
 for (const pkg of Array.isArray(contract.packages) ? contract.packages : []) {
@@ -106,6 +112,8 @@ for (const pkg of Array.isArray(contract.packages) ? contract.packages : []) {
         continue;
     }
     verified.add(id);
+    if (onlyPackage !== null && id !== onlyPackage) continue;
+    checked.push(id);
     const summary = readJson(pkg?.summary, `${id}.summary`);
     if (summary == null) continue;
     const total = summary.total ?? {};
@@ -142,4 +150,4 @@ if (failures.length > 0) {
     process.exit(1);
 }
 
-console.log(`coverage floor check passed (${[...verified].join(", ")}; ${METRICS.length} metrics each).`);
+console.log(`coverage floor check passed (${checked.join(", ")}; ${METRICS.length} metrics each).`);

@@ -46,7 +46,13 @@ jobs:
       - name: Install completion shells
         if: matrix.target.package == 'cli'
         run: sudo apt-get update && sudo apt-get install -y zsh fish
-      - run: npm test -w ${{ matrix.target.workspace }}
+      - if: matrix.node != '22.13.0'
+        run: npm test -w ${{ matrix.target.workspace }}
+      - name: Test with coverage and check the coverage floor
+        if: matrix.node == '22.13.0'
+        run: |
+          npm run test:coverage -w ${{ matrix.target.workspace }}
+          node scripts/check-coverage-floor.mjs --package ${{ matrix.target.package }}
       - run: npm run build -w ${{ matrix.target.workspace }}
       - if: matrix.target.package == 'wrapper'
         run: npm run build:smoke -w @apet97/clockify115-sdk
@@ -59,7 +65,7 @@ jobs:
         run: node scripts/pack-snapshot.mjs --pkg=${{ matrix.target.package }} --check
 
   contracts:
-    name: Contracts and coverage / Node 22.13.0
+    name: Contracts / Node 22.13.0
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -81,12 +87,10 @@ jobs:
           CLOCKIFY_WORKSPACE_ID: ""
           GITHUB_BASE_REF: ${{ github.base_ref }}
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
-      - name: Install completion shells
-        run: sudo apt-get update && sudo apt-get install -y zsh fish
-      - name: Executable contract and coverage proof
+      - name: Executable contract proof
         run: >-
           make sdk-codegen-drift sdk-codegen-test codegen-determinism
-          build-determinism generator-comparison pack-smoke coverage mutation-ci
+          build-determinism generator-comparison pack-smoke mutation-ci
         env:
           GITHUB_BASE_REF: ${{ github.base_ref }}
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
