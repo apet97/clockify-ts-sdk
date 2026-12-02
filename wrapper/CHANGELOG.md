@@ -9,6 +9,7 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 - The recovery text of the `dead_route` error code points at the "Routes that do not work" list in `docs/api-behavior.md` instead of the evidence ledger, which is gone. The code is unchanged.
 - Docs: the README no longer points at the evidence ledger.
 - Internal: tests cover how `mapPage` keeps the `Last-Page` header for `readPage`. They kill the five `iter.ts` mutants that held the module below its 100% mutation floor since 7.0.0.
+- Internal: `tsconfig.json` no longer names the deleted consumer cast budget contract.
 
 ## [7.0.1] — 2026-12-02
 

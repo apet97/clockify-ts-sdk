@@ -5,6 +5,7 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 ## [Unreleased]
 
 - Docs: the README no longer compares this server with `go-clockify` or links the removed positioning, north-star, naming and context-measurement docs. Tool naming points at `docs/operation-parity.md`.
+- Internal: lint rejects `as never` and an assertion to a request type in `src`. It replaces the consumer cast budget, a release-only analyzer of request casts.
 
 ## [9.0.0] — 2026-12-02
 

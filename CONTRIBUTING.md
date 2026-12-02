@@ -99,11 +99,9 @@ the parity matrix compares with. A fresh clone needs `make sdk-codegen` before a
     writes. An id of 24 hex digits passes through. A name that is unknown or ambiguous stops
     the tool. `mcp/src/arg-shapes.ts` coerces arguments without changing the JSON Schema that
     the model sees. Change the tool, its test and the discrepancy ledger together.
-11. **Request casts of the CLI and the MCP server stay at zero.** `make consumer-cast-budget`
-    rejects every way to let an untyped value reach a generated request. Build request unions
-    directly and use `ClockifyRequestBody<T>` for bodies. The exception arrays in
-    `docs/consumer-cast-budget-contract.json` are empty and stay empty without a maintainer
-    decision.
+11. **Never cast a request of the CLI or the MCP server.** Build request unions directly and
+    use `ClockifyRequestBody<T>` for bodies. ESLint rejects `as never` and an assertion to a
+    request type in `cli/src` and `mcp/src`.
 12. **Keep secrets in your shell.** Never commit, echo or paste `CLOCKIFY_API_KEY` or
     `CLOCKIFY_WORKSPACE_ID`. `make secret-hygiene` looks for them, and gitleaks looks deeper.
 

@@ -65,7 +65,7 @@ alongside the behavior they pin.
 | [`fixture-mock-parity-map.json`](./fixture-mock-parity-map.json), [`replay-fixtures-contract.json`](./replay-fixtures-contract.json) | fixture and replay gates |
 | [`service-routing-matrix.json`](./service-routing-matrix.json) | `service-routing-matrix`, `wrapper/tests/routing-matrix-equality.test.ts` |
 | [`coverage-contract.json`](./coverage-contract.json), [`mutation-score-contract.json`](./mutation-score-contract.json) | coverage floors and Stryker score floors |
-| [`performance-budgets.json`](./performance-budgets.json), [`consumer-cast-budget-contract.json`](./consumer-cast-budget-contract.json) | `performance-budgets`, `consumer-cast-budget` |
+| [`performance-budgets.json`](./performance-budgets.json) | `performance-budgets` |
 | [`openapi-source-lock.json`](./openapi-source-lock.json), [`live-sandbox-fingerprint.json`](./live-sandbox-fingerprint.json), [`live-evidence-currentness-contract.json`](./live-evidence-currentness-contract.json) | source-lock and live-evidence gates |
 | [`ci-contract.json`](./ci-contract.json) | `check-ci-contract` (workflow inventory, pins, permissions, step order, release Node binding) |
 | [`docs-counts-contract.json`](./docs-counts-contract.json) | `check-docs-counts` (cross-source counts, stale-count denylist) |

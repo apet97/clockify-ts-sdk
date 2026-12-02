@@ -13,7 +13,7 @@
 	generator-comparison \
 	package-contract sdk-public-api examples-contract examples-run snippet-compile \
 	env-contract dependency-boundary tag-hygiene version-consistency secret-hygiene container-hardening gitleaks-config \
-	breaking-typecheck consumer-cast-budget consumer-cast-budget-run published-surface-diff \
+	breaking-typecheck published-surface-diff \
 	mcp-contract mcp-write-safety mcp-write-safety-run cli-contract cli-write-safety lint-config tsconfig-parity \
 	mock-contract replay-fixtures cassettes cassettes-run fixture-mock-parity \
 	readme-tables readme-tables-drift changelog-drift docs-counts doc-integrity docs-quality \
@@ -25,7 +25,7 @@ help:
 	@printf '%s\n' \
 	'Aggregates:' \
 	'  make contract-gates   Offline API-truth, package, security, release-workflow and doc checks (CI).' \
-	'  make release-proof    breaking-typecheck, operation coverage, consumer cast budget, published-surface diff, live-evidence currentness.' \
+	'  make release-proof    breaking-typecheck, operation coverage, published-surface diff, live-evidence currentness.' \
 	'  make perfect-fast     scripts/verify.mjs fast: codegen, build, lint, type-check, tests, pack snapshot, perf.' \
 	'  make perfect-full     contract-gates + release-proof + scripts/verify.mjs full.' \
 	'  make formal-verify    Run formal/verify.mjs when present.' \
@@ -57,7 +57,7 @@ contract-gates: \
 	secret-hygiene container-hardening tag-hygiene version-consistency changelog-drift ci-contract release-scripts live-harness-tests \
 	error-docs-drift error-registry troubleshooting-drift readme-tables-drift docs-quality
 
-release-proof: breaking-typecheck operation-coverage-run consumer-cast-budget-run published-surface-diff \
+release-proof: breaking-typecheck operation-coverage-run published-surface-diff \
 	live-evidence-currentness
 formal-verify:
 	@if [ -f formal/verify.mjs ]; then node --test formal/sync.test.mjs && node formal/verify.mjs; \
@@ -282,11 +282,6 @@ mcpb-smoke: mcpb
 
 breaking-typecheck:
 	npm run type-check:breaking -w clockify-sdk-ts-115
-consumer-cast-budget: sdk-wrapper-build breaking-typecheck
-	$(MAKE) --no-print-directory consumer-cast-budget-run
-consumer-cast-budget-run:
-	node --test scripts/check-consumer-cast-budget.test.mjs
-	node scripts/check-consumer-cast-budget.mjs
 
 published-surface-diff:
 	node --test scripts/lib/published-artifact.test.mjs scripts/published-surface-diff/diff-engine.test.mjs \

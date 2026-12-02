@@ -99,6 +99,18 @@ export default [
         },
     },
     {
+        // Request objects are built from the generated types, never asserted into them.
+        files: ["src/**/*.ts"],
+        rules: {
+            "no-restricted-syntax": [
+                "error",
+                { selector: "TSAsExpression[typeAnnotation.type='TSNeverKeyword']", message: "Do not cast to never; build the generated request type." },
+                { selector: "TSAsExpression > TSTypeReference > TSQualifiedName[left.name='ClockifyApi'][right.name=/Request$/]", message: "Annotate the request instead of asserting a generated request type." },
+                { selector: "TSAsExpression > TSTypeReference > Identifier[name=/Request(Body)?$|^ClockifyRequestBody$/]", message: "Annotate the request instead of asserting a request type." },
+            ],
+        },
+    },
+    {
         // The strictTypeChecked rules disabled below all pay for themselves in
         // production code and cost more than they return in a test: a wrong
         // `!` in an assertion fails the test loudly, which is the test's job,
