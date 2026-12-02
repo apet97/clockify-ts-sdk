@@ -148,7 +148,7 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
         {
             title: "Delete a workspace custom field",
             description:
-                "Permanently delete a workspace custom field definition. Run dry_run first, then retry with the returned confirm_token.",
+                "Permanently delete a workspace custom field definition.",
             inputSchema: { customFieldId: z.string().min(1) },
         },
         {
@@ -251,7 +251,7 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
         {
             title: "Remove a custom field from a project",
             description:
-                "Detach one custom field association from a project by ID. Run dry_run first, then retry with the returned confirm_token.",
+                "Detach one custom field association from a project by ID.",
             inputSchema: {
                 projectId: z.string().min(1),
                 customFieldId: z.string().min(1),

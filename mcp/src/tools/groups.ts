@@ -54,7 +54,7 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
         "clockify_groups_get",
         {
             title: "Get a user group",
-            description: "Fetch one user group by ID from the pinned Clockify workspace.",
+            description: "Fetch one user group by ID.",
             inputSchema: { groupId: z.string().min(1) },
             idempotent: true,
         },
@@ -107,7 +107,7 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
         "clockify_groups_update",
         {
             title: "Update a user group",
-            description: "Update one user group's display name in the pinned workspace.",
+            description: "Update one user group's display name.",
             inputSchema: {
                 groupId: z.string().min(1),
                 name: z.string().min(1),
@@ -139,7 +139,7 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
         {
             title: "Delete a user group",
             description:
-                "Permanently delete one user group by ID from the workspace. Run dry_run first, then retry with the returned confirm_token.",
+                "Permanently delete one user group by ID from the workspace.",
             inputSchema: { groupId: z.string().min(1) },
         },
         {
@@ -188,7 +188,7 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
         "clockify_groups_add_member",
         {
             title: "Add a user to a group",
-            description: "Add one user to one user group in the pinned workspace.",
+            description: "Add one user to one user group.",
             inputSchema: {
                 groupId: z.string().min(1),
                 userId: z.string().min(1),
@@ -232,7 +232,7 @@ export function registerGroupsTools(server: McpServer, ctx: Context): void {
         {
             title: "Remove a user from a group",
             description:
-                "Remove one user from one user group in the pinned workspace. Run dry_run first, then retry with the returned confirm_token.",
+                "Remove one user from one user group.",
             inputSchema: {
                 groupId: z.string().min(1),
                 userId: z.string().min(1),

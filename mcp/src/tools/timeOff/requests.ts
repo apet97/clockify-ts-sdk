@@ -81,7 +81,7 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
         "clockify_time_off_requests_get",
         {
             title: "Get a time-off request",
-            description: "Fetch one time-off request by ID from the pinned workspace.",
+            description: "Fetch one time-off request by ID.",
             inputSchema: { requestId: z.string().min(1) },
             idempotent: true,
         },
@@ -251,7 +251,7 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
         {
             title: "Delete a time-off request",
             description:
-                "Permanently delete one PENDING time-off request. Requires policyId — the delete endpoint is policy-scoped (the flat /time-off/requests/{id} route 404s). Only PENDING requests are deletable; terminal APPROVED/REJECTED requests have no delete path. Run dry_run first, then retry with the returned confirm_token.",
+                "Permanently delete one PENDING time-off request. Requires policyId. Only PENDING requests are deletable; terminal APPROVED/REJECTED requests have no delete path.",
             inputSchema: {
                 policyId: z.string().min(1).describe("Policy id (24-hex) or exact policy name."),
                 requestId: z.string().min(1),
@@ -295,7 +295,7 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
         {
             title: "Request time off for another user",
             description:
-                "Submit a time-off request on behalf of another workspace user. Use clockify_request_time_off for your own request. The period shape is policy-unit dependent: a DAYS-unit policy wants start plus days, an HOURS-unit policy wants start plus end. Run dry_run first, then retry with the returned confirm_token.",
+                "Submit a time-off request on behalf of another workspace user. Use clockify_request_time_off for your own request. The period shape is policy-unit dependent: a DAYS-unit policy wants start plus days, an HOURS-unit policy wants start plus end.",
             inputSchema: {
                 policyId: z.string().min(1).describe("Policy id (24-hex) or exact policy name."),
                 userId: z.string().min(1).describe("Workspace user id, exact name, email, or `me`."),

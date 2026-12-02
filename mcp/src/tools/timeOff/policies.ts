@@ -44,7 +44,7 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
         "clockify_time_off_policies_get",
         {
             title: "Get a time-off policy",
-            description: "Fetch one time-off policy by ID from the pinned workspace.",
+            description: "Fetch one time-off policy by ID.",
             inputSchema: { policyId: z.string().min(1) },
             idempotent: true,
         },

@@ -30,7 +30,7 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
         "clockify_users_list",
         {
             title: "List workspace users",
-            description: "List users in the pinned workspace, paginated via page and pageSize.",
+            description: "List users.",
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
@@ -137,7 +137,7 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
         {
             title: "Revoke a workspace role",
             description:
-                "Revokes a workspace role (admin, team manager, project manager) from a user — destructive and admin-scoped: the user loses that role's permissions immediately. Run dry_run first, then retry with the returned confirm_token.",
+                "Revokes a workspace role (admin, team manager, project manager) from a user — destructive and admin-scoped: the user loses that role's permissions immediately.",
             inputSchema: roleInput,
         },
         {
@@ -339,7 +339,7 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
         {
             title: "Invite a user to the workspace",
             description:
-                "Add (invite) a user to the pinned workspace by email — privileged. By default Clockify also sends an invitation email to that outside address (sendEmail:false skips it). Run dry_run first, then retry with the returned confirm_token.",
+                "Add (invite) a user to the workspace by email — privileged. By default Clockify also sends an invitation email to that outside address (sendEmail:false skips it).",
             inputSchema: {
                 email: z.string().min(1),
                 sendEmail: z

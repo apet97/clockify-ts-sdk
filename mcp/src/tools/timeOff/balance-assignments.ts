@@ -72,7 +72,7 @@ export function registerTimeOffBalanceAssignmentsTools(server: McpServer, ctx: C
         {
             title: "Add a time-off balance assignment",
             description:
-                "Add `balance` to the selected users' balance for one policy, in the policy's configured unit. The amount is additive: if a user already has an assignment for the policy, the API adds to it and keeps the same assignment id; if not, the API creates one. Run dry_run first, then retry with the returned confirm_token.",
+                "Add `balance` to the selected users' balance for one policy, in the policy's configured unit. The amount is additive: if a user already has an assignment for the policy, the API adds to it and keeps the same assignment id; if not, the API creates one.",
             inputSchema: {
                 policyId: z.string().min(1).describe("Policy id (24-hex) or exact policy name."),
                 userIds: zStringList(z.array(z.string().min(1)).min(1)).describe(
@@ -163,7 +163,7 @@ export function registerTimeOffBalanceAssignmentsTools(server: McpServer, ctx: C
         {
             title: "Adjust a balance assignment",
             description:
-                "Apply `balanceChange` to one existing balance assignment. The change is a delta added to the current balance, not a replacement value; a negative value withdraws balance. Get the assignment id from clockify_time_off_balance_assignments_list. Run dry_run first, then retry with the returned confirm_token.",
+                "Apply `balanceChange` to one existing balance assignment. The change is a delta added to the current balance, not a replacement value; a negative value withdraws balance. Get the assignment id from clockify_time_off_balance_assignments_list.",
             inputSchema: {
                 balanceAssignmentId: z.string().min(1),
                 policyId: z.string().min(1).describe("Policy id (24-hex) or exact policy name."),
@@ -245,7 +245,7 @@ export function registerTimeOffBalanceAssignmentsTools(server: McpServer, ctx: C
         {
             title: "Delete a balance assignment",
             description:
-                "Permanently delete one balance assignment. The whole accrued balance for that user and policy is removed. The API requires a note and rejects an empty one. Run dry_run first, then retry with the returned confirm_token.",
+                "Permanently delete one balance assignment. The whole accrued balance for that user and policy is removed. The API requires a note and rejects an empty one.",
             inputSchema: {
                 balanceAssignmentId: z.string().min(1),
                 policyId: z.string().min(1).describe("Policy id (24-hex) or exact policy name."),

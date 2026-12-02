@@ -81,7 +81,7 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
         "clockify_shared_reports_list",
         {
             title: "List shared reports",
-            description: "List the pinned workspace's shared (public-link) reports.",
+            description: "List the workspace's shared (public-link) reports.",
             inputSchema: {},
             idempotent: true,
         },

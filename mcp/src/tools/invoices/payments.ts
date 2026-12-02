@@ -72,7 +72,7 @@ export function registerInvoicePaymentTools(server: McpServer, ctx: Context): vo
         {
             title: "Record an invoice payment",
             description:
-                "Record one payment against an invoice. `amount` is in MINOR units (cents). Payments are additive and the API does not deduplicate, so a repeated call records a second payment. The API answers with the updated invoice, so `data.paymentId` is recovered by diffing the payments list around the write and is null when the diff names no single new payment. Run dry_run first, then retry with the returned confirm_token.",
+                "Record one payment against an invoice. `amount` is in MINOR units (cents). Payments are additive and the API does not deduplicate, so a repeated call records a second payment. The API answers with the updated invoice, so `data.paymentId` is recovered by diffing the payments list around the write and is null when the diff names no single new payment.",
             inputSchema: {
                 invoiceId: z.string().min(1),
                 amount: zNumberLike(z.number().int().min(1)).describe(
@@ -152,7 +152,7 @@ export function registerInvoicePaymentTools(server: McpServer, ctx: Context): vo
         {
             title: "Delete an invoice payment",
             description:
-                "Permanently remove one recorded payment from an invoice, which changes the invoice balance and may move its status. Run dry_run first, then retry with the returned confirm_token.",
+                "Permanently remove one recorded payment from an invoice, which changes the invoice balance and may move its status.",
             inputSchema: {
                 invoiceId: z.string().min(1),
                 paymentId: z.string().min(1),

@@ -139,7 +139,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Plan a change (read-only)",
             description:
-                'READ-ONLY planning: explain which Clockify tools a change will use, in order, before anything mutates. For each step it reports the tool, whether it mutates, and whether it needs the dry_run -> confirm_token handshake. Accepts a free-text `goal` (e.g. "invoice Acme", "log yesterday\'s work", "clean demo data") and an optional `entity`. Makes no API calls. Next: call the first tool in the returned plan.',
+                'Read-only plan for a change: the tools it needs in order, which ones write, and which need a dry_run preview. Takes a free-text `goal` such as "invoice Acme". Makes no API calls.',
             inputSchema: {
                 goal: z.string().min(1),
                 entity: z.string().optional(),
@@ -296,7 +296,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Invoice client work",
             description:
-                "Create a draft invoice for a client name or ID. Supports dry_run plus confirm_token.",
+                "Create a draft invoice for a client name or ID.",
             inputSchema: {
                 client: z.string().optional(),
                 client_id: z.string().optional(),
@@ -323,7 +323,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Record expense",
             description:
-                "Record an expense with category and project names or IDs. The amount is in MAJOR currency units (19.99 = $19.99), not cents. Supports dry_run plus confirm_token.",
+                "Record an expense with category and project names or IDs. The amount is in MAJOR currency units (19.99 = $19.99), not cents.",
             inputSchema: {
                 amount: zNumberLike(
                     z
@@ -358,7 +358,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Request time off",
             description:
-                "Create a time-off request with a policy name or ID. Supports dry_run plus confirm_token.",
+                "Create a time-off request with a policy name or ID.",
             inputSchema: {
                 policy: z.string().optional(),
                 policy_id: z.string().optional(),
@@ -405,7 +405,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Schedule work",
             description:
-                "Create a scheduling assignment by user and project names or IDs. Supports dry_run plus confirm_token.",
+                "Create a scheduling assignment by user and project names or IDs.",
             inputSchema: {
                 user: z.string().optional(),
                 user_id: z.string().optional(),

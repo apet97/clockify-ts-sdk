@@ -46,7 +46,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         "clockify_projects_list",
         {
             title: "List projects",
-            description: "List projects in the pinned workspace, paginated via page and pageSize.",
+            description: "List projects.",
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
@@ -84,7 +84,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         "clockify_projects_create",
         {
             title: "Create a project",
-            description: "Create a project in the pinned workspace.",
+            description: "Create a project.",
             inputSchema: {
                 name: PROJECT_NAME_SCHEMA,
                 clientId: z.string().min(1).optional(),
@@ -129,7 +129,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         "clockify_projects_get",
         {
             title: "Get a project",
-            description: "Fetch one project by ID from the pinned Clockify workspace.",
+            description: "Fetch one project by ID.",
             inputSchema: { projectId: z.string().min(1) },
             idempotent: true,
         },
@@ -186,7 +186,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         {
             title: "Update project memberships",
             description:
-                "Replace project memberships with verified workspace users and optional verified user groups. Destructive: this is a full replace, so every current member or group you omit loses access to the project. Rate amounts are integer minor units. Run dry_run first, review the exact resolved request, then retry with the returned confirm_token.",
+                "Replace project memberships with verified workspace users and optional verified user groups. Destructive: this is a full replace, so every current member or group you omit loses access to the project. Rate amounts are integer minor units.",
             inputSchema: {
                 projectId: z.string().min(1),
                 memberships: z.array(PROJECT_MEMBERSHIP_SCHEMA).min(1),
@@ -353,7 +353,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         {
             title: "Delete a project",
             description:
-                "Permanently delete one project by ID. Run dry_run first, then retry with the returned confirm_token.",
+                "Permanently delete one project by ID.",
             inputSchema: { projectId: z.string().min(1) },
         },
         {
@@ -507,7 +507,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         {
             title: "Mark a project as a template",
             description:
-                "Turn an existing project into a reusable template, or turn that flag back off. This does not copy the project; it flags the project itself, so the project keeps its own time entries and members. Run dry_run first, then retry with the returned confirm_token.",
+                "Turn an existing project into a reusable template, or turn that flag back off. This does not copy the project; it flags the project itself, so the project keeps its own time entries and members.",
             inputSchema: {
                 projectId: z.string().min(1).describe("Project id (24-hex) or exact project name."),
                 isTemplate: z.boolean().describe("true marks it a template; false clears the flag."),
@@ -554,7 +554,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         {
             title: "Update project budget and time estimates",
             description:
-                "Set a project's budget estimate (minor units) and/or time estimate (ISO-8601 duration, for example PT40H). Send only the estimate you want to change; each one you send REPLACES that estimate's current settings. Run dry_run first, then retry with the returned confirm_token.",
+                "Set a project's budget estimate (minor units) and/or time estimate (ISO-8601 duration, for example PT40H). Send only the estimate you want to change; each one you send REPLACES that estimate's current settings.",
             inputSchema: {
                 projectId: z.string().min(1).describe("Project id (24-hex) or exact project name."),
                 budgetEstimate: zNumberLike(z.number().int().min(0))

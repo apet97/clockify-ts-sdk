@@ -124,8 +124,8 @@ describe("clockify_tools_search accuracy", () => {
             const targets = new Map([
                 ["clockify_entries_delete", handle], ["clockify_entries_list", handle],
             ]);
-            expect(rankTools(targets, "paginated")[0]).toBe("clockify_entries_list");
-            expect(rankTools(targets, "reject paginated")[0]).toBe("clockify_entries_delete");
+            expect(rankTools(targets, "worked")[0]).toBe("clockify_entries_list");
+            expect(rankTools(targets, "reject worked")[0]).toBe("clockify_entries_delete");
         } finally {
             await server.close();
         }

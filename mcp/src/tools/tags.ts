@@ -15,7 +15,7 @@ export function registerTagsTools(server: McpServer, ctx: Context): void {
         "clockify_tags_list",
         {
             title: "List tags",
-            description: "List tags in the pinned workspace, paginated via page and pageSize.",
+            description: "List tags.",
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
@@ -51,7 +51,7 @@ export function registerTagsTools(server: McpServer, ctx: Context): void {
         {
             title: "Create a tag",
             description:
-                "Create a tag in the pinned workspace for later time-entry classification.",
+                "Create a tag for later time-entry classification.",
             inputSchema: { name: z.string().min(1) },
         },
         async (args) => {
@@ -74,7 +74,7 @@ export function registerTagsTools(server: McpServer, ctx: Context): void {
         "clockify_tags_get",
         {
             title: "Get a tag",
-            description: "Fetch one tag by ID from the pinned Clockify workspace.",
+            description: "Fetch one tag by ID.",
             inputSchema: { tagId: z.string().min(1) },
             idempotent: true,
         },
@@ -95,7 +95,7 @@ export function registerTagsTools(server: McpServer, ctx: Context): void {
         "clockify_tags_update",
         {
             title: "Update a tag",
-            description: "Update a tag's name or archived state in the pinned workspace.",
+            description: "Update a tag's name or archived state.",
             inputSchema: {
                 tagId: z.string().min(1),
                 name: z.string().optional(),
@@ -138,7 +138,7 @@ export function registerTagsTools(server: McpServer, ctx: Context): void {
         {
             title: "Delete a tag",
             description:
-                "Permanently delete one tag by ID. Run dry_run first, then retry with the returned confirm_token.",
+                "Permanently delete one tag by ID.",
             inputSchema: { tagId: z.string().min(1) },
         },
         {

@@ -23,7 +23,7 @@ export function registerClientsTools(server: McpServer, ctx: Context): void {
         "clockify_clients_list",
         {
             title: "List clients",
-            description: "List clients in the pinned workspace, paginated via page and pageSize.",
+            description: "List clients.",
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
@@ -58,7 +58,7 @@ export function registerClientsTools(server: McpServer, ctx: Context): void {
         "clockify_clients_create",
         {
             title: "Create a client",
-            description: "Create a client record in the pinned workspace with optional notes.",
+            description: "Create a client record with optional notes.",
             inputSchema: {
                 name: z.string().min(1),
                 note: z.string().optional(),
@@ -101,7 +101,7 @@ export function registerClientsTools(server: McpServer, ctx: Context): void {
         "clockify_clients_get",
         {
             title: "Get a client",
-            description: "Fetch one client by ID from the pinned Clockify workspace.",
+            description: "Fetch one client by ID.",
             inputSchema: { clientId: z.string().min(1) },
             idempotent: true,
         },
@@ -167,7 +167,7 @@ export function registerClientsTools(server: McpServer, ctx: Context): void {
         {
             title: "Delete a client",
             description:
-                "Permanently delete one client by ID. Run dry_run first, then retry with the returned confirm_token.",
+                "Permanently delete one client by ID.",
             inputSchema: { clientId: z.string().min(1) },
         },
         {

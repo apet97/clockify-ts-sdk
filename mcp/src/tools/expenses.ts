@@ -112,7 +112,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
         "clockify_expenses_get",
         {
             title: "Get an expense",
-            description: "Fetch one expense by ID from the pinned Clockify workspace.",
+            description: "Fetch one expense by ID.",
             inputSchema: { expenseId: z.string().min(1) },
         },
         async (args) => {
@@ -135,7 +135,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
         {
             title: "Delete an expense",
             description:
-                "Permanently delete one expense by ID from the pinned workspace. Run dry_run first, then retry with the returned confirm_token.",
+                "Permanently delete one expense by ID.",
             inputSchema: { expenseId: z.string().min(1) },
         },
         {
@@ -415,7 +415,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
         {
             title: "Delete an expense category",
             description:
-                "Permanently delete an expense category by ID. Run dry_run first, then retry with the returned confirm_token.",
+                "Permanently delete an expense category by ID.",
             inputSchema: { categoryId: z.string().min(1) },
         },
         {

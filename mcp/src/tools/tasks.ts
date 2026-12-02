@@ -17,7 +17,7 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
         {
             title: "List tasks",
             description:
-                "List tasks for a project in the pinned workspace, paginated via page and pageSize.",
+                "List tasks for a project.",
             inputSchema: {
                 projectId: z.string().min(1),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
@@ -107,7 +107,7 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
         "clockify_tasks_get",
         {
             title: "Get a task",
-            description: "Fetch one task by project ID and task ID from the pinned workspace.",
+            description: "Fetch one task by project ID and task ID.",
             inputSchema: {
                 projectId: z.string().min(1),
                 taskId: z.string().min(1),
@@ -190,7 +190,7 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
         {
             title: "Delete a task",
             description:
-                "Permanently delete one task by project ID and task ID. Run dry_run first, then retry with the returned confirm_token.",
+                "Permanently delete one task by project ID and task ID.",
             inputSchema: {
                 projectId: z.string().min(1),
                 taskId: z.string().min(1),

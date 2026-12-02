@@ -263,7 +263,7 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
         {
             title: "Delete a holiday",
             description:
-                "Permanently delete one workspace holiday by ID. Run dry_run first, then retry with the returned confirm_token.",
+                "Permanently delete one workspace holiday by ID.",
             inputSchema: { holidayId: z.string().min(1) },
         },
         {

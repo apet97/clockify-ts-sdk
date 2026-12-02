@@ -44,7 +44,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         {
             title: "List invoices",
             description:
-                "List invoices in the pinned workspace, optionally filtered by one or more invoice statuses and sorted by a column/order.",
+                "List invoices, optionally filtered by one or more invoice statuses and sorted by a column/order.",
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
@@ -252,7 +252,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         {
             title: "Delete an invoice",
             description:
-                "Permanently delete an invoice. Billing-impactful; coordinate before running. Run dry_run first, then retry with the returned confirm_token.",
+                "Permanently delete an invoice. Billing-impactful; coordinate before running.",
             inputSchema: { invoiceId: z.string().min(1) },
         },
         {
@@ -392,7 +392,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         {
             title: "Filter invoice info",
             description:
-                "Search invoice 'info' records (POST /invoices/info) by status / invoice-number filters, sorted and paginated. Complements clockify_invoices_list with the richer info projection.",
+                "Search invoice 'info' records by status / invoice-number filters, sorted and paginated. Complements clockify_invoices_list with the richer info projection.",
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),

@@ -23,7 +23,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
         {
             title: "List time entries (current user)",
             description:
-                "List the current user's time entries in the pinned workspace, paginated via page and pageSize.",
+                "List the current user's time entries: what they worked on today or between any start and end, optionally filtered by description.",
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
@@ -145,7 +145,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
         {
             title: "Delete a time entry",
             description:
-                "Permanently delete one time entry by ID. Run dry_run first, then retry with the returned confirm_token.",
+                "Permanently delete one time entry by ID.",
             inputSchema: { timeEntryId: z.string().min(1) },
         },
         {
@@ -172,7 +172,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
         "clockify_entries_get",
         {
             title: "Get a time entry",
-            description: "Fetch one time entry by ID from the pinned Clockify workspace.",
+            description: "Fetch one time entry by ID.",
             inputSchema: { timeEntryId: z.string().min(1) },
             idempotent: true,
         },
@@ -227,7 +227,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
         {
             title: "Update a time entry",
             description:
-                "Destructive full REPLACE of a time entry (PUT semantics): every optional field you omit — end, description, projectId, taskId, tagIds, billable, and any custom-field values — is CLEARED on the entry. Supply every field you want to keep, or use clockify_fix_entry, which reads the entry first and preserves untouched fields. Run dry_run first, then retry with the returned confirm_token.",
+                "Destructive full REPLACE of a time entry (PUT semantics): every optional field you omit — end, description, projectId, taskId, tagIds, billable, and any custom-field values — is CLEARED on the entry. Supply every field you want to keep, or use clockify_fix_entry, which reads the entry first and preserves untouched fields.",
             inputSchema: {
                 timeEntryId: z.string().min(1),
                 start: z.string().min(1),
@@ -284,7 +284,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
         {
             title: "Mark time entries invoiced",
             description:
-                "Mark the given time entries as invoiced (or clear the flag with invoiced:false) in the pinned workspace.",
+                "Mark the given time entries as invoiced (or clear the flag with invoiced:false).",
             inputSchema: {
                 timeEntryIds: zStringList(z.array(z.string().trim().min(1)).min(1)),
                 invoiced: z.boolean().default(true).optional(),

@@ -111,7 +111,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
         {
             title: "List scheduling assignments",
             description:
-                "List scheduling assignments in the workspace over a date range, with pagination and name filters. start/end are required — the endpoint 400s (code 3001) without them.",
+                "List scheduling assignments in the workspace over a date range, with pagination and name filters. start and end are required.",
             inputSchema: {
                 start: z
                     .string()
@@ -152,7 +152,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
         {
             title: "List scheduling assignments per project",
             description:
-                "Scheduling assignment totals grouped by project. start/end are required for both branches (each 400s without them). Pass a projectId for one project's totals (a dedicated GET endpoint); otherwise the all-projects search.",
+                "Scheduling assignment totals grouped by project. start and end are required. Pass a projectId for one project's totals (a dedicated GET endpoint); otherwise the all-projects search.",
             inputSchema: {
                 projectId: z
                     .string()
@@ -340,9 +340,8 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
             title: "Update a scheduling assignment",
             description:
                 "Edit a scheduling assignment's date range, hours, task, billable flag, or note by ID. " +
-                "This is a PATCH on the recurring-assignment route (the bare /assignments/{id} PUT 404s " +
-                "live), so start+end are required and seriesUpdateOption scopes the edit across a series. " +
-                "The route cannot reassign the user or project — recreate the assignment to move it.",
+                "start and end are required, and seriesUpdateOption scopes the edit across a series. " +
+                "It cannot reassign the user or project; recreate the assignment to move it.",
             inputSchema: {
                 assignmentId: z.string().min(1),
                 start: z
@@ -438,10 +437,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
         {
             title: "Delete a scheduling assignment",
             description:
-                "Permanently delete a scheduling assignment. Hits the recurring-assignment route " +
-                "(DELETE /scheduling/assignments/recurring/{id}; the bare /assignments/{id} DELETE 404s " +
-                "live); seriesUpdateOption scopes the deletion across a recurring series. " +
-                "Run dry_run first, then retry with the returned confirm_token.",
+                "Permanently delete a scheduling assignment. seriesUpdateOption scopes the deletion across a recurring series.",
             inputSchema: {
                 assignmentId: z.string().min(1),
                 seriesUpdateOption: z
@@ -484,7 +480,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
         {
             title: "Copy a scheduling assignment",
             description:
-                "Copy the selected occurrence or series scope to a target user, resolving that user before preview. This operation does not fetch or change the source project, dates, or hours. Run dry_run first, review the exact request, then retry with the returned confirm_token.",
+                "Copy the selected occurrence or series scope to a target user, resolving that user before preview. This operation does not fetch or change the source project, dates, or hours.",
             inputSchema: {
                 assignmentId: z.string().min(1).describe("Source scheduling assignment ID."),
                 userId: z

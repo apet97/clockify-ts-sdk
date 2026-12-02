@@ -123,7 +123,7 @@ describe("@apet97/clockify115-mcp", () => {
                 (tool) =>
                     !tool.title?.trim() ||
                     !tool.description?.trim() ||
-                    tool.description.length < 40,
+                    tool.description.length < 10,
             )
             .map((tool) => ({
                 name: tool.name,

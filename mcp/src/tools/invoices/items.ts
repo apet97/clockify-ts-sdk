@@ -40,7 +40,7 @@ export function registerInvoiceItemTools(server: McpServer, ctx: Context): void 
         {
             title: "Add an invoice line item",
             description:
-                "Append one line item to an existing invoice. Give `unitPrice` in the workspace currency's MINOR units (cents) — the tool scales it to the item wire value for you. Run dry_run first, then retry with the returned confirm_token.",
+                "Append one line item to an existing invoice. Give `unitPrice` in the workspace currency's MINOR units (cents) — the tool scales it to the item wire value for you.",
             inputSchema: {
                 invoiceId: z.string().min(1),
                 description: z.string().min(1),
@@ -110,7 +110,7 @@ export function registerInvoiceItemTools(server: McpServer, ctx: Context): void 
         {
             title: "Delete an invoice line item",
             description:
-                "Permanently remove one line item from an invoice. The item is addressed by its `order` position, not by an id — read clockify_invoices_items_list first, because deleting one item renumbers the rest. Run dry_run first, then retry with the returned confirm_token.",
+                "Permanently remove one line item from an invoice. The item is addressed by its `order` position, not by an id — read clockify_invoices_items_list first, because deleting one item renumbers the rest.",
             inputSchema: {
                 invoiceId: z.string().min(1),
                 order: z
