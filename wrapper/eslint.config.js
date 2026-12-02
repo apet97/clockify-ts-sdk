@@ -2,10 +2,7 @@
 /**
  * ESLint flat config for the hand-written wrapper layer only.
  *
- * Scope: top-level *.ts (index.ts, create-client.ts, composed-fetch.ts,
- * iter.ts, pagination.ts, webhooks.ts, with-response.ts, errors.ts,
- * deprecation.ts), internal/** (routing, subdomain-label,
- * authenticated-boundary-fetch), plus tests/**.
+ * Scope: every top-level *.ts, internal/** and tests/**.
  *
  * Excluded: src/** (locally generated, wiped on every `npm run sync` — any
  * lint findings would be churn), dist/**, examples/** (standalone

@@ -10,6 +10,7 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 - Docs: the README no longer points at the evidence ledger.
 - Internal: tests cover how `mapPage` keeps the `Last-Page` header for `readPage`. They kill the five `iter.ts` mutants that held the module below its 100% mutation floor since 7.0.0.
 - Internal: `tsconfig.json` no longer names the deleted consumer cast budget contract.
+- Internal: the two Stryker comments in `ensure.ts` that a comment cleanup cut mid-sentence are whole again, the lint config names its scope without a stale file list, and `tsconfig.json` drops its `_strictnessNote`, which pointed at the deleted evidence ledger.
 
 ## [7.0.1] — 2026-12-02
 
