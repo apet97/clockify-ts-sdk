@@ -6,6 +6,7 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The error that `composedFetch` throws when no `fetch` implementation exists named Node 18+. It now names Node 22.13+, the minimum in `engines`.
 - Internal: lint finds import cycles again. The rule was on, but it could not resolve `./x.js` to `./x.ts`.
 
 ## [7.0.0] — 2026-12-01
