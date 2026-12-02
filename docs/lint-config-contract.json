@@ -27,7 +27,7 @@
       "rule": "@typescript-eslint/no-unnecessary-condition",
       "packages": ["mcp"],
       "files": ["src/tools/**/*.ts"],
-      "rationale": "discrepancies.md"
+      "rationale": "live API omits"
     },
     {
       "rule": "@typescript-eslint/no-unsafe-member-access",

@@ -3,8 +3,7 @@
 # Spec Confidence
 
 Why this custom spec is trusted, operation by operation. Confidence is derived from the
-`x-clockify-live-status` stamp each operation carries in the corrected OpenAPI, cross-checked
-against the evidence ledger (`spec/evidence/discrepancies.md`).
+`x-clockify-live-status` stamp each operation carries in the corrected OpenAPI.
 
 ## Confidence distribution
 
@@ -18,13 +17,5 @@ against the evidence ledger (`spec/evidence/discrepancies.md`).
 ## How confidence is earned
 
 - **HIGH** operations have a recorded live response from the sandbox workspace.
-- **MEDIUM** operations are backed by probe-lab fixtures and the discrepancy ledger.
+- **MEDIUM** operations are backed by probe-lab fixtures.
 - **LOW** operations are documented from the official spec but not yet probed.
-- **Phantom/dead** routes are quarantined and listed under PHANTOM_RISK in
-  [`spec-diff-official.md`](./spec-diff-official.md); they are not advertised as tools.
-
-## Known open wire-shape risks
-
-_No entries are currently marked `open` in the evidence ledger._
-
-Phantom/dead routes quarantined: 0.

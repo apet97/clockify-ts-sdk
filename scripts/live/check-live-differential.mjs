@@ -182,8 +182,7 @@ if (findings.length > 0) {
         console.error(`- ${finding.operationKey} (${finding.operationId})`);
         for (const field of finding.missingFromSchema) console.error(`    + ${field}`);
     }
-    console.error("\nFix the schema in spec/corrected, record the finding in spec/evidence/discrepancies.md,");
-    console.error("then run make sdk-codegen.");
+    console.error("\nFix the schema in spec/corrected, then run make sdk-codegen.");
     process.exit(1);
 }
 

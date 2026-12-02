@@ -163,7 +163,7 @@
     {
       "operationId": "postWorkspacesWorkspaceIdSchedulingAssignmentsUsersTotals",
       "goMcp": "clockify_scheduling_user_totals",
-      "reason": "Deferred on TS: POST /scheduling/assignments/users/totals returns HTTP 404 (route not bound) on the live API; shipping a tool would 404. See spec/evidence/discrepancies.md."
+      "reason": "Deferred on TS: POST /scheduling/assignments/users/totals returns HTTP 404 (route not bound) on the live API; shipping a tool would 404."
     },
     {
       "operationId": "updateProjectMemberships",
@@ -174,7 +174,7 @@
       "operationId": "putWorkspacesWorkspaceIdProjectsProjectIdArchive",
       "tsMcp": "clockify_projects_update",
       "goMcp": "clockify_projects_archive",
-      "reason": "The dedicated /projects/{id}/archive route returns 404 on the live API; projects are archived via the project update tool (archived:true). See spec/evidence/discrepancies.md."
+      "reason": "The dedicated /projects/{id}/archive route returns 404 on the live API; projects are archived via the project update tool (archived:true)."
     },
     {
       "operationId": "postWorkspacesWorkspaceIdTimeEntries",

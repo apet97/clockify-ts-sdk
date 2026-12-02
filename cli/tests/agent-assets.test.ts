@@ -187,12 +187,6 @@ describe("docs/api-behavior.md", () => {
         for (const name of named) expect([...operations().keys()]).toContain(name);
     });
 
-    it("cites entries of the evidence ledger", () => {
-        const ledger = read("spec/evidence/discrepancies.md");
-        const cited = spans.filter((span) => /^[a-z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/.test(span) && span.includes("-"));
-        expect(cited.length).toBeGreaterThan(20);
-        expect(cited.filter((entry) => !ledger.includes(`### \`${entry}\``))).toEqual([]);
-    });
 });
 
 describe("the Claude plugin", () => {

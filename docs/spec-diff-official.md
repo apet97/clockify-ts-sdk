@@ -18,7 +18,6 @@ match), so operations are joined on HTTP method + path with positional parameter
 | New official (missing in custom) | 0 |
 | Custom-only (not in official snapshot) | 0 |
 | Wire-shape conflicts (shared ops) | 12 |
-| Phantom-risk (custom op, dead live route) | 0 |
 | Dropped official parameters (shared ops) | 0 |
 
 Official source: `spec/official/clockify.official.openapi.yaml`.
@@ -52,8 +51,8 @@ _No shared operation drops a parameter the official snapshot declares._
 
 ## CONFLICT — shared operations with differing wire shape
 
-Shallow signal only (response-code set, request-body presence). Deep field-level shape
-differences are tracked entry-by-entry in [`live-evidence-index.md`](./live-evidence-index.md).
+Shallow signal only (response-code set, request-body presence). Field-level differences that
+callers hit are described in [`api-behavior.md`](./api-behavior.md).
 
 | Operation | Difference |
 | --- | --- |
@@ -69,7 +68,3 @@ differences are tracked entry-by-entry in [`live-evidence-index.md`](./live-evid
 | `POST /workspaces/{}/reports/summary` | response codes official[200] vs custom[200,400,401,403,404] |
 | `POST /workspaces/{}/reports/weekly` | response codes official[200] vs custom[200,400,401,403,404] |
 | `PUT /workspaces/{}/custom-fields/{}` | response codes official[200] vs custom[200,401,404] |
-
-## PHANTOM_RISK — custom op whose live route is dead
-
-_none_

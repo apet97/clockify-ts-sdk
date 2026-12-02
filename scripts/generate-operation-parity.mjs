@@ -2,10 +2,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parse } from "yaml";
 import { exactOperationName } from "./lib/exact-operation-name.mjs";
-import { anchorProblems, clientPath, explicitlyNamed, namingProblems } from "./lib/operation-parity-contract.mjs";
-import { buildOperationEvidenceSemanticExpectations } from "./lib/operation-evidence-semantics.mjs";
+import { clientPath, explicitlyNamed, namingProblems } from "./lib/operation-parity-contract.mjs";
 import { withoutGoMcpProvenance } from "./lib/operation-parity-provenance.mjs";
 import { candidateTools } from "./lib/operation-parity-aliases.mjs";
 import { scanCliLeafCallSites, cliLeafByClientPath } from "./lib/operation-parity-cli.mjs";
@@ -17,23 +15,6 @@ const receiptPath = path.join(root, "output", "ts-sdk", "codegen-receipt.json");
 const goCatalogPath = path.join(root, "..", "GOCLMCP", "docs", "tool-catalog.json");
 const overridesPath = path.join(root, "docs", "operation-parity-overrides.json");
 const classificationsPath = path.join(root, "docs", "sdk-operation-naming-classifications.json");
-const evidenceAnchorInventoryPath = path.join(
-    root,
-    "docs",
-    "operation-evidence-anchor-inventory.json",
-);
-const evidenceSemanticContractPath = path.join(
-    root,
-    "docs",
-    "operation-evidence-semantic-contract.json",
-);
-const correctedOpenapiPath = path.join(
-    root,
-    "spec",
-    "corrected",
-    "clockify.corrected.openapi.yaml",
-);
-const discrepancyLedgerPath = path.join(root, "spec", "evidence", "discrepancies.md");
 const jsonPath = path.join(root, "docs", "operation-parity.json");
 const mdPath = path.join(root, "docs", "operation-parity.md");
 
@@ -188,7 +169,6 @@ function build({ inventory, receipt }) {
             openapi: "docs/openapi-operations.json",
             sdkCodegenReceipt: "output/ts-sdk/codegen-receipt.json",
             sdkNamingClassifications: "docs/sdk-operation-naming-classifications.json",
-            operationEvidenceAnchors: "docs/operation-evidence-anchor-inventory.json",
             tsMcp: "docs/mcp-tool-manifest.json",
             goMcp: {
                 path: "../GOCLMCP/docs/tool-catalog.json",
@@ -243,21 +223,7 @@ function markdownFor(value) {
 const inventory = readJson(openapiPath);
 const receipt = readJson(receiptPath);
 const { classifications } = readJson(classificationsPath);
-const { anchors } = readJson(evidenceAnchorInventoryPath);
-const ledger = fs.readFileSync(discrepancyLedgerPath, "utf8");
-const problems = [
-    ...namingProblems({ classifications, inventory, receipt }),
-    ...anchorProblems({
-        anchors,
-        inventory,
-        ledgerIds: new Set([...ledger.matchAll(/^### `([^`]+)`/gm)].map(([, id]) => id)),
-        semanticExpectations: buildOperationEvidenceSemanticExpectations({
-            inventory,
-            openapi: parse(fs.readFileSync(correctedOpenapiPath, "utf8")),
-            semanticContract: readJson(evidenceSemanticContractPath),
-        }),
-    }),
-];
+const problems = namingProblems({ classifications, inventory, receipt });
 if (problems.length > 0) {
     console.error(`Operation parity failed:\n${problems.map((problem) => `- ${problem}`).join("\n")}`);
     process.exit(1);

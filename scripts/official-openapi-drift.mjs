@@ -11,7 +11,6 @@ import {
     renderReportLines,
     renderSpecDiff,
     renderSpecConfidence,
-    renderLiveEvidenceIndex,
     indexOperations,
     parseSpec,
 } from "./official-openapi-report.mjs";
@@ -28,8 +27,7 @@ function renderAllSurfaces() {
         report,
         files: {
             [GENERATED_DOCS.specDiff]: renderSpecDiff(report.diff, { officialSource: SPEC_PATHS.official }),
-            [GENERATED_DOCS.specConfidence]: renderSpecConfidence(report.corrected, report.diff, report.parsed),
-            [GENERATED_DOCS.liveEvidence]: renderLiveEvidenceIndex(report.corrected, report.parsed),
+            [GENERATED_DOCS.specConfidence]: renderSpecConfidence(report.corrected),
         },
     };
 }
@@ -64,7 +62,7 @@ function printReport() {
     const lines = renderReportLines(report.diff);
     const s = report.diff.summary;
     console.log(
-        `# official-openapi drift (official=${s.officialOps} custom=${s.correctedOps} new-official=${s.newOfficial} custom-only=${s.customBetter} conflicts=${s.conflicts} phantom-risk=${s.phantomRisk})`,
+        `# official-openapi drift (official=${s.officialOps} custom=${s.correctedOps} new-official=${s.newOfficial} custom-only=${s.customBetter} conflicts=${s.conflicts})`,
     );
     for (const line of lines) console.log(line);
 }
@@ -96,8 +94,7 @@ export async function fetchLiveAndCompare({ fetchImpl } = {}) {
     }
     console.log(
         `\n${newOfficial.length} live official operation(s) are not yet imported into the custom spec.`,
-        "Spec-shape changes are made in spec/corrected, with the decision recorded in",
-        "spec/evidence/discrepancies.md.",
+        "Spec-shape changes are made in spec/corrected.",
     );
 }
 

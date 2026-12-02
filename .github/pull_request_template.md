@@ -53,7 +53,7 @@ Do not paste secrets, customer data, raw live probe captures, or private tokens.
 
 ## Generated-path discipline
 
-- [ ] A change to `spec/corrected/**` carries its entry in `spec/evidence/discrepancies.md` and the refreshed `local-spec-provenance.json`.
+- [ ] A change to `spec/corrected/**` says what the live API did in the commit message and carries the refreshed `local-spec-provenance.json`.
 - [ ] Did not hand-edit `output/ts-sdk/**`.
 - [ ] Did not hand-edit `wrapper/src/**`.
 - [ ] Did not commit raw probe files from `spec/evidence/probes/*.{json,hdr}`.

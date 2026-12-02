@@ -160,7 +160,7 @@ Meaning: A documented Clockify route is not served and returns a static-resource
 
 Retryable: no
 
-Recovery: Use the replacement path recorded in the evidence ledger and treat the response as a quarantined route, not a transient missing object.
+Recovery: Use the replacement route listed in docs/api-behavior.md under "Routes that do not work" and treat the response as a quarantined route, not a transient missing object.
 
 Surfaces: sdk, cli, mcp
 

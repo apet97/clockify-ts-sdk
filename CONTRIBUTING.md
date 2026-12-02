@@ -40,8 +40,8 @@ derives that number from the spec.
 ## The build chain
 
 ```text
-spec/evidence/discrepancies.md     what the live API does, with the probe
-        │   edit the spec and its record in one commit
+a live probe in a sandbox workspace   what the live API does
+        │   edit the spec and say what was observed in the commit message
         ▼
 spec/corrected/clockify.corrected.openapi.yaml     the source of the API shape
         │   make sdk-codegen         generate and sync
@@ -60,9 +60,10 @@ the parity matrix compares with. A fresh clone needs `make sdk-codegen` before a
 
 ## Rules
 
-1. **Change the spec only with evidence.** The commit carries the entry in
-   `spec/evidence/discrepancies.md`, the edit, and the new `sha256` and `bytes` in
-   `spec/corrected/local-spec-provenance.json`. Then regenerate every derived file with
+1. **Change the spec only with evidence.** The commit message says what the live API did
+   and how it was observed. The commit carries the edit and the new `sha256` and `bytes` in
+   `spec/corrected/local-spec-provenance.json`. A behavior that callers hit goes into
+   [`docs/api-behavior.md`](./docs/api-behavior.md). Then regenerate every derived file with
    `make openapi-operations sdk-codegen operation-parity mcp-tool-schemas official-openapi-report`.
    A spec change makes the source lock and the live evidence stale. Only a maintainer can
    approve new ones.
@@ -71,8 +72,8 @@ the parity matrix compares with. A fresh clone needs `make sdk-codegen` before a
 3. **Find the schema that an operation really uses.** Follow the `$ref` chain from its `200`
    response. `getWorkspaceExpenses` resolves to `ExpenseHydratedDtoV1`, not `ExpenseDtoV1`.
    A schema whose body is a bare `allOf: [Other]` is a stub that shadows the other one.
-4. **Never commit raw probes** (`spec/evidence/probes/*.{json,hdr}`). Put the finding into
-   `spec/evidence/discrepancies.md` and refer to the probe by its path.
+4. **Never commit raw probes** (`spec/evidence/probes/*.{json,hdr}`). Describe the finding
+   in the commit message and refer to the probe by its path.
 5. **Never publish from a laptop.** CI publishes when a version tag is pushed. See
    [releasing](./docs/releasing.md).
 6. **Ask a maintainer first** to change CI, workflow triggers, release authentication or

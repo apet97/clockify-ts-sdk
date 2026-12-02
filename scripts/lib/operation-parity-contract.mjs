@@ -1,5 +1,5 @@
 // What the OpenAPI inventory, the codegen receipt and the reviewed records must agree on. The records are the names of
-// the operations that the spec does not name, and the applicability of every anchor of the discrepancy ledger.
+// the operations that the spec does not name.
 
 const duplicates = (values) => [...new Set(values.filter((value, index) => values.indexOf(value) !== index))];
 
@@ -44,35 +44,6 @@ export function namingProblems({ classifications, inventory, receipt }) {
             ? { resource: operation.sdkGroup, methodName: operation.sdkMethod }
             : { resource: classification?.generatedGroup, methodName: classification?.generatedMethod };
         if (clientPath(row) !== clientPath(name)) problems.push(`${id}: generated as ${clientPath(row)}, must be ${clientPath(name)}`);
-    }
-    return problems;
-}
-
-// Every anchor of the ledger is reviewed once, and some reviews must equal what the spec itself says.
-export function anchorProblems({ anchors, inventory, ledgerIds, semanticExpectations }) {
-    const problems = [];
-    const known = new Set(inventory.operations.map(({ operationId }) => operationId));
-    const byId = new Map(anchors.map((anchor) => [anchor.evidenceId, anchor]));
-    for (const id of duplicates(anchors.map(({ evidenceId }) => evidenceId))) problems.push(`${id}: duplicate anchor`);
-    for (const id of ledgerIds) if (!byId.has(id)) problems.push(`${id}: ledger anchor without a review`);
-
-    for (const { evidenceId: id, applicability, operationIds, reason } of anchors) {
-        if (!ledgerIds.has(id)) problems.push(`${id}: not in the discrepancy ledger`);
-        if (applicability === "operation-specific") {
-            if (operationIds.length === 0) problems.push(`${id}: operation-specific without an operation`);
-            for (const operation of duplicates(operationIds)) problems.push(`${id}: lists ${operation} twice`);
-            for (const operation of operationIds) if (!known.has(operation)) problems.push(`${id}: unknown operation ${operation}`);
-        } else if (applicability === "not-operation-specific") {
-            if (operationIds.length > 0) problems.push(`${id}: not operation-specific, but lists operations`);
-            if (!reason?.trim()) problems.push(`${id}: not operation-specific without a reason`);
-        } else {
-            problems.push(`${id}: unknown applicability ${applicability}`);
-        }
-    }
-    for (const [id, expected] of Object.entries(semanticExpectations)) {
-        const { applicability, operationIds = [] } = byId.get(id) ?? {};
-        const same = JSON.stringify([...operationIds].sort()) === JSON.stringify([...expected.operationIds].sort());
-        if (applicability !== expected.applicability || !same) problems.push(`${id}: differs from what the spec says`);
     }
     return problems;
 }

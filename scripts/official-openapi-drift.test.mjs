@@ -47,7 +47,6 @@ test("a query parameter dropped from a shared operation is reported", () => {
         corrected: indexOperations(withParams([])),
         officialSchemes: {},
         correctedSchemes: {},
-        phantomEndpoints: [],
     });
     assert.deepEqual(
         diff.droppedParameters.map((e) => [e.key, e.dropped]),
@@ -63,7 +62,6 @@ test("a path parameter is never reported as dropped -- the generator backfills i
         corrected: indexOperations({ paths: { "/workspaces/{workspaceId}/tags/{tagId}": { get: {} } } }),
         officialSchemes: {},
         correctedSchemes: {},
-        phantomEndpoints: [],
     });
     assert.deepEqual(diff.droppedParameters, []);
 });

@@ -160,26 +160,6 @@ test("docs-counts rejects a stale README operation count", async () => {
     assert.match(result.stderr, /stale count string|derived current claim/);
 });
 
-test("docs-counts rejects a stale risk-register operation count", async () => {
-    const result = await withFixture(async (fixtureRoot) => {
-        const file = path.join(fixtureRoot, "docs/risk-register.md");
-        const text = await readFile(file, "utf8");
-        await writeFile(file, stale(text, "All 175 operations", "All 174 operations"));
-    });
-    assert.equal(result.code, 1);
-    assert.match(result.stderr, /stale count string|derived current claim/);
-});
-
-test("docs-counts rejects a stale evidence-inventory operation count", async () => {
-    const result = await withFixture(async (fixtureRoot) => {
-        const file = path.join(fixtureRoot, "docs/operation-evidence-anchor-inventory.json");
-        const text = await readFile(file, "utf8");
-        await writeFile(file, stale(text, "current 175-operation", "current 174-operation"));
-    });
-    assert.equal(result.code, 1);
-    assert.match(result.stderr, /stale count string|derived current claim/);
-});
-
 test("docs-counts rejects a stale README tool count", async () => {
     const result = await withFixture(async (fixtureRoot) => {
         const file = path.join(fixtureRoot, "README.md");

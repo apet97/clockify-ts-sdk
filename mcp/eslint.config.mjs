@@ -88,12 +88,11 @@ export default [
     },
     {
         // The tool modules read Clockify wire responses through the generated
-        // SDK types. Those types over-promise: this repo's own evidence ledger
-        // (spec/evidence/discrepancies.md) records fields the schema marks
-        // required that the live API omits or sends as null. Every remaining
-        // finding here is a defensive `?.` or `??` on exactly such a field, so
-        // the rule is judging the guards against a type the repo already knows
-        // is wrong. Deleting them would reintroduce the bugs the ledger tracks.
+        // SDK types. Those types over-promise: the schema marks fields required
+        // that the live API omits or sends as null (docs/api-behavior.md). Every
+        // remaining finding here is a defensive `?.` or `??` on exactly such a
+        // field, so the rule is judging the guards against a type the repo
+        // already knows is wrong. Deleting them would bring those bugs back.
         files: ["src/tools/**/*.ts"],
         rules: {
             "@typescript-eslint/no-unnecessary-condition": "off",

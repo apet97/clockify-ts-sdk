@@ -5,7 +5,7 @@ three install-and-go layers — an **SDK**, a **CLI**, and an **MCP server**. Th
 OpenAPI and the live API disagree in a few dozen places; each one this toolkit works around
 is written down with the evidence behind it — and where that evidence is a document rather
 than a live probe, the entry says so. Read
-[`spec/evidence/discrepancies.md`](./spec/evidence/discrepancies.md).
+[`docs/api-behavior.md`](./docs/api-behavior.md).
 
 > Not affiliated with, endorsed by, or sponsored by CAKE.com or Clockify. "Clockify" is a
 > trademark of CAKE.com, used here only nominatively to identify the public API these packages

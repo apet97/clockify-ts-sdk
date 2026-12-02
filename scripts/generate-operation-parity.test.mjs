@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import { anchorProblems, namingProblems } from "./lib/operation-parity-contract.mjs";
+import { namingProblems } from "./lib/operation-parity-contract.mjs";
 import { withoutGoMcpProvenance } from "./lib/operation-parity-provenance.mjs";
 import {
     candidateTools,
@@ -114,94 +114,6 @@ for (const [name, [change, ...problems]] of Object.entries(namingCases)) {
         assert.deepEqual(namingProblems(input), problems);
     });
 }
-
-const evidence = () => ({
-    inventory: naming().inventory,
-    ledgerIds: new Set(["tags.one", "generator.note"]),
-    anchors: [
-        { evidenceId: "tags.one", applicability: "operation-specific", operationIds: ["createTag"], reason: "seen" },
-        { evidenceId: "generator.note", applicability: "not-operation-specific", operationIds: [], reason: "generator" },
-    ],
-    semanticExpectations: { "tags.one": { applicability: "operation-specific", operationIds: ["createTag"] } },
-});
-
-const anchorCases = {
-    "everything agrees": [() => {}],
-    "a ledger anchor that nobody reviewed": [({ ledgerIds }) => ledgerIds.add("new"), "new: ledger anchor without a review"],
-    "a review of an anchor that is gone": [
-        ({ ledgerIds }) => ledgerIds.delete("generator.note"),
-        "generator.note: not in the discrepancy ledger",
-    ],
-    "an anchor that is reviewed twice": [({ anchors }) => anchors.push(anchors[1]), "generator.note: duplicate anchor"],
-    "a specific anchor without an operation": [
-        ({ anchors, semanticExpectations }) => {
-            anchors[0].operationIds = [];
-            delete semanticExpectations["tags.one"];
-        },
-        "tags.one: operation-specific without an operation",
-    ],
-    "an operation that is listed twice": [
-        ({ anchors, semanticExpectations }) => {
-            anchors[0].operationIds.push("createTag");
-            delete semanticExpectations["tags.one"];
-        },
-        "tags.one: lists createTag twice",
-    ],
-    "an unknown operation": [
-        ({ anchors, semanticExpectations }) => {
-            anchors[0].operationIds = ["gone"];
-            delete semanticExpectations["tags.one"];
-        },
-        "tags.one: unknown operation gone",
-    ],
-    "a general anchor that lists operations": [
-        ({ anchors }) => (anchors[1].operationIds = ["upload"]),
-        "generator.note: not operation-specific, but lists operations",
-    ],
-    "a general anchor without a reason": [
-        ({ anchors }) => (anchors[1].reason = " "),
-        "generator.note: not operation-specific without a reason",
-    ],
-    "an unknown applicability": [
-        ({ anchors }) => (anchors[1].applicability = "maybe"),
-        "generator.note: unknown applicability maybe",
-    ],
-    "an operation that the spec adds": [
-        ({ semanticExpectations }) => semanticExpectations["tags.one"].operationIds.push("upload"),
-        "tags.one: differs from what the spec says",
-    ],
-    "another applicability than the spec says": [
-        ({ semanticExpectations }) => (semanticExpectations["tags.one"].applicability = "not-operation-specific"),
-        "tags.one: differs from what the spec says",
-    ],
-    "an expectation without an anchor": [
-        ({ semanticExpectations }) => (semanticExpectations.gone = { applicability: "operation-specific", operationIds: [] }),
-        "gone: differs from what the spec says",
-    ],
-};
-for (const [name, [change, ...problems]] of Object.entries(anchorCases)) {
-    test(`evidence: ${name}`, () => {
-        const input = evidence();
-        change(input);
-        assert.deepEqual(anchorProblems(input), problems);
-    });
-}
-
-// Omissions that a review once found. They stay in the inventory.
-test("the reviewed anchors govern the operations that a review found missing", () => {
-    const { anchors } = JSON.parse(
-        readFileSync(new URL("../docs/operation-evidence-anchor-inventory.json", import.meta.url), "utf8"),
-    );
-    const anchorsOf = (operationId) =>
-        anchors.filter(({ operationIds }) => operationIds.includes(operationId)).map(({ evidenceId }) => evidenceId);
-    const published = "scheduling.createRecurring.returns-array-and-publish-is-range-scoped";
-    assert.deepEqual(anchorsOf("createRecurringAssignment"), [published]);
-    assert.ok(anchorsOf("publishAssignments").includes(published));
-    assert.ok(!anchorsOf("changeRecurringPeriod").includes(published));
-    assert.ok(anchorsOf("addInvoice").includes("invoices.create.note-subject-dropped"));
-    assert.ok(anchorsOf("createWebhook").includes("webhook.create.name-required-on-api-key-not-addon"));
-    assert.ok(anchorsOf("getTimeOffPolicies").includes("getTimeOffPolicies.sort-order.enum-tightened"));
-});
 
 function goMcpFixture(overrides) {
     return JSON.stringify({

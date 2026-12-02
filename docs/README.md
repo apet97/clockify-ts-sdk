@@ -22,7 +22,6 @@ Then:
 - [`migration-guide.md`](./migration-guide.md) — package naming, import, auth, CLI, and MCP migration notes.
 - [`troubleshooting.md`](./troubleshooting.md) and [`error-codes.md`](./error-codes.md) — every stable error code with recovery steps (generated).
 - [`api-behavior.md`](./api-behavior.md) — what the live API does that its documentation does not say, and the helper for it.
-- [`../spec/evidence/discrepancies.md`](../spec/evidence/discrepancies.md) — the live-verified Clockify wire-shape evidence ledger.
 
 ## Operating the repo
 
@@ -70,7 +69,7 @@ Regenerate with the listed target; the paired `*-drift` / check target in
 | [`operation-parity.md`](./operation-parity.md) / [`operation-parity.json`](./operation-parity.json) | `make operation-parity` | OpenAPI ↔ SDK ↔ CLI ↔ MCP parity. |
 | [`product-surface.md`](./product-surface.md) / [`product-surface.json`](./product-surface.json) | `make product-surface` | Package, workflow, and root-gate matrix. |
 | [`mcp-tool-manifest.json`](./mcp-tool-manifest.json) / [`mcp-tool-schemas.json`](./mcp-tool-schemas.json) | `make mcp-tool-manifest` / `make mcp-tool-schemas` | Runtime-introspected MCP tool list and input schemas. |
-| [`spec-diff-official.md`](./spec-diff-official.md), [`spec-confidence.md`](./spec-confidence.md), [`live-evidence-index.md`](./live-evidence-index.md) | `make official-openapi-report` | Official-vs-corrected OpenAPI drift and confidence. |
+| [`spec-diff-official.md`](./spec-diff-official.md), [`spec-confidence.md`](./spec-confidence.md) | `make official-openapi-report` | Official-vs-corrected OpenAPI drift and confidence. |
 | [`error-codes.md`](./error-codes.md) / [`troubleshooting.md`](./troubleshooting.md) | `make error-docs` / `make troubleshooting` | From [`error-codes.json`](./error-codes.json). |
 
 ## Machine-read contracts

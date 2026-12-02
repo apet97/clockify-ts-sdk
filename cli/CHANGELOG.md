@@ -4,6 +4,8 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 
 ## [Unreleased]
 
+- Internal: a test no longer checks that `docs/api-behavior.md` cites entries of the evidence ledger, which is gone. The test that the doc names helpers and fields that exist stays.
+
 ## [8.0.0] — 2026-12-02
 
 - Internal: the mutation run finds the CLI tests again. vitest resolved the test setup file against the working directory, and Stryker starts from the repository root, so since 7.0.0 every CLI test file failed to load there and the run stopped with "No tests were executed".

@@ -9,7 +9,6 @@ export const HTTP_METHODS = ["get", "post", "put", "patch", "delete", "head", "o
 export const SPEC_PATHS = {
     official: "spec/official/clockify.official.openapi.yaml",
     corrected: "spec/corrected/clockify.corrected.openapi.yaml",
-    discrepancies: "spec/evidence/discrepancies.md",
 };
 
 export const OFFICIAL_OPENAPI_URL = "https://docs.clockify.me/openapi.json";
@@ -17,7 +16,6 @@ export const OFFICIAL_OPENAPI_URL = "https://docs.clockify.me/openapi.json";
 export const GENERATED_DOCS = {
     specDiff: "docs/spec-diff-official.md",
     specConfidence: "docs/spec-confidence.md",
-    liveEvidence: "docs/live-evidence-index.md",
 };
 
 const GENERATOR_BANNER =
@@ -130,59 +128,13 @@ export function loadSpecFile(relativeOrAbsolute) {
     return parseSpec(text, abs);
 }
 
-export function parseDiscrepancies(markdown) {
-    const entries = [];
-    const phantomEndpoints = [];
-    const sections = markdown.split(/^### /m).slice(1);
-    for (const section of sections) {
-        const slug = (section.match(/^`([^`]+)`/) || [])[1] ?? (section.match(/^([^\n—]+)/) || [])[1]?.trim();
-        const status = (section.match(/\*\*Status:\*\*\s*`?([^`\n|]+)`?/) || [])[1]?.trim() ?? null;
-        if (!slug || slug.includes("<")) continue;
-        entries.push({ slug, status });
-    }
-    for (const match of markdown.matchAll(/`([\w.]+)`\s*\(`(GET|POST|PUT|PATCH|DELETE)\s+([^`]+)`\)/g)) {
-        const window = markdown.slice(match.index, match.index + 500);
-        if (/No static resource|phantom|not bound|404/i.test(window)) {
-            phantomEndpoints.push({
-                slug: match[1],
-                method: match[2].toUpperCase(),
-                rawPath: match[3],
-                canonicalPath: canonicalizePath(match[3]),
-            });
-        }
-    }
-    return { entries, phantomEndpoints };
-}
-
-const LIVE_PROVEN_STATUSES = [
-    "live-success",
-    "live-verified",
-    "fixed-in-canonical-generator",
-    "fixed-in-generator-script",
-    "fixed-at-source",
-    "compensated-in-tool-layer",
-    "compensated-in-corrected-spec",
-];
-
-export function liveProvenStatuses(parsed) {
-    return parsed.entries.filter((e) => e.status && LIVE_PROVEN_STATUSES.some((s) => e.status.includes(s)));
-}
-
-export function computeDiff({ official, corrected, officialSchemes, correctedSchemes, phantomEndpoints }) {
+export function computeDiff({ official, corrected, officialSchemes, correctedSchemes }) {
     const officialKeys = new Set(official.keys());
     const correctedKeys = new Set(corrected.keys());
-    const phantoms = phantomEndpoints ?? [];
-    const isPhantom = (op) =>
-        phantoms.some(
-            (p) =>
-                p.method === op.method &&
-                (op.canonicalPath === p.canonicalPath || op.canonicalPath.endsWith(p.canonicalPath)),
-        );
 
     const newOfficial = [];
     const customBetter = [];
     const conflicts = [];
-    const phantomRisk = [];
 
     for (const key of officialKeys) {
         if (!correctedKeys.has(key)) newOfficial.push(official.get(key));
@@ -192,7 +144,6 @@ export function computeDiff({ official, corrected, officialSchemes, correctedSch
         if (!officialKeys.has(key)) {
             customBetter.push(cor);
         }
-        if (isPhantom(cor)) phantomRisk.push(cor);
     }
 
     const droppedParameters = [];
@@ -243,14 +194,12 @@ export function computeDiff({ official, corrected, officialSchemes, correctedSch
             newOfficial: newOfficial.length,
             customBetter: customBetter.length,
             conflicts: conflicts.length,
-            phantomRisk: phantomRisk.length,
             droppedParameters: droppedParameters.length,
         },
         newOfficial: sortOps(newOfficial),
         customBetter: sortOps(customBetter),
         conflicts: conflicts.sort((a, b) => a.key.localeCompare(b.key)),
         droppedParameters: droppedParameters.sort((a, b) => a.key.localeCompare(b.key)),
-        phantomRisk: sortOps(phantomRisk),
         authNotes: authNotes.sort(),
         hostNotes: hostNotes.sort(),
     };
@@ -280,11 +229,6 @@ export function renderReportLines(diff) {
     }
     for (const entry of diff.droppedParameters) {
         lines.push(`DROPPED_OFFICIAL_PARAM: ${entry.key} — official declares ${entry.dropped.join(", ")}; custom does not`);
-    }
-    for (const op of diff.phantomRisk) {
-        lines.push(
-            `PHANTOM_RISK: ${op.method} ${op.rawPath} in custom but live evidence reports a dead route (404 / not bound)`,
-        );
     }
     return lines;
 }
@@ -327,7 +271,6 @@ export function renderSpecDiff(diff, { officialSource } = {}) {
                 ["New official (missing in custom)", String(s.newOfficial)],
                 ["Custom-only (not in official snapshot)", String(s.customBetter)],
                 ["Wire-shape conflicts (shared ops)", String(s.conflicts)],
-                ["Phantom-risk (custom op, dead live route)", String(s.phantomRisk)],
                 ["Dropped official parameters (shared ops)", String(s.droppedParameters)],
             ],
         ),
@@ -391,8 +334,8 @@ export function renderSpecDiff(diff, { officialSource } = {}) {
     out.push("## CONFLICT — shared operations with differing wire shape");
     out.push("");
     out.push(
-        "Shallow signal only (response-code set, request-body presence). Deep field-level shape",
-        "differences are tracked entry-by-entry in [`live-evidence-index.md`](./live-evidence-index.md).",
+        "Shallow signal only (response-code set, request-body presence). Field-level differences that",
+        "callers hit are described in [`api-behavior.md`](./api-behavior.md).",
     );
     out.push("");
     out.push(
@@ -401,17 +344,6 @@ export function renderSpecDiff(diff, { officialSource } = {}) {
             : table(
                   ["Operation", "Difference"],
                   diff.conflicts.map((c) => [`\`${c.key}\``, c.reasons.join("; ")]),
-              ),
-    );
-    out.push("");
-    out.push("## PHANTOM_RISK — custom op whose live route is dead");
-    out.push("");
-    out.push(
-        diff.phantomRisk.length === 0
-            ? "_none_"
-            : table(
-                  ["Method", "Path", "Note"],
-                  diff.phantomRisk.map((op) => [op.method, `\`${op.rawPath}\``, "live evidence: 404 / not bound"]),
               ),
     );
     out.push("");
@@ -424,7 +356,7 @@ const CONFIDENCE_BUCKETS = {
     documented: { label: "LOW", note: "documented only; no probe captured" },
 };
 
-export function renderSpecConfidence(correctedOps, diff, parsed) {
+export function renderSpecConfidence(correctedOps) {
     const counts = { HIGH: 0, MEDIUM: 0, LOW: 0, OTHER: 0 };
     for (const op of correctedOps.values()) {
         const bucket = CONFIDENCE_BUCKETS[op.liveStatus]?.label ?? "OTHER";
@@ -437,8 +369,7 @@ export function renderSpecConfidence(correctedOps, diff, parsed) {
     out.push("");
     out.push(
         "Why this custom spec is trusted, operation by operation. Confidence is derived from the",
-        "`x-clockify-live-status` stamp each operation carries in the corrected OpenAPI, cross-checked",
-        "against the evidence ledger (`spec/evidence/discrepancies.md`).",
+        "`x-clockify-live-status` stamp each operation carries in the corrected OpenAPI.",
     );
     out.push("");
     out.push("## Confidence distribution");
@@ -459,72 +390,8 @@ export function renderSpecConfidence(correctedOps, diff, parsed) {
     out.push("");
     out.push(
         "- **HIGH** operations have a recorded live response from the sandbox workspace.",
-        "- **MEDIUM** operations are backed by probe-lab fixtures and the discrepancy ledger.",
+        "- **MEDIUM** operations are backed by probe-lab fixtures.",
         "- **LOW** operations are documented from the official spec but not yet probed.",
-        "- **Phantom/dead** routes are quarantined and listed under PHANTOM_RISK in",
-        "  [`spec-diff-official.md`](./spec-diff-official.md); they are not advertised as tools.",
-    );
-    out.push("");
-    out.push("## Known open wire-shape risks");
-    out.push("");
-    const open = parsed.entries.filter((e) => e.status === "open");
-    if (open.length === 0) {
-        out.push("_No entries are currently marked `open` in the evidence ledger._");
-    } else {
-        for (const entry of open) out.push(`- \`${entry.slug}\` — status: \`${entry.status}\``);
-    }
-    out.push("");
-    out.push(`Phantom/dead routes quarantined: ${diff.phantomRisk.length}.`);
-    out.push("");
-    return `${out.join("\n").replace(/\n+$/, "")}\n`;
-}
-
-export function renderLiveEvidenceIndex(correctedOps, parsed) {
-    const proven = liveProvenStatuses(parsed);
-    const liveSuccess = [...correctedOps.values()].filter((o) => o.liveStatus === "live-success");
-    const out = [];
-    out.push(GENERATOR_BANNER);
-    out.push("");
-    out.push("# Live Evidence Index");
-    out.push("");
-    out.push(
-        "An index of where the custom spec's claims meet real Clockify behavior. Built from the",
-        "`x-clockify-live-status` stamps in the corrected OpenAPI and the entries in",
-        "`spec/evidence/discrepancies.md` (raw probe payloads stay out of git per the data-handling",
-        "policy).",
-    );
-    out.push("");
-    out.push("## Official says X, live API says Y (resolved divergences)");
-    out.push("");
-    out.push(
-        proven.length === 0
-            ? "_none recorded_"
-            : table(
-                  ["Discrepancy", "Status"],
-                  proven.map((e) => [`\`${e.slug}\``, `\`${e.status}\``]),
-              ),
-    );
-    out.push("");
-    out.push("## Live-probed operations (live-success)");
-    out.push("");
-    out.push(
-        liveSuccess.length === 0
-            ? "_none_"
-            : table(
-                  ["Method", "Path", "operationId"],
-                  sortOps(liveSuccess).map((op) => [op.method, `\`${op.rawPath}\``, op.operationId ?? "—"]),
-              ),
-    );
-    out.push("");
-    out.push("## Phantom / dead endpoints quarantined");
-    out.push("");
-    out.push(
-        parsed.phantomEndpoints.length === 0
-            ? "_none_"
-            : table(
-                  ["Slug", "Method", "Path"],
-                  parsed.phantomEndpoints.map((p) => [`\`${p.slug}\``, p.method, `\`${p.rawPath}\``]),
-              ),
     );
     out.push("");
     return `${out.join("\n").replace(/\n+$/, "")}\n`;
@@ -533,21 +400,13 @@ export function renderLiveEvidenceIndex(correctedOps, parsed) {
 export function buildOfficialDriftReport({ officialFile = SPEC_PATHS.official } = {}) {
     const officialDoc = loadSpecFile(officialFile);
     const correctedDoc = loadSpecFile(SPEC_PATHS.corrected);
-    const discrepanciesText = fs.readFileSync(path.join(ROOT, SPEC_PATHS.discrepancies), "utf8");
 
     const official = indexOperations(officialDoc);
     const corrected = indexOperations(correctedDoc);
     const officialSchemes = securitySchemeIndex(officialDoc);
     const correctedSchemes = securitySchemeIndex(correctedDoc);
-    const parsed = parseDiscrepancies(discrepanciesText);
 
-    const diff = computeDiff({
-        official,
-        corrected,
-        officialSchemes,
-        correctedSchemes,
-        phantomEndpoints: parsed.phantomEndpoints,
-    });
+    const diff = computeDiff({ official, corrected, officialSchemes, correctedSchemes });
 
-    return { official, corrected, officialSchemes, correctedSchemes, parsed, diff };
+    return { official, corrected, officialSchemes, correctedSchemes, diff };
 }

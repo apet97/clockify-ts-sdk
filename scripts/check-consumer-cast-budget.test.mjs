@@ -84,11 +84,6 @@ function withSourceExclusion(relativePath) {
 
 async function writeGovernanceReferences(root) {
     await mkdir(path.join(root, "docs/evidence"), { recursive: true });
-    await mkdir(path.join(root, "spec/evidence"), { recursive: true });
-    await writeFile(
-        path.join(root, "spec/evidence/discrepancies.md"),
-        "### `generated.request-gap` — OPEN\n",
-    );
     await writeFile(
         path.join(root, "docs/evidence/request-gap.md"),
         "# Request gap\nproof-anchor\n",
@@ -113,7 +108,6 @@ function completeException() {
         file: "cli/src/fixture.ts",
         codeMarker: "body as ClockifyApi.CreateProjectsRequest",
         generatedRequestType: "CreateProjectsRequest",
-        discrepancyId: "generated.request-gap",
         evidence: {
             path: "docs/evidence/request-gap.md",
             anchor: "proof-anchor",
@@ -13003,7 +12997,6 @@ for (const [field, mutate] of [
     ["file", (entry) => delete entry.file],
     ["file/range or codeMarker", (entry) => delete entry.codeMarker],
     ["generatedRequestType", (entry) => delete entry.generatedRequestType],
-    ["discrepancyId", (entry) => delete entry.discrepancyId],
     ["evidence.path", (entry) => delete entry.evidence.path],
     ["evidence.anchor", (entry) => delete entry.evidence.anchor],
     ["exactClosureGate", (entry) => delete entry.exactClosureGate],
@@ -13026,11 +13019,6 @@ for (const [field, mutate] of [
 }
 
 for (const [label, mutate, expected] of [
-    [
-        "missing discrepancy",
-        (entry) => (entry.discrepancyId = "missing.discrepancy"),
-        /discrepancyId.*does not exist/i,
-    ],
     [
         "missing evidence",
         (entry) => (entry.evidence.path = "docs/evidence/missing.md"),

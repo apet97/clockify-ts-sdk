@@ -57,14 +57,3 @@ sandbox workspace — never run them against production data.**
 | [`safe-update.ts`](./safe-update.ts) | `projectUpdate`, `UnsafeUpdateError` | yes (write) / mock-safe | Change one field of a project on a route that replaces the whole record. |
 | [`bulk-import.ts`](./bulk-import.ts) | `iterAll`, `classifyWriteOutcome` | yes (read; write with `--apply`) / mock-safe | Import NDJSON time entries; skips what is already there, so it can be run again after a failure. |
 | [`nightly-export.ts`](./nightly-export.ts) | `resolvePeriod`, `detailedFilter`, `detailedEntries` | yes (read-only) / mock-safe | Write every entry of yesterday's detailed report as NDJSON. |
-
-## Discrepancy pointers
-
-A few examples touch surfaces with documented spec/runtime
-discrepancies. Cross-references:
-
-| Example                      | Discrepancy entry in `spec/evidence/discrepancies.md`                                                                                                             |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `verify-webhook.ts`          | `webhook.signature-scheme.shared-secret-not-hmac-doc-only` — the header is `Clockify-Signature` on the wire; verified with live deliveries on 2026-12-01.          |
-| `paginate-all.ts`            | `fern.x-fern-pagination.bare-array-unsupported` — Fern can't auto-iterate Clockify's bare-array responses; `iterAll` is the wrapper-side workaround.              |
-| `auth.ts` (advanced section) | `fern.sdk.auth.addonToken-typed-required-but-mutually-exclusive` — historical context; the local generator now models API-key vs addon-token auth as an XOR. |

@@ -1,5 +1,5 @@
 {
-  "comment": "WS3 golden fixture (redacted, NOT a raw live probe). POST /time-off/requests (the search) returns the envelope { count, requests }, not a bare array. The list tool unwraps `requests` and reports `count`. See discrepancies.md `time-off.requests.get.dead-route`.",
+  "comment": "WS3 golden fixture (redacted, NOT a raw live probe). POST /time-off/requests (the search) returns the envelope { count, requests }, not a bare array. The list tool unwraps `requests` and reports `count`.",
   "_redactions": ["ids -> placeholders", "userName -> synthetic"],
   "operationId": "getTimeOffRequests",
   "wire": {

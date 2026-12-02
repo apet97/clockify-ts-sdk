@@ -17,5 +17,5 @@ Committable (only `../probes/*.json` is git-ignored, per `.gitignore`). Every
 committed fixture is replayed offline by `make replay-fixtures` and re-scanned
 by `make secret-hygiene`, so redact real IDs/secrets
 first (use the `000000000000000000000NNN` placeholder convention from
-`scripts/mock-clockify-server.mjs`). Promote by referencing from
-`../discrepancies.md` and `docs/live-probe-ledger.json`.
+`scripts/mock-clockify-server.mjs`). Record the probe that backs a fixture
+in `docs/live-probe-ledger.json`.

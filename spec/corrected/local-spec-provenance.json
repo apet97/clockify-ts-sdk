@@ -25,7 +25,6 @@
     "path": "spec/corrected/clockify.corrected.openapi.yaml",
     "relayAuditDate": "2026-11-15",
     "upstreamSyncPending": true,
-    "evidence": "spec/evidence/discrepancies.md#relay-live-audit.schema-fixes-2026-11-15",
     "appliedFixCategories": [
       "timeViewMode query parameter on the 19 operations that declare it upstream",
       "CostRateDtoV1 added; Project/Membership cost and hourly rate refs aligned with the 2026-11-16 official",

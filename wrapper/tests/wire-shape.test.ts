@@ -1,7 +1,3 @@
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
-
 import { describe, expect, it } from "vitest";
 
 import type { createClockifyClient } from "../create-client.js";
@@ -14,116 +10,10 @@ import {
 } from "../money.js";
 import type { ClockifyApi } from "../requests.js";
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-
 type Equals<A, B> =
     (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 
-const LEDGER_COVERAGE: Record<string, readonly string[]> = {
-    "invoices.update.replace-and-tax-discount-zeroing": [
-        "wrapper/tests/invoice-body.test.ts",
-        "wrapper/tests/wire-shape.test.ts",
-        "wrapper/tests/wire-shape-http.test.ts",
-    ],
-    "invoices.create.note-subject-dropped": [
-        "mcp/tests/invoices.test.ts",
-        "wrapper/tests/wire-shape-http.test.ts",
-    ],
-    "money.amount-units.expenses-major-invoices-minor": [
-        "wrapper/tests/money.test.ts",
-        "wrapper/tests/wire-shape.test.ts",
-    ],
-    "invoices.items-unit-price-scale": [
-        "wrapper/tests/wire-shape.test.ts",
-        "spec/evidence/fixtures/invoice-item.unitprice.json",
-        "mcp/tests/backlog-tools.test.ts",
-    ],
-    "holidays.update.replace-and-scope-filter": [
-        "mcp/tests/holidays.test.ts",
-        "mcp/tests/wire-shape.test.ts",
-    ],
-    "time-off.policies.update.replace-and-scope-filter": [
-        "mcp/tests/time-off-policies.test.ts",
-        "mcp/tests/wire-shape.test.ts",
-    ],
-    "time-off.policies.scope.status-active-not-all": [
-        "mcp/tests/time-off-policies.test.ts",
-        "mcp/tests/holidays.test.ts",
-    ],
-    "rates.put-minor-units-no-get": ["mcp/tests/rates.test.ts"],
-    "scheduling.project-totals.get-vs-post": ["mcp/tests/scheduling-totals.test.ts"],
-    "scheduling.list-per-project.start-end-required-camel-pagesize": [
-        "mcp/tests/scheduling-totals.test.ts",
-    ],
-    "time-off.requests.update-status.wrong-method-and-field": ["mcp/tests/sweep-fixes.test.ts"],
-    "tags.update.replace-resets-archived": [
-        "cli/tests/crud.test.ts",
-        "mcp/tests/tags.test.ts",
-    ],
-    "time-off.requests.delete.policy-scoped-only-pending": ["mcp/tests/timeoff-delete.test.ts"],
-    "time-off.change-status.union-and-note": ["mcp/tests/sweep-fixes.test.ts"],
-    "time-off.submit.period-shape-is-policy-type-dependent": [
-        "mcp/tests/time-off-half-day.test.ts",
-        "cli/tests/timeoff.test.ts",
-    ],
-    "deletes.archive-first": ["mcp/tests/sweep-fixes.test.ts"],
-    "user-groups.get.returns-void": ["mcp/tests/groups-get.test.ts"],
-    "time-off.requests.get.dead-route": ["mcp/tests/time-off-get.test.ts"],
-    "single-gets.404-405-read-from-list": [
-        "mcp/tests/groups-get.test.ts",
-        "mcp/tests/time-off-get.test.ts",
-    ],
-    "deletes.archive-first.projects-tasks": ["mcp/tests/archive-then-delete.test.ts"],
-    "deletes.archive-first.clients-blocked": ["mcp/tests/archive-then-delete.test.ts"],
-    "project.update.omitted-field-semantics-unconfirmed": [
-        "cli/tests/read-commands-projects-tasks.test.ts",
-        "cli/tests/mutation-leaves.test.ts",
-        "mcp/tests/server.test.ts",
-        "mcp/tests/archive-then-delete.test.ts",
-        "mcp/tests/demo-cleanup-replacement.test.ts",
-    ],
-    "invoices.payments.post-returns-invoice": [
-        "wrapper/tests/wire-shape.test.ts",
-        "mcp/tests/backlog-tools.test.ts",
-    ],
-    "expenses.list.start-end-ignored-client-filtered": [
-        "wrapper/tests/expense-list.test.ts",
-        "cli/tests/read-commands-expenses.test.ts",
-        "mcp/tests/expenses.test.ts",
-    ],
-    "relay-live-audit.schema-fixes-2026-11-15": [
-        "wrapper/tests/wire-shape.test.ts",
-        "wrapper/tests/error-code-wiring.test.ts",
-    ],
-    "time-view-mode.query-param.enforced-live-2026-11-28": [
-        "cli/tests/reports.test.ts",
-        "cli/tests/entries.test.ts",
-        "cli/tests/read-commands-users-tags-shared-reports.test.ts",
-        "mcp/tests/reports.test.ts",
-        "mcp/tests/entries.test.ts",
-    ],
-};
-
-function portedFindings(): Array<{ slug: string; compensated: boolean }> {
-    const text = fs.readFileSync(path.join(repoRoot, "spec/evidence/discrepancies.md"), "utf8");
-    const sectionStart = text.indexOf("Live-verified money & wire-shape findings ported");
-    expect(sectionStart, "ported wire-shape ledger section must exist").toBeGreaterThan(-1);
-    const section = text.slice(sectionStart);
-    const findings: Array<{ slug: string; compensated: boolean }> = [];
-    const headerRe = /^### `([^`]+)`\s*[—-]\s*(.*)$/gm;
-    let match: RegExpExecArray | null;
-    while ((match = headerRe.exec(section)) !== null) {
-        const rawSlug = match[1];
-        const status = match[2] ?? "";
-        if (!rawSlug) continue;
-        for (const slug of rawSlug.split("+").map((s) => s.replace(/`/g, "").trim())) {
-            if (slug) findings.push({ slug, compensated: /COMPENSATED/.test(status) });
-        }
-    }
-    return findings;
-}
-
-describe("wire-shape ledger (wrapper helpers)", () => {
+describe("wire shape (wrapper helpers)", () => {
     it("invoice update: replaces the doc but preserves omitted editable fields", () => {
         const existing = {
             clientId: "c1",
@@ -219,33 +109,5 @@ describe("wire-shape ledger (wrapper helpers)", () => {
         const costRate: Equals<NonNullable<ClockifyApi.Project["costRate"]>, ClockifyApi.CostRateDtoV1> = true;
         expect(optional).toHaveLength(9);
         expect([timeViewMode, listMode, costRate]).toEqual([true, true, true]);
-    });
-
-    it("ledger coverage: every COMPENSATED finding maps to a test file that exists", () => {
-        const findings = portedFindings();
-        expect(findings.length).toBeGreaterThan(0);
-
-        for (const { slug, compensated } of findings) {
-            if (!compensated) continue;
-            const covers = LEDGER_COVERAGE[slug];
-            expect(
-                covers,
-                `COMPENSATED finding \`${slug}\` has no test coverage in LEDGER_COVERAGE`,
-            ).toBeTruthy();
-            for (const rel of covers ?? []) {
-                expect(
-                    fs.existsSync(path.join(repoRoot, rel)),
-                    `coverage file ${rel} for \`${slug}\` is missing`,
-                ).toBe(true);
-            }
-        }
-
-        const compensatedSlugs = new Set(findings.filter((f) => f.compensated).map((f) => f.slug));
-        for (const slug of Object.keys(LEDGER_COVERAGE)) {
-            expect(
-                compensatedSlugs.has(slug),
-                `LEDGER_COVERAGE has \`${slug}\` but the ledger no longer marks it COMPENSATED`,
-            ).toBe(true);
-        }
     });
 });

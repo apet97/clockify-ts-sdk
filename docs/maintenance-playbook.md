@@ -64,8 +64,8 @@ Clockify sandbox and the repository secrets must do it.
 The local TypeScript SDK generator and the corrected spec are release-critical
 pins. A bump is not a routine dependency update.
 
-1. Record the reason for a generator bump in a decision record or risk-register
-   note, and for a spec change in `spec/evidence/discrepancies.md`.
+1. Record the reason for a generator bump in a decision record, and for a spec
+   change in the commit message.
 2. Refresh `sha256` and `bytes` in `spec/corrected/local-spec-provenance.json` in
    the commit that edits the spec, and run `make openapi-lint`.
 3. Run `make sdk-codegen` and `make sdk-codegen-drift`; never patch
@@ -82,8 +82,8 @@ When Clockify behavior differs from the current snapshot, do not patch generated
 TypeScript or local docs first.
 
 1. Capture raw evidence only under ignored `spec/evidence/probes/` paths.
-2. Promote a sanitized finding into `spec/evidence/discrepancies.md` using the
-   existing evidence format.
+2. Describe the sanitized finding in the commit message, and add a behavior that
+   callers hit to [`api-behavior.md`](./api-behavior.md).
 3. Fix the corrected spec when the drift is real, and refresh its provenance record.
 4. Regenerate the generated SDK, operation inventory, operation parity, CLI/MCP
    README tables, and package docs that describe the behavior.

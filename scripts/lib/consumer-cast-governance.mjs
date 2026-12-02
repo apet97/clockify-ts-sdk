@@ -12695,7 +12695,6 @@ async function validateException({
     exception,
     findings,
     sources,
-    discrepancies,
     makefile,
 }) {
     const label = `requestCastGovernance.exceptions.${packageName}`;
@@ -12704,7 +12703,6 @@ async function validateException({
         "id",
         "file",
         "generatedRequestType",
-        "discrepancyId",
         "exactClosureGate",
     ]) {
         if (!nonEmptyString(exception?.[field]))
@@ -12747,12 +12745,6 @@ async function validateException({
         const occurrences = source.split(exception.codeMarker).length - 1;
         if (occurrences !== 1)
             failures.push(`${label}.codeMarker must exist exactly once; found ${occurrences}`);
-    }
-    if (
-        nonEmptyString(exception?.discrepancyId) &&
-        !discrepancies?.includes(`\`${exception.discrepancyId}\``)
-    ) {
-        failures.push(`${label}.discrepancyId does not exist in spec/evidence/discrepancies.md`);
     }
     if (
         nonEmptyString(exception?.exactClosureGate) &&
@@ -12899,10 +12891,7 @@ export async function validateConsumerCastGovernance({ root, contract, analysisL
     findings.push(...analysis.findings);
     failures.push(...analysis.escapeFailures);
 
-    const [discrepancies, makefile] = await Promise.all([
-        readText(root, "spec/evidence/discrepancies.md"),
-        readText(root, "Makefile"),
-    ]);
+    const makefile = await readText(root, "Makefile");
     const matchedFindings = new Set();
     const exceptionIds = new Set();
     for (const packageName of ["cli", "mcp"]) {
@@ -12927,7 +12916,6 @@ export async function validateConsumerCastGovernance({ root, contract, analysisL
                 exception,
                 findings: findings.filter((item) => item.packageName === packageName),
                 sources,
-                discrepancies,
                 makefile,
             });
             failures.push(...validation.failures);

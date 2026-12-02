@@ -231,7 +231,7 @@ export const CLOCKIFY_ERROR_CODES = [
             "mcp"
         ],
         "meaning": "A documented Clockify route is not served and returns a static-resource 404 or equivalent unsupported response.",
-        "recovery": "Use the replacement path recorded in the evidence ledger and treat the response as a quarantined route, not a transient missing object.",
+        "recovery": "Use the replacement route listed in docs/api-behavior.md under \"Routes that do not work\" and treat the response as a quarantined route, not a transient missing object.",
         "reachable": false
     },
     {

@@ -172,7 +172,7 @@ operation-parity-drift: mcp-tool-manifest-drift
 operation-coverage: operation-parity-drift
 	$(MAKE) --no-print-directory operation-coverage-run
 operation-coverage-run:
-	node --test scripts/operation-evidence-semantics.test.mjs scripts/generate-operation-parity.test.mjs
+	node --test scripts/generate-operation-parity.test.mjs
 	node scripts/check-operation-coverage.mjs
 generator-comparison:
 	node --test scripts/check-generator-comparison.test.mjs

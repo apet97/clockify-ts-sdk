@@ -55,16 +55,6 @@ if (!read(`${resources}/timeOff/client/requests/SubmitTimeOffRequest.ts`).includ
     fail("SubmitTimeOffRequest is missing");
 }
 
-const ledger = read("spec/evidence/discrepancies.md");
-for (const id of [
-    "time-off.request.status.schema-collision",
-    "time-off.request.missing-top-level-fields",
-    "gen-clockify-openapi.merge_parameters.destructive-concat",
-    "routes.literal-vs-parameterized.collisions",
-]) {
-    if (!ledger.includes(id)) fail(`spec/evidence/discrepancies.md: ${id} is missing`);
-}
-
 if (failures.length > 0) {
     console.error("generator comparison failed");
     for (const failure of failures) console.error(`- ${failure}`);

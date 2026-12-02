@@ -26,8 +26,8 @@ has the release, and [`maintenance-playbook.md`](./maintenance-playbook.md) has 
 - Look-alike counts are different metrics. The live-evidence manifest's row
   count, the spec's live-success count, and the operation total each answer a
   different question; never copy one into another's slot.
-- When the operation total moves, re-pin `docs/operation-coverage-contract.json`,
-  `docs/openapi-source-lock.json`, and `scripts/operation-evidence-semantics.test.mjs`.
+- When the operation total moves, re-pin `docs/operation-coverage-contract.json`
+  and `docs/openapi-source-lock.json`.
 
 ## A spec change invalidates live evidence
 
@@ -107,7 +107,7 @@ and a human approved its exact hashes.
 - Deleting an ACTIVE project, task, or client 400s. The archive-then-delete
   sequences live once in `archiveThenDeleteProject` /
   `archiveThenDeleteClient` (`clockify-sdk-ts-115/ensure`); the CLI and MCP
-  call them. See `spec/evidence/discrepancies.md` (`deletes.archive-first.*`).
+  call them.
 
 ## Live credentials, sandbox, and scope filters
 
@@ -125,9 +125,7 @@ and a human approved its exact hashes.
   warn-only; read the receipt's `schemaOnlyCount`.
 - `mcp/src/scope-filter.ts` builds the `{contains, ids, status}` user/group
   scope filter for holidays and time-off. Time-off **policies** scope
-  `status:"ACTIVE"`; holidays keep the `"ALL"` default. See
-  `spec/evidence/discrepancies.md`
-  (`time-off.policies.scope.status-active-not-all`).
+  `status:"ACTIVE"`; holidays keep the `"ALL"` default.
 - A date window is a wall clock, not an instant: the core host re-reads a
   UTC instant in the account's timezone, so a whole-day UTC window is correct
   and a sub-day window is shifted. The reports host honours a `timeZone`
@@ -135,8 +133,8 @@ and a human approved its exact hashes.
   reports-host timestamp by string slicing.
 - Some documented routes are not live (`scheduling.calculateUsersTotals`,
   `projects.archive`). Probe a write route with a fake-id request (404 vs 405)
-  before adding a tool; record dead endpoints in
-  `spec/evidence/discrepancies.md`. The webhooks list ignores `page`/`page-size`.
+  before adding a tool; list dead endpoints in `docs/api-behavior.md` under
+  "Routes that do not work". The webhooks list ignores `page`/`page-size`.
 
 ## Generated docs and pack snapshots
 

@@ -88,25 +88,6 @@
       ]
     },
     {
-      "path": "docs/risk-register.md",
-      "claims": [
-        {
-          "source": "docs/openapi-operations.json",
-          "pointer": "operationCount",
-          "templates": [
-            "All {value} operations"
-          ]
-        },
-        {
-          "source": "docs/operation-parity.json",
-          "pointer": "summary.sdkExplicitlyNamed",
-          "templates": [
-            "{value} explicitly named"
-          ]
-        }
-      ]
-    },
-    {
       "path": "README.md",
       "claims": [
         {
@@ -199,31 +180,6 @@
           ]
         }
       ]
-    },
-    {
-      "path": "docs/operation-coverage-policy.md",
-      "claims": [
-        {
-          "source": "docs/openapi-operations.json",
-          "pointer": "operationCount",
-          "templates": [
-            "| OpenAPI operations | exact | {value} | {value} |",
-            "| Generated SDK operations | exact | {value} | {value} |"
-          ]
-        }
-      ]
-    },
-    {
-      "path": "docs/operation-evidence-anchor-inventory.json",
-      "claims": [
-        {
-          "source": "docs/openapi-operations.json",
-          "pointer": "operationCount",
-          "templates": [
-            "current {value}-operation corrected OpenAPI surface"
-          ]
-        }
-      ]
     }
   ],
   "resourceModulesConvention": "The documented figure is 33 resource modules = 33 generated directories under output/ts-sdk/api/resources/ (index.ts is the barrel, not a module). docs-drift owns the denial of the bare directory-count phrasing; keep the documented 33 figure.",
@@ -233,10 +189,6 @@
     "cli/README.md",
     "mcp/README.md",
     "docs/README.md",
-    "docs/risk-register.md",
-    "docs/operation-evidence-anchor-inventory.json",
-    "docs/operation-coverage-policy.md",
-    "docs/acceptance-scenarios.md",
     "docs/live-tests.md",
     "docs/quality-gates.md",
     "CONTRIBUTING.md",
