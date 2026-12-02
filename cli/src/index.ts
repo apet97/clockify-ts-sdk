@@ -42,8 +42,6 @@ import { PACKAGE_VERSION } from "./generated/version.js";
 import { printData } from "./output.js";
 import { outputWasAbandoned, writeFilesInFull } from "./stdout.js";
 
-export { globalFlags, resolveFlags } from "./flags.js";
-
 const defaultServices: Services = {
     loadConfig,
     buildClient,

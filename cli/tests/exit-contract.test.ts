@@ -10,8 +10,9 @@ import type { ClockifyClient } from "../src/client.js";
 import { leafCommand } from "../src/commands/leaf-command.js";
 import type { Services } from "../src/commands/types.js";
 import { reportFailure, UsageError } from "../src/failure.js";
+import { resolveFlags } from "../src/flags.js";
 import { PACKAGE_VERSION } from "../src/generated/version.js";
-import { buildProgram, main, resolveFlags } from "../src/index.js";
+import { buildProgram, main } from "../src/index.js";
 import { dispatchedWrite } from "../src/write-outcome.js";
 
 import { clientRecord, taskRecord } from "./records.js";
