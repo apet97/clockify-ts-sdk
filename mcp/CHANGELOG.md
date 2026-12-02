@@ -6,7 +6,7 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 
 ## [9.0.0] — 2026-12-02
 
-- **BREAKING** `MissingCredentialsError` from `./client` no longer has a `missing` property. Its message still names each missing variable, and nothing in this repository read the property. The next MCP release is a major one.
+- **BREAKING** `MissingCredentialsError` from `./client` no longer has a `missing` property. Its message still names each missing variable, and nothing in this repository read the property.
 - Internal: lint finds import cycles again. The rule was on, but it could not resolve `./x.js` to `./x.ts`.
 - Internal: the Node sources and their tests are type-checked and linted without the DOM library, as the build compiles them. The report app's browser files and the tests that load them have their own program, `tsconfig.app.json`.
 - Internal: lint turns on the five `no-unsafe-*` rules for the sources. Their 9 findings had type-only fixes.
