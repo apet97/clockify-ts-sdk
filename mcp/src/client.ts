@@ -1,7 +1,10 @@
 import { createClockifyClient } from "clockify-sdk-ts-115";
 import type { ComposedFetchHooks } from "clockify-sdk-ts-115/composed-fetch";
 import {
+    CLOCKIFY_REGIONAL_PREFIXES,
+    CLOCKIFY_REGIONS,
     resolveServiceBaseUrl,
+    routingFromRegion,
     type ClockifyRegion,
     type ClockifyRoutingOptions,
     type ClockifyService,
@@ -17,42 +20,25 @@ import type { ToolAuthorizer } from "./tool-authorization.js";
 import { requireResolvedUserId } from "./tools/user-refs.js";
 
 export { MissingCredentialsError };
+export {
+    CLOCKIFY_REGIONAL_PREFIXES as REGIONAL_PREFIXES,
+    CLOCKIFY_REGIONS as KNOWN_REGIONS,
+} from "clockify-sdk-ts-115/create-client";
 
-export const REGIONAL_PREFIXES = ["eu", "us", "uk", "au"] as const;
-export const KNOWN_REGIONS = ["global", ...REGIONAL_PREFIXES, "developer"] as const;
 const REQUEST_ID = /^[A-Za-z0-9._-]{1,64}$/u;
 
 export function buildRoutingOptions(
     region: string | undefined,
     subdomain: string | undefined,
 ): ClockifyRoutingOptions | undefined {
-    if (region === undefined && subdomain === undefined) return undefined;
-
-    if (subdomain !== undefined) {
-        if (region === undefined || !(REGIONAL_PREFIXES as readonly string[]).includes(region)) {
-            throw new Error(
-                `CLOCKIFY_SUBDOMAIN requires CLOCKIFY_REGION to be one of ${REGIONAL_PREFIXES.join(", ")} (got ${JSON.stringify(region)}).`,
-            );
-        }
-        return {
-            profile: "subdomain",
-            region: region as (typeof REGIONAL_PREFIXES)[number],
-            subdomain,
-            acknowledgeUnconfirmedRegion: true,
-        };
-    }
-
-    if (region === "global") return { profile: "global" };
-
-    if (region === undefined || !(KNOWN_REGIONS as readonly string[]).includes(region)) {
-        throw new Error(
-            `Unrecognized CLOCKIFY_REGION ${JSON.stringify(region)}. Expected one of ${KNOWN_REGIONS.join(", ")}.`,
-        );
-    }
-    return {
-        profile: region as Exclude<ClockifyRegion, "global">,
-        acknowledgeUnconfirmedRegion: true,
-    };
+    return routingFromRegion(region, subdomain, {
+        subdomainNeedsRegionalPrefix: (got) =>
+            new Error(
+                `CLOCKIFY_SUBDOMAIN requires CLOCKIFY_REGION to be one of ${CLOCKIFY_REGIONAL_PREFIXES.join(", ")} (got ${JSON.stringify(got)}).`,
+            ),
+        unknownRegion: (got) =>
+            new Error(`Unrecognized CLOCKIFY_REGION ${JSON.stringify(got)}. Expected one of ${CLOCKIFY_REGIONS.join(", ")}.`),
+    });
 }
 
 export type ClockifyClient = ReturnType<typeof createClockifyClient>;

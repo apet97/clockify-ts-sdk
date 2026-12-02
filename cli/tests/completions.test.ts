@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
+import { CLOCKIFY_REGIONS } from "clockify-sdk-ts-115/create-client";
 import { describe, expect, it, vi } from "vitest";
 
 import { collectClassifiedLeaves } from "../src/commands/leaf-command.js";
@@ -144,7 +145,7 @@ describe("shell completions", () => {
         expect(flag("", "--json").takesValue).toBe(false);
         expect(flag("", "--workspace").takesValue).toBe(true);
         expect(flag("", "--output").values).toEqual(["table", "json", "ndjson", "csv"]);
-        expect(flag("", "--region").values).toContain("eu");
+        expect(flag("", "--region").values).toEqual(CLOCKIFY_REGIONS);
         for (const path of ["entries list", "reports summary", "shared-reports view", "invoices create"]) {
             expect(flag(path, "--time-view-mode").values, path).toEqual(["TIME_SENSITIVE_VIEW", "AGGREGATED_TIME_VIEW"]);
         }

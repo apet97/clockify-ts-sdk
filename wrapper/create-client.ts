@@ -24,12 +24,18 @@ import {
     type ClockifyRoutingOptions,
     type ClockifyService,
     type ClockifyServiceBaseUrls,
+    type RegionRoutingErrors,
 } from "./internal/routing.js";
 import { Workspace } from "./scoped-client.js";
 import type { BaseClientOptions } from "./src/BaseClient.js";
 import { ClockifyApiClient } from "./src/index.js";
 
-export { resolveServiceBaseUrl } from "./internal/routing.js";
+export {
+    CLOCKIFY_REGIONAL_PREFIXES,
+    CLOCKIFY_REGIONS,
+    resolveServiceBaseUrl,
+    routingFromRegion,
+} from "./internal/routing.js";
 export { classifyClockifyBaseUrl, validateClockifyBaseUrl };
 export type {
     ClockifyBaseUrlClassification,
@@ -37,6 +43,7 @@ export type {
     ClockifyRoutingOptions,
     ClockifyService,
     ClockifyServiceBaseUrls,
+    RegionRoutingErrors,
 };
 
 function mixDebugHooks(userHooks: ComposedFetchHooks | undefined): ComposedFetchHooks {

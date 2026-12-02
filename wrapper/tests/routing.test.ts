@@ -3,13 +3,56 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import {
+    CLOCKIFY_REGIONAL_PREFIXES,
+    CLOCKIFY_REGIONS,
     buildServiceBaseUrlOverrides,
     resolveServiceBaseUrl,
+    routingFromRegion,
     validateRoutingOptions,
+    type ClockifyRegion,
     type ClockifyRoutingOptions,
 } from "../internal/routing.js";
 
 const FALLBACK = "https://api.clockify.me/api/v1";
+
+describe("routingFromRegion", () => {
+    const errors = {
+        subdomainNeedsRegionalPrefix: (region: string | undefined) => new RangeError(`subdomain ${String(region)}`),
+        unknownRegion: (region: string | undefined) => new RangeError(`region ${String(region)}`),
+    };
+
+    test("lists exactly the regions the routing type has", () => {
+        const regions: Record<ClockifyRegion, true> = { global: true, eu: true, us: true, uk: true, au: true, developer: true };
+        assert.deepEqual([...CLOCKIFY_REGIONS].sort(), Object.keys(regions).sort());
+        assert.deepEqual(
+            [...CLOCKIFY_REGIONAL_PREFIXES].sort(),
+            CLOCKIFY_REGIONS.filter((region) => region !== "global" && region !== "developer").sort(),
+        );
+    });
+
+    test("maps a region and a subdomain onto routing options that validate", () => {
+        assert.equal(routingFromRegion(undefined, undefined, errors), undefined);
+        assert.deepEqual(routingFromRegion("global", undefined, errors), { profile: "global" });
+        for (const region of CLOCKIFY_REGIONS.filter((name) => name !== "global")) {
+            const routing = routingFromRegion(region, undefined, errors);
+            assert.deepEqual(routing, { profile: region, acknowledgeUnconfirmedRegion: true });
+            assert.doesNotThrow(() => validateRoutingOptions(routing));
+        }
+        for (const region of CLOCKIFY_REGIONAL_PREFIXES) {
+            const routing = routingFromRegion(region, "acme", errors);
+            assert.deepEqual(routing, { profile: "subdomain", region, subdomain: "acme", acknowledgeUnconfirmedRegion: true });
+            assert.doesNotThrow(() => validateRoutingOptions(routing));
+        }
+    });
+
+    test("throws the caller's error for a subdomain without a regional prefix or an unknown region", () => {
+        assert.throws(() => routingFromRegion(undefined, "acme", errors), new RangeError("subdomain undefined"));
+        assert.throws(() => routingFromRegion("global", "acme", errors), new RangeError("subdomain global"));
+        assert.throws(() => routingFromRegion("developer", "acme", errors), new RangeError("subdomain developer"));
+        assert.throws(() => routingFromRegion("mars", undefined, errors), new RangeError("region mars"));
+        assert.throws(() => routingFromRegion("EU", undefined, errors), new RangeError("region EU"));
+    });
+});
 
 describe("validateRoutingOptions", () => {
     test("accepts undefined (no routing configured)", () => {

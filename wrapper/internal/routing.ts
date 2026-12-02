@@ -27,6 +27,43 @@ export type ClockifyRoutingOptions =
           readonly allowCustomHttpsHosts: true;
       };
 
+/** The regions that a workspace subdomain can attach to. */
+export const CLOCKIFY_REGIONAL_PREFIXES = ["eu", "us", "uk", "au"] as const satisfies readonly ClockifyRegionalPrefix[];
+
+/** Every region that a routing profile can name. */
+export const CLOCKIFY_REGIONS = ["global", ...CLOCKIFY_REGIONAL_PREFIXES, "developer"] as const satisfies readonly ClockifyRegion[];
+
+/** Builds the error that {@link routingFromRegion} throws for each kind of bad input. */
+export interface RegionRoutingErrors {
+    /** A subdomain came with a region that is not one of {@link CLOCKIFY_REGIONAL_PREFIXES}. */
+    subdomainNeedsRegionalPrefix(region: string | undefined): Error;
+    /** The region is not one of {@link CLOCKIFY_REGIONS}. */
+    unknownRegion(region: string | undefined): Error;
+}
+
+function isOneOf<T extends string>(values: readonly T[], value: string | undefined): value is T {
+    return value !== undefined && (values as readonly string[]).includes(value);
+}
+
+/**
+ * Turns a region name and an optional workspace subdomain, as a user gave them, into routing options.
+ * Returns undefined when neither is given. A profile other than global is acknowledged as unconfirmed.
+ */
+export function routingFromRegion(
+    region: string | undefined,
+    subdomain: string | undefined,
+    errors: RegionRoutingErrors,
+): ClockifyRoutingOptions | undefined {
+    if (region === undefined && subdomain === undefined) return undefined;
+    if (subdomain !== undefined) {
+        if (!isOneOf(CLOCKIFY_REGIONAL_PREFIXES, region)) throw errors.subdomainNeedsRegionalPrefix(region);
+        return { profile: "subdomain", region, subdomain, acknowledgeUnconfirmedRegion: true };
+    }
+    if (!isOneOf(CLOCKIFY_REGIONS, region)) throw errors.unknownRegion(region);
+    if (region === "global") return { profile: "global" };
+    return { profile: region, acknowledgeUnconfirmedRegion: true };
+}
+
 const REGIONAL_PREFIX_HOST: Readonly<Record<ClockifyRegionalPrefix, string>> = {
     eu: "euc1",
     us: "use2",
@@ -134,10 +171,9 @@ export function validateRoutingOptions(routing: ClockifyRoutingOptions | undefin
         return;
     }
 
-    const knownRegions: readonly string[] = ["global", "eu", "us", "uk", "au", "developer"];
-    if (!knownRegions.includes(profile)) {
+    if (!isOneOf(CLOCKIFY_REGIONS, profile)) {
         throw new TypeError(
-            `createClockifyClient: routing.profile ${JSON.stringify(profile)} is not a recognized Clockify routing profile (expected one of ${knownRegions.join(", ")}, "subdomain", or "custom").`,
+            `createClockifyClient: routing.profile ${JSON.stringify(profile)} is not a recognized Clockify routing profile (expected one of ${CLOCKIFY_REGIONS.join(", ")}, "subdomain", or "custom").`,
         );
     }
     if (raw.acknowledgeUnconfirmedRegion !== true) {

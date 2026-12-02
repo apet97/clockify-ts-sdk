@@ -1,6 +1,5 @@
 import { InvalidArgumentError, type Command, type Option } from "commander";
 
-import { KNOWN_REGIONS } from "./client.js";
 import { TIME_VIEW_MODES } from "./commands/helpers.js";
 import { OUTPUT_MODES } from "./flags.js";
 
@@ -11,7 +10,7 @@ const BINARIES = ["clk115", "clockify115"] as const;
 
 const FLAG_VALUES: Readonly<Record<string, readonly string[]>> = {
     "--output": OUTPUT_MODES,
-    "--region": KNOWN_REGIONS,
+    "--region": ["global", "eu", "us", "uk", "au", "developer"],
     "--time-view-mode": TIME_VIEW_MODES,
 };
 

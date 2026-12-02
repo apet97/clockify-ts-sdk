@@ -1,10 +1,7 @@
-import type { ClockifyRegion } from "clockify-sdk-ts-115/create-client";
 import { describe, expect, it, vi } from "vitest";
 
 
 import {
-    KNOWN_REGIONS,
-    REGIONAL_PREFIXES,
     buildClient,
     buildRoutingOptions,
     unconfirmedRegionNotice,
@@ -101,14 +98,32 @@ describe("buildClient routing (ROUTE-002/P02-08)", () => {
         }
     });
 
-    it("maps --region/--subdomain onto the routing profile shapes", () => {
-        expect(buildRoutingOptions(undefined, undefined)).toBeUndefined();
-        expect(buildRoutingOptions("global", undefined)).toEqual({ profile: "global" });
-        expect(buildRoutingOptions("eu", undefined)).toEqual({
+    it("words each --region/--subdomain usage error exactly", async () => {
+        const failure = async (region: string | undefined, subdomain: string | undefined, baseUrl?: string): Promise<unknown> => {
+            try {
+                await buildRoutingOptions(region, subdomain, baseUrl);
+            } catch (error) {
+                return error;
+            }
+            return undefined;
+        };
+        const usage = (message: string) => expect.objectContaining({ constructor: UsageError, message });
+        expect(await failure(undefined, "acme")).toEqual(usage('--subdomain requires --region (got undefined). Provide one of: eu, us, uk, au.'));
+        expect(await failure("developer", "acme")).toEqual(usage('--subdomain requires --region (got "developer"). Provide one of: eu, us, uk, au.'));
+        expect(await failure("mars", undefined)).toEqual(usage('Unrecognized Clockify region "mars". Provide one of global, eu, us, uk, au, developer.'));
+        expect(await failure("eu", undefined, "https://example.test")).toEqual(
+            usage("clk115: --region/--subdomain and --base-url configure the same thing two different ways; provide only one of them."),
+        );
+    });
+
+    it("maps --region/--subdomain onto the routing profile shapes", async () => {
+        expect(await buildRoutingOptions(undefined, undefined)).toBeUndefined();
+        expect(await buildRoutingOptions("global", undefined)).toEqual({ profile: "global" });
+        expect(await buildRoutingOptions("eu", undefined)).toEqual({
             profile: "eu",
             acknowledgeUnconfirmedRegion: true,
         });
-        expect(buildRoutingOptions("eu", "acme")).toEqual({
+        expect(await buildRoutingOptions("eu", "acme")).toEqual({
             profile: "subdomain",
             region: "eu",
             subdomain: "acme",
@@ -145,23 +160,6 @@ describe("buildClient routing (ROUTE-002/P02-08)", () => {
         }
     });
 
-
-    it("accepts exactly the regions the SDK routes, and no others", () => {
-        const sdkRegions: Record<ClockifyRegion, true> = {
-            global: true,
-            eu: true,
-            us: true,
-            uk: true,
-            au: true,
-            developer: true,
-        };
-        expect([...KNOWN_REGIONS].sort()).toEqual(Object.keys(sdkRegions).sort());
-        expect([...REGIONAL_PREFIXES].sort()).toEqual(
-            Object.keys(sdkRegions)
-                .filter((region) => region !== "global" && region !== "developer")
-                .sort(),
-        );
-    });
 
     it("rejects an unrecognized --region value", async () => {
         await expect(buildClient({ ...base, region: "mars" })).rejects.toThrow(

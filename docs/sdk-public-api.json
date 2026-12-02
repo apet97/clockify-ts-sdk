@@ -159,6 +159,9 @@
     "./create-client": [
       "createClockifyClient",
       "resolveServiceBaseUrl",
+      "routingFromRegion",
+      "CLOCKIFY_REGIONS",
+      "CLOCKIFY_REGIONAL_PREFIXES",
       "classifyClockifyBaseUrl",
       "validateClockifyBaseUrl"
     ],

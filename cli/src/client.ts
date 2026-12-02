@@ -1,5 +1,5 @@
 import type { createClockifyClient } from "clockify-sdk-ts-115";
-import type { ClockifyRegion, ClockifyRoutingOptions } from "clockify-sdk-ts-115/create-client";
+import type { ClockifyRoutingOptions } from "clockify-sdk-ts-115/create-client";
 import type { Command } from "commander";
 
 import { isMutationCommand } from "./commands/leaf-command.js";
@@ -11,14 +11,11 @@ import { observeWriteTransport } from "./write-outcome.js";
 
 export type ClockifyClient = ReturnType<typeof createClockifyClient>;
 
-export const REGIONAL_PREFIXES = ["eu", "us", "uk", "au"] as const;
-export const KNOWN_REGIONS = ["global", ...REGIONAL_PREFIXES, "developer"] as const;
-
-export function buildRoutingOptions(
+export async function buildRoutingOptions(
     region: string | undefined,
     subdomain: string | undefined,
     baseUrl?: string,
-): ClockifyRoutingOptions | undefined {
+): Promise<ClockifyRoutingOptions | undefined> {
     if (region === undefined && subdomain === undefined) return undefined;
 
     if (baseUrl !== undefined) {
@@ -27,31 +24,13 @@ export function buildRoutingOptions(
         );
     }
 
-    if (subdomain !== undefined) {
-        if (region === undefined || !(REGIONAL_PREFIXES as readonly string[]).includes(region)) {
-            throw new UsageError(
-                `--subdomain requires --region (got ${JSON.stringify(region)}). Provide one of: ${REGIONAL_PREFIXES.join(", ")}.`,
-            );
-        }
-        return {
-            profile: "subdomain",
-            region: region as (typeof REGIONAL_PREFIXES)[number],
-            subdomain,
-            acknowledgeUnconfirmedRegion: true,
-        };
-    }
-
-    if (region === "global") return { profile: "global" };
-
-    if (region === undefined || !(KNOWN_REGIONS as readonly string[]).includes(region)) {
-        throw new UsageError(
-            `Unrecognized Clockify region ${JSON.stringify(region)}. Provide one of ${KNOWN_REGIONS.join(", ")}.`,
-        );
-    }
-    return {
-        profile: region as Exclude<ClockifyRegion, "global">,
-        acknowledgeUnconfirmedRegion: true,
-    };
+    const { CLOCKIFY_REGIONAL_PREFIXES, CLOCKIFY_REGIONS, routingFromRegion } = await import("clockify-sdk-ts-115/create-client");
+    return routingFromRegion(region, subdomain, {
+        subdomainNeedsRegionalPrefix: (got) =>
+            new UsageError(`--subdomain requires --region (got ${JSON.stringify(got)}). Provide one of: ${CLOCKIFY_REGIONAL_PREFIXES.join(", ")}.`),
+        unknownRegion: (got) =>
+            new UsageError(`Unrecognized Clockify region ${JSON.stringify(got)}. Provide one of ${CLOCKIFY_REGIONS.join(", ")}.`),
+    });
 }
 
 export function unconfirmedRegionNotice(
@@ -104,7 +83,7 @@ async function createRoutedClient(
     apiKey: string | (() => string),
     transport?: typeof fetch,
 ) {
-    const routing = buildRoutingOptions(config.region, config.subdomain, config.baseUrl);
+    const routing = await buildRoutingOptions(config.region, config.subdomain, config.baseUrl);
     const { createClockifyClient } = await import("clockify-sdk-ts-115");
     const options = { apiKey, allowNonClockifyHttpsHost: false, ...(transport && { fetch: transport }) };
     const client = routing === undefined

@@ -3,14 +3,12 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type { ClockifyRegion } from "clockify-sdk-ts-115/create-client";
 import { describe, expect, it, vi } from "vitest";
 
 
 import {
-    KNOWN_REGIONS,
     MissingCredentialsError,
-    REGIONAL_PREFIXES,
+    buildRoutingOptions,
     createCurrentUserIdMemo,
     loadContext,
     warnStartupDiagnostics,
@@ -218,21 +216,23 @@ describe("MCP routing (ROUTE-002/P02-08)", () => {
     });
 
 
-    it("accepts exactly the regions the SDK routes, and no others", () => {
-        const sdkRegions: Record<ClockifyRegion, true> = {
-            global: true,
-            eu: true,
-            us: true,
-            uk: true,
-            au: true,
-            developer: true,
+    it("words each CLOCKIFY_REGION/CLOCKIFY_SUBDOMAIN error exactly", () => {
+        const failure = (region: string | undefined, subdomain: string | undefined): unknown => {
+            try {
+                buildRoutingOptions(region, subdomain);
+            } catch (error) {
+                return error;
+            }
+            return undefined;
         };
-        expect([...KNOWN_REGIONS].sort()).toEqual(Object.keys(sdkRegions).sort());
-        expect([...REGIONAL_PREFIXES].sort()).toEqual(
-            Object.keys(sdkRegions)
-                .filter((region) => region !== "global" && region !== "developer")
-                .sort(),
-        );
+        const plain = (message: string) => expect.objectContaining({ constructor: Error, message });
+        expect(failure(undefined, "acme")).toEqual(plain('CLOCKIFY_SUBDOMAIN requires CLOCKIFY_REGION to be one of eu, us, uk, au (got undefined).'));
+        expect(failure("developer", "acme")).toEqual(plain('CLOCKIFY_SUBDOMAIN requires CLOCKIFY_REGION to be one of eu, us, uk, au (got "developer").'));
+        expect(failure("mars", undefined)).toEqual(plain('Unrecognized CLOCKIFY_REGION "mars". Expected one of global, eu, us, uk, au, developer.'));
+        expect(buildRoutingOptions("developer", undefined)).toEqual({ profile: "developer", acknowledgeUnconfirmedRegion: true });
+        expect(buildRoutingOptions("uk", "acme")).toEqual({ profile: "subdomain", region: "uk", subdomain: "acme", acknowledgeUnconfirmedRegion: true });
+        expect(buildRoutingOptions("global", undefined)).toEqual({ profile: "global" });
+        expect(buildRoutingOptions(undefined, undefined)).toBeUndefined();
     });
 
     it("builds a context for an approved CLOCKIFY_REGION and routes to the regional host", async () => {
