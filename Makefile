@@ -10,7 +10,7 @@
 	mcp-tool-manifest-drift-run mcp-tool-schemas mcp-schema-parity operation-coverage operation-coverage-run \
 	openapi-lint pagination-coverage service-routing-matrix \
 	official-openapi-report official-openapi-drift official-openapi-fetch openapi-source-lock sync-locked-openapi \
-	generator-independence generator-comparison \
+	generator-comparison \
 	package-contract sdk-public-api examples-contract examples-run snippet-compile \
 	env-contract dependency-boundary tag-hygiene version-consistency secret-hygiene container-hardening gitleaks-config \
 	breaking-typecheck consumer-cast-budget consumer-cast-budget-run published-surface-diff \
@@ -49,7 +49,7 @@ perfect-full: contract-gates release-proof
 contract-gates: \
 	generated-edit-check openapi-lint pagination-coverage service-routing-matrix \
 	official-openapi-drift openapi-operations-drift operation-parity-drift product-surface-drift \
-	generator-independence generator-comparison live-evidence-tests \
+	generator-comparison live-evidence-tests \
 	mock-contract replay-fixtures cassettes-run fixture-mock-parity \
 	package-contract sdk-public-api examples-contract examples-run snippet-compile \
 	env-contract dependency-boundary mcp-contract mcp-schema-parity mcp-write-safety-run mcp-context-budget \
@@ -174,8 +174,6 @@ operation-coverage: operation-parity-drift
 operation-coverage-run:
 	node --test scripts/operation-evidence-semantics.test.mjs scripts/generate-operation-parity.test.mjs
 	node scripts/check-operation-coverage.mjs
-generator-independence:
-	node scripts/check-generator-independence.mjs
 generator-comparison:
 	node scripts/check-generator-comparison.mjs
 

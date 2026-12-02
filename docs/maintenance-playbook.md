@@ -51,7 +51,7 @@ Clockify sandbox and the repository secrets must do it.
 1. Identify the package surface: SDK wrapper, CLI, MCP, root scripts, local generator,
    corrected spec, or documentation-only.
 2. Read `docs/dependency-policy.md`, `docs/package-contract.json`, and
-   `docs/dependency-boundary.json` before changing versions.
+   `scripts/check-dependency-boundary.mjs` before changing versions.
 3. Keep runtime dependencies small. Prefer dev tooling over runtime expansion.
 4. Update lockfiles only for the package being changed.
 5. Update changelogs when package behavior, installs, commands, exports, or

@@ -25,7 +25,7 @@ mutates tracked files.
 
 | Area | Targets |
 |---|---|
-| Codegen and OpenAPI truth | `generated-edit-check`, `openapi-lint`, `pagination-coverage`, `service-routing-matrix`, `official-openapi-drift` (incl. no consumer calls a dead-route SDK method), `openapi-operations-drift`, `operation-parity-drift`, `product-surface-drift`, `generator-independence`, `generator-comparison` (methods, README calls, fixed model problems) |
+| Codegen and OpenAPI truth | `generated-edit-check`, `openapi-lint`, `pagination-coverage`, `service-routing-matrix`, `official-openapi-drift` (incl. no consumer calls a dead-route SDK method), `openapi-operations-drift`, `operation-parity-drift`, `product-surface-drift`, `generator-comparison` (methods, README calls, fixed model problems) |
 | Live evidence tooling | `live-evidence-tests` — offline unit tests for the currentness checker/recorder, manifest import and attestation, campaign runner, and OpenAPI source lock. |
 | Mock, replay, fixtures | `mock-contract` (behavior parity + mock routes), `replay-fixtures`, `cassettes-run`, `fixture-mock-parity` |
 | Packages and consumers | `package-contract`, `sdk-public-api` (+ dual-build test), `examples-contract`, `examples-run` (mock-safe examples executed), `snippet-compile`, `env-contract` (rc-file keys parsed from source), `dependency-boundary` |

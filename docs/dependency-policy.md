@@ -69,12 +69,19 @@ inputs, not stable public dependencies.
 ## Repository-only build and documentation tooling
 
 The root `esbuild@0.28.1` compiles the self-contained Reports MCP App; it is
-build tooling and is not loaded by either MCP server entrypoint. The root
+build tooling and is not loaded by either MCP server entrypoint. The exact pin
+also fixes the copy that npm hoists for `tsx`. Remove it only after both
+consumers move away from it. The root
 development dependencies `markdown-it@14.3.3` and
 `github-slugger@2.0.0` power the parser-backed Markdown link and heading
 integrity checks. They are repository validation tools only: they are not
 runtime dependencies of any workspace package, are not included in package
 tarballs, and do not ship to npm.
+
+The root has `typescript@5.9.3` and the three workspaces have `^7.0.2`. The peer
+range of typescript-eslint does not admit TypeScript 7, so lint parses the code
+with version 5 while type-check, build and tests use version 7. If lint and `tsc`
+disagree about a construct, trust `tsc`.
 
 The root `nanoid@3.3.18` override keeps Vite/PostCSS's development-only
 transitive copy on the patched 3.x release. Project code does not import it and

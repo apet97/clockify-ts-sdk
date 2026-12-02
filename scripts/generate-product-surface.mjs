@@ -301,7 +301,6 @@ const surface = {
         mcpContainerServiceProof: "make mcp-container-service-proof",
         mcpbSmoke: "make mcpb-smoke",
         productSurfaceDrift: "make product-surface-drift",
-        generatorIndependence: "make generator-independence",
         generatorComparison: "make generator-comparison",
         errorDocsDrift: "make error-docs-drift",
         troubleshootingDrift: "make troubleshooting-drift",

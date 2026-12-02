@@ -17,7 +17,7 @@ test("a block comment mentioning a forbidden marker does not fail the gate", () 
     const text = [
         "/**",
         " * The generated client lives in ../wrapper/src and must not be",
-        " * imported directly (see docs/dependency-boundary.json).",
+        " * imported directly (see docs/dependency-policy.md).",
         " */",
         "export const x = 1;",
     ].join("\n");

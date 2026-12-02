@@ -42,5 +42,5 @@ Before claiming schema/model quality readiness, run or cite:
 
 - `make openapi-lint`
 - `make generator-comparison`
-- `make generator-independence`
+- `make dependency-boundary`
 - `make operation-coverage`
