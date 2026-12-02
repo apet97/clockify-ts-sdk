@@ -3,7 +3,7 @@
 Command-line interface for [Clockify](https://clockify.me/), built on
 top of `clockify-sdk-ts-115`.
 
-Version in this checkout: `7.0.0`. Requires Node.js `>=22.13.0` and
+Version in this checkout: `8.0.0`. Requires Node.js `>=22.13.0` and
 `clockify-sdk-ts-115 ^7.0.0`.
 
 Two binaries, identical behavior:

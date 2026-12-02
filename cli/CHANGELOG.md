@@ -4,6 +4,8 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 
 ## [Unreleased]
 
+## [8.0.0] — 2026-12-02
+
 - **BREAKING** The package root no longer exports `globalFlags` and `resolveFlags`. They are helpers of the command program, and nothing in this repository imports them from the package root. The next CLI release is a major one.
 - Internal: lint finds import cycles again. The rule was on, but it could not resolve `./x.js` to `./x.ts`. One cycle between two command modules is gone.
 

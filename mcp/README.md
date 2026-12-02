@@ -7,7 +7,7 @@ serves one user and one pinned `CLOCKIFY_WORKSPACE_ID`; the optional remote
 binary accepts each caller’s Clockify API key over stateless HTTP. Both keep
 workflow tools first and domain CRUD second.
 
-Version in this checkout: `8.0.0`. Requires Node.js `>=22.13.0` and
+Version in this checkout: `9.0.0`. Requires Node.js `>=22.13.0` and
 `clockify-sdk-ts-115 ^7.0.0`.
 
 This checkout ships MCP `2026-07-28`, the remote HTTP/admin service, and the
@@ -60,7 +60,7 @@ config, and a build-from-source flow follow for other setups.
 npm i -g @apet97/clockify-mcp-115
 ```
 
-Unofficial, published under the personal `@apet97` scope. Version 8.0.0 installs
+Unofficial, published under the personal `@apet97` scope. Version 9.0.0 installs
 `clockify115-mcp`, `clockify115-mcp-http`, and `clockify115-mcp-admin`.
 
 ### One-click bundle

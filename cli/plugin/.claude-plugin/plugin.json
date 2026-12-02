@@ -1,6 +1,6 @@
 {
   "name": "clockify115",
-  "version": "7.0.0",
+  "version": "8.0.0",
   "description": "Unofficial Clockify skills for the clk115 command line, the TypeScript SDK and the MCP server.",
   "author": { "name": "apet97", "url": "https://github.com/apet97/clockify-ts-sdk" },
   "homepage": "https://github.com/apet97/clockify-ts-sdk",

@@ -2,6 +2,15 @@
 
 This project intentionally uses package names with `115` suffixes for trademark distance from Clockify.
 
+## CLI 8.0.0 and MCP 9.0.0
+
+Install either with SDK `^7.0.0`. SDK 7.0.1 is a patch release.
+
+| Before | After |
+|---|---|
+| `import { globalFlags, resolveFlags } from "@apet97/clockify-cli-115"` | Both are gone from the package root, with no replacement. The command still takes the same 11 global flags. |
+| `MissingCredentialsError` from `@apet97/clockify-mcp-115/client` has a `missing` array | The property is gone. The error message still names each missing variable. |
+
 ## SDK 7.0.0
 
 Install SDK 7.0.0 together with CLI 7.0.0 or MCP 8.0.0.
