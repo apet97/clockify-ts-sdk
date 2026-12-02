@@ -161,8 +161,9 @@ export function publishRelease(
         run = runNpm,
         sleep = sleepSync,
         clock,
-        maxAttempts = 8,
+        maxAttempts = 43,
         delayMs = 2_000,
+        maxDelayMs = 15_000,
     } = {},
 ) {
     const state = readState(filePath);
@@ -229,7 +230,7 @@ export function publishRelease(
             );
         }
         if (polled.kind === "not_found" && attempt < maxAttempts) {
-            sleep(delayMs * attempt);
+            sleep(Math.min(delayMs * 2 ** (attempt - 1), maxDelayMs));
             continue;
         }
         if (polled.kind === "not_found") {

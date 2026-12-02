@@ -191,6 +191,37 @@ test("publish success is recorded before delayed registry propagation and then v
     }
 });
 
+test("a version that appears on the registry after several minutes counts as published", () => {
+    const fixture = receiptFixture();
+    const calls = [];
+    const sleeps = [];
+    const pendingPolls = Array.from({ length: 25 }, () => result(1, "", "E404 Not Found"));
+    try {
+        const state = publishRelease(
+            {
+                filePath: fixture.filePath,
+                packageName: metadata().packageName,
+                version: metadata().version,
+                tarball: "/tmp/package.tgz",
+                localIntegrity: LOCAL,
+            },
+            {
+                run: queuedRunner([result(1, "", "E404 Not Found"), result(0, "published"), ...pendingPolls, result(0, LOCAL)], calls),
+                sleep: (milliseconds) => sleeps.push(milliseconds),
+                clock: () => FIXED_TIME,
+            },
+        );
+        assert.equal(state.publication.mode, "published_now");
+        assert.equal(state.publication.remoteIntegrity, LOCAL);
+        assert.equal(calls.filter((args) => args[0] === "publish").length, 1);
+        const waitedMs = sleeps.reduce((total, milliseconds) => total + milliseconds, 0);
+        assert.ok(waitedMs >= 5 * 60_000, `expected more than five minutes of polling, waited ${waitedMs}ms`);
+        assert.ok(Math.max(...sleeps) <= 15_000, `expected each wait capped at 15s, got ${Math.max(...sleeps)}ms`);
+    } finally {
+        cleanup(fixture);
+    }
+});
+
 test("the default propagation backoff actually waits between attempts", () => {
     const fixture = receiptFixture();
     try {
