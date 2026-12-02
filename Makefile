@@ -205,7 +205,7 @@ snippet-compile:
 env-contract:
 	node scripts/check-env-contract.mjs
 dependency-boundary:
-	node --test scripts/check-dependency-boundary.test.mjs scripts/root-vitest-coverage.test.mjs scripts/check-coverage-floor.test.mjs
+	node --test scripts/check-dependency-boundary.test.mjs scripts/check-coverage-floor.test.mjs
 	node scripts/check-dependency-boundary.mjs
 .PHONY: mcp-context-budget
 mcp-context-budget: sdk-wrapper-build

@@ -14,7 +14,6 @@
   "devDependencies": {
     "@stryker-mutator/core": "^9.6.1",
     "@stryker-mutator/vitest-runner": "^9.6.1",
-    "@vitest/coverage-v8": "4.1.12",
     "esbuild": "0.28.1",
     "github-slugger": "2.0.0",
     "gpt-tokenizer": "^4.1.2",
@@ -24,7 +23,6 @@
     "yaml": "^2.9.0"
   },
   "overrides": {
-    "vitest": "4.1.12",
     "minimatch": "11.0.9",
     "typedoc": {
       "minimatch": "6.2.3"
