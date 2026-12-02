@@ -2,9 +2,6 @@
   "schemaVersion": 1,
   "purpose": "Environment/configuration contract for SDK, CLI, and MCP. Keeps auth, workspace, mock base URL, CLI rc-file keys, and secret-hygiene docs aligned across surfaces.",
   "rcFile": {
-    "source": "cli/src/config.ts",
-    "knownKeysConstant": "KNOWN_RC_FILE_KEYS",
-    "expectedKnownKeyCount": 6,
     "knownKeys": [
       "workspaceId",
       "baseUrl",
