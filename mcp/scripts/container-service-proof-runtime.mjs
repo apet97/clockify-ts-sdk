@@ -1,3 +1,5 @@
+import assert from "node:assert/strict";
+import { setTimeout as delay } from "node:timers/promises";
 import {
     assertJsonRpcSuccess,
     callMcpTool,
@@ -424,12 +426,4 @@ function assertNoSecretLeak(output, secrets) {
     for (const secret of secrets) {
         assert(!output.includes(secret), "synthetic proof secret leaked to service logs");
     }
-}
-
-function delay(milliseconds) {
-    return new Promise((resolve) => setTimeout(resolve, milliseconds));
-}
-
-function assert(condition, message) {
-    if (!condition) throw new Error(message);
 }

@@ -1,4 +1,7 @@
+import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
+
+import { assertRejects } from "./proof-support.mjs";
 
 export async function proveRuntimeRole(options) {
     const role = `clockify_mcp_runtime_proof_${randomBytes(6).toString("hex")}`;
@@ -109,17 +112,4 @@ function rolePool(session) {
         end: async () => {},
     };
     return runtime;
-}
-
-async function assertRejects(operation, message) {
-    try {
-        await operation();
-    } catch {
-        return;
-    }
-    throw new Error(message);
-}
-
-function assert(condition, message) {
-    if (!condition) throw new Error(message);
 }

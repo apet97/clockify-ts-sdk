@@ -1,6 +1,6 @@
 .PHONY: help perfect-fast perfect-full contract-gates release-proof formal-verify \
 	perfect-live live-differential live-evidence-campaign live-evidence-tests live-evidence-currentness live-harness-tests \
-	mcp-remote-proof mcp-remote-live-proof mcp-container-smoke mcp-container-service-proof \
+	mcp-remote-proof mcp-remote-live-proof mcp-container-service-proof \
 	lint pack-snapshot pack-snapshot-check pack-smoke mcpb mcpb-validate mcpb-smoke \
 	sdk-codegen sdk-codegen-sync sdk-wrapper-build sdk-codegen-drift \
 	sdk-codegen-test codegen-determinism build-determinism generated-edit-check \
@@ -90,8 +90,6 @@ mcp-remote-proof: sdk-wrapper-build
 	node mcp/scripts/remote-proof.mjs $(MCP_REMOTE_PROOF_ARGS)
 mcp-remote-live-proof: mcp-remote-proof live-harness-tests
 	node mcp/scripts/remote-live-proof.mjs
-mcp-container-smoke:
-	node scripts/smoke-mcp-container.mjs
 mcp-container-service-proof:
 	node mcp/scripts/container-service-proof.mjs
 

@@ -1,4 +1,7 @@
+import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
+
+import { assertRejects } from "./proof-support.mjs";
 
 export async function proveStorageAndEncryption({
     database,
@@ -372,17 +375,4 @@ function confirmationBinding(credential, oauthClientId) {
 
 function sha256Text(value) {
     return createHash("sha256").update(value).digest("hex");
-}
-
-async function assertRejects(operation, message) {
-    try {
-        await operation();
-    } catch {
-        return;
-    }
-    throw new Error(message);
-}
-
-function assert(condition, message) {
-    if (!condition) throw new Error(message);
 }

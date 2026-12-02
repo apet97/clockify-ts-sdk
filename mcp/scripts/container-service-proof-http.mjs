@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { request as nodeHttpRequest } from "node:http";
 
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
@@ -166,8 +167,4 @@ async function mcpRequest(port, publicHost, token, id, method, params, options =
 
 function isRecord(value) {
     return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function assert(condition, message) {
-    if (!condition) throw new Error(message);
 }

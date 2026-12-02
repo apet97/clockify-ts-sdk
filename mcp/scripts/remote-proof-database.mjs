@@ -1,6 +1,9 @@
+import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+
+import { assertRejects } from "./proof-support.mjs";
 
 export async function proveMigrations({
     database,
@@ -309,17 +312,4 @@ async function waitForMigrationSleep(database, assertNotInterrupted) {
 
 function directoryUrl(path) {
     return new URL("./", pathToFileURL(`${path}/`));
-}
-
-async function assertRejects(operation, message) {
-    try {
-        await operation();
-    } catch {
-        return;
-    }
-    throw new Error(message);
-}
-
-function assert(condition, message) {
-    if (!condition) throw new Error(message);
 }

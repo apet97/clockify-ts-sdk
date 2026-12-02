@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -400,10 +401,6 @@ async function containerNames() {
 
 async function proofVolumeNames() {
     return await run("docker", ["volume", "ls", "--filter", `name=^${volumeName}$`, "--format", "{{.Name}}"]);
-}
-
-function assert(condition, message) {
-    if (!condition) throw new Error(message);
 }
 
 function assertNotInterrupted() {

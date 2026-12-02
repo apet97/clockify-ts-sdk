@@ -291,7 +291,6 @@ const surface = {
         live: "make perfect-live",
         mcpRemoteProof: "make mcp-remote-proof",
         mcpRemoteLiveProof: "make mcp-remote-live-proof",
-        mcpContainerSmoke: "make mcp-container-smoke",
         mcpContainerServiceProof: "make mcp-container-service-proof",
         mcpbSmoke: "make mcpb-smoke",
         productSurfaceDrift: "make product-surface-drift",

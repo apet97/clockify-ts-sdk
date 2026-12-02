@@ -1,7 +1,9 @@
+import assert from "node:assert/strict";
 import { writeFile } from "node:fs/promises";
 
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 
+import { assertRejects } from "./proof-support.mjs";
 import { startOAuthFixture } from "./remote-proof-oauth-fixture.mjs";
 
 export async function proveAuthenticationAndHttp(options) {
@@ -284,19 +286,6 @@ function legacyRequest(resource, token) {
             },
         }),
     });
-}
-
-async function assertRejects(operation, message) {
-    try {
-        await operation();
-    } catch {
-        return;
-    }
-    throw new Error(message);
-}
-
-function assert(condition, message) {
-    if (!condition) throw new Error(message);
 }
 
 function tamperJwtSignature(token) {

@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -155,8 +156,4 @@ function response(status, body) {
     });
 }
 `;
-}
-
-function assert(condition, message) {
-    if (!condition) throw new Error(message);
 }

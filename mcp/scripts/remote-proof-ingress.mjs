@@ -1,6 +1,8 @@
 #!/usr/bin/env node
+import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer, request as nodeRequest } from "node:http";
+import { setTimeout as delay } from "node:timers/promises";
 
 import { toClockifyMcpNodeHandler } from "../dist/http.js";
 
@@ -311,12 +313,4 @@ async function childExitWithin(child, timeoutMs) {
         };
         child.once("close", onClose);
     });
-}
-
-async function delay(milliseconds) {
-    await new Promise((resolve) => setTimeout(resolve, milliseconds));
-}
-
-function assert(condition, message) {
-    if (!condition) throw new Error(message);
 }

@@ -1,12 +1,18 @@
 #!/usr/bin/env node
+import assert from "node:assert/strict";
+import { execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { chmod, mkdtemp, readFile, rm } from "node:fs/promises";
+import { once } from "node:events";
+import { chmod, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 
+import { requestHttp } from "./container-service-proof-http.mjs";
 import {
     proveApiKeyImage,
     requireDigestImageReference,
@@ -40,10 +46,19 @@ const SCRIPT_DIRECTORY = dirname(fileURLToPath(import.meta.url));
 const REPOSITORY_ROOT = resolve(SCRIPT_DIRECTORY, "../..");
 const CONTAINER_HELPER = join(SCRIPT_DIRECTORY, "container-service-proof-container.mjs");
 
+if (process.argv.includes("--compose-config-only")) {
+    await proveDefaultComposeEnvironment();
+    console.log("Rendered default Compose service reached readiness on loopback and drained");
+    process.exit(0);
+}
+
 const proofId = `${process.pid}-${randomBytes(5).toString("hex")}`;
 const label = `io.apet97.clockify115.container-service-proof=${proofId}`;
 const names = {
     image: `clockify115-mcp-container-proof:${proofId}`,
+    canaryImage: `clockify115-mcp-context-canary:${proofId}`,
+    help: `clockify-mcp-proof-help-${proofId}`,
+    adminHelp: `clockify-mcp-proof-admin-help-${proofId}`,
     network: `clockify-mcp-proof-${proofId}`,
     postgres: `clockify-mcp-proof-postgres-${proofId}`,
     oauth: `clockify-mcp-proof-oauth-${proofId}`,
@@ -79,6 +94,8 @@ const ownedContainerNames = new Set([
     names.credentialLock,
     names.queryWaiter,
     names.fingerprint,
+    names.help,
+    names.adminHelp,
 ]);
 let phase = "bootstrap";
 let temporaryDirectory;
@@ -87,6 +104,7 @@ let nodePresentBefore;
 let evidence;
 let failure;
 let candidateImageId;
+let canaryImageId;
 const processRunner = createProofProcessRunner({
     cwd: REPOSITORY_ROOT,
     ownedContainerNames,
@@ -204,6 +222,9 @@ async function proveContainerService() {
         jwt,
     ];
 
+    phase = "build-context-allowlist";
+    await assertBuildContextAllowlist();
+
     phase = "candidate-image";
     await run(
         "docker",
@@ -243,6 +264,16 @@ async function proveContainerService() {
         expectedVersion: mcpVersion,
     });
     await proveApiKeyImage({ run, imageId: candidateImageId, containerName: names.imageVerify, label, root: REPOSITORY_ROOT });
+
+    phase = "candidate-image-entrypoints";
+    const help = await runCandidateContainer(names.help, [], ["--help"]);
+    assert(/usage|clockify115-mcp-http/iu.test(help), "remote image --help output is missing its usage marker");
+    const adminHelp = await runCandidateContainer(
+        names.adminHelp,
+        ["--entrypoint", "node"],
+        ["/srv/clockify-mcp/mcp/dist/admin.js", "--help"],
+    );
+    assert(adminHelp.includes("clockify115-mcp-admin"), "remote image admin entrypoint is not executable");
 
     phase = "owned-infrastructure";
     await run("docker", ["network", "create", "--label", label, names.network]);
@@ -697,9 +728,9 @@ async function cleanup() {
                 timeoutMs: 2 * 60_000,
             }),
         );
-        if (candidateImageId) {
+        for (const image of [candidateImageId, names.canaryImage, canaryImageId].filter(Boolean)) {
             await attempt(() =>
-                run("docker", ["image", "rm", "--force", candidateImageId], {
+                run("docker", ["image", "rm", "--force", image], {
                     allowFailure: true,
                     timeoutMs: 2 * 60_000,
                 }),
@@ -771,6 +802,135 @@ async function assertNoOwnedDockerResources() {
     }
 }
 
+async function proveDefaultComposeEnvironment() {
+    const raw = execFileSync("docker", ["compose", "--env-file", "/dev/null", "-f",
+        "deploy/mcp-remote/compose.yaml", "config", "--format", "json"], {
+        cwd: REPOSITORY_ROOT, encoding: "utf8", env: { PATH: process.env.PATH, HOME: process.env.HOME },
+    });
+    const env = JSON.parse(raw).services.mcp.environment;
+    const preferred = Number(env.CLOCKIFY_MCP_PORT);
+    const reservation = createServer();
+    async function reserve(port) {
+        reservation.listen(port, "127.0.0.1");
+        await once(reservation, "listening");
+    }
+    try {
+        await reserve(preferred);
+    } catch (error) {
+        if (error.code !== "EADDRINUSE") throw error;
+        await reserve(0);
+        console.log("Compose port occupied; using an ephemeral loopback port with the rendered Host");
+    }
+    const port = reservation.address().port;
+    await new Promise(resolve => reservation.close(resolve));
+    const child = spawn(process.execPath, ["mcp/dist/http-main.js"], {
+        cwd: REPOSITORY_ROOT, stdio: ["ignore", "ignore", "pipe"],
+        env: { ...env, CLOCKIFY_MCP_BIND_HOST: "127.0.0.1", CLOCKIFY_MCP_PORT: String(port) },
+    });
+    const exited = once(child, "exit");
+    let logs = "";
+    child.stderr.on("data", chunk => { logs += chunk; });
+    try {
+        const until = Date.now() + 8_000;
+        while (!logs.includes('"phase":"ready"')) {
+            if (child.exitCode !== null || child.signalCode !== null || Date.now() >= until) {
+                const failure = logs.match(/"failure":"([a-z_]+)"/u)?.[1] ?? "no ready event";
+                throw new Error(`Compose startup failed (${failure}, exit ${child.exitCode ?? child.signalCode ?? "pending"})`);
+            }
+            await delay(20);
+        }
+        const ready = await requestHttp(port, "/readyz", {
+            method: "GET", headers: { host: env.CLOCKIFY_MCP_HOST_ALLOWLIST },
+        });
+        if (ready.status !== 200) throw new Error("Compose readiness failed");
+        child.kill("SIGTERM");
+        if ((await exited)[0] !== 0) throw new Error("Compose drain failed");
+    } finally {
+        if (child.exitCode === null && child.signalCode === null) child.kill("SIGKILL");
+        await exited;
+    }
+}
+
+async function assertBuildContextAllowlist() {
+    const readme = await stat(join(REPOSITORY_ROOT, "README.md"));
+    if (!readme.isFile()) throw new Error("Docker context canary README.md is not a regular file");
+    const dockerignore = await readFile(join(REPOSITORY_ROOT, ".dockerignore"), "utf8");
+    const firstRule = dockerignore
+        .split(/\r?\n/u)
+        .map((line) => line.trim())
+        .find((line) => line && !line.startsWith("#"));
+    if (firstRule !== "**") {
+        throw new Error("Docker build context does not start with the fail-closed ** rule");
+    }
+    const dockerfile = join(temporaryDirectory, "Dockerfile");
+    await writeFile(dockerfile, "FROM scratch\nCOPY README.md /unexpected\n", {
+        mode: 0o600,
+    });
+    const result = await run(
+        "docker",
+        [
+            "build",
+            "--progress",
+            "plain",
+            "--file",
+            dockerfile,
+            "--label",
+            label,
+            "--tag",
+            names.canaryImage,
+            ".",
+        ],
+        { allowFailure: true, timeoutMs: 5 * 60_000 },
+    );
+    if (result.code === 0) {
+        canaryImageId = (
+            await run("docker", ["image", "inspect", "--format", "{{.Id}}", names.canaryImage], {
+                timeoutMs: 15_000,
+            })
+        ).trim();
+        throw new Error("Docker build context included an unallowlisted root file");
+    }
+    const diagnostic = `${result.stdout}\n${result.stderr}`.replace(
+        // eslint-disable-next-line no-control-regex
+        /\x1b\[[0-9;]*m/gu,
+        "",
+    );
+    const identifiesCopy = diagnostic.includes("COPY README.md /unexpected");
+    const identifiesMissingContext =
+        diagnostic.includes('"/README.md": not found') ||
+        (diagnostic.includes("file not found in build context or excluded by .dockerignore") &&
+            diagnostic.includes("README.md"));
+    if (!identifiesCopy || !identifiesMissingContext) {
+        throw new Error("Docker context canary failed without the expected README exclusion");
+    }
+}
+
+async function runCandidateContainer(containerName, dockerOptions, command) {
+    if (!candidateImageId) throw new Error("remote candidate image id is unavailable");
+    return await run(
+        "docker",
+        [
+            "run",
+            "--rm",
+            "--name",
+            containerName,
+            "--label",
+            label,
+            "--network",
+            "none",
+            "--read-only",
+            "--cap-drop",
+            "ALL",
+            "--security-opt",
+            "no-new-privileges:true",
+            ...dockerOptions,
+            candidateImageId,
+            ...command,
+        ],
+        { containerName, timeoutMs: 2 * 60_000 },
+    );
+}
+
 function secretFile(name, contents, uid) {
     const bytes = Buffer.isBuffer(contents) ? contents : Buffer.from(contents, "utf8");
     return { name, base64: bytes.toString("base64"), uid };
@@ -793,12 +953,4 @@ function safeFailureDetail(error) {
     if (error instanceof Error && error.name === "CommandFailure") return error.message;
     if (error instanceof Error) return error.message.replace(/[\r\n]+/gu, " ").slice(0, 240);
     return "unknown failure";
-}
-
-function assert(condition, message) {
-    if (!condition) throw new Error(message);
-}
-
-function delay(milliseconds) {
-    return new Promise((resolveDelay) => setTimeout(resolveDelay, milliseconds));
 }
