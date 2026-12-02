@@ -1,9 +1,11 @@
+import { fileURLToPath } from "node:url";
+
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
     test: {
         include: ["tests/**/*.test.ts"],
-        setupFiles: ["./tests/setup.ts"],
+        setupFiles: [fileURLToPath(new URL("./tests/setup.ts", import.meta.url))],
         testTimeout: 30_000,
         environment: "node",
         coverage: {

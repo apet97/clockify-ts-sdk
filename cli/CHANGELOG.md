@@ -6,6 +6,7 @@ All notable changes to `@apet97/clockify-cli-115` are documented here.
 
 ## [8.0.0] — 2026-12-02
 
+- Internal: the mutation run finds the CLI tests again. vitest resolved the test setup file against the working directory, and Stryker starts from the repository root, so since 7.0.0 every CLI test file failed to load there and the run stopped with "No tests were executed".
 - **BREAKING** The package root no longer exports `globalFlags` and `resolveFlags`. They are helpers of the command program, and nothing in this repository imports them from the package root. The next CLI release is a major one.
 - Internal: lint finds import cycles again. The rule was on, but it could not resolve `./x.js` to `./x.ts`. One cycle between two command modules is gone.
 
