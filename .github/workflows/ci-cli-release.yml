@@ -1,13 +1,13 @@
 name: Release @apet97/clockify-cli-115 to npm
 
-# A pushed cli-v* tag may publish only after the complete proof and exact
+# A pushed clockify115-cli-v* tag may publish only after the complete proof and exact
 # artifact/integrity checks. Manual repository proof runs in ci.yml; this
 # workflow is deliberately tag-only and publish-capable.
 
 on:
   push:
     tags:
-      - "cli-v*.*.*"
+      - "clockify115-cli-v*.*.*"
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
@@ -110,7 +110,7 @@ jobs:
         env:
           GITHUB_REF_NAME: ${{ github.ref_name }}
         run: |
-          TAG_VERSION="${GITHUB_REF_NAME#cli-v}"
+          TAG_VERSION="${GITHUB_REF_NAME#clockify115-cli-v}"
           if [ "$GITHUB_REF_NAME" = "$TAG_VERSION" ] || [ "$PACKAGE_VERSION" != "$TAG_VERSION" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $PACKAGE_VERSION"
             exit 1

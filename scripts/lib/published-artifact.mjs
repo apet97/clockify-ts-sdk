@@ -28,7 +28,7 @@ function defaultNpmView(spec) {
     }
     if (result.status !== 0) {
         const detail = (result.stderr ?? "").trim() || `npm view exited with status ${result.status}`;
-        return { ok: false, detail };
+        return { ok: false, notFound: /\bE404\b/.test(result.stderr ?? ""), detail };
     }
     let parsed;
     try {
@@ -77,6 +77,9 @@ export async function fetchPublishedArtifact(spec, options = {}) {
     }
 
     const view = await npmView(spec);
+    if (!view.ok && view.notFound) {
+        failClosed("not-published", `"npm view ${spec}" found no published package.`);
+    }
     if (!view.ok) {
         failClosed(
             "registry-unreachable",

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
 
-const SAFE_PREFIXES = ["wrapper-v", "cli-v", "mcp-v"];
+const SAFE_PREFIXES = ["clockify115-sdk-v", "clockify115-cli-v", "clockify115-mcp-v"];
 const BARE_SEMVER = /^v[0-9]+\.[0-9]+\.[0-9]+(?:[-+.][0-9A-Za-z-]+)*$/;
 const failures = [];
 

@@ -25,7 +25,7 @@ function metadata(overrides = {}) {
         runId: "123",
         runAttempt: "1",
         eventName: "push",
-        refName: "wrapper-v0.15.0",
+        refName: "clockify115-sdk-v0.15.0",
         sourceSha: "abc123",
         packageName: "clockify-sdk-ts-115",
         version: "0.15.0",

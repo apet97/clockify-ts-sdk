@@ -99,3 +99,14 @@ test("evaluatePackage: an extraction failure propagates (cleanup's own finally d
     });
     await assert.rejects(result, /extraction boom/);
 });
+
+test("evaluatePackage: a package npm has never published is a first release with nothing to compare", async () => {
+    const result = await evaluatePackage(SDK_PKG, {
+        ensureBuilt: () => {},
+        extract: unusedExtract,
+        fetchPublishedArtifact: async () => {
+            throw new PublishedArtifactError("published-artifact: no published package.", { code: "not-published" });
+        },
+    });
+    assert.deepEqual(result, { id: "sdk", ok: true, firstRelease: true, violations: [] });
+});

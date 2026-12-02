@@ -1,6 +1,6 @@
 name: Release @apet97/clockify-mcp-115 to npm
 
-# A pushed mcp-v* tag may publish only after the complete MCP proof, exact
+# A pushed clockify115-mcp-v* tag may publish only after the complete MCP proof, exact
 # artifact/integrity checks, and explicit MCPB/SPDX asset validation. Manual
 # repository proof runs in ci.yml; this workflow is deliberately tag-only and
 # publish-capable.
@@ -8,7 +8,7 @@ name: Release @apet97/clockify-mcp-115 to npm
 on:
   push:
     tags:
-      - "mcp-v*.*.*"
+      - "clockify115-mcp-v*.*.*"
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
@@ -121,7 +121,7 @@ jobs:
             exit 1
           fi
 
-          TAG_VERSION="${GITHUB_REF_NAME#mcp-v}"
+          TAG_VERSION="${GITHUB_REF_NAME#clockify115-mcp-v}"
           if [ "$GITHUB_REF_NAME" = "$TAG_VERSION" ] || [ "$MCP_VERSION" != "$TAG_VERSION" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match MCP package version $MCP_VERSION"
             exit 1

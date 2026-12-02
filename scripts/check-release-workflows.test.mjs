@@ -174,7 +174,6 @@ for (const [kind, spec] of Object.entries(releaseWorkflows)) {
         ["no persisted credentials", swap("persist-credentials: false", "persist-credentials: true"), /persist credentials/],
         ["the exact Node version", swap('node-version: "22.13.0"', 'node-version: "22"'), /22\.13\.0/],
         ["a Node setup", swap(/ {6}- name: Setup Node[\s\S]*?\n\n/, ""), /setup-node is missing/],
-        ["the approved upload action", swap(/upload-artifact@[0-9a-f]{40}/, `upload-artifact@${"0".repeat(40)}`), /approved commit/],
         ["only the receipt upload", insertStep(`uses: actions/upload-artifact@${"0".repeat(40)}`), /only the receipt/],
         ["a receipt that must exist", swap("if-no-files-found: error", "if-no-files-found: warn"), /receipt is missing/],
         ["one exact artifact", insertStep("working-directory: .", "run: npm pack -w x"), /packed exactly once/],

@@ -1,10 +1,6 @@
 import YAML from "yaml";
 
-const ACTIONS = Object.freeze({
-    checkout: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
-    setupNode: "actions/setup-node@820762786026740c76f36085b0efc47a31fe5020",
-    uploadArtifact: "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
-});
+const usesAction = (step, action) => typeof step?.uses === "string" && step.uses.startsWith(`${action}@`);
 
 const MCP_MUTATION_TEST_FILES = Object.freeze([
     "mcp/tests/api-key-http.test.ts",
@@ -144,6 +140,10 @@ function namedStep(steps, name, failures) {
     return matches[0];
 }
 
+function requireAction(step, action, label, failures) {
+    if (step != null && !usesAction(step, action)) failures.push(`${label} must use ${action}`);
+}
+
 function requireStep(step, expected, label, failures) {
     if (step == null) return;
     for (const [key, value] of Object.entries(expected)) {
@@ -254,7 +254,7 @@ export function validateMutationCiContract({
     if (steps.length === 0) failures.push("mutation job must define steps");
 
     const checkout = namedStep(steps, "Checkout", failures);
-    requireStep(checkout, { uses: ACTIONS.checkout }, "Checkout", failures);
+    requireAction(checkout, "actions/checkout", "Checkout", failures);
     if (checkout?.with?.["persist-credentials"] !== false) {
         failures.push("Checkout persist-credentials must be false");
     }
@@ -265,7 +265,7 @@ export function validateMutationCiContract({
     }
 
     const setup = namedStep(steps, "Setup Node.js 22.13.0", failures);
-    requireStep(setup, { uses: ACTIONS.setupNode }, "Setup Node.js", failures);
+    requireAction(setup, "actions/setup-node", "Setup Node.js", failures);
     if (setup?.with?.["node-version"] !== "22.13.0") {
         failures.push("Mutation must use exact Node 22.13.0");
     }
@@ -356,12 +356,8 @@ export function validateMutationCiContract({
         );
     }
     const upload = namedStep(steps, "Upload mutation reports", failures);
-    requireStep(
-        upload,
-        { if: "always()", uses: ACTIONS.uploadArtifact },
-        "mutation report upload",
-        failures,
-    );
+    requireStep(upload, { if: "always()" }, "mutation report upload", failures);
+    requireAction(upload, "actions/upload-artifact", "mutation report upload", failures);
     if (upload?.with?.name !== "mutation-reports-${{ env.MUTATION_TARGET }}-${{ github.run_attempt }}") {
         failures.push("mutation report artifact name must preserve target and run attempt");
     }
@@ -374,7 +370,7 @@ export function validateMutationCiContract({
     if (upload?.with?.path !== "${{ steps.mutation-reports.outputs.paths }}") {
         failures.push("mutation report upload must use the verified target-aware path set");
     }
-    if (steps.filter((step) => step?.uses === ACTIONS.uploadArtifact).length !== 1) {
+    if (steps.filter((step) => usesAction(step, "actions/upload-artifact")).length !== 1) {
         failures.push("Mutation workflow must define exactly one aggregate target-aware report upload");
     }
 

@@ -55,12 +55,12 @@ triggers nothing. Never push a tag that differs from the version in `package.jso
 workflow fails, and the tag stays.
 
 ```bash
-git tag -a wrapper-vX.Y.Z -m "wrapper-vX.Y.Z"
-git push origin wrapper-vX.Y.Z
+git tag -a clockify115-sdk-vX.Y.Z -m "clockify115-sdk-vX.Y.Z"
+git push origin clockify115-sdk-vX.Y.Z
 ```
 
 **Tag the SDK first.** The CLI and MCP declare a peer range that the SDK on the registry must
-satisfy. Push `cli-vX.Y.Z` and `mcp-vX.Y.Z` after the SDK is on npm and attested.
+satisfy. Push `clockify115-cli-vX.Y.Z` and `clockify115-mcp-vX.Y.Z` after the SDK is on npm and attested.
 
 ## After the tag
 

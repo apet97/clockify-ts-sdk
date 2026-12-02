@@ -60,7 +60,7 @@ const IMMUTABLE_FIELDS = Object.freeze([
     "packageName",
     "version",
 ]);
-const PACKAGE_TAG = /^(?:wrapper|cli|mcp)-v[^\s/]+$/;
+const PACKAGE_TAG = /^clockify115-(?:sdk|cli|mcp)-v[^\s/]+$/;
 const INTEGRITY = /^sha512-[A-Za-z0-9+/]+=*$/;
 
 export class ReleaseStateError extends Error {

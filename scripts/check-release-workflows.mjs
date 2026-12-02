@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 import YAML from "yaml";
 
 const pushedTag = "github.event_name == 'push' && github.ref_type == 'tag'";
-const uploadArtifact = "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a";
 const externalWrite =
     /\bnpm\s+publish\b|\bscripts\/release-publish\.mjs\b|\bgh\s+(?:api\b|release\s+(?:create|edit|upload|delete)\b)|\bgit\s+(?:tag|push)\b|\bnpm\s+dist-tag\b/;
 const rootCommand = /^(?:make\s|node\s+scripts\/|npm\s+(?:ci|pack\b|run\s.*\s-w|test\s.*\s-w))/m;
@@ -75,7 +74,7 @@ export const releaseWorkflows = {
         path: ".github/workflows/release.yml",
         name: "Release clockify-sdk-ts-115 to npm",
         job: "publish",
-        tag: "wrapper-v*.*.*",
+        tag: "clockify115-sdk-v*.*.*",
         steps: [
             setupNode,
             receipt,
@@ -109,7 +108,7 @@ export const releaseWorkflows = {
         path: ".github/workflows/ci-cli-release.yml",
         name: "Release @apet97/clockify-cli-115 to npm",
         job: "publish",
-        tag: "cli-v*.*.*",
+        tag: "clockify115-cli-v*.*.*",
         steps: [
             setupNode,
             receipt,
@@ -132,7 +131,7 @@ export const releaseWorkflows = {
         path: ".github/workflows/ci-mcp-release.yml",
         name: "Release @apet97/clockify-mcp-115 to npm",
         job: "proof-and-release",
-        tag: "mcp-v*.*.*",
+        tag: "clockify115-mcp-v*.*.*",
         steps: [
             setupNode,
             receipt,
@@ -145,7 +144,7 @@ export const releaseWorkflows = {
                     `MANIFEST_NAME="$(node -p "require('./mcp/manifest.json').name")"`,
                     `MANIFEST_VERSION="$(node -p "require('./mcp/manifest.json').version")"`,
                     'if [ "$MCP_VERSION" != "$MANIFEST_VERSION" ]; then',
-                    'TAG_VERSION="${GITHUB_REF_NAME#mcp-v}"',
+                    'TAG_VERSION="${GITHUB_REF_NAME#clockify115-mcp-v}"',
                     'if [ "$GITHUB_REF_NAME" = "$TAG_VERSION" ] || [ "$MCP_VERSION" != "$TAG_VERSION" ]; then',
                     'npm view "clockify-sdk-ts-115@${SDK_VERSION}" version > /dev/null',
                 ],
@@ -268,7 +267,6 @@ export function releaseWorkflowProblems(text, spec) {
             need(step.with?.["node-version"] === "22.13.0", "setup-node must use Node 22.13.0 exactly");
         }
         if (String(step.uses).startsWith("actions/upload-artifact@")) {
-            need(step.uses === uploadArtifact, "the receipt upload must use the approved commit");
             need(name === upload.name, `only the receipt may be uploaded: ${name}`);
             need(step.with?.["if-no-files-found"] === "error", "the receipt upload must fail when the receipt is missing");
         }

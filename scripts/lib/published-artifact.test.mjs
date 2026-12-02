@@ -182,3 +182,19 @@ test("resolves with unpackedDir/packageDir/tarballPath/integrity when everything
         fs.rmSync(result.unpackedDir, { recursive: true, force: true });
     }
 });
+
+test("a package that npm has never published fails with not-published, not registry-unreachable", async () => {
+    await assert.rejects(
+        fetchPublishedArtifact("example-pkg@latest", {
+            npmViewImpl: async () => ({ ok: false, notFound: true, detail: "npm error code E404" }),
+            fetchImpl: async () => {
+                throw new Error("fetch must not run for an unpublished package");
+            },
+        }),
+        (err) => {
+            assert.ok(err instanceof PublishedArtifactError);
+            assert.equal(err.code, "not-published");
+            return true;
+        },
+    );
+});

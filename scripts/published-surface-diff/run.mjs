@@ -50,6 +50,9 @@ export async function evaluatePackage(pkg, deps = {}) {
     try {
         artifact = await fetchArtifact(pkg.registrySpec);
     } catch (err) {
+        if (err instanceof PublishedArtifactError && err.code === "not-published") {
+            return { id: pkg.id, ok: true, firstRelease: true, violations: [] };
+        }
         if (err instanceof PublishedArtifactError) {
             return {
                 id: pkg.id,
@@ -97,6 +100,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
         if (!result.ok) {
             blocked = true;
             console.error(`FAIL: ${result.id}: could not establish a published baseline -- ${result.fetchError}`);
+            continue;
+        }
+        if (result.firstRelease) {
+            console.log(`${result.id}: not on npm yet (${PACKAGES.find((pkg) => pkg.id === result.id).registrySpec}); first release, nothing to compare`);
             continue;
         }
         console.log(
