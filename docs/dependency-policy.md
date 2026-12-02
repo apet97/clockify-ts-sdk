@@ -89,8 +89,9 @@ dependency. Remove an override only after `npm audit` and
 `node scripts/check-npm-audit.mjs` prove that the transitive advisory is
 resolved without it.
 
-The root `minimatch@11.0.7` pin avoids GHSA-g3hv-75wg-m249 (versions
-7.0.0 through 11.0.0). TypeDoc 0.28.20 calls `Minimatch.matchOne`, removed
+The root `minimatch@11.0.9` pin avoids GHSA-g3hv-75wg-m249 (versions
+7.0.0 through 11.0.0), GHSA-c859-jr93-m5j4 and GHSA-hqmv-qgp3-jx75 (both
+through 11.0.7). TypeDoc 0.28.20 calls `Minimatch.matchOne`, removed
 in 11. Its scoped override uses 6.2.3, which has that API and predates the
 affected versions. Remove the exception when TypeDoc ships minimatch 11
 support. Verify the wrapper docs build and the full npm audit together.
