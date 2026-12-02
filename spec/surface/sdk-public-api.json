@@ -9,7 +9,6 @@
     "iterAll",
     "iterPages",
     "listExpensesFiltered",
-    "paginate",
     "paginatedList",
     "PaginatedList",
     "verifyClockifyWebhook",
@@ -51,7 +50,6 @@
     "errorCodeForStatus",
     "recoveryForCode",
     "retryableForCode",
-    "warnOnce",
     "Workspace",
     "wrapResource",
     "otelHooks",
@@ -165,10 +163,6 @@
       "classifyClockifyBaseUrl",
       "validateClockifyBaseUrl"
     ],
-    "./deprecation": [
-      "warnOnce",
-      "_resetWarnOnceForTests"
-    ],
     "./errors": [
       "ClockifyResponseDecodeError",
       "RateLimitError",
@@ -226,9 +220,6 @@
     "./paginated-list": [
       "paginatedList",
       "PaginatedList"
-    ],
-    "./pagination": [
-      "paginate"
     ],
     "./rate-limit": [
       "getRateLimit",

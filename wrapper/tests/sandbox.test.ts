@@ -2,7 +2,6 @@ import { beforeAll, describe, it, expect } from "vitest";
 
 import { createClockifyClient } from "../create-client.js";
 import { iterAll } from "../iter.js";
-import { paginate } from "../pagination.js";
 import { withResponse } from "../with-response.js";
 
 import { resolveLiveMutationPrefix, runLiveTagRoundTrip } from "./live-sandbox-support.js";
@@ -105,33 +104,6 @@ describeLive("@apet97/clockify115-sdk live sandbox", () => {
                 expect(page2OverlapsPage1).toBe(false);
             }
         }
-    });
-
-    it("paginates projects via paginate() helper across at least two pages", async () => {
-        const pageSize = 2;
-        const seenPages: number[] = [];
-        const projects: Array<{ id?: string | undefined }> = [];
-
-        for await (const project of paginate(
-            async (page, sz) => {
-                seenPages.push(page);
-                return client.projects.list({
-                    workspaceId: workspaceId!,
-                    page,
-                    "page-size": sz,
-                });
-            },
-            { pageSize, maxPages: 10 },
-        )) {
-            projects.push(project);
-        }
-
-        if (projects.length > pageSize) {
-            expect(seenPages.length).toBeGreaterThanOrEqual(2);
-        }
-
-        const ids = projects.map((p) => p.id).filter((id): id is string => Boolean(id));
-        expect(new Set(ids).size).toBe(ids.length);
     });
 
     it("rejects an invalid {tagId} path param with a structured error", async () => {

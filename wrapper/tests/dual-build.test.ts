@@ -24,7 +24,6 @@ const EXPECTED_EXPORTS = [
     "composedFetch",
     "iterAll",
     "iterPages",
-    "paginate",
     "verifyClockifyWebhook",
     "constructEvent",
     "getRequestIdFromError",

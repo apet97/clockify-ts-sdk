@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { createClockifyClient } from "../create-client.js";
-import { _resetWarnOnceForTests } from "../deprecation.js";
+import { _resetWarnOnceForTests } from "../internal/warn-once.js";
 import { Workspace, wrapResource } from "../scoped-client.js";
 
 function firstUrl(mock: ReturnType<typeof vi.fn>): string {

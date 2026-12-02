@@ -39,7 +39,6 @@ export {
     type ClockifyErrorCodeEntry,
     type WriteOutcomeClassification,
 } from "./errors.js";
-export { warnOnce } from "./deprecation.js";
 export {
     createClockifyClient,
     type ClockifyClient,
@@ -77,7 +76,6 @@ export {
     type ExpenseListOptions,
     type ExpenseListResult,
 } from "./expense-list.js";
-export { paginate, type PaginateOptions } from "./pagination.js";
 export {
     paginatedList,
     PaginatedList,

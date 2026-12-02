@@ -97,16 +97,6 @@
         "default": "./dist/cjs/webhook-events.js"
       }
     },
-    "./pagination": {
-      "import": {
-        "types": "./dist/esm/pagination.d.ts",
-        "default": "./dist/esm/pagination.js"
-      },
-      "require": {
-        "types": "./dist/cjs/pagination.d.ts",
-        "default": "./dist/cjs/pagination.js"
-      }
-    },
     "./paginated-list": {
       "import": {
         "types": "./dist/esm/paginated-list.d.ts",
@@ -145,16 +135,6 @@
       "require": {
         "types": "./dist/cjs/errors.d.ts",
         "default": "./dist/cjs/errors.js"
-      }
-    },
-    "./deprecation": {
-      "import": {
-        "types": "./dist/esm/deprecation.d.ts",
-        "default": "./dist/esm/deprecation.js"
-      },
-      "require": {
-        "types": "./dist/cjs/deprecation.d.ts",
-        "default": "./dist/cjs/deprecation.js"
       }
     },
     "./scoped-client": {

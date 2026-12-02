@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { _resetWarnOnceForTests, warnOnce } from "../deprecation.js";
+import { _resetWarnOnceForTests, warnOnce } from "../internal/warn-once.js";
 
 describe("warnOnce", () => {
     let warnSpy: ReturnType<typeof vi.spyOn>;
@@ -21,7 +21,7 @@ describe("warnOnce", () => {
     it("emits the warning the first time a key is seen", () => {
         warnOnce("foo", "Use bar instead");
         expect(warnSpy).toHaveBeenCalledTimes(1);
-        expect(warnSpy.mock.calls[0]?.[0]).toContain("DEPRECATION");
+        expect(warnSpy.mock.calls[0]?.[0]).toContain("[@apet97/clockify115-sdk]");
         expect(warnSpy.mock.calls[0]?.[0]).toContain("Use bar instead");
     });
 

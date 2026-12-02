@@ -35,11 +35,6 @@
     "limit": "1.4 kB"
   },
   {
-    "name": "Subpath: pagination (ESM)",
-    "path": "dist/esm/pagination.js",
-    "limit": "950 B"
-  },
-  {
     "name": "Subpath: with-response (ESM)",
     "path": "dist/esm/with-response.js",
     "limit": "1.05 kB"

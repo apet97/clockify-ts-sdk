@@ -28,10 +28,9 @@ Requires Node.js `>=22.13.0`.
   user-visible workaround casts
 - `clockifyDiagnostics()` — no-network readiness receipt for auth,
   runtime, workspace ID, base URL overrides, warnings, and next steps
-- Pagination — per-resource `iterAll` + page-envelope `iterPages`
-    - low-level `paginate` callback iterator;
-      `iterPages` consumes the `Last-Page` response header where the
-      server emits it
+- Pagination — per-resource `iterAll` + page-envelope `iterPages`;
+  `iterPages` consumes the `Last-Page` response header where the
+  server emits it
 - Webhooks — signature verification (`Clockify-Signature` header), a typed
   receiver for Fetch and Node servers, signed test deliveries, and a reader
   for deliveries Clockify could not complete
@@ -500,22 +499,6 @@ whichever fits. `iterAll` is lighter weight when a bound method is
 already at hand; `paginatedList` is preferable for a single value to
 pass around (return from a function, store in state, call `.toArray()`
 on later).
-
-### `paginate` — the low-level callback iterator
-
-```typescript
-import { paginate } from "@apet97/clockify115-sdk";
-
-for await (const c of paginate(
-    (page, pageSize) => client.clients.list({ workspaceId: "...", page, "page-size": pageSize }),
-    { pageSize: 50 },
-)) {
-    console.log(c.name);
-}
-```
-
-Use `paginate` when you need per-page logging, manual offset
-arithmetic, or custom stop conditions.
 
 ### Manual loop
 
@@ -1354,7 +1337,7 @@ Both module systems resolve via the modern dual-tier `exports`
 map (`import`/`require`, each `{ types, default }`). TypeScript picks the correct `.d.ts` per consumer's
 `moduleResolution`. Subpaths (`@apet97/clockify115-sdk/iter`,
 `/webhooks`, `/composed-fetch`, `/create-client`, `/diagnostics`,
-`/pagination`, `/with-response`) work in both. The
+`/with-response`) work in both. The
 `/with-response` subpath ships the `withResponse(...)` helper for
 lifting `HttpResponsePromise` into a flat `{ data, response, headers,
 requestId, status }` shape:

@@ -10,8 +10,6 @@ dist/cjs/create-client.d.ts
 dist/cjs/create-client.js
 dist/cjs/dates.d.ts
 dist/cjs/dates.js
-dist/cjs/deprecation.d.ts
-dist/cjs/deprecation.js
 dist/cjs/diagnostics.d.ts
 dist/cjs/diagnostics.js
 dist/cjs/ensure.d.ts
@@ -46,6 +44,8 @@ dist/cjs/internal/routing.d.ts
 dist/cjs/internal/routing.js
 dist/cjs/internal/subdomain-label.d.ts
 dist/cjs/internal/subdomain-label.js
+dist/cjs/internal/warn-once.d.ts
+dist/cjs/internal/warn-once.js
 dist/cjs/invoice-body.d.ts
 dist/cjs/invoice-body.js
 dist/cjs/iter.d.ts
@@ -65,8 +65,6 @@ dist/cjs/otel-hooks.js
 dist/cjs/package.json
 dist/cjs/paginated-list.d.ts
 dist/cjs/paginated-list.js
-dist/cjs/pagination.d.ts
-dist/cjs/pagination.js
 dist/cjs/rate-limit.d.ts
 dist/cjs/rate-limit.js
 dist/cjs/reports.d.ts
@@ -1527,8 +1525,6 @@ dist/esm/create-client.d.ts
 dist/esm/create-client.js
 dist/esm/dates.d.ts
 dist/esm/dates.js
-dist/esm/deprecation.d.ts
-dist/esm/deprecation.js
 dist/esm/diagnostics.d.ts
 dist/esm/diagnostics.js
 dist/esm/ensure.d.ts
@@ -1563,6 +1559,8 @@ dist/esm/internal/routing.d.ts
 dist/esm/internal/routing.js
 dist/esm/internal/subdomain-label.d.ts
 dist/esm/internal/subdomain-label.js
+dist/esm/internal/warn-once.d.ts
+dist/esm/internal/warn-once.js
 dist/esm/invoice-body.d.ts
 dist/esm/invoice-body.js
 dist/esm/iter.d.ts
@@ -1581,8 +1579,6 @@ dist/esm/otel-hooks.d.ts
 dist/esm/otel-hooks.js
 dist/esm/paginated-list.d.ts
 dist/esm/paginated-list.js
-dist/esm/pagination.d.ts
-dist/esm/pagination.js
 dist/esm/rate-limit.d.ts
 dist/esm/rate-limit.js
 dist/esm/reports.d.ts

@@ -92,7 +92,7 @@ test("SDK registry smoke runs exact install plus ESM and CJS checks", async () =
     const result = await runRegistrySmoke({ kind: "sdk", version: VERSION, runCommand: runner.runCommand, tempRootFactory: tracker.factory, timeoutMs: 5000, retries: 0 });
     assert.equal(result.packageName, REGISTRY_PACKAGES.sdk);
     assert.deepEqual(result.checks.requiredExports, [
-        "ClockifyApiClient", "createClockifyClient", "composedFetch", "iterAll", "iterPages", "paginate", "verifyClockifyWebhook", "constructEvent",
+        "ClockifyApiClient", "createClockifyClient", "composedFetch", "iterAll", "iterPages", "verifyClockifyWebhook", "constructEvent",
     ]);
     assert.equal(runner.calls[0].command, "npm");
     assert.deepEqual(runner.calls[0].args.slice(0, 5), ["install", "--no-audit", "--no-fund", "--ignore-scripts", "--save-exact"]);

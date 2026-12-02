@@ -16,13 +16,11 @@ import {
     isServiceUnavailableError,
     iterAll,
     iterPages,
-    paginate,
     paginatedList,
     PaginatedList,
     promoteApiError,
     RateLimitError,
     ServiceUnavailableError,
-    warnOnce,
     withResponse,
     composedFetch,
     constructEvent,
@@ -70,7 +68,6 @@ describe("axioms checklist (§16)", () => {
 
         expect(typeof iterAll).toBe("function");
         expect(typeof iterPages).toBe("function");
-        expect(typeof paginate).toBe("function");
     });
 
     it("retries: composedFetch is exported and configurable", () => {
@@ -86,10 +83,6 @@ describe("axioms checklist (§16)", () => {
     it("webhooks: signature verification primitives exported", () => {
         expect(typeof verifyClockifyWebhook).toBe("function");
         expect(typeof constructEvent).toBe("function");
-    });
-
-    it("deprecation helper exported", () => {
-        expect(typeof warnOnce).toBe("function");
     });
 
     it("promoteApiError is exported and is the promotion entry point", () => {

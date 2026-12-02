@@ -17,7 +17,6 @@ export const SDK_REQUIRED_EXPORTS = Object.freeze([
     "composedFetch",
     "iterAll",
     "iterPages",
-    "paginate",
     "verifyClockifyWebhook",
     "constructEvent",
 ]);
