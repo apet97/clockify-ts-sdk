@@ -2,10 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, statSync } from "node:fs";
 import test from "node:test";
 
-import {
-    validateMutationCalibration,
-    validateMutationModuleFloorScope,
-} from "./mutation-score-contract.mjs";
+import { validateMutationModuleFloorScope } from "./mutation-score-contract.mjs";
 
 const contract = JSON.parse(
     readFileSync(new URL("../../docs/mutation-score-contract.json", import.meta.url), "utf8"),
@@ -19,25 +16,12 @@ const mcpStryker = JSON.parse(
 const cliStryker = JSON.parse(
     readFileSync(new URL("../../cli/stryker.conf.json", import.meta.url), "utf8"),
 );
-const NO_CALIBRATION_PENDING = Symbol("no calibration pending");
 
 function wrapperModuleFloors(overrides = {}) {
     return {
         ...contract.packages.find((entry) => entry.id === "wrapper").moduleFloors,
         ...overrides,
     };
-}
-
-function uncalibratedWrapperFloors(overrides = {}) {
-    return wrapperModuleFloors({
-        "wrapper/ensure.ts": 1,
-        "wrapper/invoice-body.ts": 1,
-        ...overrides,
-    });
-}
-
-function wrapperCalibrationPending() {
-    return contract.packages.find((entry) => entry.id === "wrapper").calibrationPending;
 }
 
 function moduleFloorsFor(packageId, overrides = {}) {
@@ -47,17 +31,11 @@ function moduleFloorsFor(packageId, overrides = {}) {
     };
 }
 
-function validatePackage(
-    packageId,
-    moduleFloors,
-    mutate,
-    calibrationPending,
-) {
+function validatePackage(packageId, moduleFloors, mutate) {
     return validateMutationModuleFloorScope({
         packageId,
         moduleFloors,
         mutate,
-        ...(calibrationPending === NO_CALIBRATION_PENDING ? {} : { calibrationPending }),
         sourceExists(filePath) {
             try {
                 return statSync(new URL(`../../${filePath}`, import.meta.url)).isFile();
@@ -68,12 +46,8 @@ function validatePackage(
     });
 }
 
-function validate(
-    moduleFloors,
-    mutate = wrapperStryker.mutate,
-    calibrationPending = wrapperCalibrationPending(),
-) {
-    return validatePackage("wrapper", moduleFloors, mutate, calibrationPending);
+function validate(moduleFloors, mutate = wrapperStryker.mutate) {
+    return validatePackage("wrapper", moduleFloors, mutate);
 }
 
 function validateMcp(moduleFloors, mutate = mcpStryker.mutate) {
@@ -198,42 +172,6 @@ test("the wrapper floor contract rejects parent-segment paths disguised as packa
     );
 });
 
-test("the wrapper floor contract permits zero floors only through exact calibration pending sources", () => {
-    const source = "wrapper/create-client.ts";
-    const zeroFloors = uncalibratedWrapperFloors({ [source]: 0 });
-
-    assert.deepEqual(validate(zeroFloors, wrapperStryker.mutate, NO_CALIBRATION_PENDING), [
-        `wrapper.moduleFloors.${source}: floor 0 requires calibrationPending to name this source`,
-    ]);
-    assert.deepEqual(validate(zeroFloors, wrapperStryker.mutate, []), [
-        "wrapper.calibrationPending: must be a non-empty array when module floors contain zero",
-        `wrapper.moduleFloors.${source}: floor 0 requires calibrationPending to name this source`,
-    ]);
-    assert.deepEqual(validate(zeroFloors, wrapperStryker.mutate, [source]), []);
-});
-
-test("the wrapper floor contract rejects malformed, duplicate, inactive, and nonzero calibration pending sources", () => {
-    const source = "wrapper/create-client.ts";
-    const positiveFloors = uncalibratedWrapperFloors();
-    const zeroFloors = uncalibratedWrapperFloors({ [source]: 0 });
-
-    assert.deepEqual(validate(zeroFloors, wrapperStryker.mutate, "not-an-array"), [
-        "wrapper.calibrationPending: must be a non-empty array when module floors contain zero",
-        `wrapper.moduleFloors.${source}: floor 0 requires calibrationPending to name this source`,
-    ]);
-    assert.deepEqual(validate(zeroFloors, wrapperStryker.mutate, [source, source]), [
-        `wrapper.calibrationPending[1]: duplicate source path ${source}`,
-    ]);
-    assert.deepEqual(validate(positiveFloors, wrapperStryker.mutate, [source]), [
-        `wrapper.calibrationPending[0]: source path ${source} must have floor 0`,
-    ]);
-    assert.deepEqual(validate(zeroFloors, wrapperStryker.mutate, ["wrapper/unknown.ts"]), [
-        "wrapper.calibrationPending[0]: source path wrapper/unknown.ts is not an active mutate source",
-        "wrapper.calibrationPending[0]: source path wrapper/unknown.ts must have floor 0",
-        `wrapper.moduleFloors.${source}: floor 0 requires calibrationPending to name this source`,
-    ]);
-});
-
 test("the MCP floor contract exactly matches its positive Stryker source scope", () => {
     assert.deepEqual(validateMcp(moduleFloorsFor("mcp")), []);
 });
@@ -297,44 +235,7 @@ test("the MCP floor contract rejects invalid and package-escaping source and exc
     );
 });
 
-test("only the CLI first-calibration scope may name its global and module zero-floor flags", () => {
-    const pending = Object.keys(cliModuleFloors());
-    assert.deepEqual(
-        validateMutationCalibration({
-            packageId: "cli",
-            globalFloor: 0,
-            globalCalibrationPending: true,
-            moduleFloors: cliModuleFloors(),
-            calibrationPending: pending,
-        }),
-        [],
-    );
-    assert.deepEqual(
-        validateMutationCalibration({
-            packageId: "cli",
-            globalFloor: 0,
-            moduleFloors: cliModuleFloors(),
-            calibrationPending: pending,
-        }),
-        ["cli.globalFloor: floor 0 requires globalCalibrationPending: true"],
-    );
-    assert.deepEqual(
-        validateMutationCalibration({
-            packageId: "mcp",
-            globalFloor: 0,
-            globalCalibrationPending: true,
-            moduleFloors: moduleFloorsFor("mcp"),
-            calibrationPending: Object.keys(moduleFloorsFor("mcp")),
-        }),
-        [
-            "mcp.globalFloor: floor 0 is permitted only for CLI first calibration",
-            "mcp.globalCalibrationPending: is permitted only for CLI first calibration",
-            "mcp.calibrationPending: is permitted only for CLI first calibration",
-        ],
-    );
-});
-
-test("the measured CLI floor contract removes calibration escape hatches and zeros", () => {
+test("the measured CLI floor contract has positive floors", () => {
     const cli = contract.packages.find((entry) => entry.id === "cli");
     assert.ok(cli, "CLI mutation package is required");
     assert.equal(cli.globalFloor, 96);
@@ -343,28 +244,5 @@ test("the measured CLI floor contract removes calibration escape hatches and zer
         "cli/src/commands/resolve-refs.ts": 95,
         "cli/src/receipt.ts": 100,
     });
-    assert.equal(Object.hasOwn(cli, "globalCalibrationPending"), false);
-    assert.equal(Object.hasOwn(cli, "calibrationPending"), false);
     assert.ok(Object.values(cli.moduleFloors).every((floor) => floor > 0));
-
-    assert.deepEqual(
-        validateMutationCalibration({
-            packageId: "cli",
-            globalFloor: cli.globalFloor,
-            globalCalibrationPending: true,
-            moduleFloors: cli.moduleFloors,
-        }),
-        ["cli.globalCalibrationPending: must be removed once the global floor is measured"],
-    );
-    assert.deepEqual(
-        validatePackage(
-            "cli",
-            { ...cli.moduleFloors, "cli/src/commands/leaf-command.ts": 0 },
-            cliStryker.mutate,
-            NO_CALIBRATION_PENDING,
-        ),
-        [
-            "cli.moduleFloors.cli/src/commands/leaf-command.ts: floor 0 requires calibrationPending to name this source",
-        ],
-    );
 });
