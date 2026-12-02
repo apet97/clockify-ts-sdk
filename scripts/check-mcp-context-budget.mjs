@@ -65,7 +65,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         await readFile(new URL("../scripts/contracts/mcp-context-budget.json", import.meta.url)),
     );
     const { benchmark } = await import("../mcp/scripts/context-benchmark.mjs");
-    checkBudget(await benchmark(false, undefined, "contract"), limits);
+    checkBudget(await benchmark(undefined, "contract"), limits);
     console.log(
         "MCP context budget passed: 20 transport profiles, original and expanded selection splits, 45 workflow runs.",
     );

@@ -8,8 +8,6 @@ import { defineDelegatingTool, defineTool, successResult } from "../result.js";
 import { registeredToolsFor } from "../tool-registry.js";
 import { CONFIRMATION_META_KEY, riskForTool } from "../tool-risk.js";
 
-export const DISCOVERY_ENV_VAR = "CLOCKIFY_MCP_DISCOVERY";
-
 export const TOOL_CATEGORY_HEADER = "x-clockify-tool-categories";
 
 export type ToolCategorySelection = "all" | ReadonlySet<string>;
@@ -128,22 +126,13 @@ export function mergeToolSelections(left: ToolCategorySelection, right: ToolCate
 }
 
 export function selectToolSurface(env: NodeJS.ProcessEnv): ToolCategorySelection {
-    const raw = env.CLOCKIFY_MCP_TOOLS;
-    const alias = env[DISCOVERY_ENV_VAR]?.trim().toLowerCase();
-    if (raw === undefined && alias && !["0", "false", "1", "true", "yes", "on"].includes(alias)) {
-        throw new Error("Invalid CLOCKIFY_MCP_DISCOVERY. Use CLOCKIFY_MCP_TOOLS=lean or full.");
-    }
-    const mode = raw ?? (alias === "0" || alias === "false" ? "full" : "lean");
-    const selector = mode.trim().toLowerCase();
+    const selector = (env.CLOCKIFY_MCP_TOOLS ?? "lean").trim().toLowerCase();
     const [base, ...groups] = (selector === "group:api" ? "lean," + selector : selector).split(",");
     const selected = groups.length === 0 ? new Set<string>() : parseToolCategories(groups.join(","));
     if (selected === undefined || (base !== "lean" && !(base === "full" && (groups.length === 0 || groups.join(",") === "group:api")))) {
         throw new Error("Invalid CLOCKIFY_MCP_TOOLS. Expected lean, full, lean,<group-or-category>, or full,group:api.");
     }
-    const categories = env.CLOCKIFY_MCP_TOOL_CATEGORIES;
-    const extra = categories === undefined ? new Set<string>() : parseToolCategories(categories);
-    if (extra === undefined) throw new Error("Invalid CLOCKIFY_MCP_TOOL_CATEGORIES.");
-    return mergeToolSelections(base === "full" ? "all" : new Set(), mergeToolSelections(selected, extra));
+    return mergeToolSelections(base === "full" ? "all" : new Set(), selected);
 }
 
 export function selectReadOnly(env: NodeJS.ProcessEnv): boolean {

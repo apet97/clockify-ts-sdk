@@ -38,8 +38,6 @@ Send `Authorization: Bearer <key>` or `X-Api-Key: <key>`. Supply `X-Clockify-Wor
 | `CLOCKIFY_MCP_VERIFICATION_TTL_SECONDS` | 60 seconds for successful key verification, range 1–300. |
 | `CLOCKIFY_MCP_TOOLS` | Deployment selection, default `lean` (25 tools). Use `full` or `lean,<selector>` for direct domain tools. See [tool surface selection](#tool-surface-selection). |
 | `CLOCKIFY_MCP_READ_ONLY` | `false`. Set `true` to offer and run no tool that changes data. Unlike the other options, an empty value stops the start. |
-| `CLOCKIFY_MCP_TOOL_CATEGORIES` | Unset. Deprecated comma-separated additive groups. |
-| `CLOCKIFY_MCP_DISCOVERY` | Unset. Deprecated fallback when `CLOCKIFY_MCP_TOOLS` is absent. `1` selects lean, `0` full. Compose sets the new selector. |
 
 Compose binds to `0.0.0.0:3000` inside the container and defaults the allowed Host to `127.0.0.1:3000`. The local image is `clockify115-mcp-remote:local` with pull policy `build`. Build arguments default to the Node 22.23.1 bookworm-slim digest in the Compose file with `CLOCKIFY_MCP_SOURCE_REVISION=unknown` and `CLOCKIFY_MCP_IMAGE_VERSION=9.0.0`. Supply the actual revision when building a release image.
 
@@ -211,7 +209,7 @@ variable. In OAuth mode, provision each principal’s Clockify credential throug
 | `CLOCKIFY_MCP_MIGRATION_MODE` | `apply` or `verify`; defaults to `apply`. Use `verify` for a least-privilege runtime after a separate migrator applies the schema. |
 | `CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS` | Per-attempt Clockify request deadline from 1 through 600 seconds; defaults to 180. Retry-safe reads can make more than one bounded attempt. |
 | `CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS` | Process-local authenticated MCP admission limit from 1 through 10000; defaults to 64. An excess request receives `503` and `Retry-After: 1`. |
-| `CLOCKIFY_MCP_TOOLS` | Same selector as stdio. Defaults to `lean`. The deprecated `CLOCKIFY_MCP_TOOL_CATEGORIES` alias adds groups. |
+| `CLOCKIFY_MCP_TOOLS` | Same selector as stdio. Defaults to `lean`. |
 | `CLOCKIFY_MCP_READ_ONLY` | `true` or `false`; defaults to `false`. An empty value stops the start. In read-only mode no write is listed, found or run, whatever scopes a token carries. |
 | `CLOCKIFY_MCP_DATABASE_URL_FILE` | Optional mode-`0600` PostgreSQL URL file. It is mutually exclusive with `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSFILE`, and `PGSSLMODE`. |
 | `CLOCKIFY_MCP_DATABASE_CA_FILE` | Optional mode-`0600` PEM private-CA file, limited to 256 KiB. It is valid only with `sslmode=verify-full` or `PGSSLMODE=verify-full`. |
@@ -486,8 +484,7 @@ session controls.
 #### Tool surface selection
 
 Set `CLOCKIFY_MCP_TOOLS` to `lean` (default), `full`, or a selection such as
-`lean,reports,tags`. HTTP and stdio share this selector. The deprecated
-`CLOCKIFY_MCP_TOOL_CATEGORIES` alias adds deployment groups. Host or proxy
+`lean,reports,tags`. HTTP and stdio share this selector. Host or proxy
 operators can configure the `x-clockify-tool-categories` header to advertise
 additional groups on a request. The header preserves every deployment-selected
 tool. The list has private MCP cache scope and the HTTP response uses
@@ -497,7 +494,7 @@ original headers. An invalid deployment selection fails startup.
 `CLOCKIFY_MCP_READ_ONLY=true` narrows any selection to reads for every caller.
 The request header can add read groups to it and nothing else.
 
-Header and category-alias values are comma-separated, trimmed and lowercased,
+Header values and the groups after `lean,` are comma-separated, trimmed and lowercased,
 with at most 256 characters and 1 through 24 tokens. Each name matches `[a-z_]{1,32}` and may carry a `category:` or `group:` qualifier.
 Allowed tokens are the 7 coarse categories, the 21 domain resource groups,
 `workflow` (workflow tools only; workflow tools are always advertised), and
@@ -517,7 +514,7 @@ group (`projects`, `scheduling`, `reports`), the bare selector includes the cate
 The header is inspected after authentication succeeds. Any invalid
 header value returns HTTP `400` `{"error":"invalid_tool_categories"}` (logged
 under the existing `invalid_request` failure code) before context resolution.
-Neither the header value nor the `CLOCKIFY_MCP_TOOL_CATEGORIES` value is logged,
+The header value is not logged,
 and the raw header is never forwarded into the SDK handler. Search returns schemas and entry points for hidden
 targets. Call the read or write executor with the target name and arguments.
 OAuth scopes and the stored grant ceiling are checked for the target itself.

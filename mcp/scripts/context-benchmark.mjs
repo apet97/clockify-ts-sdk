@@ -1,7 +1,6 @@
 import { writeFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
-import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { encode } from "gpt-tokenizer/encoding/o200k_base";
 import {
     stdio,
@@ -73,59 +72,32 @@ async function profile(kind, surface, env, categories, era, dist, runtime, mode)
     }
     return { ...metrics, samples, initMs: latencies(initTimes), listMs: latencies(listTimes) };
 }
-export async function benchmark(baseline = false, dist = defaultDist, mode = "receipt") {
+export async function benchmark(dist = defaultDist, mode = "receipt") {
     const runtime = await httpRuntime(dist);
     const rows = [];
     for (const era of [legacy, modern]) {
         for (const kind of ["stdio", "http"]) {
-            const modes = baseline
-                ? kind === "stdio"
-                    ? [
-                          ["full", {}, undefined],
-                          ["progressive", { CLOCKIFY_MCP_DISCOVERY: "1" }, undefined],
-                      ]
-                    : [
-                          ["full", {}, undefined],
-                          ["workflow", {}, "workflow"],
-                          ["reports", {}, "reports"],
-                      ]
-                : surfaces;
-            for (const [surface, env, categories] of modes) {
-                const row = await profile(kind, surface, env, categories, era, dist, runtime, mode);
-                if (baseline && row.surface === "full" && row.toolCount !== 162)
-                    throw new Error(
-                        "The baseline requires the original 162-tool default. Supply --baseline-dist.",
-                    );
-                rows.push(row);
-            }
+            for (const [surface, env, categories] of surfaces)
+                rows.push(await profile(kind, surface, env, categories, era, dist, runtime, mode));
         }
     }
     if (mode === "latency") return Math.max(...rows.map((row) => row.listMs.median));
     const result = { measuredAt: new Date().toISOString(), tokenizer: "o200k_base proxy", rows };
-    result.selection = await evaluateSelection(["development", "heldOut"], false, dist, baseline);
+    result.selection = await evaluateSelection(["development", "heldOut"], false, dist);
     result.workflows = {};
-    for (const surface of baseline ? ["full", "progressive"] : surfaces.map(([name]) => name))
+    for (const [surface] of surfaces)
         result.workflows[surface] = await workflows(surface, dist);
     return result;
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const { values } = parseArgs({
         options: {
-            baseline: { type: "boolean" },
             "list-latency": { type: "boolean" },
-            "baseline-dist": { type: "string" },
             output: { type: "string" },
         },
     });
-    const dist = values["baseline-dist"]
-        ? pathToFileURL(path.resolve(values["baseline-dist"]) + path.sep)
-        : defaultDist;
     const output =
-        JSON.stringify(
-            await benchmark(values.baseline || Boolean(values["baseline-dist"]), dist, values["list-latency"] ? "latency" : "receipt"),
-            null,
-            2,
-        ) + "\n";
+        JSON.stringify(await benchmark(defaultDist, values["list-latency"] ? "latency" : "receipt"), null, 2) + "\n";
     if (values.output) await writeFile(values.output, output);
     else process.stdout.write(output);
 }

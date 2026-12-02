@@ -192,7 +192,6 @@ describe("tool listings shared by buildServer", () => {
                 } as unknown as Context,
                 { toolObserver: () => {} },
             ],
-            ["deprecated discovery selector", CONTEXT, { discoveryEnv: { CLOCKIFY_MCP_DISCOVERY: "1" } }],
             ["stateless billing", CONTEXT, { statelessToolGroups: new Set(["invoices"]) }],
             ["stateless workflow only", CONTEXT, { statelessToolGroups: new Set<string>() }],
         ];

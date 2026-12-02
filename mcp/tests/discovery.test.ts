@@ -2,11 +2,10 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
     ALWAYS_ADVERTISED_TOOLS,
-    DISCOVERY_ENV_VAR,
     MAX_TOOLS_PER_SEARCH,
     MIN_REGISTERED_TOOLS,
     SEARCH_TOOL_NAME,
@@ -16,10 +15,6 @@ import {
 import { connectEach } from "./harness.js";
 
 const connectTo = connectEach({ discoveryEnv: process.env });
-
-afterEach(async () => {
-    process.env[DISCOVERY_ENV_VAR] = "";
-});
 
 function connect(): Promise<Client> {
     return connectTo({ workspaceId: "ws-1", client: {} as never });
@@ -35,30 +30,18 @@ async function listNames(client: Client): Promise<string[]> {
 }
 
 describe("static tool selection", () => {
-    it.each([undefined, "", "1", "true", "yes", "on"])(
-        "keeps the lean default with alias %s",
-        (value) => {
-            expect(selectToolSurface(value === undefined ? {} : { [DISCOVERY_ENV_VAR]: value })).toEqual(
-                new Set(),
-            );
-        },
-    );
-    it.each(["0", "false", "FALSE"])("selects full with legacy alias %s", (value) => {
-        expect(selectToolSurface({ [DISCOVERY_ENV_VAR]: value })).toBe("all");
+    it("selects lean by default and full on request", () => {
+        expect(selectToolSurface({})).toEqual(new Set());
+        expect(selectToolSurface({ CLOCKIFY_MCP_TOOLS: "lean" })).toEqual(new Set());
+        expect(selectToolSurface({ CLOCKIFY_MCP_TOOLS: "full" })).toBe("all");
     });
     it("adds category and group selections and rejects unknown values", () => {
-        expect(
-            selectToolSurface({
-                CLOCKIFY_MCP_TOOLS: "lean,reports",
-                CLOCKIFY_MCP_TOOL_CATEGORIES: "tags",
-            }),
-        ).toEqual(new Set(["reports", "shared_reports", "tags"]));
+        expect(selectToolSurface({ CLOCKIFY_MCP_TOOLS: "lean,reports,tags" })).toEqual(
+            new Set(["reports", "shared_reports", "tags"]),
+        );
         for (const value of ["", "full,timer", "lean,", "other"]) {
             expect(() => selectToolSurface({ CLOCKIFY_MCP_TOOLS: value })).toThrow(/CLOCKIFY_MCP_TOOLS/);
         }
-        expect(() => selectToolSurface({ [DISCOVERY_ENV_VAR]: "typo" })).toThrow(
-            /CLOCKIFY_MCP_DISCOVERY/,
-        );
     });
     it("distinguishes a qualified group from its parent category", () => {
         const select = (token: string) => selectToolSurface({ CLOCKIFY_MCP_TOOLS: "lean," + token });

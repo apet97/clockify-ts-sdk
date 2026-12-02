@@ -97,7 +97,7 @@ describe("search query bounds", () => {
         const connection = await connectServer(CONTEXT);
         close = connection.close;
         const handle = registeredToolsFor(
-            buildServer(CONTEXT, { discoveryEnv: { CLOCKIFY_MCP_DISCOVERY: "1" } }),
+            buildServer(CONTEXT, { discoveryEnv: { CLOCKIFY_MCP_TOOLS: "lean" } }),
         ).get("clockify_tools_search");
         const parsed = await handle?.inputSchema?.["~standard"].validate({
             query: "x".repeat(MAX_SEARCH_QUERY_LENGTH + 1),

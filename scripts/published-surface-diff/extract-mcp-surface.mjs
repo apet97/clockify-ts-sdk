@@ -83,18 +83,7 @@ export async function extractMcpSurface(packageRoot) {
     const serverPath = path.join(packageRoot, "dist", "server.js");
     const { buildServer, registeredToolsFor } = await import(pathToFileURL(serverPath).href);
 
-    const ambientDiscovery = process.env.CLOCKIFY_MCP_DISCOVERY;
-    delete process.env.CLOCKIFY_MCP_DISCOVERY;
-    let server;
-    try {
-        server = buildServer(fakeContext(), { discoveryEnv: {} });
-    } finally {
-        if (ambientDiscovery === undefined) {
-            delete process.env.CLOCKIFY_MCP_DISCOVERY;
-        } else {
-            process.env.CLOCKIFY_MCP_DISCOVERY = ambientDiscovery;
-        }
-    }
+    const server = buildServer(fakeContext(), { discoveryEnv: {} });
     const tools =
         typeof registeredToolsFor === "function"
             ? [...registeredToolsFor(server).keys()]

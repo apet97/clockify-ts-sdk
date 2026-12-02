@@ -5,7 +5,7 @@ import { SEARCH_TOOL_NAME } from "../src/tools/discovery.js";
 
 import { connectEach } from "./harness.js";
 
-const connectTo = connectEach({ discoveryEnv: { CLOCKIFY_MCP_DISCOVERY: "1" } });
+const connectTo = connectEach({ discoveryEnv: { CLOCKIFY_MCP_TOOLS: "lean" } });
 
 function connect(): Promise<Client> {
     return connectTo({ workspaceId: "ws-1", client: {} as never });

@@ -4,7 +4,6 @@ import { createMockClockifyServer } from "../../scripts/mock-clockify-server.mjs
 import { defaultDist, stdio, rpc, initialize, measure } from "./benchmark-transport.mjs";
 
 export async function workflows(surface, dist = defaultDist) {
-    const progressive = surface === "progressive";
     const mock = createMockClockifyServer();
     const base = await mock.listen();
     const requests = [];
@@ -18,7 +17,7 @@ export async function workflows(surface, dist = defaultDist) {
         }),
     );
     const env = {
-        ...(progressive ? { CLOCKIFY_MCP_DISCOVERY: "1" } : { CLOCKIFY_MCP_TOOLS: surface }),
+        CLOCKIFY_MCP_TOOLS: surface,
         CLOCKIFY_BASE_URL: base,
         CLOCKIFY_API_KEY: crypto.randomUUID(),
         CLOCKIFY_WORKSPACE_ID: mock.workspaceId,
@@ -123,7 +122,6 @@ export async function workflows(surface, dist = defaultDist) {
             ],
         ];
         const rows = [];
-        let advertised = tools;
         for (const [job, steps, method, suffix] of jobs) {
             const stats = {
                 job,
@@ -169,31 +167,18 @@ export async function workflows(surface, dist = defaultDist) {
             }
             for (const [short, args, query] of steps) {
                 const name = "clockify_" + short;
-                const direct = advertised.find((tool) => tool.name === name);
+                const direct = tools.find((tool) => tool.name === name);
                 let entry = name,
                     confirmation = direct?._meta["io.github.apet97.clockify115/confirmation"];
                 if (!direct) {
                     const { data } = await invoke("clockify_tools_search", {
                         query,
-                        limit: progressive ? 8 : 3,
+                        limit: 3,
                     });
-                    if (progressive) {
-                        assert.ok(
-                            data.loaded.some((match) => match.tool === name),
-                            job + ": old search missed target",
-                        );
-                        const refresh = await call("tools/list");
-                        recordTraffic(refresh, true);
-                        advertised = refresh.result.tools;
-                        const target = advertised.find((tool) => tool.name === name);
-                        assert.ok(target, job + ": tool missing after re-list");
-                        confirmation = target._meta["io.github.apet97.clockify115/confirmation"];
-                    } else {
-                        const found = data.matches.find((match) => match.tool === name);
-                        assert.ok(found, job + ": target missing from search");
-                        entry = found.entryPoint;
-                        confirmation = found.confirmation;
-                    }
+                    const found = data.matches.find((match) => match.tool === name);
+                    assert.ok(found, job + ": target missing from search");
+                    entry = found.entryPoint;
+                    confirmation = found.confirmation;
                 }
                 const run = (args) =>
                     invoke(entry, entry === name ? args : { tool: name, arguments: args });

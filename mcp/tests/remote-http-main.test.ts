@@ -116,8 +116,8 @@ describe("remote HTTP binary configuration boundary", () => {
         ["CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS", "0"],
         ["CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS", "10001"],
         ["CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS", "many"],
-        ["CLOCKIFY_MCP_TOOL_CATEGORIES", "nope"],
-        ["CLOCKIFY_MCP_TOOL_CATEGORIES", "time,,billing"],
+        ["CLOCKIFY_MCP_TOOLS", "nope"],
+        ["CLOCKIFY_MCP_TOOLS", "lean,time,,billing"],
     ])("rejects invalid %s=%s before database access", async (name, value) => {
         await expect(main([], { ...BASE_ENV, [name]: value })).resolves.toBe(1);
         expect(jsonLines(stderr)).toContainEqual({

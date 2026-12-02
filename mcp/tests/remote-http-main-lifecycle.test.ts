@@ -103,7 +103,7 @@ const BASE_ENV: NodeJS.ProcessEnv = {
     CLOCKIFY_MCP_PORT: "43123",
     CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS: "42",
     CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS: "17",
-    CLOCKIFY_MCP_TOOL_CATEGORIES: "time,billing",
+    CLOCKIFY_MCP_TOOLS: "lean,time,billing",
 };
 
 describe("remote HTTP binary lifecycle", () => {
@@ -164,7 +164,7 @@ describe("remote HTTP binary lifecycle", () => {
 
     it.each([
         "AUTH_MODE", "BIND_HOST", "PORT", "HOST_ALLOWLIST", "ORIGIN_ALLOWLIST",
-        "TOOLS", "DISCOVERY", "TOOL_CATEGORIES", "WORKSPACE_ID", "CLOCKIFY_TIMEOUT_SECONDS",
+        "TOOLS", "WORKSPACE_ID", "CLOCKIFY_TIMEOUT_SECONDS",
         "MAX_CONCURRENT_REQUESTS", "MAX_CONCURRENT_PER_CALLER", "VERIFICATION_TTL_SECONDS",
     ])("defaults blank CLOCKIFY_MCP_%s", async suffix => {
         const name = "CLOCKIFY_MCP_" + suffix;
@@ -439,7 +439,7 @@ describe("remote HTTP binary lifecycle", () => {
             main([], {
                 ...BASE_ENV,
                 CLOCKIFY_MCP_MIGRATION_MODE: "verify",
-                CLOCKIFY_MCP_TOOL_CATEGORIES: "",
+                CLOCKIFY_MCP_TOOLS: "lean",
             }),
         ).resolves.toBe(0);
 

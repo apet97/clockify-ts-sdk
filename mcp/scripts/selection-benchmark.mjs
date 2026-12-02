@@ -9,27 +9,15 @@ export async function selectionTasks() {
     );
 }
 
-export async function evaluateSelection(splits, verbose = false, dist = defaultDist, baseline = false) {
+export async function evaluateSelection(splits, verbose = false, dist = defaultDist) {
     const { loadContext } = await import(new URL("client.js", dist));
     const { buildServer, registeredToolsFor } = await import(new URL("server.js", dist));
     const discovery = await import(new URL("tools/discovery.js", dist));
-    const env = baseline ? { CLOCKIFY_MCP_DISCOVERY: "1" } : {};
-    const server = buildServer(loadContext({}), { discoveryEnv: env });
+    const server = buildServer(loadContext({}), { discoveryEnv: {} });
     const targets = new Map(registeredToolsFor(server));
     for (const name of ["clockify_tools_search", "clockify_tools_write", "clockify_tools_read"])
         targets.delete(name);
-    const { rankDocuments } = await import(new URL("agent-docs/search.js", dist));
-    const oldDocuments = [...targets]
-        .filter(([name]) => !discovery.ALWAYS_ADVERTISED_TOOLS.includes(name))
-        .map(([name, tool]) => ({
-            key: name,
-            name,
-            text: `${name} ${tool.title ?? ""} ${tool.description ?? tool.title ?? ""}`.toLowerCase(),
-        }));
-    const rankedNames = baseline
-        ? (query) => rankDocuments(oldDocuments, query).map((item) => item.key)
-        : (query) => discovery.rankTools(targets, query);
-    const transport = stdio(env, dist);
+    const transport = stdio({}, dist);
     const call = rpc(transport, "2025-11-25");
     try {
         await initialize(call, transport, "2025-11-25");
@@ -37,19 +25,18 @@ export async function evaluateSelection(splits, verbose = false, dist = defaultD
         const tasks = await selectionTasks();
         for (const split of splits) {
             const samples = [];
-            const selected = tasks.filter((row) => row.split === split && (!baseline || !row.cohort));
-            for (const { task, expected, cohort } of selected) {
-                const all = rankedNames(task);
+            for (const { task, expected, cohort } of tasks.filter((row) => row.split === split)) {
+                const all = discovery.rankTools(targets, task);
                 const position = all.findIndex((name) => expected.includes(name));
                 const sizes = {};
                 let defaultHit = false;
-                for (const limit of baseline ? [5] : [3, 5, undefined]) {
+                for (const limit of [3, 5, undefined]) {
                     const reply = await call("tools/call", {
                         name: "clockify_tools_search",
                         arguments: { query: task, limit },
                     });
                     const data = reply.result.structuredContent.data;
-                    const names = (baseline ? data.loaded : data.matches).map((match) => match.tool);
+                    const names = data.matches.map((match) => match.tool);
                     if (limit === undefined) defaultHit = names.some((name) => expected.includes(name));
                     else {
                         assert.deepEqual(all.slice(0, limit), names);
@@ -59,8 +46,8 @@ export async function evaluateSelection(splits, verbose = false, dist = defaultD
                 if (verbose && position !== 0) console.error(task, position + 1, all.slice(0, 3));
                 samples.push({ rank: position + 1, defaultHit, sizes, cohort });
             }
-            result[split] = summarize(samples.filter((row) => !row.cohort), baseline);
-            if (!baseline) result[split + "Expanded"] = summarize(samples, false);
+            result[split] = summarize(samples.filter((row) => !row.cohort));
+            result[split + "Expanded"] = summarize(samples);
         }
         return result;
     } finally {
@@ -68,11 +55,11 @@ export async function evaluateSelection(splits, verbose = false, dist = defaultD
         await server.close();
     }
 }
-function summarize(samples, baseline) {
+function summarize(samples) {
     const mean = (values) => values.reduce((sum, n) => sum + n, 0) / values.length;
     const recall = (k) => mean(samples.map(({ rank }) => Number(rank > 0 && rank <= k)));
     const responseSize = {};
-    for (const k of baseline ? [5] : [3, 5]) {
+    for (const k of [3, 5]) {
         responseSize[k] = {};
         for (const metric of ["bytes", "proxyTokens"]) {
             const values = samples.map(({ sizes }) => sizes[k][metric]).sort((a, b) => a - b);
@@ -87,7 +74,7 @@ function summarize(samples, baseline) {
         recall1: recall(1),
         recall3: recall(3),
         recall5: recall(5),
-        ...(baseline ? {} : { recallDefault: mean(samples.map(({ defaultHit }) => Number(defaultHit))) }),
+        recallDefault: mean(samples.map(({ defaultHit }) => Number(defaultHit))),
         mrr: mean(samples.map(({ rank }) => rank ? 1 / rank : 0)),
         responseSize,
     };

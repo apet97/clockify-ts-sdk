@@ -249,20 +249,6 @@
       "evidence": ["mcp/src/tools/discovery.ts", "mcp/README.md"]
     },
     {
-      "name": "CLOCKIFY_MCP_DISCOVERY",
-      "surfaces": [
-        "mcp", "mcp-remote"
-      ],
-      "secret": false,
-      "requiredFor": [
-        "deprecated alias for stdio and HTTP tool selection (1 lean, 0 full)"
-      ],
-      "evidence": [
-        "mcp/src/tools/discovery.ts",
-        "mcp/README.md"
-      ]
-    },
-    {
       "name": "CLOCKIFY_HOME",
       "surfaces": [
         "cli"
@@ -435,15 +421,6 @@
       "secret": false,
       "requiredFor": ["process-local authenticated MCP request admission limit from 1 through 10000; defaults to 64"],
       "evidence": ["mcp/src/http-main.ts", "docs/mcp-remote-operations.md"]
-    },
-    {
-      "name": "CLOCKIFY_MCP_TOOL_CATEGORIES",
-      "surfaces": ["mcp", "mcp-remote"],
-      "secret": false,
-      "requiredFor": [
-        "deprecated additive alias for deployment-default groups on stdio and HTTP"
-      ],
-      "evidence": ["mcp/src/tools/discovery.ts", "docs/mcp-remote-operations.md"]
     },
     {
       "name": "CLOCKIFY_MCP_DATABASE_URL_FILE",

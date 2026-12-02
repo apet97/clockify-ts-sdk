@@ -55,7 +55,7 @@ describe("clockify_tools_search accuracy", () => {
 
     beforeAll(async () => {
         const server = buildServer(loadContext({}), {
-            discoveryEnv: { CLOCKIFY_MCP_DISCOVERY: "1" },
+            discoveryEnv: { CLOCKIFY_MCP_TOOLS: "lean" },
         });
         const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
         await server.connect(serverTransport);

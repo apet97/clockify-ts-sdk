@@ -140,10 +140,7 @@ Claude Code can load definitions on demand. Every surface marks
 `clockify_tools_write` with `_meta["anthropic/alwaysLoad"] = true` so the
 host can load the entry points upfront. [Claude Code MCP tool search](https://code.claude.com/docs/en/mcp#scale-with-mcp-tool-search)
 
-`CLOCKIFY_MCP_DISCOVERY` is deprecated. With the new selector unset, 1,
-true, yes and on select lean. 0 and false select full. The new selector wins.
-HTTP uses the same `CLOCKIFY_MCP_TOOLS` selector. The deprecated
-`CLOCKIFY_MCP_TOOL_CATEGORIES` alias adds groups. Host operators can add
+HTTP uses the same `CLOCKIFY_MCP_TOOLS` selector. Host operators can add
 more groups per request with `x-clockify-tool-categories`. API-key HTTP
 authenticates the key with `GET /user` before discovery or previews and reuses a successful
 check for 60 seconds by default. Search and execution work

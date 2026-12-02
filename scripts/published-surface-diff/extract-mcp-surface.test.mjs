@@ -52,48 +52,6 @@ test("extractMcpSurface queries legacy builds through public tools/list", async 
     });
 });
 
-test("extractMcpSurface ignores ambient stdio discovery mode", async (t) => {
-    const previousDiscovery = process.env.CLOCKIFY_MCP_DISCOVERY;
-    process.env.CLOCKIFY_MCP_DISCOVERY = "1";
-    t.after(() => {
-        if (previousDiscovery === undefined) {
-            delete process.env.CLOCKIFY_MCP_DISCOVERY;
-        } else {
-            process.env.CLOCKIFY_MCP_DISCOVERY = previousDiscovery;
-        }
-    });
-    const root = fixtureRoot(`
-        import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-        import { z } from "zod";
-        export function buildServer() {
-            const env = process.env;
-            const server = new McpServer({ name: "fixture", version: "1.0.0" });
-            const legacy = server.registerTool(
-                "legacy_tool",
-                { inputSchema: z.object({}) },
-                async () => ({ content: [] }),
-            );
-            const search = server.registerTool(
-                "clockify_tools_search",
-                { inputSchema: z.object({}) },
-                async () => ({ content: [] }),
-            );
-            if (env.CLOCKIFY_MCP_DISCOVERY) {
-                legacy.disable();
-            } else {
-                search.disable();
-            }
-            return server;
-        }
-    `, ["legacy_tool", "clockify_tools_search"]);
-    t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-
-    assert.deepEqual(await extractMcpSurface(root), {
-        version: "1.2.3",
-        tools: ["clockify_tools_search", "legacy_tool"],
-    });
-});
-
 test("extractMcpSurface rejects an undeclared hidden legacy tool", async (t) => {
     const root = fixtureRoot(`
         import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
