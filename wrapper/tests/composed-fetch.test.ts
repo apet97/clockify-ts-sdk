@@ -1381,12 +1381,17 @@ describe("getRequestIdFromError", () => {
 });
 
 describe("composedFetch — guards", () => {
-    it("throws when no fetch is available", () => {
+    it("throws when no fetch is available and names the supported Node floor", () => {
+        const { engines } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as {
+            engines: { node: string };
+        };
+        const floor = /^>=(\d+\.\d+)\.0$/.exec(engines.node)?.[1];
+        expect(floor).toBeDefined();
         const original = globalThis.fetch;
         Reflect.deleteProperty(globalThis, "fetch");
         try {
             expect(() => composedFetch({ fetch: undefined as unknown as typeof fetch })).toThrow(
-                /no `fetch` implementation found/,
+                `no \`fetch\` implementation found. Pass \`options.fetch\` or run on Node ${floor}+ / a browser.`,
             );
         } finally {
             globalThis.fetch = original;

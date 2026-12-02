@@ -6,6 +6,8 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- The error that `composedFetch` throws when no `fetch` implementation exists named Node 18+. It now names Node 22.13+, the minimum in `engines`.
+- Internal: the package no longer carries Prettier. No check ran its `format:check` script, which failed on 105 files at 7.0.0. ESLint stays the style check, and the README no longer lists a Prettier layer.
 - Internal: `resolvePeriod` lets `Date.prototype.setUTCFullYear` carry day and month overflow, so each period is one line. `parseWeeklyDateTime` reuses the calendar-day check of the other date helpers. Results are unchanged.
 - Internal: lint finds import cycles again. The rule was on, but it could not resolve `./x.js` to `./x.ts`.
 

@@ -112,7 +112,8 @@ async function main() {
                 console.error("sdk-codegen-drift failed");
                 for (const entry of diff.slice(0, 50)) console.error(`- ${entry}`);
                 if (diff.length > 50) console.error(`- ... ${diff.length - 50} more`);
-                process.exit(1);
+                process.exitCode = 1;
+                return;
             }
             console.log(`sdk-codegen-drift passed (${model.operations.length} operations)`);
         } finally {

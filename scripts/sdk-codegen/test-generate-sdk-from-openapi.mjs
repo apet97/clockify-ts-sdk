@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -402,6 +402,29 @@ test("--out pointing at an existing directory is rejected without deleting its c
     }
 });
 
+test("--check that finds drift exits 1 and removes its temporary tree", async () => {
+    const temp = await mkdtemp(path.join(os.tmpdir(), "clockify-codegen-drift-"));
+    try {
+        const out = path.join(temp, "out");
+        const tmpdir = path.join(temp, "tmpdir");
+        await mkdir(tmpdir);
+        const input = path.join(fixtures, "golden.openapi.yaml");
+        await runGenerator(["--write", "--input", input, "--out", out]);
+        await appendFile(path.join(out, "api/types/AuditLogEntry.ts"), "// drift\n");
+
+        const result = await runGenerator(["--check", "--input", input, "--out", out], {
+            reject: false,
+            env: { ...process.env, TMPDIR: tmpdir },
+        });
+
+        assert.equal(result.code, 1);
+        assert.match(result.stderr, /sdk-codegen-drift failed/);
+        assert.deepEqual(await readdir(tmpdir), []);
+    } finally {
+        await rm(temp, { recursive: true, force: true });
+    }
+});
+
 test("union members keep balanced brackets when a structured member has an internal union", () => {
     const schema = {
         oneOf: [
@@ -529,7 +552,7 @@ async function readGenerated(out, relativePath) {
 
 function runGenerator(args, options = {}) {
     return new Promise((resolve, reject) => {
-        execFile(process.execPath, [generator, ...args], { cwd: root }, (error, stdout, stderr) => {
+        execFile(process.execPath, [generator, ...args], { cwd: root, env: options.env }, (error, stdout, stderr) => {
             const result = { code: error?.code ?? 0, stdout, stderr };
             if (error && options.reject !== false) {
                 error.stdout = stdout;

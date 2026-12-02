@@ -90,7 +90,7 @@ export function composedFetch(options: ComposedFetchOptions = {}): typeof fetch 
     const baseFetch = options.fetch ?? globalThis.fetch;
     if (typeof baseFetch !== "function") {
         throw new TypeError(
-            "composedFetch: no `fetch` implementation found. Pass `options.fetch` or run on Node 18+ / a browser.",
+            "composedFetch: no `fetch` implementation found. Pass `options.fetch` or run on Node 22.13+ / a browser.",
         );
     }
 
