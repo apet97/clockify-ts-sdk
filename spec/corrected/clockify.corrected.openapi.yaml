@@ -131,8 +131,8 @@ paths:
         `exportType`, returns the rendered report (`SharedReportData`) — the
         saved configuration comes back nested under `filters`.
 
-        VERIFIED LIVE 2026-08-07: the query parameters use camelCase
-        (`dateRangeStart`, `pageSize`), unlike the hyphenated main-API style.
+        The query parameters use camelCase (`dateRangeStart`, `pageSize`), unlike
+        the hyphenated main-API style.
       operationId: getSharedReportsSharedReportId
       servers:
       - url: https://reports.api.clockify.me/v1
@@ -1527,8 +1527,8 @@ paths:
       - Clients
       summary: Update client
       description: |
-        VERIFIED LIVE 2026-08-07: `archive-projects` and `mark-tasks-as-done`
-        are honoured end-to-end when the body archives the client.
+        `archive-projects` and `mark-tasks-as-done` take effect when the body
+        archives the client.
       operationId: putWorkspacesWorkspaceIdClientsClientId
       security:
       - ApiKeyAuth: []
@@ -1591,8 +1591,7 @@ paths:
       - Clients
       summary: Delete client
       description: |
-        VERIFIED LIVE 2026-08-07: returns the deleted client as the response
-        body, not an empty 200. The client must be archived first — deleting an
+        Returns the deleted client as the response body, not an empty 200. The client must be archived first — deleting an
         active client returns 400 "Cannot delete an active client".
       operationId: deleteWorkspacesWorkspaceIdClientsClientId
       security:
@@ -7634,7 +7633,7 @@ paths:
         and the exclusive form (…to 2026-08-08T00:00:00Z) are accepted; 6, 8, 14 and
         31 day ranges all return 400 code 501 "Please select date range of exactly
         7 days for weekly report". The one-month (31 day) free-plan ceiling documented
-        for the other report families does NOT apply here — verified live 2026-08-07.
+        for the other report families does NOT apply here.
         The request accepts weeklyFilter as the only report-specific filter. weeklyFilter.group
         is USER or PROJECT; weeklyFilter.subgroup is always TIME.
       operationId: generateWeeklyReport
@@ -8643,8 +8642,8 @@ paths:
       - Shared Reports
       summary: List shared reports
       description: |
-        VERIFIED LIVE: uses `pageSize` (camelCase). Hyphenated
-        `page-size` is silently ignored. Response envelope is
+        Uses `pageSize` (camelCase). Hyphenated `page-size` is silently
+        ignored. Response envelope is
         `{reports:[], count}`.
       operationId: getWorkspacesWorkspaceIdSharedReports
       servers:
@@ -9086,8 +9085,7 @@ paths:
       - Tags
       summary: Delete tag
       description: |
-        VERIFIED LIVE 2026-08-07: returns the deleted tag as the response body,
-        not an empty 200.
+        Returns the deleted tag as the response body, not an empty 200.
       operationId: deleteWorkspacesWorkspaceIdTagsTagId
       security:
       - ApiKeyAuth: []
