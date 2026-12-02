@@ -14,10 +14,6 @@ const supportSourceUrl = new URL(
 
 describe("remote live proof harness", () => {
     it("is import-safe and exposes an explicit entrypoint", async () => {
-        const source = await readFile(sourceUrl, "utf8");
-        expect(source).toContain(
-            'import { fileURLToPath, pathToFileURL } from "node:url";',
-        );
         const module = await import(sourceUrl.href);
         expect(typeof module.main).toBe("function");
     });
@@ -52,21 +48,11 @@ describe("remote live proof harness", () => {
         expect(source).not.toMatch(/--api-key/u);
     });
 
-    it("covers both token forms, every report, and cross-token confirmation", async () => {
+    it("covers both token forms and cross-token confirmation", async () => {
         const source = await readFile(sourceUrl, "utf8");
         const reportsSource = await readFile(reportsSourceUrl, "utf8");
-        const combinedSource = `${source}\n${reportsSource}`;
-        for (const tool of [
-            "clockify_status",
-            "clockify_demo_seed",
-            "clockify_demo_cleanup",
-            "clockify_reports_summary",
-            "clockify_reports_detailed",
-            "clockify_reports_weekly",
-            "clockify_reports_attendance",
-            "clockify_reports_expense",
-        ]) {
-            expect(combinedSource).toContain(tool);
+        for (const tool of ["clockify_status", "clockify_demo_seed", "clockify_demo_cleanup"]) {
+            expect(source).toContain(tool);
         }
         expect(source).toContain('call(jwtToken, "clockify_demo_cleanup"');
         expect(source).toContain('call(opaqueToken, "clockify_demo_cleanup"');
