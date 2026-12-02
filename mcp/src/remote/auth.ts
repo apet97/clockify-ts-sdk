@@ -176,7 +176,7 @@ export class HybridClockifyTokenVerifier implements OAuthTokenVerifier {
                 MAX_INTROSPECTION_BYTES,
                 controller.signal,
             );
-            body = JSON.parse(text) as unknown;
+            body = JSON.parse(text);
         } catch {
             throw verificationUnavailable();
         } finally {

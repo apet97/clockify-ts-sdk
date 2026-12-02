@@ -115,7 +115,7 @@ function weeklyRow(
                 ignoredDays += 1;
                 continue;
             }
-            const day = rawDay as ClockifyApi.DailyTotalDto;
+            const day: ClockifyApi.DailyTotalDto = rawDay;
             const key = dateKey(typeof rawDay.date === "string" ? rawDay.date : undefined);
             if (key === "" || !requestedDates.has(key)) {
                 ignoredDays += 1;

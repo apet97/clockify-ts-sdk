@@ -112,10 +112,10 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
             );
             const { client, workspaceId, output } = await resolveContext(this, services);
             const request: ClockifyApi.SharedReportCreate = { workspaceId, body };
-            const created = (await dispatchedWrite(this, client.sharedReports.create(request))) as {
+            const created: {
                 id?: string;
                 name?: string;
-            };
+            } = await dispatchedWrite(this, client.sharedReports.create(request));
             const data = { id: created.id ?? "", name: created.name ?? opts.name };
             printReceipt(
                 {
@@ -160,10 +160,10 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
                 sharedReportId: id,
                 body,
             };
-            const updated = (await dispatchedWrite(this, client.sharedReports.update(request))) as {
+            const updated: {
                 id?: string;
                 name?: string;
-            };
+            } = await dispatchedWrite(this, client.sharedReports.update(request));
             const data = { id: updated.id ?? id, name: updated.name ?? opts.name };
             printReceipt(
                 {

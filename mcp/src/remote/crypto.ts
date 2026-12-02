@@ -111,7 +111,7 @@ export async function loadKeyringFile(path: string): Promise<AesGcmKeyring> {
     const file = await readMode600File(path, "keyring", MAX_KEYRING_BYTES);
     let parsed: unknown;
     try {
-        parsed = JSON.parse(file.toString("utf8")) as unknown;
+        parsed = JSON.parse(file.toString("utf8"));
     } catch {
         throw new Error("keyring file is not valid JSON");
     }

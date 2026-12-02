@@ -60,14 +60,14 @@ export const registerStatusCommand: Registrar = (program, services) => {
         .action(async function (this: Command) {
             const output = fixedColumns(STATUS_KEYS, resolveFlags(rootProgram(this)));
             const { client, config } = await resolveBaseContext(this, services, output);
-            const user = await client.users.getCurrentUser();
+            const user: { email?: string; name?: string } = await client.users.getCurrentUser();
             let statusState: CliStatusState;
 
             if (!config.workspaceId) {
-                const workspaces = (await client.workspaces.list()) as Array<{
+                const workspaces: Array<{
                     id?: string;
                     name?: string;
-                }>;
+                }> = await client.workspaces.list();
                 statusState = {
                     kind: "workspace_unconfigured",
                     availableWorkspaces: workspaces.map((w) => ({
@@ -102,7 +102,7 @@ export const registerStatusCommand: Registrar = (program, services) => {
                 printObject(
                     {
                         userId: entityId(user) ?? "",
-                        email: (user as { email?: string }).email ?? "",
+                        email: user.email ?? "",
                         workspaceId: "(not set)",
                         timerState: "unavailable",
                         timerStateReason: "workspace_not_set",
@@ -117,8 +117,8 @@ export const registerStatusCommand: Registrar = (program, services) => {
                 {
                     workspaceId: statusState.workspaceId,
                     userId: entityId(user) ?? "",
-                    email: (user as { email?: string }).email ?? "",
-                    name: (user as { name?: string }).name ?? "",
+                    email: user.email ?? "",
+                    name: user.name ?? "",
                     timerState: statusState.kind,
                     ...(statusState.kind === "unavailable" && { timerStateReason: statusState.reason }),
                     runningEntry:

@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 import { Buffer } from "node:buffer";
-import type { Readable } from "node:stream";
 import { parseArgs } from "node:util";
 
 import { buildRoutingOptions, createContext } from "./client.js";
@@ -259,7 +258,7 @@ function credentialInput(options: AdminOptions, apiKey: string): ClockifyCredent
     };
 }
 
-type SecretInput = Readable & { isTTY?: boolean };
+type SecretInput = AsyncIterable<Buffer | string> & { isTTY?: boolean };
 
 async function readApiKeyFromStdin(stdin: SecretInput): Promise<string> {
     if (stdin.isTTY === true) {
@@ -319,8 +318,8 @@ function assertCommandOptions(
 ): void {
     const allowed = COMMAND_OPTIONS[`${command}.${action}`];
     if (!allowed) throw new AdminUsageError("unknown admin command");
-    const accepted = new Set<AdminOptionName>(allowed);
-    if ((Object.keys(options) as AdminOptionName[]).some((name) => !accepted.has(name))) {
+    const accepted = new Set<string>(allowed);
+    if (Object.keys(options).some((name) => !accepted.has(name))) {
         throw new AdminUsageError("command received an inapplicable option");
     }
 }

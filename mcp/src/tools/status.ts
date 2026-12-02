@@ -27,7 +27,7 @@ export function registerStatusTool(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async () => {
-            const user = await ctx.client.users.getCurrentUser();
+            const user: { email?: string; name?: string } = await ctx.client.users.getCurrentUser();
             const userId = entityId(user) ?? "";
             const running = await findRunningEntry(ctx, userId);
             return successResult(
@@ -36,8 +36,8 @@ export function registerStatusTool(server: McpServer, ctx: Context): void {
                     workspaceId: ctx.workspaceId,
                     user: {
                         id: userId,
-                        email: (user as { email?: string }).email ?? "",
-                        name: (user as { name?: string }).name ?? "",
+                        email: user.email ?? "",
+                        name: user.name ?? "",
                     },
                     runningEntry: running,
                 },

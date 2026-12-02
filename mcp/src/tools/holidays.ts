@@ -39,13 +39,13 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
             inputSchema: {},
         },
         async () => {
-            const items = (await collectPagedList((page) =>
+            const items: unknown[] = await collectPagedList((page) =>
                 ctx.client.holidays.list({
                     workspaceId: ctx.workspaceId,
                     page,
                     "page-size": 200,
                 }),
-            )) as unknown[];
+            );
             return successResult("clockify_holidays_list", items, {
                 workspaceId: ctx.workspaceId,
                 count: items.length,
@@ -79,12 +79,12 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                     filter.clarify,
                 );
             const assignedTo = filter.userId ?? args.userId;
-            const items = (await ctx.client.holidays.listInPeriod({
+            const items: unknown[] = await ctx.client.holidays.listInPeriod({
                 workspaceId: ctx.workspaceId,
                 "assigned-to": assignedTo,
                 start: args.start,
                 end: args.end,
-            })) as unknown[];
+            });
             return successResult("clockify_holidays_list_in_period", items, {
                 workspaceId: ctx.workspaceId,
                 userId: assignedTo,

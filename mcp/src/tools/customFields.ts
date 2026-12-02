@@ -32,11 +32,11 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
             idempotent: true,
         },
         async (args) => {
-            const items = (await ctx.client.customFields.listForWorkspace({
+            const items: unknown[] = await ctx.client.customFields.listForWorkspace({
                 workspaceId: ctx.workspaceId,
                 page: args.page ?? 1,
                 "page-size": args.pageSize ?? 50,
-            })) as unknown[];
+            });
             return successResult("clockify_custom_fields_list", items, {
                 workspaceId: ctx.workspaceId,
                 count: items.length,
@@ -187,12 +187,12 @@ export function registerCustomFieldsTools(server: McpServer, ctx: Context): void
             idempotent: true,
         },
         async (args) => {
-            const items = (await ctx.client.customFields.listForProject({
+            const items: unknown[] = await ctx.client.customFields.listForProject({
                 workspaceId: ctx.workspaceId,
                 projectId: args.projectId,
                 page: args.page ?? 1,
                 "page-size": args.pageSize ?? 50,
-            })) as unknown[];
+            });
             return successResult("clockify_project_custom_fields_list", items, {
                 workspaceId: ctx.workspaceId,
                 projectId: args.projectId,

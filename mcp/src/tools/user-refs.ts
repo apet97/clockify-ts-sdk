@@ -23,14 +23,14 @@ export function userRefHelpers(ctx: Context): UserRefHelpers {
     const listUsers = async (): Promise<
         Array<{ id: string; name: string; email?: string }>
     > => {
-        const rows = await collectPagedList(
+        const rows = await collectPagedList<{ id?: string; name?: string; email?: string }>(
             (page) =>
                 ctx.client.users.list({
                     workspaceId: ctx.workspaceId,
                     page,
                     "page-size": 200,
                     "include-roles": false,
-                }) as PromiseLike<Array<{ id?: string; name?: string; email?: string }>>,
+                }),
             { pageSize: 200 },
         );
         return rows.map((r) => {
@@ -49,13 +49,13 @@ export function userRefHelpers(ctx: Context): UserRefHelpers {
 }
 
 export function listGroupRefs(ctx: Context): Promise<Array<{ id: string; name: string }>> {
-    return collectPagedList(
+    return collectPagedList<{ id?: string; name?: string }>(
         (page) =>
             ctx.client.userGroups.list({
                 workspaceId: ctx.workspaceId,
                 page,
                 "page-size": 200,
-            }) as PromiseLike<Array<{ id?: string; name?: string }>>,
+            }),
         { pageSize: 200 },
     ).then((rows) => rows.map((r) => ({ id: r.id ?? "", name: r.name ?? "" })));
 }

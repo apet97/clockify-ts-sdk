@@ -78,14 +78,14 @@ export const registerWebhooksCommand: Registrar = (program, services) => {
             const options = type ? requestOptions({ queryParams: { type } }) : undefined;
             const items = webhooksOf(await client.webhooks.list({ workspaceId }, options));
             const rows = items.map((raw) => {
-                const w = raw as {
+                const w: {
                     id?: string;
                     name?: string;
                     url?: string;
                     webhookEvent?: string;
                     enabled?: boolean;
                     triggerSourceType?: string;
-                };
+                } = raw;
                 return {
                     id: w.id ?? "",
                     name: w.name ?? "",
@@ -143,13 +143,13 @@ export const registerWebhooksCommand: Registrar = (program, services) => {
                 triggerSource,
             };
             const request: ClockifyApi.WebhookRequest = { workspaceId, body };
-            const created = (await dispatchedWrite(this, client.webhooks.create(request))) as {
+            const created: {
                 id?: string;
                 name?: string;
                 url?: string;
                 webhookEvent?: string;
                 enabled?: boolean;
-            };
+            } = await dispatchedWrite(this, client.webhooks.create(request));
             const data = {
                 id: created.id ?? "",
                 name: created.name ?? "",

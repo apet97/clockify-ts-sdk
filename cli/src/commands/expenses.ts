@@ -110,7 +110,7 @@ export const registerExpensesCommand: Registrar = (program, services) => {
                 throw cause;
             });
             const rows = result.items.map((raw) => {
-                const e = raw as {
+                const e: {
                     id?: string;
                     category?: { name?: string } | string | null;
                     project?: { id?: string } | null;
@@ -120,7 +120,7 @@ export const registerExpensesCommand: Registrar = (program, services) => {
                     currency?: string;
                     date?: string;
                     billable?: boolean;
-                };
+                } = raw;
                 const category =
                     typeof e.category === "object" && e.category !== null
                         ? e.category.name ?? ""
@@ -198,11 +198,11 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             if (opts.task) fields.taskId = opts.task;
             if (opts.notes !== undefined) fields.notes = opts.notes;
             if (opts.billable !== undefined) fields.billable = opts.billable;
-            const created = (await dispatchedWrite(this, client.expenses.create({
+            const created: { id?: string } = await dispatchedWrite(this, client.expenses.create({
                 ...fields,
                 userId,
                 workspaceId,
-            }))) as { id?: string };
+            }));
             const data = { id: created.id ?? "" };
             printReceipt(
                 {
@@ -265,13 +265,13 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             if (opts.task) fields.taskId = opts.task;
             if (opts.notes !== undefined) fields.notes = opts.notes;
             if (opts.billable !== undefined) fields.billable = opts.billable;
-            const updated = (await dispatchedWrite(this, client.expenses.update({
+            const updated: { id?: string } = await dispatchedWrite(this, client.expenses.update({
                 ...fields,
                 changeFields: expenseChangeFields(fields),
                 userId: opts.user,
                 expenseId: id,
                 workspaceId,
-            }))) as { id?: string };
+            }));
             const data = { id: updated.id ?? id };
             printReceipt(
                 {

@@ -40,14 +40,14 @@ export const registerProjectsCommand: Registrar = (program, services) => {
             if (opts.client) req.clients = [opts.client];
             const items = await client.projects.list(req);
             const rows = items.map((raw) => {
-                const p = raw as {
+                const p: {
                     id?: string;
                     name?: string;
                     clientId?: string;
                     color?: string;
                     archived?: boolean;
                     billable?: boolean;
-                };
+                } = raw;
                 return {
                     id: p.id ?? "",
                     name: p.name ?? "",
@@ -83,12 +83,12 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                     ...(opts.billable ? { billable: true } : {}),
                 },
             };
-            const created = (await dispatchedWrite(this, client.projects.create(req))) as {
+            const created: {
                 id?: string;
                 name?: string;
                 clientId?: string;
                 color?: string;
-            };
+            } = await dispatchedWrite(this, client.projects.create(req));
             const data = {
                 id: created.id ?? "",
                 name: created.name ?? "",
@@ -163,7 +163,7 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                 archived: opts.archived,
             });
             const req: ClockifyApi.UpdateProjectsRequest = { workspaceId, projectId: id, body };
-            const updated = (await dispatchedWrite(this, client.projects.update(req))) as { id?: string; name?: string };
+            const updated: { id?: string; name?: string } = await dispatchedWrite(this, client.projects.update(req));
             const data = { id: updated.id ?? id, name: updated.name ?? "" };
             printReceipt(
                 {

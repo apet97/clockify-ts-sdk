@@ -100,7 +100,7 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
             if (opts.name) req.name = opts.name;
             const items = await client.scheduling.list(req);
             const rows = items.map((raw) => {
-                const a = raw as {
+                const a: {
                     id?: string;
                     userId?: string;
                     projectId?: string;
@@ -109,7 +109,7 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
                     period?: { start?: string; end?: string };
                     note?: string;
                     billable?: boolean;
-                };
+                } = raw;
                 return {
                     id: a.id ?? "",
                     user: a.userId ?? "",

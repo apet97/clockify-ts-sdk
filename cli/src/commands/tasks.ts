@@ -50,12 +50,12 @@ export const registerTasksCommand: Registrar = (program, services) => {
             if (opts.name) req.name = opts.name;
             const items = await client.tasks.list(req);
             const rows = items.map((raw) => {
-                const t = raw as {
+                const t: {
                     id?: string;
                     name?: string;
                     status?: string;
                     billable?: boolean;
-                };
+                } = raw;
                 return {
                     id: t.id ?? "",
                     name: t.name ?? "",
@@ -93,7 +93,7 @@ export const registerTasksCommand: Registrar = (program, services) => {
                 projectId,
                 body,
             };
-            const created = (await dispatchedWrite(this, client.tasks.create(req))) as { id?: string; name?: string };
+            const created: { id?: string; name?: string } = await dispatchedWrite(this, client.tasks.create(req));
             const data = { id: created.id ?? "", name: created.name ?? name };
             printReceipt(
                 {
@@ -170,7 +170,7 @@ export const registerTasksCommand: Registrar = (program, services) => {
                 taskId: id,
                 body,
             };
-            const updated = (await dispatchedWrite(this, client.tasks.update(req))) as { id?: string; name?: string };
+            const updated: { id?: string; name?: string } = await dispatchedWrite(this, client.tasks.update(req));
             const data = { id: updated.id ?? id, name: updated.name ?? body.name };
             printReceipt(
                 {

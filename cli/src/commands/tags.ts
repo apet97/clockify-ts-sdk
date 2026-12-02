@@ -42,7 +42,7 @@ export const registerTagsCommand: Registrar = (program, services) => {
             if (opts.archived) req.archived = true;
             const items = await client.tags.list(req);
             const rows = items.map((raw) => {
-                const t = raw as { id?: string; name?: string; archived?: boolean };
+                const t: { id?: string; name?: string; archived?: boolean } = raw;
                 return {
                     id: t.id ?? "",
                     name: t.name ?? "",
@@ -59,10 +59,10 @@ export const registerTagsCommand: Registrar = (program, services) => {
         .action(async function (this: Command, name: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
             const req: ClockifyApi.TagCreate = { workspaceId, body: { name } };
-            const created = (await dispatchedWrite(this, client.tags.create(req))) as {
+            const created: {
                 id?: string;
                 name?: string;
-            };
+            } = await dispatchedWrite(this, client.tags.create(req));
             const data = { id: created.id ?? "", name: created.name ?? "" };
             printReceipt(
                 {
@@ -112,7 +112,7 @@ export const registerTagsCommand: Registrar = (program, services) => {
             const current = complete ? {} : await client.tags.get({ workspaceId, tagId: id });
             const body = tagUpdate.body(current, patch);
             const req: ClockifyApi.UpdateTagsRequest = { workspaceId, tagId: id, body };
-            const updated = (await dispatchedWrite(this, client.tags.update(req))) as { id?: string; name?: string };
+            const updated: { id?: string; name?: string } = await dispatchedWrite(this, client.tags.update(req));
             const data = { id: updated.id ?? id, name: updated.name ?? "" };
             printReceipt(
                 {

@@ -40,7 +40,7 @@ export const registerStopCommand: Registrar = (program, services) => {
 
             const end = new Date().toISOString();
             const stopped = await dispatchedWrite(this, client.timeEntries.updateForUser({ workspaceId, userId, end }));
-            const entry = stopped as { id?: string; description?: string; timeInterval?: { duration?: string } };
+            const entry: { id?: string; description?: string; timeInterval?: { duration?: string } } = stopped;
             const data = {
                 ...entry,
                 id: entry.id ?? "",

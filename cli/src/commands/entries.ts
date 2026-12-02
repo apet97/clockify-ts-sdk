@@ -61,14 +61,7 @@ export const registerEntriesCommand: Registrar = (program, services) => {
             if (timeViewMode !== undefined) req.timeViewMode = timeViewMode;
             const items = await client.timeEntries.listForUser(req);
             const rows = items.map((raw) => {
-                const e = raw as {
-                    id?: string;
-                    description?: string;
-                    projectId?: string | null;
-                    taskId?: string | null;
-                    billable?: boolean;
-                    timeInterval?: { start?: string; end?: string; duration?: string };
-                };
+                const e: Partial<ClockifyApi.TimeEntry> = raw;
                 return {
                     id: e.id ?? "",
                     description: e.description ?? "",

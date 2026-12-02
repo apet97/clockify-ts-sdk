@@ -105,7 +105,7 @@ export async function readTextInput(value: string | undefined, flag: string): Pr
 
 export function parseJson(text: string, flag: string, alternative?: string): unknown {
     try {
-        return JSON.parse(text) as unknown;
+        return JSON.parse(text);
     } catch (err) {
         const detail = err instanceof Error ? err.message : String(err);
         throw new UsageError(
