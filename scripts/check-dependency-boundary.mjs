@@ -9,8 +9,8 @@ import { forbiddenMarkerFindings } from "./lib/dependency-boundary-markers.mjs";
 
 const SDK = "clockify-sdk-ts-115";
 const PACKAGES = {
-    wrapper: { runtime: [], development: ["tsx", "typescript", "vitest"] },
-    cli: { runtime: ["cli-table3", "commander", "picocolors", "zod"], development: ["tsx", "typescript", "vitest"] },
+    wrapper: { runtime: [], development: ["typescript"] },
+    cli: { runtime: ["cli-table3", "commander", "picocolors", "zod"], development: ["typescript"] },
     mcp: {
         runtime: ["@modelcontextprotocol/node", "@modelcontextprotocol/server", "jose", "pg", "zod"],
         development: [
@@ -20,12 +20,13 @@ const PACKAGES = {
             "@modelcontextprotocol/sdk",
             "@types/pg",
             "happy-dom",
-            "tsx",
             "typescript",
-            "vitest",
         ],
     },
 };
+// The root declares the tools that every package uses, once. typescript stays per package: the packages build with
+// TypeScript 7, and typescript-eslint at the root needs TypeScript 5.
+const SHARED_DEVELOPMENT = ["@types/node", "@vitest/coverage-v8", "eslint", "eslint-plugin-import-x", "tsx", "typescript-eslint", "vitest"];
 const HOSTED_GENERATOR = /^(?:fern-api|@fern-api\/(?:cli|core|cloud)|stainless|@stainless-api\/sdk|speakeasy|@speakeasy-api\/sdk)$/;
 const GENERATED_CODE = ["output/ts-sdk", "wrapper/src"];
 const SOURCE_ROOTS = ["cli/src", "cli/tests", "mcp/src", "mcp/tests", "wrapper"];
@@ -66,6 +67,13 @@ for (const [id, expected] of Object.entries(PACKAGES)) {
         if (typeof devDependencies[dependency] !== "string") fail(file, `the dev dependency ${dependency} is missing`);
     }
     if (id !== "wrapper" && devDependencies[SDK] !== "*") fail(file, `the dev dependency ${SDK} must be "*"`);
+    for (const dependency of SHARED_DEVELOPMENT) {
+        if (devDependencies[dependency] !== undefined) fail(file, `${dependency} is declared in the root package.json, not here`);
+    }
+}
+const rootDevelopment = readJson("package.json").devDependencies ?? {};
+for (const dependency of SHARED_DEVELOPMENT) {
+    if (typeof rootDevelopment[dependency] !== "string") fail("package.json", `the dev dependency ${dependency} is missing`);
 }
 for (const file of ["package.json", ...Object.keys(PACKAGES).map((id) => `${id}/package.json`)]) {
     const { dependencies, devDependencies, peerDependencies, optionalDependencies } = readJson(file);
