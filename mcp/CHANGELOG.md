@@ -5,6 +5,7 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 ## [Unreleased]
 
 - Internal: lint finds import cycles again. The rule was on, but it could not resolve `./x.js` to `./x.ts`.
+- A workspace user's email is trimmed when users are listed to resolve a reference. An email of only spaces counts as none, and the label that `clockify_users_set_status` and `clockify_time_off_balances_update` show for a user found by email has no surrounding spaces.
 
 ## [8.0.0] — 2026-12-01
 

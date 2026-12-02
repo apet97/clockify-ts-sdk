@@ -46,6 +46,30 @@ describe("userRefHelpers", () => {
         ]);
     });
 
+    it("trims a listed email and leaves out an email of only spaces", async () => {
+        const ctx = {
+            workspaceId: "ws-1",
+            client: {
+                users: {
+                    list: pagedRows(
+                        [
+                            { id: "u-ada", name: "Ada Lovelace", email: "  ada@example.com\t" },
+                            { id: "u-bob", name: "Bob", email: "   " },
+                        ],
+                        [],
+                    ),
+                },
+            },
+        } as unknown as Context;
+
+        const { listUsers } = userRefHelpers(ctx);
+
+        await expect(listUsers()).resolves.toEqual([
+            { id: "u-ada", name: "Ada Lovelace", email: "ada@example.com" },
+            { id: "u-bob", name: "Bob" },
+        ]);
+    });
+
     it("lists workspace users across pages without requesting roles", async () => {
         const calls: ListCall[] = [];
         const filler = Array.from({ length: 200 }, (_, index) => ({

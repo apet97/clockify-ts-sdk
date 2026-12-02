@@ -38,7 +38,7 @@ export function userRefHelpers(ctx: Context): UserRefHelpers {
         );
         return rows.map((r) => {
             const user = { id: r.id ?? "", name: r.name ?? "" };
-            const email = r.email ?? "".trim();
+            const email = (r.email ?? "").trim();
             return email ? { ...user, email } : user;
         });
     };
