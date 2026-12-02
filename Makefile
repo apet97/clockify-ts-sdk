@@ -175,6 +175,7 @@ operation-coverage-run:
 	node --test scripts/operation-evidence-semantics.test.mjs scripts/generate-operation-parity.test.mjs
 	node scripts/check-operation-coverage.mjs
 generator-comparison:
+	node --test scripts/check-generator-comparison.test.mjs
 	node scripts/check-generator-comparison.mjs
 
 mock-clockify:
