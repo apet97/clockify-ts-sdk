@@ -1,14 +1,19 @@
 #!/usr/bin/env node
 // output/ts-sdk is the generator's output and wrapper/src is its copy. Git ignores both, so a hand edit
 // shows only as a difference from a fresh generator run, or between the copy and its source.
+// --generated and --synced name other trees to check. The tests pass copies, so they never write to the real ones.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const generated = path.join(root, "output/ts-sdk");
-const synced = path.join(root, "wrapper/src");
+function option(name, fallback) {
+    const index = process.argv.indexOf(name);
+    return index === -1 ? fallback : path.resolve(process.argv[index + 1]);
+}
+const generated = option("--generated", path.join(root, "output/ts-sdk"));
+const synced = option("--synced", path.join(root, "wrapper/src"));
 const BYPASS = "CLOCKIFY_ALLOW_GENERATED_DIFF";
 
 // wrapper/scripts/sync-sdk.mjs leaves these files out of the copy.
@@ -56,7 +61,10 @@ if (process.env[BYPASS] === "1") {
 
 const problems = [];
 if (fs.existsSync(generated)) {
-    const check = spawnSync("node", ["scripts/generate-sdk-from-openapi.mjs", "--check"], { cwd: root, encoding: "utf8" });
+    const check = spawnSync("node", ["scripts/generate-sdk-from-openapi.mjs", "--check", "--out", generated], {
+        cwd: root,
+        encoding: "utf8",
+    });
     if (check.status !== 0) {
         problems.push("output/ts-sdk/ diverges from a fresh codegen (hand-edit or stale snapshot):");
         problems.push(`${check.stdout ?? ""}${check.stderr ?? ""}`.trim());
