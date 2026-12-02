@@ -1,12 +1,9 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { afterEach, describe, expect, it } from "vitest";
 
-import type { Context } from "../src/client.js";
-import { buildServer } from "../src/server.js";
 import {
     ALWAYS_ADVERTISED_TOOLS,
     DISCOVERY_ENV_VAR,
@@ -16,25 +13,16 @@ import {
     selectToolSurface,
 } from "../src/tools/discovery.js";
 
-let teardown: () => Promise<void> = async () => {};
+import { connectEach } from "./harness.js";
+
+const connectTo = connectEach({ discoveryEnv: process.env });
 
 afterEach(async () => {
-    await teardown();
     process.env[DISCOVERY_ENV_VAR] = "";
 });
 
-async function connect(): Promise<Client> {
-    const ctx = { workspaceId: "ws-1", client: {} as never } as Context;
-    const server = buildServer(ctx, { discoveryEnv: process.env });
-    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-    await server.connect(serverTransport);
-    const client = new Client({ name: "test-harness", version: "0.0.0" });
-    await client.connect(clientTransport);
-    teardown = async () => {
-        await client.close();
-        await server.close();
-    };
-    return client;
+function connect(): Promise<Client> {
+    return connectTo({ workspaceId: "ws-1", client: {} as never });
 }
 
 function envelope(res: unknown): Record<string, unknown> {

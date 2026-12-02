@@ -1,19 +1,13 @@
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";
-import { buildServer } from "../src/server.js";
 
-let teardown: () => Promise<void> = async () => {};
+import { connectEach } from "./harness.js";
+
+const connect = connectEach();
 
 const FIELD_ID = "000000000000000000000301";
 const PROJECT_ID = "000000000000000000000401";
-
-afterEach(async () => {
-    await teardown();
-    teardown = async () => {};
-});
 
 type CustomFieldsResource = Partial<{
     listForWorkspace: (req: unknown) => Promise<unknown>;
@@ -77,19 +71,6 @@ function customFieldsContext(
         workspaceId: "ws-1",
         client: { customFields } as never,
     };
-}
-
-async function connect(ctx: Context): Promise<Client> {
-    const server = buildServer(ctx, { statelessToolGroups: "all" });
-    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-    await server.connect(serverTransport);
-    const client = new Client({ name: "custom-fields-test-harness", version: "0.0.0" });
-    await client.connect(clientTransport);
-    teardown = async () => {
-        await client.close();
-        await server.close();
-    };
-    return client;
 }
 
 function envelope(res: unknown): Record<string, unknown> {

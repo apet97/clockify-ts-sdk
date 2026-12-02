@@ -1,15 +1,13 @@
 import { readFileSync } from "node:fs";
 
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { ClockifyApiError } from "clockify-sdk-ts-115";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";
 import { MissingCredentialsError } from "../src/client.js";
 import { PACKAGE_VERSION } from "../src/generated/version.js";
-import { buildServer } from "../src/server.js";
 
+import { connectEach } from "./harness.js";
 import { clientRecord, taskRecord } from "./records.js";
 
 const MANIFEST = new URL("../../docs/mcp-tool-manifest.json", import.meta.url);
@@ -82,24 +80,7 @@ function responseAware<T>(data: T, headers: Record<string, string>) {
     return promise;
 }
 
-let teardown: () => Promise<void> = async () => {};
-
-afterEach(async () => {
-    await teardown();
-});
-
-async function connect(ctx: Context): Promise<Client> {
-    const server = buildServer(ctx, { discoveryEnv: { CLOCKIFY_MCP_TOOLS: "full" } });
-    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-    await server.connect(serverTransport);
-    const client = new Client({ name: "test-harness", version: "0.0.0" });
-    await client.connect(clientTransport);
-    teardown = async () => {
-        await client.close();
-        await server.close();
-    };
-    return client;
-}
+const connect = connectEach({ discoveryEnv: { CLOCKIFY_MCP_TOOLS: "full" } });
 
 describe("@apet97/clockify-mcp-115", () => {
     it("advertises every tool of the committed manifest", async () => {

@@ -1,11 +1,9 @@
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";
-import { buildServer } from "../src/server.js";
 
 import { callGuarded } from "./guarded-call.js";
+import { connectEach } from "./harness.js";
 
 const SECRET = "shhh-shared-secret-token-1234567890";
 
@@ -39,25 +37,7 @@ function webhooksContext(): Context {
     };
 }
 
-let teardown: () => Promise<void> = async () => {};
-
-afterEach(async () => {
-    await teardown();
-    teardown = async () => {};
-});
-
-async function connect(ctx: Context): Promise<Client> {
-    const server = buildServer(ctx, { statelessToolGroups: "all" });
-    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-    await server.connect(serverTransport);
-    const client = new Client({ name: "test-harness", version: "0.0.0" });
-    await client.connect(clientTransport);
-    teardown = async () => {
-        await client.close();
-        await server.close();
-    };
-    return client;
-}
+const connect = connectEach();
 
 function rawText(res: unknown): string {
     return ((res as { content: Array<{ text: string }> }).content[0] ?? { text: "{}" }).text;

@@ -1,22 +1,15 @@
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";
-import { buildServer } from "../src/server.js";
 
 import { callGuarded } from "./guarded-call.js";
+import { connectEach } from "./harness.js";
 
 const USER = "aaaaaaaaaaaaaaaaaaaaaaaa";
 const POLICY = "cccccccccccccccccccccccc";
 const PROJECT = "dddddddddddddddddddddddd";
 
-let teardown: () => Promise<void> = async () => {};
-
-afterEach(async () => {
-    await teardown();
-    teardown = async () => {};
-});
+const connect = connectEach();
 
 type Calls = Record<string, unknown[]>;
 
@@ -80,19 +73,6 @@ function context(calls: Calls, ledger: PaymentLedger = {}): Context {
             },
         } as never,
     };
-}
-
-async function connect(ctx: Context): Promise<Client> {
-    const server = buildServer(ctx, { statelessToolGroups: "all" });
-    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-    await server.connect(serverTransport);
-    const client = new Client({ name: "backlog-tools-test", version: "0.0.0" });
-    await client.connect(clientTransport);
-    teardown = async () => {
-        await client.close();
-        await server.close();
-    };
-    return client;
 }
 
 function envelope(result: unknown): Record<string, unknown> {

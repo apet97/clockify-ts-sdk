@@ -1,16 +1,12 @@
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { afterEach, describe, expect, it } from "vitest";
+import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";
-import { buildServer } from "../src/server.js";
 
+import { connectEach } from "./harness.js";
 import { clientRecord, taskRecord } from "./records.js";
 
-let teardown: () => Promise<void> = async () => {};
-afterEach(async () => {
-    await teardown();
-});
+const connect = connectEach();
 
 function capturingContext(calls: string[]): Context {
     return {
@@ -51,19 +47,6 @@ function capturingContext(calls: string[]): Context {
             },
         } as never,
     };
-}
-
-async function connect(ctx: Context): Promise<Client> {
-    const server = buildServer(ctx, { statelessToolGroups: "all" });
-    const [ct, st] = InMemoryTransport.createLinkedPair();
-    await server.connect(st);
-    const client = new Client({ name: "test-harness", version: "0.0.0" });
-    await client.connect(ct);
-    teardown = async () => {
-        await client.close();
-        await server.close();
-    };
-    return client;
 }
 
 function dataOf(res: unknown): Record<string, unknown> {

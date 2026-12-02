@@ -1,29 +1,14 @@
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { afterEach, describe, expect, it } from "vitest";
+import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { describe, expect, it } from "vitest";
 
 import { AGENT_DOC_CHUNKS } from "../src/agent-docs/catalog.js";
-import type { Context } from "../src/client.js";
-import { buildServer } from "../src/server.js";
 
-let teardown: () => Promise<void> = async () => {};
+import { connectEach } from "./harness.js";
 
-afterEach(async () => {
-    await teardown();
-});
+const connectTo = connectEach();
 
-async function connect(): Promise<Client> {
-    const ctx = { workspaceId: "ws-1", client: {} as never } as Context;
-    const server = buildServer(ctx, { statelessToolGroups: "all" });
-    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-    await server.connect(serverTransport);
-    const client = new Client({ name: "test-harness", version: "0.0.0" });
-    await client.connect(clientTransport);
-    teardown = async () => {
-        await client.close();
-        await server.close();
-    };
-    return client;
+function connect(): Promise<Client> {
+    return connectTo({ workspaceId: "ws-1", client: {} as never });
 }
 
 function envelope(res: unknown): Record<string, unknown> {

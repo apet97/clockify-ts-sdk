@@ -1,11 +1,9 @@
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";
-import { buildServer } from "../src/server.js";
 
 import { callGuarded } from "./guarded-call.js";
+import { connectEach } from "./harness.js";
 
 const ALICE = "aaaaaaaaaaaaaaaaaaaaaaaa";
 const POLICY_ID = "cccccccccccccccccccccccc";
@@ -22,12 +20,7 @@ function captured(): Captured {
     return { creates: [], updates: [], deletes: [], reads: [] };
 }
 
-let teardown: () => Promise<void> = async () => {};
-
-afterEach(async () => {
-    await teardown();
-    teardown = async () => {};
-});
+const connect = connectEach();
 
 function context(calls: Captured, assignments: unknown[] = []): Context {
     return {
@@ -57,19 +50,6 @@ function context(calls: Captured, assignments: unknown[] = []): Context {
             },
         } as never,
     };
-}
-
-async function connect(ctx: Context): Promise<Client> {
-    const server = buildServer(ctx, { statelessToolGroups: "all" });
-    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-    await server.connect(serverTransport);
-    const client = new Client({ name: "balance-assignments-test", version: "0.0.0" });
-    await client.connect(clientTransport);
-    teardown = async () => {
-        await client.close();
-        await server.close();
-    };
-    return client;
 }
 
 function envelope(result: unknown): Record<string, unknown> {

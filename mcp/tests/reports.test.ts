@@ -1,17 +1,12 @@
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import { REPORTS_APP_MODEL_META_KEY } from "../src/apps/report-app/constants.js";
 import type { Context } from "../src/client.js";
 import { successResult } from "../src/result.js";
-import { buildServer } from "../src/server.js";
 
-let teardown: () => Promise<void> = async () => {};
+import { connectEach } from "./harness.js";
 
-afterEach(async () => {
-    await teardown();
-});
+const connect = connectEach();
 
 function reportsContext(
     captured: Record<string, unknown>,
@@ -43,19 +38,6 @@ function record(value: unknown): Record<string, unknown> {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-async function connect(ctx: Context): Promise<Client> {
-    const server = buildServer(ctx, { statelessToolGroups: "all" });
-    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-    await server.connect(serverTransport);
-    const client = new Client({ name: "test-harness", version: "0.0.0" });
-    await client.connect(clientTransport);
-    teardown = async () => {
-        await client.close();
-        await server.close();
-    };
-    return client;
 }
 
 function envelope(res: unknown): Record<string, unknown> {

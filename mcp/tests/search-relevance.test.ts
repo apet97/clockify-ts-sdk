@@ -1,29 +1,14 @@
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { afterEach, describe, expect, it } from "vitest";
+import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { describe, expect, it } from "vitest";
 
-import type { Context } from "../src/client.js";
-import { buildServer } from "../src/server.js";
 import { SEARCH_TOOL_NAME } from "../src/tools/discovery.js";
 
-let teardown: () => Promise<void> = async () => {};
+import { connectEach } from "./harness.js";
 
-afterEach(async () => {
-    await teardown();
-});
+const connectTo = connectEach({ discoveryEnv: { CLOCKIFY_MCP_DISCOVERY: "1" } });
 
-async function connect(): Promise<Client> {
-    const ctx = { workspaceId: "ws-1", client: {} as never } as Context;
-    const server = buildServer(ctx, { discoveryEnv: { CLOCKIFY_MCP_DISCOVERY: "1" } });
-    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-    await server.connect(serverTransport);
-    const client = new Client({ name: "test-harness", version: "0.0.0" });
-    await client.connect(clientTransport);
-    teardown = async () => {
-        await client.close();
-        await server.close();
-    };
-    return client;
+function connect(): Promise<Client> {
+    return connectTo({ workspaceId: "ws-1", client: {} as never });
 }
 
 interface SearchEnvelope {

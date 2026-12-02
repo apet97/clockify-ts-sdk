@@ -1,14 +1,12 @@
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { getBinaryResponse } from "clockify-sdk-ts-115";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";
-import { buildServer } from "../src/server.js";
 
 import { callGuarded } from "./guarded-call.js";
+import { connectEach } from "./harness.js";
 
-let teardown: () => Promise<void> = async () => {};
+const connect = connectEach();
 
 const REPORT_ID = "000000000000000000000301";
 const OTHER_REPORT_ID = "000000000000000000000999";
@@ -36,11 +34,6 @@ const FULL_SHARED_FILTER = {
     summaryFilter: { groups: ["PROJECT"], sortColumn: "GROUP" },
     weeklyFilter: { group: "PROJECT", subgroup: "TIME" },
 };
-
-afterEach(async () => {
-    await teardown();
-    teardown = async () => {};
-});
 
 type SharedReportsResource = Partial<{
     list: (req: unknown) => Promise<unknown>;
@@ -85,19 +78,6 @@ function sharedReportsContext(
         workspaceId: "ws-1",
         client: { sharedReports } as never,
     };
-}
-
-async function connect(ctx: Context): Promise<Client> {
-    const server = buildServer(ctx, { statelessToolGroups: "all" });
-    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-    await server.connect(serverTransport);
-    const client = new Client({ name: "shared-reports-test-harness", version: "0.0.0" });
-    await client.connect(clientTransport);
-    teardown = async () => {
-        await client.close();
-        await server.close();
-    };
-    return client;
 }
 
 function envelope(res: unknown): Record<string, unknown> {

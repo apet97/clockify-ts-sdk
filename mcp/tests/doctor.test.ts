@@ -1,11 +1,10 @@
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { ClockifyConnectionError, UnauthorizedError } from "clockify-sdk-ts-115/errors";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";
 import { MissingCredentialsError } from "../src/client.js";
-import { buildServer } from "../src/server.js";
+
+import { connectEach } from "./harness.js";
 
 interface HealthOverride {
     ok: boolean;
@@ -61,26 +60,12 @@ function setupRequiredContext(): Context {
     } as unknown as Context;
 }
 
-let teardown: () => Promise<void> = async () => {};
+const connect = connectEach();
 afterEach(async () => {
-    await teardown();
     delete process.env.CLOCKIFY_BASE_URL;
     delete process.env.CLOCKIFY_REGION;
     delete process.env.CLOCKIFY_SUBDOMAIN;
 });
-
-async function connect(ctx: Context): Promise<Client> {
-    const server = buildServer(ctx, { statelessToolGroups: "all" });
-    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-    await server.connect(serverTransport);
-    const client = new Client({ name: "doctor-test", version: "0.0.0" });
-    await client.connect(clientTransport);
-    teardown = async () => {
-        await client.close();
-        await server.close();
-    };
-    return client;
-}
 
 function parse(res: { content: { text: string }[] }) {
     return JSON.parse(res.content[0]!.text);

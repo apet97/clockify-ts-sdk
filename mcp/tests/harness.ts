@@ -1,15 +1,17 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { afterEach } from "vitest";
 
 import type { Context } from "../src/client.js";
 import type { NextAction } from "../src/result.js";
-import { buildServer } from "../src/server.js";
+import { buildServer, type BuildServerOptions } from "../src/server.js";
 import { riskForTool } from "../src/tool-risk.js";
 
 export async function connectServer(
     ctx: Context,
+    options: BuildServerOptions = { discoveryEnv: { CLOCKIFY_MCP_TOOLS: "full" } },
 ): Promise<{ client: Client; close: () => Promise<void> }> {
-    const server = buildServer(ctx, { discoveryEnv: { CLOCKIFY_MCP_TOOLS: "full" } });
+    const server = buildServer(ctx, options);
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
     await server.connect(serverTransport);
     const client = new Client({ name: "test-harness", version: "0.0.0" });
@@ -20,6 +22,21 @@ export async function connectServer(
             await client.close();
             await server.close();
         },
+    };
+}
+
+/** Returns a connect function whose connections close after each test. */
+export function connectEach(
+    options: BuildServerOptions = { statelessToolGroups: "all" },
+): (ctx: Context) => Promise<Client> {
+    const open: Array<() => Promise<void>> = [];
+    afterEach(async () => {
+        for (const close of open.splice(0)) await close();
+    });
+    return async ctx => {
+        const { client, close } = await connectServer(ctx, options);
+        open.push(close);
+        return client;
     };
 }
 

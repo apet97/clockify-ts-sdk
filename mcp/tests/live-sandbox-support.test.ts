@@ -1,10 +1,7 @@
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { Context } from "../src/client.js";
-import { buildServer } from "../src/server.js";
-
+import { connectEach } from "./harness.js";
 import {
     buildClientArchiveBody,
     buildProjectArchiveBody,
@@ -19,26 +16,11 @@ import {
     runCleanupSteps,
 } from "./live-sandbox-support.js";
 
-let teardown: () => Promise<void> = async () => {};
+const connect = connectEach();
 
 afterEach(async () => {
-    await teardown();
-    teardown = async () => {};
     vi.unstubAllEnvs();
 });
-
-async function connect(ctx: Context): Promise<Client> {
-    const server = buildServer(ctx, { statelessToolGroups: "all" });
-    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-    await server.connect(serverTransport);
-    const client = new Client({ name: "live-sandbox-support-test", version: "0.0.0" });
-    await client.connect(clientTransport);
-    teardown = async () => {
-        await client.close();
-        await server.close();
-    };
-    return client;
-}
 
 describe("liveSandboxDecision", () => {
     const governed = {
