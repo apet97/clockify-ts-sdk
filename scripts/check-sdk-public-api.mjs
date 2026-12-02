@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// docs/sdk-public-api.json lists the entry points of wrapper/package.json, wrapper/tsconfig.json resolves each of
-// them to its source, and nothing uses the old name of the package. wrapper/scripts/verify-dual-build.mjs compares
+// docs/sdk-public-api.json lists the entry points of wrapper/package.json, each is built from the source of its own
+// name, and nothing uses the old name of the package. wrapper/scripts/verify-dual-build.mjs compares
 // the names that the built entry points export.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
@@ -37,16 +38,17 @@ for (const [label, names] of nameLists) {
     }
 }
 
-const sources = Object.fromEntries(
-    Object.entries(entryPoints).map(([subpath, { import: built }]) => [
-        packageName + subpath.slice(1),
-        built.default.replace(/^\.\/dist\/esm\/(.*)\.js$/, "./$1.ts"),
-    ]),
-);
-for (const alias of new Set([...Object.keys(sources), ...Object.keys(compilerOptions.paths)])) {
-    const actual = compilerOptions.paths[alias]?.join(", ");
-    if (actual !== sources[alias]) failures.push(`wrapper/tsconfig.json resolves ${alias} to ${actual}, not to ${sources[alias]}`);
+// Each entry point is built from the top-level source of its own name, so the tsconfig.json wildcard resolves it.
+for (const [subpath, entry] of Object.entries(entryPoints)) {
+    const base = subpath === "." ? "index" : subpath.slice(2);
+    const built = (dir) => ({ types: `./dist/${dir}/${base}.d.ts`, default: `./dist/${dir}/${base}.js` });
+    if (!isDeepStrictEqual(entry, { import: built("esm"), require: built("cjs") })) {
+        failures.push(`wrapper/package.json entry point ${subpath} is not built from ${base}.ts`);
+    }
+    if (!fs.existsSync(path.join(root, "wrapper", `${base}.ts`))) failures.push(`wrapper/${base}.ts does not exist for ${subpath}`);
 }
+const paths = { [packageName]: ["./index.ts"], [`${packageName}/*`]: ["./*.ts"] };
+if (!isDeepStrictEqual(compilerOptions.paths, paths)) failures.push(`wrapper/tsconfig.json paths must be ${JSON.stringify(paths)}`);
 
 for (const file of ["wrapper/tsconfig.json", ...["wrapper", "wrapper/tests"].flatMap((dir) => list(dir).map((entry) => `${dir}/${entry}`))]) {
     for (const [index, line] of read(file).split("\n").entries()) {

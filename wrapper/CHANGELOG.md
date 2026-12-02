@@ -13,6 +13,7 @@ this project adheres to [Semantic Versioning](https://semver.org/).
 - Internal: the two Stryker comments in `ensure.ts` that a comment cleanup cut mid-sentence are whole again, the lint config names its scope without a stale file list, and `tsconfig.json` drops its `_strictnessNote`, which pointed at the deleted evidence ledger.
 - Internal: `tsconfig.json` extends the shared `tsconfig.base.json` at the repository root, which holds the strictness flags of all three packages. The tsconfig parity gate that kept three copies equal is gone. The resolved compiler options and the build output are unchanged.
 - Internal: the ESLint config extends the shared `eslint.base.mjs` at the repository root and keeps only its own parser project, ignores and rule exceptions. The lint config gate and its allowlist contract, which kept three copies aligned, are gone. `eslint --print-config` gives the same result for sampled files, and lint visits the same files.
+- Internal: `exports` in `package.json` is the one list of subpaths. The build tsconfigs compile every top-level source, `tsconfig.json` resolves `clockify-sdk-ts-115/*` with one wildcard, and `typedoc.config.mjs` takes its entry points from `exports`. `docs/package-contract.json` no longer repeats the SDK entry points. The build output and the generated API docs are unchanged.
 
 ## [7.0.1] — 2026-12-02
 

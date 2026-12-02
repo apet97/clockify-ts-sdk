@@ -37,7 +37,8 @@ for (const id of ["wrapper", "cli", "mcp"]) {
     for (const [field, expected] of Object.entries(metadata)) check(field, manifest[field], expected);
     for (const [name, command] of Object.entries(contract.requiredScripts)) check(`scripts.${name}`, manifest.scripts?.[name], command);
     check("bin", Object.keys(manifest.bin ?? {}).sort(), [...contract.binKeys].sort());
-    check("exports", Object.keys(manifest.exports ?? {}).sort(), [...contract.exportKeys].sort());
+    // The SDK has no exportKeys: make sdk-public-api checks its entry points against docs/sdk-public-api.json.
+    if (!isRoot) check("exports", Object.keys(manifest.exports ?? {}).sort(), [...contract.exportKeys].sort());
     if (!contract.requiredScripts.prepublishOnly) failures.push(`${id}: the contract has no prepublishOnly script`);
     if (manifest.private === true) failures.push(`${id}: the package is private`);
     if (!(manifest.description?.trim().length >= 20)) failures.push(`${id}: the description is too short`);

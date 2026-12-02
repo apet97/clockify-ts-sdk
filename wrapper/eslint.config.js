@@ -9,7 +9,7 @@ import { lintConfig } from "../eslint.base.mjs";
 
 export default lintConfig({
     parserOptions: { projectService: true },
-    ignores: ["src/**", "docs/**", "examples/**"],
+    ignores: ["src/**", "docs/**", "examples/**", "typedoc.config.mjs"],
     rules: {
         // A single-use type parameter on a PUBLIC generic is a deliberate
         // caller-pinning affordance, not an accident: `constructEvent<MyPayload>()`

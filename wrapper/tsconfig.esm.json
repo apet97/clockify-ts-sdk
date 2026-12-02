@@ -11,46 +11,14 @@
     "moduleResolution": "NodeNext"
   },
   "include": [
-    "src/**/*.ts",
+    "*.ts",
     "internal/**/*.ts",
-    "index.ts",
-    "create-client.ts",
-    "composed-fetch.ts",
-    "iter.ts",
-    "expense-list.ts",
-    "pagination.ts",
-    "paginated-list.ts",
-    "webhook-url.ts",
-    "webhooks.ts",
-    "webhook-events.ts",
-    "with-response.ts",
-    "error-codes.ts",
-    "errors.ts",
-    "deprecation.ts",
-    "scoped-client.ts",
-    "otel-hooks.ts",
-    "health.ts",
-    "diagnostics.ts",
-    "rate-limit.ts",
-    "request-options.ts",
-    "operation-receipt.ts",
-    "money.ts",
-    "operations.ts",
-    "invoice-body.ts",
-    "dates.ts",
-    "resolve.ts",
-    "ensure.ts",
-    "requests.ts",
-    "reports.ts",
-    "bulk.ts",
-    "updates.ts",
-    "timer.ts",
-    "lookup.ts",
-    "compose.ts"
+    "src/**/*.ts"
   ],
   "exclude": [
     "node_modules",
     "dist",
-    "tests"
+    "tests",
+    "vitest.config.ts"
   ]
 }
