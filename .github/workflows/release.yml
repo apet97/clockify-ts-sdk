@@ -221,10 +221,10 @@ jobs:
           REPOSITORY: ${{ github.repository }}
         run: |
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release edit "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME"
+            gh release edit "$GITHUB_REF_NAME" --title "SDK ${PACKAGE_VERSION}"
           else
             gh release create "$GITHUB_REF_NAME" --verify-tag \
-              --title "$GITHUB_REF_NAME" \
+              --title "SDK ${PACKAGE_VERSION}" \
               --notes "See [wrapper/CHANGELOG.md](https://github.com/${REPOSITORY}/blob/${GITHUB_REF_NAME}/wrapper/CHANGELOG.md) for the full diff."
           fi
           test -s "$RUNNER_TEMP/sbom-${PACKAGE_VERSION}.spdx.json"
