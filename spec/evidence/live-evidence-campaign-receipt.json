@@ -1,6 +1,6 @@
 {
-  "baseCommit": "08d5e2556487184235ed95fd4a14a58774b65b70",
-  "campaignInputFingerprint": "25bb88eeb566e52686fbdaf8c0bc632dde46183a2bd932964925d359fa62c5a3",
+  "baseCommit": "4932be636a252a9b72046e212ff31980b611b87b",
+  "campaignInputFingerprint": "5cd5c06d9806b9ef7fe0817e9db1824c627621c5691bb9901d8dd4a653b7b88b",
   "campaignInputHashes": {
     "docs/live-evidence-currentness-contract.json": "e4a68e6c28046cb38f61634764590744127368b133d5d378715edadc9283ccf1",
     "docs/live-evidence-manifest.schema.json": "8bea8245b92b8ddb74946c70e084f57bc5128a768785ac37b09fb3c9002c7f63",
@@ -9,7 +9,7 @@
     "docs/openapi-source-lock.json": "d78c518c0abce24eee3ce125499cb5a64c9d92c1d8ece8df2421912f4d63931a",
     "scripts/check-live-evidence-currentness.mjs": "7d3b0e62293f00481831e71f9b2e3f5d087c4feb0e2b0b0e2035b161bcb48fad",
     "scripts/check-live-evidence-manifest.mjs": "ff282f006f8841bb81920b6447a5cb74317f070513a9c30dd47d692e493763ff",
-    "scripts/generate-sdk-from-openapi.mjs": "7cb704769f1aef5e4e1eba8e44a39d69467dd080ca3f82d34346051bac4bd830",
+    "scripts/generate-sdk-from-openapi.mjs": "369e41e4075478568848081c6ef2bbe80d6a4433921c16eac2e2130196228987",
     "scripts/import-live-evidence-manifest.mjs": "ce8e5ee069e765a4e16ce5844f8e693280c15a7dc5350580198cf08991eabc8e",
     "scripts/live/cleanup.mjs": "2fd4b2bc4c9582a542d3cd82443b66a7b1139c3ce8ad6e9ccac5d7b73be7ec09",
     "scripts/live/generate-live-evidence-manifest.mjs": "729bd66e73f811e0107311184bc37e00b5fe3a948de410d8e747b9a3cd8ac6f3",
@@ -25,11 +25,11 @@
     "scripts/sdk-codegen/paths.mjs": "95d97f6ae7056cbf3c2277e1f195b86161a6ecea76ea224e13362a040a1d19cb",
     "scripts/sdk-codegen/safe-output.mjs": "dd839998b7c5d60c389a9c43e1d44301903e82250b6a81483a0b18dbb6b576f9",
     "spec/corrected/clockify.corrected.openapi.yaml": "54c0724c0878229e218e77575155a826f4cd60e45b1a5ddfd997c369ec9084d3",
-    "wrapper/composed-fetch.ts": "8fa5eaf4c32b8fd94a9280d2bc42ce2da3c865d5da9c29e8f42d63eb25b2b38a",
+    "wrapper/composed-fetch.ts": "fc95db1d11adbb122887cc68b7400073988a6be9a6401c4b4f2c516a64aa837c",
     "wrapper/create-client.ts": "fa0fa5051f08eb1a5c90ec07eab0865b0b27e9d03455b9de1995787427b77c47",
     "wrapper/internal/authenticated-boundary-fetch.ts": "37544d57eb9dbe389ddfd92f97541d67990ad3f8880e73010170182bae1a9660",
     "wrapper/internal/routing.ts": "e73c82a3a9298d039f49d522e3e0b63c5759f168659606b0c750bf26aa2ccc76",
-    "wrapper/package.json": "7dc0eb10c3ed0d0a481545361b8a2a49a14e79c80605254b042d2268d60af3ce",
+    "wrapper/package.json": "c15fd5dee35e6ef15628f2dec8f30aa55f59155a555f8a9bd950ec89fb2ffb50",
     "wrapper/scripts/sync-sdk.mjs": "922a7267b250d78f4e4d097ded3f4eb1d4ffb0cbf95c3ed71b86eaab5cec413f",
     "wrapper/tsconfig.cjs.json": "072dcce4168b6e6dd2b6c2a216044a5a87184f316b3fa1465aa1859f26ec8e0c",
     "wrapper/tsconfig.esm.json": "09ac38bd6a7897b937ff7df7e0abee6497b1a7738d645de15479a99c43adad65",
@@ -187,11 +187,11 @@
     "prefixCount": 9,
     "status": "passed"
   },
-  "completedAt": "2026-12-01T15:28:30.943Z",
+  "completedAt": "2026-12-02T13:56:31.090Z",
   "lock": {
     "released": true
   },
-  "manifestSha256": "06989c8b3a76526aba4f23597fe07bcff64d088a5604ed7e5cdca4945c5e9b59",
+  "manifestSha256": "0de12ae731e061b332eb2c85c4c7d2851c5e80e034775bc18421b22cdfe7124f",
   "outcomes": {
     "deferredProbeFailures": 2,
     "liveSuccessCount": 134,
@@ -229,15 +229,15 @@
     "statusRegressions": 0,
     "unexpectedProbeFailures": 0
   },
-  "previousManifestSha256": "598bac84d046f72951a7d1131562049e2fd4ccc15cdc4d6fe107b36197367fbb",
+  "previousManifestSha256": "06989c8b3a76526aba4f23597fe07bcff64d088a5604ed7e5cdca4945c5e9b59",
   "runtime": {
-    "nodeVersion": "v22.13.0"
+    "nodeVersion": "v26.13.0"
   },
   "schemaVersion": 1,
   "sdkArtifact": {
     "fileCount": 3033,
     "root": "wrapper/dist",
-    "sha256": "431d4c883d61021e2eb8146f6fd209e6972977f4d6aa92b330715af1d1e0a4d8"
+    "sha256": "8ff95d31eb34b09ee6e52056a35cf94cf8ed23d0f05694aa7c9b29c9b4765ccf"
   },
-  "startedAt": "2026-12-01T15:27:19.271Z"
+  "startedAt": "2026-12-02T13:55:23.864Z"
 }
