@@ -20,10 +20,10 @@ export function registerInvoiceItemTools(server: McpServer, ctx: Context): void 
             inputSchema: { invoiceId: z.string().min(1) },
         },
         async (args) => {
-            const invoice = (await ctx.client.invoices.get({
+            const invoice: { items?: unknown[] } = await ctx.client.invoices.get({
                 workspaceId: ctx.workspaceId,
                 invoiceId: args.invoiceId,
-            })) as { items?: unknown[] };
+            });
             const items = Array.isArray(invoice.items) ? invoice.items : [];
             return successResult("clockify_invoices_items_list", items, {
                 workspaceId: ctx.workspaceId,

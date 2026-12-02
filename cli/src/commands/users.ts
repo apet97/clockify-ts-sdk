@@ -50,7 +50,7 @@ export const registerUsersCommand: Registrar = (program, services) => {
             if (opts.name) req.name = opts.name;
             const items = await client.users.list(req);
             const rows = items.map((raw) => {
-                const u = raw as { id?: string; name?: string; email?: string; status?: string };
+                const u: { id?: string; name?: string; email?: string; status?: string } = raw;
                 return {
                     id: u.id ?? "",
                     name: u.name ?? "",

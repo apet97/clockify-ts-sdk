@@ -12,7 +12,7 @@ import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult
 
 const WEBHOOK_SECRET_FIELDS = ["authToken"] as const;
 export function redactWebhook<T>(value: T): T {
-    if (Array.isArray(value)) return value.map((item) => redactWebhook(item)) as unknown as T;
+    if (Array.isArray(value)) return value.map((item: unknown) => redactWebhook(item)) as unknown as T;
     if (!value || typeof value !== "object") return value;
     const out: Record<string, unknown> = { ...(value as Record<string, unknown>) };
     for (const field of WEBHOOK_SECRET_FIELDS) {

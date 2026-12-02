@@ -63,8 +63,8 @@ As of the triage, the 58 Go-only names decompose as:
   `custom_fields_set_value`, `entity_changes_list`, `users_deactivate`,
   `workspace_settings`, `webhooks_events`, `time_off_balances_update`,
   `time_off_requests_create` (for-user). These are a conscious backlog, not
-  shipped, to keep the surface workflow-first and thin. The literal execution
-  roadmap lives in [`../mcp-backlog.md`](../mcp-backlog.md).
+  shipped, to keep the surface workflow-first and thin. The addendum of
+  2026-08-05 closes it.
 
 For the 14 operations without explicit SDK stamps, the local codegen receipt
 proves reachable operationId-derived methods. The governed set is `uploadImage`,
@@ -77,9 +77,7 @@ pairs live in the names-only `docs/sdk-operation-naming-classifications.json`;
 every discrepancy anchor is reviewed separately in
 `docs/operation-evidence-anchor-inventory.json`, and the resulting attribution
 is checked against independent pagination/route/schema expectations in
-`docs/operation-evidence-semantic-contract.json`; the resulting attribution or
-explicit no-applicable-evidence decision for each of the 175 operations lives in
-`docs/operation-evidence-map.json`. Adding explicit stamps is
+`docs/operation-evidence-semantic-contract.json`. Adding explicit stamps is
 optional API naming work, not a missing-method fix; any addition, removal,
 rename, duplicate, or reclassification now fails the parity gate until that
 governance is deliberately updated.
@@ -90,8 +88,7 @@ The MCP surface is 140 advertised tools (the 2026-06-28 read-tranche shipped 5
 from the backlog: `clockify_invoices_info`, `clockify_invoices_items_list`,
 `clockify_invoices_payments_list`, `clockify_reports_expense`,
 `clockify_webhooks_events`); the 2026-06-22 Go-only parity gap was accounted for
-(8 + 28 + 22) with no silent ceiling, leaving 17 backlog candidates. The 22 backlog
-candidates are an explicit, prioritized to-do in `docs/mcp-backlog.md`; the 14
+(8 + 28 + 22) with no silent ceiling, leaving 17 backlog candidates. The 14
 unstamped ops are receipt-proven reachable via their governed
 operationId-derived methods. Changing the tool count or shipping a backlog tool is a
 deliberate follow-up reviewed against the workflow-first posture; none is
@@ -171,16 +168,37 @@ surface while deferring CSV and binary formats for the same reason. The current
 surface is 163 tools (23 workflow + 140 domain); the prior Task 27 count remains
 a historical shipped-state record.
 
+## Addendum — 2026-08-05 (backlog closed)
+
+The final tranche shipped nine tools, 153 to 162 (22 workflow plus 140 domain),
+with a new one-tool `workspace` resource group. No candidate of this decision is
+left open. Three closed without shipping.
+
+- `clockify_time_off_requests_create` is superseded. `clockify_request_time_off`
+  submits the current user's request against a resolved policy, with the same
+  stored-preview confirmation. The on-behalf-of case was the real gap and ships as
+  `clockify_time_off_requests_create_for_user`.
+- `clockify_custom_fields_set_value` is superseded. Project values go through
+  `clockify_project_custom_fields_update`. Time entry values go through
+  `clockify_entries_update`, or through `clockify_fix_entry`, which preserves the
+  fields that a bare PUT would clear.
+- `clockify_reports_export` will not be done. It would move PDF, XLSX and ZIP
+  payloads through MCP as base64. CLI 0.5.1 removed the equivalent export for want of
+  an output-file streaming contract. `clockify_reports_detailed` returns the same data
+  as JSON.
+
+`clockify_projects_templates_create` shipped as `clockify_projects_templates_mark`.
+The SDK has no "create with a template flag". `projects.updateTemplate` marks an
+existing project as a template.
+
 ## Proof
 
-`make operation-parity` regenerates `docs/operation-dispositions.json` and
-`docs/operation-parity.{json,md}` by joining the OpenAPI inventory, local codegen
-receipt, governed derived-name registry, reviewed discrepancy-anchor inventory,
-independent semantic expectations, 169-row operation-evidence audit, TS MCP tool
-names, and GOCLMCP tool catalog.
-`make operation-coverage` owns the fixture suite and canonical validator, failing
-closed on receipt, disposition, classification, path, anchor-review, and
-operation-evidence drift; `docs/operation-parity-overrides.json` carries curated MCP
+`make operation-parity` regenerates `docs/operation-parity.{json,md}` by joining
+the OpenAPI inventory, local codegen receipt, governed derived-name registry, TS
+MCP tool names, and GOCLMCP tool catalog. It first checks the reviewed
+discrepancy-anchor inventory and the independent semantic expectations.
+`make operation-coverage` checks the thresholds, the reason of every missing curated
+tool and the policy table. `docs/operation-parity-overrides.json` carries curated MCP
 renames. `make mcp-contract` pins the 165-tool count and split (25 workflow +
 140 domain).
 

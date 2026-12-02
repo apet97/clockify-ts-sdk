@@ -8,7 +8,7 @@ import { printObject, printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
-import { clampPageSize, parseIntArg, resolveContext } from "./helpers.js";
+import { clampPageSize, parseIntArg, printDeleted, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -47,12 +47,7 @@ export const registerClientsCommand: Registrar = (program, services) => {
             if (opts.archived) req.archived = true;
             const items = await client.clients.list(req);
             const rows = items.map((raw) => {
-                const c = raw as {
-                    id?: string;
-                    name?: string;
-                    note?: string;
-                    archived?: boolean;
-                };
+                const c: Partial<ClockifyApi.Client> = raw;
                 return {
                     id: c.id ?? "",
                     name: c.name ?? "",
@@ -79,10 +74,10 @@ export const registerClientsCommand: Registrar = (program, services) => {
                 workspaceId,
                 body: { name, ...(opts.note !== undefined ? { note: opts.note } : {}) },
             };
-            const created = (await dispatchedWrite(this, client.clients.create(req))) as {
+            const created: {
                 id?: string;
                 name?: string;
-            };
+            } = await dispatchedWrite(this, client.clients.create(req));
             const data = { id: created.id ?? "", name: created.name ?? "" };
             printReceipt(
                 {
@@ -153,10 +148,10 @@ export const registerClientsCommand: Registrar = (program, services) => {
                 clientId: id,
                 body,
             };
-            const updated = (await dispatchedWrite(this, client.clients.update(req))) as {
+            const updated: {
                 id?: string;
                 name?: string;
-            };
+            } = await dispatchedWrite(this, client.clients.update(req));
             const data = { id: updated.id ?? id, name: updated.name ?? body.name };
             printReceipt(
                 {
@@ -212,22 +207,12 @@ export const registerClientsCommand: Registrar = (program, services) => {
                     },
                 },
             });
-            printReceipt(
-                {
-                    ok: true,
-                    action: "clients.delete",
-                    entity: "client",
-                    ids: { clientId: id },
-                    data: { id, deleted: true, message: `deleted client ${id}` },
-                    changed: { deleted: [{ type: "client", id }] },
-                    next: [
-                        {
-                            command: "clk115 clients list --json",
-                            reason: "Verify the client no longer appears.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printDeleted(output, {
+                action: "clients.delete",
+                entity: "client",
+                id,
+                ids: { clientId: id },
+                list: "clients list",
+            });
         });
 };

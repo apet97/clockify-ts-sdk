@@ -39,12 +39,12 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async (args) => {
-            const users = (await ctx.client.users.list({
+            const users: unknown[] = await ctx.client.users.list({
                 workspaceId: ctx.workspaceId,
                 page: args.page ?? 1,
                 "page-size": args.pageSize ?? 50,
                 "include-roles": args.includeRoles ?? false,
-            })) as unknown[];
+            });
             return successResult("clockify_users_list", users, {
                 workspaceId: ctx.workspaceId,
                 count: users.length,

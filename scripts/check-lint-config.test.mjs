@@ -1,162 +1,117 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFile, writeFile } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 
-import {
-    collectRuleStates,
-    findContiguousRange,
-    findOffRuleLines,
-    isTestScopeBlock,
-} from "./lib/lint-config.mjs";
+import tseslint from "typescript-eslint";
+
+import { lintConfigProblems, loadLintConfigs, rationales } from "./lib/lint-config.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const preset = tseslint.configs.strictTypeChecked;
 
-function runChecker() {
-    return spawnSync(process.execPath, ["scripts/check-lint-config.mjs"], {
-        cwd: root,
-        encoding: "utf8",
+for (const [packageName, file] of [["cli", "src/failure.ts"], ["mcp", "src/client.ts"], ["wrapper", "money.ts"]]) {
+    test(`${packageName} lint finds an import cycle between TypeScript sources`, () => {
+        const lint = spawnSync(
+            process.execPath,
+            [path.join(root, "node_modules/eslint/bin/eslint.js"), "--stdin", "--stdin-filename", file, "--format", "json"],
+            // The input replaces the file on disk, so the parser must not reuse a program built from the disk.
+            {
+                cwd: path.join(root, packageName),
+                input: 'import "./index.js";\n',
+                encoding: "utf8",
+                env: { ...process.env, TSESTREE_SINGLE_RUN: "false" },
+            },
+        );
+        const [{ messages }] = JSON.parse(lint.stdout);
+        assert.deepEqual(messages.filter(({ ruleId }) => ruleId === "import-x/no-cycle").map(({ line }) => line), [1]);
     });
 }
 
-test("isTestScopeBlock is true only for a files glob targeting tests/**", () => {
-    assert.equal(isTestScopeBlock({ files: ["tests/**/*.ts"] }), true);
-    assert.equal(isTestScopeBlock({ files: ["src/tools/**/*.ts"] }), false);
-    assert.equal(isTestScopeBlock({ files: ["errors.ts", "webhooks.ts"] }), false);
-    assert.equal(isTestScopeBlock({}), false);
+test("the rationale of a rule is the comment above it, also above the block that holds it", () => {
+    const rule = "@typescript-eslint/no-unnecessary-condition";
+    const inBlock = `    {\n        // captureStackTrace\n        files: ["errors.ts"],\n        rules: {\n            "${rule}": "off",`;
+    assert.match(rationales(inBlock, rule)[0], /captureStackTrace/);
+    assert.match(rationales(`// one reason\n"first/rule": "off",\n"${rule}": "off",`, rule)[0], /one reason/);
+    assert.deepEqual(rationales(`// other\n"first/rule": "error",\n"${rule}": "off",`, rule), [""]);
+    assert.deepEqual(rationales(`// other\nconst rules = {\n    "${rule}": "off",\n};`, rule), [""]);
+    assert.deepEqual(rationales("", rule), []);
 });
 
-test("findContiguousRange finds a preset spread by reference, not by shape", () => {
-    const presetA = { rules: { "eslint-rule-a": "error" } };
-    const presetB = { rules: { "eslint-rule-b": "error" } };
-    const preset = [presetA, presetB];
-    const configArray = [{ ignores: ["dist/**"] }, presetA, presetB, { rules: { "own-rule": "off" } }];
-
-    const range = findContiguousRange(configArray, preset);
-    assert.ok(range);
-    assert.equal(range.has(presetA), true);
-    assert.equal(range.has(presetB), true);
-    assert.equal(range.has(configArray[0]), false);
-    assert.equal(range.has(configArray[3]), false);
-
-    const lookalike = [{ rules: { "eslint-rule-a": "error" } }, { rules: { "eslint-rule-b": "error" } }];
-    assert.equal(findContiguousRange(lookalike, preset), null);
-});
-
-test("collectRuleStates skips blocks in skipBlocks and tags test scope", () => {
-    const presetBlock = { rules: { "preset-rule": "off" } };
-    const ownGlobal = { rules: { "own-off-rule": "off", "own-warn-rule": "warn" } };
-    const ownTest = { files: ["tests/**/*.ts"], rules: { "test-only-rule": "off" } };
-    const configArray = [presetBlock, ownGlobal, ownTest];
-
-    const states = collectRuleStates(configArray, new Set([presetBlock]));
-    const byRule = Object.fromEntries(states.map((state) => [state.rule, state]));
-
-    assert.equal(byRule["preset-rule"], undefined, "skipBlocks must exclude the preset's own rules");
-    assert.equal(byRule["own-off-rule"].off, true);
-    assert.equal(byRule["own-off-rule"].testScope, false);
-    assert.equal(byRule["own-warn-rule"].warn, true);
-    assert.equal(byRule["test-only-rule"].testScope, true);
-});
-
-test("findOffRuleLines walks past files/rules block-boilerplate to reach a rationale above the block", () => {
-    const source = [
-        "export default [",
-        "    {",
-        "        // this rule is a V8 extension guard, kept for captureStackTrace",
-        "        files: [\"errors.ts\", \"webhooks.ts\"],",
-        "        rules: {",
-        '            "@typescript-eslint/no-unnecessary-condition": "off",',
-        "        },",
-        "    },",
-        "];",
-    ].join("\n");
-
-    const hits = findOffRuleLines(source, "@typescript-eslint/no-unnecessary-condition");
-    assert.equal(hits.length, 1);
-    assert.match(hits[0].rationaleText, /captureStackTrace/);
-});
-
-test("findOffRuleLines stops at real code and reports no rationale", () => {
-    const source = [
-        "const rules = {",
-        '    "@typescript-eslint/no-explicit-any": "off",',
-        "};",
-    ].join("\n");
-
-    const hits = findOffRuleLines(source, "@typescript-eslint/no-explicit-any");
-    assert.equal(hits.length, 1);
-    assert.equal(hits[0].rationaleText, "");
-});
-
-test("lint config check passes against the real repo's three configs", () => {
-    const result = runChecker();
-    assert.equal(result.status, 0, `${result.stdout}\n${result.stderr}`);
-    assert.match(result.stdout, /Lint config check passed \(3 configs/);
-});
-
-test("lint config check reds when strictTypeChecked is dropped from a real config", async () => {
-    const testPath = path.join(root, "wrapper", "eslint.config.js");
-    const original = await readFile(testPath, "utf8");
-    const needle = "...tseslint.configs.strictTypeChecked,";
-    assert.ok(original.includes(needle), "wrapper/eslint.config.js must spread strictTypeChecked");
-    const mutated = original.replace(needle, "");
-    assert.notEqual(mutated, original);
-
-    try {
-        await writeFile(testPath, mutated);
-        const result = runChecker();
-        assert.notEqual(result.status, 0, `${result.stdout}\n${result.stderr}`);
-        assert.match(result.stdout + result.stderr, /does not spread tseslint\.configs\.strictTypeChecked/);
-    } finally {
-        await writeFile(testPath, original);
-    }
-});
-
-test("lint config check reds when a licensed disable's rationale comment is deleted", async () => {
-    const testPath = path.join(root, "wrapper", "eslint.config.js");
-    const original = await readFile(testPath, "utf8");
-    const lines = original.split("\n");
-    const filtered = lines.filter((line) => !line.includes("captureStackTrace"));
-    assert.notEqual(filtered.length, lines.length, "must actually remove a line");
-    const mutated = filtered.join("\n");
-
-    try {
-        await writeFile(testPath, mutated);
-        const result = runChecker();
-        assert.notEqual(result.status, 0, `${result.stdout}\n${result.stderr}`);
-        assert.match(
-            result.stdout + result.stderr,
-            /no-unnecessary-condition-wrapper-error-scaffold has no preceding rationale/,
-        );
-    } finally {
-        await writeFile(testPath, original);
-    }
-});
-
-test("lint config check reds when an undeclared 7th suppression is added", async () => {
-    const testPath = path.join(root, "wrapper", "eslint.config.js");
-    const original = await readFile(testPath, "utf8");
-    const needle = '"@typescript-eslint/no-non-null-assertion": "off",';
-    assert.ok(original.includes(needle));
-    const mutated = original.replace(
-        needle,
-        `${needle}\n            "@typescript-eslint/no-explicit-any": "off",`,
-    );
-    assert.notEqual(mutated, original);
-
-    try {
-        await writeFile(testPath, mutated);
-        const result = runChecker();
-        assert.notEqual(result.status, 0, `${result.stdout}\n${result.stderr}`);
-        assert.match(
-            result.stdout + result.stderr,
-            /undeclared lint suppression @typescript-eslint\/no-explicit-any/,
-        );
-    } finally {
-        await writeFile(testPath, original);
-    }
-});
+// Every case changes the real configs in memory, so a config that stops to look as the check expects fails here.
+const { disableAllowlist } = JSON.parse(readFileSync(path.join(root, "docs/lint-config-contract.json"), "utf8"));
+const problemsAfter = async (change) => {
+    const configs = (await loadLintConfigs(root)).map((config) => ({ ...config, blocks: [...config.blocks] }));
+    const [wrapper] = configs;
+    const allowlist = structuredClone(disableAllowlist);
+    change({ wrapper, allowlist });
+    return lintConfigProblems(configs, allowlist, preset);
+};
+const off = { rules: { "@typescript-eslint/no-explicit-any": "off" } };
+const condition = "@typescript-eslint/no-unnecessary-condition";
+const imports = "@typescript-eslint/consistent-type-imports";
+const cases = {
+    "nothing changed": [() => {}],
+    "a config without strictTypeChecked": [
+        ({ wrapper }) => wrapper.blocks.splice(wrapper.blocks.indexOf(preset[0]), preset.length),
+        "wrapper: does not spread tseslint.configs.strictTypeChecked",
+    ],
+    "a config with a part of strictTypeChecked": [
+        ({ wrapper }) => wrapper.blocks.splice(wrapper.blocks.indexOf(preset[0]) + preset.length - 1, 1),
+        "wrapper: does not spread tseslint.configs.strictTypeChecked",
+    ],
+    "a rule off everywhere": [
+        ({ wrapper }) => wrapper.blocks.push(off),
+        "wrapper: @typescript-eslint/no-explicit-any (global) is off and not in the allowlist",
+    ],
+    "a rule off with the number 0": [
+        ({ wrapper }) => wrapper.blocks.push({ rules: { "@typescript-eslint/no-explicit-any": [0, {}] } }),
+        "wrapper: @typescript-eslint/no-explicit-any (global) is off and not in the allowlist",
+    ],
+    "a rule off in one file": [
+        ({ wrapper }) => wrapper.blocks.push({ ...off, files: ["money.ts"] }),
+        "wrapper: @typescript-eslint/no-explicit-any (money.ts) is off and not in the allowlist",
+    ],
+    "a rule off in the tests": [({ wrapper }) => wrapper.blocks.push({ ...off, files: ["tests/**/*.ts"] })],
+    "a rule off in the tests and in a source": [
+        ({ wrapper }) => wrapper.blocks.push({ ...off, files: ["tests/**/*.ts", "money.ts"] }),
+        "wrapper: @typescript-eslint/no-explicit-any (money.ts,tests/**/*.ts) is off and not in the allowlist",
+    ],
+    "a rule of the allowlist off in another scope": [
+        ({ wrapper }) => wrapper.blocks.push({ files: ["money.ts"], rules: { [condition]: "off" } }),
+        `wrapper: ${condition} (money.ts) is off and not in the allowlist`,
+    ],
+    "a rule that only warns": [
+        ({ wrapper }) => wrapper.blocks.push({ rules: { "no-debugger": ["warn"] } }),
+        "wrapper: no-debugger is a warning, make it an error or turn it off",
+    ],
+    "a rule that only warns in the tests": [
+        ({ wrapper }) => wrapper.blocks.push({ files: ["tests/**/*.ts"], rules: { "no-debugger": 1 } }),
+        "wrapper: no-debugger is a warning, make it an error or turn it off",
+    ],
+    "no enforced type imports": [
+        ({ wrapper }) => {
+            wrapper.blocks = wrapper.blocks.map((block) =>
+                block.rules?.[imports] ? { ...block, rules: { ...block.rules, [imports]: "warn" } } : block,
+            );
+        },
+        "wrapper: consistent-type-imports must be an error",
+        `wrapper: ${imports} is a warning, make it an error or turn it off`,
+    ],
+    "a reason without its comment": [
+        ({ wrapper }) => {
+            wrapper.source = wrapper.source.replaceAll("captureStackTrace", "");
+        },
+        `wrapper: no comment above ${condition} mentions "captureStackTrace"`,
+    ],
+    "an entry that no config needs": [
+        ({ allowlist }) => allowlist.push({ rule: "no-debugger", packages: ["cli"], rationale: "x" }),
+        "cli: no-debugger is in the allowlist and not off",
+    ],
+};
+for (const [name, [change, ...problems]] of Object.entries(cases)) {
+    test(`lint config: ${name}`, async () => assert.deepEqual(await problemsAfter(change), problems));
+}

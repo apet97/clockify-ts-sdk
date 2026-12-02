@@ -380,7 +380,7 @@ async function readBoundedRequest(
     limit: number,
 ): Promise<Uint8Array | undefined> {
     if (!request.body) return new Uint8Array();
-    const reader = request.body.getReader();
+    const reader: ReadableStreamDefaultReader<Uint8Array> = request.body.getReader();
     const chunks: Uint8Array[] = [];
     let total = 0;
     try {
@@ -421,7 +421,7 @@ function parseErrorResponse(): Response {
     );
 }
 
-function serviceOverloaded(): Response {
+export function serviceOverloaded(): Response {
     return new Response(JSON.stringify({ error: "service_overloaded" }), {
         status: 503,
         headers: {
@@ -437,7 +437,7 @@ function copyArrayBuffer(value: Uint8Array): ArrayBuffer {
     return copy;
 }
 
-function jsonResponse(status: number, body: Record<string, string>): Response {
+export function jsonResponse(status: number, body: Record<string, string>): Response {
     return Response.json(body, { status });
 }
 

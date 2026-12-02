@@ -67,7 +67,7 @@ type Presence = "found" | "absent" | "unknown";
 const INDEX = /^\d+$/;
 const pathParts = (path: string) => path.split(".").filter(Boolean);
 const rootOf = (path: string) => pathParts(path).find((part) => !INDEX.test(part));
-const recordsOf = (value: unknown) => (Array.isArray(value) ? (value as unknown[]) : [value]).filter(isRecord);
+const recordsOf = (value: unknown) => (Array.isArray(value) ? value : [value]).filter(isRecord);
 
 function strongest(seen: readonly Presence[]): Presence {
     return seen.includes("found") ? "found" : seen.includes("absent") ? "absent" : "unknown";

@@ -73,8 +73,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
             if (statuses.length > 0) req.statuses = statuses;
             if (args.sortColumn) req["sort-column"] = args.sortColumn;
             if (args.sortOrder) req["sort-order"] = args.sortOrder;
-            const response = (await ctx.client.invoices.list(req)) as
-                { invoices?: unknown[]; total?: number } | unknown[];
+            const response: { invoices?: unknown[]; total?: number } | unknown[] = await ctx.client.invoices.list(req);
             const invoices = Array.isArray(response) ? response : (response.invoices ?? []);
             const total = Array.isArray(response)
                 ? invoices.length
@@ -161,9 +160,8 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 };
             },
             execute: async (preview) => {
-                const created = (await dispatchedWrite(ctx.client.invoices.create(preview.request))) as
-                    | { id?: string }
-                    | undefined;
+                const created: { id?: string }
+                    | undefined = await dispatchedWrite(ctx.client.invoices.create(preview.request));
                 return successResult(
                     "clockify_invoices_create",
                     created,
@@ -418,7 +416,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
             },
         },
         async (args) => {
-            const response = (await ctx.client.invoices.filter({
+            const response: { invoices?: unknown[]; total?: number } | unknown[] = await ctx.client.invoices.filter({
                 workspaceId: ctx.workspaceId,
                 page: args.page ?? 1,
                 pageSize: args.pageSize ?? 50,
@@ -427,7 +425,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 ...(args.strictSearch !== undefined ? { strictSearch: args.strictSearch } : {}),
                 ...(args.sortColumn ? { sortColumn: args.sortColumn } : {}),
                 ...(args.sortOrder ? { sortOrder: args.sortOrder } : {}),
-            })) as { invoices?: unknown[]; total?: number } | unknown[];
+            });
             const invoices = Array.isArray(response) ? response : (response.invoices ?? []);
             const total = Array.isArray(response)
                 ? invoices.length

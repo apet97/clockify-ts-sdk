@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { findHoliday } from "clockify-sdk-ts-115/lookup";
 import type { ClockifyApi, ClockifyRequestBody } from "clockify-sdk-ts-115/requests";
-import { resolveGroupRefs, resolveUserFilter, resolveUserRefs } from "clockify-sdk-ts-115/resolve";
+import { resolveUserFilter } from "clockify-sdk-ts-115/resolve";
 import { holidayUpdate } from "clockify-sdk-ts-115/updates";
 import { z } from "zod";
 
@@ -21,7 +21,7 @@ import { scopeFilter } from "../scope-filter.js";
 
 import { collectPagedList } from "./paging.js";
 import { clarifyResult } from "./resolve-clarify.js";
-import { listGroupRefs, userRefHelpers } from "./user-refs.js";
+import { resolveAssignees, userRefHelpers } from "./user-refs.js";
 
 const HOLIDAY_CREATE_NAME_MAX_LENGTH = 100;
 const HOLIDAY_UPDATE_NAME_MAX_LENGTH = 50;
@@ -29,7 +29,6 @@ const HOLIDAY_COLOR_SCHEMA = z.string().regex(/^#[0-9A-Fa-f]{6}$/, "color must b
 
 export function registerHolidaysTools(server: McpServer, ctx: Context): void {
     const { listUsers, meUserId } = userRefHelpers(ctx);
-    const listGroups = () => listGroupRefs(ctx);
     defineTool(
         server,
         "clockify_holidays_list",
@@ -39,13 +38,13 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
             inputSchema: {},
         },
         async () => {
-            const items = (await collectPagedList((page) =>
+            const items: unknown[] = await collectPagedList((page) =>
                 ctx.client.holidays.list({
                     workspaceId: ctx.workspaceId,
                     page,
                     "page-size": 200,
                 }),
-            )) as unknown[];
+            );
             return successResult("clockify_holidays_list", items, {
                 workspaceId: ctx.workspaceId,
                 count: items.length,
@@ -79,12 +78,12 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                     filter.clarify,
                 );
             const assignedTo = filter.userId ?? args.userId;
-            const items = (await ctx.client.holidays.listInPeriod({
+            const items: unknown[] = await ctx.client.holidays.listInPeriod({
                 workspaceId: ctx.workspaceId,
                 "assigned-to": assignedTo,
                 start: args.start,
                 end: args.end,
-            })) as unknown[];
+            });
             return successResult("clockify_holidays_list_in_period", items, {
                 workspaceId: ctx.workspaceId,
                 userId: assignedTo,
@@ -117,38 +116,13 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: async (args) => {
-                let resolvedUserIds = args.userIds;
-                let resolvedGroupIds = args.userGroupIds;
-                if (args.userIds?.length) {
-                    const r = await resolveUserRefs(args.userIds, {
-                        verb: "assign the holiday to",
-                        meUserId: await meUserId(args.userIds),
-                        listUsers,
-                        verifyIds: true,
-                    });
-                    if (!r.ok)
-                        return clarifyResult(
-                            "clockify_holidays_create",
-                            "userIds",
-                            "user",
-                            r.clarify,
-                        );
-                    resolvedUserIds = r.userIds;
-                }
-                if (args.userGroupIds?.length) {
-                    const r = await resolveGroupRefs(args.userGroupIds, {
-                        verb: "assign the holiday to",
-                        listGroups,
-                    });
-                    if (!r.ok)
-                        return clarifyResult(
-                            "clockify_holidays_create",
-                            "userGroupIds",
-                            "group",
-                            r.clarify,
-                        );
-                    resolvedGroupIds = r.groupIds;
-                }
+                const assignees = await resolveAssignees(
+                    ctx,
+                    "clockify_holidays_create",
+                    "assign the holiday to",
+                    args,
+                );
+                if (!assignees.ok) return assignees.result;
                 const body: ClockifyRequestBody<ClockifyApi.CreateHolidayRequest> = {
                     name: args.name,
                     datePeriod: { startDate: args.startDate, endDate: args.endDate },
@@ -156,8 +130,8 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                 if (args.occursAnnually !== undefined) body.occursAnnually = args.occursAnnually;
                 if (args.everyoneIncludingNew !== undefined)
                     body.everyoneIncludingNew = args.everyoneIncludingNew;
-                if (resolvedUserIds?.length) body.users = scopeFilter(resolvedUserIds);
-                if (resolvedGroupIds?.length) body.userGroups = scopeFilter(resolvedGroupIds);
+                if (assignees.userIds?.length) body.users = scopeFilter(assignees.userIds);
+                if (assignees.userGroupIds?.length) body.userGroups = scopeFilter(assignees.userGroupIds);
                 if (args.color) body.color = args.color;
                 const request: ClockifyApi.CreateHolidayRequest = {
                     workspaceId: ctx.workspaceId,
@@ -209,38 +183,13 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: async (args) => {
-                let resolvedUserIds = args.userIds;
-                let resolvedGroupIds = args.userGroupIds;
-                if (args.userIds?.length) {
-                    const r = await resolveUserRefs(args.userIds, {
-                        verb: "assign the holiday to",
-                        meUserId: await meUserId(args.userIds),
-                        listUsers,
-                        verifyIds: true,
-                    });
-                    if (!r.ok)
-                        return clarifyResult(
-                            "clockify_holidays_update",
-                            "userIds",
-                            "user",
-                            r.clarify,
-                        );
-                    resolvedUserIds = r.userIds;
-                }
-                if (args.userGroupIds?.length) {
-                    const r = await resolveGroupRefs(args.userGroupIds, {
-                        verb: "assign the holiday to",
-                        listGroups,
-                    });
-                    if (!r.ok)
-                        return clarifyResult(
-                            "clockify_holidays_update",
-                            "userGroupIds",
-                            "group",
-                            r.clarify,
-                        );
-                    resolvedGroupIds = r.groupIds;
-                }
+                const assignees = await resolveAssignees(
+                    ctx,
+                    "clockify_holidays_update",
+                    "assign the holiday to",
+                    args,
+                );
+                if (!assignees.ok) return assignees.result;
                 const ref = { workspaceId: ctx.workspaceId, holidayId: args.holidayId };
                 const existing = await findHoliday(ctx.client, ref);
                 if (existing === undefined) {
@@ -248,8 +197,8 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                 }
                 const target = {
                     ...existing,
-                    ...(resolvedUserIds && { userIds: resolvedUserIds }),
-                    ...(resolvedGroupIds && { userGroupIds: resolvedGroupIds }),
+                    ...(assignees.userIds && { userIds: assignees.userIds }),
+                    ...(assignees.userGroupIds && { userGroupIds: assignees.userGroupIds }),
                 };
                 const patch = {
                     name: args.name,

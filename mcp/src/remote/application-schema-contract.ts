@@ -1,6 +1,6 @@
 export type ApplicationTable = "mcp_principals" | "mcp_credentials" | "mcp_confirmations";
 
-type ColumnSpec = readonly [type: string, nullable: boolean, defaultValue?: string];
+export type ColumnSpec = readonly [type: string, nullable: boolean, defaultValue?: string];
 
 export const APPLICATION_COLUMNS = {
     mcp_principals: {

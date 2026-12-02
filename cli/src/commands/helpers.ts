@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 
+import { parseWeeklyDateTime } from "clockify-sdk-ts-115/dates";
 import { entityId } from "clockify-sdk-ts-115/operation-receipt";
 import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { InvalidArgumentError, type Command } from "commander";
@@ -10,6 +11,7 @@ import type { CliConfig } from "../config.js";
 import { UsageError } from "../failure.js";
 import { globalFlags, resolveFlags } from "../flags.js";
 import { printWarning, type OutputOptions } from "../output.js";
+import { printReceipt } from "../receipt.js";
 import { readStdin } from "../stdin.js";
 
 import type { Services } from "./types.js";
@@ -105,7 +107,7 @@ export async function readTextInput(value: string | undefined, flag: string): Pr
 
 export function parseJson(text: string, flag: string, alternative?: string): unknown {
     try {
-        return JSON.parse(text) as unknown;
+        return JSON.parse(text);
     } catch (err) {
         const detail = err instanceof Error ? err.message : String(err);
         throw new UsageError(
@@ -114,51 +116,22 @@ export function parseJson(text: string, flag: string, alternative?: string): unk
     }
 }
 
-const BARE_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+const BARE_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const RFC3339_TIMESTAMP_PATTERN =
-    /^(\d{4})-(\d{2})-(\d{2})[Tt](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:[Zz]|[+-](\d{2}):(\d{2}))$/;
-
-function hasValidCalendarDate(
-    yearText: string | undefined,
-    monthText: string | undefined,
-    dayText: string | undefined,
-): boolean {
-    const year = Number(yearText);
-    const month = Number(monthText);
-    const day = Number(dayText);
-    const probe = new Date(0);
-    probe.setUTCFullYear(year, month - 1, day);
-    probe.setUTCHours(0, 0, 0, 0);
-    return (
-        probe.getUTCFullYear() === year &&
-        probe.getUTCMonth() === month - 1 &&
-        probe.getUTCDate() === day
-    );
-}
+    /^\d{4}-\d{2}-\d{2}[Tt]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-](\d{2}):(\d{2}))$/;
 
 function isRfc3339Timestamp(value: string): boolean {
     const match = RFC3339_TIMESTAMP_PATTERN.exec(value);
-    if (match === null || !hasValidCalendarDate(match[1], match[2], match[3])) {
-        return false;
-    }
-    const hour = Number(match[4]);
-    const minute = Number(match[5]);
-    const second = Number(match[6]);
-    const offsetHour = match[7] === undefined ? 0 : Number(match[7]);
-    const offsetMinute = match[8] === undefined ? 0 : Number(match[8]);
     return (
-        hour <= 23 &&
-        minute <= 59 &&
-        second <= 59 &&
-        offsetHour <= 23 &&
-        offsetMinute <= 59 &&
-        !Number.isNaN(Date.parse(value))
+        match !== null &&
+        parseWeeklyDateTime(value.slice(0, 19)) !== undefined &&
+        Number(match[1] ?? 0) <= 23 &&
+        Number(match[2] ?? 0) <= 59
     );
 }
 
 export function requireCalendarDate(value: string, flag: string): string {
-    const match = BARE_DATE_PATTERN.exec(value);
-    if (match === null || !hasValidCalendarDate(match[1], match[2], match[3])) {
+    if (parseWeeklyDateTime(`${value}T00:00:00`) === undefined) {
         throw new UsageError(
             `--${flag} ${JSON.stringify(value)} is not a valid calendar date (YYYY-MM-DD); provide a real calendar date`,
         );
@@ -250,4 +223,26 @@ export async function requireCurrentUserId(client: ClockifyClient, hint?: string
         );
     }
     return userId;
+}
+
+/** The receipt of a delete command. `list` is the command that shows what is left. */
+export function printDeleted(
+    output: OutputOptions,
+    target: { action: string; entity: string; id: string; ids: Record<string, string>; list: string },
+): void {
+    const { action, entity, id, ids, list } = target;
+    const noun = entity.replaceAll("_", " ");
+    const kind = entity.slice(entity.lastIndexOf("_") + 1);
+    printReceipt(
+        {
+            ok: true,
+            action,
+            entity,
+            ids,
+            data: { id, deleted: true, message: `deleted ${noun} ${id}` },
+            changed: { deleted: [{ type: entity, id }] },
+            next: [{ command: `clk115 ${list} --json`, reason: `Verify the ${kind} no longer appears.` }],
+        },
+        output,
+    );
 }

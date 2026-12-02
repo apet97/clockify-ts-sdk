@@ -1,7 +1,7 @@
 import { parseWeeklyDateTime } from "clockify-sdk-ts-115/dates";
 import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
 
-import { REPORTS_APP_MODEL_VERSION } from "./constants.js";
+import { isRecord, REPORTS_APP_MODEL_VERSION } from "./constants.js";
 import {
     BUDGET_WARNINGS,
     createReportsAppBudget,
@@ -110,12 +110,12 @@ function weeklyRow(
         const scanCount = Math.min(days.length, WEEKLY_DAY_SCAN_LIMIT);
         ignoredDays += days.length - scanCount;
         for (let index = 0; index < scanCount; index += 1) {
-            const rawDay = days[index];
+            const rawDay: unknown = days[index];
             if (!isRecord(rawDay)) {
                 ignoredDays += 1;
                 continue;
             }
-            const day = rawDay as ClockifyApi.DailyTotalDto;
+            const day: ClockifyApi.DailyTotalDto = rawDay;
             const key = dateKey(typeof rawDay.date === "string" ? rawDay.date : undefined);
             if (key === "" || !requestedDates.has(key)) {
                 ignoredDays += 1;
@@ -234,8 +234,4 @@ function assertDailyTotal(value: unknown): asserts value is ClockifyApi.DailyTot
     if (!isRecord(value)) {
         throw new TypeError("Weekly report totalsByDay entries must be objects.");
     }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
 }

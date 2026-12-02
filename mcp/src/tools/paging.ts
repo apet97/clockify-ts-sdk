@@ -16,34 +16,12 @@ interface CollectPageOptions {
     maxPages?: number;
 }
 
-interface ExtractPageOptions<TPage, T> extends CollectPageOptions {
-    getItems(data: TPage): readonly T[];
-}
-
-export function pageWithMeta<T>(
+export async function pageWithMeta<T>(
     response: PromiseLike<readonly T[]>,
     opts: { workspaceId: string; page: number; pageSize: number },
-): Promise<{ items: readonly T[]; meta: PageMeta }>;
-export function pageWithMeta<TPage, T>(
-    response: PromiseLike<TPage>,
-    opts: {
-        workspaceId: string;
-        page: number;
-        pageSize: number;
-        getItems(data: TPage): readonly T[];
-    },
-): Promise<{ items: readonly T[]; meta: PageMeta }>;
-export async function pageWithMeta<TPage, T>(
-    response: PromiseLike<TPage>,
-    opts: {
-        workspaceId: string;
-        page: number;
-        pageSize: number;
-        getItems?: (data: TPage) => readonly T[];
-    },
 ): Promise<{ items: readonly T[]; meta: PageMeta }> {
     const { data, lastPageHeader } = await readPage(response);
-    const items = (opts.getItems ?? arrayPageItems)(data);
+    const items = pageItems(data);
     return { items, meta: pageMeta(opts, items.length, lastPageHeader) };
 }
 
@@ -58,17 +36,9 @@ export function pageMeta(
     };
 }
 
-export function collectPagedList<T>(
+export async function collectPagedList<T>(
     fetchPage: (page: number) => PromiseLike<readonly T[]>,
-    opts?: CollectPageOptions,
-): Promise<T[]>;
-export function collectPagedList<TPage, T>(
-    fetchPage: (page: number) => PromiseLike<TPage>,
-    opts: ExtractPageOptions<TPage, T>,
-): Promise<T[]>;
-export async function collectPagedList<TPage, T>(
-    fetchPage: (page: number) => PromiseLike<TPage>,
-    opts: CollectPageOptions & { getItems?: (data: TPage) => readonly T[] } = {},
+    opts: CollectPageOptions = {},
 ): Promise<T[]> {
     const pageSize = opts.pageSize ?? 200;
     const maxPages = opts.maxPages ?? DEFAULT_MAX_PAGES;
@@ -76,9 +46,8 @@ export async function collectPagedList<TPage, T>(
     if (!Number.isSafeInteger(maxPages) || maxPages <= 0) {
         throw new RangeError(`collectPagedList: maxPages must be a positive safe integer (got ${maxPages})`);
     }
-    const getItems = opts.getItems ?? arrayPageItems;
     const pages = iterPages(
-        ({ page }: { page: number }) => mapPage(fetchPage(page), getItems), {},
+        ({ page }: { page: number }) => mapPage(fetchPage(page), pageItems), {},
         {
             pageSize, maxPages,
             onTruncated() {
@@ -90,8 +59,9 @@ export async function collectPagedList<TPage, T>(
     return rows;
 }
 
-function arrayPageItems(data: unknown) {
-    if (!Array.isArray(data)) {
+function pageItems<T>(data: readonly T[]): readonly T[] {
+    const received: unknown = data;
+    if (!Array.isArray(received)) {
         throw new TypeError("pagination response is not an array");
     }
     return data;

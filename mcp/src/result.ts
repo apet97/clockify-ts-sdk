@@ -635,7 +635,7 @@ function registerValidatedTool<Args>(
         registered.update({ ...rest, ...(paramsSchema ? { paramsSchema: wireSchema() } : {}) });
     };
     return new Proxy(registered, {
-        get(target, property, receiver) {
+        get(target, property, receiver): unknown {
             if (property === "inputSchema") return schema;
             if (property === "update") return update;
             return Reflect.get(target, property, receiver);

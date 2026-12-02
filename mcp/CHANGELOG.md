@@ -4,6 +4,11 @@ All notable changes to `@apet97/clockify-mcp-115` are documented here.
 
 ## [Unreleased]
 
+- Internal: lint finds import cycles again. The rule was on, but it could not resolve `./x.js` to `./x.ts`.
+- Internal: the Node sources and their tests are type-checked and linted without the DOM library, as the build compiles them. The report app's browser files and the tests that load them have their own program, `tsconfig.app.json`.
+- Internal: lint turns on the five `no-unsafe-*` rules for the sources. Their 9 findings had type-only fixes.
+- A workspace user's email is trimmed when users are listed to resolve a reference. An email of only spaces counts as none, and the label that `clockify_users_set_status` and `clockify_time_off_balances_update` show for a user found by email has no surrounding spaces.
+
 ## [8.0.0] — 2026-12-01
 
 - `CLOCKIFY_MCP_READ_ONLY=true` makes a stdio or HTTP deployment read-only: write tools are neither listed nor found, results, guides and prompts name no write tool, and a write is refused at dispatch. An empty or invalid value stops the server from starting. The desktop bundle has the same switch.

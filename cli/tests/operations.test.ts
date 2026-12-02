@@ -225,6 +225,16 @@ describe("operations call", () => {
         expect([uploaded.name, await uploaded.text()]).toEqual(["receipt.txt", "twelve bytes"]);
     });
 
+    it("requires the fields that it would send along with a file", async () => {
+        const fields = { amount: 1, categoryId: "c", date: "2026-01-01T00:00:00Z", userId: "u" };
+        const body = `{"__proto__":${JSON.stringify(fields)}}`;
+        const receipt = file("receipt.txt", "twelve bytes");
+        const { code, err: text } = await run("--json", "operations", "call", "expenses.create", "--body", body, "--file", receipt);
+        expect(code).toBe(2);
+        expect(text).toContain("body.amount is missing");
+        expect(sent).toEqual([]);
+    });
+
     it.each([
         [403, "before_dispatch", "dispatched_rejected", true],
         [500, "before_dispatch", "dispatched_unknown", false],

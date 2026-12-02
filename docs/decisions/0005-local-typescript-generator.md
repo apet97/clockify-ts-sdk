@@ -42,7 +42,6 @@ source-shape fix to preserve compatibility.
 
 ## Proof
 
-- `make generator-independence`
 - `make generator-comparison`
 - `make sdk-codegen-drift`
 - `make dependency-boundary`

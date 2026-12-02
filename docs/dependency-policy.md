@@ -21,15 +21,8 @@ Fern is **not a dependency** of this repo. The SDK generator was migrated to the
 repo-owned local generator in [ADR 0005](decisions/0005-local-typescript-generator.md);
 the `x-fern-sdk-*` keys that remain in the corrected OpenAPI are vendor-extension
 naming hints read by that local generator (`scripts/generate-sdk-from-openapi.mjs`),
-not a build- or runtime dependency on Fern. The table below records the last Fern
-versions used; the configuration itself is in git history.
-
-| Tool | Archived pin | Change rule |
-|---|---:|---|
-| Fern CLI | `5.37.9` | Historical evidence only; do not restore as a required SDK generation path without maintainer approval and full `make perfect-full` proof. |
-| Fern TypeScript generator | `fernapi/fern-typescript-node-sdk:3.71.2` | Historical evidence only; do not restore as a required SDK generation path without maintainer approval and SDK surface diff review. |
-| Fern Python generator | `fernapi/fern-python-sdk:5.14.3` | Historical evidence only; not part of the required TS SDK proof path. |
-| Fern Postman generator | `fernapi/fern-postman:0.6.1` | Historical evidence only; not part of the required TS SDK proof path. |
+not a build- or runtime dependency on Fern. The last Fern configuration is in git
+history. Do not restore it without the approval of a maintainer.
 
 ## Package runtime floors
 
@@ -76,27 +69,29 @@ inputs, not stable public dependencies.
 ## Repository-only build and documentation tooling
 
 The root `esbuild@0.28.1` compiles the self-contained Reports MCP App; it is
-build tooling and is not loaded by either MCP server entrypoint. The root
-development dependencies `markdown-it@14.3.0` and
+build tooling and is not loaded by either MCP server entrypoint. The exact pin
+also fixes the copy that npm hoists for `tsx`. Remove it only after both
+consumers move away from it. The root
+development dependencies `markdown-it@14.3.3` and
 `github-slugger@2.0.0` power the parser-backed Markdown link and heading
 integrity checks. They are repository validation tools only: they are not
 runtime dependencies of any workspace package, are not included in package
 tarballs, and do not ship to npm.
 
-The root `nanoid@3.3.18` override keeps Vite/PostCSS's development-only
-transitive copy on the patched 3.x release. Project code does not import it and
-the MCP runtime does not ship it. Keep both the full and production-only npm
-audits clear before changing this override.
+The root has `typescript@5.9.3` and the three workspaces have `^7.0.2`. The peer
+range of typescript-eslint does not admit TypeScript 7, so lint parses the code
+with version 5 while type-check, build and tests use version 7. If lint and `tsc`
+disagree about a construct, trust `tsc`.
 
-The root `browserslist`, `fast-uri`, and `qs` overrides pin patched versions
-for repository tooling and the Stryker/JSON-schema dependency graph. They are
-development-only security fixes, not runtime API dependencies. Keep the pins
-aligned with the root lockfile and remove an override only after `npm audit`
-and `node scripts/check-npm-audit.mjs` prove that the transitive advisory is
+The root `qs` override replaces the exact `qs@6.15.2` that `typed-rest-client`
+asks for with 6.17.1. It is a development-only security fix, not a runtime API
+dependency. Remove an override only after `npm audit` and
+`node scripts/check-npm-audit.mjs` prove that the transitive advisory is
 resolved without it.
 
-The root `minimatch@11.0.7` pin avoids GHSA-g3hv-75wg-m249 (versions
-7.0.0 through 11.0.0). TypeDoc 0.28.20 calls `Minimatch.matchOne`, removed
+The root `minimatch@11.0.9` pin avoids GHSA-g3hv-75wg-m249 (versions
+7.0.0 through 11.0.0), GHSA-c859-jr93-m5j4 and GHSA-hqmv-qgp3-jx75 (both
+through 11.0.7). TypeDoc 0.28.20 calls `Minimatch.matchOne`, removed
 in 11. Its scoped override uses 6.2.3, which has that API and predates the
 affected versions. Remove the exception when TypeDoc ships minimatch 11
 support. Verify the wrapper docs build and the full npm audit together.

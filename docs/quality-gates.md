@@ -25,12 +25,12 @@ mutates tracked files.
 
 | Area | Targets |
 |---|---|
-| Codegen and OpenAPI truth | `generated-edit-check`, `openapi-lint`, `schema-quality`, `pagination-coverage`, `service-routing-matrix`, `official-openapi-drift` (incl. no consumer calls a dead-route SDK method), `openapi-operations-drift`, `operation-parity-drift`, `product-surface-drift`, `generator-independence`, `generator-comparison`, `doc-correctness-anchor` |
+| Codegen and OpenAPI truth | `generated-edit-check`, `openapi-lint`, `pagination-coverage`, `service-routing-matrix`, `official-openapi-drift` (incl. no consumer calls a dead-route SDK method), `openapi-operations-drift`, `operation-parity-drift`, `product-surface-drift`, `generator-comparison` (methods, README calls, fixed model problems) |
 | Live evidence tooling | `live-evidence-tests` — offline unit tests for the currentness checker/recorder, manifest import and attestation, campaign runner, and OpenAPI source lock. |
 | Mock, replay, fixtures | `mock-contract` (behavior parity + mock routes), `replay-fixtures`, `cassettes-run`, `fixture-mock-parity` |
-| Packages and consumers | `package-contract`, `sdk-public-api` (+ dual-build test), `examples-contract`, `examples-run` (mock-safe examples executed), `snippet-method-parity`, `snippet-compile`, `env-contract` (rc-file keys parsed from source), `dependency-boundary` |
+| Packages and consumers | `package-contract`, `sdk-public-api` (+ dual-build test), `examples-contract`, `examples-run` (mock-safe examples executed), `snippet-compile`, `env-contract` (rc-file keys parsed from source), `dependency-boundary` |
 | MCP and CLI | `mcp-contract`, `mcp-schema-parity`, `mcp-write-safety-run`, `cli-contract`, `cli-write-safety`, `lint-config`, `tsconfig-parity` |
-| Security and release | `secret-hygiene`, `container-hardening` (remote MCP `compose.yaml`/`Dockerfile.remote`: `read_only`, `cap_drop: [ALL]`, `no-new-privileges`, digest-pinned `postgres`/`NODE_IMAGE` defaults, `USER node`, `STOPSIGNAL SIGTERM`), `tag-hygiene`, `version-consistency`, `changelog-drift`, `ci-contract` (workflow pins, permissions, step order, release Node binding, release dispatch guard, verify-plan tests), `release-scripts` (release state machine, publish boundaries incl. trusted-publishing auth preflight, registry smoke), `live-harness-tests` (live orchestrator, cleanup, differential unit tests) |
+| Security and release | `secret-hygiene`, `container-hardening` (remote MCP `compose.yaml`/`Dockerfile.remote`: `read_only`, `cap_drop: [ALL]`, `no-new-privileges`, digest-pinned `postgres`/`NODE_IMAGE` defaults, `USER node`, `STOPSIGNAL SIGTERM`), `tag-hygiene`, `version-consistency`, `changelog-drift`, `ci-contract` (workflow inventory, pins, permissions, step order, release Node binding, steps of the release and mutation workflows, verify-plan tests), `release-scripts` (release state machine, publish boundaries incl. trusted-publishing auth preflight, registry smoke), `live-harness-tests` (live orchestrator, cleanup, differential unit tests) |
 | Docs | `error-docs-drift`, `error-registry`, `troubleshooting-drift`, `readme-tables-drift`, `docs-quality` (`doc-integrity`: zero broken links/anchors across every tracked Markdown file; `docs-counts`: generated count sources agree and prose holds no stale headline counts) |
 
 ## Live-evidence currentness (release-blocking)
@@ -56,7 +56,7 @@ Never part of an offline aggregate. Live targets require
 |---|---|
 | `make perfect-live` | Sandbox live proof with cleanup receipt ([`live-tests.md`](./live-tests.md)). |
 | `make live-differential` | Live read-only responses vs corrected OpenAPI schemas; no-ops on blank credentials. |
-| `make live-evidence-campaign` | Content-snapshotted 175-operation campaign producing candidates for human approval and import ([`maintainer-notes.md`](./maintainer-notes.md)). |
+| `make live-evidence-campaign` | Content-snapshotted 175-operation campaign producing candidates for human approval and import ([procedure](./maintenance-playbook.md#live-evidence-campaign-approval-and-import)). |
 | `make sandbox-key-health` | Offline key-shape check; probes live only when a key is present. |
 | `make mcp-remote-proof` / `make mcp-remote-live-proof` | Remote API-key loopback proof and advanced ephemeral PostgreSQL/OAuth proof. The live variant uses the sandbox. |
 | `make mcp-container-smoke` / `make mcp-container-service-proof` | Build and run the non-root remote-service image. |

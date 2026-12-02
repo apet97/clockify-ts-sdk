@@ -8,6 +8,8 @@ import {
 import { constants } from "node:fs";
 import { open } from "node:fs/promises";
 
+import { isRecord } from "../is-record.js";
+
 const KEY_BYTES = 32;
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
@@ -111,7 +113,7 @@ export async function loadKeyringFile(path: string): Promise<AesGcmKeyring> {
     const file = await readMode600File(path, "keyring", MAX_KEYRING_BYTES);
     let parsed: unknown;
     try {
-        parsed = JSON.parse(file.toString("utf8")) as unknown;
+        parsed = JSON.parse(file.toString("utf8"));
     } catch {
         throw new Error("keyring file is not valid JSON");
     }
@@ -245,10 +247,6 @@ function requireKeyId(keyId: string): void {
     if (!KEY_ID_PATTERN.test(keyId)) {
         throw new Error("key ids must be 1-64 safe ASCII characters");
     }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function isStringRecord(value: unknown): value is Record<string, string> {

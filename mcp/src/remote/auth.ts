@@ -21,6 +21,7 @@ import {
     releaseReaderLock,
 } from "../bounded-stream.js";
 import { requireExactHttpsUrl, requireIssuerUrl } from "../http-url.js";
+import { isRecord } from "../is-record.js";
 
 import { readMode600Secret } from "./crypto.js";
 import { isValidPrincipalSubject } from "./principal-subject.js";
@@ -176,7 +177,7 @@ export class HybridClockifyTokenVerifier implements OAuthTokenVerifier {
                 MAX_INTROSPECTION_BYTES,
                 controller.signal,
             );
-            body = JSON.parse(text) as unknown;
+            body = JSON.parse(text);
         } catch {
             throw verificationUnavailable();
         } finally {
@@ -398,10 +399,6 @@ function verificationUnavailable(): OAuthError {
     );
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 async function readBoundedBody(
     response: Response,
     maxBytes: number,
@@ -416,7 +413,7 @@ async function readBoundedBody(
         }
     }
     if (!response.body) return "";
-    const reader = response.body.getReader();
+    const reader: ReadableStreamDefaultReader<Uint8Array> = response.body.getReader();
     const chunks: Uint8Array[] = [];
     let total = 0;
     try {

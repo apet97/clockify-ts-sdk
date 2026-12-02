@@ -37,10 +37,8 @@ function contract(moduleFloor) {
             {
                 id: "cli",
                 report: "cli/reports/mutation/mutation.json",
-                globalFloor: 0,
-                globalCalibrationPending: true,
-                moduleFloors: { "cli/example.ts": 0 },
-                calibrationPending: ["cli/example.ts"],
+                globalFloor: 80,
+                moduleFloors: { "cli/example.ts": 80 },
             },
         ],
         wiring: {
@@ -487,6 +485,17 @@ test("a non-shallow root commit is the explicit mutation-ratchet bootstrap", asy
         const result = check(root);
         assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
         assert.match(result.stdout, /mutation score check passed/);
+    } finally {
+        await rm(root, { recursive: true, force: true });
+    }
+});
+
+test("a zero floor fails the current contract, though the history check accepts it", async () => {
+    const root = await createFixture(0);
+    try {
+        const result = check(root);
+        assert.notEqual(result.status, 0);
+        assert.match(result.stderr, /wrapper\.moduleFloors\.wrapper\/example\.ts.*must be an integer in \[1,100\]/);
     } finally {
         await rm(root, { recursive: true, force: true });
     }

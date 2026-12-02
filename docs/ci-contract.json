@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "purpose": "CI/workflow posture contract. Checks workflow safety rails, package pack guards, and local documentation.",
+  "purpose": "Every workflow, with the safety rails of each one. The steps of the release workflows are in scripts/check-release-workflows.mjs and those of the mutation workflow in scripts/lib/mutation-ci-workflow-contract.mjs.",
   "workflows": [
     {
       "path": ".github/workflows/ci.yml",
@@ -90,112 +90,13 @@
       ]
     },
     {
-      "path": ".github/workflows/release.yml",
-      "mustContain": [
-        "name: Release clockify-sdk-ts-115 to npm",
-        "tags:",
-        "fetch-depth: 0",
-        "Verify release source is on origin/main",
-        "git merge-base --is-ancestor \"$GITHUB_SHA\" refs/remotes/origin/main",
-        "make contract-gates",
-        "make release-proof",
-        "make sdk-codegen-drift sdk-codegen-test",
-        "Verify tag matches package version",
-        "id-token: write",
-        "make sdk-codegen",
-        "scripts/release-publish.mjs",
-        "scripts/release-attestation.mjs",
-        "npm sbom",
-        "Post-publish smoke install",
-        "Initialize release receipt",
-        "Pack exact artifact",
-        "PACKAGE_TARBALL",
-        "LOCAL_INTEGRITY",
-        "scripts/release-state.mjs",
-        "scripts/registry-smoke.mjs",
-        "Generate required SBOM (SPDX JSON)",
-        "Create or update GitHub release (+ attach required SBOM)",
-        "Upload release receipt",
-        "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
-        "$GITHUB_STEP_SUMMARY"
-      ],
-      "forbiddenMarkers": [
-        "workflow_dispatch"
-      ]
+      "path": ".github/workflows/release.yml"
     },
     {
-      "path": ".github/workflows/ci-cli-release.yml",
-      "mustContain": [
-        "Release @apet97/clockify-cli-115 to npm",
-        "cli-v*.*.*",
-        "fetch-depth: 0",
-        "Verify release source is on origin/main",
-        "git merge-base --is-ancestor \"$GITHUB_SHA\" refs/remotes/origin/main",
-        "make contract-gates",
-        "make release-proof",
-        "make sdk-codegen-drift sdk-codegen-test",
-        "node-version: \"22.13.0\"",
-        "working-directory: .",
-        "npm run build -w clockify-sdk-ts-115",
-        "Verify tag matches package version",
-        "github.ref_type == 'tag'",
-        "scripts/release-publish.mjs",
-        "scripts/release-attestation.mjs",
-        "Initialize release receipt",
-        "Pack exact artifact",
-        "PACKAGE_TARBALL",
-        "LOCAL_INTEGRITY",
-        "scripts/release-state.mjs",
-        "scripts/registry-smoke.mjs",
-        "Upload release receipt",
-        "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
-        "$GITHUB_STEP_SUMMARY",
-        "persist-credentials: false"
-      ],
-      "forbiddenMarkers": [
-        "workflow_dispatch"
-      ]
+      "path": ".github/workflows/ci-cli-release.yml"
     },
     {
-      "path": ".github/workflows/ci-mcp-release.yml",
-      "mustContain": [
-        "Release @apet97/clockify-mcp-115 to npm",
-        "mcp-v*.*.*",
-        "fetch-depth: 0",
-        "Verify release source is on origin/main",
-        "git merge-base --is-ancestor \"$GITHUB_SHA\" refs/remotes/origin/main",
-        "make contract-gates",
-        "make release-proof",
-        "node-version: \"22.13.0\"",
-        "Verify package, manifest, tag, and SDK peer",
-        "npm view \"clockify-sdk-ts-115@${SDK_VERSION}\" version",
-        "make sdk-codegen-drift sdk-codegen-test",
-        "npm run lint -w @apet97/clockify-mcp-115",
-        "make mcp-tool-manifest-drift mcp-write-safety mcp-contract",
-        "node scripts/check-npm-audit.mjs",
-        "make mcpb-validate",
-        "make mcpb-smoke",
-        "make secret-hygiene",
-        "mcp/clockify115-mcp-${MCP_VERSION}.mcpb",
-        "mcp/clockify115-mcp-${MCP_VERSION}.spdx.json",
-        "Create or update GitHub release",
-        "Initialize release receipt",
-        "Pack exact artifact",
-        "PACKAGE_TARBALL",
-        "LOCAL_INTEGRITY",
-        "scripts/release-publish.mjs",
-        "scripts/release-attestation.mjs",
-        "scripts/release-state.mjs",
-        "scripts/registry-smoke.mjs",
-        "Upload release receipt",
-        "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
-        "$GITHUB_STEP_SUMMARY",
-        "if: github.event_name == 'push' && github.ref_type == 'tag'",
-        "persist-credentials: false"
-      ],
-      "forbiddenMarkers": [
-        "workflow_dispatch"
-      ]
+      "path": ".github/workflows/ci-mcp-release.yml"
     },
     {
       "path": ".github/workflows/sandbox-key-health.yml",
@@ -213,33 +114,10 @@
       ]
     },
     {
-      "path": ".github/workflows/mutation.yml",
-      "mustContain": [
-        "name: Mutation",
-        "workflow_dispatch:",
-        "schedule:",
-        "cron: \"0 5 * * 1\"",
-        "target:",
-        "type: choice",
-        "node-version: \"22.13.0\"",
-        "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
-        "actions/setup-node@820762786026740c76f36085b0efc47a31fe5020",
-        "make mutation",
-        "npm run mutation -w clockify-sdk-ts-115",
-        "npm run mutation -w @apet97/clockify-mcp-115",
-        "npm run mutation -w @apet97/clockify-cli-115",
-        "node scripts/check-mutation-score.mjs --package wrapper",
-        "node scripts/check-mutation-score.mjs --package mcp",
-        "node scripts/check-mutation-score.mjs --package cli",
-        "Verify expected mutation reports",
-        "cli/reports/mutation/mutation.json",
-        "mutation-reports-${{ env.MUTATION_TARGET }}-${{ github.run_attempt }}",
-        "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
-        "if-no-files-found: error",
-        "retention-days: 14",
-        "persist-credentials: false",
-        "fetch-depth: 0"
-      ]
+      "path": ".github/workflows/mutation.yml"
+    },
+    {
+      "path": ".github/workflows/workers-compat.yml"
     }
   ],
   "retiredWorkflows": [
@@ -256,22 +134,6 @@
       "reason": "release-please.yml was retired 2026-07-27: it anchored on GitHub Releases and ignored .release-please-manifest.json, so every PR walked the packages backwards (0.13.0 -> 0.12.1, below what is already on npm). Releases are cut by pushing a prefixed wrapper-v*/cli-v*/mcp-v* tag."
     }
   ],
-  "actionPinning": {
-    "purpose": "Governs which workflows are held to immutable 40-hex SHA action pins. enforcedFor and knownUnpinned must together name every file in .github/workflows, so a NEW workflow cannot silently escape pinning by simply not being listed. knownUnpinned is a recorded gap with a closure target, NOT a standing exemption.",
-    "enforcedFor": [
-      ".github/workflows/ci.yml",
-      ".github/workflows/release.yml",
-      ".github/workflows/ci-cli-release.yml",
-      ".github/workflows/ci-mcp-release.yml",
-      ".github/workflows/mutation.yml",
-      ".github/workflows/codeql.yml",
-      ".github/workflows/docs.yml",
-      ".github/workflows/sandbox-key-health.yml",
-      ".github/workflows/workers-compat.yml"
-    ],
-    "knownUnpinnedClosureHistory": "The last three recorded gaps (codeql.yml, docs.yml, sandbox-key-health.yml -- 7 unpinned uses) were closed on 2026-07-28 with explicit maintainer approval for the .github/workflows/** change, and promoted into enforcedFor. Every workflow in the repo is now SHA-pinned, so knownUnpinned is empty by achievement rather than by omission. Re-adding an entry here is a regression that needs a recorded openRisk and closureTarget.",
-    "knownUnpinned": []
-  },
   "supportingDocs": [
     {
       "path": ".github/dependabot.yml",

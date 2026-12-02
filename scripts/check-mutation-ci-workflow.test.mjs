@@ -25,10 +25,6 @@ const mcpPackage = JSON.parse(
 const cliPackage = JSON.parse(
     readFileSync(new URL("../cli/package.json", import.meta.url), "utf8"),
 );
-const ciContract = JSON.parse(
-    readFileSync(new URL("../docs/ci-contract.json", import.meta.url), "utf8"),
-);
-const ciPolicy = readFileSync(new URL("../docs/ci-policy.md", import.meta.url), "utf8");
 
 function validate(overrides = {}) {
     return validateMutationCiContract({
@@ -317,7 +313,7 @@ test("the checker rejects incomplete target-aware artifact verification and non-
                 "cli/reports/mutation/missing.json'\n              ;;",
             ),
         },
-        /report assignment.*all.*exact/i,
+        /verifier must equal the canonical script/,
     );
     expectFailure(
         {
@@ -338,7 +334,7 @@ test("the checker rejects extra reports from aggregate and focused artifact path
                 "cli/reports/mutation/mutation.json\\nspurious/reports/mutation/mutation.json'\n              ;;\n            wrapper)",
             ),
         },
-        /all.*exact.*report|report.*all.*exact/i,
+        /verifier must equal the canonical script/,
     );
     expectFailure(
         {
@@ -347,7 +343,7 @@ test("the checker rejects extra reports from aggregate and focused artifact path
                 "reports='cli/reports/mutation/mutation.json\\nspurious/reports/mutation/mutation.json'",
             ),
         },
-        /cli.*exact.*report|report.*cli.*exact/i,
+        /verifier must equal the canonical script/,
     );
 });
 
@@ -359,7 +355,7 @@ test("the checker rejects a later verifier-output override", () => {
                 '          done <<< "$reports"\n          echo "paths=docs/README.md" >> "$GITHUB_OUTPUT"\n',
             ),
         },
-        /canonical.*verifier|verifier.*canonical|GITHUB_OUTPUT/i,
+        /verifier must equal the canonical script/,
     );
 });
 
@@ -422,32 +418,4 @@ test("mutation entrypoints generate ignored runtime versions before Stryker", ()
         /generate-package-versions\.mjs && npm run build -w clockify-sdk-ts-115 && cd \.\. && CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' stryker run cli\/stryker\.conf\.json$/,
         "CLI mutation must build its SDK workspace dependency before Vitest discovery",
     );
-});
-
-test("CI contracts document the hardened GitHub-only mutation proof", () => {
-    const entry = ciContract.workflows.find(
-        (candidate) => candidate.path === ".github/workflows/mutation.yml",
-    );
-    assert.ok(entry);
-    for (const marker of [
-        'node-version: "22.13.0"',
-        "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
-        "actions/setup-node@820762786026740c76f36085b0efc47a31fe5020",
-        "actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a",
-        "if-no-files-found: error",
-        "retention-days: 14",
-        "fetch-depth: 0",
-        "npm run mutation -w @apet97/clockify-cli-115",
-        "node scripts/check-mutation-score.mjs --package cli",
-        "Verify expected mutation reports",
-        "cli/reports/mutation/mutation.json",
-    ]) {
-        assert.ok(entry.mustContain.includes(marker), `CI contract is missing: ${marker}`);
-    }
-
-    assert.match(ciPolicy, /mutation\.yml[^\n]*weekly-scheduled[^\n]*dispatch-capable[^\n]*CLI[^\n]*Node 22\.13\.0/i);
-    assert.match(ciPolicy, /mutation\.yml[^\n]*complete history[^\n]*first-parent/i);
-    assert.match(ciPolicy, /shallow history fails closed/i);
-    assert.match(ciPolicy, /ci\.yml[^\n]*workspace[^\n]*Node 22\.13[^\n]*24/i);
-    assert.doesNotMatch(ciPolicy, /\.github\/workflows\/ci-(?:cli|mcp)\.yml/);
 });

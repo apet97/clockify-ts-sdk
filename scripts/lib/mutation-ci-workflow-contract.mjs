@@ -1,7 +1,5 @@
 import YAML from "yaml";
 
-import { perfectFullRunsLocalMutation } from "./perfect-full-prereqs.mjs";
-
 const ACTIONS = Object.freeze({
     checkout: "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
     setupNode: "actions/setup-node@820762786026740c76f36085b0efc47a31fe5020",
@@ -91,17 +89,6 @@ const CLI_MUTATION_SOURCES = Object.freeze([
     "!cli/scripts/**",
 ]);
 
-const MUTATION_REPORT_PATHS_BY_TARGET = Object.freeze({
-    all: Object.freeze([
-        "wrapper/reports/mutation/mutation.json",
-        "mcp/reports/mutation/mutation.json",
-        "cli/reports/mutation/mutation.json",
-    ]),
-    wrapper: Object.freeze(["wrapper/reports/mutation/mutation.json"]),
-    mcp: Object.freeze(["mcp/reports/mutation/mutation.json"]),
-    cli: Object.freeze(["cli/reports/mutation/mutation.json"]),
-});
-
 const CANONICAL_MUTATION_REPORT_VERIFIER_SCRIPT = [
     'case "$MUTATION_TARGET" in',
     "  all)",
@@ -174,17 +161,6 @@ function requireExactConfig(configText, label, expected, failures) {
             failures.push(`${label} Stryker ${key} must be ${JSON.stringify(value)}`);
         }
     }
-}
-
-function reportPathsForTarget(run, target) {
-    const match = run?.match(
-        new RegExp(
-            String.raw`(?:^|\n)\s*${target}\)\s*\n\s*reports=(?:\$'([^']*)'|'([^']*)')`,
-            "m",
-        ),
-    );
-    if (match == null) return null;
-    return (match[1] ?? match[2]).split("\\n");
 }
 
 function normalizeVerifierScript(value) {
@@ -379,36 +355,6 @@ export function validateMutationCiContract({
             "target-aware mutation report verifier must equal the canonical script with exactly one GITHUB_OUTPUT write",
         );
     }
-    const expectedReportVerification = [
-        "all)",
-        "wrapper/reports/mutation/mutation.json",
-        "mcp/reports/mutation/mutation.json",
-        "cli/reports/mutation/mutation.json",
-        "wrapper)",
-        "mcp)",
-        "cli)",
-        "test -f \"$report\"",
-        "Unsupported mutation target",
-    ];
-    for (const marker of expectedReportVerification) {
-        if (!verifyReports?.run?.includes(marker)) {
-            failures.push(`target-aware mutation report verification must include ${JSON.stringify(marker)}`);
-        }
-    }
-    for (const [targetName, expectedPaths] of Object.entries(MUTATION_REPORT_PATHS_BY_TARGET)) {
-        const actualPaths = reportPathsForTarget(verifyReports?.run, targetName);
-        if (!sameValues(actualPaths, expectedPaths)) {
-            failures.push(
-                `target-aware mutation report assignment for ${targetName} must equal the exact expected report path set`,
-            );
-        }
-    }
-    const outputBlocks = verifyReports?.run?.match(
-        /\{\s*\n\s*echo 'paths<<EOF'\s*\n\s*echo "\$reports"\s*\n\s*echo EOF\s*\n\s*\} >> "\$GITHUB_OUTPUT"/g,
-    );
-    if (outputBlocks?.length !== 1) {
-        failures.push("target-aware mutation report verification must emit exactly one selected report path set");
-    }
     const upload = namedStep(steps, "Upload mutation reports", failures);
     requireStep(
         upload,
@@ -453,7 +399,7 @@ export function validateMutationCiContract({
             `verify full plan must include mutation-ci exactly once; got ${mutationCiCount}`,
         );
     }
-    if (perfectFullRunsLocalMutation(perfectFullLine)) {
+    if (perfectFullLine.split(/[:\s]+/).includes("mutation")) {
         failures.push("perfect-full must not run local mutation");
     }
     if (fullPlanTargets.includes("mutation")) {

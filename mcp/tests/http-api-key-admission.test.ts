@@ -13,6 +13,18 @@ const workspace = () => randomBytes(12).toString("hex");
 const upstream = vi.fn<typeof fetch>();
 const version = "2026-07-28";
 
+interface RpcReply {
+    result: {
+        cacheScope: string;
+        tools: Array<{ name: string }>;
+        structuredContent: {
+            ok: boolean;
+            data: { confirm_token: string; matches: [{ entryPoint: string; tool: string }] };
+            error: { message: string };
+        };
+    };
+}
+
 function request(credential: string, ws: string, method = "tools/list", params = {}) {
     return new Request("http://localhost/mcp", {
         method: "POST",
@@ -323,20 +335,20 @@ describe("verified API-key admission", () => {
             return handler.fetch(message);
         }
         try {
-            const list = await (await withReports("tools/list", {})).json();
+            const list = await (await withReports("tools/list", {})).json() as RpcReply;
             expect(list.result.cacheScope).toBe("private");
             expect(list.result.tools.map((t: { name: string }) => t.name)).not.toContain("clockify_tags_list");
             expect(JSON.stringify(list.result.tools)).not.toMatch(/x-clockify-tool-categories/i);
             const search = await (await withReports("tools/call", {
                 name: "clockify_tools_search", arguments: { query: "clockify_tags_list", limit: 1 },
-            })).json();
+            })).json() as RpcReply;
             const [match] = search.result.structuredContent.data.matches;
             expect(match.entryPoint).toBe("clockify_tools_read");
             expect(JSON.stringify(match)).not.toMatch(/x-clockify-tool-categories/i);
             upstream.mockResolvedValueOnce(Response.json([]));
             const read = await (await withReports("tools/call", { name: match.entryPoint,
                 arguments: { tool: match.tool, arguments: {} },
-            })).json();
+            })).json() as RpcReply;
             expect(read.result.structuredContent).toMatchObject({ ok: true, action: "clockify_tags_list", data: [] });
         } finally { await handler.close(); }
     });
@@ -385,7 +397,7 @@ function previewClient(handler: ReturnType<typeof service>) {
             } },
         }));
         expect(response.status).toBe(200);
-        return (await response.json()).result.structuredContent;
+        return ((await response.json()) as RpcReply).result.structuredContent;
     };
 }
 
@@ -481,7 +493,7 @@ it("binds an exact API write preview to both caller and workspace", async () => 
         const response = await handler.fetch(request(identity, pin, "tools/call", {
             name: "clockify_tools_write", arguments: { tool: "clockify_api_tags_delete", arguments: { path: {tagId}, ...controls } },
         }));
-        return (await response.json()).result.structuredContent;
+        return ((await response.json()) as RpcReply).result.structuredContent;
     };
     try {
         const preview = await call(caller, ws, {dry_run: true});

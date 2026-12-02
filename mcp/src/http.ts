@@ -14,6 +14,8 @@ import {
     createMcpPostPipeline,
     type McpPostAuthOutcome,
     type McpPostFailure,
+    jsonResponse,
+    serviceOverloaded,
 } from "./http-mcp-post.js";
 import { requireExactHttpsUrl, requireIssuerUrl } from "./http-url.js";
 import { REMOTE_SCOPES } from "./remote/types.js";
@@ -413,24 +415,10 @@ function routeFor(pathname: string, mcpPath: string): HttpRequestLog["route"] {
     return "unknown";
 }
 
-function jsonResponse(status: number, body: Record<string, string>): Response {
-    return Response.json(body, { status });
-}
-
 function methodNotAllowed(allow: string): Response {
     return new Response(JSON.stringify({ error: "method_not_allowed" }), {
         status: 405,
         headers: { "content-type": "application/json", allow },
-    });
-}
-
-function serviceOverloaded(): Response {
-    return new Response(JSON.stringify({ error: "service_overloaded" }), {
-        status: 503,
-        headers: {
-            "content-type": "application/json",
-            "retry-after": "1",
-        },
     });
 }
 

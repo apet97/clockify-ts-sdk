@@ -1,10 +1,9 @@
 #!/usr/bin/env node
 import { Buffer } from "node:buffer";
-import type { Readable } from "node:stream";
 import { parseArgs } from "node:util";
 
 import { buildRoutingOptions, createContext } from "./client.js";
-import { resolvesToModule } from "./direct-invocation.js";
+import { isParseArgsError, resolvesToModule } from "./direct-invocation.js";
 import { requireIssuerUrl } from "./http-url.js";
 import { PostgresCredentialStore } from "./remote/credentials.js";
 import { loadKeyringFile } from "./remote/crypto.js";
@@ -259,7 +258,7 @@ function credentialInput(options: AdminOptions, apiKey: string): ClockifyCredent
     };
 }
 
-type SecretInput = Readable & { isTTY?: boolean };
+type SecretInput = AsyncIterable<Buffer | string> & { isTTY?: boolean };
 
 async function readApiKeyFromStdin(stdin: SecretInput): Promise<string> {
     if (stdin.isTTY === true) {
@@ -319,8 +318,8 @@ function assertCommandOptions(
 ): void {
     const allowed = COMMAND_OPTIONS[`${command}.${action}`];
     if (!allowed) throw new AdminUsageError("unknown admin command");
-    const accepted = new Set<AdminOptionName>(allowed);
-    if ((Object.keys(options) as AdminOptionName[]).some((name) => !accepted.has(name))) {
+    const accepted = new Set<string>(allowed);
+    if (Object.keys(options).some((name) => !accepted.has(name))) {
         throw new AdminUsageError("command received an inapplicable option");
     }
 }
@@ -354,15 +353,6 @@ class AdminUsageError extends Error {
         super(message);
         this.name = "AdminUsageError";
     }
-}
-
-function isParseArgsError(error: unknown): boolean {
-    return (
-        error instanceof TypeError &&
-        "code" in error &&
-        typeof error.code === "string" &&
-        error.code.startsWith("ERR_PARSE_ARGS_")
-    );
 }
 
 if (resolvesToModule(process.argv[1], import.meta.filename)) {

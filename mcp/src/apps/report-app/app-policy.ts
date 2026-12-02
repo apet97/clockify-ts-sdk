@@ -1,4 +1,4 @@
-import { REPORTS_APP_MODEL_META_KEY } from "./constants.js";
+import { isRecord, REPORTS_APP_MODEL_META_KEY } from "./constants.js";
 import type { ReportsAppModelV1 } from "./model-types.js";
 import { isReportsAppModel } from "./model-validation.js";
 import { canonicalReportsAppPaging } from "./paging.js";
@@ -103,17 +103,6 @@ export function transitionReportsWidgetState(
                 state: { kind: "idle", generation: state.generation + 1, toolInput: {} },
                 effect: { kind: "clear_busy" },
             };
-        case "connect_failed":
-            return {
-                state: {
-                    kind: "fallback",
-                    generation: state.generation,
-                    isError: true,
-                    message: event.message,
-                    toolInput: state.toolInput,
-                },
-                effect: { kind: "show_fallback", isError: true, message: event.message },
-            };
         case "host_tool_input": {
             const nextInput =
                 event.arguments === undefined ? {} : structuredClone(event.arguments);
@@ -154,16 +143,7 @@ export function transitionReportsWidgetState(
                 typeof event.reason === "string" && event.reason.length > 0
                     ? `Report request was cancelled: ${event.reason}`
                     : "Report request was cancelled.";
-            return {
-                state: {
-                    kind: "fallback",
-                    generation: state.generation + 1,
-                    isError: true,
-                    message,
-                    toolInput: state.toolInput,
-                },
-                effect: { kind: "show_fallback", isError: true, message },
-            };
+            return fallbackTransition({ ...state, generation: state.generation + 1 }, message);
         }
         case "direct_call_started": {
             if (state.kind !== "ready") {
@@ -198,29 +178,23 @@ export function transitionReportsWidgetState(
             ) {
                 return { state, effect: { kind: "none" } };
             }
-            return {
-                state: {
-                    kind: "fallback",
-                    generation: state.generation,
-                    isError: true,
-                    message: event.message,
-                    toolInput: state.toolInput,
-                },
-                effect: { kind: "show_fallback", isError: true, message: event.message },
-            };
+            return fallbackTransition(state, event.message);
         }
+        case "connect_failed":
         case "render_failed":
-            return {
-                state: {
-                    kind: "fallback",
-                    generation: state.generation,
-                    isError: true,
-                    message: event.message,
-                    toolInput: state.toolInput,
-                },
-                effect: { kind: "show_fallback", isError: true, message: event.message },
-            };
+            return fallbackTransition(state, event.message);
     }
+}
+
+function fallbackTransition(
+    { generation, toolInput }: Pick<ReportsWidgetState, "generation" | "toolInput">,
+    message: string | undefined,
+    isError = true,
+): ReportsWidgetTransition {
+    return {
+        state: { kind: "fallback", generation, isError, message, toolInput },
+        effect: { kind: "show_fallback", isError, message },
+    };
 }
 
 function applyToolResult(
@@ -229,42 +203,15 @@ function applyToolResult(
     result: unknown,
 ): ReportsWidgetTransition {
     const parsed = isRecord(result) ? result : undefined;
-    if (parsed?.isError === true) {
-        const message = firstTextBlock(parsed);
-        return {
-            state: {
-                kind: "fallback",
-                generation,
-                isError: true,
-                message,
-                toolInput,
-            },
-            effect: { kind: "show_fallback", isError: true, message },
-        };
-    }
     const meta = isRecord(parsed?._meta) ? parsed._meta : undefined;
-    const candidate = meta?.[REPORTS_APP_MODEL_META_KEY];
-    if (!isReportsAppModel(candidate)) {
-        const message = firstTextBlock(parsed);
-        return {
-            state: {
-                kind: "fallback",
-                generation,
-                isError: false,
-                message,
-                toolInput,
-            },
-            effect: { kind: "show_fallback", isError: false, message },
-        };
+    const model = meta?.[REPORTS_APP_MODEL_META_KEY];
+    const isError = parsed?.isError === true;
+    if (isError || !isReportsAppModel(model)) {
+        return fallbackTransition({ generation, toolInput }, firstTextBlock(parsed), isError);
     }
     return {
-        state: {
-            kind: "ready",
-            generation,
-            model: candidate,
-            toolInput,
-        },
-        effect: { kind: "render_model", model: candidate },
+        state: { kind: "ready", generation, model, toolInput },
+        effect: { kind: "render_model", model },
     };
 }
 
@@ -331,8 +278,4 @@ export function reportsMessagePrompt(
 
 function record(value: unknown): Record<string, unknown> {
     return isRecord(value) ? value : {};
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
 }

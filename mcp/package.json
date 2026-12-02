@@ -63,7 +63,7 @@
     "test:coverage": "node ../scripts/generate-package-versions.mjs && vitest run --coverage",
     "mutation": "node ../scripts/generate-package-versions.mjs && npm run build -w clockify-sdk-ts-115 && cd .. && CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' stryker run mcp/stryker.conf.json",
     "test:watch": "node ../scripts/generate-package-versions.mjs && vitest",
-    "type-check": "node ../scripts/generate-package-versions.mjs && tsc -p tsconfig.json --noEmit",
+    "type-check": "node ../scripts/generate-package-versions.mjs && tsc -p tsconfig.json --noEmit && tsc -p tsconfig.app.json --noEmit",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "prepublishOnly": "npm run type-check && npm test && npm run build && node ../scripts/pack-consumer-smoke.mjs --package=mcp"

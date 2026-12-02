@@ -15,6 +15,7 @@ const LOCAL_DIST_MODULES = [
     "http-context",
     "http-limits",
     "index",
+    "is-record",
     "listed-schema",
     "output-schema",
     "prompts",

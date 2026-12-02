@@ -26,26 +26,14 @@ export const registerInvoicesCommand: Registrar = (program, services) => {
         .option("--page <n>", "Page number.", parseIntArg, 1)
         .action(async function (this: Command, opts) {
             const { client, workspaceId, output } = await resolveContext(this, services);
-            const response = (await client.invoices.list({
+            const response = await client.invoices.list({
                 workspaceId,
                 page: opts.page,
                 "page-size": clampPageSize(opts.limit, 200),
-            })) as {
-                invoices?: unknown[];
-            };
+            });
             const items = response.invoices ?? [];
             const rows = items.map((raw) => {
-                const inv = raw as {
-                    id?: string;
-                    number?: string;
-                    clientId?: string;
-                    clientName?: string;
-                    currency?: string;
-                    amount?: number;
-                    status?: string;
-                    issuedDate?: string;
-                    dueDate?: string;
-                };
+                const inv: Partial<ClockifyApi.InvoiceInfoV1> = raw;
                 return {
                     id: inv.id ?? "",
                     number: inv.number ?? "",
@@ -89,13 +77,13 @@ export const registerInvoicesCommand: Registrar = (program, services) => {
             if (opts.timeViewMode !== undefined) body.timeViewMode = parseTimeViewMode(opts.timeViewMode);
             const { client, workspaceId, output } = await resolveContext(this, services);
             const req: ClockifyApi.InvoiceCreateRequest = { workspaceId, body };
-            const created = (await dispatchedWrite(this, client.invoices.create(req))) as {
+            const created: {
                 id?: string;
                 number?: string;
                 status?: string;
                 currency?: string;
                 amount?: number;
-            };
+            } = await dispatchedWrite(this, client.invoices.create(req));
             const data = {
                 id: created.id ?? "",
                 number: created.number ?? "",

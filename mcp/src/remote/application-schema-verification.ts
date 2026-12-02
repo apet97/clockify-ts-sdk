@@ -3,6 +3,7 @@ import {
     APPLICATION_CONSTRAINTS,
     CRITICAL_INDEXES,
     type ApplicationTable,
+    type ColumnSpec,
     type ConstraintSpec,
 } from "./application-schema-contract.js";
 import type { SqlConnection } from "./types.js";
@@ -152,7 +153,7 @@ export async function validateApplicationSchema(connection: SqlConnection): Prom
 function assertApplicationColumns(rows: readonly ApplicationColumn[]): void {
     const expected = new Map<string, string>();
     for (const [table, columns] of Object.entries(APPLICATION_COLUMNS)) {
-        for (const [name, [type, nullable, defaultValue]] of Object.entries(columns)) {
+        for (const [name, [type, nullable, defaultValue]] of Object.entries<ColumnSpec>(columns)) {
             expected.set(`${table}.${name}`, columnSignature(type, nullable, defaultValue ?? null));
         }
     }

@@ -2,7 +2,7 @@
 import { createServer, type Server } from "node:http";
 import { parseArgs } from "node:util";
 
-import { resolvesToModule } from "./direct-invocation.js";
+import { isParseArgsError, resolvesToModule } from "./direct-invocation.js";
 import { requireExactHttpsUrl } from "./http-url.js";
 import {
     createClockifyMcpHttpHandler,
@@ -811,15 +811,6 @@ function startConfirmationCleanup(
     }, EXPIRED_CONFIRMATION_CLEANUP_MS);
     timer.unref();
     return timer;
-}
-
-function isParseArgsError(error: unknown): boolean {
-    return (
-        error instanceof TypeError &&
-        "code" in error &&
-        typeof error.code === "string" &&
-        error.code.startsWith("ERR_PARSE_ARGS_")
-    );
 }
 
 if (resolvesToModule(process.argv[1], import.meta.filename)) {

@@ -75,7 +75,7 @@ describe("Reports ledger DOM renderer", () => {
             expect(document.querySelector("tbody")?.textContent).toContain("1,200.01\u00a0CAD");
             expect(document.querySelector(".chart-value")?.textContent).toBe("1,200.01\u00a0CAD");
             expect(document.querySelector(".chart-row")?.getAttribute("aria-label")).toContain("1,200.01\u00a0CAD");
-            expect([...document.querySelectorAll("th")].map(th => th.textContent)).toContain("Amount");
+            expect(Array.from(document.querySelectorAll("th")).map(th => th.textContent)).toContain("Amount");
         }
     });
 
@@ -83,7 +83,7 @@ describe("Reports ledger DOM renderer", () => {
         const amounts = [1, -501, Number.MAX_SAFE_INTEGER];
         view.render(normalizeSummaryReport({ groupOne: amounts.map(amount => ({ currency: "JPY", amount })) },
             { ...RANGE, groups: ["PROJECT"] }));
-        expect([...document.querySelectorAll("tbody tr td:last-child")].map(cell => cell.textContent))
+        expect(Array.from(document.querySelectorAll("tbody tr td:last-child")).map(cell => cell.textContent))
             .toEqual(["0.01\u00a0JPY", "−5.01\u00a0JPY", "90,071,992,547,409.91\u00a0JPY"]);
     });
 
@@ -194,7 +194,7 @@ describe("Reports ledger DOM renderer", () => {
         const ruler = required(document.querySelector("#ruler"), "ruler");
         expect(ruler.getAttribute("aria-label")).toContain(start === end ? start : `${start} to ${end}`);
         expect(Array.from(ruler.children, (tick) => tick.textContent)).toEqual([start, "", "", middle, "", "", end]);
-        const marks = [...ruler.children].filter((tick) => tick.textContent === "");
+        const marks = Array.from(ruler.children).filter((tick) => tick.textContent === "");
         expect(marks).toHaveLength(4);
         expect(marks.every((tick) => tick.getAttribute("aria-hidden") === "true")).toBe(true);
     });
@@ -205,9 +205,9 @@ describe("Reports ledger DOM renderer", () => {
         view.render(normalizeDetailedReport({ timeEntries: [
             { timeInterval: { start } }, { timeInterval: { start: later, end: later } },
         ] }, { dateRangeStart: RANGE.dateRangeStart, dateRangeEnd: RANGE.dateRangeEnd, page: 1, pageSize: 50 }));
-        const times = [...document.querySelectorAll("tbody time")];
+        const times = Array.from(document.querySelectorAll("tbody time"));
         expect(times.map((el) => el.getAttribute("datetime"))).toEqual([start, later]);
-        expect(times.map((el) => [...el.children].map((part) => part.textContent))).toEqual([
+        expect(times.map((el) => Array.from(el.children).map((part) => part.textContent))).toEqual([
             ["2026-11-10", "09:00"], ["2026-11-10", "10:00:23.125"],
         ]);
         expect(document.body.textContent?.match(/UTC/gu)).toHaveLength(1);
@@ -215,7 +215,7 @@ describe("Reports ledger DOM renderer", () => {
         const style = document.createElement("style");
         style.textContent = await readFile(resolve(TEMPLATE_PATH, "../widget.css"), "utf8");
         document.head.append(style);
-        for (const part of document.querySelectorAll("tbody time > *")) {
+        for (const part of Array.from(document.querySelectorAll("tbody time > *"))) {
             expect(getComputedStyle(part).whiteSpace).toBe("nowrap");
         }
     });
@@ -225,7 +225,7 @@ describe("Reports ledger DOM renderer", () => {
         const date = "2026-08-04T00:00:00+02:00";
         view.render(normalizeAttendanceReport({ entities: [{ date, startTime, endTime: "09:05" }] },
             { ...RANGE, page: 1, pageSize: 50 }));
-        const times = [...document.querySelectorAll("tbody time")];
+        const times = Array.from(document.querySelectorAll("tbody time"));
         expect(times.map((el) => el.getAttribute("datetime"))).toEqual([date, startTime, "09:05"]);
         expect(times.map((el) => el.textContent)).toEqual(["2026-08-04 00:00", "2026-08-04 01:15", "09:05"]);
         expect(document.body.textContent?.match(/Europe\/Belgrade/gu)).toHaveLength(1);
@@ -281,7 +281,7 @@ describe("Reports ledger DOM renderer", () => {
         if (model.view.kind !== "summary") throw new Error("Expected summary view");
         expect(model.view.chart.at(-1)).toMatchObject({ label: "Other", durationSeconds: null });
         view.render(model);
-        const labels = [...document.querySelectorAll("[aria-label]")].map((element) =>
+        const labels = Array.from(document.querySelectorAll("[aria-label]")).map((element) =>
             element.getAttribute("aria-label") ?? "",
         );
         expect(labels.some((label) => /Other: 0:00/u.test(label))).toBe(false);
@@ -340,7 +340,7 @@ describe("Reports ledger DOM renderer", () => {
         );
         view.render(model);
 
-        expect([...document.querySelectorAll("#ruler .ruler-tick")].map((tick) => tick.textContent)).toEqual([
+        expect(Array.from(document.querySelectorAll("#ruler .ruler-tick")).map((tick) => tick.textContent)).toEqual([
             "2026-08-03", "2026-08-04", "2026-08-05", "2026-08-06", "2026-08-07", "2026-08-08", "2026-08-09",
         ]);
         expect(document.querySelectorAll("td.heat")).toHaveLength(7);

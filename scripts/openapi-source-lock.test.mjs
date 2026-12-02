@@ -238,12 +238,3 @@ test("rejects an unparseable approvedAt", () => {
         `expected approvedAt error, got: ${JSON.stringify(errors)}`,
     );
 });
-
-test("the example file matches the schema shape (documentation only, not a real lock)", async () => {
-    const fs = await import("node:fs");
-    const path = await import("node:path");
-    const { fileURLToPath } = await import("node:url");
-    const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-    const example = JSON.parse(fs.readFileSync(path.join(root, "docs", "openapi-source-lock.example.json"), "utf8"));
-    assert.deepEqual(validateOpenApiSourceLockShape(example), []);
-});

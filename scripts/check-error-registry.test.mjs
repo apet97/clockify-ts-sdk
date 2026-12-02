@@ -1,81 +1,45 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const checker = path.join(root, "scripts", "check-error-registry.mjs");
-const contractPath = path.join(root, "docs", "error-registry-contract.json");
+import { checkErrorRegistry } from "./check-error-registry.mjs";
 
-function runChecker() {
-    return spawnSync(process.execPath, [checker], { cwd: root, encoding: "utf8" });
+const readReal = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+
+function check(changeCodes = () => {}, changeText = (_file, text) => text) {
+    const { codes } = JSON.parse(readReal("docs/error-codes.json"));
+    changeCodes(codes);
+    return checkErrorRegistry(codes, (file) => changeText(file, readReal(file)));
+}
+const find = (codes, name) => codes.find(({ code }) => code === name);
+
+test("the real registry passes", () => {
+    assert.deepEqual(check(), []);
+});
+
+for (const [name, change, expected] of [
+    ["a code is removed", (codes) => codes.splice(0, 1), "the registry must have invalid_request once"],
+    ["a code is repeated", (codes) => codes.push(codes[0]), "the registry must have invalid_request once"],
+    ["a code is added", (codes) => codes.push({ ...codes[0], code: "new_code" }), "the registry has the unknown code new_code"],
+    ["a field is missing", (codes) => delete codes[0].recovery, "invalid_request: recovery is missing or invalid"],
+    ["a code has no surface", (codes) => { codes[0].surfaces = []; }, "invalid_request: surfaces is missing or invalid"],
+    ["a reachable code becomes unreachable", (codes) => { find(codes, "conflict").reachable = false; }, "conflict: a reachable code needs a test and an unreachable one has none"],
+    ["an unreachable code becomes reachable", (codes) => { find(codes, "dead_route").reachable = true; }, "dead_route: a reachable code needs a test and an unreachable one has none"],
+]) {
+    test(`fails when ${name}`, () => assert.deepEqual(check(change), [expected]));
 }
 
-function withMutatedContract(mutate, fn) {
-    const original = readFileSync(contractPath, "utf8");
-    try {
-        const contract = JSON.parse(original);
-        mutate(contract);
-        writeFileSync(contractPath, JSON.stringify(contract, null, 2) + "\n");
-        return fn();
-    } finally {
-        writeFileSync(contractPath, original);
-    }
-}
-
-test("the real repo passes with all 16 reachable codes carrying a per-code test reference", () => {
-    const result = runChecker();
-    assert.equal(result.status, 0, result.stdout + result.stderr);
-    assert.match(result.stdout, /16 with per-code test references/);
+test("fails when the test of a code only mentions it", () => {
+    const failures = check(undefined, (file, text) => (file === "mcp/tests/tasks-tool.test.ts" ? 'test("returns conflict", () => {}); // "conflict"' : text));
+    assert.deepEqual(failures, ["conflict: mcp/tests/tasks-tool.test.ts does not assert it"]);
 });
 
-test("removing a reachable code's testReferences entry reds naming that code", () => {
-    const result = withMutatedContract(
-        (contract) => {
-            delete contract.testReferences.conflict;
-        },
-        () => runChecker(),
-    );
-    assert.equal(result.status, 1, result.stdout + result.stderr);
-    assert.match(result.stderr, /reachable code "conflict" has no contract\.testReferences entry/);
+test("fails when no classifier returns a code without an HTTP status", () => {
+    const failures = check(undefined, (file, text) => (file === "mcp/src/result.ts" ? text.replace('code = "setup_required"', "") : text));
+    assert.deepEqual(failures, ["setup_required: no classifier returns it"]);
 });
 
-test("pointing a reference at a file that does not ground the code reds -- a title mention is not enough", () => {
-    const result = withMutatedContract(
-        (contract) => {
-            contract.testReferences.conflict = [
-                { file: "mcp/tests/setup-required.test.ts", codeLiteral: "conflict" },
-            ];
-        },
-        () => runChecker(),
-    );
-    assert.equal(result.status, 1, result.stdout + result.stderr);
-    assert.match(
-        result.stderr,
-        /contract\.testReferences\.conflict: "mcp\/tests\/setup-required\.test\.ts" does not contain a grounding assertion/,
-    );
-});
-
-test("a codeLiteral that does not match its own key reds", () => {
-    const result = withMutatedContract(
-        (contract) => {
-            contract.testReferences.conflict[0].codeLiteral = "not_found";
-        },
-        () => runChecker(),
-    );
-    assert.equal(result.status, 1, result.stdout + result.stderr);
-    assert.match(result.stderr, /codeLiteral must equal "conflict"/);
-});
-
-test("pointing a reference at a nonexistent file reds", () => {
-    const result = withMutatedContract(
-        (contract) => {
-            contract.testReferences.conflict[0].file = "mcp/tests/does-not-exist.test.ts";
-        },
-        () => runChecker(),
-    );
-    assert.equal(result.status, 1, result.stdout + result.stderr);
-    assert.match(result.stderr, /file "mcp\/tests\/does-not-exist\.test\.ts" does not exist/);
+test("fails when the SDK has no copy of a code", () => {
+    const failures = check(undefined, (file, text) => (file === "wrapper/error-codes.ts" ? text.replace('"code": "conflict"', "") : text));
+    assert.deepEqual(failures, ["conflict: wrapper/error-codes.ts has no copy (run make error-docs)"]);
 });

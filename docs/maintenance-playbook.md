@@ -1,18 +1,8 @@
-# Maintenance Playbook
+# Maintenance playbook
 
-This playbook keeps the SDK, CLI, MCP, OpenAPI snapshot, and generated TypeScript
-core maintainable without depending on a paid hosted SDK generator. It is the
-operator path for routine upkeep, dependency updates, generator bumps, Clockify
-API drift, release rehearsals, and rollback.
-
-## Maintenance cadence
-
-| Cadence | Owner action | Proof gate |
-|---|---|---|
-| Every local change | Run the focused gates for the touched surface ([`quality-gates.md`](./quality-gates.md)). | The focused target, then `make contract-gates`. |
-| Weekly when active | Refresh product-surface, README tables, troubleshooting, operation parity, and risk register decisions if code moved. | `make perfect-fast` when verification is allowed. |
-| Monthly | Review dependency pins, Node runtime floor, local SDK generator wiring, spec provenance, mock/replay coverage, risk register, and performance-budget calibration. | `make dependency-boundary`, `make generator-independence`, `make sdk-codegen-drift`. |
-| Before release or handoff | Run packed-consumer proof, release-blocking proof, and command receipts. | `make perfect-full`, `make pack-smoke`, `make release-proof`. |
+Procedures for upkeep: who owns which operation, key rotation, dependency and spec changes,
+API drift, the live-evidence campaign and rollback. [`releasing.md`](./releasing.md) has the
+release, and [`maintainer-notes.md`](./maintainer-notes.md) has the traps.
 
 ## Operations ownership and cadence
 
@@ -28,7 +18,7 @@ the stated receipt.
 | Live-evidence campaign | Maintainer with sacrificial-workspace authority and a separate human approver | Run it once after a batch changes any campaign input. Do not split one campaign-input batch across campaigns. |
 | `perfect-live` | Maintainer with sacrificial-workspace authority | Run it ad hoc when a change needs live proof or before a release or handoff that claims live readiness. |
 | `NPM_TOKEN` rotation | Maintainer with npm publish and GitHub secret access | Only while the optional token fallback is configured (release workflows otherwise publish through npm Trusted Publishing). Rotate it after each npm publication. Never put the token in a receipt. |
-| Release tag push | Release maintainer with explicit approval | Follow the [CI and workflow policy](./ci-policy.md). Push the SDK tag first. Wait for its registry and attestation proof before you push a CLI or MCP tag. Never publish from a laptop. |
+| Release tag push | Release maintainer with explicit approval | Follow [releasing](./releasing.md). |
 
 ## Sandbox key rotation
 
@@ -61,7 +51,7 @@ Clockify sandbox and the repository secrets must do it.
 1. Identify the package surface: SDK wrapper, CLI, MCP, root scripts, local generator,
    corrected spec, or documentation-only.
 2. Read `docs/dependency-policy.md`, `docs/package-contract.json`, and
-   `docs/dependency-boundary.json` before changing versions.
+   `scripts/check-dependency-boundary.mjs` before changing versions.
 3. Keep runtime dependencies small. Prefer dev tooling over runtime expansion.
 4. Update lockfiles only for the package being changed.
 5. Update changelogs when package behavior, installs, commands, exports, or
@@ -130,28 +120,6 @@ campaign and import scripts fail closed if an input, artifact, or approval chang
 7. Run `make live-evidence-currentness`. Keep the campaign, approval, import, and
    currentness outputs in the handoff receipt. Never include raw credentials or
    workspace data.
-
-## Release rehearsal procedure
-
-1. Confirm `docs/risk-register.md` has no unowned open release blocker.
-2. Run package gates for SDK, CLI, and MCP when verification is allowed.
-3. Run `make pack-smoke` to test tarballs in clean consumer projects.
-4. Keep npm publication disabled by default; do not touch release workflow or
-   auth without explicit maintainer approval.
-5. Capture command receipts only from real command output.
-
-## Support bundle maintenance rule
-
-For release rehearsal, rollback, handoff, or final-readiness maintenance, create
-or refresh the support bundle:
-
-```bash
-node scripts/create-support-bundle.mjs --output /tmp/clockify-support-bundle.json
-```
-
-Inspect the bundle before changing risk status, claiming readiness, or handing
-work to another maintainer, and preserve its `safeCommandHints` in the final
-receipt when they explain why the repo is blocked or safe to continue.
 
 ## Rollback procedure
 

@@ -4,157 +4,131 @@
   "classifications": [
     {
       "operationId": "uploadImage",
-      "sdkNaming": "operationId-derived",
       "generatedGroup": "files",
       "generatedMethod": "uploadImage"
     },
     {
       "operationId": "getCurrentUser",
-      "sdkNaming": "operationId-derived",
       "generatedGroup": "users",
       "generatedMethod": "getCurrentUser"
     },
     {
       "operationId": "addLimitedUsersWithInfo",
-      "sdkNaming": "operationId-derived",
       "generatedGroup": "workspaces",
       "generatedMethod": "addLimitedUsersWithInfo"
     },
     {
       "operationId": "generateDetailedReportV1",
-      "sdkNaming": "operationId-derived",
       "generatedGroup": "expenseReport",
       "generatedMethod": "generateDetailedReportV1"
     },
     {
       "operationId": "changeRecurringPeriod",
-      "sdkNaming": "operationId-derived",
       "generatedGroup": "scheduling",
       "generatedMethod": "changeRecurringPeriod"
     },
     {
       "operationId": "changeTimeOffRequestStatus",
-      "sdkNaming": "operationId-derived",
       "generatedGroup": "timeOff",
       "generatedMethod": "changeTimeOffRequestStatus"
     },
     {
       "operationId": "deleteMany",
-      "sdkNaming": "operationId-derived",
       "generatedGroup": "timeEntries",
       "generatedMethod": "deleteMany"
     },
     {
       "operationId": "updateUserStatus",
-      "sdkNaming": "operationId-derived",
       "generatedGroup": "workspaces",
       "generatedMethod": "updateUserStatus"
     },
     {
       "operationId": "updateUserCostRate",
-      "sdkNaming": "operationId-derived",
       "generatedGroup": "workspaces",
       "generatedMethod": "updateUserCostRate"
     },
     {
       "operationId": "updateUserCustomFieldValue",
-      "sdkNaming": "operationId-derived",
       "generatedGroup": "users",
       "generatedMethod": "updateUserCustomFieldValue"
     },
     {
       "operationId": "updateUserHourlyRate",
-      "sdkNaming": "operationId-derived",
       "generatedGroup": "workspaces",
       "generatedMethod": "updateUserHourlyRate"
     },
     {
       "operationId": "findUserTeamManagers",
-      "sdkNaming": "operationId-derived",
       "generatedGroup": "users",
       "generatedMethod": "findUserTeamManagers"
     },
     {
       "operationId": "filterWorkspaceUsers",
-      "sdkNaming": "operationId-derived",
       "generatedGroup": "users",
       "generatedMethod": "filterWorkspaceUsers"
     },
     {
       "operationId": "getWebhookEventStatusesWithLatestLog",
-      "sdkNaming": "operationId-derived",
       "generatedGroup": "webhooks",
       "generatedMethod": "getWebhookEventStatusesWithLatestLog"
     },
     {
       "operationId": "getMultipleTimeEntries",
-      "sdkNaming": "operationId-derived",
       "generatedGroup": "timeEntries",
       "generatedMethod": "getMultipleTimeEntries"
     },
     {
       "operationId": "createBalanceAssignment",
-      "sdkNaming": "operationId-derived",
       "generatedGroup": "balanceAssignment",
       "generatedMethod": "createBalanceAssignment"
     },
     {
       "operationId": "getBalanceAssignmentsForUserAndPolicy",
-      "sdkNaming": "operationId-derived",
       "generatedGroup": "balanceAssignment",
       "generatedMethod": "getBalanceAssignmentsForUserAndPolicy"
     },
     {
       "operationId": "updateBalanceAssignment",
-      "sdkNaming": "operationId-derived",
       "generatedGroup": "balanceAssignment",
       "generatedMethod": "updateBalanceAssignment"
     },
     {
       "operationId": "deleteBalanceAssignment",
-      "sdkNaming": "operationId-derived",
       "generatedGroup": "balanceAssignment",
       "generatedMethod": "deleteBalanceAssignment"
     },
     {
       "operationId": "getProjectTotals",
-      "sdkNaming": "operationId-derived",
       "generatedGroup": "schedulingDeprecated",
       "generatedMethod": "getProjectTotals"
     },
     {
       "operationId": "getTemplates",
-      "sdkNaming": "operationId-derived",
       "generatedGroup": "templateDeprecated",
       "generatedMethod": "getTemplates"
     },
     {
       "operationId": "createMany",
-      "sdkNaming": "operationId-derived",
       "generatedGroup": "templateDeprecated",
       "generatedMethod": "createMany"
     },
     {
       "operationId": "getTemplate",
-      "sdkNaming": "operationId-derived",
       "generatedGroup": "templateDeprecated",
       "generatedMethod": "getTemplate"
     },
     {
       "operationId": "update",
-      "sdkNaming": "operationId-derived",
       "generatedGroup": "templateDeprecated",
       "generatedMethod": "update"
     },
     {
       "operationId": "delete_1",
-      "sdkNaming": "operationId-derived",
       "generatedGroup": "templateDeprecated",
       "generatedMethod": "delete1"
     },
     {
       "operationId": "removeMember",
-      "sdkNaming": "operationId-derived",
       "generatedGroup": "workspaceDeprecated",
       "generatedMethod": "removeMember"
     }

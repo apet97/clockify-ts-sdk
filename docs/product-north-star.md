@@ -16,29 +16,45 @@ The [vendor adoption procedure](./naming-taxonomy-policy.md#if-clockify-adopts-t
 
 - **One trusted API truth.** The corrected spec in this repository owns the
   API shape, with live probes, discrepancy evidence and drift gates behind
-  it. It is not edited to make a local build pass.
+  it. It is not edited to make a local build pass, and generated output is
+  never repaired by hand.
 - **Generated core, durable public layer.** Local generator output stays
-  replaceable. Public convenience APIs live in small wrapper files with
-  focused tests and stable exports.
+  replaceable. Users touch the SDK wrapper, CLI commands and MCP tools.
+  Public convenience APIs live in small wrapper files with focused tests
+  and stable exports.
 - **One Clockify vocabulary.** SDK, CLI, MCP, docs, changelog, examples,
   and tests use the same names for resources, workflows, errors, and
   recovery actions.
 - **Receipts over magic.** Mutations return useful IDs and changed sets.
   Recoverable failures return stable codes and next steps. Agent-facing
   workflows return `next` actions instead of making the caller guess.
+  Messages can change. Error codes, recovery hints, request IDs and retry
+  guidance are the contract.
+- **Visible parity.** If a workflow exists in MCP, the related SDK and CLI
+  path is obvious. If the Go MCP covers more, the gap is named.
+- **Boringly safe writes.** Risky CLI and MCP writes have dry-run,
+  confirmation and stable cleanup, or a documented reason the operation
+  is already safe.
 - **Thin layers.** Every abstraction must earn its place by reducing
   repeated complexity, preserving generated-code replaceability, or
   making user workflows measurably easier.
-- **Live evidence where it matters.** Type checks and unit tests are not
-  enough for publish/readiness claims. Anything touching real Clockify
-  semantics needs a sandbox probe or a deliberately documented reason it
-  cannot be probed.
+- **Live evidence where it matters.** Deterministic mock and replay tests
+  cover local behavior. Type checks and unit tests are not enough for
+  publish/readiness claims. Anything touching real Clockify semantics
+  needs a sandbox probe or a deliberately documented reason it cannot be
+  probed.
+- **Tarballs are the real artifact.** A fresh consumer project installs the
+  packed SDK, CLI and MCP tarballs and proves that imports and bins work.
 - **Docs as product.** README snippets, CLI examples, MCP examples, and
   generated resource docs must be runnable or explicitly marked as
   illustrative. No stale names, no catch-all lists, no generic SDK hype.
+  Tables of commands, tools, exports, packages, versions and gates come
+  from metadata or a checker. Prose is for judgment, not inventories.
 - **One-command proof.** A non-coder should be able to run root targets
   for fast local proof, full generation/package proof, and explicit
-  sandbox/live proof without remembering package internals.
+  sandbox/live proof without remembering package internals. `make help`
+  lists them, and first-run confusion starts with `make repo-doctor`. A
+  release or readiness claim needs a command that proves it.
 
 ## Current Package Roles
 
@@ -91,26 +107,6 @@ The [vendor adoption procedure](./naming-taxonomy-policy.md#if-clockify-adopts-t
    - Root gates (`make perfect-fast`, `make perfect-full`,
      `make perfect-live`) connect the package-specific proof chain into
      one operator-facing surface.
-
-## How Agents Should Code Here
-
-1. Read `CONTRIBUTING.md`, then the package README you are touching, then the
-   nearest tests.
-2. Check `git status --short --branch` and preserve user-owned dirty
-   changes.
-3. If the change is spec-shaped, start in `spec/corrected/`. If it is public SDK
-   ergonomics, start in `wrapper/`. If it is workflow/agent behavior,
-   compare `mcp/` with GOCLMCP's `docs/tool-catalog.json` and
-   `docs/agent-cookbook.md`.
-4. Write or update a focused failing test before behavior changes.
-5. Make the smallest durable implementation. Delete duplicated or
-   ornamental code when a simpler local pattern exists.
-6. Run the package gates for the touched area. Add live sandbox proof
-   when behavior claims depend on Clockify runtime behavior.
-7. Update docs and changelogs in the same change as user-visible
-   behavior.
-8. Finish with exact evidence: files changed, commands run, what passed,
-   and what remains risky.
 
 ## What To Remove, Not Add
 

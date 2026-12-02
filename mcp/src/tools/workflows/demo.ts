@@ -3,6 +3,7 @@ import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
 import { clientUpdate, projectUpdate, taskUpdate } from "clockify-sdk-ts-115/updates";
 
 
+import { isRecord } from "../../is-record.js";
 import { dispatchedWrite, errorResult, PartialWorkflowError, successResult } from "../../result.js";
 import { collectPagedList } from "../paging.js";
 
@@ -573,8 +574,4 @@ function prefixMatches(items: unknown, prefix: string): AnyRecord[] {
     return Array.isArray(items)
         ? items.filter(isRecord).filter((item) => str(item.name).startsWith(prefix))
         : [];
-}
-
-function isRecord(value: unknown): value is AnyRecord {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
 }

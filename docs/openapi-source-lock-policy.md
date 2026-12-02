@@ -20,8 +20,8 @@ campaign.
 
 ## What the lock records
 
-Shape is defined in `docs/openapi-source-lock.schema.json` and enforced
-offline by `scripts/lib/openapi-source-lock.mjs`:
+`scripts/lib/openapi-source-lock.mjs` defines and enforces the shape
+offline:
 
 - `repositoryUrl` — an HTTPS `github.com/<owner>/<repo>` URL. No other host,
   no embedded credentials.

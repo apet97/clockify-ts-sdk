@@ -47,19 +47,6 @@ const baseContract = () => ({
     retiredWorkflows: [
         { path: ".github/workflows/ci-cli.yml", reason: "consolidated into ci.yml" },
     ],
-    actionPinning: {
-        purpose: "fixture",
-        enforcedFor: [".github/workflows/ci.yml"],
-        knownUnpinned: [
-            {
-                path: ".github/workflows/gap.yml",
-                unpinnedUses: ["actions/setup-node@v5"],
-                openRisk: "moving tag",
-                closureTarget: "pin to SHA",
-                discoveredBy: "fixture",
-            },
-        ],
-    },
     supportingDocs: [{ path: "CONTRIBUTING.md", mustContain: ["Never run `npm publish`"] }],
 });
 
@@ -83,7 +70,6 @@ const baseFiles = () => ({
         "      - run: node scripts/check-ci-contract.mjs",
         "",
     ].join("\n"),
-    ".github/workflows/gap.yml": "      - uses: actions/setup-node@v5\n",
     "CONTRIBUTING.md": "Never run `npm publish` from a laptop.\n",
 });
 
@@ -95,7 +81,7 @@ const withCrossVersion = (contract, { legNode = "22.13.0", releaseNode = "22.13.
         targetWorkflows: [".github/workflows/release.yml"],
         reason: "fixture",
     };
-    contract.actionPinning.enforcedFor.push(".github/workflows/release.yml");
+    contract.workflows.push({ path: ".github/workflows/release.yml" });
     return { contract, legNode, releaseNode };
 };
 
@@ -215,40 +201,26 @@ test("a retired workflow that still exists fails", async () => {
     assert.match(stderr, /was retired but still exists/);
 });
 
-test("a workflow governed by neither pin list fails", async () => {
+test("a workflow that the contract does not list fails", async () => {
     const files = baseFiles();
-    files[".github/workflows/brand-new.yml"] = "      - uses: actions/checkout@v5\n";
+    files[".github/workflows/brand-new.yml"] = `      - uses: actions/checkout@${PIN} # v5\n`;
     const { code, stderr } = await run({ files });
     assert.equal(code, 1);
-    assert.match(stderr, /brand-new\.yml exists but is in neither enforcedFor nor knownUnpinned/);
+    assert.match(stderr, /brand-new\.yml exists but docs\/ci-contract\.json does not list it/);
 });
 
-test("an unpinned action in an enforced workflow fails", async () => {
-    const files = baseFiles();
-    files[".github/workflows/ci.yml"] = files[".github/workflows/ci.yml"].replace(
-        `actions/checkout@${PIN} # v7.0.1`,
-        "actions/checkout@v5",
-    );
-    const { code, stderr } = await run({ files });
-    assert.equal(code, 1);
-    assert.match(stderr, /is not SHA pinned/);
-});
-
-test("a recorded pin gap that is now pinned must be promoted", async () => {
-    const files = baseFiles();
-    files[".github/workflows/gap.yml"] = `      - uses: actions/setup-node@${PIN} # v5\n`;
-    const { code, stderr } = await run({ files });
-    assert.equal(code, 1);
-    assert.match(stderr, /move it from knownUnpinned to enforcedFor/);
-});
-
-test("a pin gap missing its risk record fails", async () => {
-    const contract = baseContract();
-    delete contract.actionPinning.knownUnpinned[0].closureTarget;
-    const { code, stderr } = await run({ contract });
-    assert.equal(code, 1);
-    assert.match(stderr, /must record closureTarget/);
-});
+for (const use of ["actions/checkout@v5", `actions/checkout@${PIN.slice(0, 39)} # v7.0.1`, `actions/checkout@${PIN} # main`]) {
+    test(`the action reference ${use} fails`, async () => {
+        const files = baseFiles();
+        files[".github/workflows/ci.yml"] = files[".github/workflows/ci.yml"].replace(
+            `actions/checkout@${PIN} # v7.0.1`,
+            use,
+        );
+        const { code, stderr } = await run({ files });
+        assert.equal(code, 1);
+        assert.match(stderr, /ci\.yml action is not SHA pinned/);
+    });
+}
 
 test("a supporting doc that drops its marker fails", async () => {
     const files = baseFiles();

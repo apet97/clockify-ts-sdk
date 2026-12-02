@@ -3,13 +3,13 @@ import type { Command } from "commander";
 
 import { UsageError } from "../failure.js";
 import { printRecords } from "../output.js";
-import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
 import {
     clampPageSize,
     parseIntArg,
     parseTimeViewMode,
+    printDeleted,
     promoteDateBoundary,
     requireCurrentUserId,
     resolveContext,
@@ -61,14 +61,7 @@ export const registerEntriesCommand: Registrar = (program, services) => {
             if (timeViewMode !== undefined) req.timeViewMode = timeViewMode;
             const items = await client.timeEntries.listForUser(req);
             const rows = items.map((raw) => {
-                const e = raw as {
-                    id?: string;
-                    description?: string;
-                    projectId?: string | null;
-                    taskId?: string | null;
-                    billable?: boolean;
-                    timeInterval?: { start?: string; end?: string; duration?: string };
-                };
+                const e: Partial<ClockifyApi.TimeEntry> = raw;
                 return {
                     id: e.id ?? "",
                     description: e.description ?? "",
@@ -129,17 +122,12 @@ export const registerEntriesCommand: Registrar = (program, services) => {
         .action(async function (this: Command, id: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
             await dispatchedWrite(this, client.timeEntries.delete({ workspaceId, timeEntryId: id }));
-            printReceipt(
-                {
-                    ok: true,
-                    action: "entries.delete",
-                    entity: "time_entry",
-                    ids: { entryId: id },
-                    data: { id, deleted: true, message: `deleted time entry ${id}` },
-                    changed: { deleted: [{ type: "time_entry", id }] },
-                    next: [{ command: "clk115 entries list --json", reason: "Verify the entry no longer appears." }],
-                },
-                output,
-            );
+            printDeleted(output, {
+                action: "entries.delete",
+                entity: "time_entry",
+                id,
+                ids: { entryId: id },
+                list: "entries list",
+            });
         });
 };

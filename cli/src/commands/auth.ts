@@ -32,7 +32,7 @@ async function keychain(services: Services) {
 }
 
 async function reachableWorkspace(client: ClockifyClient, wanted: string | undefined) {
-    const workspaces = (await client.workspaces.list()) as ReadonlyArray<{ id?: string; name?: string }>;
+    const workspaces: ReadonlyArray<{ id?: string; name?: string }> = await client.workspaces.list();
     const found = workspaces.find(({ id }) => id === wanted);
     if (found?.id !== undefined) return { id: found.id, name: found.name ?? "" };
     const choices = workspaces.map(({ id, name }) => `${id ?? "?"} (${name ?? "unnamed"})`).join(", ");

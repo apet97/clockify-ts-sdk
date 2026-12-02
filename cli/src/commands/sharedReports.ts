@@ -6,7 +6,13 @@ import { printObject, printRecords, type OutputRecord } from "../output.js";
 import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
-import { parseTimeViewMode, resolveBaseContext, resolveContext, TIME_VIEW_MODE_HELP } from "./helpers.js";
+import {
+    parseTimeViewMode,
+    printDeleted,
+    resolveBaseContext,
+    resolveContext,
+    TIME_VIEW_MODE_HELP,
+} from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -27,19 +33,7 @@ async function readReportBody(response: {
     }
 }
 
-export const SHARED_REPORT_FILTER_EXPORT_TYPES = ["JSON_V1", "JSON", "CSV", "XLSX", "PDF"] as const;
 const SHARED_REPORT_VIEW_EXPORT_TYPES = ["JSON_V1", "JSON", "CSV"] as const;
-export const SUMMARY_GROUPS = [
-    "CLIENT",
-    "PROJECT",
-    "TASK",
-    "DATE",
-    "WEEK",
-    "MONTH",
-    "TIMEENTRY",
-    "USER",
-    "TAG",
-] as const satisfies readonly ClockifyApi.SummaryGroup[];
 
 export const registerSharedReportsCommand: Registrar = (program, services) => {
     const shared = program
@@ -124,10 +118,10 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
             );
             const { client, workspaceId, output } = await resolveContext(this, services);
             const request: ClockifyApi.SharedReportCreate = { workspaceId, body };
-            const created = (await dispatchedWrite(this, client.sharedReports.create(request))) as {
+            const created: {
                 id?: string;
                 name?: string;
-            };
+            } = await dispatchedWrite(this, client.sharedReports.create(request));
             const data = { id: created.id ?? "", name: created.name ?? opts.name };
             printReceipt(
                 {
@@ -172,10 +166,10 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
                 sharedReportId: id,
                 body,
             };
-            const updated = (await dispatchedWrite(this, client.sharedReports.update(request))) as {
+            const updated: {
                 id?: string;
                 name?: string;
-            };
+            } = await dispatchedWrite(this, client.sharedReports.update(request));
             const data = { id: updated.id ?? id, name: updated.name ?? opts.name };
             printReceipt(
                 {
@@ -203,22 +197,12 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
         .action(async function (this: Command, id: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
             await dispatchedWrite(this, client.sharedReports.delete({ workspaceId, sharedReportId: id }));
-            printReceipt(
-                {
-                    ok: true,
-                    action: "shared-reports.delete",
-                    entity: "shared_report",
-                    ids: { sharedReportId: id },
-                    data: { id, deleted: true, message: `deleted shared report ${id}` },
-                    changed: { deleted: [{ type: "shared_report", id }] },
-                    next: [
-                        {
-                            command: "clk115 shared-reports list --json",
-                            reason: "Verify the report no longer appears.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printDeleted(output, {
+                action: "shared-reports.delete",
+                entity: "shared_report",
+                id,
+                ids: { sharedReportId: id },
+                list: "shared-reports list",
+            });
         });
 };

@@ -7,7 +7,7 @@ import { printObject, printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
-import { clampPageSize, parseIntArg, resolveContext } from "./helpers.js";
+import { clampPageSize, parseIntArg, printDeleted, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -42,7 +42,7 @@ export const registerTagsCommand: Registrar = (program, services) => {
             if (opts.archived) req.archived = true;
             const items = await client.tags.list(req);
             const rows = items.map((raw) => {
-                const t = raw as { id?: string; name?: string; archived?: boolean };
+                const t: { id?: string; name?: string; archived?: boolean } = raw;
                 return {
                     id: t.id ?? "",
                     name: t.name ?? "",
@@ -59,10 +59,10 @@ export const registerTagsCommand: Registrar = (program, services) => {
         .action(async function (this: Command, name: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
             const req: ClockifyApi.TagCreate = { workspaceId, body: { name } };
-            const created = (await dispatchedWrite(this, client.tags.create(req))) as {
+            const created: {
                 id?: string;
                 name?: string;
-            };
+            } = await dispatchedWrite(this, client.tags.create(req));
             const data = { id: created.id ?? "", name: created.name ?? "" };
             printReceipt(
                 {
@@ -112,7 +112,7 @@ export const registerTagsCommand: Registrar = (program, services) => {
             const current = complete ? {} : await client.tags.get({ workspaceId, tagId: id });
             const body = tagUpdate.body(current, patch);
             const req: ClockifyApi.UpdateTagsRequest = { workspaceId, tagId: id, body };
-            const updated = (await dispatchedWrite(this, client.tags.update(req))) as { id?: string; name?: string };
+            const updated: { id?: string; name?: string } = await dispatchedWrite(this, client.tags.update(req));
             const data = { id: updated.id ?? id, name: updated.name ?? "" };
             printReceipt(
                 {
@@ -135,22 +135,12 @@ export const registerTagsCommand: Registrar = (program, services) => {
         .action(async function (this: Command, id: string) {
             const { client, workspaceId, output } = await resolveContext(this, services);
             await dispatchedWrite(this, client.tags.delete({ workspaceId, tagId: id }));
-            printReceipt(
-                {
-                    ok: true,
-                    action: "tags.delete",
-                    entity: "tag",
-                    ids: { tagId: id },
-                    data: { id, deleted: true, message: `deleted tag ${id}` },
-                    changed: { deleted: [{ type: "tag", id }] },
-                    next: [
-                        {
-                            command: "clk115 tags list --json",
-                            reason: "Verify the tag no longer appears.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printDeleted(output, {
+                action: "tags.delete",
+                entity: "tag",
+                id,
+                ids: { tagId: id },
+                list: "tags list",
+            });
         });
 };

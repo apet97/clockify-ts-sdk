@@ -341,206 +341,46 @@ describe("reports tools", () => {
         });
     });
 
-    it("accepts the live exclusive seven-day weekly boundary", async () => {
-        const captured: Record<string, unknown> = {};
-        const client = await connect(reportsContext(captured));
-        const res = await client.callTool({
-            name: "clockify_reports_weekly",
-            arguments: {
-                dateRangeStart: "2026-07-27T00:00:00.000Z",
-                dateRangeEnd: "2026-08-03T00:00:00.000Z",
-                weeklyFilter: { group: "USER", subgroup: "TIME" },
-            },
-        });
-
-        expect(res.isError).toBeFalsy();
-        expect(captured.weekly).toMatchObject({
-            dateRangeStart: "2026-07-27T00:00:00.000Z",
-            dateRangeEnd: "2026-08-03T00:00:00.000Z",
-        });
-    });
-
-    it("rejects numeric-offset weekly bounds before the reports host call", async () => {
-        const captured: Record<string, unknown> = {};
-        const client = await connect(reportsContext(captured));
-        const res = await client.callTool({
-            name: "clockify_reports_weekly",
-            arguments: {
-                dateRangeStart: "2026-03-23T00:00:00+01:00",
-                dateRangeEnd: "2026-03-30T00:00:00+02:00",
-                weeklyFilter: { group: "USER", subgroup: "TIME" },
-            },
-        });
-
-        expect(res.isError).toBe(true);
-        expect(captured.weekly).toBeUndefined();
-    });
-
-    it("accepts date-only exclusive weekly bounds", async () => {
-        const captured: Record<string, unknown> = {};
-        const client = await connect(reportsContext(captured));
-        const res = await client.callTool({
-            name: "clockify_reports_weekly",
-            arguments: {
-                dateRangeStart: "2026-07-27",
-                dateRangeEnd: "2026-08-03",
-                weeklyFilter: { group: "USER", subgroup: "TIME" },
-            },
-        });
-        expect(res.isError).toBeFalsy();
-        expect(captured.weekly).toMatchObject({
-            dateRangeStart: "2026-07-27T00:00:00.000Z",
-            dateRangeEnd: "2026-08-03T00:00:00.000Z",
-        });
-    });
-
-    it("promotes a date-only final bound to an explicit inclusive end", async () => {
-        const captured: Record<string, unknown> = {};
-        const client = await connect(reportsContext(captured));
-        const res = await client.callTool({
-            name: "clockify_reports_weekly",
-            arguments: {
-                dateRangeStart: "2026-07-27",
-                dateRangeEnd: "2026-08-02",
-                weeklyFilter: { group: "USER", subgroup: "TIME" },
-            },
-        });
-
-        expect(res.isError).toBeFalsy();
-        expect(captured.weekly).toMatchObject({
-            dateRangeStart: "2026-07-27T00:00:00.000Z",
-            dateRangeEnd: "2026-08-02T23:59:59.999Z",
-        });
-    });
-
-    it("accepts supported lowercase-T and zone-less weekly timestamps", async () => {
-        const captured: Record<string, unknown> = {};
-        const client = await connect(reportsContext(captured));
-        const res = await client.callTool({
-            name: "clockify_reports_weekly",
-            arguments: {
-                dateRangeStart: " 2026-07-27t00:00:00 ",
-                dateRangeEnd: " 2026-08-03T00:00:00Z ",
-                weeklyFilter: { group: "USER", subgroup: "TIME" },
-            },
-        });
-        expect(res.isError).toBeFalsy();
-        expect(captured.weekly).toMatchObject({
-            dateRangeStart: "2026-07-27t00:00:00",
-            dateRangeEnd: "2026-08-03T00:00:00Z",
-        });
-    });
-
-    it("accepts high-precision inclusive weekly bounds", async () => {
-        const captured: Record<string, unknown> = {};
-        const client = await connect(reportsContext(captured));
-        const res = await client.callTool({
-            name: "clockify_reports_weekly",
-            arguments: {
-                dateRangeStart: "2026-03-23T00:00:00",
-                dateRangeEnd: "2026-03-29T23:59:59.999001",
-                weeklyFilter: { group: "USER", subgroup: "TIME" },
-            },
-        });
-
-        expect(res.isError).toBeFalsy();
-        expect(captured.weekly).toMatchObject({
-            dateRangeStart: "2026-03-23T00:00:00",
-            dateRangeEnd: "2026-03-29T23:59:59.999001",
-        });
-    });
-
-    it("accepts second-precision inclusive weekly bounds", async () => {
-        const captured: Record<string, unknown> = {};
-        const client = await connect(reportsContext(captured));
-        const res = await client.callTool({
-            name: "clockify_reports_weekly",
-            arguments: {
-                dateRangeStart: "2026-03-23T00:00:00Z",
-                dateRangeEnd: "2026-03-29T23:59:59Z",
-                weeklyFilter: { group: "USER", subgroup: "TIME" },
-            },
-        });
-
-        expect(res.isError).toBeFalsy();
-        expect(captured.weekly).toMatchObject({
-            dateRangeStart: "2026-03-23T00:00:00Z",
-            dateRangeEnd: "2026-03-29T23:59:59Z",
-        });
-    });
-
-    it("rejects an inclusive weekly bound before the final second of the final day", async () => {
-        const captured: Record<string, unknown> = {};
-        const client = await connect(reportsContext(captured));
-        const res = await client.callTool({
-            name: "clockify_reports_weekly",
-            arguments: {
-                dateRangeStart: "2026-03-23T00:00:00Z",
-                dateRangeEnd: "2026-03-29T23:59:58Z",
-                weeklyFilter: { group: "USER", subgroup: "TIME" },
-            },
-        });
-
-        expect(res.isError).toBe(true);
-        expect(captured.weekly).toBeUndefined();
-    });
-
-    it("rejects a weekly window that spans eight displayed dates", async () => {
-        const captured: Record<string, unknown> = {};
-        const client = await connect(reportsContext(captured));
-        const res = await client.callTool({
-            name: "clockify_reports_weekly",
-            arguments: {
-                dateRangeStart: "2026-08-03T23:59:59Z",
-                dateRangeEnd: "2026-08-11T00:00:00Z",
-                weeklyFilter: { group: "USER", subgroup: "TIME" },
-            },
-        });
-
-        expect(res.isError).toBe(true);
-        expect(captured.weekly).toBeUndefined();
-    });
-
-    it("rejects a non-midnight weekly window", async () => {
-        const captured: Record<string, unknown> = {};
-        const client = await connect(reportsContext(captured));
-        const res = await client.callTool({
-            name: "clockify_reports_weekly",
-            arguments: {
-                dateRangeStart: "2026-08-03T01:00:00Z",
-                dateRangeEnd: "2026-08-10T00:00:00Z",
-                weeklyFilter: { group: "USER", subgroup: "TIME" },
-            },
-        });
-
-        expect(res.isError).toBe(true);
-        expect(captured.weekly).toBeUndefined();
+    const weeklyArguments = (dateRangeStart: string, dateRangeEnd: string) => ({
+        dateRangeStart,
+        dateRangeEnd,
+        weeklyFilter: { group: "USER", subgroup: "TIME" },
     });
 
     it.each([
-        ["2026-03-23T00:00:00+24:00", "2026-03-30T00:00:00+24:00"],
-        ["2026-03-23T24:00:00Z", "2026-03-30T00:00:00Z"],
-        ["2026-02-30T00:00:00Z", "2026-03-09T00:00:00Z"],
-        ["2026-03-23 00:00:00Z", "2026-03-30 00:00:00Z"],
-        ["2026-03-23T00:00:00z", "2026-03-30T00:00:00z"],
-        ["2026-03-23T00:00:00+01:00", "2026-03-30T00:00:00+01:00"],
-        ["2026-03-23T00:00", "2026-03-30T00:00"],
-        [
-            "2026-03-23T00:00:00.1234567890Z",
-            "2026-03-30T00:00:00.1234567890Z",
-        ],
-    ])("rejects malformed weekly timestamp syntax", async (start, end) => {
+        ["the live exclusive seven-day boundary", "2026-07-27T00:00:00.000Z", "2026-08-03T00:00:00.000Z", "2026-07-27T00:00:00.000Z", "2026-08-03T00:00:00.000Z"],
+        ["date-only exclusive bounds", "2026-07-27", "2026-08-03", "2026-07-27T00:00:00.000Z", "2026-08-03T00:00:00.000Z"],
+        ["a date-only final bound, sent as an inclusive end", "2026-07-27", "2026-08-02", "2026-07-27T00:00:00.000Z", "2026-08-02T23:59:59.999Z"],
+        ["lowercase-T and zone-less timestamps", " 2026-07-27t00:00:00 ", " 2026-08-03T00:00:00Z ", "2026-07-27t00:00:00", "2026-08-03T00:00:00Z"],
+        ["high-precision inclusive bounds", "2026-03-23T00:00:00", "2026-03-29T23:59:59.999001", "2026-03-23T00:00:00", "2026-03-29T23:59:59.999001"],
+        ["second-precision inclusive bounds", "2026-03-23T00:00:00Z", "2026-03-29T23:59:59Z", "2026-03-23T00:00:00Z", "2026-03-29T23:59:59Z"],
+    ])("accepts weekly bounds: %s", async (_case, start, end, sentStart, sentEnd) => {
         const captured: Record<string, unknown> = {};
         const client = await connect(reportsContext(captured));
-        const res = await client.callTool({
-            name: "clockify_reports_weekly",
-            arguments: {
-                dateRangeStart: start,
-                dateRangeEnd: end,
-                weeklyFilter: { group: "USER", subgroup: "TIME" },
-            },
-        });
+        const res = await client.callTool({ name: "clockify_reports_weekly", arguments: weeklyArguments(start, end) });
+        expect(res.isError).toBeFalsy();
+        expect(captured.weekly).toMatchObject({ dateRangeStart: sentStart, dateRangeEnd: sentEnd });
+    });
 
+    it.each([
+        ["numeric offsets", "2026-03-23T00:00:00+01:00", "2026-03-30T00:00:00+02:00"],
+        ["an inclusive end before the final second of the final day", "2026-03-23T00:00:00Z", "2026-03-29T23:59:58Z"],
+        ["a window over eight displayed dates", "2026-08-03T23:59:59Z", "2026-08-11T00:00:00Z"],
+        ["a window that does not start at midnight", "2026-08-03T01:00:00Z", "2026-08-10T00:00:00Z"],
+        ["a range other than seven calendar days", "2026-06-01T00:00:00.000Z", "2026-06-30T23:59:59.999Z"],
+        ["timestamps that merely touch seven UTC dates", "2026-07-01T23:00:00.000Z", "2026-07-07T00:00:00.000Z"],
+        ["an offset of +24:00", "2026-03-23T00:00:00+24:00", "2026-03-30T00:00:00+24:00"],
+        ["an hour of 24", "2026-03-23T24:00:00Z", "2026-03-30T00:00:00Z"],
+        ["February 30", "2026-02-30T00:00:00Z", "2026-03-09T00:00:00Z"],
+        ["a space instead of T", "2026-03-23 00:00:00Z", "2026-03-30 00:00:00Z"],
+        ["a lowercase z", "2026-03-23T00:00:00z", "2026-03-30T00:00:00z"],
+        ["a +01:00 offset", "2026-03-23T00:00:00+01:00", "2026-03-30T00:00:00+01:00"],
+        ["no seconds", "2026-03-23T00:00", "2026-03-30T00:00"],
+        ["ten fraction digits", "2026-03-23T00:00:00.1234567890Z", "2026-03-30T00:00:00.1234567890Z"],
+    ])("rejects weekly bounds before the reports host call: %s", async (_case, start, end) => {
+        const captured: Record<string, unknown> = {};
+        const client = await connect(reportsContext(captured));
+        const res = await client.callTool({ name: "clockify_reports_weekly", arguments: weeklyArguments(start, end) });
         expect(res.isError).toBe(true);
         expect(captured.weekly).toBeUndefined();
     });
@@ -564,38 +404,6 @@ describe("reports tools", () => {
 
         expect(res.isError).toBe(true);
         expect(captured.detailed).toBeUndefined();
-    });
-
-    it("rejects weekly ranges that are not exactly seven calendar days", async () => {
-        const captured: Record<string, unknown> = {};
-        const client = await connect(reportsContext(captured));
-        const res = await client.callTool({
-            name: "clockify_reports_weekly",
-            arguments: {
-                dateRangeStart: "2026-06-01T00:00:00.000Z",
-                dateRangeEnd: "2026-06-30T23:59:59.999Z",
-                weeklyFilter: { group: "USER", subgroup: "TIME" },
-            },
-        });
-
-        expect(res.isError).toBe(true);
-        expect(captured.weekly).toBeUndefined();
-    });
-
-    it("rejects timestamps that merely touch seven UTC calendar dates", async () => {
-        const captured: Record<string, unknown> = {};
-        const client = await connect(reportsContext(captured));
-        const res = await client.callTool({
-            name: "clockify_reports_weekly",
-            arguments: {
-                dateRangeStart: "2026-07-01T23:00:00.000Z",
-                dateRangeEnd: "2026-07-07T00:00:00.000Z",
-                weeklyFilter: { group: "USER", subgroup: "TIME" },
-            },
-        });
-
-        expect(res.isError).toBe(true);
-        expect(captured.weekly).toBeUndefined();
     });
 
     it("rejects invalid operation-specific extra field types locally", async () => {

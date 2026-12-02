@@ -30,42 +30,10 @@ function isSourcePath(packageId, value) {
     );
 }
 
-export function validateMutationCalibration({
-    packageId,
-    globalFloor,
-    globalCalibrationPending,
-    moduleFloors,
-    calibrationPending,
-}) {
-    const failures = [];
-    const isCli = packageId === "cli";
-    if (globalFloor === 0) {
-        if (!isCli) {
-            failures.push(`${packageId}.globalFloor: floor 0 is permitted only for CLI first calibration`);
-        } else if (globalCalibrationPending !== true) {
-            failures.push(`${packageId}.globalFloor: floor 0 requires globalCalibrationPending: true`);
-        }
-    }
-    if (!isCli && globalCalibrationPending !== undefined) {
-        failures.push(`${packageId}.globalCalibrationPending: is permitted only for CLI first calibration`);
-    }
-    if (isCli && globalFloor !== 0 && globalCalibrationPending !== undefined) {
-        failures.push(`${packageId}.globalCalibrationPending: must be removed once the global floor is measured`);
-    }
-    if (!isCli && calibrationPending !== undefined) {
-        failures.push(`${packageId}.calibrationPending: is permitted only for CLI first calibration`);
-    }
-    if (isCli && globalFloor === 0 && Object.values(moduleFloors ?? {}).some((floor) => floor !== 0)) {
-        failures.push(`${packageId}.moduleFloors: CLI global calibration requires every governed module floor to be 0`);
-    }
-    return failures;
-}
-
 export function validateMutationModuleFloorScope({
     packageId,
     moduleFloors,
     mutate,
-    calibrationPending,
     sourceExists,
 }) {
     const failures = [];
@@ -161,44 +129,6 @@ export function validateMutationModuleFloorScope({
     for (const filePath of [...sourcePaths].sort()) {
         if (!Object.hasOwn(moduleFloors, filePath)) {
             failures.push(`${packageId}.moduleFloors: missing active mutate source ${filePath}`);
-        }
-    }
-
-    const zeroFloorPaths = Object.entries(moduleFloors)
-        .filter(([, floor]) => floor === 0)
-        .map(([filePath]) => filePath);
-    const calibrationPaths = new Set();
-    if (calibrationPending !== undefined) {
-        if (!Array.isArray(calibrationPending) || calibrationPending.length === 0) {
-            failures.push(
-                `${packageId}.calibrationPending: must be a non-empty array when module floors contain zero`,
-            );
-        } else {
-            for (const [index, filePath] of calibrationPending.entries()) {
-                const label = `${packageId}.calibrationPending[${index}]`;
-                if (!isSourcePath(packageId, filePath)) {
-                    failures.push(`${label}: must be a repo-relative hand-written TypeScript source path`);
-                    continue;
-                }
-                if (calibrationPaths.has(filePath)) {
-                    failures.push(`${label}: duplicate source path ${filePath}`);
-                    continue;
-                }
-                calibrationPaths.add(filePath);
-                if (!sourcePaths.has(filePath)) {
-                    failures.push(`${label}: source path ${filePath} is not an active mutate source`);
-                }
-                if (moduleFloors[filePath] !== 0) {
-                    failures.push(`${label}: source path ${filePath} must have floor 0`);
-                }
-            }
-        }
-    }
-    for (const filePath of zeroFloorPaths) {
-        if (!calibrationPaths.has(filePath)) {
-            failures.push(
-                `${packageId}.moduleFloors.${filePath}: floor 0 requires calibrationPending to name this source`,
-            );
         }
     }
 

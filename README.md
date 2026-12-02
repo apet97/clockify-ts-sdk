@@ -122,40 +122,23 @@ Other agents: `clk115 skill install --dir <folder>`, or point them at [`llms.txt
 
 ## Build from source / contribute
 
-The three packages are npm workspaces; the SDK source is generated locally from the corrected
-OpenAPI snapshot — deterministic and offline (no Docker, Fern, hosted generator, or Clockify
-credentials):
+The three packages are npm workspaces. The SDK source is generated locally from the corrected
+OpenAPI in `spec/corrected/`, offline and without Docker, a hosted generator or Clockify
+credentials:
 
 ```sh
 git clone https://github.com/apet97/clockify-ts-sdk.git
 cd clockify-ts-sdk
-node scripts/repo-doctor.mjs   # run this first: no-network repo-shape check, fails fast and clearly
-npm ci                         # install all three workspaces
-make sdk-codegen               # generate output/ts-sdk/** and sync wrapper/src/**
-make perfect-fast              # local runtime/package proof: type-check, build, smoke, tests
+node scripts/repo-doctor.mjs   # checks the shape of the checkout, without network
+npm ci                         # installs all three workspaces
+make sdk-codegen               # generates output/ts-sdk and wrapper/src
+make perfect-fast              # type-check, lint, build, tests, smoke and budgets
 ```
 
-`node scripts/repo-doctor.mjs` runs no network, git, or build steps — it just confirms the repo
-shape (Node 22.13+, the three workspaces, the local-generator wiring) so a fresh clone fails fast
-before `npm ci`. The first five rows need no Clockify credentials (`release-proof` reads the
-published npm baselines); the last two need a dedicated sandbox workspace:
-
-| Gate | What it proves |
-|---|---|
-| `make contract-gates` | CI-enforced offline suite: API truth, packages, MCP/CLI contracts, security, release workflows, docs; run before push |
-| `make release-proof` | Breaking-change type-check, operation coverage, consumer cast budget, published-surface diff, live-evidence currentness (release-blocking; red until a fresh approved sandbox campaign) |
-| `make perfect-fast` | SDK/CLI/MCP runtime and package proof with npm registry audit and packed-consumer install. Uses no live Clockify credentials. |
-| `make perfect-full` | Runs `contract-gates` and `release-proof`, **and** adds slower proof: codegen and build determinism, packed-consumer smoke, coverage, and mutation-workflow wiring |
-| `make formal-verify` | TLA+ / TLC model checks for SDK request lifecycle, work-package composition, CLI batches, remote key admission, confirmations, read-only deployments, write recovery, and HTTP drain (`formal/`) |
-| `make perfect-live` | Separate explicit sandbox cleanup proof (needs a dedicated sandbox workspace `CLOCKIFY_API_KEY`) |
-| `make mcp-remote-live-proof` | Separate authenticated HTTP/OAuth/PostgreSQL acceptance against the same confirmed sandbox workspace |
-
-`make help` lists every focused gate. The contribution workflow, contract system, and
-spec/generator relationship are in [`CONTRIBUTING.md`](./CONTRIBUTING.md); the full
-documentation index is [`docs/README.md`](./docs/README.md). This repository is the source of
-the corrected OpenAPI in `spec/corrected/`;
-[`spec/corrected/local-spec-provenance.json`](./spec/corrected/local-spec-provenance.json)
-records its bytes and where it came from.
+[`CONTRIBUTING.md`](./CONTRIBUTING.md) has the rules and the checks for each kind of change.
+[Quality gates](./docs/quality-gates.md) lists every check, among them the TLA+ models
+(`make formal-verify`) and the live proof, which needs a dedicated sandbox workspace
+(`make perfect-live`). The [documentation index](./docs/README.md) has the rest.
 
 ## Layout
 
@@ -181,7 +164,7 @@ clockify-ts-sdk/
 | `@apet97/clockify-cli-115` | 7.0.0 | 84 commands incl. CRUD for `projects`/`clients`/`tags`/`tasks`/`expenses`, `reports`, `shared-reports`, `users`, every operation by name, NDJSON batches, webhook receiving and recovery, a raw `api`, keychain profiles, `--region`/`--subdomain` routing, `table`/`json`/`ndjson`/`csv` output, recovery hints, shell completion |
 | `@apet97/clockify-mcp-115` | 8.0.0 | 165 tools (25 workflow + 140 domain), dual-era stdio, stateless authenticated HTTP, read-only deployments, Reports App, guide resources, `changed`/`next` envelopes, dry-run confirmation |
 
-**Upgrading these three packages together.** Install SDK 6 alongside CLI 6 or MCP 7. Check money rounding and redirect error handling in SDK callers, exit-code handling in CLI scripts, and the tool selector and authentication mode in MCP hosts. The [migration guide](./docs/migration-guide.md) gives the previous and current behavior and the settings for retaining the full MCP catalog or an existing OAuth deployment.
+**Upgrading these three packages together.** Install SDK 7 alongside CLI 7 or MCP 8. The [migration guide](./docs/migration-guide.md) gives the previous and current behavior of each major and the settings for retaining the full MCP catalog or an existing OAuth deployment.
 
 Two defaults are worth knowing either way. **Routing:** a typed `routing`
 option selects a region, workspace subdomain, or per-service host; only the

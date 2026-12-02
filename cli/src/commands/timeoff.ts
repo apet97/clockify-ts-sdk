@@ -80,14 +80,14 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
             const response = await client.timeOff.list(req);
             const items = response.requests ?? [];
             const rows = items.map((raw) => {
-                const r = raw as {
+                const r: {
                     id?: string;
                     userId?: string;
                     policyId?: string;
                     status?: { statusType?: string } | string | null;
                     timeOffPeriod?: { period?: { start?: string; end?: string } };
                     note?: string;
-                };
+                } = raw;
                 const statusValue =
                     typeof r.status === "object" && r.status !== null
                         ? r.status.statusType ?? ""
@@ -174,11 +174,11 @@ export const registerTimeOffCommand: Registrar = (program, services) => {
                 policyId: opts.policy,
                 body,
             };
-            const created = (await dispatchedWrite(this, client.timeOff.submit(req))) as {
+            const created: {
                 id?: string;
                 status?: { statusType?: string };
                 userId?: string;
-            };
+            } = await dispatchedWrite(this, client.timeOff.submit(req));
             const data = {
                 id: created.id ?? "",
                 user: created.userId ?? "",

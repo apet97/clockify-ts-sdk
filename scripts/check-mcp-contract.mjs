@@ -1,230 +1,68 @@
 #!/usr/bin/env node
+// The generated tool files agree on the counts, the two lean executors are advertised with target confirmation,
+// and the source, the server test and the README name every resource and prompt.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { reportGateFailure, reportGateSuccess } from "./lib/gate-failure-footer.mjs";
 
+const LEAN_EXECUTORS = ["clockify_tools_read", "clockify_tools_write"];
+const RESOURCES = [
+    "clockify://guide/axioms",
+    "clockify://guide/workflows",
+    "clockify://guide/safety",
+    "clockify://guide/agent-mode",
+    "clockify://guide/which-tool",
+    "clockify://mcp/doctor",
+    "ui://clockify115/reports-dashboard",
+];
+const PROMPTS = ["clockify-workflow-plan", "clockify-getting-started"];
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 const failures = [];
-const contract = readJson("docs/mcp-contract.json", "contractPath");
-
-function fail(message) {
-    failures.push(message);
+let checksExecuted = 0;
+function check(ok, message) {
+    checksExecuted += 1;
+    if (!ok) failures.push(message);
 }
 
-function safeRelativePath(label, relativePath) {
-    if (typeof relativePath !== "string" || relativePath.trim().length === 0) {
-        fail(`${label} must be a non-empty string`);
-        return null;
-    }
-    const normalized = path.normalize(relativePath);
-    if (path.isAbsolute(relativePath) || normalized === ".." || normalized.startsWith(`..${path.sep}`)) {
-        fail(`${label} must be a repo-relative path without parent traversal`);
-        return null;
-    }
-    return normalized;
-}
-
-function readRelative(relativePath, label = relativePath) {
-    const safePath = safeRelativePath(label, relativePath);
-    if (safePath == null) return "";
-
-    const absolutePath = path.join(root, safePath);
-    if (!fs.existsSync(absolutePath)) {
-        fail(`${safePath} is missing`);
-        return "";
-    }
-    return fs.readFileSync(absolutePath, "utf8");
-}
-
-function readJson(relativePath, label = relativePath) {
-    const text = readRelative(relativePath, label);
-    if (!text) return {};
-    try {
-        return JSON.parse(text);
-    } catch (error) {
-        fail(`${label} invalid JSON: ${error.message}`);
-        return {};
-    }
-}
-
-function assertNonEmptyString(label, value) {
-    if (typeof value !== "string" || value.trim().length === 0) {
-        fail(`${label} must be a non-empty string`);
-    }
-}
-
-function assertNonNegativeInteger(label, value) {
-    if (!Number.isInteger(value) || value < 0) {
-        fail(`${label} must be a non-negative integer`);
-    }
-}
-
-function assertObject(label, value) {
-    if (value == null || typeof value !== "object" || Array.isArray(value)) {
-        fail(`${label} must be an object`);
-        return false;
-    }
-    return true;
-}
-
-function assertStringArray(label, value, { allowEmpty = true } = {}) {
-    if (!Array.isArray(value)) {
-        fail(`${label} must be an array`);
-        return [];
-    }
-    if (!allowEmpty && value.length === 0) {
-        fail(`${label} must be a non-empty array`);
-    }
-    for (const entry of value) {
-        if (typeof entry !== "string" || entry.trim().length === 0) {
-            fail(`${label} contains a non-string or empty entry`);
-        }
-    }
-    return value.filter((entry) => typeof entry === "string" && entry.trim().length > 0);
-}
-
-function assertUnique(label, values) {
-    const seen = new Set();
-    for (const value of values ?? []) {
-        if (seen.has(value)) fail(`${label} contains duplicate ${value}`);
-        seen.add(value);
-    }
-}
-
-function validateContractShape() {
-    if (contract.schemaVersion !== 1) fail("schemaVersion must be 1");
-    assertNonEmptyString("purpose", contract.purpose);
-
-
-    safeRelativePath("toolsMetadata", contract.toolsMetadata);
-    if (assertObject("expected", contract.expected)) {
-        const resources = assertStringArray("expected.resources", contract.expected.resources, {
-            allowEmpty: false,
-        });
-        assertUnique("expected.resources", resources);
-        const prompts = assertStringArray("expected.prompts", contract.expected.prompts, {
-            allowEmpty: false,
-        });
-        assertUnique("expected.prompts", prompts);
-        assertNonEmptyString("expected.outputSchemaExport", contract.expected.outputSchemaExport);
-    }
-
-    if (assertObject("sourceEvidence", contract.sourceEvidence)) {
-        const requiredEvidence = ["resources", "prompts", "outputSchema", "serverTest", "readme"];
-        for (const key of requiredEvidence) {
-            safeRelativePath(`sourceEvidence.${key}`, contract.sourceEvidence[key]);
-        }
-        assertUnique("sourceEvidence", Object.values(contract.sourceEvidence).filter((value) => typeof value === "string"));
-    }
-}
-
-validateContractShape();
-if (failures.length > 0) {
-    reportGateFailure({
-        label: "MCP contract shape",
-        failures,
-        makeTarget: "mcp-contract",
-        contractPath: "docs/mcp-contract.json",
-    });
-}
-
-const tools = readJson(contract.toolsMetadata, "toolsMetadata");
-const summary = tools.summary ?? {};
-const manifest = readJson("docs/mcp-tool-manifest.json", "toolManifest");
-const expectedCounts = manifest.summary ?? {};
+const { summary = {}, workflowTools = [], domainGroups = [] } = JSON.parse(read("docs/mcp-tools.json"));
+const { summary: expected = {}, tools = [] } = JSON.parse(read("docs/mcp-tool-manifest.json"));
 for (const field of ["totalTools", "workflowTools", "domainTools"]) {
-    if (!Number.isInteger(expectedCounts[field]) || expectedCounts[field] < 0) {
-        fail(`toolManifest.summary.${field} must be a non-negative integer`);
+    check(Number.isInteger(expected[field]), `docs/mcp-tool-manifest.json has no summary.${field}`);
+    check(summary[field] === expected[field], `expected ${expected[field]} ${field}, got ${summary[field]}`);
+}
+check(workflowTools.length === expected.workflowTools, `workflowTools has ${workflowTools.length} entries`);
+const domainTools = domainGroups.reduce((sum, group) => sum + Number(group.count), 0);
+check(domainTools === expected.domainTools, `domainGroups counts sum to ${domainTools}`);
+for (const name of LEAN_EXECUTORS) {
+    const tool = tools.find((entry) => entry.name === name);
+    check(
+        tool?.group === "workflow" && !tool.discoveryOnly && tool.confirmation === "target",
+        `${name} must be advertised with target confirmation on the lean surface`,
+    );
+}
+
+const serverTest = read("mcp/tests/server.test.ts");
+const readme = read("mcp/README.md");
+const resources = read("mcp/src/resources.ts") + read("mcp/src/apps/report-app/constants.ts");
+const prompts = read("mcp/src/prompts.ts");
+for (const [source, names] of [[resources, RESOURCES], [prompts, PROMPTS]]) {
+    for (const name of names) {
+        check(source.includes(name), `the source does not define ${name}`);
+        check(serverTest.includes(name), `mcp/tests/server.test.ts does not test ${name}`);
+        check(readme.includes(name), `mcp/README.md does not name ${name}`);
     }
 }
-if (summary.totalTools !== expectedCounts.totalTools) {
-    fail(`expected ${expectedCounts.totalTools} total tools, got ${summary.totalTools}`);
-}
-if (summary.workflowTools !== expectedCounts.workflowTools) {
-    fail(`expected ${expectedCounts.workflowTools} workflow tools, got ${summary.workflowTools}`);
-}
-if (summary.domainTools !== expectedCounts.domainTools) {
-    fail(`expected ${expectedCounts.domainTools} domain tools, got ${summary.domainTools}`);
-}
+check(read("mcp/src/output-schema.ts").includes("MCP_RESULT_OUTPUT_SCHEMA"), "MCP_RESULT_OUTPUT_SCHEMA is missing");
+check(serverTest.includes("outputSchema"), "mcp/tests/server.test.ts does not test the advertised outputSchema");
+check(readme.includes("output schema"), "mcp/README.md does not describe the output schema");
 
-for (const name of assertStringArray("expected.leanExecutors", contract.expected.leanExecutors, {allowEmpty:false})) {
-    const row = manifest.tools?.find(tool => tool.name === name);
-    if (!row || row.group !== "workflow" || row.discoveryOnly || row.confirmation !== "target") {
-        fail(`${name} must be advertised with target confirmation on the lean surface`);
-    }
-}
-
-const actualWorkflowTools = tools.workflowTools?.length ?? 0;
-if (actualWorkflowTools !== expectedCounts.workflowTools) {
-    fail(`workflowTools array has ${actualWorkflowTools} entries`);
-}
-
-const actualDomainTools = (tools.domainGroups ?? []).reduce((sum, group) => sum + Number(group.count ?? 0), 0);
-if (actualDomainTools !== expectedCounts.domainTools) {
-    fail(`domainGroups counts sum to ${actualDomainTools}`);
-}
-
-for (const [label, relativePath] of Object.entries(contract.sourceEvidence ?? {})) {
-    readRelative(relativePath, `sourceEvidence.${label}`);
-}
-
-const resourcesText = readEvidence("resources") + readEvidence("reportsApp");
-const promptsText = readEvidence("prompts");
-const outputSchemaText = readEvidence("outputSchema");
-const serverTestText = readEvidence("serverTest");
-const readmeText = readEvidence("readme");
-
-for (const uri of contract.expected.resources ?? []) {
-    if (!resourcesText.includes(uri)) fail(`resources source missing ${uri}`);
-    if (!serverTestText.includes(uri)) fail(`server test missing ${uri}`);
-    if (!readmeText.includes(uri)) fail(`README missing ${uri}`);
-}
-
-for (const prompt of contract.expected.prompts ?? []) {
-    if (!promptsText.includes(prompt)) fail(`prompts source missing ${prompt}`);
-    if (!serverTestText.includes(prompt)) fail(`server test missing ${prompt}`);
-    if (!readmeText.includes(prompt)) fail(`README missing ${prompt}`);
-}
-
-if (!outputSchemaText.includes(contract.expected.outputSchemaExport)) {
-    fail(`output schema source missing ${contract.expected.outputSchemaExport}`);
-}
-if (!serverTestText.includes("outputSchema")) {
-    fail("server test does not assert advertised outputSchema");
-}
-if (!readmeText.includes("output schema")) {
-    fail("README does not document output schema");
-}
-
-if (failures.length > 0) {
-    reportGateFailure({
-        label: "MCP contract check",
-        failures,
-        makeTarget: "mcp-contract",
-        contractPath: "docs/mcp-contract.json",
-    });
-}
-
-console.log(`MCP contract passed (${summary.totalTools} tools, ${contract.expected.resources.length} resources, ${contract.expected.prompts.length} prompts)`);
-
-const checksExecuted =
-    3 +
-    3 +
-    2 +
-    3 +
-    contract.expected.leanExecutors.length +
-    (contract.expected.resources?.length ?? 0) * 3 +
-    (contract.expected.prompts?.length ?? 0) * 3;
+if (failures.length > 0) reportGateFailure({ label: "MCP contract check", failures, makeTarget: "mcp-contract" });
 reportGateSuccess({
     checksExecuted,
     makeTarget: "mcp-contract",
-    extra: `${summary.totalTools} tools, ${contract.expected.resources.length} resources, ${contract.expected.prompts.length} prompts`,
+    extra: `${summary.totalTools} tools, ${RESOURCES.length} resources, ${PROMPTS.length} prompts`,
 });
-
-function readEvidence(label) {
-    const relativePath = contract.sourceEvidence?.[label];
-    if (!relativePath) return "";
-    return readRelative(relativePath, `sourceEvidence.${label}`);
-}

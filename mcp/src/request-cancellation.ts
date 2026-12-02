@@ -50,7 +50,7 @@ function combineSignals(request: AbortSignal, existing: AbortSignal | undefined)
 }
 
 function normalizedAbortError(signal: AbortSignal): DOMException {
-    const reason = signal.reason;
+    const reason: unknown = signal.reason;
     if (reason instanceof DOMException && reason.name === "AbortError") return reason;
     const message =
         typeof reason === "string" && reason.length > 0

@@ -227,19 +227,28 @@ function functionReturnExpressions(declaration) {
     return returns;
 }
 
+const libraryFiles = new Map();
+
 function createProgram(rootNames) {
-    return ts.createProgram({
-        rootNames,
-        options: {
-            allowJs: false,
-            module: ts.ModuleKind.ESNext,
-            moduleResolution: ts.ModuleResolutionKind.Bundler,
-            noEmit: true,
-            skipLibCheck: true,
-            strict: true,
-            target: ts.ScriptTarget.ES2022,
-        },
-    });
+    const options = {
+        allowJs: false,
+        module: ts.ModuleKind.ESNext,
+        moduleResolution: ts.ModuleResolutionKind.Bundler,
+        noEmit: true,
+        skipLibCheck: true,
+        strict: true,
+        target: ts.ScriptTarget.ES2022,
+    };
+    // Every program reads the same TypeScript library files, so they are parsed once.
+    const host = ts.createCompilerHost(options);
+    const { getSourceFile } = host;
+    const libraryRoot = host.getDefaultLibLocation();
+    host.getSourceFile = (fileName, ...rest) => {
+        if (path.dirname(fileName) !== libraryRoot) return getSourceFile(fileName, ...rest);
+        if (!libraryFiles.has(fileName)) libraryFiles.set(fileName, getSourceFile(fileName, ...rest));
+        return libraryFiles.get(fileName);
+    };
+    return ts.createProgram({ rootNames, options, host });
 }
 
 function analyzeProgram({

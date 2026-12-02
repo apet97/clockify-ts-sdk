@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { collectPagedList } from "../src/tools/paging.js";
+import { collectPagedList, pageWithMeta } from "../src/tools/paging.js";
 
 function pagedResponse<T>(items: readonly T[], lastPage?: boolean): PromiseLike<readonly T[]> {
     const promise = Promise.resolve(items);
@@ -95,5 +95,18 @@ describe("collectPagedList termination", () => {
                 { pageSize: 1, maxPages: 2 },
             ),
         ).rejects.toThrow(/maxPages|partial|truncat/i);
+    });
+});
+
+describe("a page that is not an array", () => {
+    const envelope = () => pagedResponse({ items: [1], length: 1 } as unknown as number[], true);
+
+    it("is refused where one page is read", async () => {
+        const opts = { workspaceId: "w", page: 1, pageSize: 50 };
+        await expect(pageWithMeta(envelope(), opts)).rejects.toThrow("pagination response is not an array");
+    });
+
+    it("is refused where every page is read", async () => {
+        await expect(collectPagedList(envelope)).rejects.toThrow("pagination response is not an array");
     });
 });

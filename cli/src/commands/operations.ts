@@ -207,7 +207,7 @@ export const registerOperationsCommand: Registrar = (program, services) => {
             if (outputFile !== undefined) requireNewFile(outputFile);
             else if (answersWithFile(operation) && !fileFitsStdout) throw new UsageError(IS_A_FILE);
             const client = await services.buildClient(config, this);
-            const call = callOperation(client, operation.name, input) as PromiseLike<unknown>;
+            const call: PromiseLike<unknown> = callOperation(client, operation.name, input);
             const answer = reads ? await call : await dispatchedWrite(this, call);
             const data = outputFile === undefined ? await responseData(operation, answer) : await written(outputFile, operation, answer);
             if (Buffer.isBuffer(data)) {
@@ -230,7 +230,7 @@ function isFileResponse(value: unknown): value is { arrayBuffer: () => Promise<A
 
 function withoutSigningToken({ returnsSigningToken }: Operation, data: unknown): unknown {
     if (!returnsSigningToken || data === undefined) return data;
-    return JSON.parse(JSON.stringify(data, (key, value: unknown) => (key === "authToken" ? undefined : value))) as unknown;
+    return JSON.parse(JSON.stringify(data, (key, value: unknown) => (key === "authToken" ? undefined : value)));
 }
 
 async function responseBytes(answer: unknown): Promise<unknown> {

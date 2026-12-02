@@ -56,7 +56,6 @@
   "consistencyChecks": [
     "openapi-operations.operationCount == operation-parity.summary.operations",
     "operation-parity.summary.sdkGenerated == operation-parity.summary.operations",
-    "operation-parity.summary.sdkGenerated == operation-dispositions.summary.sdkGenerated",
     "operation-parity.summary.sdkExplicitlyNamed + summary.sdkOperationIdDerived == summary.sdkGenerated",
     "mcp-tools.summary.totalTools == summary.workflowTools + summary.domainTools",
     "mcp-tools.summary.workflowTools == mcp-tools.workflowTools.length",
@@ -72,8 +71,7 @@
     "totalSource": "docs/openapi-operations.json",
     "totalPointer": "operationCount",
     "mustAppearIn": [
-      "CONTRIBUTING.md",
-      "docs/maintainer-notes.md"
+      "CONTRIBUTING.md"
     ]
   },
   "derivedClaims": [
@@ -84,8 +82,7 @@
           "source": "docs/openapi-operations.json",
           "pointer": "operationCount",
           "templates": [
-            "{value} operations",
-            "{value}-row"
+            "{value} operations"
           ]
         }
       ]

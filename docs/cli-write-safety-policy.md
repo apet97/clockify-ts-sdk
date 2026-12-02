@@ -77,6 +77,6 @@ codes, and receipts that can be logged by automation.
 - `make cli-write-safety` checks the contract in this file.
 - The gate walks the real Commander tree and runs success/failure proofs
   for every mutating leaf; it does not infer safety from source markers.
-- `make cli-contract` checks command metadata, globals, completion
-  shells, binaries, and exit codes.
+- `make cli-contract` checks that `docs/cli-commands.json` names every
+  command, flag and global flag, and that every command shows examples.
 - `make perfect-fast` and `make perfect-full` include both gates.

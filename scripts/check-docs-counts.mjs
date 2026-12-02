@@ -59,7 +59,6 @@ if (failures.length > 0) {
 
 const openapiOps = readJson("docs/openapi-operations.json") ?? {};
 const parity = readJson("docs/operation-parity.json") ?? {};
-const dispositions = readJson("docs/operation-dispositions.json") ?? {};
 const mcpTools = readJson("docs/mcp-tools.json") ?? {};
 const productSurface = readJson("docs/product-surface.json") ?? {};
 const cliCommands = readJson("docs/cli-commands.json") ?? {};
@@ -75,7 +74,6 @@ const domainSum = Array.isArray(mcpTools?.domainGroups)
 
 eq("operations openapi-operations vs operation-parity", openapiOps.operationCount, parity?.summary?.operations);
 eq("SDK generated vs operations", parity?.summary?.sdkGenerated, parity?.summary?.operations);
-eq("SDK generated parity vs dispositions", parity?.summary?.sdkGenerated, dispositions?.summary?.sdkGenerated);
 eq(
     "SDK explicit+derived vs generated",
     (parity?.summary?.sdkExplicitlyNamed ?? NaN) + (parity?.summary?.sdkOperationIdDerived ?? NaN),

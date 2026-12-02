@@ -90,13 +90,13 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
     const listProjects = async (): Promise<
         Array<{ id: string; name: string; archived?: boolean }>
     > => {
-        const rows = await collectPagedList(
+        const rows = await collectPagedList<{ id?: string; name?: string; archived?: boolean }>(
             (page) =>
                 ctx.client.projects.list({
                     workspaceId: ctx.workspaceId,
                     page,
                     "page-size": 200,
-                }) as PromiseLike<Array<{ id?: string; name?: string; archived?: boolean }>>,
+                }),
             { pageSize: 200 },
         );
         return rows.map((r) => ({

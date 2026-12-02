@@ -1,0 +1,13 @@
+{
+    "extends": "./tsconfig.json",
+    "include": [
+        "src/apps/report-app/app-policy.ts",
+        "src/apps/report-app/renderer.ts",
+        "src/apps/report-app/widget.ts",
+        "tests/reports-app-ext-apps-interop.test.ts",
+        "tests/reports-app-policy.test.ts",
+        "tests/reports-app-renderer.test.ts",
+        "tests/reports-app-widget.test.ts"
+    ],
+    "exclude": ["node_modules", "dist"]
+}

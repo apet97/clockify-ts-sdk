@@ -3,10 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-import {
-    buildOperationDisposition,
-    validateOperationDisposition,
-} from "./lib/operation-parity-contract.mjs";
+import { anchorProblems, namingProblems } from "./lib/operation-parity-contract.mjs";
 import { withoutGoMcpProvenance } from "./lib/operation-parity-provenance.mjs";
 import {
     candidateTools,
@@ -18,457 +15,192 @@ import {
 } from "./lib/operation-parity-aliases.mjs";
 import { cliLeafByClientPath, scanCliLeafCallSites } from "./lib/operation-parity-cli.mjs";
 
-function canonicalFixture() {
-    const explicitCount = 149;
-    const derivedCount = 26;
-    const inventoryOperations = [];
-    const receiptOperations = [];
-    const classifications = [];
-    const evidenceAudit = [];
-    const dispositions = [];
-
-    for (let index = 0; index < explicitCount + derivedCount; index += 1) {
-        const operationId = `operation${index}`;
-        const explicit = index < explicitCount;
-        const resource = `resource${index}`;
-        const methodName = `method${index}`;
-        const httpMethod = index % 2 === 0 ? "GET" : "POST";
-        const operationPath = `/operations/${index}`;
-        inventoryOperations.push({
-            operationId,
-            method: httpMethod,
-            path: operationPath,
-            sdkGroup: explicit ? resource : null,
-            sdkMethod: explicit ? methodName : null,
-        });
-        receiptOperations.push({
-            operationId,
-            resource,
-            methodName,
-            httpMethod,
-            path: operationPath,
-        });
-        if (!explicit) {
-            classifications.push({
-                operationId,
-                sdkNaming: "operationId-derived",
-                generatedGroup: resource,
-                generatedMethod: methodName,
-            });
-        }
-        evidenceAudit.push(
-            explicit
-                ? {
-                      operationId,
-                      status: "audited-no-applicable-evidence",
-                      evidenceIds: [],
-                      reason: "No operation-specific discrepancy anchor applies in the current ledger.",
-                  }
-                : {
-                      operationId,
-                      status: "applicable",
-                      evidenceIds: ["fern.x-fern-sdk-method-name.drops-resource-modules"],
-                  },
-        );
-        dispositions.push({
-            operationId,
-            httpMethod,
-            path: operationPath,
-            generated: {
-                group: resource,
-                method: methodName,
-                clientPath: `client.${resource}.${methodName}`,
-                reachable: true,
-            },
-            sdkNaming: explicit ? "explicit" : "operationId-derived",
-            evidenceIds: explicit ? [] : ["fern.x-fern-sdk-method-name.drops-resource-modules"],
-        });
-    }
-
-    return {
-        inventory: { operationCount: 175, operations: inventoryOperations },
-        receipt: { ok: true, operationCount: 175, operations: receiptOperations },
-        classifications,
-        evidenceAnchors: [
-            {
-                evidenceId: "fern.x-fern-sdk-method-name.drops-resource-modules",
-                applicability: "operation-specific",
-                operationIds: classifications.map((classification) => classification.operationId),
-            },
+// tags.create is named by the spec, files.upload only by its classification.
+const naming = () => ({
+    inventory: {
+        operationCount: 2,
+        operations: [
+            { operationId: "createTag", method: "POST", path: "/tags", sdkGroup: "tags", sdkMethod: "create" },
+            { operationId: "upload", method: "PUT", path: "/files", sdkGroup: null, sdkMethod: null },
         ],
-        evidenceAudit,
-        knownEvidenceIds: new Set(["fern.x-fern-sdk-method-name.drops-resource-modules"]),
-        artifact: {
-            schemaVersion: 1,
-            summary: {
-                sdkGenerated: 175,
-                sdkExplicitlyNamed: 149,
-                sdkOperationIdDerived: 26,
-            },
-            operations: dispositions,
+    },
+    receipt: {
+        ok: true,
+        operationCount: 2,
+        operations: [
+            { operationId: "createTag", httpMethod: "POST", path: "/tags", resource: "tags", methodName: "create" },
+            { operationId: "upload", httpMethod: "PUT", path: "/files", resource: "files", methodName: "upload" },
+        ],
+    },
+    classifications: [{ operationId: "upload", generatedGroup: "files", generatedMethod: "upload" }],
+});
+
+const namingCases = {
+    "everything agrees": [() => {}],
+    "a failed codegen run": [({ receipt }) => (receipt.ok = false), "codegen receipt: not ok"],
+    "an inventory count that is off": [
+        ({ inventory }) => (inventory.operationCount = 3),
+        "inventory: operationCount is 3, but there are 2 rows",
+    ],
+    "a receipt count that is off": [
+        ({ receipt }) => (receipt.operationCount = 1),
+        "receipt: operationCount is 1, but there are 2 rows",
+    ],
+    "an operation that is listed twice": [
+        ({ inventory }) => (inventory.operationCount = inventory.operations.push(inventory.operations[0])),
+        "createTag: duplicate inventory rows",
+    ],
+    "an operation that is generated twice": [
+        ({ receipt }) => (receipt.operationCount = receipt.operations.push(receipt.operations[0])),
+        "createTag: duplicate receipt rows",
+    ],
+    "an operation that is classified twice": [
+        ({ classifications }) => classifications.push(classifications[0]),
+        "upload: duplicate classification rows",
+    ],
+    "an operation that is not generated": [
+        ({ receipt }) => {
+            receipt.operationCount = 1;
+            receipt.operations.pop();
         },
-    };
+        "upload: not in the codegen receipt",
+    ],
+    "a generated method without an operation": [
+        ({ inventory, classifications }) => {
+            inventory.operationCount = 1;
+            inventory.operations.pop();
+            classifications.pop();
+        },
+        "upload: receipt row without an operation",
+    ],
+    "a classification without an operation": [
+        ({ classifications }) => classifications.push({ ...classifications[0], operationId: "gone" }),
+        "gone: classification row without an operation",
+    ],
+    "a new operation without a classification": [
+        ({ classifications }) => classifications.pop(),
+        "upload: operationId-derived without a reviewed classification",
+        "upload: generated as client.files.upload, must be client.undefined.undefined",
+    ],
+    "a classified operation that the spec names": [
+        ({ inventory }) => Object.assign(inventory.operations[1], { sdkGroup: "files", sdkMethod: "upload" }),
+        "upload: the spec names it, but it is classified as operationId-derived",
+    ],
+    "half a name in the spec": [
+        ({ inventory }) => (inventory.operations[1].sdkGroup = "files"),
+        "upload: the spec names only a group or only a method",
+    ],
+    "a generated name that differs from the spec": [
+        ({ receipt }) => (receipt.operations[0].methodName = "add"),
+        "createTag: generated as client.tags.add, must be client.tags.create",
+    ],
+    "a generated name that differs from its classification": [
+        ({ receipt }) => (receipt.operations[1].resource = "images"),
+        "upload: generated as client.images.upload, must be client.files.upload",
+    ],
+    "another method": [
+        ({ receipt }) => (receipt.operations[0].httpMethod = "PUT"),
+        "createTag: the receipt has PUT /tags, the spec has POST /tags",
+    ],
+    "another path": [
+        ({ receipt }) => (receipt.operations[0].path = "/tag"),
+        "createTag: the receipt has POST /tag, the spec has POST /tags",
+    ],
+};
+for (const [name, [change, ...problems]] of Object.entries(namingCases)) {
+    test(`naming: ${name}`, () => {
+        const input = naming();
+        change(input);
+        assert.deepEqual(namingProblems(input), problems);
+    });
 }
 
-test("rejects an omitted operation evidence-audit row", () => {
-    const fixture = canonicalFixture();
-    fixture.evidenceAudit.pop();
-
-    const failures = validateOperationDisposition(fixture);
-
-    assert.ok(failures.some((failure) => /operation174.*missing.*evidence audit/i.test(failure)));
+const evidence = () => ({
+    inventory: naming().inventory,
+    ledgerIds: new Set(["tags.one", "generator.note"]),
+    anchors: [
+        { evidenceId: "tags.one", applicability: "operation-specific", operationIds: ["createTag"], reason: "seen" },
+        { evidenceId: "generator.note", applicability: "not-operation-specific", operationIds: [], reason: "generator" },
+    ],
+    semanticExpectations: { "tags.one": { applicability: "operation-specific", operationIds: ["createTag"] } },
 });
 
-test("rejects a false audited-no-evidence marker when the anchor inventory maps evidence", () => {
-    const fixture = canonicalFixture();
-    fixture.evidenceAudit[149] = {
-        operationId: "operation149",
-        status: "audited-no-applicable-evidence",
-        evidenceIds: [],
-        reason: "Incorrect empty marker.",
-    };
-
-    const failures = validateOperationDisposition(fixture);
-
-    assert.ok(
-        failures.some((failure) => /operation149.*evidence audit.*anchor inventory/i.test(failure)),
-    );
-});
-
-test("requires every no-applicable-evidence audit row to carry an explicit empty evidenceIds array", () => {
-    const fixture = canonicalFixture();
-    delete fixture.evidenceAudit[0].evidenceIds;
-
-    const failures = validateOperationDisposition(fixture);
-
-    assert.ok(failures.some((failure) => /operation0.*evidenceIds.*array/i.test(failure)));
-});
-
-test("rejects duplicate, orphaned, and incomplete operation evidence-audit rows", () => {
-    const fixture = canonicalFixture();
-    fixture.evidenceAudit[174] = structuredClone(fixture.evidenceAudit[173]);
-    fixture.evidenceAudit.push({
-        operationId: "orphanOperation",
-        status: "audited-no-applicable-evidence",
-        evidenceIds: [],
-        reason: "Not a real operation.",
-    });
-
-    const failures = validateOperationDisposition(fixture);
-
-    assert.ok(failures.some((failure) => /operation173.*duplicate evidence audit/i.test(failure)));
-    assert.ok(failures.some((failure) => /operation174.*missing evidence audit/i.test(failure)));
-    assert.ok(
-        failures.some((failure) =>
-            /orphanOperation.*evidence audit.*missing.*inventory/i.test(failure),
-        ),
-    );
-});
-
-test("rejects a discrepancy-ledger anchor omitted from the reviewed anchor inventory", () => {
-    const fixture = canonicalFixture();
-    fixture.knownEvidenceIds.add("new.unreviewed.anchor");
-
-    const failures = validateOperationDisposition(fixture);
-
-    assert.ok(
-        failures.some((failure) =>
-            /new\.unreviewed\.anchor.*missing.*anchor inventory/i.test(failure),
-        ),
-    );
-});
-
-test("rejects an anchor inventory set that disagrees with independent semantic expectations", () => {
-    const fixture = canonicalFixture();
-    fixture.semanticEvidenceExpectations = {
-        "fern.x-fern-sdk-method-name.drops-resource-modules": {
-            applicability: "operation-specific",
-            operationIds: fixture.classifications.map(
-                (classification) => classification.operationId,
-            ),
+const anchorCases = {
+    "everything agrees": [() => {}],
+    "a ledger anchor that nobody reviewed": [({ ledgerIds }) => ledgerIds.add("new"), "new: ledger anchor without a review"],
+    "a review of an anchor that is gone": [
+        ({ ledgerIds }) => ledgerIds.delete("generator.note"),
+        "generator.note: not in the discrepancy ledger",
+    ],
+    "an anchor that is reviewed twice": [({ anchors }) => anchors.push(anchors[1]), "generator.note: duplicate anchor"],
+    "a specific anchor without an operation": [
+        ({ anchors, semanticExpectations }) => {
+            anchors[0].operationIds = [];
+            delete semanticExpectations["tags.one"];
         },
-    };
-    fixture.evidenceAnchors[0].operationIds.pop();
-
-    const failures = validateOperationDisposition(fixture);
-
-    assert.ok(
-        failures.some((failure) => /drops-resource-modules.*semantic expectation/i.test(failure)),
-    );
-});
-
-test("rejects the stale 147 explicit / 14 operationId-derived expectation", () => {
-    const fixture = canonicalFixture();
-    fixture.artifact.summary.sdkExplicitlyNamed = 147;
-    fixture.artifact.summary.sdkOperationIdDerived = 14;
-
-    const failures = validateOperationDisposition(fixture);
-
-    assert.ok(failures.some((failure) => /sdkExplicitlyNamed.*149.*147/.test(failure)));
-    assert.ok(failures.some((failure) => /sdkOperationIdDerived.*26.*14/.test(failure)));
-});
-
-test("rejects a new operationId-derived operation without a governed classification", () => {
-    const fixture = canonicalFixture();
-    fixture.classifications = fixture.classifications.filter(
-        (classification) => classification.operationId !== "operation174",
-    );
-
-    const failures = validateOperationDisposition(fixture);
-
-    assert.ok(
-        failures.some((failure) =>
-            /operation174.*unclassified.*operationId-derived/i.test(failure),
-        ),
-    );
-});
-
-test("rejects a renamed operationId-derived operation and its orphaned classification", () => {
-    const fixture = canonicalFixture();
-    fixture.inventory.operations.at(-1).operationId = "renamedOperation167";
-    fixture.receipt.operations.at(-1).operationId = "renamedOperation167";
-    fixture.artifact.operations.at(-1).operationId = "renamedOperation167";
-
-    const failures = validateOperationDisposition(fixture);
-
-    assert.ok(failures.some((failure) => /renamedOperation167.*unclassified/i.test(failure)));
-    assert.ok(
-        failures.some((failure) =>
-            /operation174.*classification.*missing.*inventory/i.test(failure),
-        ),
-    );
-});
-
-test("rejects duplicate and missing disposition rows", () => {
-    const duplicate = canonicalFixture();
-    duplicate.artifact.operations[174] = structuredClone(duplicate.artifact.operations[173]);
-    const duplicateFailures = validateOperationDisposition(duplicate);
-    assert.ok(
-        duplicateFailures.some((failure) => /operation173.*duplicate.*disposition/i.test(failure)),
-    );
-    assert.ok(
-        duplicateFailures.some((failure) => /operation174.*missing.*disposition/i.test(failure)),
-    );
-
-    const missing = canonicalFixture();
-    missing.artifact.operations.pop();
-    const missingFailures = validateOperationDisposition(missing);
-    assert.ok(
-        missingFailures.some((failure) => /operation174.*missing.*disposition/i.test(failure)),
-    );
-});
-
-test("rejects receipt and disposition artifact count mismatches", () => {
-    const fixture = canonicalFixture();
-    fixture.receipt.operationCount = 167;
-    fixture.receipt.operations.pop();
-
-    const failures = validateOperationDisposition(fixture);
-
-    assert.ok(
-        failures.some((failure) => /receipt\.operationCount.*expected 175.*got 167/i.test(failure)),
-    );
-    assert.ok(failures.some((failure) => /receipt.*174.*artifact.*175/i.test(failure)));
-});
-
-test("rejects explicit and operationId-derived naming classification inversions", () => {
-    const fixture = canonicalFixture();
-    fixture.classifications.push({
-        operationId: "operation0",
-        sdkNaming: "operationId-derived",
-        generatedGroup: "resource0",
-        generatedMethod: "method0",
+        "tags.one: operation-specific without an operation",
+    ],
+    "an operation that is listed twice": [
+        ({ anchors, semanticExpectations }) => {
+            anchors[0].operationIds.push("createTag");
+            delete semanticExpectations["tags.one"];
+        },
+        "tags.one: lists createTag twice",
+    ],
+    "an unknown operation": [
+        ({ anchors, semanticExpectations }) => {
+            anchors[0].operationIds = ["gone"];
+            delete semanticExpectations["tags.one"];
+        },
+        "tags.one: unknown operation gone",
+    ],
+    "a general anchor that lists operations": [
+        ({ anchors }) => (anchors[1].operationIds = ["upload"]),
+        "generator.note: not operation-specific, but lists operations",
+    ],
+    "a general anchor without a reason": [
+        ({ anchors }) => (anchors[1].reason = " "),
+        "generator.note: not operation-specific without a reason",
+    ],
+    "an unknown applicability": [
+        ({ anchors }) => (anchors[1].applicability = "maybe"),
+        "generator.note: unknown applicability maybe",
+    ],
+    "an operation that the spec adds": [
+        ({ semanticExpectations }) => semanticExpectations["tags.one"].operationIds.push("upload"),
+        "tags.one: differs from what the spec says",
+    ],
+    "another applicability than the spec says": [
+        ({ semanticExpectations }) => (semanticExpectations["tags.one"].applicability = "not-operation-specific"),
+        "tags.one: differs from what the spec says",
+    ],
+    "an expectation without an anchor": [
+        ({ semanticExpectations }) => (semanticExpectations.gone = { applicability: "operation-specific", operationIds: [] }),
+        "gone: differs from what the spec says",
+    ],
+};
+for (const [name, [change, ...problems]] of Object.entries(anchorCases)) {
+    test(`evidence: ${name}`, () => {
+        const input = evidence();
+        change(input);
+        assert.deepEqual(anchorProblems(input), problems);
     });
-    fixture.artifact.operations[0].sdkNaming = "operationId-derived";
-    fixture.artifact.operations[149].sdkNaming = "explicit";
+}
 
-    const failures = validateOperationDisposition(fixture);
-
-    assert.ok(
-        failures.some((failure) =>
-            /operation0.*OpenAPI.*explicit.*classified.*operationId-derived/i.test(failure),
-        ),
+// Omissions that a review once found. They stay in the inventory.
+test("the reviewed anchors govern the operations that a review found missing", () => {
+    const { anchors } = JSON.parse(
+        readFileSync(new URL("../docs/operation-evidence-anchor-inventory.json", import.meta.url), "utf8"),
     );
-    assert.ok(
-        failures.some((failure) =>
-            /operation149.*OpenAPI.*operationId-derived.*artifact.*explicit/i.test(failure),
-        ),
-    );
-});
-
-test("accepts all 175 generated operations exactly once with the governed 149 / 26 split", () => {
-    assert.deepEqual(validateOperationDisposition(canonicalFixture()), []);
-});
-
-test("builds generated reachability from the codegen receipt for explicit and derived operations", () => {
-    const fixture = canonicalFixture();
-    const explicitReceipt = fixture.receipt.operations[0];
-    const derivedReceipt = fixture.receipt.operations[149];
-    explicitReceipt.resource = "receiptExplicitGroup";
-    explicitReceipt.methodName = "receiptExplicitMethod";
-    derivedReceipt.resource = "receiptDerivedGroup";
-    derivedReceipt.methodName = "receiptDerivedMethod";
-
-    const artifact = buildOperationDisposition(fixture);
-
-    assert.deepEqual(artifact.summary, {
-        sdkGenerated: 175,
-        sdkExplicitlyNamed: 149,
-        sdkOperationIdDerived: 26,
-    });
-    assert.deepEqual(artifact.operations[0].generated, {
-        group: "receiptExplicitGroup",
-        method: "receiptExplicitMethod",
-        clientPath: "client.receiptExplicitGroup.receiptExplicitMethod",
-        reachable: true,
-    });
-    assert.deepEqual(artifact.operations[149].generated, {
-        group: "receiptDerivedGroup",
-        method: "receiptDerivedMethod",
-        clientPath: "client.receiptDerivedGroup.receiptDerivedMethod",
-        reachable: true,
-    });
-});
-
-test("governs evidence for an explicit operation independently of SDK naming classification", () => {
-    const fixture = canonicalFixture();
-    fixture.evidenceAudit[0] = {
-        operationId: "operation0",
-        status: "applicable",
-        evidenceIds: ["invoices.update.missing-bill-from-and-client-address"],
-    };
-
-    const artifact = buildOperationDisposition(fixture);
-
-    assert.deepEqual(artifact.operations[0].evidenceIds, [
-        "invoices.update.missing-bill-from-and-client-address",
-    ]);
-    assert.deepEqual(artifact.operations[1].evidenceIds, []);
-});
-
-test("rejects evidence embedded in the SDK naming registry", () => {
-    const fixture = canonicalFixture();
-    fixture.classifications[0].evidenceIds = ["fern.x-fern-sdk-method-name.drops-resource-modules"];
-
-    const failures = validateOperationDisposition(fixture);
-
-    assert.ok(
-        failures.some((failure) => /classification.*must not govern evidence/i.test(failure)),
-    );
-});
-
-test("rejects an unsuccessful receipt plus duplicate and missing receipt operations", () => {
-    const fixture = canonicalFixture();
-    fixture.receipt.ok = false;
-    fixture.receipt.operations[174] = structuredClone(fixture.receipt.operations[173]);
-
-    const failures = validateOperationDisposition(fixture);
-
-    assert.ok(failures.some((failure) => /receipt\.ok.*expected true/i.test(failure)));
-    assert.ok(failures.some((failure) => /operation173.*duplicate.*receipt/i.test(failure)));
-    assert.ok(failures.some((failure) => /operation174.*missing.*receipt/i.test(failure)));
-});
-
-test("rejects receipt and disposition method or path drift", () => {
-    const fixture = canonicalFixture();
-    fixture.receipt.operations[0].path = "/wrong-receipt-path";
-    fixture.artifact.operations[1].httpMethod = "DELETE";
-
-    const failures = validateOperationDisposition(fixture);
-
-    assert.ok(
-        failures.some((failure) => /operation0.*receipt method\/path.*OpenAPI/i.test(failure)),
-    );
-    assert.ok(
-        failures.some((failure) => /operation1.*disposition method\/path.*receipt/i.test(failure)),
-    );
-});
-
-test("rejects orphaned, unknown, duplicate, and mismatched anchor-governed evidence", () => {
-    const fixture = canonicalFixture();
-    fixture.evidenceAnchors[0].operationIds.push("orphanOperation");
-    fixture.evidenceAnchors.push(structuredClone(fixture.evidenceAnchors[0]), {
-        evidenceId: "unknown.evidence.anchor",
-        applicability: "operation-specific",
-        operationIds: ["operation0"],
-    });
-    fixture.artifact.operations[149].evidenceIds = [];
-
-    const failures = validateOperationDisposition(fixture);
-
-    assert.ok(
-        failures.some((failure) =>
-            /anchor inventory.*unknown operation orphanOperation/i.test(failure),
-        ),
-    );
-    assert.ok(failures.some((failure) => /duplicate evidence anchor/i.test(failure)));
-    assert.ok(
-        failures.some((failure) =>
-            /unknown\.evidence\.anchor.*absent.*discrepancy ledger/i.test(failure),
-        ),
-    );
-    assert.ok(
-        failures.some((failure) =>
-            /operation149.*evidenceIds differ from governance/i.test(failure),
-        ),
-    );
-});
-
-test("governs all 175 operations and the reviewed concrete evidence omissions", () => {
-    const evidenceDocument = JSON.parse(
-        readFileSync(new URL("../docs/operation-evidence-map.json", import.meta.url), "utf8"),
-    );
-    const evidenceByOperation = new Map(
-        evidenceDocument.operations.map((row) => [row.operationId, row.evidenceIds]),
-    );
-
-    assert.equal(evidenceDocument.operations.length, 175);
-    assert.equal(evidenceByOperation.size, 175);
-    assert.deepEqual(evidenceByOperation.get("createRecurringAssignment"), [
-        "scheduling.createRecurring.returns-array-and-publish-is-range-scoped",
-    ]);
-    assert.ok(
-        evidenceByOperation
-            .get("publishAssignments")
-            .includes("scheduling.createRecurring.returns-array-and-publish-is-range-scoped"),
-    );
-    assert.ok(
-        !evidenceByOperation
-            .get("changeRecurringPeriod")
-            .includes("scheduling.createRecurring.returns-array-and-publish-is-range-scoped"),
-    );
-    assert.ok(
-        evidenceByOperation.get("addInvoice").includes("invoices.create.note-subject-dropped"),
-    );
-    assert.ok(
-        evidenceByOperation
-            .get("createWebhook")
-            .includes("webhook.create.name-required-on-api-key-not-addon"),
-    );
-    assert.ok(
-        evidenceByOperation
-            .get("getTimeOffPolicies")
-            .includes("getTimeOffPolicies.sort-order.enum-tightened"),
-    );
-});
-
-test("classifies every unique current discrepancy-ledger anchor exactly once", () => {
-    const ledger = readFileSync(
-        new URL("../spec/evidence/discrepancies.md", import.meta.url),
-        "utf8",
-    );
-    const ledgerIds = new Set([...ledger.matchAll(/^### `([^`]+)`/gm)].map((match) => match[1]));
-    const anchorDocument = JSON.parse(
-        readFileSync(
-            new URL("../docs/operation-evidence-anchor-inventory.json", import.meta.url),
-            "utf8",
-        ),
-    );
-    const anchorIds = anchorDocument.anchors.map((anchor) => anchor.evidenceId);
-
-    assert.equal(ledgerIds.size, 114);
-    assert.equal(anchorIds.length, 114);
-    assert.deepEqual(new Set(anchorIds), ledgerIds);
+    const anchorsOf = (operationId) =>
+        anchors.filter(({ operationIds }) => operationIds.includes(operationId)).map(({ evidenceId }) => evidenceId);
+    const published = "scheduling.createRecurring.returns-array-and-publish-is-range-scoped";
+    assert.deepEqual(anchorsOf("createRecurringAssignment"), [published]);
+    assert.ok(anchorsOf("publishAssignments").includes(published));
+    assert.ok(!anchorsOf("changeRecurringPeriod").includes(published));
+    assert.ok(anchorsOf("addInvoice").includes("invoices.create.note-subject-dropped"));
+    assert.ok(anchorsOf("createWebhook").includes("webhook.create.name-required-on-api-key-not-addon"));
+    assert.ok(anchorsOf("getTimeOffPolicies").includes("getTimeOffPolicies.sort-order.enum-tightened"));
 });
 
 function goMcpFixture(overrides) {

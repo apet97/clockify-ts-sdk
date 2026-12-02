@@ -8,7 +8,18 @@ import { z } from "zod";
 
 import { UsageError } from "../failure.js";
 
-import { SHARED_REPORT_FILTER_EXPORT_TYPES, SUMMARY_GROUPS } from "./sharedReports.js";
+const SHARED_REPORT_FILTER_EXPORT_TYPES = ["JSON_V1", "JSON", "CSV", "XLSX", "PDF"] as const;
+const SUMMARY_GROUPS = [
+    "CLIENT",
+    "PROJECT",
+    "TASK",
+    "DATE",
+    "WEEK",
+    "MONTH",
+    "TIMEENTRY",
+    "USER",
+    "TAG",
+] as const satisfies readonly ClockifyApi.SummaryGroup[];
 
 const nonEmptyStringSchema = z
     .string()

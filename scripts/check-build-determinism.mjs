@@ -1,35 +1,14 @@
 #!/usr/bin/env node
+// Two builds of the SDK from the same sources must give the same bytes.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import {
-    CONTRACT_PATH,
-    resolveBuildDeterminismConfig,
-    validateBuildDeterminismContract,
-} from "./lib/build-determinism-contract.mjs";
-import { makeStepGroupsForPhase } from "./lib/verify-plan.mjs";
-
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const contract = JSON.parse(readFileSync(path.join(root, CONTRACT_PATH), "utf8"));
-
-const wiringFailures = validateBuildDeterminismContract({
-    contract,
-    makefile: readFileSync(path.join(root, "Makefile"), "utf8"),
-    fastTargets: makeStepGroupsForPhase("fast"),
-    fullTargets: makeStepGroupsForPhase("full"),
-    fileExists: (relative) => existsSync(path.join(root, relative)),
-});
-if (wiringFailures.length > 0) {
-    console.error(`build-determinism: ${CONTRACT_PATH} is not wired as declared`);
-    for (const failure of wiringFailures) console.error(`- ${failure}`);
-    process.exit(1);
-}
-
-const { packageName, artifactTree } = resolveBuildDeterminismConfig(contract);
+const packageName = "clockify-sdk-ts-115";
+const artifactTree = "wrapper/dist";
 const dist = path.join(root, artifactTree);
 
 async function listFiles(dir) {

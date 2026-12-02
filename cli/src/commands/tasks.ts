@@ -7,7 +7,7 @@ import { printObject, printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
-import { clampPageSize, parseIntArg, resolveContext } from "./helpers.js";
+import { clampPageSize, parseIntArg, printDeleted, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
 
@@ -50,12 +50,12 @@ export const registerTasksCommand: Registrar = (program, services) => {
             if (opts.name) req.name = opts.name;
             const items = await client.tasks.list(req);
             const rows = items.map((raw) => {
-                const t = raw as {
+                const t: {
                     id?: string;
                     name?: string;
                     status?: string;
                     billable?: boolean;
-                };
+                } = raw;
                 return {
                     id: t.id ?? "",
                     name: t.name ?? "",
@@ -93,7 +93,7 @@ export const registerTasksCommand: Registrar = (program, services) => {
                 projectId,
                 body,
             };
-            const created = (await dispatchedWrite(this, client.tasks.create(req))) as { id?: string; name?: string };
+            const created: { id?: string; name?: string } = await dispatchedWrite(this, client.tasks.create(req));
             const data = { id: created.id ?? "", name: created.name ?? name };
             printReceipt(
                 {
@@ -170,7 +170,7 @@ export const registerTasksCommand: Registrar = (program, services) => {
                 taskId: id,
                 body,
             };
-            const updated = (await dispatchedWrite(this, client.tasks.update(req))) as { id?: string; name?: string };
+            const updated: { id?: string; name?: string } = await dispatchedWrite(this, client.tasks.update(req));
             const data = { id: updated.id ?? id, name: updated.name ?? body.name };
             printReceipt(
                 {
@@ -214,22 +214,12 @@ export const registerTasksCommand: Registrar = (program, services) => {
                 }
                 throw error;
             }
-            printReceipt(
-                {
-                    ok: true,
-                    action: "tasks.delete",
-                    entity: "task",
-                    ids: { projectId, taskId: id },
-                    data: { id, deleted: true, message: `deleted task ${id}` },
-                    changed: { deleted: [{ type: "task", id }] },
-                    next: [
-                        {
-                            command: `clk115 tasks list ${projectId} --json`,
-                            reason: "Verify the task no longer appears.",
-                        },
-                    ],
-                },
-                output,
-            );
+            printDeleted(output, {
+                action: "tasks.delete",
+                entity: "task",
+                id,
+                ids: { projectId, taskId: id },
+                list: `tasks list ${projectId}`,
+            });
         });
 };

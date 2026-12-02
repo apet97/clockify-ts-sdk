@@ -1,111 +1,38 @@
-const CODEGEN_COMMANDS = [
-    { command: "make", args: ["sdk-codegen"] },
-    {
-        command: "make",
-        args: ["sdk-codegen-drift", "sdk-codegen-test", "generated-edit-check"],
-        env: { CLOCKIFY_ALLOW_GENERATED_DIFF: "1" },
-    },
-];
+const make = (...args) => ({ command: "make", args });
+const npm = (...args) => ({ command: "npm", args });
+const node = (...args) => ({ command: "node", args });
 
-const PACKAGE_BUILD_COMMANDS = [
-    { command: "npm", args: ["run", "build", "-w", "clockify-sdk-ts-115"] },
-    { command: "npm", args: ["run", "lint", "-w", "clockify-sdk-ts-115"] },
-    { command: "npm", args: ["run", "lint", "-w", "@apet97/clockify-cli-115"] },
-    { command: "npm", args: ["run", "lint", "-w", "@apet97/clockify-mcp-115"] },
-    { command: "npm", args: ["run", "type-check"] },
-    { command: "npm", args: ["test"] },
-    { command: "npm", args: ["run", "build"] },
-];
-const PACK_SNAPSHOT_COMMAND = { command: "make", args: ["pack-snapshot-check"] };
-const NPM_AUDIT_COMMANDS = [
-    { command: "node", args: ["--test", "scripts/check-npm-audit.test.mjs"] },
-    { command: "node", args: ["scripts/check-npm-audit.mjs"] },
-];
-
-const GENERATOR_COMPARISON = { command: "make", args: ["generator-comparison"] };
-const PERFORMANCE_BUDGETS = { command: "make", args: ["performance-budgets"] };
-const GENERATED_CONTRACT_COMMANDS = [
-    { command: "make", args: ["mcp-tool-manifest-drift-run"] },
-    { command: "make", args: ["mcp-write-safety-run"] },
-];
-
-const FULL_COMMANDS = [
-    { command: "make", args: ["codegen-determinism"] },
-    { command: "make", args: ["build-determinism"] },
-    { command: "make", args: ["pack-smoke"] },
-    { command: "make", args: ["size-run"] },
-    { command: "make", args: ["coverage-run"] },
-    { command: "make", args: ["mutation-ci"] },
-];
-
-const RELEASE_COMMANDS = [
-    { command: "npm", args: ["audit"] },
-    { command: "make", args: ["mcpb-smoke"] },
-    { command: "make", args: ["version-consistency", "tag-hygiene", "secret-hygiene"] },
-];
-
-const LIVE_COMMAND = {
-    command: "make",
-    args: ["perfect-live"],
-    inheritLiveEnvironment: true,
-};
-
-function cloneCommands(commands) {
-    return commands.map((entry) => ({
-        command: entry.command,
-        args: [...entry.args],
-        ...(entry.env === undefined ? {} : { env: { ...entry.env } }),
-        ...(entry.inheritLiveEnvironment === undefined
-            ? {}
-            : { inheritLiveEnvironment: entry.inheritLiveEnvironment }),
-    }));
-}
-
+// The only command list of `make perfect-fast` and `make perfect-full`. The performance budgets run last.
 export function commandsForPhase(phase) {
-    const common = [
-        ...CODEGEN_COMMANDS,
-        GENERATOR_COMPARISON,
-        ...PACKAGE_BUILD_COMMANDS,
-        ...GENERATED_CONTRACT_COMMANDS,
-        PACK_SNAPSHOT_COMMAND,
-        ...NPM_AUDIT_COMMANDS,
+    if (phase !== "fast" && phase !== "full") throw new Error(`unsupported verify phase: ${phase}`);
+    const full = [
+        make("codegen-determinism"),
+        make("build-determinism"),
+        make("pack-smoke"),
+        make("size-run"),
+        make("coverage-run"),
+        make("mutation-ci"),
     ];
-    let commands;
-    switch (phase) {
-        case "fast":
-            commands = [...common, PERFORMANCE_BUDGETS];
-            break;
-        case "full":
-            commands = [...common, ...FULL_COMMANDS, PERFORMANCE_BUDGETS];
-            break;
-        case "live":
-            commands = [
-                ...CODEGEN_COMMANDS,
-                ...PACKAGE_BUILD_COMMANDS,
-                PACK_SNAPSHOT_COMMAND,
-                PERFORMANCE_BUDGETS,
-                ...NPM_AUDIT_COMMANDS,
-                LIVE_COMMAND,
-            ];
-            break;
-        case "release":
-            commands = [
-                ...common,
-                PERFORMANCE_BUDGETS,
-                ...FULL_COMMANDS,
-                ...RELEASE_COMMANDS,
-            ];
-            break;
-        default:
-            throw new Error(`unsupported verify phase: ${phase}`);
-    }
-    return cloneCommands(commands);
+    return [
+        make("sdk-codegen"),
+        {
+            ...make("sdk-codegen-drift", "sdk-codegen-test", "generated-edit-check"),
+            env: { CLOCKIFY_ALLOW_GENERATED_DIFF: "1" },
+        },
+        make("generator-comparison"),
+        npm("run", "build", "-w", "clockify-sdk-ts-115"),
+        npm("run", "lint", "-w", "clockify-sdk-ts-115"),
+        npm("run", "lint", "-w", "@apet97/clockify-cli-115"),
+        npm("run", "lint", "-w", "@apet97/clockify-mcp-115"),
+        npm("run", "type-check"),
+        npm("test"),
+        npm("run", "build"),
+        make("mcp-tool-manifest-drift-run"),
+        make("mcp-write-safety-run"),
+        make("pack-snapshot-check"),
+        node("--test", "scripts/check-npm-audit.test.mjs"),
+        node("scripts/check-npm-audit.mjs"),
+        ...(phase === "full" ? full : []),
+        make("performance-budgets"),
+    ];
 }
-
-export function makeStepGroupsForPhase(phase) {
-    return commandsForPhase(phase)
-        .filter((entry) => entry.command === "make")
-        .map((entry) => [...entry.args]);
-}
-
-export const VERIFY_PHASES = Object.freeze(["fast", "full", "live", "release"]);

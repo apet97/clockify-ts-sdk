@@ -87,7 +87,7 @@ governance rather than a claim made by `make ci-contract`.
 
 Before claiming CI readiness, run or cite:
 
-- `make ci-contract` (workflow structure, release dispatch guard, SHA pins)
+- `make ci-contract` (workflow structure, steps of the release workflows, SHA pins)
 - `make release-scripts` (release state machine, publish boundaries, registry smoke)
 - `CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' make sandbox-key-health`
 - `make package-contract`

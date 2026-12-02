@@ -5,10 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { coveredMutationScore } from "./lib/mutation-score.mjs";
-import {
-    validateMutationCalibration,
-    validateMutationModuleFloorScope,
-} from "./lib/mutation-score-contract.mjs";
+import { validateMutationModuleFloorScope } from "./lib/mutation-score-contract.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const failures = [];
@@ -174,9 +171,10 @@ function readRatchetHistory() {
     return entries;
 }
 
-function floorValue(value, label) {
-    if (!Number.isInteger(value) || value < 0 || value > 100) {
-        fail(label, "must be an integer in [0,100]");
+// History may hold the zero floors of the CLI's first calibration (July 2026), so only the current contract needs 1.
+function floorValue(value, label, min = 0) {
+    if (!Number.isInteger(value) || value < min || value > 100) {
+        fail(label, `must be an integer in [${min},100]`);
         return null;
     }
     return value;
@@ -439,23 +437,13 @@ const packagesToCheck =
 
 for (const pkg of packagesToCheck) {
     const id = pkg?.id ?? "(unknown)";
-    const globalFloor = floorValue(pkg?.globalFloor, `${id}.globalFloor`);
-    for (const failure of validateMutationCalibration({
-        packageId: id,
-        globalFloor,
-        globalCalibrationPending: pkg?.globalCalibrationPending,
-        moduleFloors: pkg?.moduleFloors,
-        calibrationPending: pkg?.calibrationPending,
-    })) {
-        fail("calibration", failure);
-    }
+    const globalFloor = floorValue(pkg?.globalFloor, `${id}.globalFloor`, 1);
     const stryker = readJson(`${id}/stryker.conf.json`, `${id}.stryker`);
     if (stryker != null) {
         for (const failure of validateMutationModuleFloorScope({
             packageId: id,
             moduleFloors: pkg?.moduleFloors,
             mutate: stryker.mutate,
-            calibrationPending: pkg?.calibrationPending,
             sourceExists: repoSourceExists,
         })) {
             fail("scope", failure);
@@ -486,7 +474,7 @@ for (const pkg of packagesToCheck) {
     }
 
     for (const [filePath, rawFloor] of Object.entries(pkg.moduleFloors)) {
-        const floor = floorValue(rawFloor, `${id}.moduleFloors.${filePath}`);
+        const floor = floorValue(rawFloor, `${id}.moduleFloors.${filePath}`, 1);
         const safePath = safeRelativePath(`${id}.moduleFloors.${filePath}`, filePath);
         if (floor == null || safePath == null) continue;
         const file = report.files[safePath];

@@ -1,23 +1,18 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import type { ClockifyApi } from "clockify-sdk-ts-115/requests";
-import { resolveGroupRefs, resolveUserRefs } from "clockify-sdk-ts-115/resolve";
 import { timeOffPolicyUpdate } from "clockify-sdk-ts-115/updates";
 import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../../result.js";
-import { clarifyResult } from "../resolve-clarify.js";
-import { listGroupRefs, userRefHelpers } from "../user-refs.js";
+import { resolveAssignees } from "../user-refs.js";
 
 function policyScope(ids: string[]): ClockifyApi.PoliciesUserIdsSchema {
     return { contains: "CONTAINS", ids: [...ids], status: "ACTIVE" };
 }
 
 export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): void {
-    const { listUsers, meUserId } = userRefHelpers(ctx);
-    const listGroups = () => listGroupRefs(ctx);
-
     defineTool(
         server,
         "clockify_time_off_policies_list",
@@ -91,38 +86,13 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
         },
         {
             preview: async (args) => {
-                let resolvedUserIds = args.userIds;
-                let resolvedGroupIds = args.userGroupIds;
-                if (args.userIds?.length) {
-                    const r = await resolveUserRefs(args.userIds, {
-                        verb: "apply the policy to",
-                        meUserId: await meUserId(args.userIds),
-                        listUsers,
-                        verifyIds: true,
-                    });
-                    if (!r.ok)
-                        return clarifyResult(
-                            "clockify_time_off_policies_create",
-                            "userIds",
-                            "user",
-                            r.clarify,
-                        );
-                    resolvedUserIds = r.userIds;
-                }
-                if (args.userGroupIds?.length) {
-                    const r = await resolveGroupRefs(args.userGroupIds, {
-                        verb: "apply the policy to",
-                        listGroups,
-                    });
-                    if (!r.ok)
-                        return clarifyResult(
-                            "clockify_time_off_policies_create",
-                            "userGroupIds",
-                            "group",
-                            r.clarify,
-                        );
-                    resolvedGroupIds = r.groupIds;
-                }
+                const assignees = await resolveAssignees(
+                    ctx,
+                    "clockify_time_off_policies_create",
+                    "apply the policy to",
+                    args,
+                );
+                if (!assignees.ok) return assignees.result;
                 const request: ClockifyApi.CreateTimeOffPolicyRequest = {
                     name: args.name,
                     workspaceId: ctx.workspaceId,
@@ -131,9 +101,9 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
                 if (args.timeUnit !== undefined) request.timeUnit = args.timeUnit;
                 if (args.negativeBalanceAllowed !== undefined)
                     request.allowNegativeBalance = args.negativeBalanceAllowed;
-                if (resolvedUserIds !== undefined) request.users = policyScope(resolvedUserIds);
-                if (resolvedGroupIds !== undefined)
-                    request.userGroups = policyScope(resolvedGroupIds);
+                if (assignees.userIds !== undefined) request.users = policyScope(assignees.userIds);
+                if (assignees.userGroupIds !== undefined)
+                    request.userGroups = policyScope(assignees.userGroupIds);
                 return {
                     action: "create",
                     entity: "time_off_policy",
@@ -182,38 +152,13 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
         },
         {
             preview: async (args) => {
-                let resolvedUserIds = args.userIds;
-                let resolvedGroupIds = args.userGroupIds;
-                if (args.userIds?.length) {
-                    const r = await resolveUserRefs(args.userIds, {
-                        verb: "apply the policy to",
-                        meUserId: await meUserId(args.userIds),
-                        listUsers,
-                        verifyIds: true,
-                    });
-                    if (!r.ok)
-                        return clarifyResult(
-                            "clockify_time_off_policies_update",
-                            "userIds",
-                            "user",
-                            r.clarify,
-                        );
-                    resolvedUserIds = r.userIds;
-                }
-                if (args.userGroupIds?.length) {
-                    const r = await resolveGroupRefs(args.userGroupIds, {
-                        verb: "apply the policy to",
-                        listGroups,
-                    });
-                    if (!r.ok)
-                        return clarifyResult(
-                            "clockify_time_off_policies_update",
-                            "userGroupIds",
-                            "group",
-                            r.clarify,
-                        );
-                    resolvedGroupIds = r.groupIds;
-                }
+                const assignees = await resolveAssignees(
+                    ctx,
+                    "clockify_time_off_policies_update",
+                    "apply the policy to",
+                    args,
+                );
+                if (!assignees.ok) return assignees.result;
                 const getRequest = {
                     workspaceId: ctx.workspaceId,
                     policyId: args.policyId,
@@ -223,8 +168,8 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
                     hasExpiration: args.hasExpiration,
                     name: args.name,
                     allowNegativeBalance: args.negativeBalanceAllowed,
-                    users: resolvedUserIds === undefined ? undefined : policyScope(resolvedUserIds),
-                    userGroups: resolvedGroupIds === undefined ? undefined : policyScope(resolvedGroupIds),
+                    users: assignees.userIds === undefined ? undefined : policyScope(assignees.userIds),
+                    userGroups: assignees.userGroupIds === undefined ? undefined : policyScope(assignees.userGroupIds),
                 };
                 const body = timeOffPolicyUpdate.body(existing, patch);
                 return {

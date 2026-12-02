@@ -1,11 +1,13 @@
 // @ts-check
 /**
  * ESLint flat config for the @apet97/clockify-mcp-115 hand-written surface
- * (src/** plus tests/**). Type-aware rules use a dedicated
- * `project: ["./tsconfig.lint.json"]` (which includes tests/**). dist/,
+ * (src/** plus tests/**). Type-aware rules read each file in the first program
+ * that holds it. tsconfig.lint.json holds the Node sources and their tests
+ * without the DOM library, as the build compiles them. tsconfig.app.json holds
+ * the browser files of the report app and the tests that load them. dist/,
  * node_modules/, and scripts/ are excluded.
  */
-import importPlugin from "eslint-plugin-import-x";
+import importPlugin, { createNodeResolver } from "eslint-plugin-import-x";
 import tseslint from "typescript-eslint";
 
 export default [
@@ -24,11 +26,18 @@ export default [
     {
         languageOptions: {
             parserOptions: {
-                project: ["./tsconfig.lint.json"],
+                project: ["./tsconfig.lint.json", "./tsconfig.app.json"],
             },
         },
         plugins: {
             "import-x": importPlugin,
+        },
+        settings: {
+            // Sources import "./x.js". Without this the import rules do not find "./x.ts" and check nothing.
+            "import-x/extensions": [".ts"],
+            "import-x/resolver-next": [
+                createNodeResolver({ extensions: [".ts", ".js"], extensionAlias: { ".js": [".ts", ".js"] } }),
+            ],
         },
         rules: {
             // strictTypeChecked defaults restrict-template-expressions to
@@ -71,16 +80,9 @@ export default [
                 },
             ],
             "import-x/no-cycle": "error",
-            // The server marshals loosely-typed Clockify API responses; the
-            // unsafe-* family floods on that legitimate `unknown` handling, and
-            // tool/resource handlers are async by SDK interface. The
-            // higher-value rules (no-base-to-string, restrict-template-
-            // expressions, no-redundant-type-constituents, import order) stay on.
-            "@typescript-eslint/no-unsafe-member-access": "off",
-            "@typescript-eslint/no-unsafe-assignment": "off",
-            "@typescript-eslint/no-unsafe-call": "off",
-            "@typescript-eslint/no-unsafe-argument": "off",
-            "@typescript-eslint/no-unsafe-return": "off",
+            // The server marshals loosely-typed Clockify API responses through
+            // tool and resource handlers that are async by SDK interface, so a
+            // handler that awaits nothing is normal here.
             "@typescript-eslint/require-await": "off",
         },
     },

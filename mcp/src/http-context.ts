@@ -4,6 +4,7 @@ import type { AuthInfo } from "@modelcontextprotocol/server";
 import type { ClockifyErrorCode } from "clockify-sdk-ts-115/error-codes";
 
 import type { Context } from "./client.js";
+import { isRecord } from "./is-record.js";
 
 export type HttpCredentialSource = "api-key" | "oauth";
 export const httpCredentialSource = new AsyncLocalStorage<HttpCredentialSource>();
@@ -62,8 +63,4 @@ function requireRequestId(value: string): string {
         throw new Error("authenticated request correlation metadata is invalid");
     }
     return value;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
 }

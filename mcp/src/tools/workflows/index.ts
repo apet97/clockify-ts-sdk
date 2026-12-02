@@ -23,7 +23,7 @@ import { demoCleanup, demoDayBounds, demoSeed, executeDemoCleanup } from "./demo
 import { planChange } from "./plan.js";
 import { createWorkPackage, defaultRecovery } from "./resolve.js";
 import { reviewInputSchema, reviewPeriod } from "./review.js";
-import { prepareWorkflow, runWorkflow } from "./run.js";
+import { runWorkflow } from "./run.js";
 import {
     fixEntry,
     logWork,
@@ -308,7 +308,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: async (args) =>
-                prepareWorkflow("clockify_invoice_client_work", args, () =>
+                runWorkflow("clockify_invoice_client_work", args, () =>
                     invoiceClientWork(ctx, args),
                 ),
             execute: async (preview) => executeInvoiceClientWork(ctx, preview),
@@ -345,7 +345,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: async (args) =>
-                prepareWorkflow("clockify_record_expense", args, () => recordExpense(ctx, args)),
+                runWorkflow("clockify_record_expense", args, () => recordExpense(ctx, args)),
             execute: async (preview) => executeRecordExpense(ctx, preview),
         },
         defaultRecovery("clockify_record_expense", {}),
@@ -392,7 +392,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: async (args) =>
-                prepareWorkflow("clockify_request_time_off", args, () => requestTimeOff(ctx, args)),
+                runWorkflow("clockify_request_time_off", args, () => requestTimeOff(ctx, args)),
             execute: async (preview) => executeRequestTimeOff(ctx, preview),
         },
         defaultRecovery("clockify_request_time_off", {}),
@@ -423,7 +423,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: async (args) =>
-                prepareWorkflow("clockify_schedule_work", args, () => scheduleWork(ctx, args)),
+                runWorkflow("clockify_schedule_work", args, () => scheduleWork(ctx, args)),
             execute: async (preview) => executeScheduleWork(ctx, preview),
         },
         defaultRecovery("clockify_schedule_work", {}),
@@ -446,7 +446,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: async (args) =>
-                prepareWorkflow("clockify_setup_webhook", args, () => setupWebhook(ctx, args)),
+                runWorkflow("clockify_setup_webhook", args, () => setupWebhook(ctx, args)),
             execute: async (preview) => executeSetupWebhook(ctx, preview),
         },
         defaultRecovery("clockify_setup_webhook", {}),
@@ -512,7 +512,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: async (args) =>
-                prepareWorkflow("clockify_demo_cleanup", args, () => demoCleanup(ctx, args)),
+                runWorkflow("clockify_demo_cleanup", args, () => demoCleanup(ctx, args)),
             execute: async (preview) => executeDemoCleanup(ctx, preview),
         },
         defaultRecovery("clockify_demo_cleanup", {}),
