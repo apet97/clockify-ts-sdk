@@ -1,4 +1,4 @@
-.PHONY: help perfect perfect-fast perfect-full contract-gates release-proof formal-verify \
+.PHONY: help perfect-fast perfect-full contract-gates release-proof formal-verify \
 	perfect-live live-differential live-evidence-campaign live-evidence-tests live-evidence-currentness live-harness-tests \
 	mcp-remote-proof mcp-remote-live-proof mcp-container-smoke mcp-container-service-proof \
 	lint pack-snapshot pack-snapshot-check pack-smoke mcpb mcpb-validate mcpb-smoke \
@@ -7,7 +7,7 @@
 	product-surface product-surface-drift error-docs error-docs-drift error-registry \
 	troubleshooting troubleshooting-drift openapi-operations openapi-operations-drift \
 	operation-parity operation-parity-drift mcp-tool-manifest mcp-tool-manifest-drift \
-	mcp-tool-manifest-drift-run mcp-tool-schemas mcp-schema-parity operation-coverage operation-coverage-run \
+	mcp-tool-manifest-drift-run mcp-tool-schemas mcp-schema-parity operation-coverage-run \
 	openapi-lint pagination-coverage service-routing-matrix \
 	official-openapi-report official-openapi-drift official-openapi-fetch openapi-source-lock sync-locked-openapi \
 	generator-comparison \
@@ -15,7 +15,7 @@
 	env-contract dependency-boundary tag-hygiene version-consistency secret-hygiene container-hardening gitleaks-config \
 	breaking-typecheck published-surface-diff \
 	mcp-contract mcp-write-safety mcp-write-safety-run cli-contract cli-write-safety lint-config tsconfig-parity \
-	mock-contract replay-fixtures cassettes cassettes-run fixture-mock-parity \
+	mock-contract replay-fixtures cassettes-run fixture-mock-parity \
 	readme-tables readme-tables-drift changelog-drift docs-counts doc-integrity docs-quality \
 	wrapper-gates cli-gates mcp-gates \
 	ci-contract release-scripts performance-budgets performance-receipt sandbox-key-health mock-clockify \
@@ -28,7 +28,7 @@ help:
 	'  make release-proof    breaking-typecheck, operation coverage, published-surface diff, live-evidence currentness.' \
 	'  make perfect-fast     scripts/verify.mjs fast: codegen, build, lint, type-check, tests, pack snapshot, perf.' \
 	'  make perfect-full     contract-gates + release-proof + scripts/verify.mjs full.' \
-	'  make formal-verify    Run formal/verify.mjs when present.' \
+	'  make formal-verify    TLA+ models: formal/sync.test.mjs, then formal/verify.mjs.' \
 	'' \
 	'Credentialed (sandbox only, never in an offline aggregate):' \
 	'  make perfect-live  live-differential  live-evidence-campaign  mcp-remote-live-proof' \
@@ -38,8 +38,6 @@ help:
 	'  make mcp-tool-schemas  official-openapi-report  error-docs  troubleshooting  readme-tables' \
 	'' \
 	'Every leaf target is listed in .PHONY above; docs/quality-gates.md explains each group.'
-
-perfect: perfect-fast
 
 perfect-fast:
 	node scripts/verify.mjs fast
@@ -60,8 +58,8 @@ contract-gates: \
 release-proof: breaking-typecheck operation-coverage-run published-surface-diff \
 	live-evidence-currentness
 formal-verify:
-	@if [ -f formal/verify.mjs ]; then node --test formal/sync.test.mjs && node formal/verify.mjs; \
-	else echo 'formal-verify: SKIPPED -- formal/verify.mjs is not present in this checkout.'; fi
+	node --test formal/sync.test.mjs
+	node formal/verify.mjs
 
 live-harness-tests:
 	node --test scripts/live/orchestrator.test.mjs scripts/live/cleanup.test.mjs \
@@ -168,8 +166,6 @@ operation-parity-drift: mcp-tool-manifest-drift
 	node scripts/generate-operation-parity.mjs --check
 	node scripts/generate-operations.mjs --check
 	node --import tsx --test mcp/scripts/exact-operations.test.mjs
-operation-coverage: operation-parity-drift
-	$(MAKE) --no-print-directory operation-coverage-run
 operation-coverage-run:
 	node --test scripts/generate-operation-parity.test.mjs
 	node scripts/check-operation-coverage.mjs
@@ -185,8 +181,6 @@ mock-contract:
 replay-fixtures:
 	node --import tsx --test scripts/check-replay-fixtures.test.mjs scripts/probe-and-stamp.test.mjs
 	node --import tsx scripts/check-replay-fixtures.mjs
-cassettes: sdk-codegen-sync
-	$(MAKE) --no-print-directory cassettes-run
 cassettes-run:
 	node --import tsx scripts/check-cassettes.mjs
 fixture-mock-parity:
@@ -213,10 +207,7 @@ env-contract:
 dependency-boundary:
 	node --test scripts/check-dependency-boundary.test.mjs scripts/root-vitest-coverage.test.mjs scripts/check-coverage-floor.test.mjs
 	node scripts/check-dependency-boundary.mjs
-.PHONY: mcp-context-benchmark mcp-context-budget
-mcp-context-benchmark: sdk-wrapper-build
-	npm run build -w @apet97/clockify-mcp-115
-	node mcp/scripts/context-benchmark.mjs
+.PHONY: mcp-context-budget
 mcp-context-budget: sdk-wrapper-build
 	npm run build -w @apet97/clockify-mcp-115
 	node --test scripts/check-mcp-context-budget.test.mjs

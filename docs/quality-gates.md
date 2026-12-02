@@ -15,7 +15,7 @@ Run aggregates serially (no `-j`) with credentials blanked, e.g.
 | `make release-proof` | `breaking-typecheck`, `operation-coverage-run`, `published-surface-diff`, `live-evidence-currentness` (every release workflow; see below). | npm registry (published baselines) |
 | `make perfect-fast` | `scripts/verify.mjs fast`: SDK codegen + drift + fixture tests, generator comparison, lint, type-check, all package tests, builds, MCP manifest and write-safety, pack snapshots, `npm audit` exceptions, performance budgets last. | npm audit |
 | `make perfect-full` | `contract-gates` + `release-proof` + `scripts/verify.mjs full` (adds codegen/build determinism, packed-consumer smoke, size ceilings, coverage floors, mutation-CI wiring). | Yes |
-| `make formal-verify` | `node formal/verify.mjs` when present; prints SKIPPED otherwise. | No |
+| `make formal-verify` | `formal/sync.test.mjs`, then `node formal/verify.mjs` (TLC). | No |
 
 `scripts/lib/verify-plan.mjs` is the only command list for `perfect-fast` and
 `perfect-full`; `scripts/verify.mjs` blanks credentials and fails if a run
