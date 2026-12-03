@@ -373,7 +373,7 @@
     "prepublishOnly": "npm run sync && npm run type-check && npm test && npm run clean && npm run build && npm run build:smoke && node ../scripts/pack-consumer-smoke.mjs --package=wrapper"
   },
   "devDependencies": {
-    "@size-limit/file": "^12.1.0",
+    "@size-limit/file": "^14.3.0",
     "fast-check": "^4.9.0",
     "size-limit": "^12.1.0",
     "typedoc": "^0.28.20",
