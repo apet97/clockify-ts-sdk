@@ -576,3 +576,53 @@ test("profiles g, h and i hold the cases that need a switch: expenses for others
 test("the case that creates a project runs last, because it makes its creator a project manager", () => {
     assert.equal(PROBE_CASES.at(-1).id, "project.create");
 });
+
+test("the others-writes cases change a project of others, set the rate of a project and add to another user's submitted week", async () => {
+    const cases = casesOf("others_writes");
+    assert.deepEqual(
+        cases.map((probeCase) => [probeCase.id, probeCase.method, probeCase.route]),
+        [
+            ["project.update_not_managed", "PUT", "/workspaces/{workspaceId}/projects/{projectId}"],
+            ["project.rate_set", "PUT", "/workspaces/{workspaceId}/projects/{projectId}"],
+            ["approval.resubmit_for_other_without_type", "POST", "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval"],
+            ["approval.resubmit_for_other", "POST", "/workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval"],
+        ],
+    );
+    const bodies = [];
+    const { c, calls } = plainContext({}, { more: { ...PREPARED, projectName: "zz-roleprobe project" } });
+    const plainCall = c.call;
+    c.call = (method, route, options = {}) => {
+        if (!options.as) bodies.push(options.json);
+        return plainCall(method, route, options);
+    };
+    const results = [];
+    for (const probeCase of cases) results.push(await probeCase.run(c));
+    assert.deepEqual(calls, [
+        "owner POST /workspaces/{workspaceId}/projects",
+        "role PUT /workspaces/{workspaceId}/projects/{id}",
+        "owner PUT /workspaces/{workspaceId}/projects/{id}",
+        "role PUT /workspaces/{workspaceId}/projects/{id}",
+        "owner POST /workspaces/{workspaceId}/user/{id}/time-entries",
+        "owner POST /workspaces/{workspaceId}/approval-requests/users/{id}",
+        "owner POST /workspaces/{workspaceId}/user/{id}/time-entries",
+        "role POST /workspaces/{workspaceId}/approval-requests/users/{id}/resubmit-entries-for-approval",
+        "role POST /workspaces/{workspaceId}/approval-requests/users/{id}/resubmit-entries-for-approval",
+    ]);
+    // The project of others is left for the cleanup, and so are the submission and its two entries.
+    assert.deepEqual([c.made.projects, c.made.approvals, c.made.otherEntries.length], [[ID], [{ id: ID, state: "PENDING" }], 2]);
+    // The rate goes to the project that the manager's account made, with the fields that a project update replaces.
+    // The owner sets another rate first, so that the role's update changes it: an update that keeps the rate passes.
+    assert.deepEqual(bodies[1], { name: "zz-roleprobe project", isPublic: true, hourlyRate: { amount: 200 } });
+    assert.equal(results[1].observed, "rate_not_set");
+    // The two additions differ in the type alone, three weeks after the other account's week.
+    assert.deepEqual(bodies.slice(2), [
+        { period: "WEEKLY", periodStart: "2024-02-25T00:00:00Z" },
+        { period: "WEEKLY", periodStart: "2024-02-25T00:00:00Z", type: "TIMESHEET" },
+    ]);
+
+    // Without the prepared project there is no rate to set, and without a submission nothing to add to.
+    const bare = plainContext({ "POST /workspaces/{workspaceId}/approval-requests/users/{id}": DENIED }, { more: {}, openProject: undefined });
+    const bareResults = [];
+    for (const probeCase of cases) bareResults.push(await probeCase.run(bare.c));
+    assert.deepEqual(bareResults.slice(1), [null, null, null]);
+});

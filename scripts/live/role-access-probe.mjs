@@ -80,6 +80,7 @@ const NO_FIXTURE_GROUPS = Object.freeze([
     "expense_resubmit",
     "expenses_for_others_on",
     "approver_on",
+    "others_writes",
 ]);
 // An invoice and a webhook that do not exist: a 403 for them is a refusal that comes before the lookup.
 const UNKNOWN_ID = "5f5f5f5f5f5f5f5f5f5f5f5f";
@@ -943,6 +944,8 @@ export const PROBE_CASES = Object.freeze([
         return { response };
     }),
     // The group that "prepare-more" has the owner create. The edit sends the name that the group has.
+    // The body carries the group's own name, which Clockify refuses as a duplicate (400) to a caller who may rename groups;
+    // a 403 is a refusal that comes before that check.
     define("group.update", "team_writes", "PUT", W + "/user-groups/{groupId}", (c) => (c.more.group ? c.call("PUT", W + "/user-groups/" + c.more.group, { json: { name: c.more.groupName } }) : null)),
     define("group.add_user", "team_writes", "POST", W + "/user-groups/{groupId}/users", (c) => (c.more.group ? c.call("POST", W + "/user-groups/" + c.more.group + "/users", { json: { userId: c.other } }) : null)),
     define("group.delete", "team_writes", "DELETE", W + "/user-groups/{groupId}", async (c) => {
@@ -1009,6 +1012,40 @@ export const PROBE_CASES = Object.freeze([
     }),
 
     // With "Edit time and expenses for others" on: an expense for the other user is made, changed and deleted.
+    // What the manager of a project or of a user does, asked for by a role that may be neither.
+    define("project.update_not_managed", "others_writes", "PUT", W + "/projects/{projectId}", async (c) => {
+        const name = c.name("project-of-others");
+        const created = await c.call("POST", W + "/projects", { as: "owner", json: { name, isPublic: true } });
+        if (!ok(created)) return null;
+        c.made.projects.push(idOf(created.body));
+        return c.call("PUT", W + "/projects/" + idOf(created.body), { json: { name, isPublic: true, note: "edited by the probe" } });
+    }),
+    // The rate of a project is a field of the project update. The project is the one that the manager's account made.
+    // The owner sets another rate first: Clockify lets an update pass that keeps the rate, and judges one that changes it.
+    define("project.rate_set", "others_writes", "PUT", W + "/projects/{projectId}", async (c) => {
+        if (!c.more.project) return null;
+        const body = (amount) => ({ name: c.more.projectName, isPublic: true, hourlyRate: { amount } });
+        if (!ok(await c.call("PUT", W + "/projects/" + c.more.project, { as: "owner", json: body(100) }))) return null;
+        const response = await c.call("PUT", W + "/projects/" + c.more.project, { json: body(200) });
+        return { response, observed: ok(response) ? (response.body?.hourlyRate?.amount === 200 ? "rate_set" : "rate_not_set") : undefined };
+    }),
+    define("approval.resubmit_for_other_without_type", "others_writes", "POST", W + "/approval-requests/users/{userId}/resubmit-entries-for-approval", async (c) => {
+        const week = weeksAfter(c.otherWeek, 3);
+        if (!(await ownerLogsForOther(c, week, "submitted for the user"))) return null;
+        const submitted = await c.call("POST", W + "/approval-requests/users/" + c.other, { as: "owner", json: { period: c.fx.approvalPeriod, periodStart: at(week, 0, 0) } });
+        if (!ok(submitted)) return null;
+        c.made.approvals.push({ id: idOf(submitted.body), state: "PENDING" });
+        if (!(await ownerLogsForOther(c, week, "logged after the submission"))) return null;
+        c.made.submittedForOther = week;
+        return c.call("POST", W + "/approval-requests/users/" + c.other + "/resubmit-entries-for-approval", { json: { period: c.fx.approvalPeriod, periodStart: at(week, 0, 0) } });
+    }),
+    define("approval.resubmit_for_other", "others_writes", "POST", W + "/approval-requests/users/{userId}/resubmit-entries-for-approval", (c) =>
+        c.made.submittedForOther
+            ? c.call("POST", W + "/approval-requests/users/" + c.other + "/resubmit-entries-for-approval", {
+                  json: { period: c.fx.approvalPeriod, periodStart: at(c.made.submittedForOther, 0, 0), type: "TIMESHEET" },
+              })
+            : null,
+    ),
     define("expense.create_for_other_switch_on", "expenses_for_others_on", "POST", W + "/expenses", (c) => createExpenseForOther(c)),
     define("expense.update_other_switch_on", "expenses_for_others_on", "PUT", W + "/expenses/{expenseId}", (c) =>
         c.made.otherExpense
