@@ -366,7 +366,7 @@ describe("clockify_approvals_update_state", () => {
 });
 
 describe("clockify_approvals_resubmit", () => {
-    it("passes a flat generated request and pins the workspace", async () => {
+    it("names the type of the request in the body, which Clockify refuses to do without, and pins the workspace", async () => {
         const captured: Record<string, unknown> = {};
         const client = await connect(approvalsContext(captured));
         const res = await callGuarded(client, {
@@ -376,14 +376,27 @@ describe("clockify_approvals_resubmit", () => {
         expect(res.isError).toBeFalsy();
         expect(captured.resubmit).toEqual({
             workspaceId: "ws-1",
-            period: "MONTHLY",
-            periodStart: "2026-06-01T00:00:00Z",
+            body: { period: "MONTHLY", periodStart: "2026-06-01T00:00:00Z", type: "TIMESHEET" },
         });
         const json = envelope(res);
         expect(json.ok).toBe(true);
         expect((json.meta as { workspaceId?: string }).workspaceId).toBe("ws-1");
         expect(json.entity).toBe("approval_request");
         expect(json.changed).toBeUndefined();
+    });
+
+    it("adds to an expense request when the type says so", async () => {
+        const captured: Record<string, unknown> = {};
+        const client = await connect(approvalsContext(captured));
+        const res = await callGuarded(client, {
+            name: "clockify_approvals_resubmit",
+            arguments: { period: "WEEKLY", periodStart: "2026-06-01T00:00:00Z", type: "EXPENSE" },
+        });
+        expect(res.isError).toBeFalsy();
+        expect(captured.resubmit).toEqual({
+            workspaceId: "ws-1",
+            body: { period: "WEEKLY", periodStart: "2026-06-01T00:00:00Z", type: "EXPENSE" },
+        });
     });
 
     it("rejects BIWEEKLY which submit allows but resubmit's narrower enum does not", async () => {

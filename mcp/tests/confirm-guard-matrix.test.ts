@@ -326,7 +326,7 @@ const businessAndPrivileged: GuardCase[] = [
         group: "approvals",
         method: "resubmit",
         args: { period: "MONTHLY", periodStart: "2026-07-01T00:00:00.000Z" },
-        echo: { workspaceId: id(900), period: "MONTHLY" },
+        echo: { workspaceId: id(900), body: { period: "MONTHLY", type: "TIMESHEET" } },
     },
     {
         tool: "clockify_entries_mark_invoiced",

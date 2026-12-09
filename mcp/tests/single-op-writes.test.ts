@@ -55,7 +55,7 @@ describe("single-operation write tools", () => {
         expect((envelope(res).meta as { count?: number }).count).toBe(2);
     });
 
-    it("clockify_approvals_resubmit forwards period and periodStart", async () => {
+    it("clockify_approvals_resubmit forwards period, periodStart and the type of the request", async () => {
         const captured: Record<string, unknown> = {};
         const client = await connect(captureContext(captured));
         const res = await callGuarded(client, {
@@ -65,8 +65,7 @@ describe("single-operation write tools", () => {
         expect(res.isError).toBeFalsy();
         expect(captured.resubmit).toEqual({
             workspaceId: "ws-1",
-            period: "MONTHLY",
-            periodStart: "2026-06-01T00:00:00Z",
+            body: { period: "MONTHLY", periodStart: "2026-06-01T00:00:00Z", type: "TIMESHEET" },
         });
     });
 

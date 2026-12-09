@@ -52,6 +52,15 @@
     {
       "surface": "mcp",
       "kind": "extra-param",
+      "operationOrFamily": "type of the approval request that is added to",
+      "operationIds": ["resubmitEntriesForApproval"],
+      "extraParams": ["type"],
+      "reason": "Clockify answers 400 `type is null but nullable is false` to a resubmit without the type of the request (TIMESHEET or EXPENSE), measured for a Member, a Project manager and a Team manager. The API reference and the SDK request type list period and periodStart only, so clockify_approvals_resubmit carries type in the body object, which the SDK sends as it is.",
+      "evidenceAnchor": "mcp/src/tools/approvals.ts:ResubmitBody"
+    },
+    {
+      "surface": "mcp",
+      "kind": "extra-param",
       "operationOrFamily": "report/scheduling secondary-fields catch-all `extra` object",
       "operationIds": ["generateAttendanceReport", "generateDetailedReport", "generateDetailedReportV1", "generateSummaryReport", "generateWeeklyReport", "publishAssignments", "getUsersCapacityTotals"],
       "extraParams": ["extra"],

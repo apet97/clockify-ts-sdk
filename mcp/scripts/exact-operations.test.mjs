@@ -660,7 +660,7 @@ test("the exact tier preserves the legacy lean and full tool listings byte for b
     const { stdio, rpc, initialize, legacy } = await import("./benchmark-transport.mjs");
     const snapshots = {
         lean: "070de7786e4c66c2ffb6ec94e81be2e0d3cbfb15c787e8b48e3a0843b791e957",
-        full: "73ca0b1fe48ac3c6fb5e1bc25c1f5caf2577bb6ae4dcaab319cac96d204d867e",
+        full: "cab8f8c7c82a89f48cc3dc4c62d1826b1372e9a70c419bb5c9a470cf78573654",
     };
     for (const [selector, digest] of Object.entries(snapshots)) {
         const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));

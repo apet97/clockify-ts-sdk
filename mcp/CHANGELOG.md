@@ -51,6 +51,11 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - A refused `clockify_scheduling_assignments_list_per_project` names `Create and manage assignments`, and no longer
   sends the role to `View everyone’s assignments`, which opens the list of assignments and not the totals of a project.
 
+### Fixed
+
+- `clockify_approvals_resubmit` sends the `type` of the request, which Clockify needs: every call was answered with 400
+  and `type is null but nullable is false`. The tool takes `type`, `TIMESHEET` by default or `EXPENSE`.
+
 ## [0.1.0] — 2026-12-02
 
 First release.

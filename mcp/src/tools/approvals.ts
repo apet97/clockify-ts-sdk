@@ -34,6 +34,7 @@ const APPROVAL_UPDATE_STATES = [
     "REJECTED",
 ] as const satisfies readonly ClockifyApi.ApprovalRequestState[];
 const APPROVAL_SELF_TYPES = ["TIMESHEET", "EXPENSE"] as const;
+type ResubmitBody = Extract<ClockifyApi.ResubmitApprovalsRequest, { body: unknown }>["body"];
 const APPROVAL_OTHER_TYPES = ["TIMESHEET", "EXPENSE", "TIMESHEET_AND_EXPENSE"] as const;
 const APPROVAL_LIST_STATES = [
     "PENDING",
@@ -163,22 +164,27 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
         {
             title: "Resubmit entries for approval",
             description:
-                "Resubmit the current user's time entries for approval for a given period and start date.",
+                "Add the current user's later time entries (type TIMESHEET) or expenses (EXPENSE) to the pending approval request of a period.",
             inputSchema: {
                 period: z.enum(APPROVAL_PERIODS),
                 periodStart: z
                     .string()
                     .min(1)
                     .describe("RFC3339 timestamp for the start of the period."),
+                type: z.enum(APPROVAL_SELF_TYPES).default("TIMESHEET"),
             },
         },
         {
-            preview: (args) =>
-                ({
-                    workspaceId: ctx.workspaceId,
+            preview: (args) => {
+                // Clockify answers 400 "type is null but nullable is false" without the type of the request. The API
+                // reference documents no such field, so it travels in the body envelope, which the SDK sends as it is.
+                const body: ResubmitBody & { type: string } = {
                     period: args.period,
                     periodStart: args.periodStart,
-                }) satisfies ClockifyApi.ResubmitApprovalsRequest,
+                    type: args.type,
+                };
+                return { workspaceId: ctx.workspaceId, body } satisfies ClockifyApi.ResubmitApprovalsRequest;
+            },
             execute: async (request) => {
                 const resubmitted = await dispatchedWrite(ctx.client.approvals.resubmit(request));
                 return successResult(
