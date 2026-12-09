@@ -388,11 +388,15 @@ export function createMockClockifyServer(options = {}) {
 // Profile f (Tag and Description required) holds the entry cases alone; every other request answers as in profile a.
 // Profile g (View everyone's assignments and Edit time and expenses for others on) holds two cases, which answer the
 // assignment list and an entry for another user; every other request answers as in profile a.
+// Profile h (View hourly rates and amounts on for the Project manager) holds one case, the rate of a member on a
+// project; the workspace settings were not read in that state and answer as in profile a.
 // A shared report is made, read and deleted by the owner; the other roles are refused when they make one.
+//   assignment_write a role that was refused the creation of an assignment is refused its change and deletion
+//   refused_first    a role that is refused a single invoice or webhook is refused before the ID is looked up
 // ---------------------------------------------------------------------------------------------------------------------
 
 export const MOCK_ROLES = Object.freeze(["owner", "member", "project_manager", "team_manager"]);
-export const MOCK_PROFILES = Object.freeze(["a", "b", "c", "d", "e", "f", "g"]);
+export const MOCK_PROFILES = Object.freeze(["a", "b", "c", "d", "e", "f", "g", "h"]);
 
 export const MOCK_ROLE_FIXTURES = Object.freeze({
     otherUserId: "0000000000000000000000b2",
@@ -430,6 +434,7 @@ const ROLE_ERRORS = Object.freeze({
     tagRequired: { message: "Time entry couldn't be created. Tags are either required or one of the given tags is archived. Please change your input or update your workspace settings.", code: 501 },
     descriptionRequired: { message: "Time entry couldn't be created. Description is required field. Please change your input or update your workspace settings.", code: 501 },
     sharing: { message: "You don't have a permission for that action", code: 403 },
+    ratesOff: { message: "Action not allowed. Enable rates in your workspace settings.", code: 501 },
 });
 
 export function mockWorkspaceSettings(profile) {
@@ -789,6 +794,7 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
             }
             return "handled";
         };
+        const measured = (caseId) => cases.get(caseId)?.status != null;
         const refuse = (status, body, caseId, derived) => {
             res.mockCase = caseId;
             if (derived) res.mockDerived = derived;
@@ -829,7 +835,16 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
         if (method === "POST" && resource === "reports" && rest.length === 3 && id === "expenses" && sub === "detailed") return answer("report.expenses_detailed", () => ({ totals: [], expenses: [] }));
         if (method === "GET" && resource === "holidays" && rest.length === 2 && id === "in-period") return answer("holidays.in_period_own", () => list(state.holidays));
         if (method === "POST" && rest.join("/") === "scheduling/assignments/user-filter/totals") return answer("scheduling.capacity", () => list([]));
-        if (method === "GET" && rest.length === 5 && rest.slice(0, 4).join("/") === "scheduling/assignments/projects/totals") return answer("scheduling.project_totals_joined", () => list([]));
+        if (method === "GET" && rest.length === 5 && rest.slice(0, 4).join("/") === "scheduling/assignments/projects/totals") {
+            return answer(measured("scheduling.project_totals_switch_on") ? "scheduling.project_totals_switch_on" : "scheduling.project_totals_joined", () => list([]));
+        }
+        for (const [kind, label, caseId] of [["invoices", "Invoice", "invoice.get_unknown"], ["webhooks", "Webhook", "webhook.get_unknown"]]) {
+            if (method !== "GET" || resource !== kind || rest.length !== 2 || id === "settings") continue;
+            const known = state[kind].some((item) => item.id === id);
+            if (owner) return known ? unmeasured() : answer(caseId, () => ({}), { errorBody: { message: label + " doesn't belong to Workspace", code: 501 } });
+            return answer(caseId, () => ({}), known ? { derived: "refused_first" } : {});
+        }
+        if (method === "GET" && resource === "clients" && rest.length === 2 && state.clients.some((item) => item.id === id)) return answer("client.get", () => state.clients.find((item) => item.id === id));
         if (method === "GET" && resource === "projects" && rest.length === 3 && sub === "custom-fields" && kindOf(id) !== "hidden") return answer("project.custom_fields_joined", () => list([]));
         if (method === "GET" && resource === "entities" && rest.length === 2 && id === "updated") return answer("entities.updated", () => list([]));
         if (method === "POST" && resource === "invoices" && rest.length === 2 && id === "info") return answer("invoices.info", () => ({ total: state.invoices.length, invoices: state.invoices }));
@@ -875,6 +890,16 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
                 const { caseId, derived } = onProject("project.get", id, { readLike: true });
                 if (!caseId) return unmeasured();
                 return answer(caseId, () => target, { derived });
+            }
+            if (rest.length === 5 && sub === "users" && rest[4] === "hourly-rate" && method === "PUT") {
+                if (!target) return unmeasured();
+                if (kindOf(id) === "hidden" && deniedHidden()) return answer("project.get_hidden", () => target, { derived: "hidden_project" });
+                const body = await readBody(req);
+                return answer(measured("project.user_rate_set_switch_on") ? "project.user_rate_set_switch_on" : "project.user_rate_set", () => {
+                    const member = target.memberships.find((item) => item.userId === subId);
+                    if (member) member.hourlyRate = { amount: body.amount, currency: "USD" };
+                    return target;
+                }, role === "project_manager" ? { errorBody: ROLE_ERRORS.ratesOff } : {});
             }
             if (rest.length === 2 && method === "PUT") {
                 const { caseId, derived } = onProject("project.update", id);
@@ -1029,6 +1054,13 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
             return list(query.get("hydrated") === "true" ? rows.map(hydrate) : rows);
         };
 
+        const changeEntry = (record, { id: _id, start, end, ...fields }) => {
+            Object.assign(record, fields);
+            if (start !== undefined) record.timeInterval.start = start;
+            if (end !== undefined) record.timeInterval.end = end;
+            record.timeInterval.duration = record.timeInterval.end ? isoDuration(record.timeInterval.start, record.timeInterval.end) : null;
+            return record;
+        };
         if (resource === "time-entries") {
             if (rest.length === 1 && method === "POST") return createEntry(userId);
             if (rest.length === 3 && id === "status" && sub === "in-progress" && method === "GET") {
@@ -1048,27 +1080,36 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
                     if (own && body.projectId && kindOf(body.projectId) === "hidden" && deniedHidden()) {
                         return refuse(400, ROLE_ERRORS.hiddenProject, "entry.create_on_hidden_project", "hidden_project");
                     }
-                    return answer(own ? "entry.update_own" : "entry.update_other", () => {
-                        const { start, end, ...fields } = body;
-                        Object.assign(record, fields);
-                        if (start !== undefined) record.timeInterval.start = start;
-                        if (end !== undefined) record.timeInterval.end = end;
-                        record.timeInterval.duration = record.timeInterval.end ? isoDuration(record.timeInterval.start, record.timeInterval.end) : null;
-                        return record;
-                    });
+                    return answer(own ? "entry.update_own" : measured("entry.update_other_switch_on") ? "entry.update_other_switch_on" : "entry.update_other", () => changeEntry(record, body));
                 }
                 if (method === "DELETE") {
-                    return answer(own ? "entry.delete_own" : "entry.update_other", () => {
+                    const switchOn = !own && measured("entry.delete_other_switch_on");
+                    return answer(own ? "entry.delete_own" : switchOn ? "entry.delete_other_switch_on" : "entry.update_other", () => {
                         state.entries.splice(state.entries.indexOf(record), 1);
                         return {};
-                    }, own ? {} : { derived: "other_entry" });
+                    }, own || switchOn ? {} : { derived: "other_entry" });
                 }
             }
             return unmeasured();
         }
+        if (resource === "user" && sub === "time-entries" && rest.length === 5 && rest[4] === "duplicate" && method === "POST" && id === userId) {
+            const record = state.entries.find((item) => item.id === subId);
+            if (record?.userId !== userId) return unmeasured();
+            return answer("entry.duplicate_own", () => {
+                const copy = { ...structuredClone(record), id: nextId() };
+                state.entries.push(copy);
+                return copy;
+            });
+        }
         if (resource === "user" && sub === "time-entries" && rest.length === 3) {
             if (method === "GET") return answer(id === userId ? "entries.list_own_hydrated" : "entries.list_other", () => listEntries(id));
             if (method === "POST") return createEntry(id);
+            if (method === "PUT" && id === userId) {
+                const body = await readBody(req);
+                const changes = (Array.isArray(body) ? body : []).map((change) => ({ change, record: state.entries.find((item) => item.id === change.id) }));
+                if (changes.length === 0 || changes.some(({ record }) => record?.userId !== userId)) return unmeasured();
+                return answer("entries.bulk_edit_own", () => changes.map(({ change, record }) => changeEntry(record, change)));
+            }
             if (method === "PATCH" && id === userId) {
                 const running = state.entries.find((item) => item.userId === userId && !item.timeInterval.end);
                 const body = await readBody(req);
@@ -1168,7 +1209,8 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
                 const body = await readBody(req);
                 const own = record.owner.userId === userId;
                 if (own && body.state !== "WITHDRAWN_SUBMISSION") return unmeasured();
-                return answer(own ? "approval.withdraw_own" : "approval.approve_other", () => {
+                const withdrawal = body.state === "WITHDRAWN_APPROVAL" && measured("approval.withdraw_approval_other");
+                return answer(own ? "approval.withdraw_own" : withdrawal ? "approval.withdraw_approval_other" : "approval.approve_other", () => {
                     record.status = { ...record.status, state: body.state, updatedBy: userId, updatedByUserName: userName(userId), note: body.note ?? "" };
                     return record;
                 });
@@ -1252,6 +1294,12 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
                     return record;
                 }, forOther ? { derived: "owner_any_target" } : {});
             }
+            if (rest.length === 2 && method === "GET") {
+                // Measured on an expense of the member: the member read its own, the two manager roles read the member's.
+                const record = expenses.find((item) => item.id === id);
+                if (!record || (role === "member" && record.userId !== userId)) return unmeasured();
+                return answer("expense.get_of_member", () => record);
+            }
             if (rest.length === 2 && method === "DELETE") {
                 const record = expenses.find((item) => item.id === id);
                 if (!record || record.userId !== userId) return unmeasured();
@@ -1259,6 +1307,37 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
                     expenses.splice(expenses.indexOf(record), 1);
                     return {};
                 });
+            }
+            return unmeasured();
+        }
+
+        if (resource === "scheduling" && id === "assignments" && sub === "recurring") {
+            const change = (caseId) => (measured(caseId) ? [caseId, {}] : ["assignment.create", { derived: "assignment_write" }]);
+            if (rest.length === 3 && method === "POST") {
+                const body = await readBody(req);
+                return answer("assignment.create", () => {
+                    const { start, end, ...fields } = body;
+                    const record = { billable: false, includeNonWorkingDays: false, note: null, published: false, ...fields, id: nextId(), workspaceId, period: { start, end } };
+                    state.assignments.push(record);
+                    return [record];
+                });
+            }
+            const record = state.assignments.find((item) => item.id === subId);
+            if (rest.length === 4 && record && method === "PATCH") {
+                const body = await readBody(req);
+                const [caseId, context] = change("assignment.update");
+                return answer(caseId, () => {
+                    const { start, end, seriesUpdateOption: _scope, ...fields } = body;
+                    Object.assign(record, fields, { period: { start: start ?? record.period.start, end: end ?? record.period.end } });
+                    return [record];
+                }, context);
+            }
+            if (rest.length === 4 && record && method === "DELETE") {
+                const [caseId, context] = change("assignment.delete");
+                return answer(caseId, () => {
+                    state.assignments.splice(state.assignments.indexOf(record), 1);
+                    return [record];
+                }, context);
             }
             return unmeasured();
         }

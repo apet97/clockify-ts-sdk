@@ -247,6 +247,81 @@ test("sharing a report: the owner makes, reads and deletes one; the other roles 
     }
 });
 
+test("the routes measured last: own entries in bulk, a rate on a project, assignments, single reads, the withdrawal of an approval", async () => {
+    const RATES_OFF = { message: "Action not allowed. Enable rates in your workspace settings.", code: 501 };
+    const UNKNOWN = "5f5f5f5f5f5f5f5f5f5f5f5f";
+    const rate = (workspace) => workspace + "/projects/" + FX.projects.joined.id + "/users/" + FX.otherUserId + "/hourly-rate";
+    const assignment = { userId: FX.otherUserId, projectId: FX.projects.joined.id, start: "2099-06-01T00:00:00Z", end: "2099-06-03T00:00:00Z", hoursPerDay: 1 };
+    await withMock({ role: "owner", profile: "a" }, async ({ mock, workspace, call }) => {
+        const entry = { id: FX.entries.own.id, start: "2099-06-05T09:00:00Z", end: "2099-06-05T11:00:00Z", description: "Edited in bulk" };
+        const bulk = await call("PUT", workspace + "/user/" + mock.userId + "/time-entries", [entry]);
+        assert.deepEqual([bulk.status, bulk.body.map((item) => item.description), mock.requests.at(-1).case], [200, ["Edited in bulk"], "entries.bulk_edit_own"]);
+        const copy = await call("POST", workspace + "/user/" + mock.userId + "/time-entries/" + FX.entries.own.id + "/duplicate");
+        assert.deepEqual([copy.status, copy.body.description, copy.body.id !== FX.entries.own.id, mock.requests.at(-1).case], [201, "Edited in bulk", true, "entry.duplicate_own"]);
+        const rated = await call("PUT", rate(workspace), { amount: 100 });
+        assert.deepEqual([rated.status, rated.body.id, mock.requests.at(-1).case], [200, FX.projects.joined.id, "project.user_rate_set"]);
+        const made = await call("POST", workspace + "/scheduling/assignments/recurring", assignment);
+        assert.deepEqual([made.status, made.body.length, made.body[0].hoursPerDay, mock.requests.at(-1).case], [201, 1, 1, "assignment.create"]);
+        const changed = await call("PATCH", workspace + "/scheduling/assignments/recurring/" + made.body[0].id, { start: assignment.start, end: assignment.end, hoursPerDay: 2 });
+        assert.deepEqual([changed.status, changed.body[0].hoursPerDay, mock.requests.at(-1).case], [200, 2, "assignment.update"]);
+        const gone = await call("DELETE", workspace + "/scheduling/assignments/recurring/" + made.body[0].id);
+        assert.deepEqual([gone.status, mock.state.assignments.length, mock.requests.at(-1).case], [200, 0, "assignment.delete"]);
+        const client = await call("GET", workspace + "/clients/" + FX.client.id);
+        assert.deepEqual([client.status, client.body.name, mock.requests.at(-1).case], [200, FX.client.name, "client.get"]);
+        const invoice = await call("GET", workspace + "/invoices/" + UNKNOWN);
+        assert.deepEqual([invoice.status, invoice.body, mock.requests.at(-1).case], [400, { message: "Invoice doesn't belong to Workspace", code: 501 }, "invoice.get_unknown"]);
+        const webhook = await call("GET", workspace + "/webhooks/" + UNKNOWN);
+        assert.deepEqual([webhook.status, webhook.body, mock.requests.at(-1).case], [400, { message: "Webhook doesn't belong to Workspace", code: 501 }, "webhook.get_unknown"]);
+    });
+    for (const role of ["member", "team_manager"]) {
+        await withMock({ role, profile: "a" }, async ({ mock, workspace, call }) => {
+            const refusedRate = await call("PUT", rate(workspace), { amount: 100 });
+            assert.deepEqual([refusedRate.status, refusedRate.body, mock.requests.at(-1).case], [403, DENIED, "project.user_rate_set"], role);
+            const refused = await call("POST", workspace + "/scheduling/assignments/recurring", assignment);
+            assert.deepEqual([refused.status, refused.body, mock.requests.at(-1).case], [403, DENIED, "assignment.create"], role);
+            assert.equal((await call("GET", workspace + "/clients/" + FX.client.id)).status, 200, role);
+            for (const kind of ["invoices", "webhooks"]) {
+                const single = await call("GET", workspace + "/" + kind + "/" + UNKNOWN);
+                assert.deepEqual([single.status, single.body], [403, DENIED], role + " " + kind);
+            }
+        });
+    }
+    await withMock({ role: "project_manager", profile: "a" }, async ({ mock, workspace, call }) => {
+        const refusedRate = await call("PUT", rate(workspace), { amount: 100 });
+        assert.deepEqual([refusedRate.status, refusedRate.body, mock.requests.at(-1).case], [403, RATES_OFF, "project.user_rate_set"]);
+        const made = await call("POST", workspace + "/scheduling/assignments/recurring", assignment);
+        assert.deepEqual([made.status, mock.requests.at(-1).case], [201, "assignment.create"]);
+        const withdrawn = await call("PATCH", workspace + "/approval-requests/" + FX.otherApprovalRequestId, { state: "WITHDRAWN_APPROVAL" });
+        assert.deepEqual([withdrawn.status, withdrawn.body, mock.requests.at(-1).case], [403, DENIED, "approval.withdraw_approval_other"]);
+    });
+    await withMock({ role: "project_manager", profile: "h" }, async ({ mock, workspace, call }) => {
+        const rated = await call("PUT", rate(workspace), { amount: 100 });
+        assert.deepEqual([rated.status, mock.requests.at(-1).case], [200, "project.user_rate_set_switch_on"]);
+    });
+    await withMock({ role: "team_manager", profile: "a" }, async ({ mock, workspace, call }) => {
+        const withdrawn = await call("PATCH", workspace + "/approval-requests/" + FX.otherApprovalRequestId, { state: "WITHDRAWN_APPROVAL" });
+        assert.deepEqual([withdrawn.status, withdrawn.body.status.state, mock.requests.at(-1).case], [200, "WITHDRAWN_APPROVAL", "approval.withdraw_approval_other"]);
+    });
+});
+
+test("profile g: a team manager edits and deletes another user's entry, and the totals of a project stay refused", async () => {
+    const totals = (workspace) => workspace + "/scheduling/assignments/projects/totals/" + FX.projects.public.id + "?start=2099-06-01T00:00:00Z&end=2099-06-08T00:00:00Z";
+    await withMock({ role: "team_manager", profile: "g" }, async ({ mock, workspace, call }) => {
+        const edited = await call("PUT", workspace + "/time-entries/" + FX.entries.other.id, { start: "2099-06-05T09:00:00Z", end: "2099-06-05T10:00:00Z", description: "Edited by the manager" });
+        assert.deepEqual([edited.status, edited.body.description, mock.requests.at(-1).case], [200, "Edited by the manager", "entry.update_other_switch_on"]);
+        const refused = await call("GET", totals(workspace));
+        assert.deepEqual([refused.status, refused.body, mock.requests.at(-1).case], [403, DENIED, "scheduling.project_totals_switch_on"]);
+        const gone = await call("DELETE", workspace + "/time-entries/" + FX.entries.other.id);
+        assert.deepEqual([gone.status, mock.state.entries.some((item) => item.id === FX.entries.other.id), mock.requests.at(-1).case], [204, false, "entry.delete_other_switch_on"]);
+    });
+    await withMock({ role: "member", profile: "g" }, async ({ mock, workspace, call }) => {
+        const refused = await call("GET", totals(workspace));
+        assert.deepEqual([refused.status, mock.requests.at(-1).case], [403, "scheduling.project_totals_switch_on"]);
+        const edit = await call("PUT", workspace + "/time-entries/" + FX.entries.other.id, { start: "2099-06-05T09:00:00Z", end: "2099-06-05T10:00:00Z", description: "No" });
+        assert.deepEqual([edit.status, mock.requests.at(-1).case], [403, "entry.update_other"]);
+    });
+});
+
 test("a route without a matrix case is a 404 for a member and is logged with case null", async () => {
     await withMock({ role: "member", profile: "a" }, async ({ mock, workspace, call }) => {
         const answer = await call("DELETE", workspace + "/tags/" + FX.tag.id);

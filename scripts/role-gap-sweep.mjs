@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Offline gap search for the non-admin roles of the MCP server.
 //
-// For every role (owner as the control, member, project_manager, team_manager) and every settings profile (a..g) this
+// For every role (owner as the control, member, project_manager, team_manager) and every settings profile (a..h) this
 // starts scripts/mock-clockify-server.mjs in role mode on an ephemeral port, spawns the MCP server over stdio with the
 // full toolset, and records what each tool does:
 //   1-tools      every read tool, and the dry_run of every write tool whose confirmation is a preview token
@@ -183,6 +183,7 @@ export function webAppVerdict(caseId, role, profile) {
     const tm = role === "team_manager";
     if (role === "owner") {
         if (caseId === "task.create_duplicate_name") return verdict(false, "Task names are unique within a project.", "/projects/working-with-tasks");
+        if (caseId === "invoice.get_unknown" || caseId === "webhook.get_unknown") return verdict(null, "An ID that names no invoice or webhook is not a question of role.", null);
         if (caseId === "entry.create_past_without_project") return verdict(false, "Project is a required field for everybody, admins included.", "/track-time-and-expenses/required-fields");
         if (caseId === "entry.create_past_without_task" || caseId === "timer.stop_without_task") return verdict(false, "Task is a required field for everybody, admins included.", "/track-time-and-expenses/required-fields");
         return verdict(true, "Owners can do everything.", "/administration/user-roles-and-permissions/who-can-do-what");
@@ -242,6 +243,8 @@ export function webAppVerdict(caseId, role, profile) {
                 ? verdict(null, "Team managers edit their team's time only when 'Edit time and expenses for others' is on; the matrix does not record that switch.", "/track-time-and-expenses/add-time-for-others")
                 : verdict(false, "Only admins, and team managers with 'Edit time and expenses for others', add or edit other people's time.", "/troubleshooting/optimize-tracking/cant-edit-team-time");
         case "entry.create_for_other_switch_on":
+        case "entry.update_other_switch_on":
+        case "entry.delete_other_switch_on":
             return tm
                 ? verdict(true, "With 'Edit time and expenses for others' on, a team manager adds time for the users they manage.", "/track-time-and-expenses/add-time-for-others")
                 : verdict(false, "Only admins, and team managers with 'Edit time and expenses for others', add or edit other people's time.", "/troubleshooting/optimize-tracking/cant-edit-team-time");
@@ -249,8 +252,21 @@ export function webAppVerdict(caseId, role, profile) {
             return verdict(true, "The help center describes sharing a report with the share icon, without naming a role.", "/reports/sharing-reports");
         case "scheduling.assignments_list_switch_on":
             return verdict(true, "With 'View everyone’s assignments' on, the role sees the schedule of other people.", "/projects/manage-scheduled-team-assignments");
+        case "project.user_rate_set":
+            return pm
+                ? verdict(false, "'View hourly rates and amounts' is off for this role, so it neither sees nor sets rates.", "/administration/user-roles-and-permissions/edit-role-permissions")
+                : verdict(false, "Rates on a project are set by admins and by the project's manager.", "/administration/user-roles-and-permissions/who-can-do-what");
+        case "project.user_rate_set_switch_on":
+            return verdict(true, "With 'View hourly rates and amounts' on, the role sees and sets the rates of the projects it manages.", "/administration/user-roles-and-permissions/edit-role-permissions");
+        case "assignment.create":
+        case "assignment.update":
+        case "assignment.delete":
+            return verdict(false, "'Create and manage assignments' is off for this role.", "/projects/manage-scheduled-team-assignments");
+        case "scheduling.project_totals_switch_on":
+            return verdict(null, "The help center does not say whether 'View everyone’s assignments' opens the totals of a project.", "/projects/manage-scheduled-team-assignments");
         case "approvals.list_pending":
         case "approval.approve_other":
+        case "approval.withdraw_approval_other":
             return pm
                 ? verdict(false, "'Approve timesheets' belongs to one of Project manager and Team manager at a time; this workspace gives it to Team manager.", "/getting-started/approve-teams-time-entries")
                 : verdict(false, "The Approvals page is not available to Members; a member only submits and withdraws.", "/administration/user-roles-and-permissions/edit-role-permissions");
@@ -271,8 +287,10 @@ export function webAppVerdict(caseId, role, profile) {
             return verdict(null, "The help center does not describe which roles open a member profile.", "/getting-started/team-overview");
         case "invoices.list":
         case "invoices.info":
+        case "invoice.get_unknown":
             return verdict(false, "Invoices are for admins and financial managers.", "/projects/invoicing");
         case "webhooks.list":
+        case "webhook.get_unknown":
             return verdict(false, "The webhooks section is visible to owners and admins only.", "/administration/api-webhook-settings");
         default:
             return verdict(null, "No web-app expectation recorded for this case.", null);
@@ -756,6 +774,8 @@ async function partWrites(session, time, results) {
     await one("stop the timer", "clockify_timer_stop", {});
     many(await guarded(session, "4-writes", "clockify_entries_update", { timeEntryId: fx.entries.other.id, start: time.iso(-1, 11), end: time.iso(-1, 12), description: "Other finished entry, edited" }, { action: "edit the other user's entry" }));
     many(await guarded(session, "4-writes", "clockify_approvals_update_state", { approvalRequestId: fx.otherApprovalRequestId, state: "APPROVED" }, { action: "approve the other user's week" }, () => check(mock.state.approvals.find((request) => request.id === fx.otherApprovalRequestId)?.status.state === "APPROVED", "the request is approved")));
+    many(await guarded(session, "4-writes", "clockify_approvals_update_state", { approvalRequestId: fx.otherApprovalRequestId, state: "WITHDRAWN_APPROVAL" }, { action: "withdraw the approval of the other user's week" }));
+    many(await guarded(session, "4-writes", "clockify_projects_set_member_rate", { projectId: fx.projects.joined.id, userId: fx.userId, rateKind: "HOURLY", amount: 10 }, { action: "set a rate on the joined project" }));
     many(await guarded(session, "4-writes", "clockify_time_off_requests_update_status", { policyId: fx.policy.id, requestId: fx.otherTimeOffRequestId, statusType: "APPROVED" }, { action: "approve the other user's time off" }));
     many(await guarded(session, "4-writes", "clockify_shared_reports_create", { name: "Sweep shared report", type: "SUMMARY", filter: { dateRangeStart: time.iso(-7), dateRangeEnd: time.iso(1), exportType: "JSON_V1", summaryFilter: { groups: ["PROJECT"] } } }, { action: "share a report" }, () => check(mock.state.sharedReports.some((report) => report.name === "Sweep shared report"), "the shared report exists")));
     const ownEntry = mock.state.entries.find((entry) => entry.userId === fx.userId && entry.description === "Sweep entry by ids");
