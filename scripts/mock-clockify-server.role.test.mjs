@@ -610,3 +610,92 @@ test("with the rates switch on, the manager of a project changes its rate throug
         });
     }
 });
+
+test("the routes of the last round answer as measured: entries deleted at once, a group member, the schedule, a shared report, manager rights, a template, profiles, a status, rates and an invoice", async () => {
+    const SHARING = { message: "You don't have a permission for that action", code: 403 };
+    const start = "2099-06-01T00:00:00Z";
+    const end = "2099-06-03T00:00:00Z";
+    const ASSIGNMENT = "0000000000000000000000c1";
+    const REPORT = "0000000000000000000000c2";
+    const seed = (mock) => {
+        mock.state.assignments.push({ id: ASSIGNMENT, workspaceId: mock.workspaceId, userId: FX.otherUserId, projectId: FX.projects.joined.id, period: { start, end }, hoursPerDay: 1, published: false });
+        mock.state.sharedReports.push({ id: REPORT, workspaceId: mock.workspaceId, name: "Report of the owner", type: "SUMMARY", isPublic: false, filter: {} });
+        mock.state.groups.find((item) => item.id === FX.group.id).userIds = [FX.otherUserId];
+    };
+    const grant = { role: "PROJECT_MANAGER", entityId: FX.projects.joined.id };
+    const routes = (workspace, self) => [
+        ["DELETE", workspace + "/user/" + FX.otherUserId + "/time-entries?time-entry-ids=" + "0".repeat(24), undefined, "entries.delete_many_other"],
+        ["POST", workspace + "/approval-requests/users/" + FX.otherUserId + "/EXPENSE", { period: "WEEKLY", periodStart: "2024-02-04T00:00:00Z" }, "approval.submit_for_other_expense"],
+        ["DELETE", workspace + "/user-groups/" + FX.group.id + "/users/" + FX.otherUserId, undefined, "group.remove_user"],
+        ["GET", workspace + "/scheduling/assignments/projects/totals?start=" + start + "&end=" + end, undefined, "scheduling.project_totals_all"],
+        ["POST", workspace + "/scheduling/assignments/projects/totals", { start, end }, "scheduling.project_totals_search"],
+        ["POST", workspace + "/scheduling/assignments/" + ASSIGNMENT + "/copy", { userId: self, seriesUpdateOption: "THIS_ONE" }, "assignment.copy"],
+        ["PUT", workspace + "/scheduling/assignments/series/" + ASSIGNMENT, { repeat: false, weeks: 1 }, "assignment.series_change"],
+        ["PUT", workspace + "/scheduling/assignments/publish", { start, end, notifyUsers: false }, "assignments.publish"],
+        ["PUT", workspace + "/shared-reports/" + REPORT, { name: "Edited" }, "shared_report.update"],
+        ["PATCH", workspace + "/member-profile/" + self, { workCapacity: "PT8H" }, "member_profile.update_own"],
+        ["PATCH", workspace + "/member-profile/" + FX.otherUserId, { workCapacity: "PT8H" }, "member_profile.update_other"],
+        ["PUT", workspace + "/users/" + FX.otherUserId, { status: "ACTIVE" }, "user.status_set"],
+        ["PUT", workspace + "/users/" + FX.otherUserId + "/cost-rate", { amount: 100 }, "user.cost_rate_set"],
+        ["PUT", workspace + "/hourly-rate", { amount: 0 }, "workspace.rate_set_same"],
+        ["PUT", workspace + "/cost-rate", { amount: 0 }, "workspace.cost_rate_set_same"],
+        ["POST", workspace + "/invoices", { clientId: FX.client.id, currency: "GBP", issuedDate: start, dueDate: end, number: "RP1" }, "invoice.create"],
+        ["POST", workspace + "/users/" + FX.otherUserId + "/roles", grant, "user.role_grant"],
+        ["DELETE", workspace + "/users/" + FX.otherUserId + "/roles", grant, "user.role_revoke"],
+        ["POST", workspace + "/projects/from-template", { name: "From a template", templateProjectId: FX.projects.public.id, isPublic: false }, "project.create_from_template"],
+    ];
+    // What each role may do; everything else is refused. A project manager is refused the manager rights on its own project too.
+    const allowed = {
+        member: ["project.create_from_template"],
+        project_manager: ["scheduling.project_totals_all", "scheduling.project_totals_search", "assignment.copy", "assignment.series_change", "assignments.publish", "project.create_from_template"],
+        team_manager: ["approval.submit_for_other_expense", "project.create_from_template"],
+    };
+    for (const [role, passes] of Object.entries(allowed)) {
+        await withMock({ role, profile: "a" }, async ({ mock, workspace, call }) => {
+            seed(mock);
+            // Its own entries go in one request.
+            const made = await call("POST", workspace + "/time-entries", { start: "2024-01-07T09:00:00Z", end: "2024-01-07T10:00:00Z", projectId: FX.projects.joined.id, description: "to delete" });
+            assert.equal(made.status, 201, role);
+            const gone = await call("DELETE", workspace + "/user/" + made.body.userId + "/time-entries?time-entry-ids=" + made.body.id);
+            assert.deepEqual([gone.status, mock.requests.at(-1).case, mock.state.entries.some((item) => item.id === made.body.id)], [200, "entries.delete_many_own", false], role);
+            for (const [method, url, body, caseId] of routes(workspace, made.body.userId)) {
+                const response = await call(method, url, body);
+                const passed = passes.includes(caseId);
+                assert.deepEqual([response.status < 300, mock.requests.at(-1).case], [passed, caseId], role + " " + caseId);
+                if (!passed) assert.deepEqual([response.status, response.body], [403, caseId === "shared_report.update" ? SHARING : DENIED], role + " " + caseId);
+            }
+            assert.deepEqual(mock.state.groups.find((item) => item.id === FX.group.id).userIds, [FX.otherUserId], role);
+            assert.equal(mock.state.sharedReports.find((item) => item.id === REPORT).name, "Report of the owner", role);
+            assert.equal(mock.state.projects.some((item) => item.name === "From a template"), true, role);
+            assert.equal(mock.state.assignments.length, role === "project_manager" ? 2 : 1, role);
+        });
+    }
+    // The owner: the measured answers, and the records change.
+    await withMock({ role: "owner", profile: "a" }, async ({ mock, workspace, call }) => {
+        seed(mock);
+        const expected = {
+            "entries.delete_many_other": 200,
+            "approval.submit_for_other_expense": 201,
+            "group.remove_user": 200,
+            "scheduling.project_totals_all": 200,
+            "scheduling.project_totals_search": 200,
+            "assignment.copy": 200,
+            "assignment.series_change": 200,
+            "assignments.publish": 200,
+            "shared_report.update": 200,
+            "member_profile.update_other": 200,
+            "user.role_grant": 201,
+            "user.role_revoke": 204,
+            "project.create_from_template": 200,
+        };
+        for (const [method, url, body, caseId] of routes(workspace, FX.otherUserId)) {
+            if (!(caseId in expected)) continue;
+            const response = await call(method, url, body);
+            assert.deepEqual([response.status, mock.requests.at(-1).case], [expected[caseId], caseId], caseId);
+        }
+        assert.deepEqual(mock.state.groups.find((item) => item.id === FX.group.id).userIds, []);
+        assert.deepEqual([mock.state.assignments.length, mock.state.assignments.every((item) => item.published === true)], [2, true]);
+        assert.equal(mock.state.sharedReports.find((item) => item.id === REPORT).name, "Edited");
+        assert.equal(mock.state.projects.some((item) => item.name === "From a template"), true);
+    });
+});

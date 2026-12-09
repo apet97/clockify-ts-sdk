@@ -947,6 +947,32 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
                 if (caseId && measured(caseId)) return answer(caseId, produce);
             }
         }
+        // The routes of the last round, each answered as its case was measured: entries deleted in one request, the rates
+        // of the workspace, an invoice and a project from a template here; the others next to their own resource.
+        const ifMeasured = (caseId, produce, context) => (measured(caseId) ? answer(caseId, produce, context) : unmeasured());
+        if (resource === "user" && rest.length === 3 && sub === "time-entries" && method === "DELETE") {
+            const ids = (url.searchParams.get("time-entry-ids") ?? "").split(",");
+            return ifMeasured(id === userId ? "entries.delete_many_own" : "entries.delete_many_other", () => {
+                const gone = state.entries.filter((item) => ids.includes(item.id));
+                for (const item of gone) state.entries.splice(state.entries.indexOf(item), 1);
+                return gone;
+            });
+        }
+        if ((resource === "hourly-rate" || resource === "cost-rate") && rest.length === 1 && method === "PUT") {
+            return ifMeasured(resource === "hourly-rate" ? "workspace.rate_set_same" : "workspace.cost_rate_set_same", () => ({}));
+        }
+        // The owner's invoice is left to the default route, which keeps it.
+        if (resource === "invoices" && rest.length === 1 && method === "POST" && !owner) return ifMeasured("invoice.create", () => ({}));
+        if (resource === "projects" && id === "from-template" && rest.length === 2 && method === "POST" && measured("project.create_from_template")) {
+            const body = await readBody(req);
+            return answer("project.create_from_template", () => {
+                const template = state.projects.find((item) => item.id === body.templateProjectId) ?? state.projects[0];
+                const record = { ...template, id: nextId(), name: body.name ?? "Mock project from a template", template: false };
+                state.projects.push(record);
+                return record;
+            });
+        }
+
         if (resource === "projects") {
             if (rest.length === 1 && method === "GET") {
                 const query = url.searchParams;
@@ -1332,6 +1358,14 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
                 if (!pending) return unmeasured();
                 return answer("approval.resubmit_for_other", () => pending);
             }
+            if (rest.length === 4 && subId === "EXPENSE" && method === "POST" && id === "users" && sub !== userId && measured("approval.submit_for_other_expense")) {
+                const body = await readBody(req);
+                return answer("approval.submit_for_other_expense", () => {
+                    const record = { ...approval(nextId(), sub, String(body.periodStart ?? at(0, 0)), "PENDING"), type: "EXPENSE" };
+                    state.approvals.push(record);
+                    return record;
+                });
+            }
             if ((rest.length === 3 || (rest.length === 4 && subId === "TIMESHEET")) && method === "POST" && id === "users" && sub !== userId) {
                 const body = await readBody(req);
                 return answer("approval.submit_for_other", () => {
@@ -1535,6 +1569,29 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
             return unmeasured();
         }
 
+        if (resource === "scheduling" && id === "assignments") {
+            const route = rest.slice(2).join("/");
+            if (route === "projects/totals" && method === "GET") return ifMeasured("scheduling.project_totals_all", () => list([]));
+            if (route === "projects/totals" && method === "POST") return ifMeasured("scheduling.project_totals_search", () => list([]));
+            if (route === "publish" && method === "PUT" && measured("assignments.publish")) {
+                const body = await readBody(req);
+                return answer("assignments.publish", () => {
+                    for (const item of state.assignments) if (item.period.start >= String(body.start) && item.period.end <= String(body.end)) item.published = true;
+                    return {};
+                });
+            }
+            const copied = rest.length === 4 && subId === "copy" && method === "POST" ? state.assignments.find((item) => item.id === sub) : null;
+            if (copied && measured("assignment.copy")) {
+                const body = await readBody(req);
+                return answer("assignment.copy", () => {
+                    const copy = { ...copied, id: nextId(), userId: body.userId ?? copied.userId };
+                    state.assignments.push(copy);
+                    return [copy];
+                });
+            }
+            const series = rest.length === 4 && sub === "series" && method === "PUT" ? state.assignments.find((item) => item.id === subId) : null;
+            if (series) return ifMeasured("assignment.series_change", () => [series]);
+        }
         if (resource === "scheduling" && id === "assignments" && sub === "recurring") {
             const change = (caseId) => (measured(caseId) ? [caseId, {}] : ["assignment.create", { derived: "assignment_write" }]);
             if (rest.length === 3 && method === "POST") {
@@ -1589,6 +1646,13 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
             }
             if (rest.length === 3 && sub === "managers" && id === userId) return answer("users.managers_own", () => list([]));
         }
+        // Manager rights. The owner's grant is answered as measured on a project that the user can see.
+        if (resource === "users" && rest.length === 3 && sub === "roles" && (method === "POST" || method === "DELETE")) {
+            return ifMeasured(method === "POST" ? "user.role_grant" : "user.role_revoke", () => (method === "POST" ? [{ userId: id, role: "PROJECT_MANAGER" }] : {}));
+        }
+        if (resource === "users" && rest.length === 3 && sub === "cost-rate" && method === "PUT") return ifMeasured("user.cost_rate_set", () => ({}));
+        // The owner was measured with the status that the user already has; its change of a status is left to the default route.
+        if (resource === "users" && rest.length === 2 && method === "PUT" && !owner) return ifMeasured("user.status_set", () => ({}));
         if (resource === "users" && method === "PUT" && rest.length === 3 && sub === "hourly-rate") {
             const known = state.users.some((item) => item.id === id);
             // The owner was measured with an ID that names no user; its rate for a user that exists is left to the default route.
@@ -1624,11 +1688,16 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
                     return record;
                 });
             }
+            if (rest.length === 4 && sub === "users" && method === "DELETE") return ifMeasured("group.remove_user", () => Object.assign(record, { userIds: (record.userIds ?? []).filter((item) => item !== subId) }));
             if (rest.length === 3 && sub === "users" && method === "POST") return answer("group.add_user", () => Object.assign(record, { userIds: [...new Set([...(record.userIds ?? []), body.userId])] }));
             return unmeasured();
         }
         if (resource === "user-groups" && rest.length === 1 && method === "GET") {
             return answer("groups.list", () => list(named(state.groups, url)));
+        }
+        if (resource === "member-profile" && rest.length === 2 && method === "PATCH" && measured(id === userId ? "member_profile.update_own" : "member_profile.update_other")) {
+            const body = await readBody(req);
+            return answer(id === userId ? "member_profile.update_own" : "member_profile.update_other", () => ({ userId: id, workspaceId, weekStart: "MONDAY", workCapacity: "PT8H", workingDays: ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"], userCustomFields: [], ...body }));
         }
         if (resource === "member-profile" && rest.length === 2 && method === "GET" && id === userId) {
             return answer("member_profile.get_own", () => ({ userId, workspaceId, name: FX.user.name, email: FX.user.email, imageUrl: "", weekStart: "MONDAY", workCapacity: "PT8H", workingDays: ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"], hasPassword: true, removeProfileImage: false, userCustomFields: [], workspaceNumber: 1 }));
@@ -1645,6 +1714,12 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
                 },
                 { errorBody: ROLE_ERRORS.sharing },
             );
+        }
+        if (resource === "shared-reports" && rest.length === 2 && method === "PUT" && measured("shared_report.update")) {
+            const record = state.sharedReports.find((item) => item.id === id);
+            if (!record) return unmeasured();
+            const body = await readBody(req);
+            return answer("shared_report.update", () => Object.assign(record, body, { id: record.id }), { errorBody: ROLE_ERRORS.sharing });
         }
         if (resource === "shared-reports" && rest.length === 2 && method === "DELETE" && state.sharedReports.some((item) => item.id === id)) {
             return answer("shared_report.delete_own", () => {

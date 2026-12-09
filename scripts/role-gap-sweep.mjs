@@ -240,6 +240,7 @@ export function webAppVerdict(caseId, role, profile) {
                 : verdict(false, "'Whose time and expenses can this role see' is 'Their own only' for this role.", "/administration/hide-time");
         case "entries.in_progress":
             return verdict(false, "With 'Their own only' the role does not see other people's running timers; its own timer stays on the Time Tracker.", "/administration/hide-time");
+        case "entries.delete_many_other":
         case "entry.update_other":
         case "entry.create_for_other":
             return tm
@@ -266,6 +267,8 @@ export function webAppVerdict(caseId, role, profile) {
         case "assignment.create":
         case "assignment.update":
         case "assignment.delete":
+        case "assignment.copy":
+        case "assignment.series_change":
             return verdict(false, "'Create and manage assignments' is off for this role.", "/projects/manage-scheduled-team-assignments");
         case "scheduling.project_totals_switch_on":
             return verdict(null, "The help center does not say whether 'View everyone’s assignments' opens the totals of a project.", "/projects/manage-scheduled-team-assignments");
@@ -293,6 +296,7 @@ export function webAppVerdict(caseId, role, profile) {
         case "invoices.list":
         case "invoices.info":
         case "invoice.get_unknown":
+        case "invoice.create":
             return verdict(false, "Invoices are for admins and financial managers.", "/projects/invoicing");
         case "webhooks.list":
         case "webhook.get_unknown":
@@ -378,12 +382,14 @@ export function webAppVerdict(caseId, role, profile) {
         case "group.create":
         case "group.update":
         case "group.add_user":
+        case "group.remove_user":
         case "group.delete":
             return tm
                 ? verdict(null, "The help center lets 'managers with team management permissions' create and modify user groups and does not name the switch.", "/administration/user-groups")
                 : verdict(false, "User groups are managed by owners, admins and managers with team management permissions.", "/administration/user-groups");
         case "user.rate_set_unknown":
         case "user.rate_set":
+        case "user.cost_rate_set":
             return verdict(false, "The rate of a workspace member is set by admins.", "/reports/hourly-rates");
         case "expense_category.update":
         case "expense_category.archive":
@@ -431,6 +437,33 @@ export function webAppVerdict(caseId, role, profile) {
             return tm
                 ? verdict(false, "'Approve timesheets' belongs to one of Project manager and Team manager at a time; in this state the Project manager has it.", "/getting-started/approve-teams-time-entries")
                 : verdict(false, "The Approvals page is not available to Members; a member only submits and withdraws.", "/administration/user-roles-and-permissions/edit-role-permissions");
+        case "entries.delete_many_own":
+            return verdict(true, "A user deletes its own time entries, several at once with bulk edit.", "/getting-started/bulk-edit-time-entries-for-your-team");
+        case "approval.submit_for_other_expense":
+            return tm
+                ? verdict(true, "A team manager submits time and expenses for the users it manages.", "/track-time-and-expenses/submit-time-expenses-for-approval")
+                : verdict(false, "Time and expenses are submitted for somebody else by admins and by that user's team manager.", "/track-time-and-expenses/submit-time-expenses-for-approval");
+        case "scheduling.project_totals_all":
+        case "scheduling.project_totals_search":
+        case "assignments.publish":
+            return pm || tm
+                ? verdict(null, "The help center does not say whether this role reads the totals of every project or publishes the schedule.", "/projects/manage-scheduled-team-assignments")
+                : verdict(false, "A regular user sees its own published assignments.", "/projects/manage-scheduled-team-assignments");
+        case "user.role_grant":
+        case "user.role_revoke":
+            return pm
+                ? verdict(true, "The Access tab of a project offers 'Give manager rights' and 'Revoke manager rights' to its manager.", "/projects/managing-people-on-projects")
+                : verdict(false, "Roles are given by owners and admins, and on a project by its manager.", "/projects/managing-people-on-projects");
+        case "project.create_from_template":
+            return verdict(true, "'Create projects and clients' is on for this role.", "/projects/creating-projects");
+        case "member_profile.update_own":
+        case "member_profile.update_other":
+            return verdict(false, "Member profiles are edited by owners and admins.", "/getting-started/team-overview");
+        case "user.status_set":
+            return verdict(false, "Users are activated and deactivated by owners and admins.", "/getting-started/team-overview");
+        case "workspace.rate_set_same":
+        case "workspace.cost_rate_set_same":
+            return verdict(false, "The rates of the workspace are defined by owners and admins.", "/reports/hourly-rates");
         default:
             return verdict(null, "No web-app expectation recorded for this case.", null);
     }
@@ -964,6 +997,15 @@ async function partWrites(session, time, results) {
         await one("rename a task of the public project", "clockify_tasks_update", { ...task, name: "Sweep task, renamed" });
         await act("delete a task of the public project", "clockify_tasks_delete", task);
     }
+    // The routes of the last round that a tool reaches.
+    await act("take the other user out of a group", "clockify_groups_remove_member", { groupId: fx.group.id, userId: fx.otherUserId });
+    await act("submit the expenses of the other user", "clockify_approvals_submit_for_user_with_type", { ...week, userId: fx.otherUserId, type: "EXPENSE" });
+    await one("edit the own member profile", "clockify_member_profile_update", { userId: fx.userId, workCapacity: "PT8H" });
+    await one("edit the member profile of the other user", "clockify_member_profile_update", { userId: fx.otherUserId, workCapacity: "PT8H" });
+    await act("set the status of the other user", "clockify_users_set_status", { userId: fx.otherUserId, status: "ACTIVE" });
+    await act("set the cost rate of the other user", "clockify_users_set_member_rate", { userId: fx.otherUserId, rateKind: "COST", amount: 10 });
+    await act("publish the schedule", "clockify_scheduling_publish", { start: time.iso(0), end: time.iso(14), notifyUsers: false });
+    await act("create an invoice", "clockify_invoices_create", { clientId: fx.client.id, number: "SWEEP-2", currency: "USD", issuedDate: time.iso(0), dueDate: time.iso(30) });
     await act("delete a user group", "clockify_groups_delete", { groupId: fx.group.id });
     await act("delete a tag", "clockify_tags_delete", { tagId: fx.tag.id });
     await act("delete a client", "clockify_clients_delete", { clientId: fx.client.id });
