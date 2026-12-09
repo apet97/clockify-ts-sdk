@@ -392,15 +392,20 @@ export function createMockClockifyServer(options = {}) {
 // assignment list, an entry for another user and an expense for another user; every other request answers as in profile a.
 // Profile h (View hourly rates and amounts on for the Project manager) holds the rates of a project: of a member and of
 // a task, billable and cost; the workspace settings were not read in that state and answer as in profile a.
-// Profile i (Approve timesheets on for the Project manager and off for the Team manager) holds the approval cases of the
-// project manager alone; a team manager's decision on a request was not measured in that state and is a 404.
+// Profile i (Approve timesheets on for the Project manager and off for the Team manager) holds the approval cases: the
+// project manager lists and decides, the team manager and the member are refused.
 // A shared report is made, read and deleted by the owner; the other roles are refused when they make one.
 //   assignment_write a role that was refused the creation of an assignment is refused its change and deletion
 //   refused_first    a role that is refused a single invoice or webhook is refused before the ID is looked up; the same
 //                    holds for the workspace rate of a user, which was asked for a user that does not exist
 //   not_managed      a member or a team manager answers on any project as on the public one it was measured on
 //   timesheet_type   a submission that names the TIMESHEET type answers like one that names no type
-// A project manager was measured on a project it manages; its writes on another project are not answered.
+//   new_name         a role that was told that a group's own name exists renames the group to a name that no group has
+//   refused_like_approval  a role that is refused an approval under profile i is refused the withdrawal of one
+// A project manager was measured on a project it manages. On a project of others its update and its deletion are
+// answered; its other writes there are not.
+// The owner was measured on the writes of a manager or an admin in the starting state: every one succeeds, except a
+// rename of a group to its own name and the rate of a user that does not exist (400 each).
 // ---------------------------------------------------------------------------------------------------------------------
 
 export const MOCK_ROLES = Object.freeze(["owner", "member", "project_manager", "team_manager"]);
@@ -444,6 +449,8 @@ const ROLE_ERRORS = Object.freeze({
     sharing: { message: "You don't have a permission for that action", code: 403 },
     ratesOff: { message: "Action not allowed. Enable rates in your workspace settings.", code: 501 },
     typeMissing: { message: "type is null but nullable is false", code: 501 },
+    noPermission: { message: "You don't have permission to perform this action.", code: 403 },
+    unknownUser: { message: "User doesn't belong to Workspace", code: 501 },
 });
 
 export function mockWorkspaceSettings(profile) {
@@ -871,11 +878,11 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
 
         const switched = (base) => (measured(base + "_switch_on") ? base + "_switch_on" : base);
         // Writes on one project, measured once per role: for the project manager on a project it manages, for a member
-        // and a team manager on a public project.
+        // and a team manager on a public project, for the owner on either.
         const onRecord = resource === "projects" ? state.projects.find((item) => item.id === id) : undefined;
-        if (onRecord && !owner && !(kindOf(id) === "hidden" && deniedHidden())) {
+        if (onRecord && !(kindOf(id) === "hidden" && deniedHidden())) {
             const manages = role === "project_manager" && mine(onRecord);
-            const context = role === "project_manager" ? { errorBody: ROLE_ERRORS.ratesOff } : kindOf(id) === "public" ? {} : { derived: "not_managed" };
+            const context = role === "project_manager" ? { errorBody: ROLE_ERRORS.ratesOff } : owner || kindOf(id) === "public" ? {} : { derived: "not_managed" };
             if (method === "DELETE" && rest.length === 2) {
                 return answer(manages ? "project.delete_managed" : "project.delete_not_managed", () => {
                     state.projects.splice(state.projects.indexOf(onRecord), 1);
@@ -958,9 +965,14 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
                 }, role === "project_manager" ? { errorBody: ROLE_ERRORS.ratesOff } : {});
             }
             if (rest.length === 2 && method === "PUT") {
+                const body = await readBody(req);
+                if (!owner && kindOf(id) === "public" && measured("project.update_not_managed")) return answer("project.update_not_managed", () => target);
+                // An update that keeps the rate is judged as any update; one that changes it has an answer of its own.
+                if (body.hourlyRate && body.hourlyRate.amount !== target.hourlyRate?.amount && measured("project.rate_set")) {
+                    return answer("project.rate_set", () => Object.assign(target, { hourlyRate: { amount: body.hourlyRate.amount, currency: "USD" } }), cases.get("project.rate_set").code === 403 ? { errorBody: ROLE_ERRORS.noPermission } : {});
+                }
                 const { caseId, derived } = onProject("project.update", id);
                 if (!caseId) return unmeasured();
-                const body = await readBody(req);
                 return answer(caseId, () => {
                     const { isPublic, ...changes } = body;
                     Object.assign(target, changes);
@@ -1288,6 +1300,13 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
                     return record;
                 }, id === "EXPENSE" ? {} : { derived: "timesheet_type" });
             }
+            if (rest.length === 4 && subId === "resubmit-entries-for-approval" && method === "POST" && id === "users" && sub !== userId) {
+                const body = await readBody(req);
+                if (!body.type && measured("approval.resubmit_for_other_without_type")) return refuse(400, ROLE_ERRORS.typeMissing, "approval.resubmit_for_other_without_type");
+                const pending = state.approvals.find((item) => item.owner.userId === sub && item.status.state === "PENDING" && (item.type ?? "TIMESHEET") === body.type);
+                if (!pending) return unmeasured();
+                return answer("approval.resubmit_for_other", () => pending);
+            }
             if ((rest.length === 3 || (rest.length === 4 && subId === "TIMESHEET")) && method === "POST" && id === "users" && sub !== userId) {
                 const body = await readBody(req);
                 return answer("approval.submit_for_other", () => {
@@ -1302,14 +1321,19 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
                 const body = await readBody(req);
                 const own = record.owner.userId === userId;
                 if (own && body.state !== "WITHDRAWN_SUBMISSION") return unmeasured();
-                // With the switch moved to the project manager, only that role's decisions were measured.
-                if (!own && profile === "i" && role === "team_manager") return unmeasured();
-                const withdrawal = body.state === "WITHDRAWN_APPROVAL" && measured("approval.withdraw_approval_other");
-                const decision = record.type === "EXPENSE" && measured("approval.approve_other_expense") ? "approval.approve_other_expense" : switched("approval.approve_other");
-                return answer(own ? "approval.withdraw_own" : withdrawal ? switched("approval.withdraw_approval_other") : decision, () => {
-                    record.status = { ...record.status, state: body.state, updatedBy: userId, updatedByUserName: userName(userId), note: body.note ?? "" };
-                    return record;
-                });
+                const expense = record.type === "EXPENSE" && measured("approval.approve_other_expense");
+                const decision = expense ? "approval.approve_other_expense" : switched("approval.approve_other");
+                // A role that the switch leaves without approvals is refused the withdrawal of one as well.
+                const noApprover = !expense && decision.endsWith("_switch_on") && cases.get(decision).status >= 400;
+                const withdrawal = body.state === "WITHDRAWN_APPROVAL" && !noApprover && measured("approval.withdraw_approval_other");
+                return answer(
+                    own ? "approval.withdraw_own" : withdrawal ? switched("approval.withdraw_approval_other") : decision,
+                    () => {
+                        record.status = { ...record.status, state: body.state, updatedBy: userId, updatedByUserName: userName(userId), note: body.note ?? "" };
+                        return record;
+                    },
+                    noApprover && body.state === "WITHDRAWN_APPROVAL" ? { derived: "refused_like_approval" } : {},
+                );
             }
             return unmeasured();
         }
@@ -1496,7 +1520,10 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
             if (rest.length === 3 && sub === "managers" && id === userId) return answer("users.managers_own", () => list([]));
         }
         if (resource === "users" && method === "PUT" && rest.length === 3 && sub === "hourly-rate") {
-            return answer("user.rate_set_unknown", () => ({}), state.users.some((item) => item.id === id) ? { derived: "refused_first" } : {});
+            const known = state.users.some((item) => item.id === id);
+            // The owner was measured with an ID that names no user; its rate for a user that exists is left to the default route.
+            if (owner) return known || !measured("user.rate_set_unknown") ? unmeasured() : refuse(400, ROLE_ERRORS.unknownUser, "user.rate_set_unknown");
+            return answer("user.rate_set_unknown", () => ({}), known ? { derived: "refused_first" } : {});
         }
         if (resource === "user-groups" && method !== "GET") {
             const body = method === "DELETE" ? {} : await readBody(req);
@@ -1509,7 +1536,17 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
             }
             const record = state.groups.find((item) => item.id === id);
             if (!record) return unmeasured();
-            if (rest.length === 2 && method === "PUT") return answer("group.update", () => Object.assign(record, { name: body.name ?? record.name }));
+            if (rest.length === 2 && method === "PUT") {
+                // Measured with the group's own name: a role that may rename groups is told that the name exists (400).
+                if (cases.get("group.update")?.status === 400) {
+                    if (state.groups.some((item) => item.name === body.name)) return refuse(400, { message: "User group with name '" + body.name + "' already exists", code: 501 }, "group.update");
+                    res.mockCase = "group.update";
+                    res.mockDerived = "new_name";
+                    json(res, 200, Object.assign(record, { name: body.name ?? record.name }));
+                    return "handled";
+                }
+                return answer("group.update", () => Object.assign(record, { name: body.name ?? record.name }));
+            }
             if (rest.length === 2 && method === "DELETE") {
                 return answer("group.delete", () => {
                     state.groups.splice(state.groups.indexOf(record), 1);

@@ -461,7 +461,7 @@ test("with their switches on: a team manager keeps a team member's expenses, a p
     });
 });
 
-test("the owner, who was not measured on the routes of the last round, still gets an answer on them", async () => {
+test("the owner adds a user to a group, with a body that two routes may read in turn", async () => {
     await withMock({ role: "owner", profile: "a" }, async ({ workspace }) => {
         const response = await fetch(workspace + "/user-groups/" + FX.group.id + "/users", {
             method: "POST",
@@ -471,5 +471,62 @@ test("the owner, who was not measured on the routes of the last round, still get
         });
         assert.equal(response.status, 200);
         assert.ok((await response.json()).userIds.includes(FX.otherUserId));
+    });
+});
+
+test("a project of others, the rate of a project and another user's submitted week answer as each role was measured", async () => {
+    const TYPE_MISSING = { message: "type is null but nullable is false", code: 501 };
+    const NO_PERMISSION = { message: "You don't have permission to perform this action.", code: 403 };
+    const period = { period: "WEEKLY", periodStart: "2099-06-01T00:00:00Z" };
+    for (const role of ["member", "team_manager", "project_manager"]) {
+        await withMock({ role, profile: "a" }, async ({ mock, workspace, call }) => {
+            const joined = workspace + "/projects/" + FX.projects.joined.id;
+            // No role below admin changes a project that it does not manage.
+            const others = await call("PUT", workspace + "/projects/" + FX.projects.public.id, { name: FX.projects.public.name, isPublic: true, note: "Edited" });
+            assert.deepEqual([others.status, others.body, mock.requests.at(-1).case], [403, DENIED, "project.update_not_managed"], role);
+            // A project update that changes the rate: the manager of the project is refused in words of its own.
+            const rated = await call("PUT", joined, { name: FX.projects.joined.name, isPublic: false, hourlyRate: { amount: 4321 } });
+            assert.deepEqual([rated.status, rated.body, mock.requests.at(-1).case], [403, role === "project_manager" ? NO_PERMISSION : DENIED, "project.rate_set"], role);
+            if (role === "project_manager") {
+                const plain = await call("PUT", joined, { name: FX.projects.joined.name, isPublic: false, note: "Edited" });
+                assert.deepEqual([plain.status, mock.requests.at(-1).case], [200, "project.update_joined"]);
+            }
+            // The type is checked before the role; with it, only the user's team manager adds to the week.
+            const week = workspace + "/approval-requests/users/" + FX.otherUserId + "/resubmit-entries-for-approval";
+            const untyped = await call("POST", week, period);
+            assert.deepEqual([untyped.status, untyped.body, mock.requests.at(-1).case], [400, TYPE_MISSING, "approval.resubmit_for_other_without_type"], role);
+            const typed = await call("POST", week, { ...period, type: "TIMESHEET" });
+            assert.deepEqual([typed.status, mock.requests.at(-1).case], [role === "team_manager" ? 200 : 403, "approval.resubmit_for_other"], role);
+        });
+    }
+    await withMock({ role: "owner", profile: "a" }, async ({ workspace, call }) => {
+        const group = workspace + "/user-groups/" + FX.group.id;
+        const same = await call("PUT", group, { name: FX.group.name });
+        assert.deepEqual([same.status, same.body], [400, { message: "User group with name '" + FX.group.name + "' already exists", code: 501 }]);
+        const renamed = await call("PUT", group, { name: "Renamed" });
+        assert.deepEqual([renamed.status, renamed.body.name], [200, "Renamed"]);
+        const unknown = await call("PUT", workspace + "/users/5f5f5f5f5f5f5f5f5f5f5f5f/hourly-rate", { amount: 100 });
+        assert.deepEqual([unknown.status, unknown.body], [400, { message: "User doesn't belong to Workspace", code: 501 }]);
+    });
+});
+
+test("under the switches of another role, a role keeps its refusals", async () => {
+    await withMock({ role: "team_manager", profile: "i" }, async ({ mock, workspace, call }) => {
+        const pending = await call("GET", workspace + "/approval-requests?status=PENDING");
+        assert.deepEqual([pending.status, pending.body, mock.requests.at(-1).case], [403, DENIED, "approvals.list_pending_switch_on"]);
+        for (const state of ["APPROVED", "WITHDRAWN_APPROVAL"]) {
+            const decided = await call("PATCH", workspace + "/approval-requests/" + FX.otherApprovalRequestId, { state });
+            assert.deepEqual([decided.status, mock.requests.at(-1).case], [403, "approval.approve_other_switch_on"], state);
+        }
+    });
+    await withMock({ role: "member", profile: "h" }, async ({ mock, workspace, call }) => {
+        const rated = await call("PUT", workspace + "/projects/" + FX.projects.joined.id + "/tasks/" + FX.tasks.joined.id + "/hourly-rate", { amount: 100 });
+        assert.deepEqual([rated.status, rated.body, mock.requests.at(-1).case], [403, DENIED, "task.rate_set_switch_on"]);
+    });
+    await withMock({ role: "project_manager", profile: "g" }, async ({ mock, workspace }) => {
+        const body = new FormData();
+        for (const [name, value] of Object.entries({ amount: "12.5", categoryId: FX.expenseCategory.id, date: "2099-06-03T00:00:00Z", userId: FX.otherUserId, projectId: FX.projects.joined.id, notes: "For another user" })) body.set(name, value);
+        const made = await fetch(workspace + "/expenses", { method: "POST", body });
+        assert.deepEqual([made.status, mock.requests.at(-1).case], [403, "expense.create_for_other_switch_on"]);
     });
 });

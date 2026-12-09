@@ -184,6 +184,9 @@ export function webAppVerdict(caseId, role, profile) {
     if (role === "owner") {
         if (caseId === "task.create_duplicate_name") return verdict(false, "Task names are unique within a project.", "/projects/working-with-tasks");
         if (caseId === "invoice.get_unknown" || caseId === "webhook.get_unknown") return verdict(null, "An ID that names no invoice or webhook is not a question of role.", null);
+        if (caseId === "user.rate_set_unknown") return verdict(null, "An ID that names no user is not a question of role.", null);
+        if (caseId === "group.update") return verdict(null, "A group cannot take a name that a group already has; that is not a question of role.", null);
+        if (caseId === "approval.resubmit_own_without_type" || caseId === "approval.resubmit_for_other_without_type") return verdict(null, "The request leaves out a field that the API needs; that is not a question of role.", null);
         if (caseId === "entry.create_past_without_project") return verdict(false, "Project is a required field for everybody, admins included.", "/track-time-and-expenses/required-fields");
         if (caseId === "entry.create_past_without_task" || caseId === "timer.stop_without_task") return verdict(false, "Task is a required field for everybody, admins included.", "/track-time-and-expenses/required-fields");
         return verdict(true, "Owners can do everything.", "/administration/user-roles-and-permissions/who-can-do-what");
@@ -257,7 +260,9 @@ export function webAppVerdict(caseId, role, profile) {
                 ? verdict(false, "'View hourly rates and amounts' is off for this role, so it neither sees nor sets rates.", "/administration/user-roles-and-permissions/edit-role-permissions")
                 : verdict(false, "Rates on a project are set by admins and by the project's manager.", "/administration/user-roles-and-permissions/who-can-do-what");
         case "project.user_rate_set_switch_on":
-            return verdict(true, "With 'View hourly rates and amounts' on, the role sees and sets the rates of the projects it manages.", "/administration/user-roles-and-permissions/edit-role-permissions");
+            return pm
+                ? verdict(true, "With 'View hourly rates and amounts' on, the role sees and sets the rates of the projects it manages.", "/administration/user-roles-and-permissions/edit-role-permissions")
+                : verdict(false, "Rates on a project are set by admins and by the project's manager.", "/administration/user-roles-and-permissions/who-can-do-what");
         case "assignment.create":
         case "assignment.update":
         case "assignment.delete":
@@ -317,7 +322,21 @@ export function webAppVerdict(caseId, role, profile) {
         case "task.rate_set_switch_on":
         case "task.cost_rate_set_switch_on":
         case "project.user_cost_rate_set_switch_on":
-            return verdict(true, "With 'View hourly rates and amounts' on, the role sees and sets the rates of the projects it manages.", "/administration/user-roles-and-permissions/edit-role-permissions");
+            return pm
+                ? verdict(true, "With 'View hourly rates and amounts' on, the role sees and sets the rates of the projects it manages.", "/administration/user-roles-and-permissions/edit-role-permissions")
+                : verdict(false, "Rates on a project are set by admins and by the project's manager.", "/administration/user-roles-and-permissions/who-can-do-what");
+        case "project.update_not_managed":
+            return verdict(false, "A project is changed by admins and by its manager.", "/administration/user-roles-and-permissions/who-can-do-what");
+        case "project.rate_set":
+            return pm
+                ? verdict(false, "'View hourly rates and amounts' is off for this role, so it neither sees nor sets rates.", "/administration/user-roles-and-permissions/edit-role-permissions")
+                : verdict(false, "Rates on a project are set by admins and by the project's manager.", "/administration/user-roles-and-permissions/who-can-do-what");
+        case "approval.resubmit_for_other_without_type":
+            return verdict(null, "The request leaves out a field that the API needs; that is not a question of role.", null);
+        case "approval.resubmit_for_other":
+            return tm
+                ? verdict(true, "A team manager submits time for the users it manages.", "/track-time-and-expenses/submit-time-expenses-for-approval")
+                : verdict(false, "Time is submitted for somebody else by admins and by that user's team manager.", "/track-time-and-expenses/submit-time-expenses-for-approval");
         case "project.template_set":
             return pm
                 ? verdict(true, "A project manager turns a project it manages into a template.", "/projects/project-templates")
@@ -343,7 +362,9 @@ export function webAppVerdict(caseId, role, profile) {
         case "expense.create_for_other_switch_on":
         case "expense.update_other_switch_on":
         case "expense.delete_other_switch_on":
-            return verdict(true, "With 'Edit time and expenses for others' on, a team manager adds and edits the expenses of its team members.", "/track-time-and-expenses/expenses");
+            return tm
+                ? verdict(true, "With 'Edit time and expenses for others' on, a team manager adds and edits the expenses of its team members.", "/track-time-and-expenses/expenses")
+                : verdict(false, "'Edit time and expenses for others' can be given to the Team manager only.", "/administration/user-roles-and-permissions/edit-role-permissions");
         case "time_off.request_for_other":
             return tm
                 ? verdict(true, "A team manager requests time off on behalf of its team.", "/getting-started/manage-time-off-for-your-team")
@@ -371,7 +392,10 @@ export function webAppVerdict(caseId, role, profile) {
         case "approvals.list_pending_switch_on":
         case "approval.approve_other_switch_on":
         case "approval.withdraw_approval_other_switch_on":
-            return verdict(true, "With 'Approve timesheets' on, a project manager approves the time tracked on its projects.", "/getting-started/approve-teams-time-entries");
+            if (pm) return verdict(true, "With 'Approve timesheets' on, a project manager approves the time tracked on its projects.", "/getting-started/approve-teams-time-entries");
+            return tm
+                ? verdict(false, "'Approve timesheets' belongs to one of Project manager and Team manager at a time; in this state the Project manager has it.", "/getting-started/approve-teams-time-entries")
+                : verdict(false, "The Approvals page is not available to Members; a member only submits and withdraws.", "/administration/user-roles-and-permissions/edit-role-permissions");
         default:
             return verdict(null, "No web-app expectation recorded for this case.", null);
     }
@@ -862,9 +886,7 @@ async function partWrites(session, time, results) {
     if (ownEntry) many(await guarded(session, "4-writes", "clockify_entries_delete", { timeEntryId: ownEntry.id }, { action: "delete an own entry" }, () => check(!mock.state.entries.includes(ownEntry), "the entry is gone")));
 
     // The writes measured last: what the manager of a project or of people may do, and what stays with admins. The
-    // deletions come at the end, so that every call before them finds its record. The owner was not measured on these
-    // routes, so the mock has no answer for it.
-    if (session.role === "owner") return;
+    // deletions come at the end, so that every call before them finds its record.
     const act = async (action, tool, args) => many(await guarded(session, "4-writes", tool, args, { action }));
     const week = { period: "WEEKLY", periodStart: time.monday(-1) + "T00:00:00Z" };
     const joined = fx.projects.joined.id;
@@ -877,7 +899,7 @@ async function partWrites(session, time, results) {
     await act("change a time off balance", "clockify_time_off_balances_update", { policyId: fx.policy.id, userIds: [fx.otherUserId], value: 1, note: "Sweep balance" });
     await act("create a time off policy", "clockify_time_off_policies_create", { name: "Sweep policy" });
     await one("create a user group", "clockify_groups_create", { name: "Sweep group" });
-    await one("rename a user group", "clockify_groups_update", { groupId: fx.group.id, name: fx.group.name });
+    await one("rename a user group", "clockify_groups_update", { groupId: fx.group.id, name: "Sweep group, renamed" });
     await one("add the other user to a group", "clockify_groups_add_member", { groupId: fx.group.id, userId: fx.otherUserId });
     await act("set the workspace rate of the other user", "clockify_users_set_member_rate", { userId: fx.otherUserId, rateKind: "HOURLY", amount: 10 });
     await act("create an expense category", "clockify_expenses_categories_create", { name: "Sweep category" });
@@ -886,12 +908,14 @@ async function partWrites(session, time, results) {
     await act("set the rate of a task", "clockify_tasks_set_rate", { projectId: joined, taskId: fx.tasks.joined.id, rateKind: "HOURLY", amount: 10 });
     await act("set the cost rate of a task", "clockify_tasks_set_rate", { projectId: joined, taskId: fx.tasks.joined.id, rateKind: "COST", amount: 10 });
     await act("set a cost rate on the joined project", "clockify_projects_set_member_rate", { projectId: joined, userId: fx.userId, rateKind: "COST", amount: 10 });
+    await one("edit the public project", "clockify_projects_update", { projectId: fx.projects.public.id, note: "edited by the sweep" });
     await act("make the joined project a template", "clockify_projects_templates_mark", { projectId: joined, isTemplate: true });
     await act("replace the members of the joined project", "clockify_projects_memberships_update", { projectId: joined, memberships: [{ userId: fx.userId }] });
     await act("delete a user group", "clockify_groups_delete", { groupId: fx.group.id });
     await act("delete a tag", "clockify_tags_delete", { tagId: fx.tag.id });
     await act("delete a client", "clockify_clients_delete", { clientId: fx.client.id });
     await act("delete a task of the joined project", "clockify_tasks_delete", { projectId: joined, taskId: fx.tasks.joined.id });
+    await act("delete the public project", "clockify_projects_delete", { projectId: fx.projects.public.id });
     await act("delete the joined project", "clockify_projects_delete", { projectId: joined });
 }
 
