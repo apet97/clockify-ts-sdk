@@ -388,6 +388,7 @@ export function createMockClockifyServer(options = {}) {
 // Profile f (Tag and Description required) holds the entry cases alone; every other request answers as in profile a.
 // Profile g (View everyone's assignments and Edit time and expenses for others on) holds two cases, which answer the
 // assignment list and an entry for another user; every other request answers as in profile a.
+// A shared report is made, read and deleted by the owner; the other roles are refused when they make one.
 // ---------------------------------------------------------------------------------------------------------------------
 
 export const MOCK_ROLES = Object.freeze(["owner", "member", "project_manager", "team_manager"]);
@@ -428,6 +429,7 @@ const ROLE_ERRORS = Object.freeze({
     taskRequired: { message: "Time entry couldn't be created. Task is either required field or given task is completed", code: 501 },
     tagRequired: { message: "Time entry couldn't be created. Tags are either required or one of the given tags is archived. Please change your input or update your workspace settings.", code: 501 },
     descriptionRequired: { message: "Time entry couldn't be created. Description is required field. Please change your input or update your workspace settings.", code: 501 },
+    sharing: { message: "You don't have a permission for that action", code: 403 },
 });
 
 export function mockWorkspaceSettings(profile) {
@@ -811,6 +813,10 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
         }
         if (method === "GET" && parts.length === 1 && parts[0] === "workspaces") {
             return answer("workspaces.list", () => ({ body: [workspace], headers: { "Last-Page": "true" } }));
+        }
+        // A shared report is read without the workspace in the path.
+        if (method === "GET" && parts.length === 2 && parts[0] === "shared-reports" && state.sharedReports.some((item) => item.id === parts[1])) {
+            return answer("shared_report.view_own", () => ({ totals: [], donutChart: [], groupTotals: {}, groupOne: [], filters: state.sharedReports.find((item) => item.id === parts[1]) }));
         }
         if (parts[0] !== "workspaces" || parts[1] !== workspaceId) return "unmeasured";
         const rest = parts.slice(2);
@@ -1285,6 +1291,24 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
         }
         if (resource === "member-profile" && rest.length === 2 && method === "GET" && id === userId) {
             return answer("member_profile.get_own", () => ({ userId, workspaceId, name: FX.user.name, email: FX.user.email, imageUrl: "", weekStart: "MONDAY", workCapacity: "PT8H", workingDays: ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"], hasPassword: true, removeProfileImage: false, userCustomFields: [], workspaceNumber: 1 }));
+        }
+
+        if (resource === "shared-reports" && rest.length === 1 && method === "POST") {
+            const body = await readBody(req);
+            return answer(
+                "shared_report.create_own",
+                () => {
+                    const record = { id: nextId(), workspaceId, userId, name: body.name ?? "Mock report", isPublic: body.isPublic ?? false, visibleToUserGroups: [], visibleToUsers: [], fixedDate: false, type: body.type ?? "SUMMARY", filter: body.filter ?? {} };
+                    state.sharedReports.push(record);
+                    return record;
+                },
+                { errorBody: ROLE_ERRORS.sharing },
+            );
+        }
+        if (resource === "shared-reports" && rest.length === 2 && method === "DELETE" && state.sharedReports.some((item) => item.id === id)) {
+            return answer("shared_report.delete_own", () => {
+                state.sharedReports = state.sharedReports.filter((item) => item.id !== id);
+            });
         }
 
         if (rest.length === 1 && method === "GET") {

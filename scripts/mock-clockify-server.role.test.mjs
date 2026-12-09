@@ -224,6 +224,29 @@ test("profile g: the two switches open the assignment list and, for a team manag
     assert.deepEqual([a.canManagerEditUsersTime, a.schedulingSettings.everyoneCanSeeAllAssignments], [false, false]);
 });
 
+test("sharing a report: the owner makes, reads and deletes one; the other roles are refused in Clockify's words", async () => {
+    const report = { name: "Week 2", type: "SUMMARY", isPublic: false, filter: { exportType: "JSON_V1", dateRangeStart: "2099-06-01T00:00:00Z", dateRangeEnd: "2099-06-08T00:00:00Z", summaryFilter: { groups: ["USER"] } } };
+    await withMock({ role: "owner", profile: "a" }, async ({ mock, baseUrl, workspace, call }) => {
+        const made = await call("POST", workspace + "/shared-reports", report);
+        assert.deepEqual([made.status, made.body.name, mock.requests.at(-1).case], [200, "Week 2", "shared_report.create_own"]);
+        const read = await call("GET", baseUrl + "/shared-reports/" + made.body.id + "?exportType=JSON_V1");
+        assert.deepEqual([read.status, read.body.filters.name, mock.requests.at(-1).case], [200, "Week 2", "shared_report.view_own"]);
+        assert.equal((await call("GET", workspace + "/shared-reports")).body.count, 1);
+        const gone = await call("DELETE", workspace + "/shared-reports/" + made.body.id);
+        assert.deepEqual([gone.status, mock.requests.at(-1).case], [204, "shared_report.delete_own"]);
+        assert.equal((await call("GET", workspace + "/shared-reports")).body.count, 0);
+    });
+    for (const role of ["member", "project_manager", "team_manager"]) {
+        for (const profile of ["a", "d"]) {
+            await withMock({ role, profile }, async ({ mock, workspace, call }) => {
+                const refused = await call("POST", workspace + "/shared-reports", report);
+                assert.deepEqual([refused.status, refused.body, mock.requests.at(-1).case], [403, { message: "You don't have a permission for that action", code: 403 }, "shared_report.create_own"], role + "/" + profile);
+                assert.equal((await call("GET", workspace + "/shared-reports")).body.count, 0);
+            });
+        }
+    }
+});
+
 test("a route without a matrix case is a 404 for a member and is logged with case null", async () => {
     await withMock({ role: "member", profile: "a" }, async ({ mock, workspace, call }) => {
         const answer = await call("DELETE", workspace + "/tags/" + FX.tag.id);

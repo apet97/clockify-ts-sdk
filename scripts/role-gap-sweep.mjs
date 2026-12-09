@@ -245,6 +245,8 @@ export function webAppVerdict(caseId, role, profile) {
             return tm
                 ? verdict(true, "With 'Edit time and expenses for others' on, a team manager adds time for the users they manage.", "/track-time-and-expenses/add-time-for-others")
                 : verdict(false, "Only admins, and team managers with 'Edit time and expenses for others', add or edit other people's time.", "/troubleshooting/optimize-tracking/cant-edit-team-time");
+        case "shared_report.create_own":
+            return verdict(true, "The help center describes sharing a report with the share icon, without naming a role.", "/reports/sharing-reports");
         case "scheduling.assignments_list_switch_on":
             return verdict(true, "With 'View everyone’s assignments' on, the role sees the schedule of other people.", "/projects/manage-scheduled-team-assignments");
         case "approvals.list_pending":
@@ -755,6 +757,7 @@ async function partWrites(session, time, results) {
     many(await guarded(session, "4-writes", "clockify_entries_update", { timeEntryId: fx.entries.other.id, start: time.iso(-1, 11), end: time.iso(-1, 12), description: "Other finished entry, edited" }, { action: "edit the other user's entry" }));
     many(await guarded(session, "4-writes", "clockify_approvals_update_state", { approvalRequestId: fx.otherApprovalRequestId, state: "APPROVED" }, { action: "approve the other user's week" }, () => check(mock.state.approvals.find((request) => request.id === fx.otherApprovalRequestId)?.status.state === "APPROVED", "the request is approved")));
     many(await guarded(session, "4-writes", "clockify_time_off_requests_update_status", { policyId: fx.policy.id, requestId: fx.otherTimeOffRequestId, statusType: "APPROVED" }, { action: "approve the other user's time off" }));
+    many(await guarded(session, "4-writes", "clockify_shared_reports_create", { name: "Sweep shared report", type: "SUMMARY", filter: { dateRangeStart: time.iso(-7), dateRangeEnd: time.iso(1), exportType: "JSON_V1", summaryFilter: { groups: ["PROJECT"] } } }, { action: "share a report" }, () => check(mock.state.sharedReports.some((report) => report.name === "Sweep shared report"), "the shared report exists")));
     const ownEntry = mock.state.entries.find((entry) => entry.userId === fx.userId && entry.description === "Sweep entry by ids");
     if (ownEntry) many(await guarded(session, "4-writes", "clockify_entries_delete", { timeEntryId: ownEntry.id }, { action: "delete an own entry" }, () => check(!mock.state.entries.includes(ownEntry), "the entry is gone")));
 }
