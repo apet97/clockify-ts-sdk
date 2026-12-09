@@ -190,9 +190,15 @@ The updated task was on a private project with the user as a member.
 | Attendance report, `POST /reports/attendance` | 200 | 200 | 200 |
 | Detailed expense report, `POST /reports/expenses/detailed` | 200 | 200 | 200 |
 | List the shared reports, `GET /shared-reports` | 200 | 200 | 200 |
+| Create a shared report, `POST /shared-reports` | 403 | 403 | 403 |
 
 The detailed report of the own time names project and task. The one without a user filter held rows of other users
 for each role.
+
+Creating a shared report answered the three roles with 403 and `You don't have a permission for that action`. A
+Member got the same answer for a public report grouped by project. The Team manager was measured while the account
+was Project manager as well. The owner created a shared report (200), read it by its ID with
+`GET /shared-reports/{id}` (200) and deleted it (204).
 
 These answers are for a report that hides amounts, `amountShown: "HIDE_AMOUNT"`. A report asks for amounts unless it
 says so. While View hourly rates and amounts is off for a role, a summary report that asks for them answered a Member
@@ -256,7 +262,7 @@ In the web app, invoices belong to admins and to the Financial manager role ([In
 and webhooks to owners and admins ([API and webhook settings](https://clockify.me/help/administration/api-webhook-settings)).
 
 Not measured for the three roles: a single invoice and its payments, a single webhook and its deliveries, a single
-client, a single expense, a single shared report, the balance of one user under one policy, and every write on
+client, a single expense, a shared report that another user made, the balance of one user under one policy, and every write on
 invoices, webhooks and scheduled assignments. The lists of invoices and webhooks answer 403, as the table shows. The
 audit log was not measured either: its host answered the owner's key with 401 on this workspace.
 
@@ -397,6 +403,9 @@ These answers do not depend on the role.
 - **Clients.** The help center says that Members have no access to the Clients page and create a client while they
   create a project ([Creating projects](https://clockify.me/help/projects/creating-projects)). `POST /clients` answered a Member with
   201 while Create projects and clients was on.
+- **Sharing a report.** The help center describes sharing a report with the share icon, and names no role
+  ([Share reports](https://clockify.me/help/reports/sharing-reports)). `POST /shared-reports` answered a Member, a
+  Project manager and a Team manager with 403.
 - **Their own only and the Project manager.** The help center says that the setting does not affect Project managers,
   who see all time on the projects they manage ([Hide time and pages](https://clockify.me/help/administration/hide-time)). The detailed
   report agreed. The list of another user's entries answered the Project manager with 403.
@@ -417,8 +426,9 @@ result, it takes that route. Where none does, the error names the web-app settin
 | A project name is not found | The recovery says that a private project is visible only to the people on its Access tab. |
 | A report asks for amounts the role may not see | `clockify_reports_summary`, `clockify_reports_detailed` and `clockify_reports_weekly` run the report again without amounts and warn with `amounts_hidden`. |
 | The week is to be submitted | `clockify_review_week` offers `clockify_approvals_submit`, which takes any `date` of the period and works out the period and its first day. |
-| Clockify answers 403 | The recovery names the switch or the role the action needs, for tasks, projects, clients, tags, people, other users' time, approvals, time off, invoices, webhooks and scheduling. For any other tool it says that the role is the cause and the key is fine. |
-| A tool is for owners and admins only | The descriptions of the invoice tools, the webhook tools and `clockify_entity_changes_list` start with `Admins only.` |
+| Clockify answers 403 | The recovery names the switch or the role the action needs, for tasks, projects, clients, tags, people, other users' time, approvals, time off, invoices, webhooks, scheduling and the creation of a shared report. For any other tool it says that the role is the cause and the key is fine. |
+| A tool is for owners and admins only | The descriptions of the invoice tools, the webhook tools, `clockify_entity_changes_list` and `clockify_shared_reports_create` start with `Admins only.` |
+| A shared report is to be created | The API refuses it to the three roles. The recovery of `clockify_shared_reports_create` says so and names the step in the web app: open the report under Reports and click the share icon. `clockify_status` lists it under `cannot`. |
 | Other people's assignments or another user's time are refused | The recovery says whether View everyone’s assignments or Edit time and expenses for others is on, as the workspace settings show it. `clockify_status` lists the two switches while they are off. |
 
 What stays closed, because no public route gives it to the role:
@@ -428,6 +438,7 @@ What stays closed, because no public route gives it to the role:
 - the scheduled assignments of other people, for a Member and a Team manager, while View everyone’s assignments is off;
 - adding or changing time for another user: a Team manager can do it for the users they manage while Edit time and
   expenses for others is on, no other role below admin can;
-- the own approval requests, which the API lists for approvers only.
+- the own approval requests, which the API lists for approvers only;
+- creating a shared report, which the API gives to owners and admins.
 
 The `clk115` command line looks a task up through the project in the same way when the task list is closed.
