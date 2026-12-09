@@ -1,3 +1,4 @@
+import { ClockifyApiError } from "@apet97/clockify115-sdk";
 import { describe, expect, it } from "vitest";
 
 import type { ClockifyClient } from "../src/client.js";
@@ -138,6 +139,30 @@ describe("resolve-refs direct entry points", () => {
         await expect(
             resolveTaskId(clientWith({ tasks: [] }), "ws-1", "p-1", "Missing"),
         ).rejects.toThrow(/task "Missing" not found on project p-1/);
+    });
+
+    it("resolveTaskId reads the tasks from the project when the task list is closed to the role", async () => {
+        const refused = new ClockifyApiError({ statusCode: 403, body: { message: "Access Denied", code: 501 } });
+        const reads: ListCall[] = [];
+        const client = (project: unknown) =>
+            ({
+                tasks: {
+                    list: async () => {
+                        throw refused;
+                    },
+                },
+                projects: {
+                    get: async (request: ListCall) => {
+                        reads.push(request);
+                        return project;
+                    },
+                },
+            }) as unknown as ClockifyClient;
+
+        await expect(resolveTaskId(client({ id: "p-1", tasks: [{ id: "tk-1", name: "QA" }] }), "ws-1", "p-1", "qa")).resolves.toBe("tk-1");
+        expect(reads).toEqual([{ workspaceId: "ws-1", projectId: "p-1", hydrated: true }]);
+        await expect(resolveTaskId(client({ id: "p-1", tasks: [] }), "ws-1", "p-1", "Missing")).rejects.toThrow(/task "Missing" not found on project p-1/);
+        await expect(resolveTaskId(client({ id: "p-1" }), "ws-1", "p-1", "QA")).rejects.toBe(refused);
     });
 
     it("resolves task ids and names in scope, but rejects ambiguous task names", async () => {

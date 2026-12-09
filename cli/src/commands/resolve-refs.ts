@@ -58,7 +58,17 @@ export async function resolveTaskId(
     ref: string,
 ): Promise<string> {
     if (looksLikeClockifyId(ref)) return ref;
-    return resolveName(client.tasks.list.bind(client.tasks), { workspaceId, projectId, name: ref }, ref, "task", projectId);
+    try {
+        return await resolveName(client.tasks.list.bind(client.tasks), { workspaceId, projectId, name: ref }, ref, "task", projectId);
+    } catch (err) {
+        if ((err as { statusCode?: unknown } | null)?.statusCode !== 403) throw err;
+        // With "Access projects information" off, Clockify closes the task list to the role; the project read still carries the tasks.
+        const project: { tasks?: unknown } | undefined = await client.projects.get({ workspaceId, projectId, hydrated: true }).catch(() => undefined);
+        const tasks = project?.tasks;
+        if (!Array.isArray(tasks)) throw err;
+        const embedded = async (request: PaginatedRequest): Promise<readonly NamedRow[]> => ((request.page ?? 1) === 1 ? (tasks as NamedRow[]) : []);
+        return resolveName(embedded, {}, ref, "task", projectId);
+    }
 }
 
 export async function resolveTagIds(client: ClockifyClient, workspaceId: string, refs: string[]): Promise<string[]> {
