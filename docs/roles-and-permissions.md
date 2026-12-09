@@ -303,6 +303,28 @@ These requests change what a project's manager, a user's manager or an admin loo
 - The tag and the client were ones that the role itself had created. A role that creates a tag or a client cannot
   change or delete it afterwards.
 
+A Project manager on a public project that the owner had created, and that the Project manager does not manage:
+
+| Request | Project manager |
+|---|---|
+| Set the estimate, `PATCH /projects/{projectId}/estimate` | 403 |
+| Add a member, `POST /projects/{projectId}/memberships` | 403 |
+| Replace the members, `PATCH /projects/{projectId}/memberships` | 403 |
+| Mark the project as a template, `PATCH /projects/{projectId}/template` | 200 |
+| Set the hourly rate of a member, `PUT /projects/{projectId}/users/{userId}/hourly-rate` | 403 |
+| Set the cost rate of a member, `PUT /projects/{projectId}/users/{userId}/cost-rate` | 403 |
+| Set the hourly rate of a task, `PUT /projects/{projectId}/tasks/{taskId}/hourly-rate` | 403 |
+| Set the cost rate of a task, `PUT /projects/{projectId}/tasks/{taskId}/cost-rate` | 403 |
+| Update a task, `PUT /projects/{projectId}/tasks/{taskId}` | 200 |
+| Delete a task, `DELETE /projects/{projectId}/tasks/{taskId}` | 403 |
+
+- The refusals carry `Access Denied`, the rates too: on a project of others the answer does not name the rates
+  switch.
+- The task update passes like the creation of a task: Create tasks on projects was on for the role. The template mark
+  passes as it does for the Member and the Team manager.
+- The Member and the Team manager manage no project, so the rows above this table are their answers on a project of
+  others.
+
 | Request | Member | Project manager | Team manager |
 |---|---|---|---|
 | Submit the timesheet of another user, `POST /approval-requests/users/{userId}` | 403 | 403 | 201 |
@@ -315,13 +337,25 @@ These requests change what a project's manager, a user's manager or an admin loo
 | Add a user to a group, `POST /user-groups/{groupId}/users` | 403 | 403 | 403 |
 | Delete a group, `DELETE /user-groups/{groupId}` | 403 | 403 | 403 |
 | Set the hourly rate of a user, `PUT /users/{userId}/hourly-rate` | 403 | 403 | 403 |
+| Update a time-off policy, `PUT /time-off/policies/{policyId}` | 403 | 403 | 403 |
+| Archive a time-off policy, `PATCH /time-off/policies/{policyId}` | 403 | 403 | 403 |
+| Delete a time-off policy, `DELETE /time-off/policies/{policyId}` | 403 | 403 | 403 |
+| Grant a balance to a user, `POST /time-off/balance/assignment` | 403 | 403 | 403 |
+| List the balance grants of a user, `GET /time-off/balance/assignment/user/{userId}/policy/{policyId}` | 403 | 403 | 200 |
+| Update an expense category, `PUT /expenses/categories/{categoryId}` | 403 | 403 | 403 |
+| Archive an expense category, `PATCH /expenses/categories/{categoryId}/status` | 403 | 403 | 403 |
+| Delete an expense category, `DELETE /expenses/categories/{categoryId}` | 403 | 403 | 403 |
 | Add later entries to the pending timesheet of another user, `POST /approval-requests/users/{userId}/resubmit-entries-for-approval` | 403 | 403 | 200 |
 
 - The Team manager manages the other user. With
   [Edit time and expenses for others on](#view-everyones-assignments-and-edit-time-and-expenses-for-others-on) the
   Team manager's expense for that user is answered with 201.
-- The hourly rate was asked for with an ID that names no user. The owner got 400 with
-  `User doesn't belong to Workspace`, so the three roles are refused before the ID is looked up.
+- The hourly rate was asked for twice: for a user that exists, and with an ID that names no user. The three roles got
+  403 both times. The owner got 400 with `User doesn't belong to Workspace` for the unknown ID and was not sent the
+  request for a user that exists, because no route sets a rate back to empty.
+- The policy and the category were ones that the owner had created for the request. The owner updates, archives and
+  deletes both, grants the balance (201) and lists the grants.
+- The Team manager lists the balance grants of a user it manages and is refused every write on them.
 - The group was renamed to the name it already had. The owner got 400 with
   `User group with name '<name>' already exists`, so the three roles are refused before the name is checked.
 - The addition to another user's timesheet names its `type`, like the addition to the own one. Without it every role
@@ -363,8 +397,8 @@ The single invoice and the single webhook were asked for with an ID that names n
 refused before the ID is looked up.
 
 Not measured for the three roles: the payments of an invoice, the deliveries of a webhook, a shared report that
-another user made, the balance of one user under one policy, the expense of a user other than the Member, the
-hourly rate of a user that exists, and every write on invoices and webhooks. The audit log was not measured either: its
+another user made, the balance of one user under one policy, the expense of a user other than the Member,
+and every write on invoices and webhooks. The audit log was not measured either: its
 host answered the owner's key with 401 on this workspace.
 
 ## What the switches change
@@ -450,9 +484,11 @@ On for the Project manager, off for the Member and the Team manager.
 | Set the cost rate of a member on a project, `PUT /projects/{projectId}/users/{userId}/cost-rate` | 403 | 200 | 403 |
 | Set the hourly rate of a task, `PUT /projects/{projectId}/tasks/{taskId}/hourly-rate` | 403 | 200 | 403 |
 | Set the cost rate of a task, `PUT /projects/{projectId}/tasks/{taskId}/cost-rate` | 403 | 200 | 403 |
+| Change the rate of a project, `PUT /projects/{projectId}` with `hourlyRate` | 403 | 200 | 403 |
 
 The project was a public one that the Project manager manages; the Member and the Team manager do not manage it and
-stay refused. No other request was sent in this state. The `workspaceSettings` that were read in it do not show the
+stay refused. The answer to the Project manager's project update showed the new rate. No other request was sent in
+this state. The `workspaceSettings` that were read in it do not show the
 switch: `onlyAdminsSeeBillableRates` stayed true.
 
 ### Approve timesheets given to the Project manager
