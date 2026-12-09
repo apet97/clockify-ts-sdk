@@ -10,7 +10,8 @@
     "d": "Whose time and expenses can this role see: Their own only, for Member, Project manager and Team manager",
     "e": "Access reports and Access team information off for Member, Project manager and Team manager; View project status off for Member and Team manager",
     "f": "Tag and Description required, Kiosk off",
-    "g": "View everyone's assignments on for Member and Team manager, Edit time and expenses for others on for Team manager"
+    "g": "View everyone's assignments on for Member and Team manager, Edit time and expenses for others on for Team manager",
+    "h": "View hourly rates and amounts on for Project manager"
   },
   "runs": [
     {
@@ -30,7 +31,9 @@
         "people",
         "admin",
         "sharing",
-        "extras"
+        "extras",
+        "more_writes",
+        "single_reads"
       ],
       "measuredOn": "2026-12-09"
     },
@@ -51,7 +54,9 @@
         "people",
         "admin",
         "sharing",
-        "extras"
+        "extras",
+        "more_writes",
+        "single_reads"
       ],
       "measuredOn": "2026-12-09"
     },
@@ -72,7 +77,10 @@
         "people",
         "admin",
         "sharing",
-        "extras"
+        "extras",
+        "more_writes",
+        "single_reads",
+        "approval_withdraw"
       ],
       "measuredOn": "2026-12-09"
     },
@@ -93,7 +101,10 @@
         "people",
         "admin",
         "sharing",
-        "extras"
+        "extras",
+        "more_writes",
+        "single_reads",
+        "approval_withdraw"
       ],
       "measuredOn": "2026-12-09"
     },
@@ -287,6 +298,14 @@
       "profile": "g",
       "groups": [
         "switches_on"
+      ],
+      "measuredOn": "2026-12-09"
+    },
+    {
+      "role": "project_manager",
+      "profile": "h",
+      "groups": [
+        "rates_on"
       ],
       "measuredOn": "2026-12-09"
     }
@@ -1207,6 +1226,116 @@
       "code": null
     },
     {
+      "case": "entry.create_own_plain",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 201,
+      "code": null
+    },
+    {
+      "case": "entries.bulk_edit_own",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "entry.duplicate_own",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 201,
+      "code": null
+    },
+    {
+      "case": "project.user_rate_set",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "assignment.create",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 201,
+      "code": null
+    },
+    {
+      "case": "assignment.update",
+      "method": "PATCH",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "assignment.delete",
+      "method": "DELETE",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "client.get",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/clients/{clientId}",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "expense.get_of_member",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "invoice.get_unknown",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 400,
+      "code": 501
+    },
+    {
+      "case": "webhook.get_unknown",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 400,
+      "code": 501
+    },
+    {
       "case": "project.create",
       "method": "POST",
       "route": "/workspaces/{workspaceId}/projects",
@@ -2142,6 +2271,118 @@
       "code": null
     },
     {
+      "case": "entry.create_own_plain",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 201,
+      "code": null
+    },
+    {
+      "case": "entries.bulk_edit_own",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "entry.duplicate_own",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 201,
+      "code": null
+    },
+    {
+      "case": "project.user_rate_set",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "assignment.create",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "assignment.update",
+      "method": "PATCH",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": null,
+      "code": null,
+      "observed": "prerequisite_missing"
+    },
+    {
+      "case": "assignment.delete",
+      "method": "DELETE",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": null,
+      "code": null,
+      "observed": "prerequisite_missing"
+    },
+    {
+      "case": "client.get",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/clients/{clientId}",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "expense.get_of_member",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "invoice.get_unknown",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "webhook.get_unknown",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
       "case": "project.create",
       "method": "POST",
       "route": "/workspaces/{workspaceId}/projects",
@@ -3077,6 +3318,126 @@
       "code": null
     },
     {
+      "case": "entry.create_own_plain",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 201,
+      "code": null
+    },
+    {
+      "case": "entries.bulk_edit_own",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "entry.duplicate_own",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 201,
+      "code": null
+    },
+    {
+      "case": "project.user_rate_set",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "assignment.create",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 201,
+      "code": null
+    },
+    {
+      "case": "assignment.update",
+      "method": "PATCH",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "assignment.delete",
+      "method": "DELETE",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "client.get",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/clients/{clientId}",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "expense.get_of_member",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "invoice.get_unknown",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "webhook.get_unknown",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "approval.withdraw_approval_other",
+      "method": "PATCH",
+      "route": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
       "case": "project.create",
       "method": "POST",
       "route": "/workspaces/{workspaceId}/projects",
@@ -3999,6 +4360,128 @@
       "profile": "a",
       "plan": "TRIAL",
       "status": 204,
+      "code": null
+    },
+    {
+      "case": "entry.create_own_plain",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 201,
+      "code": null
+    },
+    {
+      "case": "entries.bulk_edit_own",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "entry.duplicate_own",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 201,
+      "code": null
+    },
+    {
+      "case": "project.user_rate_set",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "assignment.create",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/recurring",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "assignment.update",
+      "method": "PATCH",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": null,
+      "code": null,
+      "observed": "prerequisite_missing"
+    },
+    {
+      "case": "assignment.delete",
+      "method": "DELETE",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": null,
+      "code": null,
+      "observed": "prerequisite_missing"
+    },
+    {
+      "case": "client.get",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/clients/{clientId}",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "expense.get_of_member",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/expenses/{expenseId}",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "invoice.get_unknown",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/invoices/{invoiceId}",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "webhook.get_unknown",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/webhooks/{webhookId}",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "approval.withdraw_approval_other",
+      "method": "PATCH",
+      "route": "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
       "code": null
     },
     {
@@ -8790,6 +9273,38 @@
       "code": 501
     },
     {
+      "case": "entry.update_other_switch_on",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "role": "member",
+      "profile": "g",
+      "plan": "TRIAL",
+      "status": null,
+      "code": null,
+      "observed": "prerequisite_missing"
+    },
+    {
+      "case": "entry.delete_other_switch_on",
+      "method": "DELETE",
+      "route": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "role": "member",
+      "profile": "g",
+      "plan": "TRIAL",
+      "status": null,
+      "code": null,
+      "observed": "prerequisite_missing"
+    },
+    {
+      "case": "scheduling.project_totals_switch_on",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals/{projectId}",
+      "role": "member",
+      "profile": "g",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
       "case": "scheduling.assignments_list_switch_on",
       "method": "GET",
       "route": "/workspaces/{workspaceId}/scheduling/assignments/all",
@@ -8807,6 +9322,46 @@
       "profile": "g",
       "plan": "TRIAL",
       "status": 201,
+      "code": null
+    },
+    {
+      "case": "entry.update_other_switch_on",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "role": "team_manager",
+      "profile": "g",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "entry.delete_other_switch_on",
+      "method": "DELETE",
+      "route": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
+      "role": "team_manager",
+      "profile": "g",
+      "plan": "TRIAL",
+      "status": 204,
+      "code": null
+    },
+    {
+      "case": "scheduling.project_totals_switch_on",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals/{projectId}",
+      "role": "team_manager",
+      "profile": "g",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "project.user_rate_set_switch_on",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate",
+      "role": "project_manager",
+      "profile": "h",
+      "plan": "TRIAL",
+      "status": 200,
       "code": null
     }
   ]

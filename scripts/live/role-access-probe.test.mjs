@@ -119,14 +119,19 @@ test("every case has its own name and calls a route of the corrected spec", () =
     }
 });
 
-test("every profile names groups that exist, and profile a runs all but the groups measured in profile f or g alone", () => {
+test("every profile names groups that exist, and profile a runs all but the groups measured in profile f, g or h alone", () => {
     const groups = new Set(PROBE_CASES.map((probeCase) => probeCase.group));
-    assert.deepEqual(new Set(groupsOf("a")), new Set([...groups].filter((group) => group !== "required_fields" && group !== "switches_on")));
+    assert.deepEqual(new Set(groupsOf("a")), new Set([...groups].filter((group) => group !== "required_fields" && group !== "switches_on" && group !== "rates_on")));
     assert.deepEqual(groupsOf("f"), ["required_fields"]);
     assert.deepEqual(groupsOf("g"), ["switches_on"]);
+    assert.deepEqual(groupsOf("h"), ["rates_on"]);
+    assert.deepEqual(
+        casesOf("rates_on").map((probeCase) => [probeCase.id, probeCase.method, probeCase.route]),
+        [["project.user_rate_set_switch_on", "PUT", "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate"]],
+    );
     for (const [id, profile] of Object.entries(PROFILES)) {
         if (profile.groups !== "all") for (const group of profile.groups) assert.equal(groups.has(group), true, id + " " + group);
-        if (id !== "f" && id !== "g") assert.ok(groupsOf(id).includes("identity"));
+        if (id !== "f" && id !== "g" && id !== "h") assert.ok(groupsOf(id).includes("identity"));
     }
     assert.deepEqual([...ROLES], ["owner", "member", "project_manager", "team_manager"]);
 });
@@ -170,6 +175,138 @@ test("the sharing cases make, read and delete one shared report of the role itse
     for (const probeCase of cases) results.push(await probeCase.run(refused));
     assert.equal(calls.length, 1);
     assert.deepEqual(results.slice(1), [null, null]);
+});
+
+// A context that answers every call, for the cases that run without fixtures.
+function plainContext(answers = {}, overrides = {}) {
+    const calls = [];
+    const c = {
+        made: { entries: [], otherEntries: [] },
+        self: "a".repeat(24),
+        other: "b".repeat(24),
+        otherAccount: "member",
+        manager: "c".repeat(24),
+        week: "2024-01-07",
+        otherWeek: "2024-02-04",
+        fx: { approvalPeriod: "WEEKLY" },
+        openProject: "d".repeat(24),
+        more: { project: "e".repeat(24), client: "f".repeat(24), expense: "1".repeat(24) },
+        name: (kind) => "zz-roleprobe " + kind,
+        call: async (method, route, options = {}) => {
+            const key = method + " " + route.replace(/[0-9a-f]{24}/g, "{id}");
+            calls.push((options.as ?? "role") + " " + key);
+            return answers[key] ?? { status: method === "DELETE" ? 204 : 200, body: method === "DELETE" ? null : { id: ID, billable: true } };
+        },
+        ...overrides,
+    };
+    return { c, calls };
+}
+const casesOf = (group) => PROBE_CASES.filter((probeCase) => probeCase.group === group);
+const DENIED = { status: 403, body: { message: "Access Denied", code: 501 } };
+
+test("the more-writes cases edit own entries in bulk, duplicate one, set a rate and make, change and delete an assignment", async () => {
+    const cases = casesOf("more_writes");
+    assert.deepEqual(
+        cases.map((probeCase) => [probeCase.id, probeCase.method, probeCase.route]),
+        [
+            ["entry.create_own_plain", "POST", "/workspaces/{workspaceId}/user/{userId}/time-entries"],
+            ["entries.bulk_edit_own", "PUT", "/workspaces/{workspaceId}/user/{userId}/time-entries"],
+            ["entry.duplicate_own", "POST", "/workspaces/{workspaceId}/user/{userId}/time-entries/{timeEntryId}/duplicate"],
+            ["project.user_rate_set", "PUT", "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate"],
+            ["assignment.create", "POST", "/workspaces/{workspaceId}/scheduling/assignments/recurring"],
+            ["assignment.update", "PATCH", "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}"],
+            ["assignment.delete", "DELETE", "/workspaces/{workspaceId}/scheduling/assignments/recurring/{assignmentId}"],
+        ],
+    );
+    assert.equal(groupsOf("a").includes("more_writes"), true);
+
+    const allowed = plainContext();
+    for (const probeCase of cases) await probeCase.run(allowed.c);
+    assert.deepEqual(allowed.calls, [
+        "role POST /workspaces/{workspaceId}/user/{id}/time-entries",
+        "role PUT /workspaces/{workspaceId}/user/{id}/time-entries",
+        "role POST /workspaces/{workspaceId}/user/{id}/time-entries/{id}/duplicate",
+        "role PUT /workspaces/{workspaceId}/projects/{id}/users/{id}/hourly-rate",
+        "role POST /workspaces/{workspaceId}/scheduling/assignments/recurring",
+        "role PATCH /workspaces/{workspaceId}/scheduling/assignments/recurring/{id}",
+        "role DELETE /workspaces/{workspaceId}/scheduling/assignments/recurring/{id}",
+    ]);
+    // The entry and its duplicate are left for the cleanup; the assignment is gone.
+    assert.equal(allowed.c.made.entries.length, 2);
+    assert.equal(allowed.c.made.assignment, null);
+
+    const refused = plainContext({ "POST /workspaces/{workspaceId}/scheduling/assignments/recurring": DENIED });
+    const results = [];
+    for (const probeCase of cases) results.push(await probeCase.run(refused.c));
+    assert.deepEqual(results.slice(5), [null, null]);
+
+    const unprepared = plainContext({}, { more: {} });
+    for (const probeCase of cases) assert.equal(await probeCase.run(unprepared.c), null, probeCase.id);
+    assert.equal(unprepared.calls.length, 0);
+});
+
+test("the single-read cases read one client, one expense, and an invoice and a webhook that do not exist", async () => {
+    const cases = casesOf("single_reads");
+    assert.deepEqual(
+        cases.map((probeCase) => [probeCase.id, probeCase.method, probeCase.route]),
+        [
+            ["client.get", "GET", "/workspaces/{workspaceId}/clients/{clientId}"],
+            ["expense.get_of_member", "GET", "/workspaces/{workspaceId}/expenses/{expenseId}"],
+            ["invoice.get_unknown", "GET", "/workspaces/{workspaceId}/invoices/{invoiceId}"],
+            ["webhook.get_unknown", "GET", "/workspaces/{workspaceId}/webhooks/{webhookId}"],
+        ],
+    );
+    const { c, calls } = plainContext();
+    for (const probeCase of cases) await probeCase.run(c);
+    assert.deepEqual(calls, [
+        "role GET /workspaces/{workspaceId}/clients/{id}",
+        "role GET /workspaces/{workspaceId}/expenses/{id}",
+        "role GET /workspaces/{workspaceId}/invoices/{id}",
+        "role GET /workspaces/{workspaceId}/webhooks/{id}",
+    ]);
+});
+
+test("the approval-withdraw case has the owner submit and approve a week of the other user, then withdraws the approval as the role", async () => {
+    const cases = casesOf("approval_withdraw");
+    assert.deepEqual(cases.map((probeCase) => [probeCase.id, probeCase.method, probeCase.route]), [["approval.withdraw_approval_other", "PATCH", "/workspaces/{workspaceId}/approval-requests/{approvalRequestId}"]]);
+    const allowed = plainContext();
+    await cases[0].run(allowed.c);
+    assert.deepEqual(allowed.calls, [
+        "owner POST /workspaces/{workspaceId}/user/{id}/time-entries",
+        "owner POST /workspaces/{workspaceId}/approval-requests/users/{id}",
+        "owner PATCH /workspaces/{workspaceId}/approval-requests/{id}",
+        "role PATCH /workspaces/{workspaceId}/approval-requests/{id}",
+    ]);
+    // A withdrawn approval needs no cleanup of its own.
+    assert.equal(allowed.c.made.otherApproval, null);
+    assert.equal(allowed.c.made.otherEntries.length, 1);
+
+    const refused = plainContext();
+    let patches = 0;
+    refused.c.call = async (method, route, options = {}) => (method === "PATCH" && (options.as ?? "role") === "role" && ++patches ? DENIED : { status: 200, body: { id: ID } });
+    await cases[0].run(refused.c);
+    assert.deepEqual(refused.c.made.otherApproval, { id: ID, state: "APPROVED" });
+});
+
+test("with the switches on, the entry made for another user is changed and deleted, and the schedule of a project is read", async () => {
+    const cases = casesOf("switches_on");
+    assert.deepEqual(
+        cases.map((probeCase) => probeCase.id),
+        ["scheduling.assignments_list_switch_on", "entry.create_for_other_switch_on", "entry.update_other_switch_on", "entry.delete_other_switch_on", "scheduling.project_totals_switch_on"],
+    );
+    const allowed = plainContext();
+    for (const probeCase of cases) await probeCase.run(allowed.c);
+    assert.deepEqual(allowed.calls.slice(2), [
+        "role PUT /workspaces/{workspaceId}/time-entries/{id}",
+        "role DELETE /workspaces/{workspaceId}/time-entries/{id}",
+        "role GET /workspaces/{workspaceId}/scheduling/assignments/projects/totals/{id}",
+    ]);
+    assert.deepEqual(allowed.c.made.otherEntries, []);
+
+    const refused = plainContext({ "POST /workspaces/{workspaceId}/user/{id}/time-entries": DENIED });
+    const results = [];
+    for (const probeCase of cases) results.push(await probeCase.run(refused.c));
+    assert.deepEqual(results.slice(2, 4), [null, null]);
 });
 
 test("the case that creates a project runs last, because it makes its creator a project manager", () => {

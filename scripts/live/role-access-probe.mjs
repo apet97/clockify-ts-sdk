@@ -61,10 +61,15 @@ export const PROFILES = Object.freeze({
         label: "View everyone's assignments on for Member and Team manager, Edit time and expenses for others on for Team manager",
         groups: ["switches_on"],
     },
+    h: { label: "View hourly rates and amounts on for Project manager", groups: ["rates_on"] },
 });
-const ONE_PROFILE_GROUPS = Object.freeze(["required_fields", "switches_on"]);
+const ONE_PROFILE_GROUPS = Object.freeze(["required_fields", "switches_on", "rates_on"]);
 // These groups use no fixture: a run of them alone needs no setup and no teardown.
-const NO_FIXTURE_GROUPS = Object.freeze(["switches_on", "sharing"]);
+const NO_FIXTURE_GROUPS = Object.freeze(["switches_on", "sharing", "more_writes", "single_reads", "approval_withdraw", "rates_on"]);
+// An invoice and a webhook that do not exist: a 403 for them is a refusal that comes before the lookup.
+const UNKNOWN_ID = "5f5f5f5f5f5f5f5f5f5f5f5f";
+const FAR_START = "2099-06-01T00:00:00Z";
+const FAR_END = "2099-06-03T00:00:00Z";
 
 export class ProbeStop extends Error {
     constructor(reason, detail) {
@@ -630,6 +635,81 @@ export const PROBE_CASES = Object.freeze([
         if (ok(response)) c.made.entries = c.made.entries.filter((id) => id !== c.made.ownEntry);
         return { response };
     }),
+    // These run on a project that "prepare-more" has the manager account create, so that the project manager manages it.
+    define("entry.create_own_plain", "more_writes", "POST", W + "/user/{userId}/time-entries", async (c) => {
+        if (!c.more.project) return null;
+        const response = await c.call("POST", W + "/user/" + c.self + "/time-entries", {
+            json: { start: at(c.week, 5, 9), end: at(c.week, 5, 10), projectId: c.more.project, description: FIXTURE_PREFIX + " plain" },
+        });
+        if (ok(response)) {
+            c.made.plainEntry = { id: idOf(response.body), billable: response.body?.billable === true };
+            c.made.entries.push(c.made.plainEntry.id);
+        }
+        return { response };
+    }),
+    define("entries.bulk_edit_own", "more_writes", "PUT", W + "/user/{userId}/time-entries", (c) => {
+        if (!c.made.plainEntry) return null;
+        return c.call("PUT", W + "/user/" + c.self + "/time-entries", {
+            json: [{ id: c.made.plainEntry.id, start: at(c.week, 5, 10), end: at(c.week, 5, 11), projectId: c.more.project, billable: c.made.plainEntry.billable, description: FIXTURE_PREFIX + " plain, edited in bulk" }],
+        });
+    }),
+    define("entry.duplicate_own", "more_writes", "POST", W + "/user/{userId}/time-entries/{timeEntryId}/duplicate", async (c) => {
+        if (!c.made.plainEntry) return null;
+        const response = await c.call("POST", W + "/user/" + c.self + "/time-entries/" + c.made.plainEntry.id + "/duplicate");
+        if (ok(response)) c.made.entries.push(idOf(Array.isArray(response.body) ? response.body[0] : response.body));
+        return { response };
+    }),
+    // The rate of the account that created the project, which is a member of it.
+    define("project.user_rate_set", "more_writes", "PUT", W + "/projects/{projectId}/users/{userId}/hourly-rate", (c) =>
+        c.more.project && c.manager ? c.call("PUT", W + "/projects/" + c.more.project + "/users/" + c.manager + "/hourly-rate", { json: { amount: 100 } }) : null,
+    ),
+    define("assignment.create", "more_writes", "POST", W + "/scheduling/assignments/recurring", async (c) => {
+        if (!c.more.project || !c.manager) return null;
+        const response = await c.call("POST", W + "/scheduling/assignments/recurring", { json: { userId: c.manager, projectId: c.more.project, start: FAR_START, end: FAR_END, hoursPerDay: 1 } });
+        if (ok(response)) c.made.assignment = idOf(Array.isArray(response.body) ? response.body[0] : response.body);
+        return { response };
+    }),
+    define("assignment.update", "more_writes", "PATCH", W + "/scheduling/assignments/recurring/{assignmentId}", (c) =>
+        c.made.assignment ? c.call("PATCH", W + "/scheduling/assignments/recurring/" + c.made.assignment, { json: { start: FAR_START, end: FAR_END, hoursPerDay: 2 } }) : null,
+    ),
+    define("assignment.delete", "more_writes", "DELETE", W + "/scheduling/assignments/recurring/{assignmentId}", async (c) => {
+        if (!c.made.assignment) return null;
+        const response = await c.call("DELETE", W + "/scheduling/assignments/recurring/" + c.made.assignment);
+        if (ok(response)) c.made.assignment = null;
+        return { response };
+    }),
+
+    define("project.user_rate_set_switch_on", "rates_on", "PUT", W + "/projects/{projectId}/users/{userId}/hourly-rate", (c) =>
+        c.more.project && c.manager ? c.call("PUT", W + "/projects/" + c.more.project + "/users/" + c.manager + "/hourly-rate", { json: { amount: 100 } }) : null,
+    ),
+
+    // One client of the workspace, and one expense that the owner recorded for the member on that project.
+    define("client.get", "single_reads", "GET", W + "/clients/{clientId}", (c) => (c.more.client ? c.call("GET", W + "/clients/" + c.more.client) : null)),
+    define("expense.get_of_member", "single_reads", "GET", W + "/expenses/{expenseId}", (c) => (c.more.expense ? c.call("GET", W + "/expenses/" + c.more.expense) : null)),
+    define("invoice.get_unknown", "single_reads", "GET", W + "/invoices/{invoiceId}", (c) => c.call("GET", W + "/invoices/" + UNKNOWN_ID)),
+    define("webhook.get_unknown", "single_reads", "GET", W + "/webhooks/{webhookId}", (c) => c.call("GET", W + "/webhooks/" + UNKNOWN_ID)),
+
+    // The owner logs an hour for the other user, submits that week for them and approves it; the role withdraws the approval.
+    define("approval.withdraw_approval_other", "approval_withdraw", "PATCH", W + "/approval-requests/{approvalRequestId}", async (c) => {
+        if (!c.openProject) return null;
+        const entry = await c.call("POST", W + "/user/" + c.other + "/time-entries", {
+            as: "owner",
+            json: { start: at(c.otherWeek, 3, 9), end: at(c.otherWeek, 3, 10), projectId: c.openProject, description: FIXTURE_PREFIX + " to approve" },
+        });
+        if (!ok(entry)) return null;
+        c.made.otherEntries.push(idOf(entry.body));
+        const submitted = await c.call("POST", W + "/approval-requests/users/" + c.other, { as: "owner", json: { period: c.fx.approvalPeriod, periodStart: at(c.otherWeek, 0, 0) } });
+        if (!ok(submitted)) return null;
+        c.made.otherApproval = { id: idOf(submitted.body), state: "PENDING" };
+        const route = W + "/approval-requests/" + c.made.otherApproval.id;
+        const approved = await c.call("PATCH", route, { as: "owner", json: { state: "APPROVED" } });
+        if (!ok(approved)) return null;
+        c.made.otherApproval.state = "APPROVED";
+        const response = await c.call("PATCH", route, { json: { state: "WITHDRAWN_APPROVAL" } });
+        if (ok(response)) c.made.otherApproval = null;
+        return { response };
+    }),
+
     define("scheduling.assignments_list_switch_on", "switches_on", "GET", W + "/scheduling/assignments/all", (c) =>
         c.call("GET", W + "/scheduling/assignments/all", { query: { start: "2024-01-01T00:00:00Z", end: "2024-01-31T00:00:00Z", "page-size": "50" } }),
     ),
@@ -641,6 +721,23 @@ export const PROBE_CASES = Object.freeze([
         if (ok(response)) c.made.otherEntries.push(idOf(response.body));
         return { response };
     }),
+    define("entry.update_other_switch_on", "switches_on", "PUT", W + "/time-entries/{timeEntryId}", (c) => {
+        const id = c.made.otherEntries.at(-1);
+        if (!id) return null;
+        return c.call("PUT", W + "/time-entries/" + id, {
+            json: { start: at(c.otherWeek, 4, 12), end: at(c.otherWeek, 4, 13), projectId: c.openProject, description: FIXTURE_PREFIX + " for other, switch on, edited" },
+        });
+    }),
+    define("entry.delete_other_switch_on", "switches_on", "DELETE", W + "/time-entries/{timeEntryId}", async (c) => {
+        const id = c.made.otherEntries.at(-1);
+        if (!id) return null;
+        const response = await c.call("DELETE", W + "/time-entries/" + id);
+        if (ok(response)) c.made.otherEntries.pop();
+        return { response };
+    }),
+    define("scheduling.project_totals_switch_on", "switches_on", "GET", W + "/scheduling/assignments/projects/totals/{projectId}", (c) =>
+        c.openProject ? c.call("GET", W + "/scheduling/assignments/projects/totals/" + c.openProject, { query: { start: "2024-01-01T00:00:00Z", end: "2024-01-31T00:00:00Z" } }) : null,
+    ),
     // Last of all: whoever creates a project becomes its project manager, and a project manager is allowed more.
     define("project.create", "projects", "POST", W + "/projects", async (c) => {
         const response = await c.call("POST", W + "/projects", { json: { name: c.name("project"), isPublic: false } });
@@ -792,6 +889,7 @@ async function cleanPass(c, leftovers) {
     if (c.made.ownTimeOff) left("time_off_request", await quiet(c.call, "DELETE", W + "/time-off/policies/" + c.fx.policy + "/requests/" + c.made.ownTimeOff));
     if (c.made.otherTimeOff && !c.made.otherTimeOff.decided) left("time_off_request", await quiet(c.call, "DELETE", W + "/time-off/policies/" + c.fx.policy + "/requests/" + c.made.otherTimeOff.id));
     if (c.made.ownExpense) left("expense", await quiet(c.call, "DELETE", W + "/expenses/" + c.made.ownExpense));
+    if (c.made.assignment) left("assignment", await quiet(c.call, "DELETE", W + "/scheduling/assignments/recurring/" + c.made.assignment));
     if (c.made.sharedReport) left("shared_report", await quiet(c.call, "DELETE", W + "/shared-reports/" + c.made.sharedReport, { host: REPORTS }));
     if (c.made.entries.length) left("entry", await quiet(c.call, "DELETE", W + "/user/" + c.self + "/time-entries", { query: { "time-entry-ids": c.made.entries } }));
     if (c.made.otherEntries.length) left("entry", await quiet(c.call, "DELETE", W + "/user/" + c.other + "/time-entries", { query: { "time-entry-ids": c.made.otherEntries } }));
@@ -826,6 +924,9 @@ async function runPass({ call, workspaceId, state, role, profile, only, debug })
         account,
         // A public project that is not a fixture, for the groups that run without fixtures.
         openProject: state.openProject,
+        // What "prepare-more" made: a project the manager account created, a client and an expense of the member.
+        more: state.more ?? {},
+        manager: state.users.manager,
         week: weekOf(OWN_WEEK[account], state.weekStart),
         otherWeek: weekOf(FIXTURE_WEEK[otherAccount], state.weekStart),
         // The week of the fixture entry of the account under test, so that its own report has a row in every profile.
@@ -889,6 +990,51 @@ async function teardown({ call, state }) {
     return results;
 }
 
+// The records of the groups more_writes and single_reads. The manager account creates the project, which makes it the
+// project manager of that project; run this while the account is a project manager.
+async function prepareMore({ call, state }) {
+    if (state.more?.project) throw new ProbeStop("more_exists");
+    const more = {};
+    state.more = more;
+    const project = need(await call("POST", W + "/projects", { as: "manager", json: { name: [FIXTURE_PREFIX, state.run, "more"].join(" "), isPublic: true } }), "project");
+    more.project = project.id;
+    more.projectName = project.name;
+    state.save();
+    more.client = listOf(need(await call("GET", W + "/clients", { as: "owner", query: { "page-size": "1" } }), "clients"))[0]?.id ?? null;
+    let category = listOf(need(await call("GET", W + "/expenses/categories", { as: "owner", query: { "page-size": "50" } }), "categories"), "categories").find((row) => row.archived !== true)?.id;
+    if (!category) {
+        category = need(await call("POST", W + "/expenses/categories", { as: "owner", json: { name: [FIXTURE_PREFIX, state.run, "more"].join(" ") } }), "category").id;
+        more.category = category;
+    }
+    state.save();
+    const expense = need(
+        await call("POST", W + "/expenses", { as: "owner", form: { amount: "12.5", categoryId: category, date: at(FIXTURE_WEEK.member, 2, 0), userId: state.users.member, projectId: more.project, notes: FIXTURE_PREFIX } }),
+        "expense",
+    );
+    more.expense = idOf(expense);
+    state.save();
+    return { project: true, client: more.client !== null, categoryCreated: more.category !== undefined, expense: more.expense !== null };
+}
+
+async function teardownMore({ call, state }) {
+    const more = state.more ?? {};
+    const results = {};
+    if (more.expense) results.expense = await quiet(call, "DELETE", W + "/expenses/" + more.expense);
+    if (more.category) {
+        await quiet(call, "PATCH", W + "/expenses/categories/" + more.category + "/status", { json: { archived: true } });
+        results.category = await quiet(call, "DELETE", W + "/expenses/categories/" + more.category);
+    }
+    if (more.project) {
+        await quiet(call, "PUT", W + "/projects/" + more.project, { json: { name: more.projectName, archived: true } });
+        results.project = await quiet(call, "DELETE", W + "/projects/" + more.project);
+    }
+    if (Object.values(results).every(Boolean)) {
+        delete state.more;
+        state.save();
+    }
+    return results;
+}
+
 // One list per kind of record; counts what still carries the fixture prefix.
 async function verifyClean({ call, state }) {
     const count = (response, pick, ...keys) => (ok(response) ? listOf(response.body, ...keys).filter(pick).length : -1);
@@ -947,7 +1093,7 @@ async function main() {
     const profile = option(args, "profile") ?? "a";
     const debugFile = option(args, "debug");
     const debug = debugFile ? (line) => fs.appendFileSync(debugFile, JSON.stringify(line) + "\n", { mode: 0o600 }) : undefined;
-    const client = createPacedClient({ budget: Number(option(args, "budget") ?? 130) });
+    const client = createPacedClient({ budget: Number(option(args, "budget") ?? 130), minIntervalMs: Number(option(args, "interval") ?? 1100) });
     const call = createCaller({ client, workspaceId, keys, role, debug });
     const summary = { command, role, profile };
     try {
@@ -982,6 +1128,10 @@ async function main() {
                 delete state.fixtures;
                 state.save();
             }
+        } else if (command === "prepare-more") {
+            summary.more = await prepareMore({ call, state });
+        } else if (command === "teardown-more") {
+            summary.deleted = await teardownMore({ call, state });
         } else if (command === "verify-clean") {
             summary.left = await verifyClean({ call, state });
         } else {
