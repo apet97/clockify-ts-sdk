@@ -36,7 +36,8 @@ const OTHER = Object.freeze({ owner: "member", member: "manager", project_manage
 
 // A profile is a state of the workspace settings. The switches are set in the web app before the run; the probe only
 // labels its rows. Groups that a profile's switches cannot reach are measured in profile a alone; the required_fields
-// group is measured in profile f alone, because its cases answer like the other entry cases everywhere else.
+// group is measured in profile f alone, because its cases answer like the other entry cases everywhere else. The
+// switches_on group is measured in profile g alone: it repeats two refused cases with the switch that allows them on.
 export const PROFILES = Object.freeze({
     a: { label: "Starting state", groups: "all" },
     b: {
@@ -56,8 +57,14 @@ export const PROFILES = Object.freeze({
         groups: ["identity", "projects", "tasks", "reports", "people", "scheduling"],
     },
     f: { label: "Tag and Description required, Kiosk off", groups: ["required_fields"] },
+    g: {
+        label: "View everyone's assignments on for Member and Team manager, Edit time and expenses for others on for Team manager",
+        groups: ["switches_on"],
+    },
 });
-const ONE_PROFILE_GROUPS = Object.freeze(["required_fields"]);
+const ONE_PROFILE_GROUPS = Object.freeze(["required_fields", "switches_on"]);
+// These groups use no fixture: a run of them alone needs no setup and no teardown.
+const NO_FIXTURE_GROUPS = Object.freeze(["switches_on"]);
 
 export class ProbeStop extends Error {
     constructor(reason, detail) {
@@ -599,6 +606,17 @@ export const PROBE_CASES = Object.freeze([
         if (ok(response)) c.made.entries = c.made.entries.filter((id) => id !== c.made.ownEntry);
         return { response };
     }),
+    define("scheduling.assignments_list_switch_on", "switches_on", "GET", W + "/scheduling/assignments/all", (c) =>
+        c.call("GET", W + "/scheduling/assignments/all", { query: { start: "2024-01-01T00:00:00Z", end: "2024-01-31T00:00:00Z", "page-size": "50" } }),
+    ),
+    define("entry.create_for_other_switch_on", "switches_on", "POST", W + "/user/{userId}/time-entries", async (c) => {
+        if (!c.openProject) return null;
+        const response = await c.call("POST", W + "/user/" + c.other + "/time-entries", {
+            json: { start: at(c.otherWeek, 4, 11), end: at(c.otherWeek, 4, 12), projectId: c.openProject, description: FIXTURE_PREFIX + " for other, switch on" },
+        });
+        if (ok(response)) c.made.otherEntries.push(idOf(response.body));
+        return { response };
+    }),
     // Last of all: whoever creates a project becomes its project manager, and a project manager is allowed more.
     define("project.create", "projects", "POST", W + "/projects", async (c) => {
         const response = await c.call("POST", W + "/projects", { json: { name: c.name("project"), isPublic: false } });
@@ -764,10 +782,12 @@ async function cleanPass(c, leftovers) {
 }
 
 async function runPass({ call, workspaceId, state, role, profile, only, debug }) {
-    if (!state.fixtures?.policy) throw new ProbeStop("run_setup_first");
+    const groups = groupsOf(profile).filter((group) => !only || only.includes(group));
+    const usesFixtures = groups.some((group) => !NO_FIXTURE_GROUPS.includes(group));
+    if (usesFixtures && !state.fixtures?.policy) throw new ProbeStop("run_setup_first");
     const account = ACCOUNT[role];
     const otherAccount = OTHER[role];
-    await setGrant({ call, state }, role === "project_manager");
+    if (usesFixtures) await setGrant({ call, state }, role === "project_manager");
     state.passes = (state.passes ?? 0) + 1;
     state.save();
     const suffix = profile + role.slice(0, 2) + state.passes;
@@ -779,6 +799,8 @@ async function runPass({ call, workspaceId, state, role, profile, only, debug })
         other: state.users[otherAccount],
         otherAccount,
         account,
+        // A public project that is not a fixture, for the groups that run without fixtures.
+        openProject: state.openProject,
         week: weekOf(OWN_WEEK[account], state.weekStart),
         otherWeek: weekOf(FIXTURE_WEEK[otherAccount], state.weekStart),
         // The week of the fixture entry of the account under test, so that its own report has a row in every profile.
@@ -789,7 +811,6 @@ async function runPass({ call, workspaceId, state, role, profile, only, debug })
         flags: {},
     };
     const recorder = createRecorder({ role, profile, plan: state.plan });
-    const groups = groupsOf(profile).filter((group) => !only || only.includes(group));
     const leftovers = [];
     let stopped = null;
     try {

@@ -119,13 +119,14 @@ test("every case has its own name and calls a route of the corrected spec", () =
     }
 });
 
-test("every profile names groups that exist, and profile a runs all but the group measured in profile f alone", () => {
+test("every profile names groups that exist, and profile a runs all but the groups measured in profile f or g alone", () => {
     const groups = new Set(PROBE_CASES.map((probeCase) => probeCase.group));
-    assert.deepEqual(new Set(groupsOf("a")), new Set([...groups].filter((group) => group !== "required_fields")));
+    assert.deepEqual(new Set(groupsOf("a")), new Set([...groups].filter((group) => group !== "required_fields" && group !== "switches_on")));
     assert.deepEqual(groupsOf("f"), ["required_fields"]);
+    assert.deepEqual(groupsOf("g"), ["switches_on"]);
     for (const [id, profile] of Object.entries(PROFILES)) {
         if (profile.groups !== "all") for (const group of profile.groups) assert.equal(groups.has(group), true, id + " " + group);
-        if (id !== "f") assert.ok(groupsOf(id).includes("identity"));
+        if (id !== "f" && id !== "g") assert.ok(groupsOf(id).includes("identity"));
     }
     assert.deepEqual([...ROLES], ["owner", "member", "project_manager", "team_manager"]);
 });
