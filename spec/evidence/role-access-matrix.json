@@ -29,6 +29,7 @@
         "scheduling",
         "people",
         "admin",
+        "sharing",
         "extras"
       ],
       "measuredOn": "2026-12-09"
@@ -49,6 +50,7 @@
         "scheduling",
         "people",
         "admin",
+        "sharing",
         "extras"
       ],
       "measuredOn": "2026-12-09"
@@ -69,6 +71,7 @@
         "scheduling",
         "people",
         "admin",
+        "sharing",
         "extras"
       ],
       "measuredOn": "2026-12-09"
@@ -89,6 +92,7 @@
         "scheduling",
         "people",
         "admin",
+        "sharing",
         "extras"
       ],
       "measuredOn": "2026-12-09"
@@ -1023,6 +1027,36 @@
       "code": null
     },
     {
+      "case": "shared_report.create_own",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/shared-reports",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "shared_report.view_own",
+      "method": "GET",
+      "route": "/shared-reports/{sharedReportId}",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "shared_report.delete_own",
+      "method": "DELETE",
+      "route": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 204,
+      "code": null
+    },
+    {
       "case": "report.weekly_own",
       "method": "POST",
       "route": "/workspaces/{workspaceId}/reports/weekly",
@@ -1926,6 +1960,38 @@
       "code": null
     },
     {
+      "case": "shared_report.create_own",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/shared-reports",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 403
+    },
+    {
+      "case": "shared_report.view_own",
+      "method": "GET",
+      "route": "/shared-reports/{sharedReportId}",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": null,
+      "code": null,
+      "observed": "prerequisite_missing"
+    },
+    {
+      "case": "shared_report.delete_own",
+      "method": "DELETE",
+      "route": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": null,
+      "code": null,
+      "observed": "prerequisite_missing"
+    },
+    {
       "case": "report.weekly_own",
       "method": "POST",
       "route": "/workspaces/{workspaceId}/reports/weekly",
@@ -2829,6 +2895,38 @@
       "code": null
     },
     {
+      "case": "shared_report.create_own",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/shared-reports",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 403
+    },
+    {
+      "case": "shared_report.view_own",
+      "method": "GET",
+      "route": "/shared-reports/{sharedReportId}",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": null,
+      "code": null,
+      "observed": "prerequisite_missing"
+    },
+    {
+      "case": "shared_report.delete_own",
+      "method": "DELETE",
+      "route": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": null,
+      "code": null,
+      "observed": "prerequisite_missing"
+    },
+    {
       "case": "report.weekly_own",
       "method": "POST",
       "route": "/workspaces/{workspaceId}/reports/weekly",
@@ -3720,6 +3818,38 @@
       "plan": "TRIAL",
       "status": 200,
       "code": null
+    },
+    {
+      "case": "shared_report.create_own",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/shared-reports",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 403
+    },
+    {
+      "case": "shared_report.view_own",
+      "method": "GET",
+      "route": "/shared-reports/{sharedReportId}",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": null,
+      "code": null,
+      "observed": "prerequisite_missing"
+    },
+    {
+      "case": "shared_report.delete_own",
+      "method": "DELETE",
+      "route": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": null,
+      "code": null,
+      "observed": "prerequisite_missing"
     },
     {
       "case": "report.weekly_own",

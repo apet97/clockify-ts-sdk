@@ -64,7 +64,7 @@ export const PROFILES = Object.freeze({
 });
 const ONE_PROFILE_GROUPS = Object.freeze(["required_fields", "switches_on"]);
 // These groups use no fixture: a run of them alone needs no setup and no teardown.
-const NO_FIXTURE_GROUPS = Object.freeze(["switches_on"]);
+const NO_FIXTURE_GROUPS = Object.freeze(["switches_on", "sharing"]);
 
 export class ProbeStop extends Error {
     constructor(reason, detail) {
@@ -529,6 +529,30 @@ export const PROBE_CASES = Object.freeze([
     define("invoices.list", "admin", "GET", W + "/invoices", (c) => c.call("GET", W + "/invoices")),
     define("webhooks.list", "admin", "GET", W + "/webhooks", (c) => c.call("GET", W + "/webhooks")),
     define("shared_reports.list", "admin", "GET", W + "/shared-reports", (c) => c.call("GET", W + "/shared-reports", { host: REPORTS })),
+    // One shared report of the role itself, not public, over a week far in the future so that it holds no time.
+    define("shared_report.create_own", "sharing", "POST", W + "/shared-reports", async (c) => {
+        const response = await c.call("POST", W + "/shared-reports", {
+            host: REPORTS,
+            json: {
+                name: c.name("shared report"),
+                type: "SUMMARY",
+                isPublic: false,
+                filter: { exportType: "JSON_V1", dateRangeStart: "2099-06-01T00:00:00Z", dateRangeEnd: "2099-06-08T00:00:00Z", summaryFilter: { groups: ["USER"] } },
+            },
+        });
+        if (ok(response)) c.made.sharedReport = idOf(response.body);
+        return { response };
+    }),
+    define("shared_report.view_own", "sharing", "GET", "/shared-reports/{sharedReportId}", async (c) => {
+        if (!c.made.sharedReport) return null;
+        return c.call("GET", "/shared-reports/" + c.made.sharedReport, { host: REPORTS, query: { exportType: "JSON_V1" } });
+    }),
+    define("shared_report.delete_own", "sharing", "DELETE", W + "/shared-reports/{sharedReportId}", async (c) => {
+        if (!c.made.sharedReport) return null;
+        const response = await c.call("DELETE", W + "/shared-reports/" + c.made.sharedReport, { host: REPORTS });
+        if (ok(response)) c.made.sharedReport = null;
+        return { response };
+    }),
 
     define("report.weekly_own", "extras", "POST", W + "/reports/weekly", (c) =>
         c.call("POST", W + "/reports/weekly", {
@@ -768,6 +792,7 @@ async function cleanPass(c, leftovers) {
     if (c.made.ownTimeOff) left("time_off_request", await quiet(c.call, "DELETE", W + "/time-off/policies/" + c.fx.policy + "/requests/" + c.made.ownTimeOff));
     if (c.made.otherTimeOff && !c.made.otherTimeOff.decided) left("time_off_request", await quiet(c.call, "DELETE", W + "/time-off/policies/" + c.fx.policy + "/requests/" + c.made.otherTimeOff.id));
     if (c.made.ownExpense) left("expense", await quiet(c.call, "DELETE", W + "/expenses/" + c.made.ownExpense));
+    if (c.made.sharedReport) left("shared_report", await quiet(c.call, "DELETE", W + "/shared-reports/" + c.made.sharedReport, { host: REPORTS }));
     if (c.made.entries.length) left("entry", await quiet(c.call, "DELETE", W + "/user/" + c.self + "/time-entries", { query: { "time-entry-ids": c.made.entries } }));
     if (c.made.otherEntries.length) left("entry", await quiet(c.call, "DELETE", W + "/user/" + c.other + "/time-entries", { query: { "time-entry-ids": c.made.otherEntries } }));
     for (const id of c.made.tags) left("tag", await quiet(c.call, "DELETE", W + "/tags/" + id));

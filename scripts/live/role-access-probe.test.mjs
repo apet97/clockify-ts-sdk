@@ -131,6 +131,47 @@ test("every profile names groups that exist, and profile a runs all but the grou
     assert.deepEqual([...ROLES], ["owner", "member", "project_manager", "team_manager"]);
 });
 
+test("the sharing cases make, read and delete one shared report of the role itself, on the reports host", async () => {
+    const cases = PROBE_CASES.filter((probeCase) => probeCase.group === "sharing");
+    assert.deepEqual(
+        cases.map((probeCase) => [probeCase.id, probeCase.method, probeCase.route]),
+        [
+            ["shared_report.create_own", "POST", "/workspaces/{workspaceId}/shared-reports"],
+            ["shared_report.view_own", "GET", "/shared-reports/{sharedReportId}"],
+            ["shared_report.delete_own", "DELETE", "/workspaces/{workspaceId}/shared-reports/{sharedReportId}"],
+        ],
+    );
+    assert.equal(groupsOf("a").includes("sharing"), true);
+    const calls = [];
+    const answers = { POST: { status: 200, body: { id: ID } }, GET: { status: 200, body: {} }, DELETE: { status: 204, body: null } };
+    const context = (overrides = {}) => ({
+        made: {},
+        name: (kind) => "zz-roleprobe " + kind,
+        call: async (method, route, options) => {
+            calls.push([method, route, options.host, options.json?.type ?? null, options.json?.isPublic ?? null]);
+            return overrides[method] ?? answers[method];
+        },
+    });
+
+    const c = context();
+    for (const probeCase of cases) await probeCase.run(c);
+    const reports = "https://reports.api.clockify.me/v1";
+    assert.deepEqual(calls, [
+        ["POST", "/workspaces/{workspaceId}/shared-reports", reports, "SUMMARY", false],
+        ["GET", "/shared-reports/" + ID, reports, null, null],
+        ["DELETE", "/workspaces/{workspaceId}/shared-reports/" + ID, reports, null, null],
+    ]);
+    assert.equal(c.made.sharedReport, null);
+
+    // A refused create leaves nothing to read or delete.
+    calls.length = 0;
+    const refused = context({ POST: { status: 403, body: { message: "Access Denied", code: 501 } } });
+    const results = [];
+    for (const probeCase of cases) results.push(await probeCase.run(refused));
+    assert.equal(calls.length, 1);
+    assert.deepEqual(results.slice(1), [null, null]);
+});
+
 test("the case that creates a project runs last, because it makes its creator a project manager", () => {
     assert.equal(PROBE_CASES.at(-1).id, "project.create");
 });
