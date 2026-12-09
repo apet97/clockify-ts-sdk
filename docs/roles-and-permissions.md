@@ -47,6 +47,7 @@ This page uses these switches:
 | Access team information | Member, Project manager, Team manager |
 | Approve timesheets | Project manager or Team manager, one of the two |
 | Edit time and expenses for others | Team manager |
+| View everyone’s assignments | Member, Project manager, Team manager |
 
 One more setting applies to every role: **Workspace settings** > **Time tracking** > **Time entry required fields**,
 with Project, Task, Tag and Description ([Required fields](https://clockify.me/help/track-time-and-expenses/required-fields)).
@@ -73,16 +74,20 @@ can read the settings before it calls.
 | Time entry required fields: Task | `forceTasks` is true |
 | Time entry required fields: Tag | `forceTags` is true |
 | Time entry required fields: Description | `forceDescription` is true |
+| Edit time and expenses for others on | `canManagerEditUsersTime` is true |
+| View everyone’s assignments on | `schedulingSettings.everyoneCanSeeAllAssignments` is true |
 
 The settings hold one value for the workspace, and the web app holds one switch for each role. `PROJECT` was read
 with the switch off for the Member, the other values with the switch off for all three roles. A value does not say
 for which role the switch is off: with `PROJECT` in the list, a Project manager gets the same answers as without it.
+The last two values were read with Edit time and expenses for others on for the Team manager and View everyone’s
+assignments on for the Member and the Team manager.
 
 ## Answers per role
 
 The tables in this part hold for one state of the workspace:
 
-- every switch of the list above is on, except Edit time and expenses for others,
+- every switch of the list above is on, except Edit time and expenses for others and View everyone’s assignments,
 - the three roles see the time and expenses of All users,
 - Approve timesheets is given to the Team manager,
 - Project is a required field; Task, Tag and Description are not.
@@ -170,7 +175,9 @@ The updated task was on a private project with the user as a member.
 - The 400 has the code 501 and the message `You dont have a permission for that project.`
 - With `hydrated=true` the own entries name their project and task.
 - The help center gives the editing of other users' time to the Team manager with the switch Edit time and expenses
-  for others ([Add time for others](https://clockify.me/help/track-time-and-expenses/add-time-for-others)). It was off here.
+  for others ([Add time for others](https://clockify.me/help/track-time-and-expenses/add-time-for-others)). It is off
+  in this state; [the two switches on](#view-everyones-assignments-and-edit-time-and-expenses-for-others-on) shows
+  the answers with it on.
 
 ### Reports
 
@@ -306,6 +313,20 @@ Each 400 has the code 501. Without a tag the message starts with `Time entry cou
 required or one of the given tags is archived`. Without a description it starts with `Time entry couldn't be created.
 Description is required field`, and the stop of a timer that lacks both gives this one.
 
+### View everyone’s assignments and Edit time and expenses for others on
+
+View everyone’s assignments on for the Member and the Team manager, Edit time and expenses for others on for the
+Team manager. `schedulingSettings.everyoneCanSeeAllAssignments` and `canManagerEditUsersTime` are true.
+
+| Request | Member | Team manager |
+|---|---|---|
+| List the scheduled assignments, `GET /scheduling/assignments/all` | 200 | 200 |
+| Add an entry for another user, `POST /user/{userId}/time-entries` | 403 | 201 |
+
+The Team manager added the entry for a user they manage. Not measured in this state: the scheduling totals of a
+project, and the update of another user's entry. The Project manager lists the assignments without the switch, as
+the first table shows.
+
 ### Creation switches off
 
 Create projects and clients, Create tasks on projects and Create tags, all three off for all three roles.
@@ -397,14 +418,16 @@ result, it takes that route. Where none does, the error names the web-app settin
 | A report asks for amounts the role may not see | `clockify_reports_summary`, `clockify_reports_detailed` and `clockify_reports_weekly` run the report again without amounts and warn with `amounts_hidden`. |
 | The week is to be submitted | `clockify_review_week` offers `clockify_approvals_submit`, which takes any `date` of the period and works out the period and its first day. |
 | Clockify answers 403 | The recovery names the switch or the role the action needs, for tasks, projects, clients, tags, people, other users' time, approvals, time off, invoices, webhooks and scheduling. For any other tool it says that the role is the cause and the key is fine. |
-| A tool is for owners and admins only | The descriptions of the invoice and webhook tools start with `Admins only.` |
+| A tool is for owners and admins only | The descriptions of the invoice tools, the webhook tools and `clockify_entity_changes_list` start with `Admins only.` |
+| Other people's assignments or another user's time are refused | The recovery says whether View everyone’s assignments or Edit time and expenses for others is on, as the workspace settings show it. `clockify_status` lists the two switches while they are off. |
 
 What stays closed, because no public route gives it to the role:
 
 - the timers that are running for other people, and the entries of another user where Their own only is set;
 - the list of people and groups while Access team information is off; a user or a group is then taken by ID only;
-- the scheduled assignments, for a Member and a Team manager;
-- adding or changing time for another user, while Edit time and expenses for others is off for the role;
+- the scheduled assignments of other people, for a Member and a Team manager, while View everyone’s assignments is off;
+- adding or changing time for another user: a Team manager can do it for the users they manage while Edit time and
+  expenses for others is on, no other role below admin can;
 - the own approval requests, which the API lists for approvers only.
 
 The `clk115` command line looks a task up through the project in the same way when the task list is closed.
