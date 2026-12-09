@@ -17,7 +17,7 @@ describe("@apet97/clockify115-sdk on Cloudflare Workers (nodejs_compat)", () => 
     expect(new URL(seen.url).href).toBe("https://api.clockify.me/api/v1/user");
     expect(seen.headers.get("x-api-key")).toBe("workers-compat");
     expect(seen.headers.get("x-request-id")).toBeTruthy();
-    expect(seen.headers.get("user-agent")).toContain("@apet97/clockify115-sdk");
+    expect(seen.headers.get("user-agent")).toContain("clockify115-sdk/");
   });
 
   it("surfaces upstream errors as ClockifyApiError", async () => {
