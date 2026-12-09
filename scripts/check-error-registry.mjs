@@ -26,6 +26,7 @@ const TESTS = {
     name_reserved_after_delete: null,
     error: "wrapper/tests/errors.test.ts",
     setup_required: "mcp/tests/setup-required.test.ts",
+    role_access_restricted: "mcp/tests/role-access.test.ts",
 };
 const CLASSIFIERS = ["wrapper/error-codes.ts", "wrapper/errors.ts", "mcp/src/result.ts"];
 

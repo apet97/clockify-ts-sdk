@@ -53,7 +53,8 @@ export async function reviewPeriod(ctx: Context, action: string, args: AnyRecord
     )) {
         entries.push(entry);
     }
-    const { issueCounts, ...summary } = summarizeEntries(entries, args);
+    const access = await ctx.workspaceAccess?.().catch(() => undefined);
+    const { issueCounts, ...summary } = summarizeEntries(entries, args, access?.requiredFields);
     const review = { ...summary, suggestedActions: offeredActions(summary.suggestedActions) };
     const next: NextAction[] = [...review.suggestedActions];
     if (issueCounts.returnedIssues < issueCounts.totalIssues) {
@@ -63,6 +64,12 @@ export async function reviewPeriod(ctx: Context, action: string, args: AnyRecord
         });
     }
     if (!next.length) next.push({ tool: "clockify_log_work", reason: "Log any missing work discovered during review." });
+    if (action === "clockify_review_week" && access?.approvalPeriod) {
+        next.push(...offeredActions([{
+            tool: "clockify_approvals_submit", args: { date: range.start.slice(0, 10), dry_run: true },
+            reason: "Submit this week's timesheet for approval.",
+        }]));
+    }
     return successResult(action, review, {
         workspaceId: ctx.workspaceId, userId, count: entries.length, ...entryRateMeta(review.entries),
         review: { ...range, ...issueCounts, ...coverage },

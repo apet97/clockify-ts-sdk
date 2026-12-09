@@ -1,12 +1,21 @@
 import { leftBehindNote, runComposition, type CompositionStep } from "@apet97/clockify115-sdk/compose";
 import { resolveRelativeDay } from "@apet97/clockify115-sdk/dates";
-import { classifyWriteOutcome, type WriteOutcomeClassification } from "@apet97/clockify115-sdk/errors";
+import { classifyWriteOutcome, clockifyErrorDetail, type WriteOutcomeClassification } from "@apet97/clockify115-sdk/errors";
 import { iterAll, mapPage } from "@apet97/clockify115-sdk/iter";
 import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { looksLikeClockifyId, matchByName } from "@apet97/clockify115-sdk/resolve";
 import { clientUpdate, taskUpdate } from "@apet97/clockify115-sdk/updates";
 
 import { dispatchedWrite, PartialWorkflowError, successResult } from "../../result.js";
+import {
+    GuidedError,
+    isForbidden,
+    type RequiredField,
+    ROLE_SETTINGS,
+    RoleRestrictedError,
+    taskLookupRestricted,
+    userLookupRestricted,
+} from "../../role-access.js";
 import { collectPagedList } from "../paging.js";
 
 import type { AnyRecord, Bucket, ChangeSet, EntityRef, NextAction, RecoveryHint } from "./types.js";
@@ -165,16 +174,15 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
             classifyFailure: taskWrite.classify,
             required: true,
             run: async () => {
+                let lookupClosed: RoleRestrictedError | undefined;
                 if (upsert) {
-                    const listed = await collectPagedList((page) =>
-                        ctx.client.tasks.list({
-                            workspaceId: ctx.workspaceId,
-                            projectId,
-                            name: taskName,
-                            page,
-                            "page-size": 200,
-                        }),
-                    );
+                    let listed: readonly unknown[] = [];
+                    try {
+                        listed = await tasksNamed(ctx, projectId, taskName);
+                    } catch (err) {
+                        if (!(err instanceof RoleRestrictedError)) throw err;
+                        lookupClosed = err;
+                    }
                     const found = await findOneByName(listed, taskName, "task");
                     if (found) {
                         taskId = idOf(found);
@@ -188,7 +196,10 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                     workspaceId: ctx.workspaceId,
                     projectId,
                     name: taskName,
-                }));
+                })).catch((err: unknown) => {
+                    // The name is taken, and the lookup could not say by which task.
+                    throw lookupClosed && /already exists/i.test(clockifyErrorDetail(err)) ? lookupClosed : err;
+                });
                 taskId = idOf(created);
                 data.task = created;
                 const r = ref("task", created, taskName);
@@ -456,7 +467,7 @@ export async function findEntryForFix(
     return matches[0]!;
 }
 
-export function summarizeEntries(entries: ClockifyApi.TimeEntry[], args: AnyRecord) {
+export function summarizeEntries(entries: ClockifyApi.TimeEntry[], args: AnyRecord, required: readonly RequiredField[] = []) {
     const sorted = [...entries].sort(
         (a, b) =>
             Date.parse(a.timeInterval.start ?? "") - Date.parse(b.timeInterval.start ?? ""),
@@ -472,6 +483,8 @@ export function summarizeEntries(entries: ClockifyApi.TimeEntry[], args: AnyReco
         if (!str(entry.description))
             issues.push({ code: "missing_description", entry_id: idOf(entry) });
         if (!str(entry.projectId)) issues.push({ code: "missing_project", entry_id: idOf(entry) });
+        if (required.includes("task") && !str(entry.taskId)) issues.push({ code: "missing_task", entry_id: idOf(entry) });
+        if (required.includes("tag") && !entry.tagIds?.length) issues.push({ code: "missing_tag", entry_id: idOf(entry) });
         if (!endValue) issues.push({ code: "running_entry", entry_id: idOf(entry) });
     }
     const maxRows = typeof args.max_rows === "number" && args.max_rows >= 0 ? args.max_rows : 15;
@@ -541,8 +554,10 @@ export function dateRange(action: string, args: AnyRecord): { start: string; end
     return { start: day.toISOString(), end: end.toISOString(), source };
 }
 
+class NameNotFound extends Error {}
+
 function notFound(noun: string, value: string): Error {
-    return new Error(
+    return new NameNotFound(
         `no ${noun} named ${JSON.stringify(value)} (not found); pass a 24-character id or an exact name`,
     );
 }
@@ -582,23 +597,147 @@ export function resolveProjectId(ctx: Context, value: string): Promise<string> {
                 "page-size": 200,
             }),
         ),
-    );
+    ).catch((err: unknown) => {
+        if (!(err instanceof NameNotFound)) throw err;
+        throw new GuidedError("not_found", err.message, {
+            hint: "No project you can see has that name. A private project is visible only to its members: ask its manager or an admin to add you under Projects > the project > Access. clockify_tools_search finds the tool that lists your projects.",
+            retryable: false,
+        });
+    });
 }
 
 export function resolveTaskId(ctx: Context, projectId: string, value: string): Promise<string> {
     if (!projectId)
         throw new Error("project_id or project is required when resolving task by name");
-    return resolveByName(value, "task", () =>
-        collectPagedList((page) =>
+    return resolveByName(value, "task", () => tasksNamed(ctx, projectId, value)).catch((err: unknown) => {
+        if (!(err instanceof NameNotFound)) throw err;
+        const setting = ROLE_SETTINGS.createTasks;
+        throw new GuidedError("not_found", err.message, {
+            hint: `No task on the project has that name. To add it, call clockify_tasks_create; the role needs "${setting.name}" (${setting.where}).`,
+            tool: "clockify_tasks_create",
+            args: { projectId, name: value },
+            retryable: false,
+        });
+    });
+}
+
+/** The one visible project with an open task of this name; the web app's picker finds a task across projects the same way. */
+export async function resolveTaskAcrossProjects(ctx: Context, taskName: string): Promise<{ projectId: string; taskId: string }> {
+    const wanted = taskName.trim().toLowerCase();
+    const holders: Array<{ projectId: string; projectName: string; taskId: string }> = [];
+    for (let page = 1; page <= HYDRATED_PROJECT_PAGES; page += 1) {
+        const projects = await ctx.client.projects.list({ workspaceId: ctx.workspaceId, hydrated: true, archived: false, page, "page-size": 200 });
+        for (const project of projects) {
+            const tasks = (project as { tasks?: unknown }).tasks;
+            for (const task of Array.isArray(tasks) ? (tasks as AnyRecord[]) : []) {
+                if (str(task.name).trim().toLowerCase() !== wanted || task.status === "DONE") continue;
+                holders.push({ projectId: idOf(project), projectName: str(project.name), taskId: idOf(task) });
+            }
+        }
+        if (projects.length < 200) break;
+    }
+    const [only] = holders;
+    if (only && holders.length === 1) return only;
+    const name = JSON.stringify(taskName);
+    if (!only) {
+        throw new GuidedError("not_found", `no open task named ${name} on a project you can see`, {
+            hint: "Pass project or project_id with the task. A private project is visible only to its members.",
+            retryable: false,
+        });
+    }
+    const projects = holders.slice(0, 5).map((holder) => JSON.stringify(holder.projectName)).join(", ");
+    throw new GuidedError("invalid_request", `task ${name} is on ${holders.length} projects: ${projects}`, {
+        hint: "Pass project or project_id to say which one.",
+        retryable: false,
+    });
+}
+
+/** The project's tasks with that name, by the task list or, when the role may not read it, by another route. */
+async function tasksNamed(ctx: Context, projectId: string, name: string): Promise<readonly unknown[]> {
+    try {
+        return await collectPagedList((page) =>
             ctx.client.tasks.list({
                 workspaceId: ctx.workspaceId,
                 projectId,
-                name: value,
+                name,
                 page,
                 "page-size": 200,
             }),
-        ),
-    );
+        );
+    } catch (err) {
+        if (!isForbidden(err)) throw err;
+        const tried = ["the project's task list (refused)"];
+        const embedded = await tasksOfProject(ctx, projectId, tried);
+        if (embedded) return embedded;
+        const own = await tasksOfOwnEntries(ctx, projectId, tried);
+        if (matchByName(own, name, { includeArchived: true }).kind !== "none") return own;
+        throw taskLookupRestricted(name, tried, err);
+    }
+}
+
+const HYDRATED_PROJECT_PAGES = 5;
+
+/** A project read with hydrated=true carries its tasks even when the task list is closed to the role. */
+/** The tasks Clockify embeds in a project read; this route stays open when the task list is closed to a role. */
+export async function tasksOfProject(ctx: Context, projectId: string, tried: string[] = []): Promise<readonly unknown[] | undefined> {
+    const embeddedTasks = (project: unknown): unknown[] | undefined => {
+        const tasks = (project as AnyRecord | undefined)?.tasks;
+        return Array.isArray(tasks) ? (tasks as unknown[]) : undefined;
+    };
+    let refused = 0;
+    let projectName = "";
+    try {
+        const project = await ctx.client.projects.get({ workspaceId: ctx.workspaceId, projectId, hydrated: true });
+        const tasks = embeddedTasks(project);
+        if (tasks) return tasks;
+        projectName = str(project.name);
+    } catch (err) {
+        if (!isForbidden(err)) throw err;
+        refused += 1;
+    }
+    try {
+        for (let page = 1; page <= HYDRATED_PROJECT_PAGES; page += 1) {
+            const projects = await ctx.client.projects.list({
+                workspaceId: ctx.workspaceId,
+                ...(projectName ? { name: projectName, "strict-name-search": true } : {}),
+                hydrated: true,
+                page,
+                "page-size": 200,
+            });
+            const tasks = embeddedTasks(projects.find((project) => idOf(project) === projectId));
+            if (tasks) return tasks;
+            if (projects.length < 200) break;
+        }
+    } catch (err) {
+        if (!isForbidden(err)) throw err;
+        refused += 1;
+    }
+    tried.push(`the project read with its tasks (${refused === 2 ? "refused" : "no tasks in the answer"})`);
+    return undefined;
+}
+
+/** The tasks the user has already tracked time on. They show that a task exists, never that it does not. */
+async function tasksOfOwnEntries(ctx: Context, projectId: string, tried: string[]): Promise<Array<{ id: string; name: string }>> {
+    const tasks = new Map<string, { id: string; name: string }>();
+    try {
+        const userId = ctx.currentUserId ? await ctx.currentUserId() : idOf(await ctx.client.users.getCurrentUser());
+        const entries: readonly unknown[] = await ctx.client.timeEntries.listForUser({
+            workspaceId: ctx.workspaceId,
+            userId,
+            project: projectId,
+            hydrated: true,
+            "page-size": 200,
+        });
+        for (const entry of entries) {
+            const task = (entry as AnyRecord).task;
+            if (idOf(task) && str((task as AnyRecord).name)) tasks.set(idOf(task), { id: idOf(task), name: str((task as AnyRecord).name) });
+        }
+        tried.push("your own time entries on the project (none on that task)");
+    } catch (err) {
+        if (!isForbidden(err)) throw err;
+        tried.push("your own time entries on the project (refused)");
+    }
+    return [...tasks.values()];
 }
 
 export function resolveTagId(ctx: Context, value: string): Promise<string> {
@@ -670,7 +809,15 @@ export function resolveUserId(ctx: Context, value: string): Promise<string> {
                 }),
             ),
         ["name", "email"],
-    );
+    ).catch(async (err: unknown) => {
+        if (!isForbidden(err)) throw err;
+        // The user list is closed to the role. The caller still knows who they are.
+        const self: { name?: string; email?: string } = await ctx.client.users.getCurrentUser();
+        if (matchByName([{ name: str(self.name), email: str(self.email) }], value, { matchKeys: ["name", "email"] }).kind === "one") {
+            return idOf(self);
+        }
+        throw userLookupRestricted(value, err);
+    });
 }
 
 export class AmbiguousNameError extends Error {

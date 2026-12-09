@@ -1,0 +1,302 @@
+import { ClockifyApiError } from "@apet97/clockify115-sdk";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
+import { afterEach, describe, expect, it } from "vitest";
+
+import type { Context } from "../src/client.js";
+import type { WorkspaceAccess } from "../src/role-access.js";
+import { buildServer } from "../src/server.js";
+
+const WS = "5f0000000000000000000001";
+const PROJECT_ID = "5f0000000000000000000301";
+const ME = { id: "5f0000000000000000000002", name: "Mia Member", email: "mia@example.com" };
+
+const forbidden = () => new ClockifyApiError({ statusCode: 403, body: { message: "Access Denied", code: 501 } });
+
+const OPEN: WorkspaceAccess = {
+    requiredFields: ["project"],
+    adminOnlyPages: [],
+    onlyAdminsCreateProject: false,
+    onlyAdminsCreateTask: false,
+    onlyAdminsCreateTag: false,
+    onlyAdminsSeeAllTimeEntries: false,
+    onlyAdminsSeeBillableRates: false,
+    weekStart: "SUNDAY",
+};
+
+/** A workspace where every call the role is not given answers 403, as Clockify does. */
+function roleContext(access: WorkspaceAccess, allowed: Record<string, Record<string, (...args: unknown[]) => unknown>> = {}): Context {
+    const client = new Proxy(
+        {},
+        {
+            get: (_target, namespace: string) =>
+                namespace === "health"
+                    ? async () => ({ ok: true, user: ME, latencyMs: 1, serverTime: new Date() })
+                    : new Proxy(
+                          {},
+                          {
+                              get: (_inner, method: string) =>
+                                  allowed[namespace]?.[method] ??
+                                  (async () => {
+                                      throw forbidden();
+                                  }),
+                          },
+                      ),
+        },
+    );
+    return {
+        workspaceId: WS,
+        client,
+        currentUserId: async () => ME.id,
+        workspaceAccess: async () => access,
+    } as unknown as Context;
+}
+
+const ownAccount = (roles: string[] | "closed") => ({
+    users: {
+        getCurrentUser: async () => ({ ...ME, settings: { timeZone: "Europe/Berlin" } }),
+        list: async () => {
+            if (roles === "closed") throw forbidden();
+            return [{ ...ME, roles: roles.map((role) => ({ role })) }];
+        },
+    },
+    timeEntries: { listForUser: async () => [] },
+    workspaces: { list: async () => [{ id: WS }] },
+});
+
+let teardown: () => Promise<void> = async () => {};
+afterEach(async () => {
+    await teardown();
+    teardown = async () => {};
+});
+
+type Envelope = {
+    ok: boolean;
+    data: {
+        access?: {
+            role: string;
+            roles: string[] | string;
+            requiredFields: string[];
+            limits: Array<{ setting: string; where: string; effect: string }>;
+            can: string[];
+            cannot: string[];
+        };
+        checks?: Array<{ name: string; ok: boolean; detail: string }>;
+        time?: { now: string; timeZone?: string };
+        request?: { body?: { period?: string; periodStart?: string } };
+    };
+    next?: Array<{ tool: string }>;
+    warnings?: Array<{ code: string; message: string }>;
+    error?: { code: string; status?: number };
+    recovery?: { hint: string; retryable?: boolean };
+};
+
+async function call(ctx: Context, name: string, args: Record<string, unknown> = {}): Promise<Envelope> {
+    const server = buildServer(ctx, { statelessToolGroups: "all" });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    await server.connect(serverTransport);
+    const client = new Client({ name: "role-test", version: "0.0.0" });
+    await client.connect(clientTransport);
+    teardown = async () => {
+        await client.close();
+        await server.close();
+    };
+    const result = await client.callTool({ name, arguments: args });
+    return result.structuredContent as unknown as Envelope;
+}
+
+describe("clockify_status tells the role what it may do", () => {
+    it("reports a member, the required fields and the switches that limit the role", async () => {
+        const access = { ...OPEN, requiredFields: ["project", "task"] as WorkspaceAccess["requiredFields"], adminOnlyPages: ["PROJECT"] };
+
+        const status = await call(roleContext(access, ownAccount([])), "clockify_status");
+
+        expect(status.ok).toBe(true);
+        expect(status.data.access).toMatchObject({ role: "member", roles: [], requiredFields: ["project", "task"] });
+        expect(status.data.access?.limits).toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({ setting: "Time entry required fields", where: "Workspace settings > Time tracking" }),
+                expect.objectContaining({ setting: "Access projects information", where: "Workspace settings > Roles & permissions" }),
+            ]),
+        );
+        expect(status.data.access?.cannot.join(" ")).toContain("invoices");
+    });
+
+    it("reports what a project manager and a team manager gain", async () => {
+        const status = await call(roleContext(OPEN, ownAccount(["PROJECT_MANAGER", "TEAM_MANAGER"])), "clockify_status");
+
+        expect(status.data.access?.role).toBe("project manager and team manager");
+        expect(status.data.access?.can.join(" ")).toContain("projects you manage");
+        expect(status.data.access?.can.join(" ")).toContain("approve your team's timesheets");
+    });
+
+    it("says the roles are hidden when the user list is closed to the role", async () => {
+        const status = await call(roleContext({ ...OPEN, adminOnlyPages: ["TEAM"] }, ownAccount("closed")), "clockify_status");
+
+        expect(status.ok).toBe(true);
+        expect(status.data.access).toMatchObject({ role: "not an admin", roles: "hidden" });
+        expect(status.data.access?.limits.map((limit) => limit.setting)).toContain("Access team information");
+    });
+
+    it("reports no role limits for an owner", async () => {
+        const status = await call(roleContext({ ...OPEN, adminOnlyPages: ["PROJECT"] }, ownAccount(["OWNER"])), "clockify_status");
+
+        expect(status.data.access).toMatchObject({ role: "owner or admin", cannot: [] });
+        expect(status.data.access?.limits.map((limit) => limit.setting)).not.toContain("Access projects information");
+    });
+});
+
+describe("clockify_doctor", () => {
+    it("adds a role check that names the role and its limits", async () => {
+        const doctor = await call(roleContext({ ...OPEN, adminOnlyPages: ["PROJECT"] }, ownAccount([])), "clockify_doctor");
+
+        const role = doctor.data.checks?.find((check) => check.name === "role");
+        expect(role).toMatchObject({ ok: true });
+        expect(role?.detail).toContain("member");
+        expect(role?.detail).toContain("Access projects information");
+        expect(doctor.data.access?.role).toBe("member");
+    });
+});
+
+describe("a 403 names the switch or the role that is needed", () => {
+    it("names \"Create tasks on projects\" when task creation is closed to the role", async () => {
+        const refused = await call(roleContext({ ...OPEN, onlyAdminsCreateTask: true }), "clockify_tasks_create", { projectId: PROJECT_ID, name: "Research" });
+
+        expect(refused.error).toMatchObject({ code: "auth_or_permission", status: 403 });
+        expect(refused.recovery?.hint).toContain('"Create tasks on projects"');
+        expect(refused.recovery?.hint).toContain("Workspace settings > Roles & permissions");
+        expect(refused.recovery?.hint).toContain("owner or admin");
+        expect(refused.recovery?.retryable).toBe(false);
+    });
+
+    it("names \"Access projects information\" when the task list is closed to the role", async () => {
+        const refused = await call(roleContext({ ...OPEN, adminOnlyPages: ["PROJECT"] }), "clockify_tasks_list", { projectId: PROJECT_ID });
+
+        expect(refused.error).toMatchObject({ code: "auth_or_permission", status: 403 });
+        expect(refused.recovery?.hint).toContain('"Access projects information"');
+        expect(refused.recovery?.hint).toContain("clockify_log_work");
+    });
+
+    it("lists a project's tasks from the project when the task list itself is closed to the role", async () => {
+        const project = { id: PROJECT_ID, name: "Website", tasks: [{ id: "5f0000000000000000000401", name: "Design" }, { id: "5f0000000000000000000402", name: "Build" }] };
+        const ctx = roleContext({ ...OPEN, adminOnlyPages: ["PROJECT"] }, { projects: { get: async () => project } });
+
+        const listed = await call(ctx, "clockify_tasks_list", { projectId: PROJECT_ID, name: "des" });
+
+        expect(listed.error).toBeUndefined();
+        expect(listed.data).toEqual([{ id: "5f0000000000000000000401", name: "Design" }]);
+    });
+
+    it("says that invoices are for owners and admins", async () => {
+        const refused = await call(roleContext(OPEN), "clockify_invoices_list");
+
+        expect(refused.error).toMatchObject({ code: "auth_or_permission", status: 403 });
+        expect(refused.recovery?.hint).toContain("owners and admins only");
+    });
+
+    it("leaves a 403 on the credentials check to the credentials hint", async () => {
+        const refused = await call(roleContext(OPEN), "clockify_status");
+
+        expect(refused.error?.code).toBe("auth_or_permission");
+        expect(refused.recovery?.hint).toContain("API key");
+    });
+});
+
+describe("clockify_status helps with dates and with the first step", () => {
+    it("returns the current time and the user's time zone", async () => {
+        const status = await call(roleContext(OPEN, ownAccount([])), "clockify_status");
+
+        expect(Math.abs(Date.parse(status.data.time?.now ?? "") - Date.now())).toBeLessThan(60_000);
+        expect(status.data.time?.timeZone).toBe("Europe/Berlin");
+    });
+
+    it("leads a member to tracking, not to creating projects", async () => {
+        const status = await call(roleContext({ ...OPEN, onlyAdminsCreateProject: true }, ownAccount([])), "clockify_status");
+
+        const next = status.next?.map((action) => action.tool) ?? [];
+        expect(next).toContain("clockify_log_work");
+        expect(next).not.toContain("clockify_create_work_package");
+    });
+
+    it("tells a role that amounts are hidden from it", async () => {
+        const status = await call(roleContext({ ...OPEN, onlyAdminsSeeBillableRates: true }, ownAccount([])), "clockify_status");
+
+        expect(status.data.access?.limits.map((limit) => limit.setting)).toContain("View hourly rates and amounts");
+    });
+});
+
+describe("a 403 with no rule of its own", () => {
+    it("says the role is the cause, not the key", async () => {
+        const refused = await call(roleContext(OPEN), "clockify_tags_list");
+
+        expect(refused.error).toMatchObject({ code: "auth_or_permission", status: 403 });
+        expect(refused.recovery?.hint).toContain("role");
+        expect(refused.recovery?.hint).toContain("clockify_status");
+        expect(refused.recovery?.hint).not.toContain("CLOCKIFY_API_KEY");
+    });
+});
+
+describe("a report for a role that may not see amounts", () => {
+    const WEEK = { dateRangeStart: "2026-01-04T00:00:00.000Z", dateRangeEnd: "2026-01-10T23:59:59.000Z", summaryFilter: { groups: ["USER"] } };
+    const reportsFor = (sent: unknown[]) => ({
+        reports: {
+            // Clockify answers 403 to a report that asks for amounts the role may not see.
+            summary: async (...args: unknown[]) => {
+                const request = args[0] as { amountShown?: string };
+                sent.push(request.amountShown);
+                if (request.amountShown !== "HIDE_AMOUNT") throw forbidden();
+                return { totals: [], groupOne: [] };
+            },
+        },
+    });
+
+    it("asks again with the amounts hidden, and says that they are hidden", async () => {
+        const sent: unknown[] = [];
+
+        const report = await call(roleContext({ ...OPEN, onlyAdminsSeeBillableRates: true }, reportsFor(sent)), "clockify_reports_summary", WEEK);
+
+        expect(report.error).toBeUndefined();
+        expect(sent).toEqual([undefined, "HIDE_AMOUNT"]);
+        expect(report.warnings?.map((warning) => warning.code)).toEqual(["amounts_hidden"]);
+        expect(report.warnings?.[0]?.message).toContain('"View hourly rates and amounts"');
+    });
+
+    it("keeps the refusal when the caller asked for an amount by name", async () => {
+        const sent: unknown[] = [];
+
+        const report = await call(roleContext(OPEN, reportsFor(sent)), "clockify_reports_summary", { ...WEEK, extra: { amountShown: "EARNED" } });
+
+        expect(report.error).toMatchObject({ code: "auth_or_permission", status: 403 });
+        expect(sent).toEqual(["EARNED"]);
+    });
+});
+
+describe("submitting a timesheet", () => {
+    it("takes any day of the period and finds the period and its first day itself", async () => {
+        const ctx = roleContext({ ...OPEN, approvalPeriod: "WEEKLY" }, ownAccount([]));
+
+        const preview = await call(ctx, "clockify_approvals_submit", { date: "2026-01-07", dry_run: true });
+
+        expect(preview.ok).toBe(true);
+        expect(JSON.stringify(preview)).toContain('"period":"WEEKLY"');
+        expect(JSON.stringify(preview)).toContain('"periodStart":"2026-01-04T12:00:00Z"');
+    });
+
+    it("starts a monthly period on the first of the month", async () => {
+        const ctx = roleContext({ ...OPEN, approvalPeriod: "MONTHLY" }, ownAccount([]));
+
+        const preview = await call(ctx, "clockify_approvals_submit", { date: "2026-01-07", dry_run: true });
+
+        expect(JSON.stringify(preview)).toContain('"periodStart":"2026-01-01T12:00:00Z"');
+    });
+
+    it("still takes an explicit period and periodStart", async () => {
+        const preview = await call(roleContext(OPEN, ownAccount([])), "clockify_approvals_submit", {
+            period: "WEEKLY",
+            periodStart: "2026-01-05T00:00:00Z",
+            dry_run: true,
+        });
+
+        expect(JSON.stringify(preview)).toContain('"periodStart":"2026-01-05T00:00:00Z"');
+    });
+});

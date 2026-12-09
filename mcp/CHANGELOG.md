@@ -5,6 +5,39 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ## [Unreleased]
 
+### Added
+
+- `clockify_status` and `clockify_doctor` report the user's role, the fields every time entry needs and the workspace
+  switches that limit the role, each with its place in the web app. `clockify_status` also returns the current time
+  and the user's time zone, and leads a role that is not an admin to `clockify_log_work`.
+- Error code `role_access_restricted`: a name could not be looked up because the role may not list that kind of
+  record. The recovery names the switch, where it is, who can change it and what was tried.
+- `clockify_stop_work` takes `project`, `task`, `tag` and `description`, sets them on the running entry and stops it
+  in one call.
+- `clockify_approvals_submit` takes any `date` of the period and works out the period and its first day from the
+  workspace settings. `clockify_review_week` offers it as the next step where timesheets are approved.
+- `clockify_log_work` takes `duration_seconds` without `end` for work that has just ended.
+- The time tools find a task that is named without its project when one visible project has it.
+- The `clockify://guide/which-tool` resource has a section on roles.
+
+### Changed
+
+- A task name resolves through the project when Clockify refuses the task list to the role (Access projects
+  information off). `clockify_tasks_list` reads the tasks the same way.
+- A finished entry that lacks a field the workspace requires is refused before the write, with the field and the
+  setting named. A timer that is started without one carries the warning `required_field_missing`, and a refused stop
+  says how to set the field.
+- A 403 names the switch or the role the action needs. For a tool without a rule of its own it says that the role is
+  the cause and the key is fine.
+- `clockify_reports_summary`, `clockify_reports_detailed` and `clockify_reports_weekly` run again without amounts when
+  the role may not see them, and warn with `amounts_hidden`.
+- `entry_locked`, `manual_time_tracking_disabled`, `feature_unavailable` and `active_resource_delete_blocked` keep
+  their own recovery in the workflow tools.
+- A project or a task that is not found says that a private project is visible only to its members, and offers
+  `clockify_tasks_create` for a missing task.
+- `clockify_review_day` and `clockify_review_week` flag a missing task or tag where the workspace requires it.
+- The descriptions of the invoice and webhook tools start with `Admins only.`
+
 ## [0.1.0] — 2026-12-02
 
 First release.

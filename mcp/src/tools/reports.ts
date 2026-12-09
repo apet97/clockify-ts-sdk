@@ -17,6 +17,7 @@ import { zNumberLike, zTimeViewMode } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { throwIfRequestAborted } from "../request-cancellation.js";
 import { defineTool, InvalidToolArguments, successResult, type SuccessOptions } from "../result.js";
+import { isForbidden, ROLE_SETTINGS } from "../role-access.js";
 import { delegatedInvocation } from "../tool-observability.js";
 
 const DATE_RANGE_TYPES = [
@@ -340,7 +341,31 @@ async function reportsAppPage<T>(
     }
 }
 
-function moneyReportResult(action: string, data: { totals?: unknown }, next?: SuccessOptions["next"]) {
+const AMOUNTS_HIDDEN: NonNullable<SuccessOptions["warnings"]> = [
+    {
+        code: "amounts_hidden",
+        message: `This role may not see amounts ("${ROLE_SETTINGS.rates.name}", ${ROLE_SETTINGS.rates.where}), so the report was run without them. The time totals are complete.`,
+    },
+];
+
+/**
+ * Runs a time report. Clockify answers 403 to a report that asks for amounts the role may not see, and a report
+ * asks for them unless it says otherwise; the web app leaves the amounts out for such a role, and so does this.
+ */
+async function runTimeReport<Request extends { amountShown?: unknown }, Data>(
+    request: Request,
+    run: (request: Request) => PromiseLike<Data>,
+): Promise<{ data: Data; request: Request; warnings?: SuccessOptions["warnings"] }> {
+    try {
+        return { data: await run(request), request };
+    } catch (err) {
+        if (!isForbidden(err) || request.amountShown !== undefined) throw err;
+        const hidden = { ...request, amountShown: "HIDE_AMOUNT" };
+        return { data: await run(hidden), request: hidden, warnings: AMOUNTS_HIDDEN };
+    }
+}
+
+function moneyReportResult(action: string, data: { totals?: unknown }, next?: SuccessOptions["next"], warnings?: SuccessOptions["warnings"]) {
     const { currency, totalAmount } = reportMoney(data?.totals);
     return successResult(action, data, {
         amountUnit: "minor",
@@ -349,6 +374,7 @@ function moneyReportResult(action: string, data: { totals?: unknown }, next?: Su
     }, {
         entity: "report",
         ...(next && { next }),
+        ...(warnings && { warnings }),
     });
 }
 
@@ -374,13 +400,18 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 ...fields,
                 workspaceId: ctx.workspaceId,
             });
-            const data = await ctx.client.reports.summary(request);
-            const result = moneyReportResult("clockify_reports_summary", data, [
-                {
-                    tool: "clockify_reports_detailed",
-                    reason: "Drill into the time entries behind these totals.",
-                },
-            ]);
+            const { data, warnings } = await runTimeReport(request, (sent) => ctx.client.reports.summary(sent));
+            const result = moneyReportResult(
+                "clockify_reports_summary",
+                data,
+                [
+                    {
+                        tool: "clockify_reports_detailed",
+                        reason: "Drill into the time entries behind these totals.",
+                    },
+                ],
+                warnings,
+            );
             return withReportsAppModel(
                 result,
                 () =>
@@ -406,13 +437,13 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
         },
         async (args, call) => {
             const { extra, ...fields } = args;
-            const request: ClockifyApi.DetailedReportsRequest = defined({
+            const asked: ClockifyApi.DetailedReportsRequest = defined({
                 ...extra,
                 ...fields,
                 workspaceId: ctx.workspaceId,
             });
-            const data = await ctx.client.reports.detailed(request);
-            const result = moneyReportResult("clockify_reports_detailed", data);
+            const { data, request, warnings } = await runTimeReport(asked, (sent) => ctx.client.reports.detailed(sent));
+            const result = moneyReportResult("clockify_reports_detailed", data, undefined, warnings);
             if (!canRenderReportsApp(server, call)) return result;
             const appPage = await reportsAppPage(
                 data,
@@ -458,8 +489,8 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 ...weeklyRange,
                 workspaceId: ctx.workspaceId,
             });
-            const data = await ctx.client.reports.weekly(request);
-            const result = moneyReportResult("clockify_reports_weekly", data);
+            const { data, warnings } = await runTimeReport(request, (sent) => ctx.client.reports.weekly(sent));
+            const result = moneyReportResult("clockify_reports_weekly", data, undefined, warnings);
             return withReportsAppModel(
                 result,
                 () =>

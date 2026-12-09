@@ -44,7 +44,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         {
             title: "List invoices",
             description:
-                "List invoices, optionally filtered by one or more invoice statuses and sorted by a column/order.",
+                "Admins only. List invoices, optionally filtered by one or more invoice statuses and sorted by a column/order.",
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),
@@ -93,7 +93,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         "clockify_invoices_get",
         {
             title: "Get an invoice",
-            description: "Fetch a single invoice by ID, including its line items.",
+            description: "Admins only. Fetch a single invoice by ID, including its line items.",
             inputSchema: { invoiceId: z.string().min(1) },
         },
         async (args) => {
@@ -115,7 +115,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         {
             title: "Create an invoice draft",
             description:
-                "Create a draft invoice for a client by ID. Dates accept YYYY-MM-DD (promoted to midnight UTC) or full RFC3339.",
+                "Admins only. Create a draft invoice for a client by ID. Dates accept YYYY-MM-DD (promoted to midnight UTC) or full RFC3339.",
             inputSchema: {
                 clientId: z.string().min(1),
                 number: z.string().min(1),
@@ -181,7 +181,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         {
             title: "Update an invoice",
             description:
-                "Update invoice metadata. Reads the invoice then replaces it, preserving untouched fields and mapping tax/discount correctly. Status changes go through clockify_invoices_update_status.",
+                "Admins only. Update invoice metadata. Reads the invoice then replaces it, preserving untouched fields and mapping tax/discount correctly. Status changes go through clockify_invoices_update_status.",
             inputSchema: {
                 invoiceId: z.string().min(1),
                 clientId: z.string().min(1).optional(),
@@ -252,7 +252,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         {
             title: "Delete an invoice",
             description:
-                "Permanently delete an invoice. Billing-impactful; coordinate before running.",
+                "Admins only. Permanently delete an invoice. Billing-impactful; coordinate before running.",
             inputSchema: { invoiceId: z.string().min(1) },
         },
         {
@@ -281,7 +281,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         {
             title: "Update invoice status",
             description:
-                "Move an invoice between statuses (UNSENT, SENT, PAID, PARTIALLY_PAID, VOID, OVERDUE).",
+                "Admins only. Move an invoice between statuses (UNSENT, SENT, PAID, PARTIALLY_PAID, VOID, OVERDUE).",
             inputSchema: {
                 invoiceId: z.string().min(1),
                 status: z.enum(INVOICE_STATUSES),
@@ -319,7 +319,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         {
             title: "Import time into an invoice",
             description:
-                "Import time entries (and optionally expenses) into an existing invoice over a date range.",
+                "Admins only. Import time entries (and optionally expenses) into an existing invoice over a date range.",
             inputSchema: {
                 invoiceId: z.string().min(1),
                 from: invoiceDateSchema.describe("ISO start of the import window"),
@@ -392,7 +392,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         {
             title: "Filter invoice info",
             description:
-                "Search invoice 'info' records by status / invoice-number filters, sorted and paginated. Complements clockify_invoices_list with the richer info projection.",
+                "Admins only. Search invoice 'info' records by status / invoice-number filters, sorted and paginated. Complements clockify_invoices_list with the richer info projection.",
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zNumberLike(z.number().int().min(1).max(200).default(50)).optional(),

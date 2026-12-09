@@ -211,8 +211,14 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Stop work",
             description:
-                "Stop the current running work timer. Returns ok when no timer is running.",
-            inputSchema: { end: z.string().optional() },
+                "Stop the running timer (ok if none runs), after setting any fields given.",
+            inputSchema: {
+                end: z.string().optional(),
+                project: z.string().optional(),
+                task: z.string().optional(),
+                tag: z.string().optional(),
+                description: z.string().optional(),
+            },
             idempotent: true,
         },
         async (args) => runWorkflow("clockify_stop_work", args, () => stopWork(ctx, args)),
@@ -296,7 +302,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Invoice client work",
             description:
-                "Create a draft invoice for a client name or ID.",
+                "Admins only. Create a draft invoice for a client name or ID.",
             inputSchema: {
                 client: z.string().optional(),
                 client_id: z.string().optional(),
@@ -436,7 +442,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Set up webhook",
             description:
-                "Subscribe an HTTPS webhook to workspace events. For USER_ID or PROJECT_ID triggers use clockify_webhooks_create.",
+                "Admins only. Subscribe an HTTPS webhook to workspace events. For USER_ID or PROJECT_ID triggers use clockify_webhooks_create.",
             inputSchema: {
                 name: z.string().min(2).max(30),
                 url: z.url(),

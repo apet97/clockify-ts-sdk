@@ -3,6 +3,9 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import type { Context } from "../client.js";
 import { failureCode, failureHint } from "../diagnose.js";
 import { defineTool, entityId, successResult } from "../result.js";
+import { accessSummary, type AccessReport } from "../role-access.js";
+
+import { readAccessReport } from "./access.js";
 
 const CLOCK_SKEW_WARN_MS = 5 * 60 * 1000;
 
@@ -116,6 +119,12 @@ export function registerDoctorTool(server: McpServer, ctx: Context): void {
                 }
             }
 
+            let access: AccessReport | undefined;
+            if (health.ok && userId) {
+                access = await readAccessReport(ctx, { id: userId, ...(userEmail ? { email: userEmail } : {}) });
+                if (access) checks.push({ name: "role", ok: true, detail: accessSummary(access) });
+            }
+
             const configuredBaseUrlHost =
                 ctx.routingPosture?.mode === "base-url" ? ctx.routingPosture.host : undefined;
             let baseUrlDetail: string;
@@ -184,6 +193,7 @@ export function registerDoctorTool(server: McpServer, ctx: Context): void {
                     user: health.ok ? { id: userId, email: userEmail, name: userName } : null,
                     latencyMs: health.latencyMs,
                     checks,
+                    ...(access ? { access } : {}),
                 },
                 undefined,
                 {

@@ -269,6 +269,17 @@ export const CLOCKIFY_ERROR_CODES = [
         "meaning": "The MCP server started but required credentials (CLOCKIFY_API_KEY and/or CLOCKIFY_WORKSPACE_ID) are not set, so no Clockify call can be made yet.",
         "recovery": "Set CLOCKIFY_API_KEY and CLOCKIFY_WORKSPACE_ID in the MCP client's env block, then restart the server. Get the API key from Clockify Profile Settings -> API; the workspace ID is in the workspace URL.",
         "reachable": true
+    },
+    {
+        "code": "role_access_restricted",
+        "httpStatus": [],
+        "retry": false,
+        "surfaces": [
+            "mcp"
+        ],
+        "meaning": "A workspace role setting closes the list that a name lookup needs, and no other readable route gave the answer.",
+        "recovery": "Follow the recovery hint: it names the web-app switch, where it is, and who can change it. Pass an ID instead of a name when one is known.",
+        "reachable": true
     }
 ] as const satisfies readonly ClockifyErrorCodeEntry[];
 

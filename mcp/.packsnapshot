@@ -114,6 +114,8 @@ dist/resources.d.ts
 dist/resources.js
 dist/result.d.ts
 dist/result.js
+dist/role-access.d.ts
+dist/role-access.js
 dist/scope-filter.d.ts
 dist/scope-filter.js
 dist/server.d.ts
@@ -128,6 +130,8 @@ dist/tool-registry.d.ts
 dist/tool-registry.js
 dist/tool-risk.d.ts
 dist/tool-risk.js
+dist/tools/access.d.ts
+dist/tools/access.js
 dist/tools/agent-docs.d.ts
 dist/tools/agent-docs.js
 dist/tools/approvals.d.ts

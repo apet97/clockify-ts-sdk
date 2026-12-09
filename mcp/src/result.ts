@@ -20,6 +20,7 @@ import { ConfirmationError, ConfirmationTokenStore, type ConfirmationScope } fro
 import { MCP_RESULT_OUTPUT_SCHEMA } from "./output-schema.js";
 import { offeredActions, readOnlyCall } from "./read-only.js";
 import { throwIfRequestAborted, withRequestSignal } from "./request-cancellation.js";
+import { FORBIDDEN_HINT, GuidedError, hasPermissionRule, permissionHint, RoleRestrictedError } from "./role-access.js";
 import { MissingCredentialsError } from "./setup-error.js";
 import { authorizeToolRequest, isReadOnly, ToolAuthorizationError } from "./tool-authorization.js";
 import {
@@ -230,6 +231,8 @@ export function errorCodeForError(err: unknown): ClockifyErrorCode {
     }
     if (err instanceof InvalidToolArguments || err instanceof ConfirmationError) return "invalid_request";
     if (err instanceof ToolAuthorizationError) return "auth_or_permission";
+    if (err instanceof RoleRestrictedError) return "role_access_restricted";
+    if (err instanceof GuidedError) return err.code;
     return classifyClockifyError(err)?.code ?? errorCodeForStatus(status) ?? errorCodeForMessage(message);
 }
 
@@ -257,6 +260,8 @@ export function errorResult(
     } else if (err instanceof ConfirmationError) {
         envelope.error.confirmation = err.confirmation;
         envelope.recovery = { retryable: false, hint: err.hint };
+    } else if (err instanceof GuidedError) {
+        envelope.recovery = { retryable: false, ...err.recovery };
     } else if (recovery) {
         const resolved = typeof recovery === "function" ? recovery(err, code) : recovery;
         const supplied = typeof resolved === "string" ? { hint: resolved } : resolved;
@@ -569,6 +574,25 @@ export function defineGuardedTool<InputArgs extends ZodRawShape = ZodRawShape, P
     recordRegisteredTool(server, name, registered);
 }
 
+const toolContexts = new WeakMap<McpServer, Context>();
+
+/** Lets a refused call name the workspace setting behind the refusal. */
+export function bindToolContext(server: McpServer, ctx: Context): void {
+    toolContexts.set(server, ctx);
+}
+
+async function explainForbidden(server: McpServer, name: string, result: CallToolResult): Promise<void> {
+    const envelope = result.structuredContent as ErrorEnvelope | undefined;
+    if (!result.isError || envelope?.error.code !== "auth_or_permission" || envelope.error.status !== 403) return;
+    // On these two a 403 is about the key or the workspace pin, and they say so themselves.
+    if (name === "clockify_status" || name === "clockify_doctor") return;
+    const ctx = toolContexts.get(server);
+    const access =
+        ctx === undefined || ctx.setupError || !hasPermissionRule(name) ? undefined : await ctx.workspaceAccess?.().catch(() => undefined);
+    envelope.recovery = { hint: permissionHint(name, access) ?? FORBIDDEN_HINT, retryable: false };
+    result.content = [{ type: "text", text: JSON.stringify(envelope) }];
+}
+
 async function invokeTool(
     server: McpServer,
     extra: ServerContext,
@@ -586,6 +610,9 @@ async function invokeTool(
             result = await handler();
         } catch (err) {
             result = errorResult(name, err, recovery);
+        }
+        try {
+            await explainForbidden(server, name, result);
         } finally {
             observeToolInvocation(server, name, risk, startedAt, result);
         }

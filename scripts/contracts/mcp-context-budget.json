@@ -2,37 +2,37 @@
   "surfaces": {
     "lean": {
       "tools": 25,
-      "proxyTokens": 3878,
-      "modelBytes": 15944,
-      "wireBytes": 26290,
-      "toolProxyTokens": 645
+      "proxyTokens": 3917,
+      "modelBytes": 16094,
+      "wireBytes": 26440,
+      "toolProxyTokens": 648
     },
     "full": {
       "tools": 165,
-      "proxyTokens": 33018,
-      "modelBytes": 134383,
-      "wireBytes": 202188,
+      "proxyTokens": 33159,
+      "modelBytes": 134943,
+      "wireBytes": 202748,
       "toolProxyTokens": 1633
     },
     "lean,reports": {
       "tools": 35,
-      "proxyTokens": 12432,
-      "modelBytes": 49459,
-      "wireBytes": 64095,
+      "proxyTokens": 12471,
+      "modelBytes": 49609,
+      "wireBytes": 64245,
       "toolProxyTokens": 1633
     },
     "lean,group:reports": {
       "tools": 30,
-      "proxyTokens": 10776,
-      "modelBytes": 42780,
-      "wireBytes": 55368,
+      "proxyTokens": 10815,
+      "modelBytes": 42930,
+      "wireBytes": 55518,
       "toolProxyTokens": 1633
     },
     "full,group:api": {
       "tools": 340,
-      "proxyTokens": 86848,
-      "modelBytes": 375223,
-      "wireBytes": 567103,
+      "proxyTokens": 86929,
+      "modelBytes": 375623,
+      "wireBytes": 567343,
       "toolProxyTokens": 2723
     }
   },

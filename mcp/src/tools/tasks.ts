@@ -7,8 +7,10 @@ import { z } from "zod";
 import { zNumberLike, zStringList } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
+import { isForbidden } from "../role-access.js";
 
-import { pageWithMeta } from "./paging.js";
+import { pageMeta, pageWithMeta } from "./paging.js";
+import { tasksOfProject } from "./workflows/resolve.js";
 
 export function registerTasksTools(server: McpServer, ctx: Context): void {
     defineTool(
@@ -40,6 +42,17 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
                 workspaceId: ctx.workspaceId,
                 page,
                 pageSize,
+            }).catch(async (err: unknown) => {
+                // "Access projects information" off closes this route to the role; the project read still carries the tasks.
+                const embedded = isForbidden(err) ? await tasksOfProject(ctx, args.projectId).catch(() => undefined) : undefined;
+                if (!embedded) throw err;
+                const wanted = args.name?.toLowerCase();
+                const named = embedded.filter((task) => {
+                    const name = (task as { name?: unknown }).name;
+                    return !wanted || (typeof name === "string" && name.toLowerCase().includes(wanted));
+                });
+                const items = named.slice((page - 1) * pageSize, page * pageSize) as ClockifyApi.Task[];
+                return { items, meta: pageMeta({ workspaceId: ctx.workspaceId, page, pageSize }, items.length, page * pageSize >= named.length) };
             });
             return successResult("clockify_tasks_list", tasks, {
                 ...meta,

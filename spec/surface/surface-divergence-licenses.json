@@ -43,6 +43,15 @@
     {
       "surface": "mcp",
       "kind": "extra-param",
+      "operationOrFamily": "approval period worked out from a date",
+      "operationIds": ["submitApprovalRequest"],
+      "extraParams": ["date"],
+      "reason": "clockify_approvals_submit takes any `date` of the period and works out `period` and `periodStart` from the workspace's approval period and week start, so a caller need not know either. An explicit period and periodStart pass through unchanged.",
+      "evidenceAnchor": "mcp/src/tools/approvals.ts:approvalPeriodStart"
+    },
+    {
+      "surface": "mcp",
+      "kind": "extra-param",
       "operationOrFamily": "report/scheduling secondary-fields catch-all `extra` object",
       "operationIds": ["generateAttendanceReport", "generateDetailedReport", "generateDetailedReportV1", "generateSummaryReport", "generateWeeklyReport", "publishAssignments", "getUsersCapacityTotals"],
       "extraParams": ["extra"],

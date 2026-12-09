@@ -7,6 +7,7 @@ import { PACKAGE_VERSION } from "./generated/version.js";
 import { initialListedSchemaCache, shareListedSchemas } from "./listed-schema.js";
 import { registerClockifyPrompts } from "./prompts.js";
 import { registerClockifyResources } from "./resources.js";
+import { bindToolContext } from "./result.js";
 import { configureToolAuthorization } from "./tool-authorization.js";
 import { configureToolObserver, type ToolObserver } from "./tool-observability.js";
 import { registeredToolsFor } from "./tool-registry.js";
@@ -89,6 +90,7 @@ export function buildServer(ctx: Context, options: BuildServerOptions = {}): Mcp
     shareListedSchemas(server, TOOL_LISTINGS);
     configureToolAuthorization(server, ctx.authorizeTool, readOnly);
     configureToolObserver(server, options.toolObserver);
+    bindToolContext(server, ctx);
     registerClockifyResources(server);
     registerClockifyPrompts(server);
 

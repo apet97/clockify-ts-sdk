@@ -92,12 +92,13 @@ Time tracking
 - "switch what I'm working on" -> clockify_switch_work
 - "what did I do today / this week" -> clockify_review_day / clockify_review_week
 - "fix / correct an entry" -> clockify_review_day first, then clockify_fix_entry
+- "submit my week for approval" -> clockify_review_week, then the clockify_approvals_submit step it offers
 
 Setting up work
-- "create or reuse a client / project / task / tag before logging" -> clockify_create_work_package
+- "create or reuse a client / project / task / tag before logging" -> clockify_create_work_package (a workspace switch can close this to a role)
 
 Billing
-- "invoice a client for work" -> clockify_invoice_client_work (dry_run first, then confirm_token)
+- "invoice a client for work" -> clockify_invoice_client_work (owners and admins only; dry_run first, then confirm_token)
 - "record an expense" -> clockify_record_expense (dry_run first)
 
 People and time off
@@ -105,7 +106,13 @@ People and time off
 - "schedule / assign someone" -> clockify_schedule_work (dry_run first)
 
 Integrations
-- "set up a webhook" -> clockify_setup_webhook (validated)
+- "set up a webhook" -> clockify_setup_webhook (owners and admins only)
+
+Roles
+- clockify_status reports your role, the fields every time entry needs, and the workspace switches that limit the role. Read it before the first write.
+- Every role tracks time, fixes its own entries, submits its own timesheet, requests time off and records expenses.
+- A project manager also changes the projects they manage. A team manager also approves the team's timesheets and time off.
+- When Clockify refuses a call for the role, the recovery hint names the web-app switch and who can change it. role_access_restricted means a name could not be looked up: pass the ID.
 
 When no workflow tool fits
 - Use clockify_tools_search with the task. Call the returned entryPoint. Executors take {tool,arguments}.

@@ -194,3 +194,13 @@ Recovery: Set CLOCKIFY_API_KEY and CLOCKIFY_WORKSPACE_ID in the MCP client's env
 
 Surfaces: mcp
 
+## `role_access_restricted`
+
+Meaning: A workspace role setting closes the list that a name lookup needs, and no other readable route gave the answer.
+
+Retryable: no
+
+Recovery: Follow the recovery hint: it names the web-app switch, where it is, and who can change it. Pass an ID instead of a name when one is known.
+
+Surfaces: mcp
+

@@ -1,3 +1,5 @@
+import { recoveryForCode, type ClockifyErrorCode } from "@apet97/clockify115-sdk/error-codes";
+
 import {
     errorResult,
     type RecoveryHint,
@@ -7,6 +9,14 @@ import {
 
 import { AmbiguousNameError, defaultRecovery } from "./resolve.js";
 import type { AnyRecord } from "./types.js";
+
+// These codes name their own next step; the workflow's general hint would hide it.
+const CODES_WITH_THEIR_OWN_STEP: ReadonlySet<ClockifyErrorCode> = new Set([
+    "entry_locked",
+    "manual_time_tracking_disabled",
+    "feature_unavailable",
+    "active_resource_delete_blocked",
+]);
 
 export async function runWorkflow<T>(
     action: string,
@@ -26,6 +36,9 @@ export async function runWorkflow<T>(
                 },
             });
         }
-        return errorResult(action, err, recovery);
+        return errorResult(action, err, (error, code) => {
+            if (CODES_WITH_THEIR_OWN_STEP.has(code)) return recoveryForCode(code);
+            return typeof recovery === "function" ? recovery(error, code) : recovery;
+        });
     }
 }

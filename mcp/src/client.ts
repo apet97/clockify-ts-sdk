@@ -15,6 +15,7 @@ import {
     type ConfirmationStore,
 } from "./orchestration/confirmation.js";
 import { currentRequestSignal, requestSignalFetch } from "./request-cancellation.js";
+import { createWorkspaceAccessMemo, type WorkspaceAccessMemo } from "./role-access.js";
 import { MissingCredentialsError } from "./setup-error.js";
 import type { ToolAuthorizer } from "./tool-authorization.js";
 import { requireResolvedUserId } from "./tools/user-refs.js";
@@ -82,6 +83,7 @@ export interface Context {
     confirmationTokens?: ConfirmationStore;
     authorizeTool?: ToolAuthorizer;
     currentUserId?: () => Promise<string>;
+    workspaceAccess?: WorkspaceAccessMemo;
     setupError?: MissingCredentialsError;
     startupNotices?: readonly string[];
     routingPosture?: RoutingPosture;
@@ -205,6 +207,7 @@ export function createContext(config: ClockifyContextConfig): Context {
         },
         confirmationTokens: config.confirmationStore ?? new ConfirmationTokenStore(),
         currentUserId: createCurrentUserIdMemo(client),
+        workspaceAccess: createWorkspaceAccessMemo(() => client.workspaces.get({ workspaceId })),
         routingPosture: resolvedRoutingPosture(environment, routing),
         ...(config.authorizeTool === undefined ? {} : { authorizeTool: config.authorizeTool }),
     };

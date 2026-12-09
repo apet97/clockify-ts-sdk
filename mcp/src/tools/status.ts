@@ -6,6 +6,7 @@ import { failureHint } from "../diagnose.js";
 import { httpCredentialSource } from "../http-context.js";
 import { defineTool, entityId, successResult, type RecoveryHint } from "../result.js";
 
+import { readAccessReport } from "./access.js";
 import { findRunningEntry } from "./timer-stop.js";
 import { entryRateMeta } from "./workflows/review.js";
 
@@ -23,13 +24,14 @@ export function registerStatusTool(server: McpServer, ctx: Context): void {
         "clockify_status",
         {
             title: "Clockify status",
-            description: "Return the pinned workspace ID, the current user, and any running timer for that user.",
+            description: "Return the workspace ID, the user, their role and its limits, the current time and any running timer.",
             idempotent: true,
         },
         async () => {
-            const user: { email?: string; name?: string } = await ctx.client.users.getCurrentUser();
+            const user: { email?: string; name?: string; settings?: { timeZone?: string } } = await ctx.client.users.getCurrentUser();
             const userId = entityId(user) ?? "";
             const running = await findRunningEntry(ctx, userId);
+            const access = await readAccessReport(ctx, { id: userId, ...(user.email ? { email: user.email } : {}) });
             return successResult(
                 "clockify_status",
                 {
@@ -40,16 +42,21 @@ export function registerStatusTool(server: McpServer, ctx: Context): void {
                         name: user.name ?? "",
                     },
                     runningEntry: running,
+                    time: { now: new Date().toISOString(), ...(user.settings?.timeZone ? { timeZone: user.settings.timeZone } : {}) },
+                    ...(access ? { access } : {}),
                 },
                 entryRateMeta(running ? [running] : undefined),
                 {
                     entity: "workspace",
                     ids: { workspaceId: ctx.workspaceId, userId },
                     next: [
-                        {
-                            tool: "clockify_create_work_package",
-                            reason: "Create or reuse project/task/tag objects before logging work.",
-                        },
+                        // A role that is not an admin tracks time on projects that exist; creating them may be closed to it.
+                        access && !access.admin
+                            ? { tool: "clockify_log_work", reason: "Log finished work on a project by name." }
+                            : {
+                                  tool: "clockify_create_work_package",
+                                  reason: "Create or reuse project/task/tag objects before logging work.",
+                              },
                         {
                             tool: running ? "clockify_stop_work" : "clockify_start_work",
                             reason: running ? "Stop the currently running timer." : "Start a timer for current work.",

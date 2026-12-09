@@ -39,7 +39,7 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
         "clockify_webhooks_list",
         {
             title: "List webhooks",
-            description: "List outbound webhook subscriptions in the workspace.",
+            description: "Admins only. List outbound webhook subscriptions in the workspace.",
             inputSchema: {},
             idempotent: true,
         },
@@ -64,7 +64,7 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
         "clockify_webhooks_get",
         {
             title: "Get a webhook",
-            description: "Fetch a single webhook subscription by ID.",
+            description: "Admins only. Fetch a single webhook subscription by ID.",
             inputSchema: { webhookId: z.string().min(1) },
             idempotent: true,
         },
@@ -86,7 +86,7 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
         {
             title: "Diagnose webhook delivery",
             description:
-                "Inspect the latest delivery status and retry details for a webhook. Response bodies are always omitted for safety.",
+                "Admins only. Inspect the latest delivery status and retry details for a webhook. Response bodies are always omitted for safety.",
             inputSchema: {
                 webhookId: z.string().min(1),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
@@ -140,7 +140,7 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
         {
             title: "Create a webhook subscription",
             description:
-                "Subscribe a URL to a Clockify event. URL must be HTTPS and is rejected pre-flight if it points at a loopback, private, link-local, CGNAT, or cloud-metadata host.",
+                "Admins only. Subscribe a URL to a Clockify event. URL must be HTTPS and is rejected pre-flight if it points at a loopback, private, link-local, CGNAT, or cloud-metadata host.",
             inputSchema: {
                 name: z
                     .string()
@@ -203,7 +203,7 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
         "clockify_webhooks_update",
         {
             title: "Update a webhook subscription",
-            description: "Update a webhook subscription's name, URL, event, or trigger source.",
+            description: "Admins only. Update a webhook subscription's name, URL, event, or trigger source.",
             inputSchema: {
                 webhookId: z.string().min(1),
                 name: z.string().min(2).max(30).optional(),
@@ -272,7 +272,7 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
         {
             title: "Delete a webhook subscription",
             description:
-                "Permanently delete a webhook subscription by ID.",
+                "Admins only. Permanently delete a webhook subscription by ID.",
             inputSchema: {
                 webhookId: z.string().min(1),
             },
