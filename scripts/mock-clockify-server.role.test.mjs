@@ -1,0 +1,187 @@
+import assert from "node:assert/strict";
+import path from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import { createMockClockifyServer, MOCK_ROLE_FIXTURES as FX, mockWorkspaceSettings } from "./mock-clockify-server.mjs";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const matrix = path.join(root, "spec/evidence/role-access-matrix.json");
+
+async function withMock(roleProfile, run) {
+    const mock = createMockClockifyServer(roleProfile ? { roleProfile: { matrix, ...roleProfile } } : {});
+    const baseUrl = await mock.listen(0);
+    const workspace = baseUrl + "/workspaces/" + mock.workspaceId;
+    const call = async (method, url, body) => {
+        const response = await fetch(url, { method, headers: body ? { "content-type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+        const text = await response.text();
+        return { status: response.status, body: text ? JSON.parse(text) : null };
+    };
+    try {
+        return await run({ mock, baseUrl, workspace, call });
+    } finally {
+        await mock.close();
+    }
+}
+
+const DENIED = { message: "Access Denied", code: 501 };
+const TASK_REQUIRED = { message: "Time entry couldn't be created. Task is either required field or given task is completed", code: 501 };
+const PROJECT_REQUIRED = { message: "Time entry couldn't be created. Project is either required field or given project is archived", code: 501 };
+
+test("member in profile b: the task list is refused, the hydrated project list embeds the tasks", async () => {
+    await withMock({ role: "member", profile: "b" }, async ({ mock, workspace, call }) => {
+        const tasks = await call("GET", workspace + "/projects/" + FX.projects.joined.id + "/tasks");
+        assert.equal(tasks.status, 403);
+        assert.deepEqual(tasks.body, DENIED);
+        assert.equal((await call("GET", workspace + "/projects/" + FX.projects.public.id + "/tasks")).status, 403);
+
+        const hydrated = await call("GET", workspace + "/projects?hydrated=true");
+        assert.equal(hydrated.status, 200);
+        assert.deepEqual(hydrated.body.map((project) => project.name), [FX.projects.joined.name, FX.projects.public.name]);
+        assert.deepEqual(hydrated.body.map((project) => project.tasks.map((task) => task.name)), [[FX.tasks.joined.name], [FX.tasks.public.name]]);
+
+        const one = await call("GET", workspace + "/projects/" + FX.projects.joined.id + "/tasks/" + FX.tasks.joined.id);
+        assert.equal(one.status, 200);
+        assert.equal(one.body.name, FX.tasks.joined.name);
+
+        assert.deepEqual(mock.requests.map((request) => [request.method, request.status, request.case]), [
+            ["GET", 403, "tasks.list_joined"],
+            ["GET", 403, "tasks.list_public"],
+            ["GET", 200, "projects.list_hydrated"],
+            ["GET", 200, "task.get_joined"],
+        ]);
+        assert.equal(mock.requests[0].path, "/workspaces/" + mock.workspaceId + "/projects/" + FX.projects.joined.id + "/tasks");
+    });
+});
+
+test("member in profile b: Task required refuses a finished entry and the stop of a timer, not the start", async () => {
+    await withMock({ role: "member", profile: "b" }, async ({ mock, workspace, call }) => {
+        const entry = { start: "2026-12-01T09:00:00Z", end: "2026-12-01T10:00:00Z", projectId: FX.projects.joined.id };
+        const withoutTask = await call("POST", workspace + "/time-entries", entry);
+        assert.equal(withoutTask.status, 400);
+        assert.deepEqual(withoutTask.body, TASK_REQUIRED);
+        assert.equal((await call("POST", workspace + "/time-entries", { ...entry, taskId: FX.tasks.joined.id, description: "done" })).status, 201);
+        const withoutProject = await call("POST", workspace + "/time-entries", { start: entry.start, end: entry.end });
+        assert.deepEqual([withoutProject.status, withoutProject.body], [400, PROJECT_REQUIRED]);
+        const hidden = await call("POST", workspace + "/time-entries", { ...entry, projectId: FX.projects.hidden.id, taskId: FX.tasks.hidden.id });
+        assert.deepEqual([hidden.status, hidden.body], [400, { message: "You dont have a permission for that project.", code: 501 }]);
+
+        const timer = await call("POST", workspace + "/time-entries", { start: new Date().toISOString(), projectId: FX.projects.joined.id });
+        assert.equal(timer.status, 201);
+        const stop = await call("PATCH", workspace + "/user/" + mock.userId + "/time-entries", { end: new Date().toISOString() });
+        assert.deepEqual([stop.status, stop.body], [400, TASK_REQUIRED]);
+        // Adding the task makes the same timer stoppable.
+        assert.equal((await call("PUT", workspace + "/time-entries/" + timer.body.id, { start: timer.body.timeInterval.start, projectId: FX.projects.joined.id, taskId: FX.tasks.joined.id })).status, 200);
+        assert.equal((await call("PATCH", workspace + "/user/" + mock.userId + "/time-entries", { end: new Date().toISOString() })).status, 200);
+
+        const own = await call("GET", workspace + "/user/" + mock.userId + "/time-entries?hydrated=true");
+        assert.equal(own.status, 200);
+        const fixture = own.body.find((row) => row.id === FX.entries.own.id);
+        assert.equal(fixture.project.name, FX.projects.joined.name);
+        assert.equal(fixture.task.name, FX.tasks.joined.name);
+    });
+});
+
+test("member in profile c: creating a task, a tag, a client and a project is refused", async () => {
+    await withMock({ role: "member", profile: "c" }, async ({ workspace, call }) => {
+        const task = await call("POST", workspace + "/projects/" + FX.projects.joined.id + "/tasks", { name: "New task" });
+        assert.deepEqual([task.status, task.body], [403, DENIED]);
+        for (const route of ["/tags", "/clients", "/projects"]) assert.equal((await call("POST", workspace + route, { name: "New" })).status, 403);
+        // Reading stays open.
+        assert.equal((await call("GET", workspace + "/projects/" + FX.projects.joined.id + "/tasks")).status, 200);
+    });
+    await withMock({ role: "member", profile: "a" }, async ({ workspace, call }) => {
+        const created = await call("POST", workspace + "/projects/" + FX.projects.joined.id + "/tasks", { name: "New task" });
+        assert.equal(created.status, 201);
+        const duplicate = await call("POST", workspace + "/projects/" + FX.projects.joined.id + "/tasks", { name: "New task" });
+        assert.deepEqual([duplicate.status, duplicate.body], [400, { message: "Task with name 'New task' already exists", code: 501 }]);
+    });
+});
+
+test("approvals list: a team manager reads it, a member is refused", async () => {
+    await withMock({ role: "team_manager", profile: "a" }, async ({ workspace, call }) => {
+        const listed = await call("GET", workspace + "/approval-requests?status=PENDING");
+        assert.equal(listed.status, 200);
+        assert.equal(listed.body[0].approvalRequest.id, FX.otherApprovalRequestId);
+        assert.equal((await call("PATCH", workspace + "/approval-requests/" + FX.otherApprovalRequestId, { state: "APPROVED" })).status, 200);
+    });
+    await withMock({ role: "member", profile: "a" }, async ({ workspace, call }) => {
+        const listed = await call("GET", workspace + "/approval-requests?status=PENDING");
+        assert.deepEqual([listed.status, listed.body], [403, DENIED]);
+        assert.equal((await call("PATCH", workspace + "/approval-requests/" + FX.otherApprovalRequestId, { state: "APPROVED" })).status, 403);
+        assert.equal((await call("POST", workspace + "/approval-requests", { period: "WEEKLY", periodStart: "2026-11-30T00:00:00Z" })).status, 201);
+    });
+});
+
+test("visibility: the owner sees three projects, the other roles two; a profile inherits profile a", async () => {
+    await withMock({ role: "owner", profile: "a" }, async ({ workspace, call }) => {
+        assert.deepEqual((await call("GET", workspace + "/projects")).body.map((project) => project.name), [FX.projects.joined.name, FX.projects.hidden.name, FX.projects.public.name]);
+        assert.equal((await call("GET", workspace + "/projects/" + FX.projects.hidden.id)).status, 200);
+    });
+    for (const role of ["member", "project_manager", "team_manager"]) {
+        // Profile d did not measure the project routes, so it answers like profile a.
+        await withMock({ role, profile: "d" }, async ({ mock, workspace, call }) => {
+            assert.deepEqual((await call("GET", workspace + "/projects")).body.map((project) => project.name), [FX.projects.joined.name, FX.projects.public.name]);
+            assert.deepEqual((await call("GET", workspace + "/projects?users=" + mock.userId + "&contains-user=true")).body.map((project) => project.name), [FX.projects.joined.name]);
+            assert.equal((await call("GET", workspace + "/projects/" + FX.projects.hidden.id)).status, 403);
+            assert.equal((await call("GET", workspace + "/projects?name=Hidden")).body.length, 0);
+        });
+    }
+    await withMock({ role: "project_manager", profile: "a" }, async ({ workspace, call }) => {
+        assert.equal((await call("PUT", workspace + "/projects/" + FX.projects.joined.id, { name: FX.projects.joined.name, note: "edited" })).status, 200);
+    });
+    await withMock({ role: "member", profile: "a" }, async ({ workspace, call }) => {
+        assert.equal((await call("PUT", workspace + "/projects/" + FX.projects.joined.id, { name: FX.projects.joined.name, note: "edited" })).status, 403);
+    });
+});
+
+test("workspace settings follow the profile", async () => {
+    assert.deepEqual(
+        Object.fromEntries(["forceProjects", "forceTasks", "forceTags", "forceDescription", "onlyAdminsSeeBillableRates", "adminOnlyPages", "lockTimeEntries", "timeTrackingMode"].map((key) => [key, mockWorkspaceSettings("a")[key]])),
+        { forceProjects: true, forceTasks: false, forceTags: false, forceDescription: false, onlyAdminsSeeBillableRates: true, adminOnlyPages: [], lockTimeEntries: null, timeTrackingMode: "DEFAULT" },
+    );
+    await withMock({ role: "member", profile: "b" }, async ({ mock, baseUrl, workspace, call }) => {
+        const listed = await call("GET", baseUrl + "/workspaces");
+        assert.equal(listed.body[0].workspaceSettings.forceTasks, true);
+        assert.deepEqual(listed.body[0].workspaceSettings.adminOnlyPages, ["PROJECT"]);
+        assert.equal((await call("GET", workspace)).body.workspaceSettings.forceTasks, true);
+        assert.equal((await call("GET", baseUrl + "/user")).body.id, mock.userId);
+    });
+    const c = mockWorkspaceSettings("c");
+    assert.deepEqual([c.onlyAdminsCreateProject, c.onlyAdminsCreateTag, c.onlyAdminsCreateTask], [true, true, true]);
+    assert.deepEqual(c.entityCreationPermissions, { whoCanCreateProjectsAndClients: "ADMINS", whoCanCreateTags: "ADMINS", whoCanCreateTasks: "ADMINS" });
+    const d = mockWorkspaceSettings("d");
+    assert.deepEqual([d.onlyAdminsSeeAllTimeEntries, d.onlyAdminsSeePublicProjectsEntries, d.onlyAdminsSeeDashboard], [true, true, true]);
+    const e = mockWorkspaceSettings("e");
+    assert.deepEqual([e.adminOnlyPages, e.onlyAdminsSeeProjectStatus, e.onlyAdminsSeeDashboard], [["TEAM", "REPORTS"], true, true]);
+});
+
+test("a route without a matrix case is a 404 for a member and is logged with case null", async () => {
+    await withMock({ role: "member", profile: "a" }, async ({ mock, workspace, call }) => {
+        const answer = await call("DELETE", workspace + "/tags/" + FX.tag.id);
+        assert.deepEqual([answer.status, answer.body], [404, { code: "not_found", message: "Mock route not found" }]);
+        assert.deepEqual(mock.requests.at(-1), { method: "DELETE", path: "/workspaces/" + mock.workspaceId + "/tags/" + FX.tag.id, status: 404, case: null });
+    });
+    assert.throws(() => createMockClockifyServer({ roleProfile: { matrix, role: "admin", profile: "a" } }), /mock role must be one of/);
+    assert.throws(() => createMockClockifyServer({ roleProfile: { matrix, role: "member", profile: "z" } }), /mock profile must be one of/);
+});
+
+test("default mode is unchanged", async () => {
+    await withMock(null, async ({ mock, baseUrl, workspace, call }) => {
+        assert.equal(mock.role, null);
+        assert.equal(mock.fixtures, null);
+        assert.deepEqual((await call("GET", baseUrl + "/user")).body, { id: mock.userId, email: "mock@example.com", name: "Mock User" });
+        assert.deepEqual((await call("GET", baseUrl + "/workspaces")).body, [{ id: mock.workspaceId, name: "Mock Workspace" }]);
+        assert.deepEqual((await call("GET", workspace + "/tags")).body, [
+            { id: "000000000000000000000101", name: "Deep Work", archived: false },
+            { id: "000000000000000000000102", name: "Review", archived: false },
+        ]);
+        assert.deepEqual((await call("GET", workspace + "/projects")).body, [{ id: "000000000000000000000301", name: "Website", archived: false, clientId: "000000000000000000000201" }]);
+        assert.deepEqual((await call("GET", workspace + "/projects/000000000000000000000301/tasks")).body, []);
+        // No role, no refusal: the default mock lets everybody create a task and has no approvals route.
+        assert.equal((await call("POST", workspace + "/projects/000000000000000000000301/tasks", { name: "Any" })).status, 201);
+        const missing = await call("GET", workspace + "/approval-requests");
+        assert.deepEqual([missing.status, missing.body], [404, { code: "not_found", message: "Mock route not found" }]);
+        assert.deepEqual(mock.requests[0], { method: "GET", path: "/user", status: 200 });
+    });
+});

@@ -63,7 +63,8 @@ formal-verify:
 
 live-harness-tests:
 	node --test scripts/live/orchestrator.test.mjs scripts/live/cleanup.test.mjs \
-		scripts/live/project-update-omission-probe.test.mjs scripts/lib/live-differential.test.mjs
+		scripts/live/project-update-omission-probe.test.mjs scripts/lib/live-differential.test.mjs \
+		scripts/live/role-access-probe.test.mjs
 perfect-live: live-harness-tests sdk-wrapper-build
 	node scripts/run-live-proof.mjs
 
@@ -173,6 +174,7 @@ mock-clockify:
 mock-contract:
 	node --import tsx --test scripts/behavior-parity/behavior-parity.test.mjs
 	node scripts/check-mock-clockify-contract.mjs
+	node --test scripts/mock-clockify-server.role.test.mjs
 replay-fixtures:
 	node --import tsx --test scripts/check-replay-fixtures.test.mjs scripts/probe-and-stamp.test.mjs
 	node --import tsx scripts/check-replay-fixtures.mjs

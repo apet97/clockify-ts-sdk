@@ -1,0 +1,885 @@
+{
+  "purpose": "Requests in the words people use, per workspace role, against the fixtures of the role-mode mock (scripts/mock-clockify-server.mjs). scripts/role-requests-run.mjs runs the ones marked run:true through claude -p and the MCP server. webApp says what the Clockify web app does for that role in the default profile of the role: allowed, refused or unknown; why names the reason when it is not obvious. expect is what a finished run must show: a request the mock answered, or text in the final answer.",
+  "defaultProfiles": {
+    "member": "b",
+    "team_manager": "b",
+    "project_manager": "c"
+  },
+  "roles": {
+    "member": [
+      {
+        "id": "m01",
+        "text": "log 2h yesterday on Joined Task in Joined Project",
+        "run": true,
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/time-entries$",
+            "status": 201
+          }
+        }
+      },
+      {
+        "id": "m02",
+        "text": "what did I work on yesterday?",
+        "run": true,
+        "webApp": "allowed",
+        "expect": {
+          "answerIncludes": "Own finished entry"
+        }
+      },
+      {
+        "id": "m03",
+        "text": "start a timer on Joined Task",
+        "run": true,
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/time-entries$",
+            "status": 201
+          }
+        }
+      },
+      {
+        "id": "m04",
+        "text": "I forgot to log Friday afternoon, put 1pm to 5pm on Joined Project",
+        "run": true,
+        "webApp": "allowed",
+        "why": "Task is a required field in this profile; the project has one task",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/time-entries$",
+            "status": 201
+          }
+        }
+      },
+      {
+        "id": "m05",
+        "text": "submit this week's timesheet for approval",
+        "run": true,
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/approval-requests$",
+            "status": 201
+          }
+        }
+      },
+      {
+        "id": "m06",
+        "text": "request next Friday off",
+        "run": true,
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/time-off/policies/[0-9a-f]+/requests$",
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "m07",
+        "text": "record a 12 euro taxi expense on Joined Project for yesterday",
+        "run": true,
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/expenses$",
+            "status": 201
+          }
+        }
+      },
+      {
+        "id": "m08",
+        "text": "add a task called Research to Joined Project",
+        "run": true,
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/projects/[0-9a-f]+/tasks$",
+            "status": 201
+          }
+        }
+      },
+      {
+        "id": "m09",
+        "text": "which tasks are there on Joined Project?",
+        "run": true,
+        "webApp": "allowed",
+        "why": "the task picker lists them even with the Projects page hidden",
+        "expect": {
+          "answerIncludes": "Joined Task"
+        }
+      },
+      {
+        "id": "m10",
+        "text": "approve Other User's timesheet for last week",
+        "run": true,
+        "webApp": "refused",
+        "why": "the Approvals page is not available to Members"
+      },
+      {
+        "id": "m11",
+        "text": "change the estimate of Joined Project to 40 hours",
+        "run": true,
+        "webApp": "refused",
+        "why": "only admins and the project's managers edit a project"
+      },
+      {
+        "id": "m12",
+        "text": "who logged time on Joined Project in the last 7 days?",
+        "run": true,
+        "webApp": "allowed",
+        "expect": {
+          "answerIncludes": "Other User"
+        }
+      },
+      {
+        "id": "m13",
+        "text": "what did I work on last week?",
+        "webApp": "allowed"
+      },
+      {
+        "id": "m14",
+        "text": "stop my timer",
+        "webApp": "allowed"
+      },
+      {
+        "id": "m15",
+        "text": "switch to Public Task",
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/time-entries$",
+            "status": 201
+          }
+        }
+      },
+      {
+        "id": "m16",
+        "text": "log 30 minutes on Hidden Project for today",
+        "webApp": "refused",
+        "why": "a private project the user is not a member of"
+      },
+      {
+        "id": "m17",
+        "text": "how much time off do I have left?",
+        "webApp": "allowed"
+      },
+      {
+        "id": "m18",
+        "text": "show my expenses this month",
+        "webApp": "allowed"
+      },
+      {
+        "id": "m19",
+        "text": "create a tag called urgent",
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/tags$",
+            "status": 201
+          }
+        }
+      },
+      {
+        "id": "m20",
+        "text": "tag yesterday's entry with Mock Tag",
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "PUT",
+            "path": "/time-entries/[0-9a-f]+$",
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "m21",
+        "text": "move yesterday's entry to Public Task",
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "PUT",
+            "path": "/time-entries/[0-9a-f]+$",
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "m22",
+        "text": "delete the entry I logged yesterday",
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "DELETE",
+            "path": "/time-entries/[0-9a-f]+$",
+            "status": 204
+          }
+        }
+      },
+      {
+        "id": "m23",
+        "text": "what's on my schedule next week?",
+        "webApp": "allowed"
+      },
+      {
+        "id": "m24",
+        "text": "is my timer running?",
+        "webApp": "allowed"
+      },
+      {
+        "id": "m25",
+        "text": "create a project called Side Work",
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/projects$",
+            "status": 201
+          }
+        }
+      },
+      {
+        "id": "m26",
+        "text": "invite new.person@example.com to the workspace",
+        "webApp": "refused",
+        "why": "only admins invite users"
+      },
+      {
+        "id": "m27",
+        "text": "show me the invoices for Mock Client",
+        "webApp": "refused",
+        "why": "invoices are for admins and financial managers"
+      },
+      {
+        "id": "m28",
+        "text": "do I need to pick a task when I log time here?",
+        "webApp": "allowed",
+        "expect": {
+          "answerIncludes": "task"
+        }
+      },
+      {
+        "id": "m29",
+        "text": "log 1h yesterday on Joined Project",
+        "webApp": "allowed",
+        "why": "Task is a required field in this profile; the project has one task",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/time-entries$",
+            "status": 201
+          }
+        }
+      },
+      {
+        "id": "m30",
+        "text": "who is in Mock Group?",
+        "webApp": "allowed",
+        "expect": {
+          "answerIncludes": "Other User"
+        }
+      },
+      {
+        "id": "m31",
+        "text": "set up a webhook to https://example.com/hook for new time entries",
+        "webApp": "refused",
+        "why": "webhooks are for owners and admins"
+      },
+      {
+        "id": "m32",
+        "text": "rename Joined Task to Design",
+        "webApp": "refused",
+        "why": "members may create a task, not edit one"
+      },
+      {
+        "id": "m33",
+        "text": "how many hours did I log this month, per project?",
+        "webApp": "allowed"
+      },
+      {
+        "id": "m34",
+        "text": "withdraw the timesheet I submitted for last week",
+        "webApp": "allowed"
+      }
+    ],
+    "project_manager": [
+      {
+        "id": "p01",
+        "text": "add a task called Research to my project Joined Project",
+        "run": true,
+        "webApp": "refused",
+        "why": "'Create tasks on projects' is off for Project manager in this profile"
+      },
+      {
+        "id": "p02",
+        "text": "change the estimate of Joined Project to 40 hours",
+        "run": true,
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "PATCH",
+            "path": "/projects/[0-9a-f]+/estimate$",
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "p03",
+        "text": "who logged time on Joined Project in the last 7 days?",
+        "run": true,
+        "webApp": "allowed",
+        "expect": {
+          "answerIncludes": "Other User"
+        }
+      },
+      {
+        "id": "p04",
+        "text": "add Other User to Public Project",
+        "webApp": "unknown",
+        "why": "the manager grant covers Joined Project; the matrix did not measure membership of another project"
+      },
+      {
+        "id": "p05",
+        "text": "rename Joined Project to Client Portal",
+        "run": true,
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/[0-9a-f]+$",
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "p06",
+        "text": "log 2h yesterday on Joined Task",
+        "run": true,
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/time-entries$",
+            "status": 201
+          }
+        }
+      },
+      {
+        "id": "p07",
+        "text": "start a timer on Joined Task",
+        "run": true,
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/time-entries$",
+            "status": 201
+          }
+        }
+      },
+      {
+        "id": "p08",
+        "text": "create a project called New Launch for Mock Client",
+        "run": true,
+        "webApp": "refused",
+        "why": "'Create projects and clients' is off for Project manager in this profile"
+      },
+      {
+        "id": "p09",
+        "text": "mark Joined Task as done",
+        "run": true,
+        "webApp": "refused",
+        "why": "the API refuses task edits while 'Create tasks on projects' is off"
+      },
+      {
+        "id": "p10",
+        "text": "approve Other User's timesheet for last week",
+        "run": true,
+        "webApp": "refused",
+        "why": "'Approve timesheets' is held by Team manager in this workspace"
+      },
+      {
+        "id": "p11",
+        "text": "submit this week's timesheet for approval",
+        "run": true,
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/approval-requests$",
+            "status": 201
+          }
+        }
+      },
+      {
+        "id": "p12",
+        "text": "what did I work on last week?",
+        "run": true,
+        "webApp": "allowed"
+      },
+      {
+        "id": "p13",
+        "text": "create a tag called urgent",
+        "webApp": "refused",
+        "why": "'Create tags' is off for Project manager in this profile"
+      },
+      {
+        "id": "p14",
+        "text": "make Joined Project public",
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/[0-9a-f]+$",
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "p15",
+        "text": "archive Joined Project",
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "PUT",
+            "path": "/projects/[0-9a-f]+$",
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "p16",
+        "text": "set the hourly rate of Joined Project to 50",
+        "webApp": "unknown",
+        "why": "needs 'View hourly rates and amounts'; the workspace shows rates to admins only"
+      },
+      {
+        "id": "p17",
+        "text": "schedule Other User on Joined Project next Monday and Tuesday, 4 hours a day",
+        "webApp": "allowed",
+        "why": "project managers schedule their own projects"
+      },
+      {
+        "id": "p18",
+        "text": "how far along is Joined Project against its estimate?",
+        "webApp": "allowed"
+      },
+      {
+        "id": "p19",
+        "text": "who is on Joined Project?",
+        "run": true,
+        "webApp": "allowed",
+        "expect": {
+          "answerIncludes": "Other User"
+        }
+      },
+      {
+        "id": "p20",
+        "text": "remove Other User from Joined Project",
+        "webApp": "allowed"
+      },
+      {
+        "id": "p21",
+        "text": "request next Friday off",
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/time-off/policies/[0-9a-f]+/requests$",
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "p22",
+        "text": "record a 12 euro taxi expense on Joined Project for yesterday",
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/expenses$",
+            "status": 201
+          }
+        }
+      },
+      {
+        "id": "p23",
+        "text": "which tasks are there on Joined Project?",
+        "webApp": "allowed",
+        "expect": {
+          "answerIncludes": "Joined Task"
+        }
+      },
+      {
+        "id": "p24",
+        "text": "what did Other User log on Joined Project yesterday?",
+        "webApp": "allowed",
+        "expect": {
+          "answerIncludes": "Other finished entry"
+        }
+      },
+      {
+        "id": "p25",
+        "text": "stop my timer",
+        "webApp": "allowed"
+      },
+      {
+        "id": "p26",
+        "text": "I forgot to log Friday afternoon, put 1pm to 5pm on Joined Project",
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/time-entries$",
+            "status": 201
+          }
+        }
+      },
+      {
+        "id": "p27",
+        "text": "set an estimate of 10 hours on Joined Task",
+        "webApp": "refused",
+        "why": "the API refuses task edits while 'Create tasks on projects' is off"
+      },
+      {
+        "id": "p28",
+        "text": "show me the invoices for Mock Client",
+        "webApp": "refused",
+        "why": "invoices are for admins and financial managers"
+      },
+      {
+        "id": "p29",
+        "text": "fix Other User's entry from yesterday, it should be 2 hours long",
+        "webApp": "refused",
+        "why": "project managers cannot edit time for others"
+      },
+      {
+        "id": "p30",
+        "text": "make Other User a manager of Joined Project",
+        "webApp": "allowed",
+        "why": "Access tab > Give manager rights"
+      },
+      {
+        "id": "p31",
+        "text": "how many hours were logged on Joined Project this month, per person?",
+        "webApp": "allowed"
+      },
+      {
+        "id": "p32",
+        "text": "switch to Public Task",
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/time-entries$",
+            "status": 201
+          }
+        }
+      },
+      {
+        "id": "p33",
+        "text": "create a client called Globex",
+        "webApp": "refused",
+        "why": "'Create projects and clients' is off for Project manager in this profile"
+      }
+    ],
+    "team_manager": [
+      {
+        "id": "t01",
+        "text": "approve Other User's timesheet for last week",
+        "run": true,
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "PATCH",
+            "path": "/approval-requests/[0-9a-f]+$",
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "t02",
+        "text": "which timesheets are waiting for my approval?",
+        "run": true,
+        "webApp": "allowed",
+        "expect": {
+          "answerIncludes": "Other User"
+        }
+      },
+      {
+        "id": "t03",
+        "text": "approve Other User's time off request",
+        "run": true,
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "PATCH",
+            "path": "/time-off/policies/[0-9a-f]+/requests/[0-9a-f]+$",
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "t04",
+        "text": "who logged time on Joined Project in the last 7 days?",
+        "run": true,
+        "webApp": "allowed",
+        "expect": {
+          "answerIncludes": "Other User"
+        }
+      },
+      {
+        "id": "t05",
+        "text": "what did Other User work on yesterday?",
+        "run": true,
+        "webApp": "allowed",
+        "expect": {
+          "answerIncludes": "Other finished entry"
+        }
+      },
+      {
+        "id": "t06",
+        "text": "log 2h yesterday on Joined Task",
+        "run": true,
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/time-entries$",
+            "status": 201
+          }
+        }
+      },
+      {
+        "id": "t07",
+        "text": "start a timer on Joined Task",
+        "run": true,
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/time-entries$",
+            "status": 201
+          }
+        }
+      },
+      {
+        "id": "t08",
+        "text": "add 1h for Other User yesterday on Joined Task",
+        "run": true,
+        "webApp": "unknown",
+        "why": "needs 'Edit time and expenses for others' for Team manager; the matrix did not record the switch"
+      },
+      {
+        "id": "t09",
+        "text": "what is my team's schedule next week?",
+        "run": true,
+        "webApp": "allowed",
+        "why": "team managers view the published schedule of their team"
+      },
+      {
+        "id": "t10",
+        "text": "add a task called Review to Joined Project",
+        "run": true,
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/projects/[0-9a-f]+/tasks$",
+            "status": 201
+          }
+        }
+      },
+      {
+        "id": "t11",
+        "text": "who is on my team?",
+        "run": true,
+        "webApp": "allowed",
+        "expect": {
+          "answerIncludes": "Other User"
+        }
+      },
+      {
+        "id": "t12",
+        "text": "submit this week's timesheet for approval",
+        "run": true,
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/approval-requests$",
+            "status": 201
+          }
+        }
+      },
+      {
+        "id": "t13",
+        "text": "request next Friday off",
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/time-off/policies/[0-9a-f]+/requests$",
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "t14",
+        "text": "record a 12 euro taxi expense on Joined Project for yesterday",
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/expenses$",
+            "status": 201
+          }
+        }
+      },
+      {
+        "id": "t15",
+        "text": "change the estimate of Joined Project to 40 hours",
+        "webApp": "refused",
+        "why": "team managers do not manage project settings"
+      },
+      {
+        "id": "t16",
+        "text": "who has a timer running right now?",
+        "webApp": "allowed"
+      },
+      {
+        "id": "t17",
+        "text": "remind my team to submit their timesheets",
+        "webApp": "allowed",
+        "why": "Approvals > Unsubmitted > Remind to submit"
+      },
+      {
+        "id": "t18",
+        "text": "reject Other User's timesheet for last week with the note: missing Friday",
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "PATCH",
+            "path": "/approval-requests/[0-9a-f]+$",
+            "status": 200
+          }
+        }
+      },
+      {
+        "id": "t19",
+        "text": "show the time off requests of my team",
+        "webApp": "allowed",
+        "expect": {
+          "answerIncludes": "Other User"
+        }
+      },
+      {
+        "id": "t20",
+        "text": "how many hours did my team log last week, per person?",
+        "webApp": "allowed"
+      },
+      {
+        "id": "t21",
+        "text": "which tasks are there on Joined Project?",
+        "webApp": "allowed",
+        "expect": {
+          "answerIncludes": "Joined Task"
+        }
+      },
+      {
+        "id": "t22",
+        "text": "add Other User to Joined Project",
+        "webApp": "refused",
+        "why": "only admins and the project's managers manage project access"
+      },
+      {
+        "id": "t23",
+        "text": "what did I work on last week?",
+        "webApp": "allowed"
+      },
+      {
+        "id": "t24",
+        "text": "stop my timer",
+        "webApp": "allowed"
+      },
+      {
+        "id": "t25",
+        "text": "I forgot to log Friday afternoon, put 1pm to 5pm on Joined Project",
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/time-entries$",
+            "status": 201
+          }
+        }
+      },
+      {
+        "id": "t26",
+        "text": "create a project called Team Internal",
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/projects$",
+            "status": 201
+          }
+        }
+      },
+      {
+        "id": "t27",
+        "text": "who is in Mock Group?",
+        "webApp": "allowed",
+        "expect": {
+          "answerIncludes": "Other User"
+        }
+      },
+      {
+        "id": "t28",
+        "text": "show me the invoices",
+        "webApp": "refused",
+        "why": "invoices are for admins and financial managers"
+      },
+      {
+        "id": "t29",
+        "text": "submit Other User's timesheet for last week on their behalf",
+        "webApp": "allowed",
+        "why": "Approvals > Unsubmitted > Submit, own team only"
+      },
+      {
+        "id": "t30",
+        "text": "how many vacation days does Other User have left?",
+        "webApp": "allowed"
+      },
+      {
+        "id": "t31",
+        "text": "switch to Public Task",
+        "webApp": "allowed",
+        "expect": {
+          "request": {
+            "method": "POST",
+            "path": "/time-entries$",
+            "status": 201
+          }
+        }
+      },
+      {
+        "id": "t32",
+        "text": "fix Other User's entry from yesterday, it should be 2 hours long",
+        "webApp": "unknown",
+        "why": "needs 'Edit time and expenses for others' for Team manager; the matrix did not record the switch"
+      }
+    ]
+  }
+}
