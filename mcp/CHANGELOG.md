@@ -31,6 +31,10 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
   the cause and the key is fine.
 - `clockify_reports_summary`, `clockify_reports_detailed` and `clockify_reports_weekly` run again without amounts when
   the role may not see them, and warn with `amounts_hidden`.
+- A refused read of other people's assignments and a refused change of another user's time say whether
+  `View everyone’s assignments` and `Edit time and expenses for others` are on, as the workspace settings show them.
+  `clockify_status` lists the two switches while they are off, and tells a team manager when the team's time can be
+  changed.
 - `entry_locked`, `manual_time_tracking_disabled`, `feature_unavailable` and `active_resource_delete_blocked` keep
   their own recovery in the workflow tools.
 - A project or a task that is not found says that a private project is visible only to its members, and offers

@@ -202,6 +202,63 @@ describe("a 403 names the switch or the role that is needed", () => {
     });
 });
 
+describe("two switches the workspace settings show", () => {
+    it("says that \"View everyone’s assignments\" is off when the assignment list is refused", async () => {
+        const refused = await call(roleContext({ ...OPEN, everyoneSeesAssignments: false }), "clockify_scheduling_assignments_list", { start: "2026-01-05T00:00:00Z", end: "2026-01-12T00:00:00Z" });
+
+        expect(refused.error).toMatchObject({ code: "auth_or_permission", status: 403 });
+        expect(refused.recovery?.hint).toContain('"View everyone’s assignments" is off');
+        expect(refused.recovery?.hint).toContain("Workspace settings > Roles & permissions");
+        expect(refused.recovery?.hint).toContain("owner or admin");
+    });
+
+    it("names the other switch when the assignments are visible and the call is still refused", async () => {
+        const refused = await call(roleContext({ ...OPEN, everyoneSeesAssignments: true }), "clockify_scheduling_assignments_list", { start: "2026-01-05T00:00:00Z", end: "2026-01-12T00:00:00Z" });
+
+        expect(refused.recovery?.hint).not.toContain("is off");
+        expect(refused.recovery?.hint).toContain('"Create and manage assignments"');
+    });
+
+    it("says that \"Edit time and expenses for others\" is off when another user's entry is refused", async () => {
+        const refused = await call(roleContext({ ...OPEN, managersEditTeamTime: false }), "clockify_entries_get", { timeEntryId: "5f0000000000000000000501" });
+
+        expect(refused.error).toMatchObject({ code: "auth_or_permission", status: 403 });
+        expect(refused.recovery?.hint).toContain('"Edit time and expenses for others" is off');
+        expect(refused.recovery?.hint).toContain("team manager");
+        expect(refused.recovery?.hint).toContain("Workspace settings > Roles & permissions");
+    });
+
+    it("says that the switch is on and the user is outside the team when the entry is still refused", async () => {
+        const refused = await call(roleContext({ ...OPEN, managersEditTeamTime: true }), "clockify_entries_get", { timeEntryId: "5f0000000000000000000501" });
+
+        expect(refused.recovery?.hint).toContain('"Edit time and expenses for others" is on');
+        expect(refused.recovery?.hint).toContain("the users they manage");
+    });
+
+    it("lists both switches in the status of a team manager while they are off", async () => {
+        const status = await call(roleContext({ ...OPEN, everyoneSeesAssignments: false, managersEditTeamTime: false }, ownAccount(["TEAM_MANAGER"])), "clockify_status");
+
+        expect(status.data.access?.limits.map((limit) => limit.setting)).toEqual(expect.arrayContaining(["View everyone’s assignments", "Edit time and expenses for others"]));
+        expect(status.data.access?.cannot.join(" ")).toContain("another user's time");
+    });
+
+    it("tells a team manager that the team's time can be changed once the switch is on", async () => {
+        const status = await call(roleContext({ ...OPEN, everyoneSeesAssignments: true, managersEditTeamTime: true }, ownAccount(["TEAM_MANAGER"])), "clockify_status");
+
+        expect(status.data.access?.limits.map((limit) => limit.setting)).not.toContain("Edit time and expenses for others");
+        expect(status.data.access?.limits.map((limit) => limit.setting)).not.toContain("View everyone’s assignments");
+        expect(status.data.access?.can.join(" ")).toContain("add or change time for the users you manage");
+        expect(status.data.access?.cannot.join(" ")).not.toContain("another user's time");
+    });
+
+    it("does not list the team-time switch for a member, who cannot use it", async () => {
+        const status = await call(roleContext({ ...OPEN, everyoneSeesAssignments: false, managersEditTeamTime: false }, ownAccount([])), "clockify_status");
+
+        expect(status.data.access?.limits.map((limit) => limit.setting)).toContain("View everyone’s assignments");
+        expect(status.data.access?.limits.map((limit) => limit.setting)).not.toContain("Edit time and expenses for others");
+    });
+});
+
 describe("clockify_status helps with dates and with the first step", () => {
     it("returns the current time and the user's time zone", async () => {
         const status = await call(roleContext(OPEN, ownAccount([])), "clockify_status");

@@ -13,6 +13,10 @@ export interface WorkspaceAccess {
     onlyAdminsCreateTag: boolean;
     onlyAdminsSeeAllTimeEntries: boolean;
     onlyAdminsSeeBillableRates: boolean;
+    /** "Edit time and expenses for others": whether a team manager may add or change the time of the users they manage. */
+    managersEditTeamTime?: boolean;
+    /** "View everyone’s assignments": whether a role that does not manage assignments sees other people's. */
+    everyoneSeesAssignments?: boolean;
     /** The timesheet approval period, when timesheets are approved in the workspace. */
     approvalPeriod?: string;
     weekStart?: string;
@@ -34,6 +38,8 @@ export const ROLE_SETTINGS = {
     timeVisibility: { name: "Whose time and expenses can this role see", where: ROLES_PAGE },
     rates: { name: "View hourly rates and amounts", where: ROLES_PAGE },
     requiredFields: { name: "Time entry required fields", where: TIME_TRACKING_PAGE },
+    editOthersTime: { name: "Edit time and expenses for others", where: ROLES_PAGE },
+    assignmentsVisibility: { name: "View everyone’s assignments", where: ROLES_PAGE },
 } as const;
 
 type RoleSetting = (typeof ROLE_SETTINGS)[keyof typeof ROLE_SETTINGS];
@@ -79,6 +85,7 @@ export function readWorkspaceAccess(workspace: unknown): WorkspaceAccess | undef
     ];
     const pages = settings.adminOnlyPages;
     const approval = settings.approvalSettings as { approvalEnabled?: unknown; approvalPeriod?: unknown } | undefined;
+    const scheduling = settings.schedulingSettings as { everyoneCanSeeAllAssignments?: unknown } | undefined;
     return {
         requiredFields: required.filter(([key]) => settings[key] === true).map(([, field]) => field),
         adminOnlyPages: Array.isArray(pages) ? pages.filter((page): page is string => typeof page === "string") : [],
@@ -87,6 +94,8 @@ export function readWorkspaceAccess(workspace: unknown): WorkspaceAccess | undef
         onlyAdminsCreateTag: settings.onlyAdminsCreateTag === true,
         onlyAdminsSeeAllTimeEntries: settings.onlyAdminsSeeAllTimeEntries === true,
         onlyAdminsSeeBillableRates: settings.onlyAdminsSeeBillableRates === true,
+        ...(typeof settings.canManagerEditUsersTime === "boolean" ? { managersEditTeamTime: settings.canManagerEditUsersTime } : {}),
+        ...(typeof scheduling?.everyoneCanSeeAllAssignments === "boolean" ? { everyoneSeesAssignments: scheduling.everyoneCanSeeAllAssignments } : {}),
         ...(approval?.approvalEnabled === true && typeof approval.approvalPeriod === "string" ? { approvalPeriod: approval.approvalPeriod } : {}),
         ...(typeof settings.weekStart === "string" ? { weekStart: settings.weekStart } : {}),
     };
@@ -239,6 +248,16 @@ const PERMISSION_RULES: readonly PermissionRule[] = [
     },
     {
         tools: /^clockify_(?:entries|timer)_/,
+        when: (access) => access.managersEditTeamTime === false,
+        hint: `Another user's time is for workspace owners and admins to add or change: "${ROLE_SETTINGS.editOthersTime.name}" is off, so a team manager may not either. ${WHO} to turn it on for the Team manager role (${ROLES_PAGE}), or to make the change. Your own entries stay editable.`,
+    },
+    {
+        tools: /^clockify_(?:entries|timer)_/,
+        when: (access) => access.managersEditTeamTime === true,
+        hint: `"${ROLE_SETTINGS.editOthersTime.name}" is on, so a team manager adds and changes time for the users they manage. This user is not one of yours, or your role is not team manager; an owner or admin can make the change. Your own entries stay editable.`,
+    },
+    {
+        tools: /^clockify_(?:entries|timer)_/,
         hint: `Another user's time is for workspace owners and admins to add or change, and for a team manager while "Edit time and expenses for others" is on (${ROLES_PAGE}). Your own entries stay editable.`,
     },
     {
@@ -256,6 +275,11 @@ const PERMISSION_RULES: readonly PermissionRule[] = [
     {
         tools: /webhook/,
         hint: "Webhooks are open to workspace owners and admins only. Ask one of them to set the webhook up.",
+    },
+    {
+        tools: /^clockify_scheduling_(?:assignments_list|assignments_list_per_project|capacity)$/,
+        when: (access) => access.everyoneSeesAssignments === false,
+        hint: `This role may not see other people's assignments: "${ROLE_SETTINGS.assignmentsVisibility.name}" is off. ${switchOn(ROLE_SETTINGS.assignmentsVisibility)}. A role with "Create and manage assignments" sees them too.`,
     },
     {
         tools: /^clockify_(?:scheduling|schedule)_/,
@@ -339,7 +363,10 @@ export function accessReport(known: readonly string[] | "hidden" | "unknown", ac
         "edit and delete your own entries",
         "submit your own timesheet, request time off, record your own expenses",
     ];
-    const cannot = ["invoices and webhooks (owners and admins only)", "add or change another user's time"];
+    const cannot = ["invoices and webhooks (owners and admins only)"];
+    const teamManager = roles?.includes("TEAM_MANAGER") ?? false;
+    if (teamManager && access?.managersEditTeamTime === true) can.push("add or change time for the users you manage");
+    else cannot.push("add or change another user's time");
     if (roles?.includes("PROJECT_MANAGER")) can.push("change the projects you manage: tasks, estimate, members");
     else cannot.push("change a project's settings, estimate or members (its manager or an admin can)");
     if (roles?.includes("TEAM_MANAGER")) can.push("see and approve your team's timesheets and time off");
@@ -356,6 +383,12 @@ export function accessReport(known: readonly string[] | "hidden" | "unknown", ac
         if (access.onlyAdminsCreateTask) closed(ROLE_SETTINGS.createTasks, "Creating and editing tasks is refused.");
         if (access.onlyAdminsCreateTag) closed(ROLE_SETTINGS.createTags, "Creating tags is refused.");
         if (access.onlyAdminsSeeBillableRates) closed(ROLE_SETTINGS.rates, "Rates and amounts are left out of entries and reports for this role.");
+        if (teamManager && access.managersEditTeamTime === false) {
+            closed(ROLE_SETTINGS.editOthersTime, "Off: a team manager cannot add or change time for the users they manage.");
+        }
+        if (access.everyoneSeesAssignments === false) {
+            closed(ROLE_SETTINGS.assignmentsVisibility, 'Off for at least one role, which is then refused the assignments of other people. A role with "Create and manage assignments" still sees them.');
+        }
         if (access.onlyAdminsSeeAllTimeEntries) {
             closed(ROLE_SETTINGS.timeVisibility, 'Set to "Their own only": other people\'s entries are refused and reports show only your own time.');
         }
