@@ -127,6 +127,40 @@ describe("a script working as a member where task lists are closed and a task is
     });
 });
 
+describe("a script working as a member where every entry needs a tag and a description", () => {
+    it("is refused before the write, branches on the code and logs the entry with both", async () => {
+        const { call, served } = await session("member", "f");
+
+        const entry = { project: FX.projects.joined.name, task: FX.tasks.joined.name, start: yesterdayAt(9), end: yesterdayAt(10) };
+        const refused = await call("clockify_log_work", entry);
+        expect(refused.error?.code).toBe("invalid_request");
+        expect(refused.error?.message).toContain("tag");
+        expect(refused.error?.message).toContain("description");
+        expect(served().filter((line) => line.startsWith("POST"))).toEqual([]);
+
+        const retried = refused.error?.code === "invalid_request" ? await call("clockify_log_work", { ...entry, tag: FX.tag.name, description: "Role test" }) : refused;
+        expect(retried.error).toBeUndefined();
+        expect(served()).toContain("POST 201 entry.create_past_with_tag_and_description");
+    });
+
+    it("stops a timer that lacks both by setting them in the same call", async () => {
+        const { call, served } = await session("member", "f");
+
+        const started = await call("clockify_start_work", { project: FX.projects.joined.name, task: FX.tasks.joined.name });
+        expect(started.ok).toBe(true);
+        expect(started.warnings?.map((warning) => warning.code)).toContain("required_field_missing");
+
+        const refused = await call("clockify_stop_work");
+        expect(refused.error?.code).toBe("invalid_request");
+        expect(refused.recovery?.hint).toContain("Time entry required fields");
+
+        const stopped = await call("clockify_stop_work", { tag: FX.tag.name, description: "Role test" });
+        expect(stopped.error).toBeUndefined();
+        expect(stopped.ok).toBe(true);
+        expect(served().filter((line) => line.startsWith("PATCH"))).toEqual(["PATCH 400 timer.stop_without_tag_or_description", "PATCH 200 timer.stop_with_task"]);
+    });
+});
+
 describe("a script working as a team manager who may not see amounts", () => {
     it("gets the team's week without amounts, and is told so", async () => {
         const { call, served } = await session("team_manager", "b");

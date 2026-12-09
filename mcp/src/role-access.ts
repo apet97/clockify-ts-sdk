@@ -150,7 +150,7 @@ export function requiredFieldsHint(fields: readonly RequiredField[]): string {
 export function requiredFieldsRefused(detail: string): RequiredField[] {
     const fields: RequiredField[] = [];
     for (const field of ["project", "task", "tag", "description"] as const) {
-        if (new RegExp(`\\b${field}s? (?:is|are) either required`, "i").test(detail)) fields.push(field);
+        if (new RegExp(`\\b${field}s? (?:is|are) (?:either )?required`, "i").test(detail)) fields.push(field);
     }
     return fields;
 }

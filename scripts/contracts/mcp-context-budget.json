@@ -9,9 +9,9 @@
     },
     "full": {
       "tools": 165,
-      "proxyTokens": 33159,
-      "modelBytes": 134943,
-      "wireBytes": 202748,
+      "proxyTokens": 33162,
+      "modelBytes": 134956,
+      "wireBytes": 202761,
       "toolProxyTokens": 1633
     },
     "lean,reports": {
@@ -30,9 +30,9 @@
     },
     "full,group:api": {
       "tools": 340,
-      "proxyTokens": 86929,
-      "modelBytes": 375623,
-      "wireBytes": 567343,
+      "proxyTokens": 86932,
+      "modelBytes": 375636,
+      "wireBytes": 567356,
       "toolProxyTokens": 2723
     }
   },

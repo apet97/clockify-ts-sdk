@@ -26,7 +26,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
   information off). `clockify_tasks_list` reads the tasks the same way.
 - A finished entry that lacks a field the workspace requires is refused before the write, with the field and the
   setting named. A timer that is started without one carries the warning `required_field_missing`, and a refused stop
-  says how to set the field.
+  says how to set the field. This holds for Project, Task, Tag and Description.
 - A 403 names the switch or the role the action needs. For a tool without a rule of its own it says that the role is
   the cause and the key is fine.
 - `clockify_reports_summary`, `clockify_reports_detailed` and `clockify_reports_weekly` run again without amounts when
@@ -36,7 +36,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - A project or a task that is not found says that a private project is visible only to its members, and offers
   `clockify_tasks_create` for a missing task.
 - `clockify_review_day` and `clockify_review_week` flag a missing task or tag where the workspace requires it.
-- The descriptions of the invoice and webhook tools start with `Admins only.`
+- The descriptions of the invoice and webhook tools and of `clockify_entity_changes_list` start with `Admins only.`
 
 ## [0.1.0] — 2026-12-02
 

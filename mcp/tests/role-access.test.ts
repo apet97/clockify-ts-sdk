@@ -293,6 +293,21 @@ describe("required fields", () => {
         expect(result.recovery).toMatchObject({ tool: "clockify_fix_entry", args: { entry_id: "5f0000000000000000000501" } });
         expect(result.recovery?.hint).toContain('"Time entry required fields"');
     });
+
+    it.each([
+        ["description", "Time entry couldn't be created. Description is required field. Please change your input or update your workspace settings."],
+        ["tag", "Time entry couldn't be created. Tags are either required or one of the given tags is archived. Please change your input or update your workspace settings."],
+    ])("reads Clockify's own words for a missing %s when the settings it holds are older than the rule", async (field, message) => {
+        const running = { id: "5f0000000000000000000501", userId: ME.id, projectId: PROJECT.id, timeInterval: { start: "2026-01-05T09:00:00Z", end: null } };
+        const refusal = () => new ClockifyApiError({ statusCode: 400, body: { message, code: 501 } });
+        const { ctx } = roleContext({ required: ["project"], running, stop: refusal });
+
+        const result = envelope(await runWorkflow("clockify_stop_work", {}, () => stopWork(ctx, {})));
+
+        expect(result.error?.code).toBe("invalid_request");
+        expect(result.error?.message).toContain(field);
+        expect(result.recovery?.hint).toContain('"Time entry required fields"');
+    });
 });
 
 describe("user names when the role cannot list users", () => {
