@@ -386,10 +386,12 @@ export function createMockClockifyServer(options = {}) {
 //   no_project       a timer without a project starts like one without a task and cannot be stopped
 //   other_entry      GET and DELETE of somebody else's entry answer like listing and updating it
 // Profile f (Tag and Description required) holds the entry cases alone; every other request answers as in profile a.
+// Profile g (View everyone's assignments and Edit time and expenses for others on) holds two cases, which answer the
+// assignment list and an entry for another user; every other request answers as in profile a.
 // ---------------------------------------------------------------------------------------------------------------------
 
 export const MOCK_ROLES = Object.freeze(["owner", "member", "project_manager", "team_manager"]);
-export const MOCK_PROFILES = Object.freeze(["a", "b", "c", "d", "e", "f"]);
+export const MOCK_PROFILES = Object.freeze(["a", "b", "c", "d", "e", "f", "g"]);
 
 export const MOCK_ROLE_FIXTURES = Object.freeze({
     otherUserId: "0000000000000000000000b2",
@@ -454,6 +456,8 @@ export function mockWorkspaceSettings(profile) {
         onlyAdminsCreateTag: false,
         onlyAdminsCreateTask: false,
         timeTrackingMode: "DEFAULT",
+        canManagerEditUsersTime: false,
+        schedulingSettings: { enabled: true, everyoneCanSeeAllAssignments: false },
         isProjectPublicByDefault: false,
         onlyAdminsSeeProjectStatus: false,
         entityCreationPermissions: {
@@ -486,6 +490,9 @@ export function mockWorkspaceSettings(profile) {
     } else if (profile === "f") {
         settings.forceTags = true;
         settings.forceDescription = true;
+    } else if (profile === "g") {
+        settings.canManagerEditUsersTime = true;
+        settings.schedulingSettings = { enabled: true, everyoneCanSeeAllAssignments: true };
     }
     return settings;
 }
@@ -967,7 +974,7 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
             const complete = body.end != null;
             let caseId;
             let derived;
-            if (ownerId !== userId) caseId = "entry.create_for_other";
+            if (ownerId !== userId) caseId = cases.has("entry.create_for_other_switch_on") ? "entry.create_for_other_switch_on" : "entry.create_for_other";
             else if (kind === "hidden") caseId = "entry.create_on_hidden_project";
             else if (profile === "f" && body.projectId && cases.has("entry.create_past_without_tag")) {
                 // Clockify names the description first when both are missing.
@@ -1251,7 +1258,9 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
         }
 
         if (resource === "scheduling" && id === "assignments" && method === "GET") {
-            if (rest.length === 3 && sub === "all") return answer("scheduling.assignments_list", () => list(state.assignments));
+            if (rest.length === 3 && sub === "all") {
+                    return answer(cases.has("scheduling.assignments_list_switch_on") ? "scheduling.assignments_list_switch_on" : "scheduling.assignments_list", () => list(state.assignments));
+                }
             if (rest.length === 5 && sub === "users" && subId === userId && rest[4] === "totals") {
                 return answer("scheduling.totals_own", () => ({ userId, workspaceId, totalHours: 0, capacityPerDay: 28800, workingDays: ["MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY"], totalHoursPerDay: [] }));
             }

@@ -201,6 +201,29 @@ test("workspace settings follow the profile", async () => {
     assert.deepEqual([e.adminOnlyPages, e.onlyAdminsSeeProjectStatus, e.onlyAdminsSeeDashboard], [["TEAM", "REPORTS"], true, true]);
 });
 
+test("profile g: the two switches open the assignment list and, for a team manager, another user's time", async () => {
+    const range = "?start=2024-01-01T00:00:00Z&end=2024-01-31T00:00:00Z";
+    const entry = { start: "2024-01-11T11:00:00Z", end: "2024-01-11T12:00:00Z", projectId: FX.projects.public.id, description: "for a teammate" };
+    const answers = {};
+    for (const [role, profile] of [["member", "a"], ["member", "g"], ["team_manager", "a"], ["team_manager", "g"]]) {
+        await withMock({ role, profile }, async ({ mock, workspace, call }) => {
+            const listed = await call("GET", workspace + "/scheduling/assignments/all" + range);
+            const created = await call("POST", workspace + "/user/" + FX.otherUserId + "/time-entries", entry);
+            answers[role + "/" + profile] = [listed.status, mock.requests.at(-2).case, created.status, mock.requests.at(-1).case];
+        });
+    }
+    assert.deepEqual(answers, {
+        "member/a": [403, "scheduling.assignments_list", 403, "entry.create_for_other"],
+        "member/g": [200, "scheduling.assignments_list_switch_on", 403, "entry.create_for_other_switch_on"],
+        "team_manager/a": [403, "scheduling.assignments_list", 403, "entry.create_for_other"],
+        "team_manager/g": [200, "scheduling.assignments_list_switch_on", 201, "entry.create_for_other_switch_on"],
+    });
+    const g = mockWorkspaceSettings("g");
+    assert.deepEqual([g.canManagerEditUsersTime, g.schedulingSettings.everyoneCanSeeAllAssignments], [true, true]);
+    const a = mockWorkspaceSettings("a");
+    assert.deepEqual([a.canManagerEditUsersTime, a.schedulingSettings.everyoneCanSeeAllAssignments], [false, false]);
+});
+
 test("a route without a matrix case is a 404 for a member and is logged with case null", async () => {
     await withMock({ role: "member", profile: "a" }, async ({ mock, workspace, call }) => {
         const answer = await call("DELETE", workspace + "/tags/" + FX.tag.id);

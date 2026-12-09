@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Offline gap search for the non-admin roles of the MCP server.
 //
-// For every role (owner as the control, member, project_manager, team_manager) and every settings profile (a..f) this
+// For every role (owner as the control, member, project_manager, team_manager) and every settings profile (a..g) this
 // starts scripts/mock-clockify-server.mjs in role mode on an ephemeral port, spawns the MCP server over stdio with the
 // full toolset, and records what each tool does:
 //   1-tools      every read tool, and the dry_run of every write tool whose confirmation is a preview token
@@ -241,6 +241,12 @@ export function webAppVerdict(caseId, role, profile) {
             return tm
                 ? verdict(null, "Team managers edit their team's time only when 'Edit time and expenses for others' is on; the matrix does not record that switch.", "/track-time-and-expenses/add-time-for-others")
                 : verdict(false, "Only admins, and team managers with 'Edit time and expenses for others', add or edit other people's time.", "/troubleshooting/optimize-tracking/cant-edit-team-time");
+        case "entry.create_for_other_switch_on":
+            return tm
+                ? verdict(true, "With 'Edit time and expenses for others' on, a team manager adds time for the users they manage.", "/track-time-and-expenses/add-time-for-others")
+                : verdict(false, "Only admins, and team managers with 'Edit time and expenses for others', add or edit other people's time.", "/troubleshooting/optimize-tracking/cant-edit-team-time");
+        case "scheduling.assignments_list_switch_on":
+            return verdict(true, "With 'View everyone’s assignments' on, the role sees the schedule of other people.", "/projects/manage-scheduled-team-assignments");
         case "approvals.list_pending":
         case "approval.approve_other":
             return pm
