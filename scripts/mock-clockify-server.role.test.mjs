@@ -82,6 +82,51 @@ test("member in profile b: Task required refuses a finished entry and the stop o
     });
 });
 
+test("member in profile f: Tag and Description required refuse a finished entry and the stop of a timer, not the start", async () => {
+    await withMock({ role: "member", profile: "f" }, async ({ mock, baseUrl, workspace, call }) => {
+        const settings = (await call("GET", baseUrl + "/workspaces")).body[0].workspaceSettings;
+        assert.deepEqual([settings.forceTags, settings.forceDescription, settings.forceTasks], [true, true, false]);
+        const entry = { start: "2024-01-09T09:00:00Z", end: "2024-01-09T10:00:00Z", projectId: FX.projects.joined.id, taskId: FX.tasks.joined.id };
+        const tagId = (await call("GET", workspace + "/tags")).body[0].id;
+
+        const noTag = await call("POST", workspace + "/time-entries", { ...entry, description: "written up" });
+        assert.equal(noTag.status, 400);
+        assert.match(noTag.body.message, /Tags are either required/);
+        const noDescription = await call("POST", workspace + "/time-entries", { ...entry, tagIds: [tagId] });
+        assert.equal(noDescription.status, 400);
+        assert.match(noDescription.body.message, /Description is required field/);
+        assert.equal((await call("POST", workspace + "/time-entries", { ...entry, description: "written up", tagIds: [tagId] })).status, 201);
+
+        assert.equal((await call("POST", workspace + "/time-entries", { start: new Date().toISOString(), projectId: FX.projects.joined.id })).status, 201);
+        const stop = await call("PATCH", workspace + "/user/" + mock.userId + "/time-entries", { end: new Date().toISOString() });
+        assert.equal(stop.status, 400);
+        assert.match(stop.body.message, /Description is required field/);
+        assert.deepEqual(mock.requests.slice(-5).map((entry) => entry.case), [
+            "entry.create_past_without_tag",
+            "entry.create_past_without_description",
+            "entry.create_past_with_tag_and_description",
+            "timer.start_without_tag_or_description",
+            "timer.stop_without_tag_or_description",
+        ]);
+    });
+});
+
+test("routes measured once per role: a member is refused the invoice numbers, a project's schedule and the change feed", async () => {
+    await withMock({ role: "member", profile: "a" }, async ({ mock, workspace, call }) => {
+        assert.equal((await call("POST", workspace + "/invoices/info", { page: 1, pageSize: 50 })).status, 403);
+        assert.equal((await call("GET", workspace + "/scheduling/assignments/projects/totals/" + FX.projects.joined.id + "?start=2024-01-01T00:00:00Z&end=2024-01-31T00:00:00Z")).status, 403);
+        assert.equal((await call("GET", workspace + "/entities/updated?type=PROJECTS")).status, 403);
+        assert.equal((await call("POST", workspace + "/reports/weekly", { weeklyFilter: { group: "USER", subgroup: "TIME" } })).status, 200);
+        assert.equal((await call("POST", workspace + "/reports/attendance", {})).status, 200);
+        assert.equal((await call("POST", workspace + "/users/info", { page: 1, pageSize: 50 })).status, 200);
+        assert.equal((await call("GET", workspace + "/projects/" + FX.projects.joined.id + "/custom-fields")).status, 200);
+        assert.deepEqual(mock.requests.slice(0, 3).map((entry) => entry.case), ["invoices.info", "scheduling.project_totals_joined", "entities.updated"]);
+    });
+    await withMock({ role: "project_manager", profile: "a" }, async ({ workspace, call }) => {
+        assert.equal((await call("GET", workspace + "/scheduling/assignments/projects/totals/" + FX.projects.joined.id)).status, 200);
+    });
+});
+
 test("member in profile c: creating a task, a tag, a client and a project is refused", async () => {
     await withMock({ role: "member", profile: "c" }, async ({ workspace, call }) => {
         const task = await call("POST", workspace + "/projects/" + FX.projects.joined.id + "/tasks", { name: "New task" });

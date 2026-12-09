@@ -31,5 +31,6 @@ export function createMockClockifyServer(options?: {
 export const MOCK_ROLE_FIXTURES: {
     projects: Record<"joined" | "hidden" | "public", { id: string; name: string }>;
     tasks: Record<"joined" | "hidden" | "public", { id: string; name: string }>;
+    tag: { id: string; name: string };
     [fixture: string]: unknown;
 };

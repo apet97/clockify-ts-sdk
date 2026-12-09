@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Offline gap search for the non-admin roles of the MCP server.
 //
-// For every role (owner as the control, member, project_manager, team_manager) and every settings profile (a..e) this
+// For every role (owner as the control, member, project_manager, team_manager) and every settings profile (a..f) this
 // starts scripts/mock-clockify-server.mjs in role mode on an ephemeral port, spawns the MCP server over stdio with the
 // full toolset, and records what each tool does:
 //   1-tools      every read tool, and the dry_run of every write tool whose confirmation is a preview token
@@ -224,6 +224,10 @@ export function webAppVerdict(caseId, role, profile) {
         case "entry.create_past_without_task":
         case "timer.stop_without_task":
             return verdict(false, "Task is a required field (Workspace settings > Time tracking > Time entry required fields): nobody can save an entry or stop a timer without one.", "/track-time-and-expenses/required-fields");
+        case "entry.create_past_without_tag":
+        case "entry.create_past_without_description":
+        case "timer.stop_without_tag_or_description":
+            return verdict(false, "Tag and Description are required fields (Workspace settings > Time tracking > Time entry required fields): nobody can save an entry or stop a timer without them.", "/track-time-and-expenses/required-fields");
         case "entry.create_past_without_project":
             return verdict(false, "Project is a required field (Workspace settings > Time tracking > Time entry required fields).", "/track-time-and-expenses/required-fields");
         case "entries.list_other":
@@ -247,6 +251,7 @@ export function webAppVerdict(caseId, role, profile) {
                 ? verdict(false, "Project managers do not approve time off.", "/getting-started/manage-time-off-for-your-team")
                 : verdict(false, "A member approves time off only when the policy names them as approver.", "/track-time-and-expenses/approve-time-off");
         case "scheduling.assignments_list":
+        case "scheduling.project_totals_joined":
             if (tm) return verdict(true, "Team managers view their own assignments and the published schedule of their team.", "/projects/manage-scheduled-team-assignments");
             return verdict(null, "The help center does not say whether 'Access team information' hides the Schedule page.", "/projects/manage-scheduled-team-assignments");
         case "users.list":
@@ -257,6 +262,7 @@ export function webAppVerdict(caseId, role, profile) {
         case "member_profile.get_own":
             return verdict(null, "The help center does not describe which roles open a member profile.", "/getting-started/team-overview");
         case "invoices.list":
+        case "invoices.info":
             return verdict(false, "Invoices are for admins and financial managers.", "/projects/invoicing");
         case "webhooks.list":
             return verdict(false, "The webhooks section is visible to owners and admins only.", "/administration/api-webhook-settings");

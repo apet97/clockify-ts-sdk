@@ -385,10 +385,11 @@ export function createMockClockifyServer(options = {}) {
 //   created_project  a project created at run time reads like the joined one
 //   no_project       a timer without a project starts like one without a task and cannot be stopped
 //   other_entry      GET and DELETE of somebody else's entry answer like listing and updating it
+// Profile f (Tag and Description required) holds the entry cases alone; every other request answers as in profile a.
 // ---------------------------------------------------------------------------------------------------------------------
 
 export const MOCK_ROLES = Object.freeze(["owner", "member", "project_manager", "team_manager"]);
-export const MOCK_PROFILES = Object.freeze(["a", "b", "c", "d", "e"]);
+export const MOCK_PROFILES = Object.freeze(["a", "b", "c", "d", "e", "f"]);
 
 export const MOCK_ROLE_FIXTURES = Object.freeze({
     otherUserId: "0000000000000000000000b2",
@@ -423,6 +424,8 @@ const ROLE_ERRORS = Object.freeze({
     hiddenProject: { message: "You dont have a permission for that project.", code: 501 },
     projectRequired: { message: "Time entry couldn't be created. Project is either required field or given project is archived", code: 501 },
     taskRequired: { message: "Time entry couldn't be created. Task is either required field or given task is completed", code: 501 },
+    tagRequired: { message: "Time entry couldn't be created. Tags are either required or one of the given tags is archived. Please change your input or update your workspace settings.", code: 501 },
+    descriptionRequired: { message: "Time entry couldn't be created. Description is required field. Please change your input or update your workspace settings.", code: 501 },
 });
 
 export function mockWorkspaceSettings(profile) {
@@ -480,6 +483,9 @@ export function mockWorkspaceSettings(profile) {
         settings.adminOnlyPages = ["TEAM", "REPORTS"];
         settings.onlyAdminsSeeProjectStatus = true;
         settings.onlyAdminsSeeDashboard = true;
+    } else if (profile === "f") {
+        settings.forceTags = true;
+        settings.forceDescription = true;
     }
     return settings;
 }
@@ -759,6 +765,8 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
                 else if (caseId === "entry.create_on_hidden_project") body = ROLE_ERRORS.hiddenProject;
                 else if (caseId === "entry.create_past_without_project") body = ROLE_ERRORS.projectRequired;
                 else if (caseId === "entry.create_past_without_task" || caseId === "timer.stop_without_task") body = ROLE_ERRORS.taskRequired;
+                else if (caseId === "entry.create_past_without_tag") body = ROLE_ERRORS.tagRequired;
+                else if (caseId === "entry.create_past_without_description") body = ROLE_ERRORS.descriptionRequired;
                 else if (caseId === "task.create_duplicate_name") body = { message: "Task with name '" + (context.name ?? "") + "' already exists", code: 501 };
                 json(res, row.status, context.errorBody ?? body);
                 return "handled";
@@ -801,6 +809,28 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
         const rest = parts.slice(2);
         const [resource, id, sub, subId] = rest;
         if (rest.length === 0) return method === "GET" ? answer("workspace.get", () => workspace) : unmeasured();
+
+        // Read routes that each role was measured on once, in the starting state.
+        if (method === "POST" && resource === "reports" && rest.length === 2 && id === "weekly") return answer("report.weekly_own", () => ({ totals: [], groupOne: [] }));
+        if (method === "POST" && resource === "reports" && rest.length === 2 && id === "attendance") return answer("report.attendance", () => ({ totals: [], entities: [] }));
+        if (method === "POST" && resource === "reports" && rest.length === 3 && id === "expenses" && sub === "detailed") return answer("report.expenses_detailed", () => ({ totals: [], expenses: [] }));
+        if (method === "GET" && resource === "holidays" && rest.length === 2 && id === "in-period") return answer("holidays.in_period_own", () => list(state.holidays));
+        if (method === "POST" && rest.join("/") === "scheduling/assignments/user-filter/totals") return answer("scheduling.capacity", () => list([]));
+        if (method === "GET" && rest.length === 5 && rest.slice(0, 4).join("/") === "scheduling/assignments/projects/totals") return answer("scheduling.project_totals_joined", () => list([]));
+        if (method === "GET" && resource === "projects" && rest.length === 3 && sub === "custom-fields" && kindOf(id) !== "hidden") return answer("project.custom_fields_joined", () => list([]));
+        if (method === "GET" && resource === "entities" && rest.length === 2 && id === "updated") return answer("entities.updated", () => list([]));
+        if (method === "POST" && resource === "invoices" && rest.length === 2 && id === "info") return answer("invoices.info", () => ({ total: state.invoices.length, invoices: state.invoices }));
+        if (method === "GET" && resource === "tags" && rest.length === 2 && state.tags.some((item) => item.id === id)) return answer("tag.get", () => state.tags.find((item) => item.id === id));
+        if (method === "GET" && resource === "time-off" && rest.length === 3 && id === "policies" && state.policies.some((item) => item.id === sub)) return answer("time_off.policy_get", () => state.policies.find((item) => item.id === sub));
+        if (method === "GET" && resource === "time-off" && rest.length === 4 && id === "balance" && sub === "policy") return answer("time_off.balance_policy", () => ({ count: 0, balances: [] }));
+        if (method === "POST" && resource === "users" && rest.length === 2 && id === "info") return answer("users.info", () => list(state.users));
+        if (method === "POST" && resource === "time-entries" && rest.length === 2 && id === "batch") {
+            const body = await readBody(req);
+            const wanted = body.timeEntryIds ?? [];
+            const rows = state.entries.filter((item) => wanted.includes(item.id));
+            if (rows.length === 0 || rows.some((item) => item.userId !== userId)) return unmeasured();
+            return answer("entries.get_many_own", () => rows);
+        }
 
         if (resource === "projects") {
             if (rest.length === 1 && method === "GET") {
@@ -939,7 +969,12 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
             let derived;
             if (ownerId !== userId) caseId = "entry.create_for_other";
             else if (kind === "hidden") caseId = "entry.create_on_hidden_project";
-            else if (!complete) {
+            else if (profile === "f" && body.projectId && cases.has("entry.create_past_without_tag")) {
+                // Clockify names the description first when both are missing.
+                const lacks = !body.description ? "description" : (body.tagIds ?? []).length === 0 ? "tag" : null;
+                if (!complete) caseId = lacks ? "timer.start_without_tag_or_description" : "timer.start_with_task";
+                else caseId = lacks ? "entry.create_past_without_" + lacks : "entry.create_past_with_tag_and_description";
+            } else if (!complete) {
                 caseId = body.taskId ? "timer.start_with_task" : "timer.start_without_task";
                 if (!body.projectId) derived = "no_project";
             } else if (!body.projectId) caseId = "entry.create_past_without_project";
@@ -1026,6 +1061,9 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
                 const body = await readBody(req);
                 if (!running) return refuse(404, { message: "Currently running time entry doesn't exist on workspace " + workspaceId + " for user " + userId, code: 404 }, null);
                 if (!running.projectId && settings.forceProjects) return refuse(400, ROLE_ERRORS.projectRequired, "timer.stop_without_task", "no_project");
+                if (profile === "f" && cases.has("timer.stop_without_tag_or_description") && (!running.description || (running.tagIds ?? []).length === 0)) {
+                    return answer("timer.stop_without_tag_or_description", () => running, { errorBody: running.description ? ROLE_ERRORS.tagRequired : ROLE_ERRORS.descriptionRequired });
+                }
                 return answer(running.taskId ? "timer.stop_with_task" : "timer.stop_without_task", () => {
                     running.timeInterval.end = body.end ?? new Date().toISOString();
                     running.timeInterval.duration = isoDuration(running.timeInterval.start, running.timeInterval.end);
