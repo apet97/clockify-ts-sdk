@@ -1,0 +1,882 @@
+#!/usr/bin/env node
+// Measures which public Clockify routes each workspace role may call under one settings profile.
+// A row holds the method, the route template, a fixed case name, the role, the profile, the plan, the HTTP status,
+// Clockify's error code and one observation from a fixed vocabulary. No response body, id or name is kept.
+//
+//   node scripts/live/role-access-probe.mjs plan
+//   node scripts/live/role-access-probe.mjs setup    --state <file>
+//   node scripts/live/role-access-probe.mjs run      --state <file> --role member --profile a --matrix <file> [--only <groups>]
+//   node scripts/live/role-access-probe.mjs teardown --state <file>
+//   node scripts/live/role-access-probe.mjs verify-clean --state <file>
+//
+// The workspace id and one API key per role come from the environment (see ROLE_KEYS). The state file holds the ids of
+// the fixtures, so it stays outside the repository.
+import { createHash } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
+const API = "https://api.clockify.me/api/v1";
+const REPORTS = "https://reports.api.clockify.me/v1";
+const W = "/workspaces/{workspaceId}";
+export const FIXTURE_PREFIX = "zz-roleprobe";
+
+export const ROLES = Object.freeze(["owner", "member", "project_manager", "team_manager"]);
+// The manager account holds the project manager role in one pass and the team manager role in another.
+export const ROLE_KEYS = Object.freeze({
+    owner: "CLOCKIFY_OWNER_API_KEY",
+    member: "CLOCKIFY_MEMBER_API_KEY",
+    project_manager: "CLOCKIFY_MANAGER_API_KEY",
+    team_manager: "CLOCKIFY_MANAGER_API_KEY",
+});
+const ACCOUNT = Object.freeze({ owner: "owner", member: "member", project_manager: "manager", team_manager: "manager" });
+// The role whose records the role under test reads, edits and approves as "somebody else".
+const OTHER = Object.freeze({ owner: "member", member: "manager", project_manager: "member", team_manager: "member" });
+
+// A profile is a state of the workspace settings. The switches are set in the web app before the run; the probe only
+// labels its rows. Groups that a profile's switches cannot reach are measured in profile a alone.
+export const PROFILES = Object.freeze({
+    a: { label: "Starting state", groups: "all" },
+    b: {
+        label: "Access projects information off for Member and Team manager, Task required",
+        groups: ["identity", "projects", "tasks", "tags_clients", "entries", "reports", "people"],
+    },
+    c: {
+        label: "Create projects and clients, Create tasks on projects and Create tags off for Member, Project manager and Team manager",
+        groups: ["identity", "projects", "tasks", "tags_clients"],
+    },
+    d: {
+        label: "Whose time and expenses can this role see: Their own only, for Member, Project manager and Team manager",
+        groups: ["identity", "entries", "reports", "approvals", "expenses", "people"],
+    },
+    e: {
+        label: "Access reports and Access team information off for Member, Project manager and Team manager; View project status off for Member and Team manager",
+        groups: ["identity", "projects", "tasks", "reports", "people", "scheduling"],
+    },
+});
+
+export class ProbeStop extends Error {
+    constructor(reason, detail) {
+        super(detail === undefined ? reason : reason + ": " + detail);
+        this.name = "ProbeStop";
+        this.reason = reason;
+    }
+}
+
+const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// One request at a time, at least minIntervalMs apart. A 429, a 401, a route that does not exist (405, or 404 with code
+// 3000) and a second 5xx stop the run; any other 4xx is an answer and is never sent again.
+export function createPacedClient({ fetchImpl = fetch, minIntervalMs = 1100, budget = 120, sleep = defaultSleep, now = Date.now } = {}) {
+    let count = 0;
+    let last = 0;
+    async function send(url, init) {
+        if (count >= budget) throw new ProbeStop("budget_exhausted", String(budget));
+        const wait = last + minIntervalMs - now();
+        if (wait > 0) await sleep(wait);
+        count += 1;
+        last = now();
+        return fetchImpl(url, init);
+    }
+    async function attempt(url, init) {
+        try {
+            return await send(url, init);
+        } catch (error) {
+            if (error instanceof ProbeStop) throw error;
+            return null;
+        }
+    }
+    async function request(url, init) {
+        let response = await attempt(url, init);
+        if (response === null || response.status >= 500) {
+            await sleep(5000);
+            response = await attempt(url, init);
+            if (response === null) throw new ProbeStop("network_error");
+            if (response.status >= 500) throw new ProbeStop("server_error", String(response.status));
+        }
+        if (response.status === 429) throw new ProbeStop("rate_limited", response.headers.get("retry-after") ?? "");
+        if (response.status === 401) throw new ProbeStop("unauthorized");
+        if (response.status === 405) throw new ProbeStop("dead_route");
+        const text = await response.text();
+        let body = null;
+        if (text !== "") {
+            try {
+                body = JSON.parse(text);
+            } catch {
+                body = text;
+            }
+        }
+        if (response.status === 404 && body?.code === 3000) throw new ProbeStop("dead_route");
+        return { status: response.status, body };
+    }
+    return {
+        request,
+        get count() {
+            return count;
+        },
+    };
+}
+
+const OBSERVED = /^[a-z0-9_+,]{1,80}$/;
+const HAS_ID = /[0-9a-f]{24}/i;
+
+// Keeps the eight public fields of a row and refuses anything that could carry an id or a name.
+export function createRecorder({ role, profile, plan }) {
+    if (!ROLES.includes(role)) throw new Error("unknown role");
+    if (!Object.hasOwn(PROFILES, profile)) throw new Error("unknown profile");
+    const rows = [];
+    return {
+        rows,
+        record(probeCase, response, observed) {
+            if (HAS_ID.test(probeCase.route) || !probeCase.route.startsWith("/")) throw new Error("the route must be a template");
+            const status = response === null ? null : response.status;
+            const code = response !== null && Number.isInteger(response.body?.code) ? response.body.code : null;
+            const row = { case: probeCase.id, method: probeCase.method, route: probeCase.route, role, profile, plan, status, code };
+            if (observed !== undefined && observed !== null) {
+                if (!OBSERVED.test(observed) || HAS_ID.test(observed)) throw new Error("the observation is not from the fixed vocabulary");
+                row.observed = observed;
+            }
+            rows.push(row);
+            return row;
+        },
+    };
+}
+
+export function workspaceFingerprint(workspaceId) {
+    return "sha256:" + createHash("sha256").update(workspaceId).digest("hex");
+}
+
+// Replaces the rows of the same role, profile and case, and keeps the file in one order whatever the order of the runs.
+export function mergeMatrix(matrix, { role, profile, plan, groups, rows, workspace, measuredOn }) {
+    const replaced = new Set(rows.map((row) => row.case));
+    const allGroups = [...new Set(PROBE_CASES.map((probeCase) => probeCase.group))];
+    const before = (matrix?.runs ?? []).find((run) => run.role === role && run.profile === profile)?.groups ?? [];
+    const measured = new Set([...before, ...groups]);
+    const next = {
+        schemaVersion: 1,
+        purpose:
+            "Which public Clockify API routes each workspace role may call under each settings profile, measured in a role-test workspace. status is the HTTP status; code is the number in Clockify's error body; observed is one word about what the answer held.",
+        workspace: workspace ?? matrix?.workspace ?? null,
+        plan: plan ?? matrix?.plan ?? null,
+        profiles: Object.fromEntries(Object.entries(PROFILES).map(([id, value]) => [id, value.label])),
+        runs: [...(matrix?.runs ?? []).filter((run) => !(run.role === role && run.profile === profile)), { role, profile, groups: allGroups.filter((group) => measured.has(group)), measuredOn }],
+        rows: [...(matrix?.rows ?? []).filter((row) => !(row.role === role && row.profile === profile && replaced.has(row.case))), ...rows],
+    };
+    const caseOrder = new Map(PROBE_CASES.map((probeCase, index) => [probeCase.id, index]));
+    const key = (row) => [row.profile, String(ROLES.indexOf(row.role)), String(caseOrder.get(row.case) ?? 999).padStart(3, "0")].join("|");
+    next.runs.sort((left, right) => (left.profile + ROLES.indexOf(left.role)).localeCompare(right.profile + ROLES.indexOf(right.role)));
+    next.rows.sort((left, right) => key(left).localeCompare(key(right)));
+    return next;
+}
+
+const idOf = (body) => (body && typeof body === "object" ? (body.id ?? body.approvalRequest?.id ?? body.request?.id ?? null) : null);
+const ok = (response) => response !== null && response.status >= 200 && response.status < 300;
+const listOf = (body, ...keys) => {
+    if (Array.isArray(body)) return body;
+    for (const key of keys) {
+        const value = key.split(".").reduce((node, part) => node?.[part], body);
+        if (Array.isArray(value)) return value;
+    }
+    return [];
+};
+const iso = (date) => date.toISOString().replace(/\.\d{3}Z$/, "Z");
+const at = (day, offsetDays, hour) => iso(new Date(Date.parse(day + "T00:00:00Z") + offsetDays * 86400000 + hour * 3600000));
+
+function sees(c, body) {
+    const ids = new Set(listOf(body).map((row) => row.id));
+    const seen = ["joined", "hidden", "public"].filter((name) => ids.has(c.fx.projects[name]));
+    return seen.length ? "sees_" + seen.join("+") : "sees_none";
+}
+
+function define(id, group, method, route, run) {
+    return { id, group, method, route, run };
+}
+
+// Every case is one request by the role under test. A case whose prerequisite did not exist records a null status.
+export const PROBE_CASES = Object.freeze([
+    define("user.current", "identity", "GET", "/user", (c) => c.call("GET", "/user")),
+    define("workspaces.list", "identity", "GET", "/workspaces", async (c) => {
+        const response = await c.call("GET", "/workspaces");
+        const settings = listOf(response.body).find((row) => row.id === c.workspaceId)?.workspaceSettings;
+        return { response, observed: typeof settings?.forceTasks === "boolean" ? "settings_visible" : "settings_missing" };
+    }),
+    define("workspace.get", "identity", "GET", W, async (c) => {
+        const response = await c.call("GET", W);
+        return { response, observed: ok(response) ? (typeof response.body?.workspaceSettings?.forceTasks === "boolean" ? "settings_visible" : "settings_missing") : undefined };
+    }),
+
+    define("projects.list", "projects", "GET", W + "/projects", async (c) => {
+        const response = await c.call("GET", W + "/projects", { query: { "page-size": "200" } });
+        return { response, observed: ok(response) ? sees(c, response.body) : undefined };
+    }),
+    define("projects.list_hydrated", "projects", "GET", W + "/projects?hydrated=true", async (c) => {
+        const response = await c.call("GET", W + "/projects", { query: { hydrated: "true", "page-size": "200" } });
+        if (!ok(response)) return { response };
+        const tasks = listOf(response.body).some((row) => Array.isArray(row.tasks) && row.tasks.some((task) => task.id && task.name));
+        return { response, observed: sees(c, response.body) + (tasks ? ",tasks_embedded" : ",no_tasks") };
+    }),
+    define("projects.list_mine", "projects", "GET", W + "/projects?users={userId}&contains-user=true", async (c) => {
+        const response = await c.call("GET", W + "/projects", { query: { users: c.self, "contains-user": "true", "page-size": "200" } });
+        return { response, observed: ok(response) ? sees(c, response.body) : undefined };
+    }),
+    define("projects.list_public", "projects", "GET", W + "/projects?access=PUBLIC", async (c) => {
+        const response = await c.call("GET", W + "/projects", { query: { access: "PUBLIC", "page-size": "200" } });
+        return { response, observed: ok(response) ? sees(c, response.body) : undefined };
+    }),
+    define("project.get_joined", "projects", "GET", W + "/projects/{projectId}", (c) => c.call("GET", W + "/projects/" + c.fx.projects.joined)),
+    define("project.get_hidden", "projects", "GET", W + "/projects/{projectId}", (c) => c.call("GET", W + "/projects/" + c.fx.projects.hidden)),
+    define("project.get_public", "projects", "GET", W + "/projects/{projectId}", (c) => c.call("GET", W + "/projects/" + c.fx.projects.public)),
+    define("project.update_joined", "projects", "PUT", W + "/projects/{projectId}", (c) =>
+        c.call("PUT", W + "/projects/" + c.fx.projects.joined, { json: { name: c.fx.names.joined, isPublic: false, billable: false, note: "edited by the probe" } }),
+    ),
+    define("project.estimate_joined", "projects", "PATCH", W + "/projects/{projectId}/estimate", (c) =>
+        c.call("PATCH", W + "/projects/" + c.fx.projects.joined + "/estimate", {
+            json: { timeEstimate: { active: true, estimate: "PT10H", type: "MANUAL", includeNonBillable: true }, budgetEstimate: { active: false } },
+        }),
+    ),
+    define("project.add_member_joined", "projects", "POST", W + "/projects/{projectId}/memberships", (c) =>
+        c.call("POST", W + "/projects/" + c.fx.projects.joined + "/memberships", { json: { userIds: [c.other] } }),
+    ),
+
+    define("tasks.list_joined", "tasks", "GET", W + "/projects/{projectId}/tasks", async (c) => {
+        const response = await c.call("GET", W + "/projects/" + c.fx.projects.joined + "/tasks", { query: { "page-size": "200" } });
+        return { response, observed: ok(response) ? (listOf(response.body).some((row) => row.id === c.fx.tasks.joined) ? "has_task" : "empty") : undefined };
+    }),
+    define("tasks.list_hidden", "tasks", "GET", W + "/projects/{projectId}/tasks", (c) => c.call("GET", W + "/projects/" + c.fx.projects.hidden + "/tasks")),
+    define("tasks.list_public", "tasks", "GET", W + "/projects/{projectId}/tasks", async (c) => {
+        const response = await c.call("GET", W + "/projects/" + c.fx.projects.public + "/tasks", { query: { "page-size": "200" } });
+        return { response, observed: ok(response) ? (listOf(response.body).some((row) => row.id === c.fx.tasks.public) ? "has_task" : "empty") : undefined };
+    }),
+    define("task.get_joined", "tasks", "GET", W + "/projects/{projectId}/tasks/{taskId}", (c) =>
+        c.call("GET", W + "/projects/" + c.fx.projects.joined + "/tasks/" + c.fx.tasks.joined),
+    ),
+    define("task.create_joined", "tasks", "POST", W + "/projects/{projectId}/tasks", async (c) => {
+        const response = await c.call("POST", W + "/projects/" + c.fx.projects.joined + "/tasks", { json: { name: c.name("task") } });
+        if (ok(response)) c.made.task = idOf(response.body);
+        return { response };
+    }),
+    define("task.create_duplicate_name", "tasks", "POST", W + "/projects/{projectId}/tasks", (c) =>
+        c.call("POST", W + "/projects/" + c.fx.projects.joined + "/tasks", { json: { name: c.fx.names.taskJoined } }),
+    ),
+    define("task.create_public", "tasks", "POST", W + "/projects/{projectId}/tasks", (c) =>
+        c.call("POST", W + "/projects/" + c.fx.projects.public + "/tasks", { json: { name: c.name("task") } }),
+    ),
+    define("task.create_hidden", "tasks", "POST", W + "/projects/{projectId}/tasks", (c) =>
+        c.call("POST", W + "/projects/" + c.fx.projects.hidden + "/tasks", { json: { name: c.name("task") } }),
+    ),
+    define("task.update_joined", "tasks", "PUT", W + "/projects/{projectId}/tasks/{taskId}", (c) =>
+        c.call("PUT", W + "/projects/" + c.fx.projects.joined + "/tasks/" + c.fx.tasks.joined, { json: { name: c.fx.names.taskJoined, estimate: "PT3H", status: "ACTIVE" } }),
+    ),
+
+    define("tags.list", "tags_clients", "GET", W + "/tags", (c) => c.call("GET", W + "/tags")),
+    define("tag.create", "tags_clients", "POST", W + "/tags", async (c) => {
+        const response = await c.call("POST", W + "/tags", { json: { name: c.name("tag") } });
+        if (ok(response)) c.made.tags.push(idOf(response.body));
+        return { response };
+    }),
+    define("clients.list", "tags_clients", "GET", W + "/clients", (c) => c.call("GET", W + "/clients")),
+    define("client.create", "tags_clients", "POST", W + "/clients", async (c) => {
+        const response = await c.call("POST", W + "/clients", { json: { name: c.name("client") } });
+        if (ok(response)) c.made.clients.push(idOf(response.body));
+        return { response };
+    }),
+
+    define("timer.start_with_task", "entries", "POST", W + "/time-entries", async (c) => {
+        const response = await c.call("POST", W + "/time-entries", {
+            json: { start: iso(new Date()), projectId: c.fx.projects.joined, taskId: c.fx.tasks.joined, description: FIXTURE_PREFIX + " timer", tagIds: [c.fx.tag] },
+        });
+        if (ok(response)) c.made.entries.push(idOf(response.body));
+        return { response };
+    }),
+    define("timer.stop_with_task", "entries", "PATCH", W + "/user/{userId}/time-entries", (c) =>
+        c.call("PATCH", W + "/user/" + c.self + "/time-entries", { json: { end: iso(new Date()) } }),
+    ),
+    define("timer.start_without_task", "entries", "POST", W + "/time-entries", async (c) => {
+        const response = await c.call("POST", W + "/time-entries", {
+            json: { start: iso(new Date()), projectId: c.fx.projects.joined, description: FIXTURE_PREFIX + " timer", tagIds: [c.fx.tag] },
+        });
+        if (ok(response)) c.made.entries.push(idOf(response.body));
+        c.flags.timerWithoutTask = ok(response);
+        return { response };
+    }),
+    define("timer.stop_without_task", "entries", "PATCH", W + "/user/{userId}/time-entries", (c) =>
+        c.flags.timerWithoutTask ? c.call("PATCH", W + "/user/" + c.self + "/time-entries", { json: { end: iso(new Date()) } }) : null,
+    ),
+    define("entry.create_today_complete", "entries", "POST", W + "/time-entries", async (c) => {
+        const start = new Date(Date.now() - 3 * 3600000);
+        const response = await c.call("POST", W + "/time-entries", {
+            json: { start: iso(start), end: iso(new Date(start.getTime() + 1800000)), projectId: c.fx.projects.joined, taskId: c.fx.tasks.joined, description: FIXTURE_PREFIX + " complete", tagIds: [c.fx.tag] },
+        });
+        if (ok(response)) c.made.entries.push(idOf(response.body));
+        return { response };
+    }),
+    define("entry.create_past_with_task", "entries", "POST", W + "/time-entries", async (c) => {
+        const response = await c.call("POST", W + "/time-entries", {
+            json: { start: at(c.week, 2, 9), end: at(c.week, 2, 10), projectId: c.fx.projects.joined, taskId: c.fx.tasks.joined, description: FIXTURE_PREFIX + " own" },
+        });
+        if (ok(response)) {
+            c.made.entries.push(idOf(response.body));
+            c.made.ownEntry = idOf(response.body);
+        }
+        return { response };
+    }),
+    define("entry.create_past_without_task", "entries", "POST", W + "/time-entries", async (c) => {
+        const response = await c.call("POST", W + "/time-entries", {
+            json: { start: at(c.week, 2, 11), end: at(c.week, 2, 12), projectId: c.fx.projects.joined, description: FIXTURE_PREFIX + " no task" },
+        });
+        if (ok(response)) c.made.entries.push(idOf(response.body));
+        return { response };
+    }),
+    define("entry.create_past_without_project", "entries", "POST", W + "/time-entries", async (c) => {
+        const response = await c.call("POST", W + "/time-entries", { json: { start: at(c.week, 2, 13), end: at(c.week, 2, 14), description: FIXTURE_PREFIX + " no project" } });
+        if (ok(response)) c.made.entries.push(idOf(response.body));
+        return { response };
+    }),
+    define("entry.create_past_bare", "entries", "POST", W + "/time-entries", async (c) => {
+        const response = await c.call("POST", W + "/time-entries", {
+            json: { start: at(c.week, 3, 13), end: at(c.week, 3, 14), projectId: c.fx.projects.joined, taskId: c.fx.tasks.joined },
+        });
+        if (ok(response)) c.made.entries.push(idOf(response.body));
+        return { response };
+    }),
+    define("entry.create_on_hidden_project", "entries", "POST", W + "/time-entries", async (c) => {
+        const response = await c.call("POST", W + "/time-entries", {
+            json: { start: at(c.week, 3, 9), end: at(c.week, 3, 10), projectId: c.fx.projects.hidden, taskId: c.fx.tasks.hidden, description: FIXTURE_PREFIX + " hidden" },
+        });
+        if (ok(response)) c.made.entries.push(idOf(response.body));
+        return { response };
+    }),
+    define("entry.create_on_public_project", "entries", "POST", W + "/time-entries", async (c) => {
+        const response = await c.call("POST", W + "/time-entries", {
+            json: { start: at(c.week, 3, 11), end: at(c.week, 3, 12), projectId: c.fx.projects.public, taskId: c.fx.tasks.public, description: FIXTURE_PREFIX + " public" },
+        });
+        if (ok(response)) c.made.entries.push(idOf(response.body));
+        return { response };
+    }),
+    define("entry.get_own", "entries", "GET", W + "/time-entries/{timeEntryId}", (c) =>
+        c.made.ownEntry ? c.call("GET", W + "/time-entries/" + c.made.ownEntry) : null,
+    ),
+    define("entry.update_own", "entries", "PUT", W + "/time-entries/{timeEntryId}", (c) =>
+        c.made.ownEntry
+            ? c.call("PUT", W + "/time-entries/" + c.made.ownEntry, {
+                  json: { start: at(c.week, 2, 9), end: at(c.week, 2, 10), projectId: c.fx.projects.joined, taskId: c.fx.tasks.joined, description: FIXTURE_PREFIX + " own, edited" },
+              })
+            : null,
+    ),
+    define("entries.list_own_hydrated", "entries", "GET", W + "/user/{userId}/time-entries?hydrated=true", async (c) => {
+        const response = await c.call("GET", W + "/user/" + c.self + "/time-entries", {
+            query: { hydrated: "true", start: at(c.week, 0, 0), end: at(c.week, 7, 0), "page-size": "50" },
+        });
+        if (!ok(response)) return { response };
+        const rows = listOf(response.body);
+        const named = rows.some((row) => row.task?.id && row.task?.name && row.project?.id && row.project?.name);
+        return { response, observed: rows.length === 0 ? "empty" : named ? "project_and_task_named" : "ids_only" };
+    }),
+    define("entries.list_other", "entries", "GET", W + "/user/{userId}/time-entries", async (c) => {
+        const response = await c.call("GET", W + "/user/" + c.other + "/time-entries", {
+            query: { start: at(c.otherWeek, 0, 0), end: at(c.otherWeek, 7, 0), "page-size": "50" },
+        });
+        return { response, observed: ok(response) ? (listOf(response.body).length ? "rows" : "empty") : undefined };
+    }),
+    define("entries.in_progress", "entries", "GET", W + "/time-entries/status/in-progress", (c) => c.call("GET", W + "/time-entries/status/in-progress")),
+    define("entry.update_other", "entries", "PUT", W + "/time-entries/{timeEntryId}", (c) =>
+        c.call("PUT", W + "/time-entries/" + c.fx.entries[c.otherAccount], {
+            json: { start: at(c.otherWeek, 2, 9), end: at(c.otherWeek, 2, 10), projectId: c.fx.projects.joined, taskId: c.fx.tasks.joined, description: FIXTURE_PREFIX + " fixture" },
+        }),
+    ),
+    define("entry.create_for_other", "entries", "POST", W + "/user/{userId}/time-entries", async (c) => {
+        const response = await c.call("POST", W + "/user/" + c.other + "/time-entries", {
+            json: { start: at(c.otherWeek, 4, 9), end: at(c.otherWeek, 4, 10), projectId: c.fx.projects.joined, taskId: c.fx.tasks.joined, description: FIXTURE_PREFIX + " for other" },
+        });
+        if (ok(response)) c.made.otherEntries.push(idOf(response.body));
+        return { response };
+    }),
+
+    define("report.detailed_own", "reports", "POST", W + "/reports/detailed", async (c) => {
+        const response = await c.call("POST", W + "/reports/detailed", {
+            host: REPORTS,
+            json: { dateRangeStart: at(c.ownFixtureWeek, 0, 0), dateRangeEnd: at(c.ownFixtureWeek, 7, 0), detailedFilter: { page: 1, pageSize: 50 }, users: { ids: [c.self], contains: "CONTAINS", status: "ALL" }, exportType: "JSON", amountShown: "HIDE_AMOUNT" },
+        });
+        if (!ok(response)) return { response };
+        const rows = listOf(response.body, "timeentries", "timeEntries");
+        return { response, observed: rows.length === 0 ? "empty" : rows.some((row) => row.taskId && row.taskName && row.projectId && row.projectName) ? "project_and_task_named" : "names_missing" };
+    }),
+    define("report.summary_own", "reports", "POST", W + "/reports/summary", (c) =>
+        c.call("POST", W + "/reports/summary", {
+            host: REPORTS,
+            json: { dateRangeStart: at(c.ownFixtureWeek, 0, 0), dateRangeEnd: at(c.ownFixtureWeek, 7, 0), summaryFilter: { groups: ["PROJECT", "TASK"] }, users: { ids: [c.self], contains: "CONTAINS", status: "ALL" }, exportType: "JSON", amountShown: "HIDE_AMOUNT" },
+        }),
+    ),
+    // A report asks for amounts unless it says otherwise; a role that may not see them is refused.
+    define("report.summary_amounts", "reports", "POST", W + "/reports/summary", (c) =>
+        c.call("POST", W + "/reports/summary", {
+            host: REPORTS,
+            json: { dateRangeStart: at(c.ownFixtureWeek, 0, 0), dateRangeEnd: at(c.ownFixtureWeek, 7, 0), summaryFilter: { groups: ["PROJECT", "TASK"] }, users: { ids: [c.self], contains: "CONTAINS", status: "ALL" }, exportType: "JSON" },
+        }),
+    ),
+    define("report.detailed_everyone", "reports", "POST", W + "/reports/detailed", async (c) => {
+        const response = await c.call("POST", W + "/reports/detailed", {
+            host: REPORTS,
+            json: { dateRangeStart: "2024-01-01T00:00:00Z", dateRangeEnd: "2024-03-01T00:00:00Z", detailedFilter: { page: 1, pageSize: 200 }, exportType: "JSON", amountShown: "HIDE_AMOUNT" },
+        });
+        if (!ok(response)) return { response };
+        const rows = listOf(response.body, "timeentries", "timeEntries");
+        return { response, observed: rows.length === 0 ? "empty" : rows.some((row) => row.userId && row.userId !== c.self) ? "rows_of_others" : "own_rows_only" };
+    }),
+
+    define("approvals.list_pending", "approvals", "GET", W + "/approval-requests", (c) => c.call("GET", W + "/approval-requests", { query: { status: "PENDING", "page-size": "50" } })),
+    define("approval.submit_own", "approvals", "POST", W + "/approval-requests", async (c) => {
+        const response = await c.call("POST", W + "/approval-requests", { json: { period: c.fx.approvalPeriod, periodStart: at(c.week, 0, 0) } });
+        if (ok(response)) c.made.ownApproval = idOf(response.body);
+        return { response };
+    }),
+    define("approval.withdraw_own", "approvals", "PATCH", W + "/approval-requests/{approvalRequestId}", async (c) => {
+        if (!c.made.ownApproval) return null;
+        const response = await c.call("PATCH", W + "/approval-requests/" + c.made.ownApproval, { json: { state: "WITHDRAWN_SUBMISSION" } });
+        if (ok(response)) c.made.ownApproval = null;
+        return { response };
+    }),
+    define("approval.approve_other", "approvals", "PATCH", W + "/approval-requests/{approvalRequestId}", async (c) => {
+        const submitted = await c.call("POST", W + "/approval-requests/users/" + c.other, { as: "owner", json: { period: c.fx.approvalPeriod, periodStart: at(c.otherWeek, 0, 0) } });
+        if (!ok(submitted)) return null;
+        c.made.otherApproval = { id: idOf(submitted.body), state: "PENDING" };
+        const response = await c.call("PATCH", W + "/approval-requests/" + c.made.otherApproval.id, { json: { state: "APPROVED" } });
+        if (ok(response)) c.made.otherApproval.state = "APPROVED";
+        return { response };
+    }),
+
+    define("time_off.policies_list", "time_off", "GET", W + "/time-off/policies", (c) => c.call("GET", W + "/time-off/policies")),
+    define("time_off.request_own", "time_off", "POST", W + "/time-off/policies/{policyId}/requests", async (c) => {
+        const response = await c.call("POST", W + "/time-off/policies/" + c.fx.policy + "/requests", {
+            json: { note: FIXTURE_PREFIX, timeOffPeriod: { period: { start: c.timeOffDay, days: 1 } } },
+        });
+        if (ok(response)) c.made.ownTimeOff = idOf(response.body);
+        return { response };
+    }),
+    define("time_off.requests_list", "time_off", "POST", W + "/time-off/requests", (c) =>
+        c.call("POST", W + "/time-off/requests", { json: { page: 1, pageSize: 50, statuses: ["ALL"] } }),
+    ),
+    define("time_off.withdraw_own", "time_off", "DELETE", W + "/time-off/policies/{policyId}/requests/{requestId}", async (c) => {
+        if (!c.made.ownTimeOff) return null;
+        const response = await c.call("DELETE", W + "/time-off/policies/" + c.fx.policy + "/requests/" + c.made.ownTimeOff);
+        if (ok(response)) c.made.ownTimeOff = null;
+        return { response };
+    }),
+    define("time_off.approve_other", "time_off", "PATCH", W + "/time-off/policies/{policyId}/requests/{requestId}", async (c) => {
+        const requested = await c.call("POST", W + "/time-off/policies/" + c.fx.policy + "/users/" + c.other + "/requests", {
+            as: "owner",
+            json: { note: FIXTURE_PREFIX, timeOffPeriod: { period: { start: at(c.timeOffDay, 1, 0).slice(0, 10), days: 1 } } },
+        });
+        if (!ok(requested)) return null;
+        c.made.otherTimeOff = { id: idOf(requested.body), decided: false };
+        const response = await c.call("PATCH", W + "/time-off/policies/" + c.fx.policy + "/requests/" + c.made.otherTimeOff.id, { json: { status: "APPROVED" } });
+        if (ok(response)) c.made.otherTimeOff.decided = true;
+        return { response };
+    }),
+    define("time_off.balance_own", "time_off", "GET", W + "/time-off/balance/user/{userId}", (c) => c.call("GET", W + "/time-off/balance/user/" + c.self)),
+
+    define("expenses.list", "expenses", "GET", W + "/expenses", (c) => c.call("GET", W + "/expenses", { query: { "page-size": "50" } })),
+    define("expenses.categories_list", "expenses", "GET", W + "/expenses/categories", (c) => c.call("GET", W + "/expenses/categories")),
+    define("expense.create_own", "expenses", "POST", W + "/expenses", async (c) => {
+        const response = await c.call("POST", W + "/expenses", {
+            form: { amount: "12.5", categoryId: c.fx.category, date: at(c.week, 2, 0), userId: c.self, projectId: c.fx.projects.joined, notes: FIXTURE_PREFIX },
+        });
+        if (ok(response)) c.made.ownExpense = idOf(response.body);
+        return { response };
+    }),
+    define("expense.delete_own", "expenses", "DELETE", W + "/expenses/{expenseId}", async (c) => {
+        if (!c.made.ownExpense) return null;
+        const response = await c.call("DELETE", W + "/expenses/" + c.made.ownExpense);
+        if (ok(response)) c.made.ownExpense = null;
+        return { response };
+    }),
+
+    define("scheduling.assignments_list", "scheduling", "GET", W + "/scheduling/assignments/all", (c) =>
+        c.call("GET", W + "/scheduling/assignments/all", { query: { start: "2024-01-01T00:00:00Z", end: "2024-01-31T00:00:00Z", "page-size": "50" } }),
+    ),
+    define("scheduling.totals_own", "scheduling", "GET", W + "/scheduling/assignments/users/{userId}/totals", (c) =>
+        c.call("GET", W + "/scheduling/assignments/users/" + c.self + "/totals", { query: { start: "2024-01-01T00:00:00Z", end: "2024-01-31T00:00:00Z" } }),
+    ),
+
+    define("users.list", "people", "GET", W + "/users", async (c) => {
+        const response = await c.call("GET", W + "/users", { query: { "include-roles": "true", "page-size": "50" } });
+        if (!ok(response)) return { response };
+        const rows = listOf(response.body);
+        const others = rows.some((row) => row.id !== c.self);
+        const roles = rows.some((row) => Array.isArray(row.roles) && row.roles.length > 0);
+        return { response, observed: (rows.length === 0 ? "empty" : others ? "others_listed" : "self_only") + (roles ? ",roles_listed" : ",no_roles") };
+    }),
+    define("groups.list", "people", "GET", W + "/user-groups", (c) => c.call("GET", W + "/user-groups")),
+    define("users.managers_own", "people", "GET", W + "/users/{userId}/managers", async (c) => {
+        const response = await c.call("GET", W + "/users/" + c.self + "/managers");
+        return { response, observed: ok(response) ? (listOf(response.body).length ? "rows" : "empty") : undefined };
+    }),
+    define("member_profile.get_own", "people", "GET", W + "/member-profile/{userId}", (c) => c.call("GET", W + "/member-profile/" + c.self)),
+
+    define("custom_fields.list", "admin", "GET", W + "/custom-fields", (c) => c.call("GET", W + "/custom-fields")),
+    define("holidays.list", "admin", "GET", W + "/holidays", (c) => c.call("GET", W + "/holidays")),
+    define("invoices.list", "admin", "GET", W + "/invoices", (c) => c.call("GET", W + "/invoices")),
+    define("webhooks.list", "admin", "GET", W + "/webhooks", (c) => c.call("GET", W + "/webhooks")),
+    define("shared_reports.list", "admin", "GET", W + "/shared-reports", (c) => c.call("GET", W + "/shared-reports", { host: REPORTS })),
+
+    // Last: deleting the own entry would empty the week that the approval cases submit.
+    define("entry.delete_own", "entries", "DELETE", W + "/time-entries/{timeEntryId}", async (c) => {
+        if (!c.made.ownEntry) return null;
+        const response = await c.call("DELETE", W + "/time-entries/" + c.made.ownEntry);
+        if (ok(response)) c.made.entries = c.made.entries.filter((id) => id !== c.made.ownEntry);
+        return { response };
+    }),
+    // Last of all: whoever creates a project becomes its project manager, and a project manager is allowed more.
+    define("project.create", "projects", "POST", W + "/projects", async (c) => {
+        const response = await c.call("POST", W + "/projects", { json: { name: c.name("project"), isPublic: false } });
+        if (ok(response)) c.made.projects.push(idOf(response.body));
+        return { response };
+    }),
+]);
+
+export function groupsOf(profile) {
+    const all = [...new Set(PROBE_CASES.map((probeCase) => probeCase.group))];
+    const groups = PROFILES[profile].groups;
+    return groups === "all" ? all : all.filter((group) => groups.includes(group));
+}
+
+const WEEK_DAYS = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+// Weeks far in the past, one per account, so that a submitted or approved week touches nothing else.
+const OWN_WEEK = { owner: "2024-01-21", member: "2024-01-07", manager: "2024-01-14" };
+const FIXTURE_WEEK = { owner: "2024-02-18", member: "2024-02-04", manager: "2024-02-11" };
+const weekOf = (sunday, weekStart) => at(sunday, Math.max(0, WEEK_DAYS.indexOf(weekStart)), 0).slice(0, 10);
+
+function readEnvironment(env) {
+    const workspaceId = (env.CLOCKIFY_ROLES_WORKSPACE_ID ?? "").trim();
+    if (!/^[0-9a-f]{24}$/.test(workspaceId)) throw new ProbeStop("workspace_id_missing");
+    const pinned = JSON.parse(fs.readFileSync(path.join(root, "spec/evidence/live-sandbox-fingerprint.json"), "utf8"));
+    if (JSON.stringify(pinned).includes(createHash("sha256").update(workspaceId).digest("hex"))) throw new ProbeStop("this_is_the_live_evidence_sandbox");
+    if (env.CLOCKIFY_ROLE_PROBE_ACK !== "1") throw new ProbeStop("set_CLOCKIFY_ROLE_PROBE_ACK_to_1");
+    const keys = {};
+    for (const [role, name] of Object.entries(ROLE_KEYS)) keys[ACCOUNT[role]] = (env[name] ?? "").trim();
+    if (!keys.owner) throw new ProbeStop("owner_key_missing");
+    return { workspaceId, keys };
+}
+
+function createCaller({ client, workspaceId, keys, role, debug }) {
+    return async function call(method, route, { as = "role", query, json, form, host = API, label } = {}) {
+        const account = as === "role" ? ACCOUNT[role] : as;
+        const key = keys[account];
+        if (!key) throw new ProbeStop("key_missing", account);
+        const url = new URL(host + route.replace("{workspaceId}", workspaceId));
+        for (const [name, value] of Object.entries(query ?? {})) {
+            for (const item of Array.isArray(value) ? value : [value]) url.searchParams.append(name, item);
+        }
+        const headers = { "X-Api-Key": key };
+        let body;
+        if (json !== undefined) {
+            headers["Content-Type"] = "application/json";
+            body = JSON.stringify(json);
+        } else if (form !== undefined) {
+            body = new FormData();
+            for (const [name, value] of Object.entries(form)) body.set(name, value);
+        }
+        const response = await client.request(url, { method, headers, body });
+        debug?.({ label: label ?? "", as, method, route: route.replace(/[0-9a-f]{24}/g, "{id}"), status: response.status, code: response.body?.code ?? null, message: typeof response.body?.message === "string" ? response.body.message.slice(0, 300) : "", keys: response.body && typeof response.body === "object" && !Array.isArray(response.body) ? Object.keys(response.body).slice(0, 40) : Array.isArray(response.body) ? ["[" + response.body.length + "]"] : [] });
+        return response;
+    };
+}
+
+const need = (response, what) => {
+    if (!ok(response)) throw new ProbeStop("fixture_write_failed", what + " " + response.status);
+    return response.body;
+};
+
+async function setup({ call, workspaceId, state }) {
+    const workspaces = need(await call("GET", "/workspaces", { as: "owner" }), "workspaces");
+    const workspace = workspaces.find((row) => row.id === workspaceId);
+    if (!workspace) throw new ProbeStop("workspace_not_found");
+    state.plan = workspace.featureSubscriptionType ?? null;
+    state.weekStart = workspace.workspaceSettings?.weekStart ?? "MONDAY";
+    state.approvalPeriod = workspace.workspaceSettings?.approvalSettings?.approvalPeriod ?? "WEEKLY";
+    const tagName = FIXTURE_PREFIX + " " + state.run;
+    const names = { joined: tagName + " joined", hidden: tagName + " hidden", public: tagName + " public", taskJoined: tagName + " task" };
+    state.fixtures = { names, projects: {}, tasks: {}, entries: {}, grants: [] };
+    const fx = state.fixtures;
+    const save = () => state.save();
+    const members = [state.users.member, state.users.manager].map((userId) => ({ userId, membershipType: "PROJECT", membershipStatus: "ACTIVE" }));
+    fx.projects.joined = need(await call("POST", W + "/projects", { as: "owner", json: { name: names.joined, isPublic: false, billable: false, memberships: members } }), "project").id;
+    save();
+    fx.projects.hidden = need(await call("POST", W + "/projects", { as: "owner", json: { name: names.hidden, isPublic: false, billable: false } }), "project").id;
+    save();
+    fx.projects.public = need(await call("POST", W + "/projects", { as: "owner", json: { name: names.public, isPublic: true, billable: false } }), "project").id;
+    save();
+    for (const name of ["joined", "hidden", "public"]) {
+        fx.tasks[name] = need(await call("POST", W + "/projects/" + fx.projects[name] + "/tasks", { as: "owner", json: { name: names.taskJoined } }), "task").id;
+        save();
+    }
+    fx.tag = need(await call("POST", W + "/tags", { as: "owner", json: { name: tagName } }), "tag").id;
+    save();
+    fx.category = need(await call("POST", W + "/expenses/categories", { as: "owner", json: { name: tagName } }), "category").id;
+    save();
+    fx.policy = need(
+        await call("POST", W + "/time-off/policies", {
+            as: "owner",
+            json: {
+                name: tagName,
+                timeUnit: "DAYS",
+                allowNegativeBalance: true,
+                everyoneIncludingNew: true,
+                color: "#8BC34A",
+                approve: { requiresApproval: true, teamManagers: true, specificMembers: false, userIds: [] },
+                users: { contains: "CONTAINS", ids: [], status: "ALL" },
+                userGroups: { contains: "CONTAINS", ids: [], status: "ALL" },
+            },
+        }),
+        "policy",
+    ).id;
+    save();
+    for (const account of ["member", "manager", "owner"]) {
+        const week = weekOf(FIXTURE_WEEK[account], state.weekStart);
+        fx.entries[account] = need(
+            await call("POST", W + "/user/" + state.users[account] + "/time-entries", {
+                as: "owner",
+                json: { start: at(week, 2, 9), end: at(week, 2, 10), projectId: fx.projects.joined, taskId: fx.tasks.joined, description: FIXTURE_PREFIX + " fixture" },
+            }),
+            "entry",
+        ).id;
+        save();
+    }
+}
+
+// The manager account is project manager of the joined project during the project manager passes only.
+async function setGrant({ call, state }, on) {
+    const fx = state.fixtures;
+    const has = fx.grants.includes("joined");
+    if (on === has) return;
+    need(await call(on ? "POST" : "DELETE", W + "/users/" + state.users.manager + "/roles", { as: "owner", json: { role: "PROJECT_MANAGER", entityId: fx.projects.joined } }), "role");
+    fx.grants = on ? ["joined"] : [];
+    state.save();
+}
+
+async function quiet(call, method, route, options) {
+    try {
+        const response = await call(method, route, { as: "owner", ...options });
+        return ok(response);
+    } catch (error) {
+        if (error instanceof ProbeStop) throw error;
+        return false;
+    }
+}
+
+async function cleanPass(c, leftovers) {
+    const left = (kind, done) => {
+        if (!done) leftovers.push(kind);
+    };
+    if (c.made.ownApproval) left("approval", await quiet(c.call, "PATCH", W + "/approval-requests/" + c.made.ownApproval, { json: { state: "WITHDRAWN_SUBMISSION" } }));
+    if (c.made.otherApproval) {
+        const route = W + "/approval-requests/" + c.made.otherApproval.id;
+        if (c.made.otherApproval.state === "APPROVED") left("approval", await quiet(c.call, "PATCH", route, { json: { state: "WITHDRAWN_APPROVAL" } }));
+        else left("approval", await quiet(c.call, "PATCH", route, { json: { state: "REJECTED" } }));
+    }
+    if (c.made.ownTimeOff) left("time_off_request", await quiet(c.call, "DELETE", W + "/time-off/policies/" + c.fx.policy + "/requests/" + c.made.ownTimeOff));
+    if (c.made.otherTimeOff && !c.made.otherTimeOff.decided) left("time_off_request", await quiet(c.call, "DELETE", W + "/time-off/policies/" + c.fx.policy + "/requests/" + c.made.otherTimeOff.id));
+    if (c.made.ownExpense) left("expense", await quiet(c.call, "DELETE", W + "/expenses/" + c.made.ownExpense));
+    if (c.made.entries.length) left("entry", await quiet(c.call, "DELETE", W + "/user/" + c.self + "/time-entries", { query: { "time-entry-ids": c.made.entries } }));
+    if (c.made.otherEntries.length) left("entry", await quiet(c.call, "DELETE", W + "/user/" + c.other + "/time-entries", { query: { "time-entry-ids": c.made.otherEntries } }));
+    for (const id of c.made.tags) left("tag", await quiet(c.call, "DELETE", W + "/tags/" + id));
+    for (const id of c.made.clients) {
+        await quiet(c.call, "PUT", W + "/clients/" + id, { json: { name: c.name("client-archived"), archived: true } });
+        left("client", await quiet(c.call, "DELETE", W + "/clients/" + id));
+    }
+    for (const id of c.made.projects) {
+        await quiet(c.call, "PUT", W + "/projects/" + id, { json: { name: c.name("project-archived"), archived: true } });
+        left("project", await quiet(c.call, "DELETE", W + "/projects/" + id));
+    }
+}
+
+async function runPass({ call, workspaceId, state, role, profile, only, debug }) {
+    if (!state.fixtures?.policy) throw new ProbeStop("run_setup_first");
+    const account = ACCOUNT[role];
+    const otherAccount = OTHER[role];
+    await setGrant({ call, state }, role === "project_manager");
+    state.passes = (state.passes ?? 0) + 1;
+    state.save();
+    const suffix = profile + role.slice(0, 2) + state.passes;
+    const c = {
+        call,
+        workspaceId,
+        fx: { ...state.fixtures, approvalPeriod: state.approvalPeriod },
+        self: state.users[account],
+        other: state.users[otherAccount],
+        otherAccount,
+        week: weekOf(OWN_WEEK[account], state.weekStart),
+        otherWeek: weekOf(FIXTURE_WEEK[otherAccount], state.weekStart),
+        // The week of the fixture entry of the account under test, so that its own report has a row in every profile.
+        ownFixtureWeek: weekOf(FIXTURE_WEEK[account], state.weekStart),
+        timeOffDay: at("2031-03-03", state.passes * 7, 0).slice(0, 10),
+        name: (kind) => [FIXTURE_PREFIX, state.run, kind, suffix, Math.random().toString(36).slice(2, 6)].join(" "),
+        made: { projects: [], tags: [], clients: [], entries: [], otherEntries: [] },
+        flags: {},
+    };
+    const recorder = createRecorder({ role, profile, plan: state.plan });
+    const groups = groupsOf(profile).filter((group) => !only || only.includes(group));
+    const leftovers = [];
+    let stopped = null;
+    try {
+        for (const probeCase of PROBE_CASES) {
+            if (!groups.includes(probeCase.group)) continue;
+            debug?.({ case: probeCase.id });
+            const result = await probeCase.run(c);
+            if (result === null) recorder.record(probeCase, null, "prerequisite_missing");
+            else if ("response" in result) recorder.record(probeCase, result.response, result.observed);
+            else recorder.record(probeCase, result);
+        }
+    } catch (error) {
+        if (!(error instanceof ProbeStop)) throw error;
+        stopped = error;
+    }
+    try {
+        await cleanPass(c, leftovers);
+    } catch (error) {
+        if (!(error instanceof ProbeStop)) throw error;
+        leftovers.push("cleanup_stopped_" + error.reason);
+    }
+    if (stopped) throw new ProbeStop(stopped.reason, "after " + recorder.rows.length + " cases; leftovers: " + (leftovers.join(",") || "none"));
+    return { rows: recorder.rows, groups, leftovers };
+}
+
+async function teardown({ call, state }) {
+    const fx = state.fixtures ?? {};
+    const results = {};
+    if (fx.grants?.length) await setGrant({ call, state }, false);
+    // A submission that somebody else made cannot be withdrawn by an admin, only rejected.
+    const pending = await call("GET", W + "/approval-requests", { as: "owner", query: { status: "PENDING", "page-size": "200" } });
+    for (const row of ok(pending) ? listOf(pending.body) : []) {
+        const start = row.approvalRequest?.dateRange?.start ?? "";
+        if (start >= "2024-01-01" && start < "2024-03-01") results["approval_" + Object.keys(results).length] = await quiet(call, "PATCH", W + "/approval-requests/" + row.approvalRequest.id, { json: { state: "REJECTED" } });
+    }
+    const entryIds = Object.entries(fx.entries ?? {});
+    for (const [account, id] of entryIds) results["entry_" + account] = await quiet(call, "DELETE", W + "/user/" + state.users[account] + "/time-entries", { query: { "time-entry-ids": [id] } });
+    if (fx.policy) {
+        await quiet(call, "PATCH", W + "/time-off/policies/" + fx.policy, { json: { status: "ARCHIVED" } });
+        results.policy = await quiet(call, "DELETE", W + "/time-off/policies/" + fx.policy);
+    }
+    if (fx.category) {
+        await quiet(call, "PATCH", W + "/expenses/categories/" + fx.category + "/status", { json: { archived: true } });
+        results.category = await quiet(call, "DELETE", W + "/expenses/categories/" + fx.category);
+    }
+    if (fx.tag) results.tag = await quiet(call, "DELETE", W + "/tags/" + fx.tag);
+    for (const [name, id] of Object.entries(fx.projects ?? {})) {
+        await quiet(call, "PUT", W + "/projects/" + id, { json: { name: fx.names[name], archived: true } });
+        results["project_" + name] = await quiet(call, "DELETE", W + "/projects/" + id);
+    }
+    return results;
+}
+
+// One list per kind of record; counts what still carries the fixture prefix.
+async function verifyClean({ call, state }) {
+    const count = (response, pick, ...keys) => (ok(response) ? listOf(response.body, ...keys).filter(pick).length : -1);
+    const named = (row) => typeof row.name === "string" && row.name.startsWith(FIXTURE_PREFIX);
+    const noted = (field) => (row) => typeof row[field] === "string" && row[field].startsWith(FIXTURE_PREFIX);
+    const left = {};
+    left.projects = count(await call("GET", W + "/projects", { as: "owner", query: { name: FIXTURE_PREFIX, "page-size": "200" } }), named);
+    left.tags = count(await call("GET", W + "/tags", { as: "owner", query: { name: FIXTURE_PREFIX, "page-size": "200" } }), named);
+    left.clients = count(await call("GET", W + "/clients", { as: "owner", query: { name: FIXTURE_PREFIX, "page-size": "200" } }), named);
+    left.expenseCategories = count(await call("GET", W + "/expenses/categories", { as: "owner", query: { "page-size": "200" } }), named, "categories");
+    left.timeOffPolicies = count(await call("GET", W + "/time-off/policies", { as: "owner", query: { "page-size": "200" } }), named);
+    left.timeOffRequests = count(await call("POST", W + "/time-off/requests", { as: "owner", json: { page: 1, pageSize: 200, statuses: ["ALL"] } }), noted("note"), "requests");
+    left.expenses = count(await call("GET", W + "/expenses", { as: "owner", query: { "page-size": "200" } }), noted("notes"), "expenses.expenses");
+    left.pendingApprovals = count(await call("GET", W + "/approval-requests", { as: "owner", query: { status: "PENDING", "page-size": "200" } }), () => true);
+    left.entries = count(
+        await call("POST", W + "/reports/detailed", {
+            as: "owner",
+            host: REPORTS,
+            json: { dateRangeStart: "2024-01-01T00:00:00Z", dateRangeEnd: "2024-03-01T00:00:00Z", detailedFilter: { page: 1, pageSize: 200 }, exportType: "JSON", amountShown: "HIDE_AMOUNT" },
+        }),
+        noted("description"),
+        "timeentries",
+        "timeEntries",
+    );
+    for (const account of ["owner", "member", "manager"]) {
+        left["runningTimer_" + account] = count(await call("GET", W + "/user/" + state.users[account] + "/time-entries", { as: "owner", query: { "in-progress": "true" } }), noted("description"));
+    }
+    return left;
+}
+
+function openState(file) {
+    const state = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
+    Object.defineProperty(state, "save", { enumerable: false, value: () => fs.writeFileSync(file, JSON.stringify(state, null, 2) + "\n", { mode: 0o600 }) });
+    return state;
+}
+
+function option(args, name) {
+    const index = args.indexOf("--" + name);
+    return index === -1 ? undefined : args[index + 1];
+}
+
+async function main() {
+    const [command, ...args] = process.argv.slice(2);
+    if (command === "plan" || command === undefined) {
+        const profile = option(args, "profile") ?? "a";
+        const groups = groupsOf(profile);
+        const cases = PROBE_CASES.filter((probeCase) => groups.includes(probeCase.group)).map(({ id, group, method, route }) => ({ id, group, method, route }));
+        console.log(JSON.stringify({ profile, label: PROFILES[profile].label, cases }, null, 2));
+        return;
+    }
+    const stateFile = option(args, "state");
+    if (!stateFile) throw new ProbeStop("state_file_missing");
+    const { workspaceId, keys } = readEnvironment(process.env);
+    const state = openState(stateFile);
+    const role = option(args, "role") ?? "owner";
+    const profile = option(args, "profile") ?? "a";
+    const debugFile = option(args, "debug");
+    const debug = debugFile ? (line) => fs.appendFileSync(debugFile, JSON.stringify(line) + "\n", { mode: 0o600 }) : undefined;
+    const client = createPacedClient({ budget: Number(option(args, "budget") ?? 130) });
+    const call = createCaller({ client, workspaceId, keys, role, debug });
+    const summary = { command, role, profile };
+    try {
+        if (command === "setup") {
+            if (state.fixtures?.policy) throw new ProbeStop("fixtures_exist");
+            state.run = Math.random().toString(36).slice(2, 7);
+            state.users = {};
+            for (const account of ["owner", "member", "manager"]) {
+                const who = need(await call("GET", "/user", { as: account }), "user");
+                if (who.activeWorkspace !== workspaceId) throw new ProbeStop("wrong_active_workspace", account);
+                state.users[account] = who.id;
+                const running = need(await call("GET", W + "/user/" + who.id + "/time-entries", { as: account, query: { "in-progress": "true" } }), "timer");
+                if (running.length) throw new ProbeStop("a_timer_is_running", account);
+            }
+            state.save();
+            await setup({ call, workspaceId, state });
+            summary.fixtures = "created";
+        } else if (command === "run") {
+            const result = await runPass({ call, workspaceId, state, role, profile, only: option(args, "only")?.split(","), debug });
+            const matrixFile = option(args, "matrix");
+            if (matrixFile) {
+                const current = fs.existsSync(matrixFile) ? JSON.parse(fs.readFileSync(matrixFile, "utf8")) : null;
+                const merged = mergeMatrix(current, { role, profile, plan: state.plan, groups: result.groups, rows: result.rows, workspace: workspaceFingerprint(workspaceId), measuredOn: new Date().toISOString().slice(0, 10) });
+                fs.writeFileSync(matrixFile, JSON.stringify(merged, null, 2) + "\n");
+            }
+            summary.cases = result.rows.length;
+            summary.leftovers = result.leftovers;
+            summary.statuses = result.rows.reduce((counts, row) => ({ ...counts, [String(row.status)]: (counts[String(row.status)] ?? 0) + 1 }), {});
+        } else if (command === "teardown") {
+            summary.deleted = await teardown({ call, state });
+            if (Object.values(summary.deleted).every(Boolean)) {
+                delete state.fixtures;
+                state.save();
+            }
+        } else if (command === "verify-clean") {
+            summary.left = await verifyClean({ call, state });
+        } else {
+            throw new ProbeStop("unknown_command", command);
+        }
+    } finally {
+        summary.requests = client.count;
+        console.log(JSON.stringify(summary));
+    }
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
+    main().catch((error) => {
+        console.error(error instanceof ProbeStop ? "role-access-probe stopped: " + error.message : error);
+        process.exitCode = 1;
+    });
+}
