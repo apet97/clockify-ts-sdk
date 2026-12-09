@@ -414,8 +414,7 @@ test("the routes behind the remaining web app actions answer as each role was me
             await check("PUT", workspace + "/user-groups/" + FX.group.id, { name: FX.group.name }, 403, "group.update");
             await check("POST", workspace + "/user-groups/" + FX.group.id + "/users", { userId: FX.otherUserId }, 403, "group.add_user");
             await check("DELETE", workspace + "/user-groups/" + FX.group.id, undefined, 403, "group.delete");
-            await check("PUT", workspace + "/users/" + FX.otherUserId + "/hourly-rate", { amount: 100 }, 403, "user.rate_set_unknown");
-            assert.equal(mock.requests.at(-1).derived, "refused_first", role);
+            await check("PUT", workspace + "/users/5f5f5f5f5f5f5f5f5f5f5f5f/hourly-rate", { amount: 100 }, 403, "user.rate_set_unknown");
 
             // The manager of a project deletes it; the others have no project to delete.
             if (manager) await check("DELETE", joined, undefined, 200, "project.delete_managed");
@@ -529,4 +528,85 @@ test("under the switches of another role, a role keeps its refusals", async () =
         const made = await fetch(workspace + "/expenses", { method: "POST", body });
         assert.deepEqual([made.status, mock.requests.at(-1).case], [403, "expense.create_for_other_switch_on"]);
     });
+});
+
+test("a category, a policy, a balance grant and the rate of a user are the owner's and an admin's alone", async () => {
+    const adminWrites = (workspace) => {
+        const category = workspace + "/expenses/categories/" + FX.expenseCategory.id;
+        const policy = workspace + "/time-off/policies/" + FX.policy.id;
+        return [
+            ["PUT", category, { name: "Edited" }, "expense_category.update"],
+            ["PATCH", category + "/status", { archived: true }, "expense_category.archive"],
+            ["DELETE", category, undefined, "expense_category.delete"],
+            ["PUT", policy, { name: "Edited" }, "time_off.policy_update"],
+            ["POST", workspace + "/time-off/balance/assignment", { policyId: FX.policy.id, userIds: [FX.otherUserId], balance: 1 }, "time_off.balance_assignment_create"],
+            ["GET", workspace + "/time-off/balance/assignment/user/" + FX.otherUserId + "/policy/" + FX.policy.id, undefined, "time_off.balance_assignments_list"],
+            ["PATCH", policy, { status: "ARCHIVED" }, "time_off.policy_archive"],
+            ["DELETE", policy, undefined, "time_off.policy_delete"],
+        ];
+    };
+    for (const role of ["member", "project_manager", "team_manager"]) {
+        await withMock({ role, profile: "a" }, async ({ mock, workspace, call }) => {
+            const before = [mock.state.expenseCategories.length, mock.state.policies.length];
+            for (const [method, url, body, caseId] of [...adminWrites(workspace), ["PUT", workspace + "/users/" + FX.otherUserId + "/hourly-rate", { amount: 100 }, "user.rate_set"]]) {
+                const response = await call(method, url, body);
+                // A team manager reads the grants of a user it manages; it is refused every write, like the other two.
+                const reads = role === "team_manager" && caseId === "time_off.balance_assignments_list";
+                assert.deepEqual([response.status, mock.requests.at(-1).case], [reads ? 200 : 403, caseId], role + " " + caseId);
+                if (!reads) assert.deepEqual(response.body, DENIED, role + " " + caseId);
+            }
+            assert.deepEqual([mock.state.expenseCategories.length, mock.state.policies.length], before, role);
+        });
+    }
+    await withMock({ role: "owner", profile: "a" }, async ({ mock, workspace, call }) => {
+        const before = [mock.state.expenseCategories.length, mock.state.policies.length];
+        const statuses = [];
+        for (const [method, url, body, caseId] of adminWrites(workspace)) {
+            const response = await call(method, url, body);
+            statuses.push(response.status);
+            assert.equal(mock.requests.at(-1).case, caseId);
+            if (caseId === "expense_category.update" || caseId === "time_off.policy_update") assert.equal(response.body.name, "Edited");
+            if (caseId === "expense_category.archive") assert.equal(response.body.archived, true);
+            if (caseId === "time_off.balance_assignments_list") assert.deepEqual([response.body.length, response.body[0].balance, response.body[0].userId], [1, 1, FX.otherUserId]);
+        }
+        assert.deepEqual(statuses, [200, 200, 204, 200, 201, 200, 200, 200]);
+        assert.deepEqual([mock.state.expenseCategories.length, mock.state.policies.length], [before[0] - 1, before[1] - 1]);
+    });
+});
+
+test("a project manager on a project of others: the template mark and the edit of a task pass, every other write is refused", async () => {
+    await withMock({ role: "project_manager", profile: "a" }, async ({ mock, workspace, call }) => {
+        const others = workspace + "/projects/" + FX.projects.public.id;
+        const task = others + "/tasks/" + FX.tasks.public.id;
+        for (const [method, url, body, status, caseId] of [
+            ["PATCH", others + "/estimate", { timeEstimate: { active: true, estimate: "PT10H", type: "MANUAL" } }, 403, "project.estimate_not_managed"],
+            ["POST", others + "/memberships", { userIds: [FX.otherUserId] }, 403, "project.add_member_not_managed"],
+            ["PATCH", others + "/memberships", { memberships: [{ userId: FX.otherUserId }] }, 403, "project.memberships_replace_not_managed"],
+            ["PATCH", others + "/template", { isTemplate: true }, 200, "project.template_set_not_managed"],
+            ["PUT", others + "/users/" + FX.otherUserId + "/hourly-rate", { amount: 100 }, 403, "project.user_rate_set_not_managed"],
+            ["PUT", others + "/users/" + FX.otherUserId + "/cost-rate", { amount: 100 }, 403, "project.user_cost_rate_set_not_managed"],
+            ["PUT", task + "/hourly-rate", { amount: 100 }, 403, "task.rate_set_not_managed"],
+            ["PUT", task + "/cost-rate", { amount: 100 }, 403, "task.cost_rate_set_not_managed"],
+            ["PUT", task, { name: "Edited" }, 200, "task.update_not_managed"],
+            ["DELETE", task, undefined, 403, "task.delete_not_managed"],
+        ]) {
+            const response = await call(method, url, body);
+            assert.deepEqual([response.status, mock.requests.at(-1).case], [status, caseId], caseId);
+            if (status === 403) assert.deepEqual(response.body, DENIED, caseId);
+        }
+    });
+});
+
+test("with the rates switch on, the manager of a project changes its rate through the project update, and the others do not", async () => {
+    const body = { name: FX.projects.joined.name, isPublic: false, hourlyRate: { amount: 4321 } };
+    await withMock({ role: "project_manager", profile: "h" }, async ({ mock, workspace, call }) => {
+        const rated = await call("PUT", workspace + "/projects/" + FX.projects.joined.id, body);
+        assert.deepEqual([rated.status, rated.body.hourlyRate.amount, mock.requests.at(-1).case], [200, 4321, "project.rate_set_switch_on"]);
+    });
+    for (const role of ["member", "team_manager"]) {
+        await withMock({ role, profile: "h" }, async ({ mock, workspace, call }) => {
+            const rated = await call("PUT", workspace + "/projects/" + FX.projects.joined.id, body);
+            assert.deepEqual([rated.status, rated.body, mock.requests.at(-1).case], [403, DENIED, "project.rate_set_switch_on"], role);
+        });
+    }
 });

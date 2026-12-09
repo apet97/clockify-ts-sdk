@@ -383,7 +383,42 @@ export function webAppVerdict(caseId, role, profile) {
                 ? verdict(null, "The help center lets 'managers with team management permissions' create and modify user groups and does not name the switch.", "/administration/user-groups")
                 : verdict(false, "User groups are managed by owners, admins and managers with team management permissions.", "/administration/user-groups");
         case "user.rate_set_unknown":
+        case "user.rate_set":
             return verdict(false, "The rate of a workspace member is set by admins.", "/reports/hourly-rates");
+        case "expense_category.update":
+        case "expense_category.archive":
+        case "expense_category.delete":
+            return verdict(null, "The help center describes updating, archiving and deleting an expense category without naming a role.", "/track-time-and-expenses/expenses");
+        case "time_off.policy_update":
+        case "time_off.policy_archive":
+        case "time_off.policy_delete":
+            return verdict(false, "Time off policies are created and managed by the workspace owner and admins.", "/track-time-and-expenses/create-manage-time-off-policy");
+        case "time_off.balance_assignment_create":
+            return tm
+                ? verdict(null, "The help center lets a team manager view balances and does not say whether it changes them.", "/getting-started/manage-time-off-for-your-team")
+                : verdict(false, "Time off balances are changed by admins.", "/getting-started/manage-time-off-for-your-team");
+        case "time_off.balance_assignments_list":
+            if (tm) return verdict(true, "A team manager views the balances and the history of its team members.", "/getting-started/manage-time-off-for-your-team");
+            return pm
+                ? verdict(null, "The help center lets a project manager view balances and does not say whose.", "/getting-started/manage-time-off-for-your-team")
+                : verdict(false, "The balances of other people are viewed by managers and admins.", "/getting-started/manage-time-off-for-your-team");
+        case "project.estimate_not_managed":
+        case "project.add_member_not_managed":
+        case "project.memberships_replace_not_managed":
+        case "project.user_rate_set_not_managed":
+        case "project.user_cost_rate_set_not_managed":
+        case "task.rate_set_not_managed":
+        case "task.cost_rate_set_not_managed":
+            return verdict(false, "A project is changed by admins and by its manager.", "/administration/user-roles-and-permissions/who-can-do-what");
+        case "project.template_set_not_managed":
+            return verdict(false, "A role that does not manage the project cannot create project templates.", "/administration/user-roles-and-permissions/regular-users");
+        case "task.update_not_managed":
+        case "task.delete_not_managed":
+            return verdict(false, "A role that does not manage the project creates tasks on it, if allowed, and nothing more.", "/administration/user-roles-and-permissions/regular-users");
+        case "project.rate_set_switch_on":
+            return pm
+                ? verdict(true, "With 'View hourly rates and amounts' on, the role sees and sets the rates of the projects it manages.", "/administration/user-roles-and-permissions/edit-role-permissions")
+                : verdict(false, "Rates on a project are set by admins and by the project's manager.", "/administration/user-roles-and-permissions/who-can-do-what");
         case "approval.approve_other_expense":
             if (tm) return verdict(true, "'Approve expenses' is on for the Team manager role in this workspace.", "/track-time-and-expenses/approval");
             return pm
@@ -911,6 +946,24 @@ async function partWrites(session, time, results) {
     await one("edit the public project", "clockify_projects_update", { projectId: fx.projects.public.id, note: "edited by the sweep" });
     await act("make the joined project a template", "clockify_projects_templates_mark", { projectId: joined, isTemplate: true });
     await act("replace the members of the joined project", "clockify_projects_memberships_update", { projectId: joined, memberships: [{ userId: fx.userId }] });
+    await act("grant a balance to the other user", "clockify_time_off_balance_assignments_create", { policyId: fx.policy.id, userIds: [fx.otherUserId], balance: 1, note: "Sweep grant" });
+    await one("list the balance grants of the other user", "clockify_time_off_balance_assignments_list", { policyId: fx.policy.id, userId: fx.otherUserId });
+    await act("rename an expense category", "clockify_expenses_categories_update", { categoryId: fx.expenseCategory.id, name: "Sweep category, renamed" });
+    await act("archive an expense category", "clockify_expenses_categories_archive", { categoryId: fx.expenseCategory.id, archived: true });
+    await act("delete an expense category", "clockify_expenses_categories_delete", { categoryId: fx.expenseCategory.id });
+    await act("archive a time off policy", "clockify_time_off_policies_archive", { policyId: fx.policy.id, archived: true });
+    // A project manager on a project of others. The other roles are measured there by the calls on the joined project.
+    if (session.role === "project_manager") {
+        const others = { projectId: fx.projects.public.id };
+        const task = { ...others, taskId: fx.tasks.public.id };
+        await act("set an estimate on the public project", "clockify_projects_estimates_update", { ...others, timeEstimate: "PT10H", active: true });
+        await act("make the public project a template", "clockify_projects_templates_mark", { ...others, isTemplate: true });
+        await act("replace the members of the public project", "clockify_projects_memberships_update", { ...others, memberships: [{ userId: fx.otherUserId }] });
+        await act("set a rate on the public project", "clockify_projects_set_member_rate", { ...others, userId: fx.otherUserId, rateKind: "HOURLY", amount: 10 });
+        await act("set the rate of a task of the public project", "clockify_tasks_set_rate", { ...task, rateKind: "HOURLY", amount: 10 });
+        await one("rename a task of the public project", "clockify_tasks_update", { ...task, name: "Sweep task, renamed" });
+        await act("delete a task of the public project", "clockify_tasks_delete", task);
+    }
     await act("delete a user group", "clockify_groups_delete", { groupId: fx.group.id });
     await act("delete a tag", "clockify_tags_delete", { tagId: fx.tag.id });
     await act("delete a client", "clockify_clients_delete", { clientId: fx.client.id });
