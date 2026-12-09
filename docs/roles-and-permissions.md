@@ -71,6 +71,8 @@ can read the settings before it calls.
 | Whose time and expenses can this role see: Their own only | `onlyAdminsSeeAllTimeEntries` and `onlyAdminsSeePublicProjectsEntries` are true |
 | Time entry required fields: Project | `forceProjects` is true |
 | Time entry required fields: Task | `forceTasks` is true |
+| Time entry required fields: Tag | `forceTags` is true |
+| Time entry required fields: Description | `forceDescription` is true |
 
 The settings hold one value for the workspace, and the web app holds one switch for each role. `PROJECT` was read
 with the switch off for the Member, the other values with the switch off for all three roles. A value does not say
@@ -83,7 +85,7 @@ The tables in this part hold for one state of the workspace:
 - every switch of the list above is on, except Edit time and expenses for others,
 - the three roles see the time and expenses of All users,
 - Approve timesheets is given to the Team manager,
-- Project is a required field, and Task is not.
+- Project is a required field; Task, Tag and Description are not.
 
 A number is the HTTP status of the answer. Every 403 on this page has the code 501 and the message `Access Denied`.
 The workspace owner got a success on every request in these tables.
@@ -104,6 +106,7 @@ as a member. A private project of others is one without the user as a member.
 | Read the workspace, `GET /workspaces/{workspaceId}` | 200 | 200 | 200 |
 | List the users with their roles, `GET /users` | 200 | 200 | 200 |
 | List the groups, `GET /user-groups` | 200 | 200 | 200 |
+| Search the users, `POST /users/info` | 200 | 200 | 200 |
 | List the own managers, `GET /users/{userId}/managers` | 403 | 403 | 403 |
 | Read the own member profile, `GET /member-profile/{userId}` | 403 | 200 | 403 |
 
@@ -155,6 +158,7 @@ The updated task was on a private project with the user as a member.
 | Add a finished entry on a project that the user can see, `POST /time-entries` | 201 | 201 | 201 |
 | Add an entry on a private project of others | 400 | 400 | 400 |
 | Read an own entry, `GET /time-entries/{timeEntryId}` | 200 | 200 | 200 |
+| Read several own entries, `POST /time-entries/batch` | 200 | 200 | 200 |
 | Update an own entry, `PUT /time-entries/{timeEntryId}` | 200 | 200 | 200 |
 | Delete an own entry, `DELETE /time-entries/{timeEntryId}` | 204 | 204 | 204 |
 | List the own entries, `GET /user/{userId}/time-entries` | 200 | 200 | 200 |
@@ -175,6 +179,9 @@ The updated task was on a private project with the user as a member.
 | Detailed report of the own time, `POST /reports/detailed` | 200 | 200 | 200 |
 | Summary report of the own time, `POST /reports/summary` | 200 | 200 | 200 |
 | Detailed report without a user filter, `POST /reports/detailed` | 200 | 200 | 200 |
+| Weekly report of the own time, `POST /reports/weekly` | 200 | 200 | 200 |
+| Attendance report, `POST /reports/attendance` | 200 | 200 | 200 |
+| Detailed expense report, `POST /reports/expenses/detailed` | 200 | 200 | 200 |
 | List the shared reports, `GET /shared-reports` | 200 | 200 | 200 |
 
 The detailed report of the own time names project and task. The one without a user filter held rows of other users
@@ -208,7 +215,9 @@ and a Team manager with 403 and `You don't have a permission for that action`.
 | Request time off, `POST /time-off/policies/{policyId}/requests` | 200 | 200 | 200 |
 | Search the time-off requests, `POST /time-off/requests` | 200 | 200 | 200 |
 | Delete the own pending request, `DELETE /time-off/policies/{policyId}/requests/{requestId}` | 200 | 200 | 200 |
+| Read one time-off policy, `GET /time-off/policies/{policyId}` | 200 | 200 | 200 |
 | Read the own balance, `GET /time-off/balance/user/{userId}` | 200 | 200 | 200 |
+| Read the balances of a policy, `GET /time-off/balance/policy/{policyId}` | 200 | 200 | 200 |
 | Approve the request of another user, `PATCH /time-off/policies/{policyId}/requests/{requestId}` | 403 | 403 | 200 |
 | List the expenses, `GET /expenses` | 200 | 200 | 200 |
 | List the expense categories, `GET /expenses/categories` | 200 | 200 | 200 |
@@ -216,6 +225,8 @@ and a Team manager with 403 and `You don't have a permission for that action`.
 | Delete an own expense, `DELETE /expenses/{expenseId}` | 200 | 200 | 200 |
 | List the scheduled assignments, `GET /scheduling/assignments/all` | 403 | 200 | 403 |
 | Read the own scheduling totals, `GET /scheduling/assignments/users/{userId}/totals` | 200 | 200 | 200 |
+| Read the scheduling totals of the users, `POST /scheduling/assignments/user-filter/totals` | 200 | 200 | 200 |
+| Read the scheduling totals of a project that the user can see, `GET /scheduling/assignments/projects/totals/{projectId}` | 403 | 200 | 403 |
 
 The time-off policy named Team managers as its approvers. A policy can also name admins or specific members
 ([Approve time off](https://clockify.me/help/track-time-and-expenses/approve-time-off)).
@@ -225,12 +236,22 @@ The time-off policy named Team managers as its approvers. A policy can also name
 | Request | Member | Project manager | Team manager |
 |---|---|---|---|
 | List the custom fields, `GET /custom-fields` | 200 | 200 | 200 |
+| List the custom fields of a project that the user can see, `GET /projects/{projectId}/custom-fields` | 200 | 200 | 200 |
+| Read one tag, `GET /tags/{tagId}` | 200 | 200 | 200 |
 | List the holidays, `GET /holidays` | 200 | 200 | 200 |
+| List the own holidays in a period, `GET /holidays/in-period` | 200 | 200 | 200 |
+| List the projects that changed, `GET /entities/updated` | 403 | 403 | 403 |
+| Search the invoices, `POST /invoices/info` | 403 | 403 | 403 |
 | List the invoices, `GET /invoices` | 403 | 403 | 403 |
 | List the webhooks, `GET /webhooks` | 403 | 403 | 403 |
 
 In the web app, invoices belong to admins and to the Financial manager role ([Invoicing](https://clockify.me/help/projects/invoicing)),
 and webhooks to owners and admins ([API and webhook settings](https://clockify.me/help/administration/api-webhook-settings)).
+
+Not measured for the three roles: a single invoice and its payments, a single webhook and its deliveries, a single
+client, a single expense, a single shared report, the balance of one user under one policy, and every write on
+invoices, webhooks and scheduled assignments. The lists of invoices and webhooks answer 403, as the table shows. The
+audit log was not measured either: its host answered the owner's key with 401 on this workspace.
 
 ## What the switches change
 
@@ -267,6 +288,23 @@ Both 400 answers have the code 501 and a message that starts with `Time entry co
 required field or given task is completed`. With a task, the timer starts and stops and the entry is added. The web
 app does the same: a timer starts without a required field and cannot be stopped until the field is set
 ([Required fields](https://clockify.me/help/track-time-and-expenses/required-fields)). Send `taskId` when the timer starts.
+
+### Tag and Description as required fields
+
+The setting is one for the workspace. `forceTags` and `forceDescription` are true. The web app keeps the two boxes
+locked while Kiosk is on; they were set with Kiosk off.
+
+| Request | Member | Project manager | Team manager |
+|---|---|---|---|
+| Add a finished entry with a description and no tag | 400 | 400 | 400 |
+| Add a finished entry with a tag and no description | 400 | 400 | 400 |
+| Add a finished entry with both | 201 | 201 | 201 |
+| Start the timer with neither | 201 | 201 | 201 |
+| Stop that timer | 400 | 400 | 400 |
+
+Each 400 has the code 501. Without a tag the message starts with `Time entry couldn't be created. Tags are either
+required or one of the given tags is archived`. Without a description it starts with `Time entry couldn't be created.
+Description is required field`, and the stop of a timer that lacks both gives this one.
 
 ### Creation switches off
 

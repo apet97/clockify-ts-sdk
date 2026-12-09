@@ -138,6 +138,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - A summary report takes one to three groups.
 - Detailed reports and exports can run for minutes, so the SDK sets no timeout unless you do.
 - The audit log takes at most 31 days and needs both `actions` and `authors`.
+- The attendance report takes a range from the first millisecond of a day to the last of a day, such as
+  `2026-02-02T00:00:00.000Z` to `2026-02-05T23:59:59.999Z`. Any other range answers 400.
 - `GET` of a shared report returns the rendered report.
 
 ## Money
