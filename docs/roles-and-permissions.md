@@ -100,8 +100,9 @@ The tables in this part hold for one state of the workspace:
 
 A number is the HTTP status of the answer, and a dash stands for a request that was not sent. A 403 on this page has
 the code 501 and the message `Access Denied`, unless the text under its table gives another message. The workspace
-owner got a success on every request in these tables, except the two that ask for an unknown ID. The owner was not
-sent the requests under [Writes of a manager or an admin](#writes-of-a-manager-or-an-admin).
+owner got a success on every request in these tables, except where the text under a table says so: the requests that
+ask for an unknown ID, the rename of a group to its own name, and an addition to a submitted period without its
+`type`.
 
 Paths are shortened: except for `/user` and `/workspaces`, each one starts with `/workspaces/{workspaceId}`.
 The reports and the shared reports are on the reports host. [`openapi-operations.md`](./openapi-operations.md) names
@@ -281,6 +282,8 @@ These requests change what a project's manager, a user's manager or an admin loo
 | Replace the members of a project, `PATCH /projects/{projectId}/memberships` | 403 | 200 | 403 |
 | Delete an archived project that the user manages, `DELETE /projects/{projectId}` | – | 200 | – |
 | Delete an archived project of others | 403 | 403 | 403 |
+| Update a project of others, `PUT /projects/{projectId}` | 403 | 403 | 403 |
+| Change the rate of a project, `PUT /projects/{projectId}` with `hourlyRate` | 403 | 403 | 403 |
 | Update a tag, `PUT /tags/{tagId}` | 403 | 403 | 403 |
 | Delete a tag, `DELETE /tags/{tagId}` | 403 | 403 | 403 |
 | Update a client, `PUT /clients/{clientId}` | 403 | 403 | 403 |
@@ -293,7 +296,10 @@ These requests change what a project's manager, a user's manager or an admin loo
   settings.` With [View hourly rates and amounts on](#view-hourly-rates-and-amounts-on) for the role the answer is 200.
 - After the Member's request the project had `template` set to true.
 - `PATCH /projects/{projectId}/memberships` replaces the whole member list of the project.
-- The archived project of others was a public one that the owner had created.
+- The two projects of others were public ones that the owner had created.
+- The rate of a project is a field of the project update. The Project manager, who manages the project, got 403 with
+  the code 403 and `You don't have permission to perform this action.` for an update that changes the rate, and 200
+  for an update that sends the rate the project already has.
 - The tag and the client were ones that the role itself had created. A role that creates a tag or a client cannot
   change or delete it afterwards.
 
@@ -309,12 +315,17 @@ These requests change what a project's manager, a user's manager or an admin loo
 | Add a user to a group, `POST /user-groups/{groupId}/users` | 403 | 403 | 403 |
 | Delete a group, `DELETE /user-groups/{groupId}` | 403 | 403 | 403 |
 | Set the hourly rate of a user, `PUT /users/{userId}/hourly-rate` | 403 | 403 | 403 |
+| Add later entries to the pending timesheet of another user, `POST /approval-requests/users/{userId}/resubmit-entries-for-approval` | 403 | 403 | 200 |
 
 - The Team manager manages the other user. With
   [Edit time and expenses for others on](#view-everyones-assignments-and-edit-time-and-expenses-for-others-on) the
   Team manager's expense for that user is answered with 201.
-- The hourly rate was asked for with an ID that names no user, so the three roles are refused before the ID is
-  looked up.
+- The hourly rate was asked for with an ID that names no user. The owner got 400 with
+  `User doesn't belong to Workspace`, so the three roles are refused before the ID is looked up.
+- The group was renamed to the name it already had. The owner got 400 with
+  `User group with name '<name>' already exists`, so the three roles are refused before the name is checked.
+- The addition to another user's timesheet names its `type`, like the addition to the own one. Without it every role
+  got 400, the Member and the Project manager too: the body is checked before the role.
 
 | Request | Member | Project manager | Team manager |
 |---|---|---|---|
@@ -353,9 +364,7 @@ refused before the ID is looked up.
 
 Not measured for the three roles: the payments of an invoice, the deliveries of a webhook, a shared report that
 another user made, the balance of one user under one policy, the expense of a user other than the Member, the
-hourly rate of a user that exists, a later addition to the request of another user
-(`POST /approval-requests/users/{userId}/resubmit-entries-for-approval`), a Project manager's changes to a project of
-others apart from deleting it, and every write on invoices and webhooks. The audit log was not measured either: its
+hourly rate of a user that exists, and every write on invoices and webhooks. The audit log was not measured either: its
 host answered the owner's key with 401 on this workspace.
 
 ## What the switches change
@@ -416,48 +425,49 @@ Description is required field`, and the stop of a timer that lacks both gives th
 View everyone’s assignments on for the Member and the Team manager, Edit time and expenses for others on for the
 Team manager. `schedulingSettings.everyoneCanSeeAllAssignments` and `canManagerEditUsersTime` are true.
 
-| Request | Member | Team manager |
-|---|---|---|
-| List the scheduled assignments, `GET /scheduling/assignments/all` | 200 | 200 |
-| Add an entry for another user, `POST /user/{userId}/time-entries` | 403 | 201 |
-| Update that entry, `PUT /time-entries/{timeEntryId}` | – | 200 |
-| Delete that entry, `DELETE /time-entries/{timeEntryId}` | – | 204 |
-| Add an expense for another user, `POST /expenses` | – | 201 |
-| Update that expense, `PUT /expenses/{expenseId}` | – | 200 |
-| Delete that expense, `DELETE /expenses/{expenseId}` | – | 200 |
+| Request | Member | Project manager | Team manager |
+|---|---|---|---|
+| List the scheduled assignments, `GET /scheduling/assignments/all` | 200 | 200 | 200 |
+| Add an entry for another user, `POST /user/{userId}/time-entries` | 403 | 403 | 201 |
+| Update that entry, `PUT /time-entries/{timeEntryId}` | – | – | 200 |
+| Delete that entry, `DELETE /time-entries/{timeEntryId}` | – | – | 204 |
+| Add an expense for another user, `POST /expenses` | 403 | 403 | 201 |
+| Update that expense, `PUT /expenses/{expenseId}` | – | – | 200 |
+| Delete that expense, `DELETE /expenses/{expenseId}` | – | – | 200 |
 
 The Team manager added the entry and the expense for a user they manage, changed them and deleted them. The scheduling totals of a
-public project stayed 403 for both roles: View everyone’s assignments opens the list of assignments and not the
-totals of a project. The Project manager lists the assignments and reads the totals without the switch, as the first
-tables show.
+public project stayed 403 for the Member and the Team manager: View everyone’s assignments opens the list of
+assignments and not the totals of a project. The Project manager lists the assignments and reads the totals with and
+without the switch, and is refused an entry and an expense for another user in both states.
 
 ### View hourly rates and amounts on
 
 On for the Project manager, off for the Member and the Team manager.
 
-| Request | Project manager |
-|---|---|
-| Set the hourly rate of a member on a project, `PUT /projects/{projectId}/users/{userId}/hourly-rate` | 200 |
-| Set the cost rate of a member on a project, `PUT /projects/{projectId}/users/{userId}/cost-rate` | 200 |
-| Set the hourly rate of a task, `PUT /projects/{projectId}/tasks/{taskId}/hourly-rate` | 200 |
-| Set the cost rate of a task, `PUT /projects/{projectId}/tasks/{taskId}/cost-rate` | 200 |
+| Request | Member | Project manager | Team manager |
+|---|---|---|---|
+| Set the hourly rate of a member on a project, `PUT /projects/{projectId}/users/{userId}/hourly-rate` | 403 | 200 | 403 |
+| Set the cost rate of a member on a project, `PUT /projects/{projectId}/users/{userId}/cost-rate` | 403 | 200 | 403 |
+| Set the hourly rate of a task, `PUT /projects/{projectId}/tasks/{taskId}/hourly-rate` | 403 | 200 | 403 |
+| Set the cost rate of a task, `PUT /projects/{projectId}/tasks/{taskId}/cost-rate` | 403 | 200 | 403 |
 
-The project was a public one that the Project manager manages. No other request was sent in this state, and the
-`workspaceSettings` were not read in it.
+The project was a public one that the Project manager manages; the Member and the Team manager do not manage it and
+stay refused. No other request was sent in this state. The `workspaceSettings` that were read in it do not show the
+switch: `onlyAdminsSeeBillableRates` stayed true.
 
 ### Approve timesheets given to the Project manager
 
 On for the Project manager, off for the Team manager. `approvalSettings.approvalRoles` holds `PROJECT_MANAGER` and
 `ADMIN`.
 
-| Request | Project manager |
-|---|---|
-| List the pending requests, `GET /approval-requests` | 200 |
-| Approve the timesheet of another user, `PATCH /approval-requests/{approvalRequestId}` | 200 |
-| Withdraw the approval of that timesheet, `PATCH /approval-requests/{approvalRequestId}` | 200 |
+| Request | Member | Project manager | Team manager |
+|---|---|---|---|
+| List the pending requests, `GET /approval-requests` | 403 | 200 | 403 |
+| Approve the timesheet of another user, `PATCH /approval-requests/{approvalRequestId}` | 403 | 200 | 403 |
+| Withdraw the approval of that timesheet, `PATCH /approval-requests/{approvalRequestId}` | – | 200 | – |
 
 The timesheet held time that the other user had on a project that the Project manager manages, and the list showed
-it. The Team manager was not measured in this state.
+it. The Team manager, who approves in the start state, is refused in this one, for a user it manages.
 
 ### Creation switches off
 
@@ -511,8 +521,11 @@ These answers do not depend on the role.
 - The `start` of a time-off request is a date, `YYYY-MM-DD`, when the policy counts in days.
 - `POST /approval-requests/resubmit-entries-for-approval` with `period` and `periodStart` alone answers 400 with the
   code 501 and `type is null but nullable is false`. With `type` set to `TIMESHEET` or `EXPENSE` in the body the
-  answer is 200. The API reference lists `period` and `periodStart` only, and so do the request types of the SDK;
-  `approvals.resubmit` sends a `body` object as it is, so `type` goes there.
+  answer is 200. `POST /approval-requests/users/{userId}/resubmit-entries-for-approval` behaves the same way. The
+  API reference lists `period` and `periodStart` only, and so do the request types of the SDK;
+  `approvals.resubmit` and `approvals.resubmitForUser` send a `body` object as it is, so `type` goes there.
+- A group that is renamed to a name that a group already has, its own included, answers 400 with the code 501 and
+  `User group with name '<name>' already exists`.
 - The shared reports are served by the reports host. The API host does not have the route.
 - 403 with the code 501 is also the answer when rates are switched off; see
   [Errors and limits](./api-behavior.md#errors-and-limits). For a refused permission, `classifyClockifyError` says
