@@ -121,7 +121,7 @@ test("every case has its own name and calls a route of the corrected spec", () =
 
 test("every profile names groups that exist, and profile a runs all but the groups measured in one of profiles f to i alone", () => {
     const groups = new Set(PROBE_CASES.map((probeCase) => probeCase.group));
-    assert.deepEqual(new Set(groupsOf("a")), new Set([...groups].filter((group) => !["required_fields", "switches_on", "rates_on", "expenses_for_others_on", "approver_on"].includes(group))));
+    assert.deepEqual(new Set(groupsOf("a")), new Set([...groups].filter((group) => !["required_fields", "switches_on", "rates_on", "project_rate_on", "expenses_for_others_on", "approver_on"].includes(group))));
     assert.deepEqual(groupsOf("f"), ["required_fields"]);
     for (const [id, profile] of Object.entries(PROFILES)) {
         if (profile.groups !== "all") for (const group of profile.groups) assert.equal(groups.has(group), true, id + " " + group);
@@ -536,7 +536,7 @@ test("the expense-resubmit case submits an expense, records a second one and add
 
 test("profiles g, h and i hold the cases that need a switch: expenses for others, the other rates, approvals by a project manager", async () => {
     assert.deepEqual(groupsOf("g"), ["switches_on", "expenses_for_others_on"]);
-    assert.deepEqual(groupsOf("h"), ["rates_on"]);
+    assert.deepEqual(groupsOf("h"), ["rates_on", "project_rate_on"]);
     assert.deepEqual(groupsOf("i"), ["approver_on"]);
     assert.deepEqual(
         casesOf("rates_on").map((probeCase) => [probeCase.id, probeCase.route]),
@@ -625,4 +625,150 @@ test("the others-writes cases change a project of others, set the rate of a proj
     const bareResults = [];
     for (const probeCase of cases) bareResults.push(await probeCase.run(bare.c));
     assert.deepEqual(bareResults.slice(1), [null, null, null]);
+});
+
+test("the admin-writes cases change, archive and delete a category and a policy of the owner, grant a balance and set a user's rate", async () => {
+    const cases = casesOf("admin_writes");
+    assert.deepEqual(
+        cases.map((probeCase) => [probeCase.id, probeCase.method, probeCase.route]),
+        [
+            ["expense_category.update", "PUT", "/workspaces/{workspaceId}/expenses/categories/{categoryId}"],
+            ["expense_category.archive", "PATCH", "/workspaces/{workspaceId}/expenses/categories/{categoryId}/status"],
+            ["expense_category.delete", "DELETE", "/workspaces/{workspaceId}/expenses/categories/{categoryId}"],
+            ["time_off.policy_update", "PUT", "/workspaces/{workspaceId}/time-off/policies/{policyId}"],
+            ["time_off.balance_assignment_create", "POST", "/workspaces/{workspaceId}/time-off/balance/assignment"],
+            ["time_off.balance_assignments_list", "GET", "/workspaces/{workspaceId}/time-off/balance/assignment/user/{userId}/policy/{policyId}"],
+            ["time_off.policy_archive", "PATCH", "/workspaces/{workspaceId}/time-off/policies/{policyId}"],
+            ["time_off.policy_delete", "DELETE", "/workspaces/{workspaceId}/time-off/policies/{policyId}"],
+            ["user.rate_set", "PUT", "/workspaces/{workspaceId}/users/{userId}/hourly-rate"],
+        ],
+    );
+    // A role that is refused: the owner makes the two records, the role's requests follow, and both stay for the cleanup.
+    const refused = Object.fromEntries(
+        [
+            "PUT /workspaces/{workspaceId}/expenses/categories/{id}",
+            "PATCH /workspaces/{workspaceId}/expenses/categories/{id}/status",
+            "DELETE /workspaces/{workspaceId}/expenses/categories/{id}",
+            "PUT /workspaces/{workspaceId}/time-off/policies/{id}",
+            "POST /workspaces/{workspaceId}/time-off/balance/assignment",
+            "GET /workspaces/{workspaceId}/time-off/balance/assignment/user/{id}/policy/{id}",
+            "PATCH /workspaces/{workspaceId}/time-off/policies/{id}",
+            "DELETE /workspaces/{workspaceId}/time-off/policies/{id}",
+            "PUT /workspaces/{workspaceId}/users/{id}/hourly-rate",
+        ].map((key) => [key, DENIED]),
+    );
+    const bodies = [];
+    const { c, calls } = plainContext(refused, { role: "member" });
+    const plainCall = c.call;
+    c.call = (method, route, options = {}) => {
+        if (!options.as) bodies.push([method, options.json]);
+        return plainCall(method, route, options);
+    };
+    for (const probeCase of cases) await probeCase.run(c);
+    assert.deepEqual(calls, [
+        "owner POST /workspaces/{workspaceId}/expenses/categories",
+        "role PUT /workspaces/{workspaceId}/expenses/categories/{id}",
+        "role PATCH /workspaces/{workspaceId}/expenses/categories/{id}/status",
+        "role DELETE /workspaces/{workspaceId}/expenses/categories/{id}",
+        "owner POST /workspaces/{workspaceId}/time-off/policies",
+        "role PUT /workspaces/{workspaceId}/time-off/policies/{id}",
+        "role POST /workspaces/{workspaceId}/time-off/balance/assignment",
+        "role GET /workspaces/{workspaceId}/time-off/balance/assignment/user/{id}/policy/{id}",
+        "role PATCH /workspaces/{workspaceId}/time-off/policies/{id}",
+        "role DELETE /workspaces/{workspaceId}/time-off/policies/{id}",
+        "role PUT /workspaces/{workspaceId}/users/{id}/hourly-rate",
+    ]);
+    assert.deepEqual([c.made.categories, c.made.policies], [[ID], [ID]]);
+    // The edits carry a new name, so that a caller who may edit is not told that the name exists.
+    assert.deepEqual(bodies[0], ["PUT", { name: "zz-roleprobe category-of-owner, edited" }]);
+    assert.deepEqual(bodies[1], ["PATCH", { archived: true }]);
+    assert.equal(bodies[3][1].name, "zz-roleprobe policy-of-owner, edited");
+    for (const field of ["allowHalfDay", "allowNegativeBalance", "approve", "archived", "everyoneIncludingNew", "hasExpiration", "userGroups", "users"]) assert.notEqual(bodies[3][1][field], undefined, field);
+    assert.equal(bodies[3][1].timeUnit, undefined);
+    assert.deepEqual(bodies[4], ["POST", { policyId: ID, userIds: [c.other], balance: 1, note: "Granted by the role probe" }]);
+    assert.deepEqual(bodies[6], ["PATCH", { status: "ARCHIVED" }]);
+    assert.deepEqual(bodies[8], ["PUT", { amount: 100 }]);
+    assert.equal(calls.at(-1).includes("/users/{id}/hourly-rate"), true);
+
+    // A caller who deletes the two records leaves nothing for the cleanup. The owner is not sent the rate of a user:
+    // no route sets a rate back to empty.
+    const owner = plainContext({}, { role: "owner" });
+    const results = [];
+    for (const probeCase of cases) results.push(await probeCase.run(owner.c));
+    assert.deepEqual([owner.c.made.categories, owner.c.made.policies], [[], []]);
+    assert.equal(results.at(-1), null);
+    assert.equal(owner.calls.some((call) => call.includes("/hourly-rate")), false);
+
+    // Without the two records nothing is sent for them.
+    const bare = plainContext({ "POST /workspaces/{workspaceId}/expenses/categories": DENIED, "POST /workspaces/{workspaceId}/time-off/policies": DENIED }, { role: "member" });
+    const bareResults = [];
+    for (const probeCase of cases) bareResults.push(await probeCase.run(bare.c));
+    assert.deepEqual(bareResults.slice(0, 8), [null, null, null, null, null, null, null, null]);
+});
+
+test("the cases of a project manager on a project of others send every project write to a project of the owner", async () => {
+    const cases = casesOf("others_project_writes");
+    assert.deepEqual(
+        cases.map((probeCase) => [probeCase.id, probeCase.method, probeCase.route]),
+        [
+            ["project.estimate_not_managed", "PATCH", "/workspaces/{workspaceId}/projects/{projectId}/estimate"],
+            ["project.add_member_not_managed", "POST", "/workspaces/{workspaceId}/projects/{projectId}/memberships"],
+            ["project.memberships_replace_not_managed", "PATCH", "/workspaces/{workspaceId}/projects/{projectId}/memberships"],
+            ["project.template_set_not_managed", "PATCH", "/workspaces/{workspaceId}/projects/{projectId}/template"],
+            ["project.user_rate_set_not_managed", "PUT", "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/hourly-rate"],
+            ["project.user_cost_rate_set_not_managed", "PUT", "/workspaces/{workspaceId}/projects/{projectId}/users/{userId}/cost-rate"],
+            ["task.rate_set_not_managed", "PUT", "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/hourly-rate"],
+            ["task.cost_rate_set_not_managed", "PUT", "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}/cost-rate"],
+            ["task.update_not_managed", "PUT", "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}"],
+            ["task.delete_not_managed", "DELETE", "/workspaces/{workspaceId}/projects/{projectId}/tasks/{taskId}"],
+        ],
+    );
+    const OWNER = "9".repeat(24);
+    const project = { status: 201, body: { id: ID, memberships: [{ userId: OWNER }] } };
+    const bodies = [];
+    const { c, calls } = plainContext({ "POST /workspaces/{workspaceId}/projects": project }, { role: "project_manager" });
+    const plainCall = c.call;
+    c.call = (method, route, options = {}) => {
+        if (!options.as) bodies.push([route.includes(OWNER), options.json]);
+        return plainCall(method, route, options);
+    };
+    for (const probeCase of cases) await probeCase.run(c);
+    assert.deepEqual(calls, [
+        "owner POST /workspaces/{workspaceId}/projects",
+        "owner POST /workspaces/{workspaceId}/projects/{id}/tasks",
+        "role PATCH /workspaces/{workspaceId}/projects/{id}/estimate",
+        "role POST /workspaces/{workspaceId}/projects/{id}/memberships",
+        "role PATCH /workspaces/{workspaceId}/projects/{id}/memberships",
+        "role PATCH /workspaces/{workspaceId}/projects/{id}/template",
+        "owner PATCH /workspaces/{workspaceId}/projects/{id}/template",
+        "role PUT /workspaces/{workspaceId}/projects/{id}/users/{id}/hourly-rate",
+        "role PUT /workspaces/{workspaceId}/projects/{id}/users/{id}/cost-rate",
+        "role PUT /workspaces/{workspaceId}/projects/{id}/tasks/{id}/hourly-rate",
+        "role PUT /workspaces/{workspaceId}/projects/{id}/tasks/{id}/cost-rate",
+        "role PUT /workspaces/{workspaceId}/projects/{id}/tasks/{id}",
+        "owner PUT /workspaces/{workspaceId}/projects/{id}/tasks/{id}",
+        "role DELETE /workspaces/{workspaceId}/projects/{id}/tasks/{id}",
+    ]);
+    assert.deepEqual(c.made.projects, [ID]);
+    // The member list is replaced by the one member the project has, its owner, whose rates the role is asked to set.
+    assert.deepEqual(bodies[2], [false, { memberships: [{ userId: OWNER }] }]);
+    assert.deepEqual([bodies[4], bodies[5]], [[true, { amount: 100 }], [true, { amount: 100 }]]);
+
+    // Every other role is measured on a project of others by the cases of the other groups, so nothing is sent for it.
+    for (const role of ["owner", "member", "team_manager"]) {
+        const other = plainContext({}, { role });
+        for (const probeCase of cases) assert.equal(await probeCase.run(other.c), null, role + " " + probeCase.id);
+        assert.deepEqual(other.calls, [], role);
+    }
+});
+
+test("with the rates switch on, the rate of a project is changed through the project update", async () => {
+    const cases = casesOf("project_rate_on");
+    assert.deepEqual(cases.map((probeCase) => [probeCase.id, probeCase.method, probeCase.route]), [["project.rate_set_switch_on", "PUT", "/workspaces/{workspaceId}/projects/{projectId}"]]);
+    const answers = { "PUT /workspaces/{workspaceId}/projects/{id}": { status: 200, body: { id: ID, hourlyRate: { amount: 200 } } } };
+    const { c, calls } = plainContext(answers, { more: { ...PREPARED, projectName: "zz-roleprobe project" } });
+    const result = await cases[0].run(c);
+    assert.deepEqual(calls, ["owner PUT /workspaces/{workspaceId}/projects/{id}", "role PUT /workspaces/{workspaceId}/projects/{id}"]);
+    assert.equal(result.observed, "rate_set");
+    assert.equal(await cases[0].run(plainContext({}, { more: {} }).c), null);
 });

@@ -61,10 +61,10 @@ export const PROFILES = Object.freeze({
         label: "View everyone's assignments on for Member and Team manager, Edit time and expenses for others on for Team manager",
         groups: ["switches_on", "expenses_for_others_on"],
     },
-    h: { label: "View hourly rates and amounts on for Project manager", groups: ["rates_on"] },
+    h: { label: "View hourly rates and amounts on for Project manager", groups: ["rates_on", "project_rate_on"] },
     i: { label: "Approve timesheets on for Project manager and off for Team manager", groups: ["approver_on"] },
 });
-const ONE_PROFILE_GROUPS = Object.freeze(["required_fields", "switches_on", "rates_on", "expenses_for_others_on", "approver_on"]);
+const ONE_PROFILE_GROUPS = Object.freeze(["required_fields", "switches_on", "rates_on", "project_rate_on", "expenses_for_others_on", "approver_on"]);
 // These groups use no fixture: a run of them alone needs no setup and no teardown.
 const NO_FIXTURE_GROUPS = Object.freeze([
     "switches_on",
@@ -81,6 +81,9 @@ const NO_FIXTURE_GROUPS = Object.freeze([
     "expenses_for_others_on",
     "approver_on",
     "others_writes",
+    "admin_writes",
+    "others_project_writes",
+    "project_rate_on",
 ]);
 // An invoice and a webhook that do not exist: a 403 for them is a refusal that comes before the lookup.
 const UNKNOWN_ID = "5f5f5f5f5f5f5f5f5f5f5f5f";
@@ -233,6 +236,35 @@ async function madeByRoleOrOwner(c, route, json) {
     const owners = await c.call("POST", route, { as: "owner", json });
     return ok(owners) ? idOf(owners.body) : null;
 }
+// The rate of a project is a field of the project update. The owner sets one rate and the role sends another, because an
+// update that keeps the stored rate passes for a role that may not change it.
+async function setProjectRate(c) {
+    if (!c.more.project) return null;
+    const body = (amount) => ({ name: c.more.projectName, isPublic: true, hourlyRate: { amount } });
+    if (!ok(await c.call("PUT", W + "/projects/" + c.more.project, { as: "owner", json: body(100) }))) return null;
+    const response = await c.call("PUT", W + "/projects/" + c.more.project, { json: body(200) });
+    return { response, observed: ok(response) ? (response.body?.hourlyRate?.amount === 200 ? "rate_set" : "rate_not_set") : undefined };
+}
+// A public project of the owner with one task, for a project manager who does not manage it. The other roles are
+// measured on a project of others by the cases of the earlier groups, and the owner manages every project.
+async function projectOfOwner(c) {
+    if (c.role !== "project_manager") return null;
+    if (c.made.projectOfOwner !== undefined) return c.made.projectOfOwner;
+    c.made.projectOfOwner = null;
+    const created = await c.call("POST", W + "/projects", { as: "owner", json: { name: c.name("project-of-owner"), isPublic: true } });
+    if (!ok(created)) return null;
+    const id = idOf(created.body);
+    c.made.projects.push(id);
+    const taskName = c.name("task-of-owner");
+    const task = await c.call("POST", W + "/projects/" + id + "/tasks", { as: "owner", json: { name: taskName } });
+    if (!ok(task)) return null;
+    c.made.projectOfOwner = { route: W + "/projects/" + id, owner: created.body.memberships?.[0]?.userId ?? c.other, task: idOf(task.body), taskName };
+    return c.made.projectOfOwner;
+}
+const onProjectOfOwner = (run) => async (c) => {
+    const project = await projectOfOwner(c);
+    return project ? run(c, project) : null;
+};
 const setTaskRate = (c, kind) => (c.more.project && c.more.task ? c.call("PUT", W + "/projects/" + c.more.project + "/tasks/" + c.more.task + "/" + kind, { json: { amount: 100 } }) : null);
 // The cost rate of the account that created the project, which is a member of it.
 const setMemberCostRate = (c) => (c.more.project && c.manager ? c.call("PUT", W + "/projects/" + c.more.project + "/users/" + c.manager + "/cost-rate", { json: { amount: 100 } }) : null);
@@ -1022,13 +1054,7 @@ export const PROBE_CASES = Object.freeze([
     }),
     // The rate of a project is a field of the project update. The project is the one that the manager's account made.
     // The owner sets another rate first: Clockify lets an update pass that keeps the rate, and judges one that changes it.
-    define("project.rate_set", "others_writes", "PUT", W + "/projects/{projectId}", async (c) => {
-        if (!c.more.project) return null;
-        const body = (amount) => ({ name: c.more.projectName, isPublic: true, hourlyRate: { amount } });
-        if (!ok(await c.call("PUT", W + "/projects/" + c.more.project, { as: "owner", json: body(100) }))) return null;
-        const response = await c.call("PUT", W + "/projects/" + c.more.project, { json: body(200) });
-        return { response, observed: ok(response) ? (response.body?.hourlyRate?.amount === 200 ? "rate_set" : "rate_not_set") : undefined };
-    }),
+    define("project.rate_set", "others_writes", "PUT", W + "/projects/{projectId}", (c) => setProjectRate(c)),
     define("approval.resubmit_for_other_without_type", "others_writes", "POST", W + "/approval-requests/users/{userId}/resubmit-entries-for-approval", async (c) => {
         const week = weeksAfter(c.otherWeek, 3);
         if (!(await ownerLogsForOther(c, week, "submitted for the user"))) return null;
@@ -1046,6 +1072,141 @@ export const PROBE_CASES = Object.freeze([
               })
             : null,
     ),
+    // A category and a time off policy that the owner makes for the run. Each edit carries a new name, so that a caller
+    // who may edit is not told that the name exists.
+    define("expense_category.update", "admin_writes", "PUT", W + "/expenses/categories/{categoryId}", async (c) => {
+        const name = c.name("category-of-owner");
+        const created = await c.call("POST", W + "/expenses/categories", { as: "owner", json: { name } });
+        if (!ok(created)) return null;
+        c.made.categoryOfOwner = idOf(created.body);
+        c.made.categories.push(c.made.categoryOfOwner);
+        return c.call("PUT", W + "/expenses/categories/" + c.made.categoryOfOwner, { json: { name: name + ", edited" } });
+    }),
+    define("expense_category.archive", "admin_writes", "PATCH", W + "/expenses/categories/{categoryId}/status", (c) =>
+        c.made.categoryOfOwner ? c.call("PATCH", W + "/expenses/categories/" + c.made.categoryOfOwner + "/status", { json: { archived: true } }) : null,
+    ),
+    define("expense_category.delete", "admin_writes", "DELETE", W + "/expenses/categories/{categoryId}", async (c) => {
+        if (!c.made.categoryOfOwner) return null;
+        const response = await c.call("DELETE", W + "/expenses/categories/" + c.made.categoryOfOwner);
+        if (ok(response)) c.made.categories = c.made.categories.filter((id) => id !== c.made.categoryOfOwner);
+        return { response };
+    }),
+    define("time_off.policy_update", "admin_writes", "PUT", W + "/time-off/policies/{policyId}", async (c) => {
+        const name = c.name("policy-of-owner");
+        const created = await c.call("POST", W + "/time-off/policies", { as: "owner", json: policyBody(name) });
+        if (!ok(created)) return null;
+        c.made.policyOfOwner = idOf(created.body);
+        c.made.policies.push(c.made.policyOfOwner);
+        // The update replaces the policy: the fields of the creation without the time unit, and the three more it requires.
+        const { timeUnit, ...fields } = policyBody(name + ", edited");
+        return c.call("PUT", W + "/time-off/policies/" + c.made.policyOfOwner, { json: { ...fields, allowHalfDay: false, archived: false, hasExpiration: false } });
+    }),
+    // A grant of one day to the other account under that policy, and the list of its grants.
+    define("time_off.balance_assignment_create", "admin_writes", "POST", W + "/time-off/balance/assignment", (c) =>
+        c.made.policyOfOwner ? c.call("POST", W + "/time-off/balance/assignment", { json: { policyId: c.made.policyOfOwner, userIds: [c.other], balance: 1, note: "Granted by the role probe" } }) : null,
+    ),
+    define("time_off.balance_assignments_list", "admin_writes", "GET", W + "/time-off/balance/assignment/user/{userId}/policy/{policyId}", (c) =>
+        c.made.policyOfOwner ? c.call("GET", W + "/time-off/balance/assignment/user/" + c.other + "/policy/" + c.made.policyOfOwner) : null,
+    ),
+    define("time_off.policy_archive", "admin_writes", "PATCH", W + "/time-off/policies/{policyId}", (c) =>
+        c.made.policyOfOwner ? c.call("PATCH", W + "/time-off/policies/" + c.made.policyOfOwner, { json: { status: "ARCHIVED" } }) : null,
+    ),
+    define("time_off.policy_delete", "admin_writes", "DELETE", W + "/time-off/policies/{policyId}", async (c) => {
+        if (!c.made.policyOfOwner) return null;
+        const response = await c.call("DELETE", W + "/time-off/policies/" + c.made.policyOfOwner);
+        if (ok(response)) c.made.policies = c.made.policies.filter((id) => id !== c.made.policyOfOwner);
+        return { response };
+    }),
+    // The rate of a user that exists. The owner is not sent it: no route sets a rate back to empty.
+    define("user.rate_set", "admin_writes", "PUT", W + "/users/{userId}/hourly-rate", (c) =>
+        c.role === "owner" ? null : c.call("PUT", W + "/users/" + c.other + "/hourly-rate", { json: { amount: 100 } }),
+    ),
+
+    // Every write on a project, by a project manager who does not manage it.
+    define(
+        "project.estimate_not_managed",
+        "others_project_writes",
+        "PATCH",
+        W + "/projects/{projectId}/estimate",
+        onProjectOfOwner((c, project) =>
+            c.call("PATCH", project.route + "/estimate", { json: { timeEstimate: { active: true, estimate: "PT10H", type: "MANUAL", includeNonBillable: true }, budgetEstimate: { active: false } } }),
+        ),
+    ),
+    define(
+        "project.add_member_not_managed",
+        "others_project_writes",
+        "POST",
+        W + "/projects/{projectId}/memberships",
+        onProjectOfOwner((c, project) => c.call("POST", project.route + "/memberships", { json: { userIds: [c.other] } })),
+    ),
+    define(
+        "project.memberships_replace_not_managed",
+        "others_project_writes",
+        "PATCH",
+        W + "/projects/{projectId}/memberships",
+        onProjectOfOwner((c, project) => c.call("PATCH", project.route + "/memberships", { json: { memberships: [{ userId: project.owner }] } })),
+    ),
+    define(
+        "project.template_set_not_managed",
+        "others_project_writes",
+        "PATCH",
+        W + "/projects/{projectId}/template",
+        onProjectOfOwner(async (c, project) => {
+            const response = await c.call("PATCH", project.route + "/template", { json: { isTemplate: true } });
+            if (ok(response)) await c.call("PATCH", project.route + "/template", { as: "owner", json: { isTemplate: false } });
+            return { response };
+        }),
+    ),
+    define(
+        "project.user_rate_set_not_managed",
+        "others_project_writes",
+        "PUT",
+        W + "/projects/{projectId}/users/{userId}/hourly-rate",
+        onProjectOfOwner((c, project) => c.call("PUT", project.route + "/users/" + project.owner + "/hourly-rate", { json: { amount: 100 } })),
+    ),
+    define(
+        "project.user_cost_rate_set_not_managed",
+        "others_project_writes",
+        "PUT",
+        W + "/projects/{projectId}/users/{userId}/cost-rate",
+        onProjectOfOwner((c, project) => c.call("PUT", project.route + "/users/" + project.owner + "/cost-rate", { json: { amount: 100 } })),
+    ),
+    define(
+        "task.rate_set_not_managed",
+        "others_project_writes",
+        "PUT",
+        W + "/projects/{projectId}/tasks/{taskId}/hourly-rate",
+        onProjectOfOwner((c, project) => c.call("PUT", project.route + "/tasks/" + project.task + "/hourly-rate", { json: { amount: 100 } })),
+    ),
+    define(
+        "task.cost_rate_set_not_managed",
+        "others_project_writes",
+        "PUT",
+        W + "/projects/{projectId}/tasks/{taskId}/cost-rate",
+        onProjectOfOwner((c, project) => c.call("PUT", project.route + "/tasks/" + project.task + "/cost-rate", { json: { amount: 100 } })),
+    ),
+    define(
+        "task.update_not_managed",
+        "others_project_writes",
+        "PUT",
+        W + "/projects/{projectId}/tasks/{taskId}",
+        onProjectOfOwner((c, project) => c.call("PUT", project.route + "/tasks/" + project.task, { json: { name: project.taskName + ", edited" } })),
+    ),
+    // Clockify deletes a task only once it is done, so the owner closes it first.
+    define(
+        "task.delete_not_managed",
+        "others_project_writes",
+        "DELETE",
+        W + "/projects/{projectId}/tasks/{taskId}",
+        onProjectOfOwner(async (c, project) => {
+            if (!ok(await c.call("PUT", project.route + "/tasks/" + project.task, { as: "owner", json: { name: project.taskName, status: "DONE" } }))) return null;
+            return c.call("DELETE", project.route + "/tasks/" + project.task);
+        }),
+    ),
+
+    // With the rates switch on for the project manager: the rate of a project, through the project update.
+    define("project.rate_set_switch_on", "project_rate_on", "PUT", W + "/projects/{projectId}", (c) => setProjectRate(c)),
+
     define("expense.create_for_other_switch_on", "expenses_for_others_on", "POST", W + "/expenses", (c) => createExpenseForOther(c)),
     define("expense.update_other_switch_on", "expenses_for_others_on", "PUT", W + "/expenses/{expenseId}", (c) =>
         c.made.otherExpense
