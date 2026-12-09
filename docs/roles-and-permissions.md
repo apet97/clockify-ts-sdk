@@ -101,8 +101,8 @@ The tables in this part hold for one state of the workspace:
 A number is the HTTP status of the answer, and a dash stands for a request that was not sent. A 403 on this page has
 the code 501 and the message `Access Denied`, unless the text under its table gives another message. The workspace
 owner got a success on every request in these tables, except where the text under a table says so: the requests that
-ask for an unknown ID, the rename of a group to its own name, and an addition to a submitted period without its
-`type`.
+ask for an unknown ID, the rename of a group to its own name, an addition to a submitted period without its `type`,
+and the status that a user already has.
 
 Paths are shortened: except for `/user` and `/workspaces`, each one starts with `/workspaces/{workspaceId}`.
 The reports and the shared reports are on the reports host. [`openapi-operations.md`](./openapi-operations.md) names
@@ -135,6 +135,7 @@ measured. `GET /user` answered every role in every state.
 | Read a project that the user can see, `GET /projects/{projectId}` | 200 | 200 | 200 |
 | Read a private project of others | 403 | 403 | 403 |
 | Create a project, `POST /projects` | 201 | 201 | 201 |
+| Create a project from a template, `POST /projects/from-template` | 200 | 200 | 200 |
 | Update a project, `PUT /projects/{projectId}` | 403 | 200 | 403 |
 | Set its estimate, `PATCH /projects/{projectId}/estimate` | 403 | 200 | 403 |
 | Add a member to it, `POST /projects/{projectId}/memberships` | 403 | 200 | 403 |
@@ -149,6 +150,8 @@ measured. `GET /user` answered every role in every state.
   [View hourly rates and amounts on](#view-hourly-rates-and-amounts-on) for the role the answer is 200.
 - Creating a project makes its creator that project's manager
   ([Creating projects](https://clockify.me/help/projects/creating-projects)).
+- The template was a public project that the owner had marked as a template for the request; for the Project manager
+  it was a project that the role manages. The new project was a private one.
 
 ### Tasks, tags and clients
 
@@ -187,6 +190,8 @@ The updated task was on a private project with the user as a member.
 | List the running timers of the workspace, `GET /time-entries/status/in-progress` | 200 | 200 | 200 |
 | Update an entry of another user, `PUT /time-entries/{timeEntryId}` | 403 | 403 | 403 |
 | Add an entry for another user, `POST /user/{userId}/time-entries` | 403 | 403 | 403 |
+| Delete own entries in one request, `DELETE /user/{userId}/time-entries` | 200 | 200 | 200 |
+| Delete entries of another user in one request, the same route | 403 | 403 | 403 |
 
 - The 400 has the code 501 and the message `You dont have a permission for that project.`
 - With `hydrated=true` the own entries name their project and task.
@@ -261,9 +266,16 @@ and a Team manager with 403 and `You don't have a permission for that action`.
 | Create an assignment, `POST /scheduling/assignments/recurring` | 403 | 201 | 403 |
 | Change that assignment, `PATCH /scheduling/assignments/recurring/{assignmentId}` | – | 200 | – |
 | Delete that assignment, `DELETE /scheduling/assignments/recurring/{assignmentId}` | – | 200 | – |
+| Read the scheduling totals of all projects, `GET /scheduling/assignments/projects/totals` | 403 | 200 | 403 |
+| Search the scheduling totals of the projects, `POST /scheduling/assignments/projects/totals` | 403 | 200 | 403 |
+| Copy an assignment to another user, `POST /scheduling/assignments/{assignmentId}/copy` | 403 | 200 | 403 |
+| Change the repetition of an assignment, `PUT /scheduling/assignments/series/{assignmentId}` | 403 | 200 | 403 |
+| Publish the assignments of a period, `PUT /scheduling/assignments/publish` | 403 | 200 | 403 |
 
 The single expense was on a public project; the Member read its own expense, and the two manager roles read the
 Member's. The assignment was for the Project manager's own account, on a public project that the account manages.
+The copied assignment was one that the owner had made for that account on the same project, far in the future and
+not published. Its repetition was set to none, and the period was published with `notifyUsers` false.
 
 The time-off policy named Team managers as its approvers. A policy can also name admins or specific members
 ([Approve time off](https://clockify.me/help/track-time-and-expenses/approve-time-off)).
@@ -346,6 +358,17 @@ A Project manager on a public project that the owner had created, and that the P
 | Archive an expense category, `PATCH /expenses/categories/{categoryId}/status` | 403 | 403 | 403 |
 | Delete an expense category, `DELETE /expenses/categories/{categoryId}` | 403 | 403 | 403 |
 | Add later entries to the pending timesheet of another user, `POST /approval-requests/users/{userId}/resubmit-entries-for-approval` | 403 | 403 | 200 |
+| Submit the expenses of another user, `POST /approval-requests/users/{userId}/{type}` with `EXPENSE` | 403 | 403 | 201 |
+| Remove a user from a group, `DELETE /user-groups/{groupId}/users/{userId}` | 403 | 403 | 403 |
+| Give manager rights on a project, `POST /users/{userId}/roles` | 403 | 403 | 403 |
+| Revoke manager rights on a project, `DELETE /users/{userId}/roles` | 403 | 403 | 403 |
+| Change the own member profile, `PATCH /member-profile/{userId}` | 403 | 403 | 403 |
+| Change the member profile of another user, the same route | 403 | 403 | 403 |
+| Set the status of a user, `PUT /users/{userId}` | 403 | 403 | 403 |
+| Set the cost rate of a user, `PUT /users/{userId}/cost-rate` | 403 | 403 | 403 |
+| Set the hourly rate of the workspace, `PUT /hourly-rate` | 403 | 403 | 403 |
+| Set the cost rate of the workspace, `PUT /cost-rate` | 403 | 403 | 403 |
+| Edit a shared report of the owner, `PUT /shared-reports/{sharedReportId}` | 403 | 403 | 403 |
 
 - The Team manager manages the other user. With
   [Edit time and expenses for others on](#view-everyones-assignments-and-edit-time-and-expenses-for-others-on) the
@@ -360,6 +383,16 @@ A Project manager on a public project that the owner had created, and that the P
   `User group with name '<name>' already exists`, so the three roles are refused before the name is checked.
 - The addition to another user's timesheet names its `type`, like the addition to the own one. Without it every role
   got 400, the Member and the Project manager too: the body is checked before the role.
+- The manager rights were for a user who was no manager of the project. The Project manager asked on a public project
+  that it manages; the Member and the Team manager asked on a public project that the owner had created. The owner
+  gives the rights (201) and revokes them (204) on a project that the user can see. On a private project without the
+  user the owner got 403 with `You are not allowed to see the project with ID <id>.`
+- The member profile was sent the daily working time that it already had, and the user the status that it already
+  had. The owner changes the profile (200) and got 400 with `Membership status already ACTIVE` for the status.
+- The workspace was sent the rates that it already had, and the cost rate was for a user that exists. The owner was
+  not sent these three requests, because no route sets a rate back to empty.
+- The shared report was one that the owner had made. The 403 has the code 403 and the message
+  `You don't have a permission for that action`. The owner edits it (200).
 
 | Request | Member | Project manager | Team manager |
 |---|---|---|---|
@@ -385,6 +418,7 @@ A Project manager on a public project that the owner had created, and that the P
 | List the projects that changed, `GET /entities/updated` | 403 | 403 | 403 |
 | Search the invoices, `POST /invoices/info` | 403 | 403 | 403 |
 | List the invoices, `GET /invoices` | 403 | 403 | 403 |
+| Create an invoice, `POST /invoices` | 403 | 403 | 403 |
 | List the webhooks, `GET /webhooks` | 403 | 403 | 403 |
 | Read one invoice, `GET /invoices/{invoiceId}` | 403 | 403 | 403 |
 | Read one webhook, `GET /webhooks/{webhookId}` | 403 | 403 | 403 |
@@ -396,9 +430,11 @@ The single invoice and the single webhook were asked for with an ID that names n
 `Invoice doesn't belong to Workspace` and `Webhook doesn't belong to Workspace`; the three roles got 403, so they are
 refused before the ID is looked up.
 
-Not measured for the three roles: the payments of an invoice, the deliveries of a webhook, a shared report that
-another user made, the balance of one user under one policy, the expense of a user other than the Member,
-and every write on invoices and webhooks. The audit log was not measured either: its
+The invoice was for a client that exists; the owner creates it (201).
+
+Not measured for the three roles: the payments of an invoice, the deliveries of a webhook, reading a shared report
+that another user made, the balance of one user under one policy, the expense of a user other than the Member,
+the writes on an invoice that exists, and every write on webhooks. The audit log was not measured either: its
 host answered the owner's key with 401 on this workspace.
 
 ## What the switches change
@@ -601,6 +637,14 @@ These answers do not depend on the role.
 - **Their own only and the Project manager.** The help center says that the setting does not affect Project managers,
   who see all time on the projects they manage ([Hide time and pages](https://clockify.me/help/administration/hide-time)). The detailed
   report agreed. The list of another user's entries answered the Project manager with 403.
+- **Manager rights.** The help center describes Give manager rights on the Access tab of a project, and lists managing
+  project access among the rights of a Project manager on its projects
+  ([Manager role](https://clockify.me/help/administration/user-roles-and-permissions/manager-role)).
+  `POST /users/{userId}/roles` and its `DELETE` answered a Project manager with 403 on a project that it manages.
+- **Scheduling by a Project manager.** With Create and manage assignments on for the role, the API let a Project
+  manager copy an assignment, change its repetition and publish a period
+  ([Scheduling](https://clockify.me/help/projects/manage-scheduled-team-assignments)); the help center does not say
+  whether the role publishes.
 
 ## What the MCP server does
 
