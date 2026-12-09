@@ -36,8 +36,8 @@ const OTHER = Object.freeze({ owner: "member", member: "manager", project_manage
 
 // A profile is a state of the workspace settings. The switches are set in the web app before the run; the probe only
 // labels its rows. Groups that a profile's switches cannot reach are measured in profile a alone; the required_fields
-// group is measured in profile f alone, because its cases answer like the other entry cases everywhere else. The
-// switches_on group is measured in profile g alone: it repeats two refused cases with the switch that allows them on.
+// group is measured in profile f alone, because its cases answer like the other entry cases everywhere else. Profiles g,
+// h and i each hold the groups that repeat refused cases with the switch that allows them on.
 export const PROFILES = Object.freeze({
     a: { label: "Starting state", groups: "all" },
     b: {
@@ -59,13 +59,28 @@ export const PROFILES = Object.freeze({
     f: { label: "Tag and Description required, Kiosk off", groups: ["required_fields"] },
     g: {
         label: "View everyone's assignments on for Member and Team manager, Edit time and expenses for others on for Team manager",
-        groups: ["switches_on"],
+        groups: ["switches_on", "expenses_for_others_on"],
     },
     h: { label: "View hourly rates and amounts on for Project manager", groups: ["rates_on"] },
+    i: { label: "Approve timesheets on for Project manager and off for Team manager", groups: ["approver_on"] },
 });
-const ONE_PROFILE_GROUPS = Object.freeze(["required_fields", "switches_on", "rates_on"]);
+const ONE_PROFILE_GROUPS = Object.freeze(["required_fields", "switches_on", "rates_on", "expenses_for_others_on", "approver_on"]);
 // These groups use no fixture: a run of them alone needs no setup and no teardown.
-const NO_FIXTURE_GROUPS = Object.freeze(["switches_on", "sharing", "more_writes", "single_reads", "approval_withdraw", "rates_on"]);
+const NO_FIXTURE_GROUPS = Object.freeze([
+    "switches_on",
+    "sharing",
+    "more_writes",
+    "single_reads",
+    "approval_withdraw",
+    "rates_on",
+    "manage_writes",
+    "own_resubmit",
+    "team_writes",
+    "expense_approvals",
+    "expense_resubmit",
+    "expenses_for_others_on",
+    "approver_on",
+]);
 // An invoice and a webhook that do not exist: a 403 for them is a refusal that comes before the lookup.
 const UNKNOWN_ID = "5f5f5f5f5f5f5f5f5f5f5f5f";
 const FAR_START = "2099-06-01T00:00:00Z";
@@ -207,6 +222,46 @@ function sees(c, body) {
 function define(id, group, method, route, run) {
     return { id, group, method, route, run };
 }
+
+// The helpers of the cases that write on records made for them.
+const weeksAfter = (week, weeks) => at(week, 7 * weeks, 0).slice(0, 10);
+const submittedPeriod = (c) => ({ period: c.fx.approvalPeriod, periodStart: at(c.week, 0, 0) });
+async function madeByRoleOrOwner(c, route, json) {
+    const own = await c.call("POST", route, { json });
+    if (ok(own)) return idOf(own.body);
+    const owners = await c.call("POST", route, { as: "owner", json });
+    return ok(owners) ? idOf(owners.body) : null;
+}
+const setTaskRate = (c, kind) => (c.more.project && c.more.task ? c.call("PUT", W + "/projects/" + c.more.project + "/tasks/" + c.more.task + "/" + kind, { json: { amount: 100 } }) : null);
+// The cost rate of the account that created the project, which is a member of it.
+const setMemberCostRate = (c) => (c.more.project && c.manager ? c.call("PUT", W + "/projects/" + c.more.project + "/users/" + c.manager + "/cost-rate", { json: { amount: 100 } }) : null);
+const expenseForm = (c, userId, date) => ({ amount: "12.5", categoryId: c.more.categoryId, date, userId, projectId: c.more.project, notes: FIXTURE_PREFIX });
+async function createExpenseForOther(c) {
+    if (!c.more.project || !c.more.categoryId) return null;
+    const response = await c.call("POST", W + "/expenses", { form: expenseForm(c, c.other, at(weeksAfter(c.otherWeek, 2), 4, 0)) });
+    if (ok(response)) {
+        c.made.otherExpense = idOf(response.body);
+        c.made.expenses.push(c.made.otherExpense);
+    }
+    return { response };
+}
+async function ownerLogsForOther(c, week, what) {
+    const projectId = c.more.project ?? c.openProject;
+    if (!projectId) return false;
+    const entry = await c.call("POST", W + "/user/" + c.other + "/time-entries", { as: "owner", json: { start: at(week, 3, 9), end: at(week, 3, 10), projectId, description: FIXTURE_PREFIX + " " + what } });
+    if (ok(entry)) c.made.otherEntries.push(idOf(entry.body));
+    return ok(entry);
+}
+const policyBody = (name) => ({
+    name,
+    timeUnit: "DAYS",
+    allowNegativeBalance: true,
+    everyoneIncludingNew: true,
+    color: "#8BC34A",
+    approve: { requiresApproval: true, teamManagers: true, specificMembers: false, userIds: [] },
+    users: { contains: "CONTAINS", ids: [], status: "ALL" },
+    userGroups: { contains: "CONTAINS", ids: [], status: "ALL" },
+});
 
 // Every case is one request by the role under test. A case whose prerequisite did not exist records a null status.
 export const PROBE_CASES = Object.freeze([
@@ -682,6 +737,9 @@ export const PROBE_CASES = Object.freeze([
     define("project.user_rate_set_switch_on", "rates_on", "PUT", W + "/projects/{projectId}/users/{userId}/hourly-rate", (c) =>
         c.more.project && c.manager ? c.call("PUT", W + "/projects/" + c.more.project + "/users/" + c.manager + "/hourly-rate", { json: { amount: 100 } }) : null,
     ),
+    define("task.rate_set_switch_on", "rates_on", "PUT", W + "/projects/{projectId}/tasks/{taskId}/hourly-rate", (c) => setTaskRate(c, "hourly-rate")),
+    define("task.cost_rate_set_switch_on", "rates_on", "PUT", W + "/projects/{projectId}/tasks/{taskId}/cost-rate", (c) => setTaskRate(c, "cost-rate")),
+    define("project.user_cost_rate_set_switch_on", "rates_on", "PUT", W + "/projects/{projectId}/users/{userId}/cost-rate", (c) => setMemberCostRate(c)),
 
     // One client of the workspace, and one expense that the owner recorded for the member on that project.
     define("client.get", "single_reads", "GET", W + "/clients/{clientId}", (c) => (c.more.client ? c.call("GET", W + "/clients/" + c.more.client) : null)),
@@ -738,6 +796,259 @@ export const PROBE_CASES = Object.freeze([
     define("scheduling.project_totals_switch_on", "switches_on", "GET", W + "/scheduling/assignments/projects/totals/{projectId}", (c) =>
         c.openProject ? c.call("GET", W + "/scheduling/assignments/projects/totals/" + c.openProject, { query: { start: "2024-01-01T00:00:00Z", end: "2024-01-31T00:00:00Z" } }) : null,
     ),
+    // Writes that the web app offers to whoever manages a project or the workspace, on records made for the case and on
+    // the project of "prepare-more". Where the role may not make or prepare the record, the owner does.
+    define("task.delete", "manage_writes", "DELETE", W + "/projects/{projectId}/tasks/{taskId}", async (c) => {
+        if (!c.more.project) return null;
+        const tasks = W + "/projects/" + c.more.project + "/tasks";
+        const name = c.name("task-to-delete");
+        const id = await madeByRoleOrOwner(c, tasks, { name });
+        if (!id) return null;
+        // Clockify deletes a task only once it is done.
+        const done = { json: { name, status: "DONE" } };
+        if (!ok(await c.call("PUT", tasks + "/" + id, done)) && !ok(await c.call("PUT", tasks + "/" + id, { as: "owner", ...done }))) return null;
+        return c.call("DELETE", tasks + "/" + id);
+    }),
+    define("tag.update", "manage_writes", "PUT", W + "/tags/{tagId}", async (c) => {
+        const id = await madeByRoleOrOwner(c, W + "/tags", { name: c.name("tag-to-edit") });
+        if (!id) return null;
+        c.made.tags.push(id);
+        c.made.tag = id;
+        return c.call("PUT", W + "/tags/" + id, { json: { name: c.name("tag-edited") } });
+    }),
+    define("tag.delete", "manage_writes", "DELETE", W + "/tags/{tagId}", async (c) => {
+        if (!c.made.tag) return null;
+        const response = await c.call("DELETE", W + "/tags/" + c.made.tag);
+        if (ok(response)) c.made.tags = c.made.tags.filter((id) => id !== c.made.tag);
+        return { response };
+    }),
+    define("client.update", "manage_writes", "PUT", W + "/clients/{clientId}", async (c) => {
+        const id = await madeByRoleOrOwner(c, W + "/clients", { name: c.name("client-to-edit") });
+        if (!id) return null;
+        c.made.clients.push(id);
+        c.made.client = id;
+        // The edit archives the client, because Clockify deletes a client only once it is archived.
+        const archived = { json: { name: c.name("client-archived"), archived: true } };
+        const response = await c.call("PUT", W + "/clients/" + id, archived);
+        if (!ok(response)) await c.call("PUT", W + "/clients/" + id, { as: "owner", ...archived });
+        return { response };
+    }),
+    define("client.delete", "manage_writes", "DELETE", W + "/clients/{clientId}", async (c) => {
+        if (!c.made.client) return null;
+        const response = await c.call("DELETE", W + "/clients/" + c.made.client);
+        if (ok(response)) c.made.clients = c.made.clients.filter((id) => id !== c.made.client);
+        return { response };
+    }),
+    define("expense_category.create", "manage_writes", "POST", W + "/expenses/categories", async (c) => {
+        const response = await c.call("POST", W + "/expenses/categories", { json: { name: c.name("category") } });
+        if (ok(response)) c.made.categories.push(idOf(response.body));
+        return { response };
+    }),
+    // A project manager archives and deletes a project that it created, which makes it that project's manager.
+    define("project.delete_managed", "manage_writes", "DELETE", W + "/projects/{projectId}", async (c) => {
+        if (c.role !== "project_manager") return null;
+        const name = c.name("project-to-delete");
+        const created = await c.call("POST", W + "/projects", { json: { name, isPublic: false } });
+        if (!ok(created)) return null;
+        const id = idOf(created.body);
+        c.made.projects.push(id);
+        if (!ok(await c.call("PUT", W + "/projects/" + id, { json: { name, archived: true } }))) return null;
+        const response = await c.call("DELETE", W + "/projects/" + id);
+        if (ok(response)) c.made.projects = c.made.projects.filter((made) => made !== id);
+        return { response };
+    }),
+    define("task.rate_set", "manage_writes", "PUT", W + "/projects/{projectId}/tasks/{taskId}/hourly-rate", (c) => setTaskRate(c, "hourly-rate")),
+    define("task.cost_rate_set", "manage_writes", "PUT", W + "/projects/{projectId}/tasks/{taskId}/cost-rate", (c) => setTaskRate(c, "cost-rate")),
+    define("project.user_cost_rate_set", "manage_writes", "PUT", W + "/projects/{projectId}/users/{userId}/cost-rate", (c) => setMemberCostRate(c)),
+    define("project.template_set", "manage_writes", "PATCH", W + "/projects/{projectId}/template", async (c) => {
+        if (!c.more.project) return null;
+        const route = W + "/projects/" + c.more.project + "/template";
+        const response = await c.call("PATCH", route, { json: { isTemplate: true } });
+        if (ok(response)) await c.call("PATCH", route, { as: "owner", json: { isTemplate: false } });
+        return { response };
+    }),
+    // This route replaces the whole member list. The body names the one member that the project has, so it changes nothing.
+    define("project.memberships_replace", "manage_writes", "PATCH", W + "/projects/{projectId}/memberships", (c) =>
+        c.more.project && c.manager ? c.call("PATCH", W + "/projects/" + c.more.project + "/memberships", { json: { memberships: [{ userId: c.manager }] } }) : null,
+    ),
+    // An archived project that the owner made and that the role does not manage.
+    define("project.delete_not_managed", "manage_writes", "DELETE", W + "/projects/{projectId}", async (c) => {
+        const name = c.name("project-archived");
+        const created = await c.call("POST", W + "/projects", { as: "owner", json: { name, isPublic: true } });
+        if (!ok(created)) return null;
+        const id = idOf(created.body);
+        c.made.projects.push(id);
+        if (!ok(await c.call("PUT", W + "/projects/" + id, { as: "owner", json: { name, archived: true } }))) return null;
+        const response = await c.call("DELETE", W + "/projects/" + id);
+        if (ok(response)) c.made.projects = c.made.projects.filter((made) => made !== id);
+        return { response };
+    }),
+
+    // The role logs an hour, submits its week and logs a second hour. It adds that hour to the submission twice: with the
+    // body that the reference documents, and with the type of the request named as well. Then it withdraws the submission.
+    define("approval.resubmit_own_without_type", "own_resubmit", "POST", W + "/approval-requests/resubmit-entries-for-approval", async (c) => {
+        const projectId = c.more.project ?? c.openProject;
+        if (!projectId) return null;
+        const log = async (hour) => {
+            const entry = await c.call("POST", W + "/user/" + c.self + "/time-entries", {
+                json: { start: at(c.week, 6, hour), end: at(c.week, 6, hour + 1), projectId, description: FIXTURE_PREFIX + " resubmit" },
+            });
+            if (ok(entry)) c.made.entries.push(idOf(entry.body));
+            return ok(entry);
+        };
+        if (!(await log(9))) return null;
+        const submitted = await c.call("POST", W + "/approval-requests", { json: submittedPeriod(c) });
+        if (!ok(submitted)) return null;
+        c.made.ownApproval = idOf(submitted.body);
+        if (!(await log(11))) return null;
+        return c.call("POST", W + "/approval-requests/resubmit-entries-for-approval", { json: submittedPeriod(c) });
+    }),
+    define("approval.resubmit_own", "own_resubmit", "POST", W + "/approval-requests/resubmit-entries-for-approval", async (c) => {
+        if (!c.made.ownApproval) return null;
+        const response = await c.call("POST", W + "/approval-requests/resubmit-entries-for-approval", { json: { ...submittedPeriod(c), type: "TIMESHEET" } });
+        if (ok(response)) c.made.ownApproval = idOf(response.body) ?? c.made.ownApproval;
+        const withdrawn = await c.call("PATCH", W + "/approval-requests/" + c.made.ownApproval, { json: { state: "WITHDRAWN_SUBMISSION" } });
+        if (ok(withdrawn)) c.made.ownApproval = null;
+        return { response };
+    }),
+
+    // What a manager of people does for a team member or for the team. The weeks are later ones than those of the fixtures.
+    define("approval.submit_for_other", "team_writes", "POST", W + "/approval-requests/users/{userId}", async (c) => {
+        const week = weeksAfter(c.otherWeek, 1);
+        if (!(await ownerLogsForOther(c, week, "to submit"))) return null;
+        const response = await c.call("POST", W + "/approval-requests/users/" + c.other, { json: { period: c.fx.approvalPeriod, periodStart: at(week, 0, 0) } });
+        if (ok(response)) c.made.approvals.push({ id: idOf(response.body), state: "PENDING" });
+        return { response };
+    }),
+    define("expense.create_for_other", "team_writes", "POST", W + "/expenses", (c) => createExpenseForOther(c)),
+    define("time_off.request_for_other", "team_writes", "POST", W + "/time-off/policies/{policyId}/users/{userId}/requests", async (c) => {
+        if (!c.more.policy) return null;
+        const response = await c.call("POST", W + "/time-off/policies/" + c.more.policy + "/users/" + c.other + "/requests", {
+            json: { note: FIXTURE_PREFIX, timeOffPeriod: { period: { start: at(c.timeOffDay, 2, 0).slice(0, 10), days: 1 } } },
+        });
+        if (ok(response)) c.made.requestedForOther = idOf(response.body);
+        return { response };
+    }),
+    define("time_off.balance_change", "team_writes", "PATCH", W + "/time-off/balance/policy/{policyId}", (c) =>
+        c.more.policy ? c.call("PATCH", W + "/time-off/balance/policy/" + c.more.policy, { json: { note: FIXTURE_PREFIX, userIds: [c.other], value: 1 } }) : null,
+    ),
+    define("time_off.policy_create", "team_writes", "POST", W + "/time-off/policies", async (c) => {
+        const response = await c.call("POST", W + "/time-off/policies", { json: policyBody(c.name("policy")) });
+        if (ok(response)) c.made.policies.push(idOf(response.body));
+        return { response };
+    }),
+    define("group.create", "team_writes", "POST", W + "/user-groups", async (c) => {
+        const response = await c.call("POST", W + "/user-groups", { json: { name: c.name("group") } });
+        if (ok(response)) c.made.groups.push(idOf(response.body));
+        return { response };
+    }),
+    // The group that "prepare-more" has the owner create. The edit sends the name that the group has.
+    define("group.update", "team_writes", "PUT", W + "/user-groups/{groupId}", (c) => (c.more.group ? c.call("PUT", W + "/user-groups/" + c.more.group, { json: { name: c.more.groupName } }) : null)),
+    define("group.add_user", "team_writes", "POST", W + "/user-groups/{groupId}/users", (c) => (c.more.group ? c.call("POST", W + "/user-groups/" + c.more.group + "/users", { json: { userId: c.other } }) : null)),
+    define("group.delete", "team_writes", "DELETE", W + "/user-groups/{groupId}", async (c) => {
+        if (!c.more.group) return null;
+        const response = await c.call("DELETE", W + "/user-groups/" + c.more.group);
+        if (ok(response)) c.more.group = null;
+        return { response };
+    }),
+    // No route sets a workspace rate back to empty, so the rate is asked for a user that does not exist: a 403 is a
+    // refusal that comes before the lookup, and no rate can change.
+    define("user.rate_set_unknown", "team_writes", "PUT", W + "/users/{userId}/hourly-rate", (c) => c.call("PUT", W + "/users/" + UNKNOWN_ID + "/hourly-rate", { json: { amount: 100 } })),
+
+    // Expenses go through approval with a type of their own.
+    define("approval.submit_own_expense", "expense_approvals", "POST", W + "/approval-requests/{approvalRequestId}", async (c) => {
+        if (!c.more.project || !c.more.categoryId) return null;
+        const week = weeksAfter(c.week, 1);
+        const expense = await c.call("POST", W + "/expenses", { form: expenseForm(c, c.self, at(week, 2, 0)) });
+        if (!ok(expense)) return null;
+        c.made.expenses.push(idOf(expense.body));
+        const response = await c.call("POST", W + "/approval-requests/EXPENSE", { json: { period: c.fx.approvalPeriod, periodStart: at(week, 0, 0) } });
+        if (ok(response)) {
+            const id = idOf(response.body);
+            const withdrawn = await c.call("PATCH", W + "/approval-requests/" + id, { json: { state: "WITHDRAWN_SUBMISSION" } });
+            if (!ok(withdrawn)) c.made.approvals.push({ id, state: "PENDING" });
+        }
+        return { response };
+    }),
+    define("approval.approve_other_expense", "expense_approvals", "PATCH", W + "/approval-requests/{approvalRequestId}", async (c) => {
+        if (!c.more.project || !c.more.categoryId) return null;
+        const week = weeksAfter(c.otherWeek, 2);
+        const expense = await c.call("POST", W + "/expenses", { as: "owner", form: expenseForm(c, c.other, at(week, 2, 0)) });
+        if (!ok(expense)) return null;
+        c.made.expenses.push(idOf(expense.body));
+        const submitted = await c.call("POST", W + "/approval-requests/users/" + c.other + "/EXPENSE", { as: "owner", json: { period: c.fx.approvalPeriod, periodStart: at(week, 0, 0) } });
+        if (!ok(submitted)) return null;
+        const request = { id: idOf(submitted.body), state: "PENDING" };
+        c.made.approvals.push(request);
+        const response = await c.call("PATCH", W + "/approval-requests/" + request.id, { json: { state: "APPROVED" } });
+        if (ok(response)) request.state = "APPROVED";
+        return { response };
+    }),
+
+    // The same addition for expenses: the role records an expense, submits it, records a second one, adds that to the
+    // submission with the expense type and withdraws the submission.
+    define("approval.resubmit_own_expense", "expense_resubmit", "POST", W + "/approval-requests/resubmit-entries-for-approval", async (c) => {
+        if (!c.more.project || !c.more.categoryId) return null;
+        const week = weeksAfter(c.week, 2);
+        const record = async (day) => {
+            const expense = await c.call("POST", W + "/expenses", { form: expenseForm(c, c.self, at(week, day, 0)) });
+            if (ok(expense)) c.made.expenses.push(idOf(expense.body));
+            return ok(expense);
+        };
+        const period = { period: c.fx.approvalPeriod, periodStart: at(week, 0, 0) };
+        if (!(await record(2))) return null;
+        const submitted = await c.call("POST", W + "/approval-requests/EXPENSE", { json: period });
+        if (!ok(submitted)) return null;
+        const request = { id: idOf(submitted.body), state: "PENDING" };
+        c.made.approvals.push(request);
+        if (!(await record(3))) return null;
+        const response = await c.call("POST", W + "/approval-requests/resubmit-entries-for-approval", { json: { ...period, type: "EXPENSE" } });
+        const withdrawn = await c.call("PATCH", W + "/approval-requests/" + request.id, { json: { state: "WITHDRAWN_SUBMISSION" } });
+        if (ok(withdrawn)) c.made.approvals = c.made.approvals.filter((made) => made !== request);
+        return { response };
+    }),
+
+    // With "Edit time and expenses for others" on: an expense for the other user is made, changed and deleted.
+    define("expense.create_for_other_switch_on", "expenses_for_others_on", "POST", W + "/expenses", (c) => createExpenseForOther(c)),
+    define("expense.update_other_switch_on", "expenses_for_others_on", "PUT", W + "/expenses/{expenseId}", (c) =>
+        c.made.otherExpense
+            ? c.call("PUT", W + "/expenses/" + c.made.otherExpense, { form: { ...expenseForm(c, c.other, at(weeksAfter(c.otherWeek, 2), 4, 0)), notes: FIXTURE_PREFIX + " edited", changeFields: "NOTES" } })
+            : null,
+    ),
+    define("expense.delete_other_switch_on", "expenses_for_others_on", "DELETE", W + "/expenses/{expenseId}", async (c) => {
+        if (!c.made.otherExpense) return null;
+        const response = await c.call("DELETE", W + "/expenses/" + c.made.otherExpense);
+        if (ok(response)) {
+            c.made.expenses = c.made.expenses.filter((id) => id !== c.made.otherExpense);
+            c.made.otherExpense = null;
+        }
+        return { response };
+    }),
+
+    // With "Approve timesheets" on for the project manager: the owner logs an hour for the other user on the project of
+    // "prepare-more" and submits that week; the role lists what is pending, approves the week and withdraws the approval.
+    define("approvals.list_pending_switch_on", "approver_on", "GET", W + "/approval-requests", async (c) => {
+        const week = weeksAfter(c.otherWeek, 1);
+        if (!c.more.project || !(await ownerLogsForOther(c, week, "to approve"))) return null;
+        const submitted = await c.call("POST", W + "/approval-requests/users/" + c.other, { as: "owner", json: { period: c.fx.approvalPeriod, periodStart: at(week, 0, 0) } });
+        if (!ok(submitted)) return null;
+        c.made.toApprove = { id: idOf(submitted.body), state: "PENDING" };
+        c.made.approvals.push(c.made.toApprove);
+        const response = await c.call("GET", W + "/approval-requests", { query: { status: "PENDING", "page-size": "50" } });
+        return { response, observed: ok(response) ? (listOf(response.body).length ? "rows" : "empty") : undefined };
+    }),
+    define("approval.approve_other_switch_on", "approver_on", "PATCH", W + "/approval-requests/{approvalRequestId}", async (c) => {
+        if (!c.made.toApprove) return null;
+        const response = await c.call("PATCH", W + "/approval-requests/" + c.made.toApprove.id, { json: { state: "APPROVED" } });
+        if (ok(response)) c.made.toApprove.state = "APPROVED";
+        return { response };
+    }),
+    define("approval.withdraw_approval_other_switch_on", "approver_on", "PATCH", W + "/approval-requests/{approvalRequestId}", async (c) => {
+        if (c.made.toApprove?.state !== "APPROVED") return null;
+        const response = await c.call("PATCH", W + "/approval-requests/" + c.made.toApprove.id, { json: { state: "WITHDRAWN_APPROVAL" } });
+        if (ok(response)) c.made.approvals = c.made.approvals.filter((request) => request !== c.made.toApprove);
+        return { response };
+    }),
     // Last of all: whoever creates a project becomes its project manager, and a project manager is allowed more.
     define("project.create", "projects", "POST", W + "/projects", async (c) => {
         const response = await c.call("POST", W + "/projects", { json: { name: c.name("project"), isPublic: false } });
@@ -829,16 +1140,7 @@ async function setup({ call, workspaceId, state }) {
     fx.policy = need(
         await call("POST", W + "/time-off/policies", {
             as: "owner",
-            json: {
-                name: tagName,
-                timeUnit: "DAYS",
-                allowNegativeBalance: true,
-                everyoneIncludingNew: true,
-                color: "#8BC34A",
-                approve: { requiresApproval: true, teamManagers: true, specificMembers: false, userIds: [] },
-                users: { contains: "CONTAINS", ids: [], status: "ALL" },
-                userGroups: { contains: "CONTAINS", ids: [], status: "ALL" },
-            },
+            json: policyBody(tagName),
         }),
         "policy",
     ).id;
@@ -886,6 +1188,11 @@ async function cleanPass(c, leftovers) {
         if (c.made.otherApproval.state === "APPROVED") left("approval", await quiet(c.call, "PATCH", route, { json: { state: "WITHDRAWN_APPROVAL" } }));
         else left("approval", await quiet(c.call, "PATCH", route, { json: { state: "REJECTED" } }));
     }
+    for (const request of c.made.approvals) {
+        left("approval", await quiet(c.call, "PATCH", W + "/approval-requests/" + request.id, { json: { state: request.state === "APPROVED" ? "WITHDRAWN_APPROVAL" : "REJECTED" } }));
+    }
+    if (c.made.requestedForOther) left("time_off_request", await quiet(c.call, "DELETE", W + "/time-off/policies/" + c.more.policy + "/requests/" + c.made.requestedForOther));
+    for (const id of c.made.expenses) left("expense", await quiet(c.call, "DELETE", W + "/expenses/" + id));
     if (c.made.ownTimeOff) left("time_off_request", await quiet(c.call, "DELETE", W + "/time-off/policies/" + c.fx.policy + "/requests/" + c.made.ownTimeOff));
     if (c.made.otherTimeOff && !c.made.otherTimeOff.decided) left("time_off_request", await quiet(c.call, "DELETE", W + "/time-off/policies/" + c.fx.policy + "/requests/" + c.made.otherTimeOff.id));
     if (c.made.ownExpense) left("expense", await quiet(c.call, "DELETE", W + "/expenses/" + c.made.ownExpense));
@@ -902,6 +1209,15 @@ async function cleanPass(c, leftovers) {
         await quiet(c.call, "PUT", W + "/projects/" + id, { json: { name: c.name("project-archived"), archived: true } });
         left("project", await quiet(c.call, "DELETE", W + "/projects/" + id));
     }
+    for (const id of c.made.categories) {
+        await quiet(c.call, "PATCH", W + "/expenses/categories/" + id + "/status", { json: { archived: true } });
+        left("expense_category", await quiet(c.call, "DELETE", W + "/expenses/categories/" + id));
+    }
+    for (const id of c.made.policies) {
+        await quiet(c.call, "PATCH", W + "/time-off/policies/" + id, { json: { status: "ARCHIVED" } });
+        left("time_off_policy", await quiet(c.call, "DELETE", W + "/time-off/policies/" + id));
+    }
+    for (const id of c.made.groups) left("group", await quiet(c.call, "DELETE", W + "/user-groups/" + id));
 }
 
 async function runPass({ call, workspaceId, state, role, profile, only, debug }) {
@@ -924,7 +1240,8 @@ async function runPass({ call, workspaceId, state, role, profile, only, debug })
         account,
         // A public project that is not a fixture, for the groups that run without fixtures.
         openProject: state.openProject,
-        // What "prepare-more" made: a project the manager account created, a client and an expense of the member.
+        // What "prepare-more" made: a project the manager account created and a task on it, a client, an expense of the
+        // member and its category, a time off policy and a user group.
         more: state.more ?? {},
         manager: state.users.manager,
         week: weekOf(OWN_WEEK[account], state.weekStart),
@@ -933,7 +1250,8 @@ async function runPass({ call, workspaceId, state, role, profile, only, debug })
         ownFixtureWeek: weekOf(FIXTURE_WEEK[account], state.weekStart),
         timeOffDay: at("2031-03-03", state.passes * 7, 0).slice(0, 10),
         name: (kind) => [FIXTURE_PREFIX, state.run, kind, suffix, Math.random().toString(36).slice(2, 6)].join(" "),
-        made: { projects: [], tags: [], clients: [], entries: [], otherEntries: [] },
+        role,
+        made: { projects: [], tags: [], clients: [], entries: [], otherEntries: [], expenses: [], approvals: [], categories: [], policies: [], groups: [] },
         flags: {},
     };
     const recorder = createRecorder({ role, profile, plan: state.plan });
@@ -1000,12 +1318,16 @@ async function prepareMore({ call, state }) {
     more.project = project.id;
     more.projectName = project.name;
     state.save();
+    const moreName = [FIXTURE_PREFIX, state.run, "more"].join(" ");
+    more.task = need(await call("POST", W + "/projects/" + more.project + "/tasks", { as: "manager", json: { name: moreName } }), "task").id;
+    state.save();
     more.client = listOf(need(await call("GET", W + "/clients", { as: "owner", query: { "page-size": "1" } }), "clients"))[0]?.id ?? null;
     let category = listOf(need(await call("GET", W + "/expenses/categories", { as: "owner", query: { "page-size": "50" } }), "categories"), "categories").find((row) => row.archived !== true)?.id;
     if (!category) {
         category = need(await call("POST", W + "/expenses/categories", { as: "owner", json: { name: [FIXTURE_PREFIX, state.run, "more"].join(" ") } }), "category").id;
         more.category = category;
     }
+    more.categoryId = category;
     state.save();
     const expense = need(
         await call("POST", W + "/expenses", { as: "owner", form: { amount: "12.5", categoryId: category, date: at(FIXTURE_WEEK.member, 2, 0), userId: state.users.member, projectId: more.project, notes: FIXTURE_PREFIX } }),
@@ -1013,7 +1335,13 @@ async function prepareMore({ call, state }) {
     );
     more.expense = idOf(expense);
     state.save();
-    return { project: true, client: more.client !== null, categoryCreated: more.category !== undefined, expense: more.expense !== null };
+    more.policy = need(await call("POST", W + "/time-off/policies", { as: "owner", json: policyBody(moreName) }), "policy").id;
+    state.save();
+    const group = need(await call("POST", W + "/user-groups", { as: "owner", json: { name: moreName } }), "group");
+    more.group = group.id;
+    more.groupName = group.name;
+    state.save();
+    return { project: true, task: true, client: more.client !== null, categoryCreated: more.category !== undefined, expense: more.expense !== null, policy: true, group: true };
 }
 
 async function teardownMore({ call, state }) {
@@ -1024,6 +1352,11 @@ async function teardownMore({ call, state }) {
         await quiet(call, "PATCH", W + "/expenses/categories/" + more.category + "/status", { json: { archived: true } });
         results.category = await quiet(call, "DELETE", W + "/expenses/categories/" + more.category);
     }
+    if (more.policy) {
+        await quiet(call, "PATCH", W + "/time-off/policies/" + more.policy, { json: { status: "ARCHIVED" } });
+        results.policy = await quiet(call, "DELETE", W + "/time-off/policies/" + more.policy);
+    }
+    if (more.group) results.group = await quiet(call, "DELETE", W + "/user-groups/" + more.group);
     if (more.project) {
         await quiet(call, "PUT", W + "/projects/" + more.project, { json: { name: more.projectName, archived: true } });
         results.project = await quiet(call, "DELETE", W + "/projects/" + more.project);
