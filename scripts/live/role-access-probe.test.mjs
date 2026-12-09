@@ -175,7 +175,7 @@ test("the sharing cases make, read and delete one shared report of the role itse
 function plainContext(answers = {}, overrides = {}) {
     const calls = [];
     const c = {
-        made: { entries: [], otherEntries: [], tags: [], clients: [], projects: [], expenses: [], approvals: [], categories: [], policies: [], groups: [] },
+        made: { entries: [], otherEntries: [], tags: [], clients: [], projects: [], expenses: [], approvals: [], categories: [], policies: [], groups: [], assignments: [], invoices: [] },
         self: "a".repeat(24),
         other: "b".repeat(24),
         otherAccount: "member",
@@ -771,4 +771,152 @@ test("with the rates switch on, the rate of a project is changed through the pro
     assert.deepEqual(calls, ["owner PUT /workspaces/{workspaceId}/projects/{id}", "role PUT /workspaces/{workspaceId}/projects/{id}"]);
     assert.equal(result.observed, "rate_set");
     assert.equal(await cases[0].run(plainContext({}, { more: {} }).c), null);
+});
+
+test("the named-writes and manager-rights cases cover the last routes that the list of web app actions names", async () => {
+    const cases = [...casesOf("named_writes"), ...casesOf("manager_rights")];
+    assert.deepEqual(casesOf("manager_rights").map((probeCase) => probeCase.id), ["user.role_grant", "user.role_revoke", "project.create_from_template"]);
+    assert.deepEqual(
+        cases.map((probeCase) => [probeCase.id, probeCase.method, probeCase.route]),
+        [
+            ["entries.delete_many_own", "DELETE", "/workspaces/{workspaceId}/user/{userId}/time-entries"],
+            ["entries.delete_many_other", "DELETE", "/workspaces/{workspaceId}/user/{userId}/time-entries"],
+            ["approval.submit_for_other_expense", "POST", "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}"],
+            ["group.remove_user", "DELETE", "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}"],
+            ["scheduling.project_totals_all", "GET", "/workspaces/{workspaceId}/scheduling/assignments/projects/totals"],
+            ["scheduling.project_totals_search", "POST", "/workspaces/{workspaceId}/scheduling/assignments/projects/totals"],
+            ["assignment.copy", "POST", "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy"],
+            ["assignment.series_change", "PUT", "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}"],
+            ["assignments.publish", "PUT", "/workspaces/{workspaceId}/scheduling/assignments/publish"],
+            ["shared_report.update", "PUT", "/workspaces/{workspaceId}/shared-reports/{sharedReportId}"],
+            ["member_profile.update_own", "PATCH", "/workspaces/{workspaceId}/member-profile/{userId}"],
+            ["member_profile.update_other", "PATCH", "/workspaces/{workspaceId}/member-profile/{userId}"],
+            ["user.status_set", "PUT", "/workspaces/{workspaceId}/users/{userId}"],
+            ["user.cost_rate_set", "PUT", "/workspaces/{workspaceId}/users/{userId}/cost-rate"],
+            ["workspace.rate_set_same", "PUT", "/workspaces/{workspaceId}/hourly-rate"],
+            ["workspace.cost_rate_set_same", "PUT", "/workspaces/{workspaceId}/cost-rate"],
+            ["invoice.create", "POST", "/workspaces/{workspaceId}/invoices"],
+            ["user.role_grant", "POST", "/workspaces/{workspaceId}/users/{userId}/roles"],
+            ["user.role_revoke", "DELETE", "/workspaces/{workspaceId}/users/{userId}/roles"],
+            ["project.create_from_template", "POST", "/workspaces/{workspaceId}/projects/from-template"],
+        ],
+    );
+    const answers = {
+        "GET /workspaces/{workspaceId}/member-profile/{id}": { status: 200, body: { workCapacity: "PT8H" } },
+        "GET /workspaces/{workspaceId}": { status: 200, body: { hourlyRate: { amount: 0, currency: "GBP" }, costRate: { amount: 0, currency: "GBP" } } },
+    };
+    const more = { ...PREPARED, client: "f".repeat(24) };
+
+    // A caller who may do everything: each case is one request of the role, after what the owner has to set up.
+    const bodies = {};
+    const allowed = plainContext(answers, { more, role: "project_manager" });
+    const allowedCall = allowed.c.call;
+    allowed.c.call = (method, route, options = {}) => {
+        if (!options.as) bodies[method + " " + route.replace(/[0-9a-f]{24}/g, "{id}").replace("/workspaces/{workspaceId}", "")] = options.json ?? options.query;
+        return allowedCall(method, route, options);
+    };
+    for (const probeCase of cases) await probeCase.run(allowed.c);
+    assert.deepEqual(allowed.calls, [
+        "role POST /workspaces/{workspaceId}/time-entries",
+        "role DELETE /workspaces/{workspaceId}/user/{id}/time-entries",
+        "owner POST /workspaces/{workspaceId}/user/{id}/time-entries",
+        "role DELETE /workspaces/{workspaceId}/user/{id}/time-entries",
+        "owner POST /workspaces/{workspaceId}/expenses",
+        "role POST /workspaces/{workspaceId}/approval-requests/users/{id}/EXPENSE",
+        "owner POST /workspaces/{workspaceId}/user-groups",
+        "owner POST /workspaces/{workspaceId}/user-groups/{id}/users",
+        "role DELETE /workspaces/{workspaceId}/user-groups/{id}/users/{id}",
+        "role GET /workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+        "role POST /workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+        "owner POST /workspaces/{workspaceId}/scheduling/assignments/recurring",
+        "role POST /workspaces/{workspaceId}/scheduling/assignments/{id}/copy",
+        "role PUT /workspaces/{workspaceId}/scheduling/assignments/series/{id}",
+        "role PUT /workspaces/{workspaceId}/scheduling/assignments/publish",
+        "owner POST /workspaces/{workspaceId}/shared-reports",
+        "role PUT /workspaces/{workspaceId}/shared-reports/{id}",
+        "owner GET /workspaces/{workspaceId}/member-profile/{id}",
+        "role PATCH /workspaces/{workspaceId}/member-profile/{id}",
+        "owner GET /workspaces/{workspaceId}/member-profile/{id}",
+        "role PATCH /workspaces/{workspaceId}/member-profile/{id}",
+        "role PUT /workspaces/{workspaceId}/users/{id}",
+        "role PUT /workspaces/{workspaceId}/users/{id}/cost-rate",
+        "owner GET /workspaces/{workspaceId}",
+        "role PUT /workspaces/{workspaceId}/hourly-rate",
+        "role PUT /workspaces/{workspaceId}/cost-rate",
+        "role POST /workspaces/{workspaceId}/invoices",
+        "role POST /workspaces/{workspaceId}/users/{id}/roles",
+        "role DELETE /workspaces/{workspaceId}/users/{id}/roles",
+        "owner PATCH /workspaces/{workspaceId}/projects/{id}/template",
+        "role POST /workspaces/{workspaceId}/projects/from-template",
+        "owner PATCH /workspaces/{workspaceId}/projects/{id}/template",
+    ]);
+    // Nothing of the deleted entries is left; the submission, the group, the assignment, the report, the project and the
+    // invoice are, for the cleanup. The grant was taken back.
+    assert.deepEqual([allowed.c.made.entries, allowed.c.made.otherEntries], [[], []]);
+    assert.deepEqual(
+        [allowed.c.made.approvals, allowed.c.made.groups, allowed.c.made.assignments, allowed.c.made.sharedReport, allowed.c.made.projects, allowed.c.made.invoices],
+        [[{ id: ID, state: "PENDING" }], [ID], [ID], ID, [ID], [ID]],
+    );
+    assert.equal(allowed.c.made.roleGranted, false);
+    assert.deepEqual(bodies["DELETE /user/{id}/time-entries"], { "time-entry-ids": ID });
+    assert.deepEqual(bodies["POST /scheduling/assignments/{id}/copy"], { userId: allowed.c.self, seriesUpdateOption: "THIS_ONE" });
+    assert.deepEqual(bodies["PUT /scheduling/assignments/series/{id}"], { repeat: false, weeks: 1 });
+    assert.deepEqual(bodies["PUT /scheduling/assignments/publish"], { start: "2099-06-01T00:00:00Z", end: "2099-06-03T00:00:00Z", notifyUsers: false });
+    // A project manager gives the rights on the project it manages, and that project is the template.
+    assert.deepEqual(bodies["POST /users/{id}/roles"], { role: "PROJECT_MANAGER", entityId: more.project });
+    assert.equal(bodies["POST /projects/from-template"].templateProjectId, more.project);
+
+    // For every other role the owner makes the project, a public one: the rights go only to a user who can see it.
+    const ownerMade = [];
+    const other = plainContext(answers, { more, role: "team_manager" });
+    const otherCall = other.c.call;
+    other.c.call = (method, route, options = {}) => {
+        if (options.as === "owner" && method === "POST" && route.endsWith("/projects")) ownerMade.push(options.json.isPublic);
+        return otherCall(method, route, options);
+    };
+    await casesOf("manager_rights")[0].run(other.c);
+    assert.deepEqual(ownerMade, [true]);
+    // The profile gets the working time it has, the user the status it has and the workspace the rates it has: a success
+    // changes nothing.
+    assert.deepEqual(bodies["PATCH /member-profile/{id}"], { workCapacity: "PT8H" });
+    assert.deepEqual(bodies["PUT /users/{id}"], { status: "ACTIVE" });
+    assert.deepEqual([bodies["PUT /hourly-rate"], bodies["PUT /cost-rate"]], [{ amount: 0 }, { amount: 0 }]);
+    assert.deepEqual([bodies["POST /invoices"].clientId, bodies["POST /invoices"].currency], [more.client, "GBP"]);
+
+    // A role that is refused everything and is no project manager: the owner makes the project and the grant that the
+    // role is then asked to use and to take back. The grant stays for the cleanup.
+    const refused = plainContext(answers, { more, role: "member" });
+    const refusedCall = refused.c.call;
+    refused.c.call = async (method, route, options = {}) => {
+        const answer = await refusedCall(method, route, options);
+        return options.as ? answer : DENIED;
+    };
+    const results = [];
+    for (const probeCase of cases) results.push(await probeCase.run(refused.c));
+    assert.equal(results[0], null);
+    assert.deepEqual(
+        refused.calls.filter((call) => call.startsWith("owner ")),
+        [
+            "owner POST /workspaces/{workspaceId}/user/{id}/time-entries",
+            "owner POST /workspaces/{workspaceId}/expenses",
+            "owner POST /workspaces/{workspaceId}/user-groups",
+            "owner POST /workspaces/{workspaceId}/user-groups/{id}/users",
+            "owner POST /workspaces/{workspaceId}/scheduling/assignments/recurring",
+            "owner POST /workspaces/{workspaceId}/shared-reports",
+            "owner GET /workspaces/{workspaceId}/member-profile/{id}",
+            "owner GET /workspaces/{workspaceId}/member-profile/{id}",
+            "owner GET /workspaces/{workspaceId}",
+            "owner POST /workspaces/{workspaceId}/projects",
+            "owner POST /workspaces/{workspaceId}/users/{id}/roles",
+            "owner PATCH /workspaces/{workspaceId}/projects/{id}/template",
+            "owner PATCH /workspaces/{workspaceId}/projects/{id}/template",
+        ],
+    );
+    assert.deepEqual([refused.c.made.otherEntries, refused.c.made.assignments, refused.c.made.projects, refused.c.made.roleGranted], [[ID], [ID], [ID], true]);
+    assert.equal(results.slice(1).every((result) => (result.response ?? result).status === 403), true);
+
+    // The owner is not sent the three rate changes: no route sets a rate back to empty.
+    const owner = plainContext(answers, { more, role: "owner" });
+    for (const id of ["user.cost_rate_set", "workspace.rate_set_same", "workspace.cost_rate_set_same"]) assert.equal(await cases.find((probeCase) => probeCase.id === id).run(owner.c), null);
+    assert.deepEqual(owner.calls, []);
 });

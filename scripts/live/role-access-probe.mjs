@@ -81,6 +81,8 @@ const NO_FIXTURE_GROUPS = Object.freeze([
     "expenses_for_others_on",
     "approver_on",
     "others_writes",
+    "named_writes",
+    "manager_rights",
     "admin_writes",
     "others_project_writes",
     "project_rate_on",
@@ -284,6 +286,30 @@ async function ownerLogsForOther(c, week, what) {
     const entry = await c.call("POST", W + "/user/" + c.other + "/time-entries", { as: "owner", json: { start: at(week, 3, 9), end: at(week, 3, 10), projectId, description: FIXTURE_PREFIX + " " + what } });
     if (ok(entry)) c.made.otherEntries.push(idOf(entry.body));
     return ok(entry);
+}
+// One shared report, not public, over a week far in the future so that it holds no time.
+const sharedReportBody = (name) => ({
+    name,
+    type: "SUMMARY",
+    isPublic: false,
+    filter: { exportType: "JSON_V1", dateRangeStart: "2099-06-01T00:00:00Z", dateRangeEnd: "2099-06-08T00:00:00Z", summaryFilter: { groups: ["USER"] } },
+});
+const add = (list, id) => {
+    if (id && !list.includes(id)) list.push(id);
+};
+// The workspace as the owner reads it, once per pass: its rates and its currency.
+async function workspaceOf(c) {
+    if (c.made.workspace === undefined) {
+        const response = await c.call("GET", W, { as: "owner" });
+        c.made.workspace = ok(response) ? response.body : null;
+    }
+    return c.made.workspace;
+}
+// The profile of a user gets the daily working time it already has, so that a success changes nothing.
+async function sameCapacity(c, userId) {
+    const profile = await c.call("GET", W + "/member-profile/" + userId, { as: "owner" });
+    if (!ok(profile) || !profile.body?.workCapacity) return null;
+    return c.call("PATCH", W + "/member-profile/" + userId, { json: { workCapacity: profile.body.workCapacity } });
 }
 const policyBody = (name) => ({
     name,
@@ -626,12 +652,7 @@ export const PROBE_CASES = Object.freeze([
     define("shared_report.create_own", "sharing", "POST", W + "/shared-reports", async (c) => {
         const response = await c.call("POST", W + "/shared-reports", {
             host: REPORTS,
-            json: {
-                name: c.name("shared report"),
-                type: "SUMMARY",
-                isPublic: false,
-                filter: { exportType: "JSON_V1", dateRangeStart: "2099-06-01T00:00:00Z", dateRangeEnd: "2099-06-08T00:00:00Z", summaryFilter: { groups: ["USER"] } },
-            },
+            json: sharedReportBody(c.name("shared report")),
         });
         if (ok(response)) c.made.sharedReport = idOf(response.body);
         return { response };
@@ -1248,12 +1269,154 @@ export const PROBE_CASES = Object.freeze([
         return { response };
     }),
     // Last of all: whoever creates a project becomes its project manager, and a project manager is allowed more.
+    // The last routes that the list of web app actions names: entries deleted in one request, a submission of expenses
+    // for another user, a user taken out of a group, the totals of the schedule, an assignment copied, its repetition
+    // changed and the schedule published, a shared report edited, manager rights given and taken back, a project made
+    // from a template, a profile and a status edited, the cost rate of a user, the rates of the workspace and an invoice.
+    define("entries.delete_many_own", "named_writes", "DELETE", W + "/user/{userId}/time-entries", async (c) => {
+        const week = weeksAfter(c.week, 6);
+        const entry = await c.call("POST", W + "/time-entries", { json: { start: at(week, 3, 9), end: at(week, 3, 10), projectId: c.openProject, description: FIXTURE_PREFIX + " to delete" } });
+        if (!ok(entry)) return null;
+        const id = idOf(entry.body);
+        c.made.entries.push(id);
+        const response = await c.call("DELETE", W + "/user/" + c.self + "/time-entries", { query: { "time-entry-ids": id } });
+        if (ok(response)) c.made.entries.splice(c.made.entries.indexOf(id), 1);
+        return { response };
+    }),
+    define("entries.delete_many_other", "named_writes", "DELETE", W + "/user/{userId}/time-entries", async (c) => {
+        const before = c.made.otherEntries.length;
+        if (!(await ownerLogsForOther(c, weeksAfter(c.otherWeek, 6), "to delete"))) return null;
+        const id = c.made.otherEntries[before];
+        const response = await c.call("DELETE", W + "/user/" + c.other + "/time-entries", { query: { "time-entry-ids": id } });
+        if (ok(response)) c.made.otherEntries.splice(before, 1);
+        return { response };
+    }),
+    define("approval.submit_for_other_expense", "named_writes", "POST", W + "/approval-requests/users/{userId}/{type}", async (c) => {
+        if (!c.more.project || !c.more.categoryId) return null;
+        const week = weeksAfter(c.otherWeek, 7);
+        const expense = await c.call("POST", W + "/expenses", { as: "owner", form: expenseForm(c, c.other, at(week, 2, 0)) });
+        if (!ok(expense)) return null;
+        c.made.expenses.push(idOf(expense.body));
+        const response = await c.call("POST", W + "/approval-requests/users/" + c.other + "/EXPENSE", { json: { period: c.fx.approvalPeriod, periodStart: at(week, 0, 0) } });
+        if (ok(response)) c.made.approvals.push({ id: idOf(response.body), state: "PENDING" });
+        return { response };
+    }),
+    define("group.remove_user", "named_writes", "DELETE", W + "/user-groups/{groupId}/users/{userId}", async (c) => {
+        const group = await c.call("POST", W + "/user-groups", { as: "owner", json: { name: c.name("group-of-owner") } });
+        if (!ok(group)) return null;
+        const id = idOf(group.body);
+        c.made.groups.push(id);
+        const added = await c.call("POST", W + "/user-groups/" + id + "/users", { as: "owner", json: { userId: c.other } });
+        if (!ok(added)) return null;
+        return c.call("DELETE", W + "/user-groups/" + id + "/users/" + c.other);
+    }),
+    define("scheduling.project_totals_all", "named_writes", "GET", W + "/scheduling/assignments/projects/totals", (c) =>
+        c.call("GET", W + "/scheduling/assignments/projects/totals", { query: { start: FAR_START, end: FAR_END } }),
+    ),
+    define("scheduling.project_totals_search", "named_writes", "POST", W + "/scheduling/assignments/projects/totals", (c) =>
+        c.call("POST", W + "/scheduling/assignments/projects/totals", { json: { start: FAR_START, end: FAR_END } }),
+    ),
+    // The owner assigns the manager account to its project, far in the future and not published. The role copies the
+    // assignment to itself, or to the other account when it is the assigned one.
+    define("assignment.copy", "named_writes", "POST", W + "/scheduling/assignments/{assignmentId}/copy", async (c) => {
+        if (!c.more.project || !c.manager) return null;
+        const created = await c.call("POST", W + "/scheduling/assignments/recurring", { as: "owner", json: { userId: c.manager, projectId: c.more.project, start: FAR_START, end: FAR_END, hoursPerDay: 1 } });
+        if (!ok(created)) return null;
+        c.made.assignmentOfOwner = idOf(Array.isArray(created.body) ? created.body[0] : created.body);
+        add(c.made.assignments, c.made.assignmentOfOwner);
+        const response = await c.call("POST", W + "/scheduling/assignments/" + c.made.assignmentOfOwner + "/copy", { json: { userId: c.self === c.manager ? c.other : c.self, seriesUpdateOption: "THIS_ONE" } });
+        if (ok(response)) for (const row of [].concat(response.body ?? [])) add(c.made.assignments, idOf(row));
+        return { response };
+    }),
+    define("assignment.series_change", "named_writes", "PUT", W + "/scheduling/assignments/series/{assignmentId}", (c) =>
+        c.made.assignmentOfOwner ? c.call("PUT", W + "/scheduling/assignments/series/" + c.made.assignmentOfOwner, { json: { repeat: false, weeks: 1 } }) : null,
+    ),
+    // Nobody is notified.
+    define("assignments.publish", "named_writes", "PUT", W + "/scheduling/assignments/publish", (c) =>
+        c.call("PUT", W + "/scheduling/assignments/publish", { json: { start: FAR_START, end: FAR_END, notifyUsers: false } }),
+    ),
+    define("shared_report.update", "named_writes", "PUT", W + "/shared-reports/{sharedReportId}", async (c) => {
+        const name = c.name("shared report of owner");
+        if (!c.made.sharedReport) {
+            const created = await c.call("POST", W + "/shared-reports", { as: "owner", host: REPORTS, json: sharedReportBody(name) });
+            if (!ok(created)) return null;
+            c.made.sharedReport = idOf(created.body);
+        }
+        return c.call("PUT", W + "/shared-reports/" + c.made.sharedReport, { host: REPORTS, json: sharedReportBody(name + ", edited") });
+    }),
+    define("member_profile.update_own", "named_writes", "PATCH", W + "/member-profile/{userId}", (c) => sameCapacity(c, c.self)),
+    define("member_profile.update_other", "named_writes", "PATCH", W + "/member-profile/{userId}", (c) => sameCapacity(c, c.other)),
+    // The other account is active and is set to active.
+    define("user.status_set", "named_writes", "PUT", W + "/users/{userId}", (c) => c.call("PUT", W + "/users/" + c.other, { json: { status: "ACTIVE" } })),
+    // No route sets a rate back to empty, so the owner is not sent these three. The workspace is sent the rates it has.
+    define("user.cost_rate_set", "named_writes", "PUT", W + "/users/{userId}/cost-rate", (c) =>
+        c.role === "owner" ? null : c.call("PUT", W + "/users/" + c.other + "/cost-rate", { json: { amount: 100 } }),
+    ),
+    define("workspace.rate_set_same", "named_writes", "PUT", W + "/hourly-rate", async (c) => {
+        if (c.role === "owner") return null;
+        const amount = (await workspaceOf(c))?.hourlyRate?.amount;
+        return typeof amount === "number" ? c.call("PUT", W + "/hourly-rate", { json: { amount } }) : null;
+    }),
+    define("workspace.cost_rate_set_same", "named_writes", "PUT", W + "/cost-rate", async (c) => {
+        if (c.role === "owner") return null;
+        const amount = (await workspaceOf(c))?.costRate?.amount;
+        return typeof amount === "number" ? c.call("PUT", W + "/cost-rate", { json: { amount } }) : null;
+    }),
+    define("invoice.create", "named_writes", "POST", W + "/invoices", async (c) => {
+        const currency = (await workspaceOf(c))?.hourlyRate?.currency;
+        if (!c.more.client || !currency) return null;
+        const response = await c.call("POST", W + "/invoices", { json: { clientId: c.more.client, currency, issuedDate: FAR_START, dueDate: FAR_END, number: "RP" + Date.now() } });
+        if (ok(response)) add(c.made.invoices, idOf(response.body));
+        return { response };
+    }),
+    // Manager rights on the project that a project manager manages. For every other role the owner makes a project,
+    // a public one: the rights go only to a user who can see the project. No role makes one itself here: that would
+    // make it a project manager for the cases that follow.
+    define("user.role_grant", "manager_rights", "POST", W + "/users/{userId}/roles", async (c) => {
+        if (c.role === "project_manager") c.made.grantProject = c.more.project;
+        else {
+            const project = await c.call("POST", W + "/projects", { as: "owner", json: { name: c.name("project-of-owner"), isPublic: true } });
+            if (ok(project)) {
+                c.made.grantProject = idOf(project.body);
+                add(c.made.projects, c.made.grantProject);
+            }
+        }
+        if (!c.made.grantProject) return null;
+        const response = await c.call("POST", W + "/users/" + c.other + "/roles", { json: { role: "PROJECT_MANAGER", entityId: c.made.grantProject } });
+        if (ok(response)) c.made.roleGranted = true;
+        return { response };
+    }),
+    define("user.role_revoke", "manager_rights", "DELETE", W + "/users/{userId}/roles", async (c) => {
+        if (!c.made.grantProject) return null;
+        const route = W + "/users/" + c.other + "/roles";
+        const grant = { role: "PROJECT_MANAGER", entityId: c.made.grantProject };
+        if (!c.made.roleGranted) {
+            const granted = await c.call("POST", route, { as: "owner", json: grant });
+            if (!ok(granted)) return null;
+            c.made.roleGranted = true;
+        }
+        const response = await c.call("DELETE", route, { json: grant });
+        if (ok(response)) c.made.roleGranted = false;
+        return { response };
+    }),
+    // The owner marks that project as a template for the one request and takes the mark back. This case is the last of
+    // its group: a role that makes a project becomes its project manager.
+    define("project.create_from_template", "manager_rights", "POST", W + "/projects/from-template", async (c) => {
+        if (!c.made.grantProject) return null;
+        const template = W + "/projects/" + c.made.grantProject + "/template";
+        const marked = await c.call("PATCH", template, { as: "owner", json: { isTemplate: true } });
+        if (!ok(marked)) return null;
+        const response = await c.call("POST", W + "/projects/from-template", { json: { name: c.name("project-from-template"), templateProjectId: c.made.grantProject, isPublic: false } });
+        if (ok(response)) add(c.made.projects, idOf(response.body));
+        await c.call("PATCH", template, { as: "owner", json: { isTemplate: false } });
+        return { response };
+    }),
+
     define("project.create", "projects", "POST", W + "/projects", async (c) => {
         const response = await c.call("POST", W + "/projects", { json: { name: c.name("project"), isPublic: false } });
         if (ok(response)) c.made.projects.push(idOf(response.body));
         return { response };
-    }),
-]);
+    }),]);
 
 export function groupsOf(profile) {
     const all = [...new Set(PROBE_CASES.map((probeCase) => probeCase.group))];
@@ -1395,6 +1558,9 @@ async function cleanPass(c, leftovers) {
     if (c.made.otherTimeOff && !c.made.otherTimeOff.decided) left("time_off_request", await quiet(c.call, "DELETE", W + "/time-off/policies/" + c.fx.policy + "/requests/" + c.made.otherTimeOff.id));
     if (c.made.ownExpense) left("expense", await quiet(c.call, "DELETE", W + "/expenses/" + c.made.ownExpense));
     if (c.made.assignment) left("assignment", await quiet(c.call, "DELETE", W + "/scheduling/assignments/recurring/" + c.made.assignment));
+    for (const id of c.made.assignments) left("assignment", await quiet(c.call, "DELETE", W + "/scheduling/assignments/recurring/" + id));
+    for (const id of c.made.invoices) left("invoice", await quiet(c.call, "DELETE", W + "/invoices/" + id));
+    if (c.made.roleGranted) left("role", await quiet(c.call, "DELETE", W + "/users/" + c.other + "/roles", { json: { role: "PROJECT_MANAGER", entityId: c.made.grantProject } }));
     if (c.made.sharedReport) left("shared_report", await quiet(c.call, "DELETE", W + "/shared-reports/" + c.made.sharedReport, { host: REPORTS }));
     if (c.made.entries.length) left("entry", await quiet(c.call, "DELETE", W + "/user/" + c.self + "/time-entries", { query: { "time-entry-ids": c.made.entries } }));
     if (c.made.otherEntries.length) left("entry", await quiet(c.call, "DELETE", W + "/user/" + c.other + "/time-entries", { query: { "time-entry-ids": c.made.otherEntries } }));
@@ -1449,7 +1615,7 @@ async function runPass({ call, workspaceId, state, role, profile, only, debug })
         timeOffDay: at("2031-03-03", state.passes * 7, 0).slice(0, 10),
         name: (kind) => [FIXTURE_PREFIX, state.run, kind, suffix, Math.random().toString(36).slice(2, 6)].join(" "),
         role,
-        made: { projects: [], tags: [], clients: [], entries: [], otherEntries: [], expenses: [], approvals: [], categories: [], policies: [], groups: [] },
+        made: { projects: [], tags: [], clients: [], entries: [], otherEntries: [], expenses: [], approvals: [], categories: [], policies: [], groups: [], assignments: [], invoices: [] },
         flags: {},
     };
     const recorder = createRecorder({ role, profile, plan: state.plan });

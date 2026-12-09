@@ -41,7 +41,9 @@
         "expense_approvals",
         "expense_resubmit",
         "others_writes",
-        "admin_writes"
+        "admin_writes",
+        "named_writes",
+        "manager_rights"
       ],
       "measuredOn": "2026-12-09"
     },
@@ -71,7 +73,9 @@
         "expense_approvals",
         "expense_resubmit",
         "others_writes",
-        "admin_writes"
+        "admin_writes",
+        "named_writes",
+        "manager_rights"
       ],
       "measuredOn": "2026-12-09"
     },
@@ -103,7 +107,9 @@
         "expense_resubmit",
         "others_writes",
         "admin_writes",
-        "others_project_writes"
+        "others_project_writes",
+        "named_writes",
+        "manager_rights"
       ],
       "measuredOn": "2026-12-09"
     },
@@ -134,7 +140,9 @@
         "expense_approvals",
         "expense_resubmit",
         "others_writes",
-        "admin_writes"
+        "admin_writes",
+        "named_writes",
+        "manager_rights"
       ],
       "measuredOn": "2026-12-09"
     },
@@ -1833,6 +1841,209 @@
       "observed": "prerequisite_missing"
     },
     {
+      "case": "entries.delete_many_own",
+      "method": "DELETE",
+      "route": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "entries.delete_many_other",
+      "method": "DELETE",
+      "route": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "approval.submit_for_other_expense",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 201,
+      "code": null
+    },
+    {
+      "case": "group.remove_user",
+      "method": "DELETE",
+      "route": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "scheduling.project_totals_all",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "scheduling.project_totals_search",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "assignment.copy",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "assignment.series_change",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "assignments.publish",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "shared_report.update",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "member_profile.update_own",
+      "method": "PATCH",
+      "route": "/workspaces/{workspaceId}/member-profile/{userId}",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "member_profile.update_other",
+      "method": "PATCH",
+      "route": "/workspaces/{workspaceId}/member-profile/{userId}",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "user.status_set",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/users/{userId}",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 400,
+      "code": 501
+    },
+    {
+      "case": "user.cost_rate_set",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": null,
+      "code": null,
+      "observed": "prerequisite_missing"
+    },
+    {
+      "case": "workspace.rate_set_same",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/hourly-rate",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": null,
+      "code": null,
+      "observed": "prerequisite_missing"
+    },
+    {
+      "case": "workspace.cost_rate_set_same",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/cost-rate",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": null,
+      "code": null,
+      "observed": "prerequisite_missing"
+    },
+    {
+      "case": "invoice.create",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/invoices",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 201,
+      "code": null
+    },
+    {
+      "case": "user.role_grant",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/users/{userId}/roles",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 201,
+      "code": null
+    },
+    {
+      "case": "user.role_revoke",
+      "method": "DELETE",
+      "route": "/workspaces/{workspaceId}/users/{userId}/roles",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 204,
+      "code": null
+    },
+    {
+      "case": "project.create_from_template",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/projects/from-template",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
       "case": "project.create",
       "method": "POST",
       "route": "/workspaces/{workspaceId}/projects",
@@ -3289,6 +3500,206 @@
       "plan": "TRIAL",
       "status": 403,
       "code": 501
+    },
+    {
+      "case": "entries.delete_many_own",
+      "method": "DELETE",
+      "route": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "entries.delete_many_other",
+      "method": "DELETE",
+      "route": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "approval.submit_for_other_expense",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "group.remove_user",
+      "method": "DELETE",
+      "route": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "scheduling.project_totals_all",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "scheduling.project_totals_search",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "assignment.copy",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "assignment.series_change",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "assignments.publish",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "shared_report.update",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 403
+    },
+    {
+      "case": "member_profile.update_own",
+      "method": "PATCH",
+      "route": "/workspaces/{workspaceId}/member-profile/{userId}",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "member_profile.update_other",
+      "method": "PATCH",
+      "route": "/workspaces/{workspaceId}/member-profile/{userId}",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "user.status_set",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/users/{userId}",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "user.cost_rate_set",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "workspace.rate_set_same",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/hourly-rate",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "workspace.cost_rate_set_same",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/cost-rate",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "invoice.create",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/invoices",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "user.role_grant",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/users/{userId}/roles",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "user.role_revoke",
+      "method": "DELETE",
+      "route": "/workspaces/{workspaceId}/users/{userId}/roles",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "project.create_from_template",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/projects/from-template",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
     },
     {
       "case": "project.create",
@@ -4856,6 +5267,206 @@
       "code": 501
     },
     {
+      "case": "entries.delete_many_own",
+      "method": "DELETE",
+      "route": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "entries.delete_many_other",
+      "method": "DELETE",
+      "route": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "approval.submit_for_other_expense",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "group.remove_user",
+      "method": "DELETE",
+      "route": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "scheduling.project_totals_all",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "scheduling.project_totals_search",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "assignment.copy",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "assignment.series_change",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "assignments.publish",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "shared_report.update",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 403
+    },
+    {
+      "case": "member_profile.update_own",
+      "method": "PATCH",
+      "route": "/workspaces/{workspaceId}/member-profile/{userId}",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "member_profile.update_other",
+      "method": "PATCH",
+      "route": "/workspaces/{workspaceId}/member-profile/{userId}",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "user.status_set",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/users/{userId}",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "user.cost_rate_set",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "workspace.rate_set_same",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/hourly-rate",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "workspace.cost_rate_set_same",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/cost-rate",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "invoice.create",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/invoices",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "user.role_grant",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/users/{userId}/roles",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "user.role_revoke",
+      "method": "DELETE",
+      "route": "/workspaces/{workspaceId}/users/{userId}/roles",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "project.create_from_template",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/projects/from-template",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
       "case": "project.create",
       "method": "POST",
       "route": "/workspaces/{workspaceId}/projects",
@@ -6312,6 +6923,206 @@
       "plan": "TRIAL",
       "status": 403,
       "code": 501
+    },
+    {
+      "case": "entries.delete_many_own",
+      "method": "DELETE",
+      "route": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "entries.delete_many_other",
+      "method": "DELETE",
+      "route": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "approval.submit_for_other_expense",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/approval-requests/users/{userId}/{type}",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 201,
+      "code": null
+    },
+    {
+      "case": "group.remove_user",
+      "method": "DELETE",
+      "route": "/workspaces/{workspaceId}/user-groups/{groupId}/users/{userId}",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "scheduling.project_totals_all",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "scheduling.project_totals_search",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "assignment.copy",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/{assignmentId}/copy",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "assignment.series_change",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/series/{assignmentId}",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "assignments.publish",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/publish",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "shared_report.update",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/shared-reports/{sharedReportId}",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 403
+    },
+    {
+      "case": "member_profile.update_own",
+      "method": "PATCH",
+      "route": "/workspaces/{workspaceId}/member-profile/{userId}",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "member_profile.update_other",
+      "method": "PATCH",
+      "route": "/workspaces/{workspaceId}/member-profile/{userId}",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "user.status_set",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/users/{userId}",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "user.cost_rate_set",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/users/{userId}/cost-rate",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "workspace.rate_set_same",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/hourly-rate",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "workspace.cost_rate_set_same",
+      "method": "PUT",
+      "route": "/workspaces/{workspaceId}/cost-rate",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "invoice.create",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/invoices",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "user.role_grant",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/users/{userId}/roles",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "user.role_revoke",
+      "method": "DELETE",
+      "route": "/workspaces/{workspaceId}/users/{userId}/roles",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "project.create_from_template",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/projects/from-template",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
     },
     {
       "case": "project.create",
