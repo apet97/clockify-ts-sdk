@@ -36,7 +36,8 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - A project or a task that is not found says that a private project is visible only to its members, and offers
   `clockify_tasks_create` for a missing task.
 - `clockify_review_day` and `clockify_review_week` flag a missing task or tag where the workspace requires it.
-- The descriptions of the invoice and webhook tools and of `clockify_entity_changes_list` start with `Admins only.`
+- The descriptions of the 23 tools that Clockify refuses to a role start with `Admins only.`: the invoice tools, the
+  webhook tools and `clockify_entity_changes_list`. `clockify_webhooks_events` makes no API call and is not marked.
 
 ## [0.1.0] — 2026-12-02
 
