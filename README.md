@@ -95,6 +95,8 @@ The Claude Code plugin installs the MCP server and the agent skills together:
 ## When something goes wrong
 
 - [Troubleshooting](./docs/troubleshooting.md): every error code and what to do about it.
+- [What each role can do](./docs/roles-and-permissions.md): what the API answers a Member, a Project manager and a
+  Team manager, which settings change it, and what the MCP server does about it.
 - [How the Clockify API behaves](./docs/api-behavior.md): what the API does that its own
   documentation does not say.
 - [Issues](https://github.com/apet97/clockify-ts-sdk/issues): report a bug or ask for a feature.

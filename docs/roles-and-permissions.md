@@ -1,0 +1,372 @@
+# What each role can do
+
+An API key acts as the user it belongs to. Clockify describes the API as following the permissions of the web app
+([API overview](https://clockify.me/help/getting-started/clockify-api-overview)), and a key cannot be narrowed or made read-only
+([restricting a key](https://clockify.me/help/troubleshooting/general-api-troubleshooting/can-i-restrict-api-key-access)). This page
+lists what the public API answered to a Member, a Project manager and a Team manager, and which workspace settings
+change the answer.
+
+Everything here was measured on a workspace on a trial of the top plan. Clockify can change any of it without notice.
+
+- [The roles](#the-roles)
+- [Where the permissions are set](#where-the-permissions-are-set)
+- [Answers per role](#answers-per-role)
+- [What the switches change](#what-the-switches-change)
+- [Refusals with another cause](#refusals-with-another-cause)
+- [Where the API and the web app differ](#where-the-api-and-the-web-app-differ)
+- [What the MCP server does](#what-the-mcp-server-does)
+
+## The roles
+
+| Role | Who holds it | What it reaches |
+|---|---|---|
+| Member | A regular user of the workspace. | The user's own time, expenses and requests. |
+| Project manager | A user with manager rights on a project. Creating a project makes its creator that project's manager. | The projects that the user manages. |
+| Team manager | A user who has users or groups to manage. | The users that the user manages. |
+
+A user with several roles has the permissions of all of them. An admin's permissions are always on.
+The help center describes the roles in [Who can do what](https://clockify.me/help/administration/user-roles-and-permissions/who-can-do-what),
+[Manager role](https://clockify.me/help/administration/user-roles-and-permissions/manager-role) and
+[Regular users](https://clockify.me/help/administration/user-roles-and-permissions/regular-users).
+
+## Where the permissions are set
+
+An admin sets them for each role in the web app: **Workspace settings** > **Roles & permissions** > the role >
+**Edit permissions** ([Edit role permissions](https://clockify.me/help/administration/user-roles-and-permissions/edit-role-permissions)).
+This page uses these switches:
+
+| Switch | Can be changed for |
+|---|---|
+| Access projects information | Member, Team manager |
+| View project status | Member, Team manager |
+| Create projects and clients | Member, Project manager, Team manager |
+| Create tasks on projects | Member, Project manager, Team manager |
+| Create tags | Member, Project manager, Team manager |
+| Whose time and expenses can this role see: All users, Public projects only or Their own only | Member, Project manager, Team manager |
+| Access reports | Member, Project manager, Team manager |
+| Access team information | Member, Project manager, Team manager |
+| Approve timesheets | Project manager or Team manager, one of the two |
+| Edit time and expenses for others | Team manager |
+
+One more setting applies to every role: **Workspace settings** > **Time tracking** > **Time entry required fields**,
+with Project, Task, Tag and Description ([Required fields](https://clockify.me/help/track-time-and-expenses/required-fields)).
+
+A change of a role's permissions takes up to about five minutes to reach every API server. Until then the same
+request can get the old answer and the changed one in turn.
+
+### The switches in the API
+
+`GET /workspaces` and `GET /workspaces/{workspaceId}` answer every role with the `workspaceSettings`, so a client
+can read the settings before it calls.
+
+| In the web app | In `workspaceSettings` |
+|---|---|
+| Access projects information off | `adminOnlyPages` contains `PROJECT` |
+| Access reports off | `adminOnlyPages` contains `REPORTS` |
+| Access team information off | `adminOnlyPages` contains `TEAM` |
+| Create projects and clients off | `onlyAdminsCreateProject` is true |
+| Create tasks on projects off | `onlyAdminsCreateTask` is true |
+| Create tags off | `onlyAdminsCreateTag` is true |
+| All three creation switches off | each value in `entityCreationPermissions` is `ADMINS` |
+| Whose time and expenses can this role see: Their own only | `onlyAdminsSeeAllTimeEntries` and `onlyAdminsSeePublicProjectsEntries` are true |
+| Time entry required fields: Project | `forceProjects` is true |
+| Time entry required fields: Task | `forceTasks` is true |
+
+The settings hold one value for the workspace, and the web app holds one switch for each role. `PROJECT` was read
+with the switch off for the Member, the other values with the switch off for all three roles. A value does not say
+for which role the switch is off: with `PROJECT` in the list, a Project manager gets the same answers as without it.
+
+## Answers per role
+
+The tables in this part hold for one state of the workspace:
+
+- every switch of the list above is on, except Edit time and expenses for others,
+- the three roles see the time and expenses of All users,
+- Approve timesheets is given to the Team manager,
+- Project is a required field, and Task is not.
+
+A number is the HTTP status of the answer. Every 403 on this page has the code 501 and the message `Access Denied`.
+The workspace owner got a success on every request in these tables.
+
+Paths are shortened: except for `/user` and `/workspaces`, each one starts with `/workspaces/{workspaceId}`.
+The reports and the shared reports are on the reports host. [`openapi-operations.md`](./openapi-operations.md) names
+the SDK method of each path.
+
+Two kinds of project appear. A project that the user can see is a public project, or a private project with the user
+as a member. A private project of others is one without the user as a member.
+
+### Account, workspace and people
+
+| Request | Member | Project manager | Team manager |
+|---|---|---|---|
+| Read the own user, `GET /user` | 200 | 200 | 200 |
+| Read the workspaces and their settings, `GET /workspaces` | 200 | 200 | 200 |
+| Read the workspace, `GET /workspaces/{workspaceId}` | 200 | 200 | 200 |
+| List the users with their roles, `GET /users` | 200 | 200 | 200 |
+| List the groups, `GET /user-groups` | 200 | 200 | 200 |
+| List the own managers, `GET /users/{userId}/managers` | 403 | 403 | 403 |
+| Read the own member profile, `GET /member-profile/{userId}` | 403 | 200 | 403 |
+
+The member profile is not a way to read the own account: a Member and a Team manager got 403 in every state that was
+measured. `GET /user` answered every role in every state.
+
+### Projects
+
+| Request | Member | Project manager | Team manager |
+|---|---|---|---|
+| List the projects, `GET /projects` | 200 | 200 | 200 |
+| Read a project that the user can see, `GET /projects/{projectId}` | 200 | 200 | 200 |
+| Read a private project of others | 403 | 403 | 403 |
+| Create a project, `POST /projects` | 201 | 201 | 201 |
+| Update a project, `PUT /projects/{projectId}` | 403 | 200 | 403 |
+| Set its estimate, `PATCH /projects/{projectId}/estimate` | 403 | 200 | 403 |
+| Add a member to it, `POST /projects/{projectId}/memberships` | 403 | 200 | 403 |
+
+- The list holds the projects that the user can see and leaves out the private projects of others. With
+  `hydrated=true` each project comes with its tasks.
+- The last three rows are about a private project with the user as a member. The Project manager manages it; the
+  Member and the Team manager do not.
+- Creating a project makes its creator that project's manager
+  ([Creating projects](https://clockify.me/help/projects/creating-projects)).
+
+### Tasks, tags and clients
+
+| Request | Member | Project manager | Team manager |
+|---|---|---|---|
+| List the tasks of a project that the user can see, `GET /projects/{projectId}/tasks` | 200 | 200 | 200 |
+| List the tasks of a private project of others | 403 | 403 | 403 |
+| Read one task, `GET /projects/{projectId}/tasks/{taskId}` | 200 | 200 | 200 |
+| Create a task on a project that the user can see, `POST /projects/{projectId}/tasks` | 201 | 201 | 201 |
+| Create a task on a private project of others | 403 | 403 | 403 |
+| Update a task, `PUT /projects/{projectId}/tasks/{taskId}` | 200 | 200 | 200 |
+| List the tags, `GET /tags` | 200 | 200 | 200 |
+| Create a tag, `POST /tags` | 201 | 201 | 201 |
+| List the clients, `GET /clients` | 200 | 200 | 200 |
+| Create a client, `POST /clients` | 201 | 201 | 201 |
+
+The updated task was on a private project with the user as a member.
+
+### Time entries
+
+| Request | Member | Project manager | Team manager |
+|---|---|---|---|
+| Start the timer, `POST /time-entries` without `end` | 201 | 201 | 201 |
+| Stop the timer, `PATCH /user/{userId}/time-entries` | 200 | 200 | 200 |
+| Add a finished entry on a project that the user can see, `POST /time-entries` | 201 | 201 | 201 |
+| Add an entry on a private project of others | 400 | 400 | 400 |
+| Read an own entry, `GET /time-entries/{timeEntryId}` | 200 | 200 | 200 |
+| Update an own entry, `PUT /time-entries/{timeEntryId}` | 200 | 200 | 200 |
+| Delete an own entry, `DELETE /time-entries/{timeEntryId}` | 204 | 204 | 204 |
+| List the own entries, `GET /user/{userId}/time-entries` | 200 | 200 | 200 |
+| List the entries of another user, `GET /user/{userId}/time-entries` | 200 | 200 | 200 |
+| List the running timers of the workspace, `GET /time-entries/status/in-progress` | 200 | 200 | 200 |
+| Update an entry of another user, `PUT /time-entries/{timeEntryId}` | 403 | 403 | 403 |
+| Add an entry for another user, `POST /user/{userId}/time-entries` | 403 | 403 | 403 |
+
+- The 400 has the code 501 and the message `You dont have a permission for that project.`
+- With `hydrated=true` the own entries name their project and task.
+- The help center gives the editing of other users' time to the Team manager with the switch Edit time and expenses
+  for others ([Add time for others](https://clockify.me/help/track-time-and-expenses/add-time-for-others)). It was off here.
+
+### Reports
+
+| Request | Member | Project manager | Team manager |
+|---|---|---|---|
+| Detailed report of the own time, `POST /reports/detailed` | 200 | 200 | 200 |
+| Summary report of the own time, `POST /reports/summary` | 200 | 200 | 200 |
+| Detailed report without a user filter, `POST /reports/detailed` | 200 | 200 | 200 |
+| List the shared reports, `GET /shared-reports` | 200 | 200 | 200 |
+
+The detailed report of the own time names project and task. The one without a user filter held rows of other users
+for each role.
+
+These answers are for a report that hides amounts, `amountShown: "HIDE_AMOUNT"`. A report asks for amounts unless it
+says so. While View hourly rates and amounts is off for a role, a summary report that asks for them answered a Member
+and a Team manager with 403 and `You don't have a permission for that action`.
+
+### Approvals
+
+| Request | Member | Project manager | Team manager |
+|---|---|---|---|
+| Submit the own timesheet, `POST /approval-requests` | 201 | 201 | 201 |
+| Withdraw the own submission, `PATCH /approval-requests/{approvalRequestId}` | 200 | 200 | 200 |
+| List the pending requests, `GET /approval-requests` | 403 | 403 | 200 |
+| Approve the timesheet of another user, `PATCH /approval-requests/{approvalRequestId}` | 403 | 403 | 200 |
+
+- Approve timesheets can be given to the Project manager or to the Team manager, not to both
+  ([Edit role permissions](https://clockify.me/help/administration/user-roles-and-permissions/edit-role-permissions)). Here the Team
+  manager had it.
+- A pending request that was submitted on behalf of another user cannot be withdrawn by an admin: the answer is 403.
+  It can be rejected.
+- The period of a request is aligned to the account's time zone.
+
+### Time off, expenses and scheduling
+
+| Request | Member | Project manager | Team manager |
+|---|---|---|---|
+| List the time-off policies, `GET /time-off/policies` | 200 | 200 | 200 |
+| Request time off, `POST /time-off/policies/{policyId}/requests` | 200 | 200 | 200 |
+| Search the time-off requests, `POST /time-off/requests` | 200 | 200 | 200 |
+| Delete the own pending request, `DELETE /time-off/policies/{policyId}/requests/{requestId}` | 200 | 200 | 200 |
+| Read the own balance, `GET /time-off/balance/user/{userId}` | 200 | 200 | 200 |
+| Approve the request of another user, `PATCH /time-off/policies/{policyId}/requests/{requestId}` | 403 | 403 | 200 |
+| List the expenses, `GET /expenses` | 200 | 200 | 200 |
+| List the expense categories, `GET /expenses/categories` | 200 | 200 | 200 |
+| Add an own expense, `POST /expenses` | 201 | 201 | 201 |
+| Delete an own expense, `DELETE /expenses/{expenseId}` | 200 | 200 | 200 |
+| List the scheduled assignments, `GET /scheduling/assignments/all` | 403 | 200 | 403 |
+| Read the own scheduling totals, `GET /scheduling/assignments/users/{userId}/totals` | 200 | 200 | 200 |
+
+The time-off policy named Team managers as its approvers. A policy can also name admins or specific members
+([Approve time off](https://clockify.me/help/track-time-and-expenses/approve-time-off)).
+
+### Everything else
+
+| Request | Member | Project manager | Team manager |
+|---|---|---|---|
+| List the custom fields, `GET /custom-fields` | 200 | 200 | 200 |
+| List the holidays, `GET /holidays` | 200 | 200 | 200 |
+| List the invoices, `GET /invoices` | 403 | 403 | 403 |
+| List the webhooks, `GET /webhooks` | 403 | 403 | 403 |
+
+In the web app, invoices belong to admins and to the Financial manager role ([Invoicing](https://clockify.me/help/projects/invoicing)),
+and webhooks to owners and admins ([API and webhook settings](https://clockify.me/help/administration/api-webhook-settings)).
+
+## What the switches change
+
+Each table shows only the requests whose answer differs from [Answers per role](#answers-per-role). A request that is
+not in a table was either answered the same or not measured in that state.
+
+### Access projects information off
+
+Off for the Member and the Team manager. The Project manager always has it.
+
+| Request | Member | Project manager | Team manager |
+|---|---|---|---|
+| List the tasks of a project that the user can see | 403 | 200 | 403 |
+
+Answered the same:
+
+- the project list, which with `hydrated=true` comes with the tasks of each project,
+- a single project and a single task,
+- creating and updating a task,
+- the own time entries with `hydrated=true` and the detailed report of the own time, which name project and task,
+- the user list and the group list.
+
+### Task as a required field
+
+The setting is one for the workspace. `forceTasks` is true.
+
+| Request | Member | Project manager | Team manager |
+|---|---|---|---|
+| Start the timer without a task | 201 | 201 | 201 |
+| Stop that timer | 400 | 400 | 400 |
+| Add a finished entry without a task | 400 | 400 | 400 |
+
+Both 400 answers have the code 501 and a message that starts with `Time entry couldn't be created. Task is either
+required field or given task is completed`. With a task, the timer starts and stops and the entry is added. The web
+app does the same: a timer starts without a required field and cannot be stopped until the field is set
+([Required fields](https://clockify.me/help/track-time-and-expenses/required-fields)). Send `taskId` when the timer starts.
+
+### Creation switches off
+
+Create projects and clients, Create tasks on projects and Create tags, all three off for all three roles.
+
+| Request | Member | Project manager | Team manager |
+|---|---|---|---|
+| Create a project | 403 | 403 | 403 |
+| Create a client | 403 | 403 | 403 |
+| Create a tag | 403 | 403 | 403 |
+| Create a task on a project that the user can see | 403 | 403 | 403 |
+| Update a task | 403 | 403 | 403 |
+
+The Project manager got 403 for a task on the managed project as well. Updating that project, its estimate and its
+members was answered the same, and so was every list.
+
+### Their own only
+
+Whose time and expenses can this role see, set to Their own only for all three roles.
+
+| Request | Member | Project manager | Team manager |
+|---|---|---|---|
+| List the entries of another user | 403 | 403 | 200 |
+| List the running timers of the workspace | 403 | 403 | 403 |
+| Detailed report without a user filter | 200, own rows only | 200, with rows of other users | 200, with rows of other users |
+
+Answered the same: everything about the own entries, expenses and timesheet, the user list and the group list, and
+for the Team manager the list of pending approvals and the approval of another user's timesheet.
+
+### Access reports, Access team information and View project status off
+
+Access reports and Access team information off for all three roles, View project status off for the Member and the
+Team manager.
+
+| Request | Member | Project manager | Team manager |
+|---|---|---|---|
+| List the users | 403 | 403 | 403 |
+| List the groups | 403 | 403 | 403 |
+
+Answered the same: the detailed and the summary report, the project and task requests, the scheduled assignments and
+the own scheduling totals.
+
+## Refusals with another cause
+
+These answers do not depend on the role.
+
+- A finished entry without a required field answers 400 with the code 501. For Project the message starts with
+  `Time entry couldn't be created. Project is either required field or given project is archived`.
+- A task with a name that another task of the project has answers 400 with the code 501 and
+  `Task with name '<name>' already exists`.
+- The `start` of a time-off request is a date, `YYYY-MM-DD`, when the policy counts in days.
+- The shared reports are served by the reports host. The API host does not have the route.
+- 403 with the code 501 is also the answer when rates are switched off; see
+  [Errors and limits](./api-behavior.md#errors-and-limits). For a refused permission, `classifyClockifyError` says
+  [`auth_or_permission`](./troubleshooting.md#auth_or_permission).
+
+## Where the API and the web app differ
+
+- **Access projects information.** The help center describes it as hiding the Projects page
+  ([Hide time and pages](https://clockify.me/help/administration/hide-time)). The API closes the task list of a project and nothing else
+  that was measured: projects, single tasks and the names in time entries and reports stay readable.
+- **Access reports.** The help center describes it as hiding the Reports page
+  ([Hide time and pages](https://clockify.me/help/administration/hide-time)). The reports host answered the detailed and the summary
+  report all the same.
+- **Updating tasks.** The help center lists adding and editing tasks among the rights of a Project manager on the
+  managed projects ([Manager role](https://clockify.me/help/administration/user-roles-and-permissions/manager-role)), and names the
+  creation of tasks for the other roles ([Working with tasks](https://clockify.me/help/projects/working-with-tasks)). The API let a
+  Member and a Team manager update a task while Create tasks on projects was on.
+- **Clients.** The help center says that Members have no access to the Clients page and create a client while they
+  create a project ([Creating projects](https://clockify.me/help/projects/creating-projects)). `POST /clients` answered a Member with
+  201 while Create projects and clients was on.
+- **Their own only and the Project manager.** The help center says that the setting does not affect Project managers,
+  who see all time on the projects they manage ([Hide time and pages](https://clockify.me/help/administration/hide-time)). The detailed
+  report agreed. The list of another user's entries answered the Project manager with 403.
+
+## What the MCP server does
+
+`@apet97/clockify115-mcp` acts for one user, so it meets the same answers. Where another public route gives the same
+result, it takes that route. Where none does, the error names the web-app setting and who can change it.
+
+| Situation | What the server does |
+|---|---|
+| The role and its limits are unknown | `clockify_status` returns `access`: the role, the fields every time entry needs, and one line per switch that limits the role, with the place of the switch in the web app. `clockify_doctor` has the same as a check. |
+| A task is named and the task list is closed (Access projects information off) | The workflow tools and `clockify_tasks_list` read the tasks from the project instead. `clockify_log_work`, `clockify_start_work`, `clockify_switch_work`, `clockify_stop_work`, `clockify_fix_entry` and `clockify_create_work_package` take the task by name as before. |
+| No route can look the name up | The error code is [`role_access_restricted`](./error-codes.md). The recovery names the switch, where it is, who can change it, what was tried, and says to pass the ID. |
+| A required field is missing from a finished entry | `clockify_log_work` and `clockify_fix_entry` stop before the write with `invalid_request` and name the field and the setting, Time entry required fields. |
+| A timer is started without a required field | Clockify starts it and refuses to stop it. `clockify_start_work` warns with `required_field_missing`; `clockify_stop_work` takes `project`, `task`, `tag` and `description`, sets them and stops the timer in one call. |
+| A task name is not on the project | The `not_found` recovery offers `clockify_tasks_create` with its arguments, and names Create tasks on projects. |
+| A project name is not found | The recovery says that a private project is visible only to the people on its Access tab. |
+| A report asks for amounts the role may not see | `clockify_reports_summary`, `clockify_reports_detailed` and `clockify_reports_weekly` run the report again without amounts and warn with `amounts_hidden`. |
+| The week is to be submitted | `clockify_review_week` offers `clockify_approvals_submit`, which takes any `date` of the period and works out the period and its first day. |
+| Clockify answers 403 | The recovery names the switch or the role the action needs, for tasks, projects, clients, tags, people, other users' time, approvals, time off, invoices, webhooks and scheduling. For any other tool it says that the role is the cause and the key is fine. |
+| A tool is for owners and admins only | The descriptions of the invoice and webhook tools start with `Admins only.` |
+
+What stays closed, because no public route gives it to the role:
+
+- the timers that are running for other people, and the entries of another user where Their own only is set;
+- the list of people and groups while Access team information is off; a user or a group is then taken by ID only;
+- the scheduled assignments, for a Member and a Team manager;
+- adding or changing time for another user, while Edit time and expenses for others is off for the role;
+- the own approval requests, which the API lists for approvers only.
+
+The `clk115` command line looks a task up through the project in the same way when the task list is closed.

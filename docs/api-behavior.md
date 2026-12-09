@@ -206,7 +206,9 @@ PUT accepts, and applies only your change. A record without a field that the liv
 ## People and roles
 
 - The members of a group come from `POST /users/info` with a `userGroups` filter. `listGroupMembers` reads every page.
-- When admin-only pages include projects, team or reports, the user and group lists answer 403 to everybody else.
+- The user and group lists answer 403 to Members, Project managers and Team managers while `adminOnlyPages` contains
+  `TEAM`. `PROJECT` leaves both lists open and closes the task list of a project to Members and Team managers.
+- What each role is answered, setting by setting, is in [What each role can do](./roles-and-permissions.md).
 
 ## Webhooks
 
