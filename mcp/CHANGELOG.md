@@ -50,6 +50,14 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
   who can turn it on, for both messages of Clockify: `Access Denied` and `Enable rates in your workspace settings`.
 - A refused `clockify_scheduling_assignments_list_per_project` names `Create and manage assignments`, and no longer
   sends the role to `View everyone’s assignments`, which opens the list of assignments and not the totals of a project.
+- A refused `clockify_tasks_set_rate` names `View hourly rates and amounts` in the same way as
+  `clockify_projects_set_member_rate`.
+- A refused `clockify_expenses_create`, `clockify_expenses_update` or `clockify_expenses_delete` names
+  `Edit time and expenses for others` for the Team manager role. A refused change of a tag or a client says that owners
+  and admins make it, a refused `clockify_tasks_delete` names the project's manager and offers the status `DONE`, and a
+  refused `clockify_expenses_categories_create` says that the API creates a category for owners and admins only.
+- A refused approvals tool names `Approve timesheets` and `Approve expenses`, which one of the two manager roles holds.
+  A refused time-off tool says that policies and balances are changed by owners and admins.
 
 ### Fixed
 

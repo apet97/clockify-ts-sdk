@@ -4,7 +4,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { afterEach, describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";
-import type { WorkspaceAccess } from "../src/role-access.js";
+import { permissionHint, type WorkspaceAccess } from "../src/role-access.js";
 import { buildServer } from "../src/server.js";
 
 const WS = "5f0000000000000000000001";
@@ -434,5 +434,63 @@ describe("submitting a timesheet", () => {
         });
 
         expect(JSON.stringify(preview)).toContain('"periodStart":"2026-01-05T00:00:00Z"');
+    });
+});
+
+describe("the writes that stay with a manager or an admin", () => {
+    it("names the rates switch when a rate on a task is refused, in either wording of Clockify", async () => {
+        const ratesOff = () => new ClockifyApiError({ statusCode: 403, body: { message: "Action not allowed. Enable rates in your workspace settings.", code: 501 } });
+        const TASK_ID = "5f0000000000000000000401";
+        for (const rateKind of ["HOURLY", "COST"]) {
+            for (const [refusal, code] of [[ratesOff, "feature_unavailable"], [forbidden, "auth_or_permission"]] as const) {
+                const refuse = async () => {
+                    throw refusal();
+                };
+                const refused = await callConfirmed(roleContext(OPEN, { tasks: { updateBillableRate: refuse, updateCostRate: refuse } }), "clockify_tasks_set_rate", {
+                    projectId: PROJECT_ID,
+                    taskId: TASK_ID,
+                    rateKind,
+                    amount: 75,
+                });
+                await teardown();
+
+                expect(refused.error).toMatchObject({ code, status: 403 });
+                expect(refused.recovery?.hint).toContain('"View hourly rates and amounts"');
+                expect(refused.recovery?.hint).toContain("Project manager");
+                expect(refused.recovery?.hint).toContain("Workspace settings > Roles & permissions");
+                expect(refused.recovery?.hint).not.toContain("may not read or change tasks");
+                expect(refused.recovery?.hint).not.toContain("supported workspace plan");
+            }
+        }
+    });
+
+    it("keeps the rates switch ahead of the task switch for a rate on a task", () => {
+        expect(permissionHint("clockify_tasks_set_rate", { ...OPEN, onlyAdminsCreateTask: true })).toContain('"View hourly rates and amounts"');
+    });
+
+    it.each([
+        ["clockify_tasks_delete", ["deleted by the project's manager", "clockify_tasks_update", "DONE"], "public projects"],
+        ["clockify_tags_update", ["Tags and clients", "owners and admins only"], "API key"],
+        ["clockify_tags_delete", ["Tags and clients", "owners and admins only"], "API key"],
+        ["clockify_clients_update", ["Tags and clients", "owners and admins only"], "API key"],
+        ["clockify_clients_delete", ["Tags and clients", "owners and admins only"], "API key"],
+        ["clockify_expenses_categories_create", ["expense category", "owners and admins only", "clockify_expenses_categories_list"], "team manager"],
+        ["clockify_expenses_create", ["Another user's expenses", '"Edit time and expenses for others"', "team manager", "Workspace settings > Roles & permissions"], "API key"],
+        ["clockify_expenses_update", ["Another user's expenses", '"Edit time and expenses for others"'], "API key"],
+        ["clockify_expenses_delete", ["Another user's expenses", '"Edit time and expenses for others"'], "API key"],
+        ["clockify_approvals_update_state", ['"Approve timesheets"', '"Approve expenses"', "team manager", "project's manager", "clockify_approvals_submit submits your own"], "Only an owner, an admin or the user's team manager can see"],
+        ["clockify_approvals_submit_for_user_with_type", ["submitted for another user", "team manager"], "Only an owner, an admin or the user's team manager can see"],
+        ["clockify_time_off_balances_update", ["policies and balances", "owners and admins only", "team manager approves"], "team manager can approve time off or manage policies"],
+        ["clockify_time_off_policies_create", ["policies and balances", "owners and admins only"], "team manager can approve time off or manage policies"],
+    ])("explains a refused %s", (tool, phrases, absent) => {
+        const hint = permissionHint(tool, OPEN) ?? "";
+
+        for (const phrase of phrases) expect(hint).toContain(phrase);
+        expect(hint).not.toContain(absent);
+        expect(hint).toContain("clockify_status lists what this role can do.");
+    });
+
+    it("says that a task is deleted by a manager even while the role may not add tasks", () => {
+        expect(permissionHint("clockify_tasks_delete", { ...OPEN, onlyAdminsCreateTask: true })).toContain("deleted by the project's manager");
     });
 });

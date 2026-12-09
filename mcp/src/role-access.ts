@@ -207,6 +207,15 @@ const OWN_WORK = "clockify_status lists what this role can do.";
 // Each rule follows a row of spec/evidence/role-access-matrix.json.
 const PERMISSION_RULES: readonly PermissionRule[] = [
     {
+        tools: /^clockify_(?:projects_set_member_rate|tasks_set_rate)$/,
+        switchedOffFeature: true,
+        hint: `A rate on a project or on one of its tasks is set by an owner, an admin, or the project's manager while "${ROLE_SETTINGS.rates.name}" is on for the Project manager role (${ROLES_PAGE}). ${WHO} to turn it on or to set the rate.`,
+    },
+    {
+        tools: /^clockify_tasks_delete$/,
+        hint: "A task is deleted by the project's manager, an admin or the owner. To close the task instead, clockify_tasks_update sets its status to DONE.",
+    },
+    {
         tools: /^clockify_tasks_(?:list|get)$/,
         when: (access) => access.adminOnlyPages.includes("PROJECT"),
         hint: `This role may not read task lists: "${ROLE_SETTINGS.projectsInformation.name}" is off. ${switchOn(ROLE_SETTINGS.projectsInformation)}. clockify_log_work, clockify_start_work and clockify_fix_entry still accept a task name.`,
@@ -229,11 +238,6 @@ const PERMISSION_RULES: readonly PermissionRule[] = [
         tools: /^clockify_tags_create$/,
         when: (access) => access.onlyAdminsCreateTag,
         hint: `This role may not create tags: "${ROLE_SETTINGS.createTags.name}" is off. ${switchOn(ROLE_SETTINGS.createTags)}, or ask them to create the tag.`,
-    },
-    {
-        tools: /^clockify_projects_set_member_rate$/,
-        switchedOffFeature: true,
-        hint: `A rate on a project is set by an owner, an admin, or the project's manager while "${ROLE_SETTINGS.rates.name}" is on for the Project manager role (${ROLES_PAGE}). ${WHO} to turn it on or to set the rate.`,
     },
     {
         tools: /^clockify_projects_/,
@@ -268,12 +272,24 @@ const PERMISSION_RULES: readonly PermissionRule[] = [
         hint: `Another user's time is for workspace owners and admins to add or change, and for a team manager while "Edit time and expenses for others" is on (${ROLES_PAGE}). Your own entries stay editable.`,
     },
     {
+        tools: /^clockify_(?:tags|clients)_(?:update|delete)$/,
+        hint: `Tags and clients are edited, archived and deleted by workspace owners and admins only. ${WHO} to make the change.`,
+    },
+    {
+        tools: /^clockify_expenses_categories_create$/,
+        hint: `Clockify's API creates an expense category for workspace owners and admins only. ${WHO} to add it; clockify_expenses_categories_list shows the categories that exist.`,
+    },
+    {
+        tools: /^clockify_expenses_(?:create|update|delete)$/,
+        hint: `Another user's expenses are for workspace owners and admins to add or change, and for that user's team manager while "${ROLE_SETTINGS.editOthersTime.name}" is on (${ROLES_PAGE}). ${WHO} to turn it on for the Team manager role, or to make the change. Your own expenses stay editable.`,
+    },
+    {
         tools: /^clockify_approvals_/,
-        hint: "Only an owner, an admin or the user's team manager can see and approve other people's timesheets. clockify_approvals_submit submits your own.",
+        hint: `Other people's timesheets and expenses are approved by owners and admins, and by the one manager role that holds "Approve timesheets" or "Approve expenses" (${ROLES_PAGE}): the user's team manager, or the project's manager. Time is submitted for another user by owners, admins and that user's team manager. clockify_approvals_submit submits your own.`,
     },
     {
         tools: /^clockify_time_off_/,
-        hint: "Only an owner, an admin or the user's team manager can approve time off or manage policies. clockify_request_time_off files your own request.",
+        hint: "Time off policies and balances are changed by workspace owners and admins only. A user's team manager approves that user's requests and files requests on their behalf. clockify_request_time_off files your own request.",
     },
     {
         tools: /invoice/,
