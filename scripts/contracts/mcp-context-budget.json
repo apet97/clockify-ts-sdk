@@ -9,16 +9,16 @@
     },
     "full": {
       "tools": 165,
-      "proxyTokens": 33162,
-      "modelBytes": 134956,
-      "wireBytes": 202761,
+      "proxyTokens": 33165,
+      "modelBytes": 134969,
+      "wireBytes": 202774,
       "toolProxyTokens": 1633
     },
     "lean,reports": {
       "tools": 35,
-      "proxyTokens": 12471,
-      "modelBytes": 49609,
-      "wireBytes": 64245,
+      "proxyTokens": 12474,
+      "modelBytes": 49622,
+      "wireBytes": 64258,
       "toolProxyTokens": 1633
     },
     "lean,group:reports": {
@@ -30,9 +30,9 @@
     },
     "full,group:api": {
       "tools": 340,
-      "proxyTokens": 86932,
-      "modelBytes": 375636,
-      "wireBytes": 567356,
+      "proxyTokens": 86935,
+      "modelBytes": 375649,
+      "wireBytes": 567369,
       "toolProxyTokens": 2723
     }
   },

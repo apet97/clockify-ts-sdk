@@ -130,7 +130,7 @@ export function registerSharedReportsTools(server: McpServer, ctx: Context): voi
         {
             title: "Create a shared report",
             description:
-                "Create a shared (public-link) report from a name, report type, and a report filter object; optionally public.",
+                "Admins only. Create a shared (public-link) report from a name, report type, and a report filter object; optionally public.",
             inputSchema: {
                 name: z.string().min(1),
                 type: z.enum(SHARED_REPORT_TYPES),

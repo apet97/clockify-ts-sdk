@@ -277,6 +277,10 @@ const PERMISSION_RULES: readonly PermissionRule[] = [
         hint: "Webhooks are open to workspace owners and admins only. Ask one of them to set the webhook up.",
     },
     {
+        tools: /^clockify_shared_reports_create$/,
+        hint: "Clockify's API creates a shared report for workspace owners and admins only. In the web app you can share one yourself: open the report under Reports and click the share icon. Or ask an owner or admin to create the link.",
+    },
+    {
         tools: /^clockify_scheduling_(?:assignments_list|assignments_list_per_project|capacity)$/,
         when: (access) => access.everyoneSeesAssignments === false,
         hint: `This role may not see other people's assignments: "${ROLE_SETTINGS.assignmentsVisibility.name}" is off. ${switchOn(ROLE_SETTINGS.assignmentsVisibility)}. A role with "Create and manage assignments" sees them too.`,
@@ -363,7 +367,7 @@ export function accessReport(known: readonly string[] | "hidden" | "unknown", ac
         "edit and delete your own entries",
         "submit your own timesheet, request time off, record your own expenses",
     ];
-    const cannot = ["invoices and webhooks (owners and admins only)"];
+    const cannot = ["invoices and webhooks (owners and admins only)", "create a shared report link through the API (in the web app: Reports, then the share icon)"];
     const teamManager = roles?.includes("TEAM_MANAGER") ?? false;
     if (teamManager && access?.managersEditTeamTime === true) can.push("add or change time for the users you manage");
     else cannot.push("add or change another user's time");

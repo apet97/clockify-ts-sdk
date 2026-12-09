@@ -194,6 +194,34 @@ describe("a 403 names the switch or the role that is needed", () => {
         expect(refused.recovery?.hint).toContain("owners and admins only");
     });
 
+    it("says that the API creates a shared report for owners and admins only, and names the step in the web app", async () => {
+        const server = buildServer(roleContext(OPEN), { statelessToolGroups: "all" });
+        const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+        await server.connect(serverTransport);
+        const client = new Client({ name: "role-test", version: "0.0.0" });
+        await client.connect(clientTransport);
+        teardown = async () => {
+            await client.close();
+            await server.close();
+        };
+        const report = { name: "Week 2", type: "SUMMARY", filter: { dateRangeStart: "2026-01-05T00:00:00Z", dateRangeEnd: "2026-01-12T00:00:00Z", exportType: "JSON_V1" } };
+        const preview = (await client.callTool({ name: "clockify_shared_reports_create", arguments: { ...report, dry_run: true } })).structuredContent as { data: { confirm_token: string } };
+
+        const refused = (await client.callTool({ name: "clockify_shared_reports_create", arguments: { ...report, confirm_token: preview.data.confirm_token } })).structuredContent as unknown as Envelope;
+
+        expect(refused.error).toMatchObject({ code: "auth_or_permission", status: 403 });
+        expect(refused.recovery?.hint).toContain("owners and admins only");
+        expect(refused.recovery?.hint).toContain("Reports");
+        expect(refused.recovery?.hint).toContain("share icon");
+        expect(refused.recovery?.retryable).toBe(false);
+    });
+
+    it("lists the shared report link among the things the role cannot do through the API", async () => {
+        const status = await call(roleContext(OPEN, ownAccount([])), "clockify_status");
+
+        expect(status.data.access?.cannot.join("; ")).toContain("create a shared report link");
+    });
+
     it("leaves a 403 on the credentials check to the credentials hint", async () => {
         const refused = await call(roleContext(OPEN), "clockify_status");
 

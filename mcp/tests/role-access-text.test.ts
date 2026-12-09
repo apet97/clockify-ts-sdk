@@ -24,6 +24,7 @@ const ADMIN_ONLY = [
     "clockify_invoices_update",
     "clockify_invoices_update_status",
     "clockify_setup_webhook",
+    "clockify_shared_reports_create",
     "clockify_webhooks_create",
     "clockify_webhooks_delete",
     "clockify_webhooks_delivery_diagnose",
