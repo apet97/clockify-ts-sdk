@@ -197,6 +197,8 @@ export function userLookupRestricted(userName: string, cause: unknown): RoleRest
 interface PermissionRule {
     tools: RegExp;
     when?: (access: WorkspaceAccess) => boolean;
+    /** Clockify words this refusal as a switched-off feature ("Enable rates in your workspace settings"). */
+    switchedOffFeature?: true;
     hint: string;
 }
 
@@ -227,6 +229,11 @@ const PERMISSION_RULES: readonly PermissionRule[] = [
         tools: /^clockify_tags_create$/,
         when: (access) => access.onlyAdminsCreateTag,
         hint: `This role may not create tags: "${ROLE_SETTINGS.createTags.name}" is off. ${switchOn(ROLE_SETTINGS.createTags)}, or ask them to create the tag.`,
+    },
+    {
+        tools: /^clockify_projects_set_member_rate$/,
+        switchedOffFeature: true,
+        hint: `A rate on a project is set by an owner, an admin, or the project's manager while "${ROLE_SETTINGS.rates.name}" is on for the Project manager role (${ROLES_PAGE}). ${WHO} to turn it on or to set the rate.`,
     },
     {
         tools: /^clockify_projects_/,
@@ -281,7 +288,11 @@ const PERMISSION_RULES: readonly PermissionRule[] = [
         hint: "Clockify's API creates a shared report for workspace owners and admins only. In the web app you can share one yourself: open the report under Reports and click the share icon. Or ask an owner or admin to create the link.",
     },
     {
-        tools: /^clockify_scheduling_(?:assignments_list|assignments_list_per_project|capacity)$/,
+        tools: /^clockify_scheduling_assignments_list_per_project$/,
+        hint: `Clockify opens the schedule totals of a project to owners, admins and a role with "Create and manage assignments" (${ROLES_PAGE}). "${ROLE_SETTINGS.assignmentsVisibility.name}" opens the assignment list (clockify_scheduling_assignments_list), not these totals. ${WHO}.`,
+    },
+    {
+        tools: /^clockify_scheduling_(?:assignments_list|capacity)$/,
         when: (access) => access.everyoneSeesAssignments === false,
         hint: `This role may not see other people's assignments: "${ROLE_SETTINGS.assignmentsVisibility.name}" is off. ${switchOn(ROLE_SETTINGS.assignmentsVisibility)}. A role with "Create and manage assignments" sees them too.`,
     },
@@ -298,6 +309,11 @@ export const FORBIDDEN_HINT =
 /** Whether a 403 on this tool has a rule of its own; when it has none, the settings are not read. */
 export function hasPermissionRule(tool: string): boolean {
     return PERMISSION_RULES.some((rule) => rule.tools.test(tool));
+}
+
+/** Whether the rule of this tool also explains a 403 that Clockify words as a switched-off feature. */
+export function explainsSwitchedOffFeature(tool: string): boolean {
+    return PERMISSION_RULES.some((rule) => rule.switchedOffFeature === true && rule.tools.test(tool));
 }
 
 /** What to tell the user when Clockify answers 403 to a tool. */

@@ -46,6 +46,10 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - A refused `clockify_shared_reports_create` says that the API creates a shared report for owners and admins only, and
   names the step in the web app: open the report under Reports and click the share icon. `clockify_status` lists it
   among what the role cannot do.
+- A refused `clockify_projects_set_member_rate` names `View hourly rates and amounts` for the Project manager role and
+  who can turn it on, for both messages of Clockify: `Access Denied` and `Enable rates in your workspace settings`.
+- A refused `clockify_scheduling_assignments_list_per_project` names `Create and manage assignments`, and no longer
+  sends the role to `View everyone’s assignments`, which opens the list of assignments and not the totals of a project.
 
 ## [0.1.0] — 2026-12-02
 

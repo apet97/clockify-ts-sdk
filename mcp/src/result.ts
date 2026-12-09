@@ -20,7 +20,7 @@ import { ConfirmationError, ConfirmationTokenStore, type ConfirmationScope } fro
 import { MCP_RESULT_OUTPUT_SCHEMA } from "./output-schema.js";
 import { offeredActions, readOnlyCall } from "./read-only.js";
 import { throwIfRequestAborted, withRequestSignal } from "./request-cancellation.js";
-import { FORBIDDEN_HINT, GuidedError, hasPermissionRule, permissionHint, RoleRestrictedError } from "./role-access.js";
+import { explainsSwitchedOffFeature, FORBIDDEN_HINT, GuidedError, hasPermissionRule, permissionHint, RoleRestrictedError } from "./role-access.js";
 import { MissingCredentialsError } from "./setup-error.js";
 import { authorizeToolRequest, isReadOnly, ToolAuthorizationError } from "./tool-authorization.js";
 import {
@@ -583,7 +583,9 @@ export function bindToolContext(server: McpServer, ctx: Context): void {
 
 async function explainForbidden(server: McpServer, name: string, result: CallToolResult): Promise<void> {
     const envelope = result.structuredContent as ErrorEnvelope | undefined;
-    if (!result.isError || envelope?.error.code !== "auth_or_permission" || envelope.error.status !== 403) return;
+    if (!result.isError || envelope?.error.status !== 403) return;
+    const { code } = envelope.error;
+    if (code !== "auth_or_permission" && !(code === "feature_unavailable" && explainsSwitchedOffFeature(name))) return;
     // On these two a 403 is about the key or the workspace pin, and they say so themselves.
     if (name === "clockify_status" || name === "clockify_doctor") return;
     const ctx = toolContexts.get(server);

@@ -105,6 +105,22 @@ async function call(ctx: Context, name: string, args: Record<string, unknown> = 
     return result.structuredContent as unknown as Envelope;
 }
 
+/** A guarded write: the preview first, then the same arguments with its token. */
+async function callConfirmed(ctx: Context, name: string, args: Record<string, unknown>): Promise<Envelope> {
+    const server = buildServer(ctx, { statelessToolGroups: "all" });
+    const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+    await server.connect(serverTransport);
+    const client = new Client({ name: "role-test", version: "0.0.0" });
+    await client.connect(clientTransport);
+    teardown = async () => {
+        await client.close();
+        await server.close();
+    };
+    const preview = (await client.callTool({ name, arguments: { ...args, dry_run: true } })).structuredContent as { data: { confirm_token: string } };
+    const result = await client.callTool({ name, arguments: { ...args, confirm_token: preview.data.confirm_token } });
+    return result.structuredContent as unknown as Envelope;
+}
+
 describe("clockify_status tells the role what it may do", () => {
     it("reports a member, the required fields and the switches that limit the role", async () => {
         const access = { ...OPEN, requiredFields: ["project", "task"] as WorkspaceAccess["requiredFields"], adminOnlyPages: ["PROJECT"] };
@@ -195,25 +211,46 @@ describe("a 403 names the switch or the role that is needed", () => {
     });
 
     it("says that the API creates a shared report for owners and admins only, and names the step in the web app", async () => {
-        const server = buildServer(roleContext(OPEN), { statelessToolGroups: "all" });
-        const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
-        await server.connect(serverTransport);
-        const client = new Client({ name: "role-test", version: "0.0.0" });
-        await client.connect(clientTransport);
-        teardown = async () => {
-            await client.close();
-            await server.close();
-        };
         const report = { name: "Week 2", type: "SUMMARY", filter: { dateRangeStart: "2026-01-05T00:00:00Z", dateRangeEnd: "2026-01-12T00:00:00Z", exportType: "JSON_V1" } };
-        const preview = (await client.callTool({ name: "clockify_shared_reports_create", arguments: { ...report, dry_run: true } })).structuredContent as { data: { confirm_token: string } };
 
-        const refused = (await client.callTool({ name: "clockify_shared_reports_create", arguments: { ...report, confirm_token: preview.data.confirm_token } })).structuredContent as unknown as Envelope;
+        const refused = await callConfirmed(roleContext(OPEN), "clockify_shared_reports_create", report);
 
         expect(refused.error).toMatchObject({ code: "auth_or_permission", status: 403 });
         expect(refused.recovery?.hint).toContain("owners and admins only");
         expect(refused.recovery?.hint).toContain("Reports");
         expect(refused.recovery?.hint).toContain("share icon");
         expect(refused.recovery?.retryable).toBe(false);
+    });
+
+    it("names the rates switch when a rate on a project is refused, in either wording of Clockify", async () => {
+        const ratesOff = () => new ClockifyApiError({ statusCode: 403, body: { message: "Action not allowed. Enable rates in your workspace settings.", code: 501 } });
+        const rate = { projectId: PROJECT_ID, userId: ME.id, rateKind: "HOURLY", amount: 75 };
+        for (const [refusal, code] of [[ratesOff, "feature_unavailable"], [forbidden, "auth_or_permission"]] as const) {
+            const updateUserHourlyRate = async () => {
+                throw refusal();
+            };
+            const refused = await callConfirmed(roleContext(OPEN, { projects: { updateUserHourlyRate } }), "clockify_projects_set_member_rate", rate);
+            await teardown();
+
+            expect(refused.error).toMatchObject({ code, status: 403 });
+            expect(refused.recovery?.hint).toContain('"View hourly rates and amounts"');
+            expect(refused.recovery?.hint).toContain("Project manager");
+            expect(refused.recovery?.hint).toContain("Workspace settings > Roles & permissions");
+            expect(refused.recovery?.hint).toContain("owner or admin");
+            expect(refused.recovery?.hint).not.toContain("can change or open this project");
+            expect(refused.recovery?.hint).not.toContain("supported workspace plan");
+            expect(refused.recovery?.retryable).toBe(false);
+        }
+    });
+
+    it("keeps the general hint for a switched-off feature on a tool without a rule for it", async () => {
+        const updateUserHourlyRate = async () => {
+            throw new ClockifyApiError({ statusCode: 403, body: { message: "Action not allowed. Enable rates in your workspace settings.", code: 501 } });
+        };
+        const refused = await callConfirmed(roleContext(OPEN, { workspaces: { updateUserHourlyRate } }), "clockify_users_set_member_rate", { userId: ME.id, rateKind: "HOURLY", amount: 75 });
+
+        expect(refused.error).toMatchObject({ code: "feature_unavailable", status: 403 });
+        expect(refused.recovery?.hint).toContain("have an admin enable rates in workspace settings");
     });
 
     it("lists the shared report link among the things the role cannot do through the API", async () => {
@@ -238,6 +275,20 @@ describe("two switches the workspace settings show", () => {
         expect(refused.recovery?.hint).toContain('"View everyone’s assignments" is off');
         expect(refused.recovery?.hint).toContain("Workspace settings > Roles & permissions");
         expect(refused.recovery?.hint).toContain("owner or admin");
+    });
+
+    it("does not send the role to \"View everyone’s assignments\" for the totals of a project, which that switch leaves closed", async () => {
+        for (const everyoneSeesAssignments of [false, true]) {
+            const refused = await call(roleContext({ ...OPEN, everyoneSeesAssignments }), "clockify_scheduling_assignments_list_per_project", { projectId: PROJECT_ID, start: "2026-01-05T00:00:00Z", end: "2026-01-12T00:00:00Z" });
+            await teardown();
+
+            expect(refused.error).toMatchObject({ code: "auth_or_permission", status: 403 });
+            expect(refused.recovery?.hint).toContain('"Create and manage assignments"');
+            expect(refused.recovery?.hint).toContain("clockify_scheduling_assignments_list");
+            expect(refused.recovery?.hint).toContain("not these totals");
+            expect(refused.recovery?.hint).not.toContain("is off");
+            expect(refused.recovery?.hint).not.toContain("to turn on");
+        }
     });
 
     it("names the other switch when the assignments are visible and the call is still refused", async () => {
