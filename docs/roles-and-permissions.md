@@ -78,12 +78,14 @@ can read the settings before it calls.
 | Time entry required fields: Description | `forceDescription` is true |
 | Edit time and expenses for others on | `canManagerEditUsersTime` is true |
 | View everyone’s assignments on | `schedulingSettings.everyoneCanSeeAllAssignments` is true |
+| Approve timesheets given to the Project manager | `approvalSettings.approvalRoles` holds `PROJECT_MANAGER` in place of `TEAM_MANAGER` |
 
 The settings hold one value for the workspace, and the web app holds one switch for each role. `PROJECT` was read
 with the switch off for the Member, the other values with the switch off for all three roles. A value does not say
 for which role the switch is off: with `PROJECT` in the list, a Project manager gets the same answers as without it.
-The last two values were read with Edit time and expenses for others on for the Team manager and View everyone’s
-assignments on for the Member and the Team manager.
+`canManagerEditUsersTime` and `everyoneCanSeeAllAssignments` were read with Edit time and expenses for others on for
+the Team manager and View everyone’s assignments on for the Member and the Team manager. The approval roles were read
+with the owner's key.
 
 ## Answers per role
 
@@ -98,7 +100,8 @@ The tables in this part hold for one state of the workspace:
 
 A number is the HTTP status of the answer, and a dash stands for a request that was not sent. A 403 on this page has
 the code 501 and the message `Access Denied`, unless the text under its table gives another message. The workspace
-owner got a success on every request in these tables, except the two that ask for an unknown ID.
+owner got a success on every request in these tables, except the two that ask for an unknown ID. The owner was not
+sent the requests under [Writes of a manager or an admin](#writes-of-a-manager-or-an-admin).
 
 Paths are shortened: except for `/user` and `/workspaces`, each one starts with `/workspaces/{workspaceId}`.
 The reports and the shared reports are on the reports host. [`openapi-operations.md`](./openapi-operations.md) names
@@ -264,6 +267,67 @@ Member's. The assignment was for the Project manager's own account, on a public 
 The time-off policy named Team managers as its approvers. A policy can also name admins or specific members
 ([Approve time off](https://clockify.me/help/track-time-and-expenses/approve-time-off)).
 
+### Writes of a manager or an admin
+
+These requests change what a project's manager, a user's manager or an admin looks after.
+
+| Request | Member | Project manager | Team manager |
+|---|---|---|---|
+| Delete a task, `DELETE /projects/{projectId}/tasks/{taskId}` | 403 | 200 | 403 |
+| Set the hourly rate of a task, `PUT /projects/{projectId}/tasks/{taskId}/hourly-rate` | 403 | 403 | 403 |
+| Set the cost rate of a task, `PUT /projects/{projectId}/tasks/{taskId}/cost-rate` | 403 | 403 | 403 |
+| Set the cost rate of a member on a project, `PUT /projects/{projectId}/users/{userId}/cost-rate` | 403 | 403 | 403 |
+| Mark a project as a template, `PATCH /projects/{projectId}/template` | 200 | 200 | 200 |
+| Replace the members of a project, `PATCH /projects/{projectId}/memberships` | 403 | 200 | 403 |
+| Delete an archived project that the user manages, `DELETE /projects/{projectId}` | – | 200 | – |
+| Delete an archived project of others | 403 | 403 | 403 |
+| Update a tag, `PUT /tags/{tagId}` | 403 | 403 | 403 |
+| Delete a tag, `DELETE /tags/{tagId}` | 403 | 403 | 403 |
+| Update a client, `PUT /clients/{clientId}` | 403 | 403 | 403 |
+| Delete a client, `DELETE /clients/{clientId}` | 403 | 403 | 403 |
+| Create an expense category, `POST /expenses/categories` | 403 | 403 | 403 |
+
+- The task, the rates, the template mark and the member list were about one public project. The Project manager
+  manages it; the Member and the Team manager do not.
+- The three rate requests answered the Project manager with `Action not allowed. Enable rates in your workspace
+  settings.` With [View hourly rates and amounts on](#view-hourly-rates-and-amounts-on) for the role the answer is 200.
+- After the Member's request the project had `template` set to true.
+- `PATCH /projects/{projectId}/memberships` replaces the whole member list of the project.
+- The archived project of others was a public one that the owner had created.
+- The tag and the client were ones that the role itself had created. A role that creates a tag or a client cannot
+  change or delete it afterwards.
+
+| Request | Member | Project manager | Team manager |
+|---|---|---|---|
+| Submit the timesheet of another user, `POST /approval-requests/users/{userId}` | 403 | 403 | 201 |
+| Request time off for another user, `POST /time-off/policies/{policyId}/users/{userId}/requests` | 403 | 403 | 200 |
+| Add an expense for another user, `POST /expenses` | 403 | 403 | 403 |
+| Change the time-off balance of a user, `PATCH /time-off/balance/policy/{policyId}` | 403 | 403 | 403 |
+| Create a time-off policy, `POST /time-off/policies` | 403 | 403 | 403 |
+| Create a group, `POST /user-groups` | 403 | 403 | 403 |
+| Rename a group, `PUT /user-groups/{groupId}` | 403 | 403 | 403 |
+| Add a user to a group, `POST /user-groups/{groupId}/users` | 403 | 403 | 403 |
+| Delete a group, `DELETE /user-groups/{groupId}` | 403 | 403 | 403 |
+| Set the hourly rate of a user, `PUT /users/{userId}/hourly-rate` | 403 | 403 | 403 |
+
+- The Team manager manages the other user. With
+  [Edit time and expenses for others on](#view-everyones-assignments-and-edit-time-and-expenses-for-others-on) the
+  Team manager's expense for that user is answered with 201.
+- The hourly rate was asked for with an ID that names no user, so the three roles are refused before the ID is
+  looked up.
+
+| Request | Member | Project manager | Team manager |
+|---|---|---|---|
+| Submit the own expenses, `POST /approval-requests/{type}` with `EXPENSE` | 201 | 201 | 201 |
+| Add later entries to the own pending timesheet, `POST /approval-requests/resubmit-entries-for-approval` | 200 | 200 | 200 |
+| Add later expenses to the own pending expense request, the same route | 200 | 200 | 200 |
+| Approve the expenses of another user, `PATCH /approval-requests/{approvalRequestId}` | 403 | 403 | 200 |
+
+- The body of the two additions names the kind of request: `type` is `TIMESHEET` or `EXPENSE`. Without it the answer
+  is 400; see [Refusals with another cause](#refusals-with-another-cause).
+- Approve expenses was given to the Team manager, like Approve timesheets. `expenseApprovalSettings.approvalRoles` in
+  the `workspaceSettings` held `ADMIN` and `TEAM_MANAGER`.
+
 ### Everything else
 
 | Request | Member | Project manager | Team manager |
@@ -288,8 +352,10 @@ The single invoice and the single webhook were asked for with an ID that names n
 refused before the ID is looked up.
 
 Not measured for the three roles: the payments of an invoice, the deliveries of a webhook, a shared report that
-another user made, the balance of one user under one policy, the cost rate of a member on a project, the expense of
-a user other than the Member, and every write on invoices and webhooks. The audit log was not measured either: its
+another user made, the balance of one user under one policy, the expense of a user other than the Member, the
+hourly rate of a user that exists, a later addition to the request of another user
+(`POST /approval-requests/users/{userId}/resubmit-entries-for-approval`), a Project manager's changes to a project of
+others apart from deleting it, and every write on invoices and webhooks. The audit log was not measured either: its
 host answered the owner's key with 401 on this workspace.
 
 ## What the switches change
@@ -356,8 +422,11 @@ Team manager. `schedulingSettings.everyoneCanSeeAllAssignments` and `canManagerE
 | Add an entry for another user, `POST /user/{userId}/time-entries` | 403 | 201 |
 | Update that entry, `PUT /time-entries/{timeEntryId}` | – | 200 |
 | Delete that entry, `DELETE /time-entries/{timeEntryId}` | – | 204 |
+| Add an expense for another user, `POST /expenses` | – | 201 |
+| Update that expense, `PUT /expenses/{expenseId}` | – | 200 |
+| Delete that expense, `DELETE /expenses/{expenseId}` | – | 200 |
 
-The Team manager added the entry for a user they manage, changed it and deleted it. The scheduling totals of a
+The Team manager added the entry and the expense for a user they manage, changed them and deleted them. The scheduling totals of a
 public project stayed 403 for both roles: View everyone’s assignments opens the list of assignments and not the
 totals of a project. The Project manager lists the assignments and reads the totals without the switch, as the first
 tables show.
@@ -369,9 +438,26 @@ On for the Project manager, off for the Member and the Team manager.
 | Request | Project manager |
 |---|---|
 | Set the hourly rate of a member on a project, `PUT /projects/{projectId}/users/{userId}/hourly-rate` | 200 |
+| Set the cost rate of a member on a project, `PUT /projects/{projectId}/users/{userId}/cost-rate` | 200 |
+| Set the hourly rate of a task, `PUT /projects/{projectId}/tasks/{taskId}/hourly-rate` | 200 |
+| Set the cost rate of a task, `PUT /projects/{projectId}/tasks/{taskId}/cost-rate` | 200 |
 
-The project was the public one that the Project manager manages. No other request was sent in this state, and the
+The project was a public one that the Project manager manages. No other request was sent in this state, and the
 `workspaceSettings` were not read in it.
+
+### Approve timesheets given to the Project manager
+
+On for the Project manager, off for the Team manager. `approvalSettings.approvalRoles` holds `PROJECT_MANAGER` and
+`ADMIN`.
+
+| Request | Project manager |
+|---|---|
+| List the pending requests, `GET /approval-requests` | 200 |
+| Approve the timesheet of another user, `PATCH /approval-requests/{approvalRequestId}` | 200 |
+| Withdraw the approval of that timesheet, `PATCH /approval-requests/{approvalRequestId}` | 200 |
+
+The timesheet held time that the other user had on a project that the Project manager manages, and the list showed
+it. The Team manager was not measured in this state.
 
 ### Creation switches off
 
@@ -423,6 +509,10 @@ These answers do not depend on the role.
 - A task with a name that another task of the project has answers 400 with the code 501 and
   `Task with name '<name>' already exists`.
 - The `start` of a time-off request is a date, `YYYY-MM-DD`, when the policy counts in days.
+- `POST /approval-requests/resubmit-entries-for-approval` with `period` and `periodStart` alone answers 400 with the
+  code 501 and `type is null but nullable is false`. With `type` set to `TIMESHEET` or `EXPENSE` in the body the
+  answer is 200. The API reference lists `period` and `periodStart` only, and so do the request types of the SDK;
+  `approvals.resubmit` sends a `body` object as it is, so `type` goes there.
 - The shared reports are served by the reports host. The API host does not have the route.
 - 403 with the code 501 is also the answer when rates are switched off; see
   [Errors and limits](./api-behavior.md#errors-and-limits). For a refused permission, `classifyClockifyError` says
@@ -446,6 +536,19 @@ These answers do not depend on the role.
 - **Sharing a report.** The help center describes sharing a report with the share icon, and names no role
   ([Share reports](https://clockify.me/help/reports/sharing-reports)). `POST /shared-reports` answered a Member, a
   Project manager and a Team manager with 403.
+- **Expense categories.** The help center describes creating a category in the dialog that adds an expense
+  ([Expenses](https://clockify.me/help/track-time-and-expenses/expenses)). `POST /expenses/categories` answered a Member, a Project
+  manager and a Team manager with 403.
+- **Expenses for team members.** The help center says that Team managers can see and add expenses for their team
+  members, and edit them if Edit time and expenses for others is on for the role
+  ([Expenses](https://clockify.me/help/track-time-and-expenses/expenses)). The API refused the Team manager's expense for a team member
+  while the switch was off, and took it while the switch was on.
+- **Project templates.** The help center says that regular users cannot create project templates
+  ([Regular users](https://clockify.me/help/administration/user-roles-and-permissions/regular-users)).
+  `PATCH /projects/{projectId}/template` let a Member and a Team manager mark a public project as a template.
+- **User groups.** The help center says that owners, admins and managers with team management permissions can create
+  and modify user groups ([User groups](https://clockify.me/help/administration/user-groups)). The API refused the Team manager all four
+  group requests.
 - **Their own only and the Project manager.** The help center says that the setting does not affect Project managers,
   who see all time on the projects they manage ([Hide time and pages](https://clockify.me/help/administration/hide-time)). The detailed
   report agreed. The list of another user's entries answered the Project manager with 403.
@@ -466,12 +569,16 @@ result, it takes that route. Where none does, the error names the web-app settin
 | A project name is not found | The recovery says that a private project is visible only to the people on its Access tab. |
 | A report asks for amounts the role may not see | `clockify_reports_summary`, `clockify_reports_detailed` and `clockify_reports_weekly` run the report again without amounts and warn with `amounts_hidden`. |
 | The week is to be submitted | `clockify_review_week` offers `clockify_approvals_submit`, which takes any `date` of the period and works out the period and its first day. |
-| Clockify answers 403 | The recovery names the switch or the role the action needs, for tasks, projects, clients, tags, people, other users' time, approvals, time off, invoices, webhooks, scheduling and the creation of a shared report. For any other tool it says that the role is the cause and the key is fine. |
+| Clockify answers 403 | The recovery names the switch or the role the action needs, for tasks, projects, clients, tags, people, other users' time and expenses, expense categories, approvals, time off, invoices, webhooks, scheduling and the creation of a shared report. For approvals it names Approve timesheets and Approve expenses, which one of the two manager roles holds. For any other tool it says that the role is the cause and the key is fine. |
 | A tool is for owners and admins only | The descriptions of the invoice tools, the webhook tools, `clockify_entity_changes_list` and `clockify_shared_reports_create` start with `Admins only.` |
 | A shared report is to be created | The API refuses it to the three roles. The recovery of `clockify_shared_reports_create` says so and names the step in the web app: open the report under Reports and click the share icon. `clockify_status` lists it under `cannot`. |
 | Other people's assignments or another user's time are refused | The recovery says whether View everyone’s assignments or Edit time and expenses for others is on, as the workspace settings show it. `clockify_status` lists the two switches while they are off. |
 | The scheduling totals of a project are refused | The recovery of `clockify_scheduling_assignments_list_per_project` names Create and manage assignments, and says that View everyone’s assignments opens the list of assignments and not these totals. |
-| A rate on a project is refused | The recovery of `clockify_projects_set_member_rate` names View hourly rates and amounts for the Project manager role and who can turn it on. It does so for both messages of Clockify, `Access Denied` and `Enable rates in your workspace settings`. |
+| A rate on a project or on a task is refused | The recovery of `clockify_projects_set_member_rate` and `clockify_tasks_set_rate` names View hourly rates and amounts for the Project manager role and who can turn it on. It does so for both messages of Clockify, `Access Denied` and `Enable rates in your workspace settings`. |
+| More was logged in a period that is already submitted | `clockify_approvals_resubmit` sends the `type` that Clockify needs: `TIMESHEET` unless `EXPENSE` is passed. |
+| An expense for another user is refused | The recovery of `clockify_expenses_create`, `clockify_expenses_update` and `clockify_expenses_delete` names Edit time and expenses for others for the Team manager role. |
+| A tag, a client or a task cannot be changed or deleted | The recovery says that tags and clients are edited and deleted by owners and admins, and that a task is deleted by the project's manager; for the task it offers `clockify_tasks_update` with the status `DONE`. |
+| An expense category is to be created | The API refuses it to the three roles. The recovery of `clockify_expenses_categories_create` says so and points to `clockify_expenses_categories_list`. |
 
 What stays closed, because no public route gives it to the role:
 
@@ -480,7 +587,12 @@ What stays closed, because no public route gives it to the role:
 - the scheduled assignments of other people, for a Member and a Team manager, while View everyone’s assignments is off,
   and the scheduling totals of a project for the two roles in either state;
 - creating, changing and deleting an assignment, for a Member and a Team manager;
-- a rate on a project, for a Project manager while View hourly rates and amounts is off, and for the other two roles;
+- a rate on a project or on a task, for a Project manager while View hourly rates and amounts is off, and for the
+  other two roles;
+- changing or deleting a tag or a client, creating an expense category, and every change to groups, time-off policies
+  and time-off balances;
+- an expense for another user: a Team manager can add and change it for the users they manage while Edit time and
+  expenses for others is on, no other role below admin can;
 - adding or changing time for another user: a Team manager can do it for the users they manage while Edit time and
   expenses for others is on, no other role below admin can;
 - the own approval requests, which the API lists for approvers only;
