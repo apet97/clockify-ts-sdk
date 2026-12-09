@@ -35,7 +35,8 @@ const ACCOUNT = Object.freeze({ owner: "owner", member: "member", project_manage
 const OTHER = Object.freeze({ owner: "member", member: "manager", project_manager: "member", team_manager: "member" });
 
 // A profile is a state of the workspace settings. The switches are set in the web app before the run; the probe only
-// labels its rows. Groups that a profile's switches cannot reach are measured in profile a alone.
+// labels its rows. Groups that a profile's switches cannot reach are measured in profile a alone; the required_fields
+// group is measured in profile f alone, because its cases answer like the other entry cases everywhere else.
 export const PROFILES = Object.freeze({
     a: { label: "Starting state", groups: "all" },
     b: {
@@ -54,7 +55,9 @@ export const PROFILES = Object.freeze({
         label: "Access reports and Access team information off for Member, Project manager and Team manager; View project status off for Member and Team manager",
         groups: ["identity", "projects", "tasks", "reports", "people", "scheduling"],
     },
+    f: { label: "Tag and Description required, Kiosk off", groups: ["required_fields"] },
 });
+const ONE_PROFILE_GROUPS = Object.freeze(["required_fields"]);
 
 export class ProbeStop extends Error {
     constructor(reason, detail) {
@@ -520,6 +523,75 @@ export const PROBE_CASES = Object.freeze([
     define("webhooks.list", "admin", "GET", W + "/webhooks", (c) => c.call("GET", W + "/webhooks")),
     define("shared_reports.list", "admin", "GET", W + "/shared-reports", (c) => c.call("GET", W + "/shared-reports", { host: REPORTS })),
 
+    define("report.weekly_own", "extras", "POST", W + "/reports/weekly", (c) =>
+        c.call("POST", W + "/reports/weekly", {
+            host: REPORTS,
+            json: { dateRangeStart: at(c.ownFixtureWeek, 0, 0), dateRangeEnd: at(c.ownFixtureWeek, 7, 0), weeklyFilter: { group: "USER", subgroup: "TIME" }, users: { ids: [c.self], contains: "CONTAINS", status: "ALL" }, exportType: "JSON", amountShown: "HIDE_AMOUNT" },
+        }),
+    ),
+    define("report.attendance", "extras", "POST", W + "/reports/attendance", (c) =>
+        c.call("POST", W + "/reports/attendance", {
+            host: REPORTS,
+            // This report alone refuses a range that does not end at the last millisecond of a day.
+            json: { dateRangeStart: at(c.ownFixtureWeek, 0, 0), dateRangeEnd: at(c.ownFixtureWeek, 6, 0).slice(0, 10) + "T23:59:59.999Z", attendanceFilter: { page: 1, pageSize: 50 } },
+        }),
+    ),
+    define("report.expenses_detailed", "extras", "POST", W + "/reports/expenses/detailed", (c) =>
+        c.call("POST", W + "/reports/expenses/detailed", { host: REPORTS, json: { dateRangeStart: at(c.ownFixtureWeek, 0, 0), dateRangeEnd: at(c.ownFixtureWeek, 7, 0) } }),
+    ),
+    define("holidays.in_period_own", "extras", "GET", W + "/holidays/in-period?assigned-to={userId}", (c) =>
+        c.call("GET", W + "/holidays/in-period", { query: { "assigned-to": c.self, start: "2024-01-01T00:00:00Z", end: "2024-01-31T00:00:00Z" } }),
+    ),
+    define("scheduling.capacity", "extras", "POST", W + "/scheduling/assignments/user-filter/totals", (c) =>
+        c.call("POST", W + "/scheduling/assignments/user-filter/totals", { json: { start: "2024-01-01T00:00:00Z", end: "2024-01-31T00:00:00Z", page: 1, pageSize: 50 } }),
+    ),
+    define("scheduling.project_totals_joined", "extras", "GET", W + "/scheduling/assignments/projects/totals/{projectId}", (c) =>
+        c.call("GET", W + "/scheduling/assignments/projects/totals/" + c.fx.projects.joined, { query: { start: "2024-01-01T00:00:00Z", end: "2024-01-31T00:00:00Z" } }),
+    ),
+    define("project.custom_fields_joined", "extras", "GET", W + "/projects/{projectId}/custom-fields", (c) => c.call("GET", W + "/projects/" + c.fx.projects.joined + "/custom-fields")),
+    define("entities.updated", "extras", "GET", W + "/entities/updated?type=PROJECTS", (c) =>
+        c.call("GET", W + "/entities/updated", { query: { type: "PROJECTS", start: iso(new Date(Date.now() - 86400000)), end: iso(new Date()) } }),
+    ),
+    define("invoices.info", "extras", "POST", W + "/invoices/info", (c) => c.call("POST", W + "/invoices/info", { json: { page: 1, pageSize: 50 } })),
+    define("tag.get", "extras", "GET", W + "/tags/{tagId}", (c) => c.call("GET", W + "/tags/" + c.fx.tag)),
+    define("time_off.policy_get", "extras", "GET", W + "/time-off/policies/{policyId}", (c) => c.call("GET", W + "/time-off/policies/" + c.fx.policy)),
+    define("time_off.balance_policy", "extras", "GET", W + "/time-off/balance/policy/{policyId}", (c) => c.call("GET", W + "/time-off/balance/policy/" + c.fx.policy)),
+    define("users.info", "extras", "POST", W + "/users/info", (c) => c.call("POST", W + "/users/info", { json: { page: 1, pageSize: 50 } })),
+    define("entries.get_many_own", "extras", "POST", W + "/time-entries/batch", (c) =>
+        c.call("POST", W + "/time-entries/batch", { json: { timeEntryIds: [c.fx.entries[c.account]] } }),
+    ),
+
+    define("entry.create_past_without_tag", "required_fields", "POST", W + "/time-entries", async (c) => {
+        const response = await c.call("POST", W + "/time-entries", {
+            json: { start: at(c.week, 5, 9), end: at(c.week, 5, 10), projectId: c.fx.projects.joined, taskId: c.fx.tasks.joined, description: FIXTURE_PREFIX + " no tag" },
+        });
+        if (ok(response)) c.made.entries.push(idOf(response.body));
+        return { response };
+    }),
+    define("entry.create_past_without_description", "required_fields", "POST", W + "/time-entries", async (c) => {
+        const response = await c.call("POST", W + "/time-entries", {
+            json: { start: at(c.week, 5, 11), end: at(c.week, 5, 12), projectId: c.fx.projects.joined, taskId: c.fx.tasks.joined, tagIds: [c.fx.tag] },
+        });
+        if (ok(response)) c.made.entries.push(idOf(response.body));
+        return { response };
+    }),
+    define("entry.create_past_with_tag_and_description", "required_fields", "POST", W + "/time-entries", async (c) => {
+        const response = await c.call("POST", W + "/time-entries", {
+            json: { start: at(c.week, 5, 13), end: at(c.week, 5, 14), projectId: c.fx.projects.joined, taskId: c.fx.tasks.joined, description: FIXTURE_PREFIX + " complete", tagIds: [c.fx.tag] },
+        });
+        if (ok(response)) c.made.entries.push(idOf(response.body));
+        return { response };
+    }),
+    define("timer.start_without_tag_or_description", "required_fields", "POST", W + "/time-entries", async (c) => {
+        const response = await c.call("POST", W + "/time-entries", { json: { start: iso(new Date()), projectId: c.fx.projects.joined, taskId: c.fx.tasks.joined } });
+        if (ok(response)) c.made.entries.push(idOf(response.body));
+        c.flags.timerWithoutTag = ok(response);
+        return { response };
+    }),
+    define("timer.stop_without_tag_or_description", "required_fields", "PATCH", W + "/user/{userId}/time-entries", (c) =>
+        c.flags.timerWithoutTag ? c.call("PATCH", W + "/user/" + c.self + "/time-entries", { json: { end: iso(new Date()) } }) : null,
+    ),
+
     // Last: deleting the own entry would empty the week that the approval cases submit.
     define("entry.delete_own", "entries", "DELETE", W + "/time-entries/{timeEntryId}", async (c) => {
         if (!c.made.ownEntry) return null;
@@ -538,7 +610,7 @@ export const PROBE_CASES = Object.freeze([
 export function groupsOf(profile) {
     const all = [...new Set(PROBE_CASES.map((probeCase) => probeCase.group))];
     const groups = PROFILES[profile].groups;
-    return groups === "all" ? all : all.filter((group) => groups.includes(group));
+    return groups === "all" ? all.filter((group) => !ONE_PROFILE_GROUPS.includes(group)) : all.filter((group) => groups.includes(group));
 }
 
 const WEEK_DAYS = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
@@ -706,6 +778,7 @@ async function runPass({ call, workspaceId, state, role, profile, only, debug })
         self: state.users[account],
         other: state.users[otherAccount],
         otherAccount,
+        account,
         week: weekOf(OWN_WEEK[account], state.weekStart),
         otherWeek: weekOf(FIXTURE_WEEK[otherAccount], state.weekStart),
         // The week of the fixture entry of the account under test, so that its own report has a row in every profile.

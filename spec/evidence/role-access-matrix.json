@@ -8,7 +8,8 @@
     "b": "Access projects information off for Member and Team manager, Task required",
     "c": "Create projects and clients, Create tasks on projects and Create tags off for Member, Project manager and Team manager",
     "d": "Whose time and expenses can this role see: Their own only, for Member, Project manager and Team manager",
-    "e": "Access reports and Access team information off for Member, Project manager and Team manager; View project status off for Member and Team manager"
+    "e": "Access reports and Access team information off for Member, Project manager and Team manager; View project status off for Member and Team manager",
+    "f": "Tag and Description required, Kiosk off"
   },
   "runs": [
     {
@@ -26,7 +27,8 @@
         "expenses",
         "scheduling",
         "people",
-        "admin"
+        "admin",
+        "extras"
       ],
       "measuredOn": "2026-12-09"
     },
@@ -45,7 +47,8 @@
         "expenses",
         "scheduling",
         "people",
-        "admin"
+        "admin",
+        "extras"
       ],
       "measuredOn": "2026-12-09"
     },
@@ -64,7 +67,8 @@
         "expenses",
         "scheduling",
         "people",
-        "admin"
+        "admin",
+        "extras"
       ],
       "measuredOn": "2026-12-09"
     },
@@ -83,7 +87,8 @@
         "expenses",
         "scheduling",
         "people",
-        "admin"
+        "admin",
+        "extras"
       ],
       "measuredOn": "2026-12-09"
     },
@@ -237,6 +242,30 @@
         "reports",
         "scheduling",
         "people"
+      ],
+      "measuredOn": "2026-12-09"
+    },
+    {
+      "role": "member",
+      "profile": "f",
+      "groups": [
+        "required_fields"
+      ],
+      "measuredOn": "2026-12-09"
+    },
+    {
+      "role": "project_manager",
+      "profile": "f",
+      "groups": [
+        "required_fields"
+      ],
+      "measuredOn": "2026-12-09"
+    },
+    {
+      "role": "team_manager",
+      "profile": "f",
+      "groups": [
+        "required_fields"
       ],
       "measuredOn": "2026-12-09"
     }
@@ -977,6 +1006,146 @@
       "code": null
     },
     {
+      "case": "report.weekly_own",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/reports/weekly",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "report.attendance",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/reports/attendance",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "report.expenses_detailed",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/reports/expenses/detailed",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "holidays.in_period_own",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/holidays/in-period?assigned-to={userId}",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "scheduling.capacity",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/user-filter/totals",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "scheduling.project_totals_joined",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals/{projectId}",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "project.custom_fields_joined",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "entities.updated",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/entities/updated?type=PROJECTS",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "invoices.info",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/invoices/info",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "tag.get",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/tags/{tagId}",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "time_off.policy_get",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "time_off.balance_policy",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "users.info",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/users/info",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "entries.get_many_own",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/time-entries/batch",
+      "role": "owner",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
       "case": "entry.delete_own",
       "method": "DELETE",
       "route": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
@@ -1740,6 +1909,146 @@
       "code": null
     },
     {
+      "case": "report.weekly_own",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/reports/weekly",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "report.attendance",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/reports/attendance",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "report.expenses_detailed",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/reports/expenses/detailed",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "holidays.in_period_own",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/holidays/in-period?assigned-to={userId}",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "scheduling.capacity",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/user-filter/totals",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "scheduling.project_totals_joined",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals/{projectId}",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "project.custom_fields_joined",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "entities.updated",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/entities/updated?type=PROJECTS",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "invoices.info",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/invoices/info",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "tag.get",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/tags/{tagId}",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "time_off.policy_get",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "time_off.balance_policy",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "users.info",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/users/info",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "entries.get_many_own",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/time-entries/batch",
+      "role": "member",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
       "case": "entry.delete_own",
       "method": "DELETE",
       "route": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
@@ -2503,6 +2812,146 @@
       "code": null
     },
     {
+      "case": "report.weekly_own",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/reports/weekly",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "report.attendance",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/reports/attendance",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "report.expenses_detailed",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/reports/expenses/detailed",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "holidays.in_period_own",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/holidays/in-period?assigned-to={userId}",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "scheduling.capacity",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/user-filter/totals",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "scheduling.project_totals_joined",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals/{projectId}",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "project.custom_fields_joined",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "entities.updated",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/entities/updated?type=PROJECTS",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "invoices.info",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/invoices/info",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "tag.get",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/tags/{tagId}",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "time_off.policy_get",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "time_off.balance_policy",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "users.info",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/users/info",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "entries.get_many_own",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/time-entries/batch",
+      "role": "project_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
       "case": "entry.delete_own",
       "method": "DELETE",
       "route": "/workspaces/{workspaceId}/time-entries/{timeEntryId}",
@@ -3249,6 +3698,146 @@
       "case": "shared_reports.list",
       "method": "GET",
       "route": "/workspaces/{workspaceId}/shared-reports",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "report.weekly_own",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/reports/weekly",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "report.attendance",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/reports/attendance",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "report.expenses_detailed",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/reports/expenses/detailed",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "holidays.in_period_own",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/holidays/in-period?assigned-to={userId}",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "scheduling.capacity",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/user-filter/totals",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "scheduling.project_totals_joined",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/scheduling/assignments/projects/totals/{projectId}",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "project.custom_fields_joined",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/projects/{projectId}/custom-fields",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "entities.updated",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/entities/updated?type=PROJECTS",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "invoices.info",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/invoices/info",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 403,
+      "code": 501
+    },
+    {
+      "case": "tag.get",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/tags/{tagId}",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "time_off.policy_get",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/time-off/policies/{policyId}",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "time_off.balance_policy",
+      "method": "GET",
+      "route": "/workspaces/{workspaceId}/time-off/balance/policy/{policyId}",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "users.info",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/users/info",
+      "role": "team_manager",
+      "profile": "a",
+      "plan": "TRIAL",
+      "status": 200,
+      "code": null
+    },
+    {
+      "case": "entries.get_many_own",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/time-entries/batch",
       "role": "team_manager",
       "profile": "a",
       "plan": "TRIAL",
@@ -7882,6 +8471,156 @@
       "plan": "TRIAL",
       "status": 201,
       "code": null
+    },
+    {
+      "case": "entry.create_past_without_tag",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/time-entries",
+      "role": "member",
+      "profile": "f",
+      "plan": "TRIAL",
+      "status": 400,
+      "code": 501
+    },
+    {
+      "case": "entry.create_past_without_description",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/time-entries",
+      "role": "member",
+      "profile": "f",
+      "plan": "TRIAL",
+      "status": 400,
+      "code": 501
+    },
+    {
+      "case": "entry.create_past_with_tag_and_description",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/time-entries",
+      "role": "member",
+      "profile": "f",
+      "plan": "TRIAL",
+      "status": 201,
+      "code": null
+    },
+    {
+      "case": "timer.start_without_tag_or_description",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/time-entries",
+      "role": "member",
+      "profile": "f",
+      "plan": "TRIAL",
+      "status": 201,
+      "code": null
+    },
+    {
+      "case": "timer.stop_without_tag_or_description",
+      "method": "PATCH",
+      "route": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "role": "member",
+      "profile": "f",
+      "plan": "TRIAL",
+      "status": 400,
+      "code": 501
+    },
+    {
+      "case": "entry.create_past_without_tag",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/time-entries",
+      "role": "project_manager",
+      "profile": "f",
+      "plan": "TRIAL",
+      "status": 400,
+      "code": 501
+    },
+    {
+      "case": "entry.create_past_without_description",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/time-entries",
+      "role": "project_manager",
+      "profile": "f",
+      "plan": "TRIAL",
+      "status": 400,
+      "code": 501
+    },
+    {
+      "case": "entry.create_past_with_tag_and_description",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/time-entries",
+      "role": "project_manager",
+      "profile": "f",
+      "plan": "TRIAL",
+      "status": 201,
+      "code": null
+    },
+    {
+      "case": "timer.start_without_tag_or_description",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/time-entries",
+      "role": "project_manager",
+      "profile": "f",
+      "plan": "TRIAL",
+      "status": 201,
+      "code": null
+    },
+    {
+      "case": "timer.stop_without_tag_or_description",
+      "method": "PATCH",
+      "route": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "role": "project_manager",
+      "profile": "f",
+      "plan": "TRIAL",
+      "status": 400,
+      "code": 501
+    },
+    {
+      "case": "entry.create_past_without_tag",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/time-entries",
+      "role": "team_manager",
+      "profile": "f",
+      "plan": "TRIAL",
+      "status": 400,
+      "code": 501
+    },
+    {
+      "case": "entry.create_past_without_description",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/time-entries",
+      "role": "team_manager",
+      "profile": "f",
+      "plan": "TRIAL",
+      "status": 400,
+      "code": 501
+    },
+    {
+      "case": "entry.create_past_with_tag_and_description",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/time-entries",
+      "role": "team_manager",
+      "profile": "f",
+      "plan": "TRIAL",
+      "status": 201,
+      "code": null
+    },
+    {
+      "case": "timer.start_without_tag_or_description",
+      "method": "POST",
+      "route": "/workspaces/{workspaceId}/time-entries",
+      "role": "team_manager",
+      "profile": "f",
+      "plan": "TRIAL",
+      "status": 201,
+      "code": null
+    },
+    {
+      "case": "timer.stop_without_tag_or_description",
+      "method": "PATCH",
+      "route": "/workspaces/{workspaceId}/user/{userId}/time-entries",
+      "role": "team_manager",
+      "profile": "f",
+      "plan": "TRIAL",
+      "status": 400,
+      "code": 501
     }
   ]
 }
