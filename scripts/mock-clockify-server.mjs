@@ -72,8 +72,10 @@ export function createMockClockifyServer(options = {}) {
         json(res, 404, { code: "not_found", message: "Mock route not found" });
     }
 
+    // A body is read once and kept: a role-mode route that turns out unmeasured hands the request on to the default
+    // route, which reads the body again.
     function readBody(req) {
-        return new Promise((resolve, reject) => {
+        return (req.mockBody ??= new Promise((resolve, reject) => {
             let data = "";
             req.setEncoding("utf8");
             req.on("data", (chunk) => {
@@ -90,7 +92,7 @@ export function createMockClockifyServer(options = {}) {
                 }
             });
             req.on("error", reject);
-        });
+        }));
     }
 
     function page(items, url) {
@@ -386,17 +388,23 @@ export function createMockClockifyServer(options = {}) {
 //   no_project       a timer without a project starts like one without a task and cannot be stopped
 //   other_entry      GET and DELETE of somebody else's entry answer like listing and updating it
 // Profile f (Tag and Description required) holds the entry cases alone; every other request answers as in profile a.
-// Profile g (View everyone's assignments and Edit time and expenses for others on) holds two cases, which answer the
-// assignment list and an entry for another user; every other request answers as in profile a.
-// Profile h (View hourly rates and amounts on for the Project manager) holds one case, the rate of a member on a
-// project; the workspace settings were not read in that state and answer as in profile a.
+// Profile g (View everyone's assignments and Edit time and expenses for others on) holds the cases that answer the
+// assignment list, an entry for another user and an expense for another user; every other request answers as in profile a.
+// Profile h (View hourly rates and amounts on for the Project manager) holds the rates of a project: of a member and of
+// a task, billable and cost; the workspace settings were not read in that state and answer as in profile a.
+// Profile i (Approve timesheets on for the Project manager and off for the Team manager) holds the approval cases of the
+// project manager alone; a team manager's decision on a request was not measured in that state and is a 404.
 // A shared report is made, read and deleted by the owner; the other roles are refused when they make one.
 //   assignment_write a role that was refused the creation of an assignment is refused its change and deletion
-//   refused_first    a role that is refused a single invoice or webhook is refused before the ID is looked up
+//   refused_first    a role that is refused a single invoice or webhook is refused before the ID is looked up; the same
+//                    holds for the workspace rate of a user, which was asked for a user that does not exist
+//   not_managed      a member or a team manager answers on any project as on the public one it was measured on
+//   timesheet_type   a submission that names the TIMESHEET type answers like one that names no type
+// A project manager was measured on a project it manages; its writes on another project are not answered.
 // ---------------------------------------------------------------------------------------------------------------------
 
 export const MOCK_ROLES = Object.freeze(["owner", "member", "project_manager", "team_manager"]);
-export const MOCK_PROFILES = Object.freeze(["a", "b", "c", "d", "e", "f", "g", "h"]);
+export const MOCK_PROFILES = Object.freeze(["a", "b", "c", "d", "e", "f", "g", "h", "i"]);
 
 export const MOCK_ROLE_FIXTURES = Object.freeze({
     otherUserId: "0000000000000000000000b2",
@@ -435,6 +443,7 @@ const ROLE_ERRORS = Object.freeze({
     descriptionRequired: { message: "Time entry couldn't be created. Description is required field. Please change your input or update your workspace settings.", code: 501 },
     sharing: { message: "You don't have a permission for that action", code: 403 },
     ratesOff: { message: "Action not allowed. Enable rates in your workspace settings.", code: 501 },
+    typeMissing: { message: "type is null but nullable is false", code: 501 },
 });
 
 export function mockWorkspaceSettings(profile) {
@@ -860,6 +869,53 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
             return answer("entries.get_many_own", () => rows);
         }
 
+        const switched = (base) => (measured(base + "_switch_on") ? base + "_switch_on" : base);
+        // Writes on one project, measured once per role: for the project manager on a project it manages, for a member
+        // and a team manager on a public project.
+        const onRecord = resource === "projects" ? state.projects.find((item) => item.id === id) : undefined;
+        if (onRecord && !owner && !(kindOf(id) === "hidden" && deniedHidden())) {
+            const manages = role === "project_manager" && mine(onRecord);
+            const context = role === "project_manager" ? { errorBody: ROLE_ERRORS.ratesOff } : kindOf(id) === "public" ? {} : { derived: "not_managed" };
+            if (method === "DELETE" && rest.length === 2) {
+                return answer(manages ? "project.delete_managed" : "project.delete_not_managed", () => {
+                    state.projects.splice(state.projects.indexOf(onRecord), 1);
+                    return onRecord;
+                });
+            }
+            if (manages || role !== "project_manager") {
+                const record = sub === "tasks" && rest.length >= 4 ? tasksOf(id).find((item) => item.id === subId) : undefined;
+                if (record && method === "DELETE" && rest.length === 4) {
+                    return answer("task.delete", () => {
+                        tasks.splice(tasks.indexOf(record), 1);
+                        return record;
+                    }, context);
+                }
+                if (record && method === "PUT" && rest.length === 5 && (rest[4] === "hourly-rate" || rest[4] === "cost-rate")) {
+                    const body = await readBody(req);
+                    const billable = rest[4] === "hourly-rate";
+                    return answer(switched(billable ? "task.rate_set" : "task.cost_rate_set"), () => Object.assign(record, { [billable ? "hourlyRate" : "costRate"]: { amount: body.amount, currency: "USD" } }), context);
+                }
+                if (method === "PUT" && rest.length === 5 && sub === "users" && rest[4] === "cost-rate") {
+                    const body = await readBody(req);
+                    return answer(switched("project.user_cost_rate_set"), () => {
+                        const member = onRecord.memberships.find((item) => item.userId === subId);
+                        if (member) member.costRate = { amount: body.amount, currency: "USD" };
+                        return onRecord;
+                    }, context);
+                }
+                if (method === "PATCH" && rest.length === 3 && sub === "template") {
+                    const body = await readBody(req);
+                    return answer("project.template_set", () => Object.assign(onRecord, { template: body.isTemplate === true }), context);
+                }
+                if (method === "PATCH" && rest.length === 3 && sub === "memberships") {
+                    const body = await readBody(req);
+                    return answer("project.memberships_replace", () => {
+                        onRecord.memberships = (body.memberships ?? []).map((item) => membership(id, item.userId));
+                        return onRecord;
+                    }, context);
+                }
+            }
+        }
         if (resource === "projects") {
             if (rest.length === 1 && method === "GET") {
                 const query = url.searchParams;
@@ -961,6 +1017,20 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
             return unmeasured();
         }
 
+        if ((resource === "tags" || resource === "clients") && rest.length === 2 && (method === "PUT" || method === "DELETE")) {
+            const rows = resource === "tags" ? state.tags : state.clients;
+            const record = rows.find((item) => item.id === id);
+            if (!record) return unmeasured();
+            const base = resource === "tags" ? "tag" : "client";
+            if (method === "DELETE") {
+                return answer(base + ".delete", () => {
+                    rows.splice(rows.indexOf(record), 1);
+                    return record;
+                });
+            }
+            const body = await readBody(req);
+            return answer(base + ".update", () => Object.assign(record, body));
+        }
         if (resource === "tags" && rest.length === 1) {
             if (method === "GET") {
                 return answer("tags.list", () => {
@@ -1175,7 +1245,7 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
 
         if (resource === "approval-requests") {
             if (rest.length === 1 && method === "GET") {
-                return answer("approvals.list_pending", () => {
+                return answer(switched("approvals.list_pending"), () => {
                     const wanted = url.searchParams.get("status") ?? "PENDING";
                     const rows = state.approvals.filter((item) => item.status.state === wanted);
                     return list(
@@ -1203,14 +1273,40 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
                     return record;
                 });
             }
+            if (rest.length === 2 && method === "POST" && id === "resubmit-entries-for-approval") {
+                const body = await readBody(req);
+                if (!body.type && measured("approval.resubmit_own_without_type")) return refuse(400, ROLE_ERRORS.typeMissing, "approval.resubmit_own_without_type");
+                const pending = state.approvals.find((item) => item.owner.userId === userId && item.status.state === "PENDING" && (item.type ?? "TIMESHEET") === body.type);
+                if (!pending) return unmeasured();
+                return answer(body.type === "EXPENSE" ? "approval.resubmit_own_expense" : "approval.resubmit_own", () => pending);
+            }
+            if (rest.length === 2 && method === "POST" && (id === "TIMESHEET" || id === "EXPENSE")) {
+                const body = await readBody(req);
+                return answer(id === "EXPENSE" ? "approval.submit_own_expense" : "approval.submit_own", () => {
+                    const record = { ...approval(nextId(), userId, String(body.periodStart ?? at(0, 0)), "PENDING"), type: id };
+                    state.approvals.push(record);
+                    return record;
+                }, id === "EXPENSE" ? {} : { derived: "timesheet_type" });
+            }
+            if ((rest.length === 3 || (rest.length === 4 && subId === "TIMESHEET")) && method === "POST" && id === "users" && sub !== userId) {
+                const body = await readBody(req);
+                return answer("approval.submit_for_other", () => {
+                    const record = approval(nextId(), sub, String(body.periodStart ?? at(0, 0)), "PENDING");
+                    state.approvals.push(record);
+                    return record;
+                }, rest.length === 4 ? { derived: "timesheet_type" } : {});
+            }
             if (rest.length === 2 && method === "PATCH") {
                 const record = state.approvals.find((item) => item.id === id);
                 if (!record) return unmeasured();
                 const body = await readBody(req);
                 const own = record.owner.userId === userId;
                 if (own && body.state !== "WITHDRAWN_SUBMISSION") return unmeasured();
+                // With the switch moved to the project manager, only that role's decisions were measured.
+                if (!own && profile === "i" && role === "team_manager") return unmeasured();
                 const withdrawal = body.state === "WITHDRAWN_APPROVAL" && measured("approval.withdraw_approval_other");
-                return answer(own ? "approval.withdraw_own" : withdrawal ? "approval.withdraw_approval_other" : "approval.approve_other", () => {
+                const decision = record.type === "EXPENSE" && measured("approval.approve_other_expense") ? "approval.approve_other_expense" : switched("approval.approve_other");
+                return answer(own ? "approval.withdraw_own" : withdrawal ? switched("approval.withdraw_approval_other") : decision, () => {
                     record.status = { ...record.status, state: body.state, updatedBy: userId, updatedByUserName: userName(userId), note: body.note ?? "" };
                     return record;
                 });
@@ -1234,6 +1330,24 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
                     return { count: rows.length, requests: rows.slice((number - 1) * size, number * size) };
                 });
             }
+            if (id === "policies" && rest.length === 2 && method === "POST") {
+                const body = await readBody(req);
+                return answer("time_off.policy_create", () => {
+                    const record = { ...state.policies[0], ...body, id: nextId() };
+                    state.policies.push(record);
+                    return record;
+                });
+            }
+            if (id === "policies" && rest[3] === "users" && rest[5] === "requests" && rest.length === 6 && method === "POST" && state.policies.some((item) => item.id === sub)) {
+                const body = await readBody(req);
+                return answer("time_off.request_for_other", () => {
+                    const period = body.timeOffPeriod?.period ?? {};
+                    const record = timeOff(nextId(), rest[4], String(period.start ?? at(1, 0)).slice(0, 10), period.days ?? 1, body.note);
+                    state.timeOffRequests.push(record);
+                    return record;
+                });
+            }
+            if (id === "balance" && sub === "policy" && rest.length === 4 && method === "PATCH") return answer("time_off.balance_change", () => ({}));
             if (id === "policies" && rest[3] === "requests" && rest.length === 4 && method === "POST") {
                 const body = await readBody(req);
                 if (!state.policies.some((item) => item.id === sub)) return unmeasured();
@@ -1287,8 +1401,7 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
             if (rest.length === 1 && method === "POST") {
                 const form = Object.fromEntries(await new Response(req, { headers: { "content-type": req.headers["content-type"] } }).formData());
                 const forOther = Boolean(form.userId) && form.userId !== userId;
-                if (forOther && !owner) return "not_found";
-                return answer("expense.create_own", () => {
+                return answer(forOther && !owner ? switched("expense.create_for_other") : "expense.create_own", () => {
                     const record = { workspaceId, locked: false, fileId: "", billable: false, notes: "", ...form, id: nextId(), userId: form.userId || userId, amount: Number(form.amount), total: Math.round(Number(form.amount) * 100), quantity: 1 };
                     expenses.push(record);
                     return record;
@@ -1300,10 +1413,27 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
                 if (!record || (role === "member" && record.userId !== userId)) return unmeasured();
                 return answer("expense.get_of_member", () => record);
             }
+            if (rest.length === 2 && id === "categories" && method === "POST") {
+                const body = await readBody(req);
+                return answer("expense_category.create", () => {
+                    const record = { ...state.expenseCategories[0], id: nextId(), name: body.name ?? "Mock category", archived: false };
+                    state.expenseCategories.push(record);
+                    return record;
+                });
+            }
+            if (rest.length === 2 && method === "PUT") {
+                // Measured for a team manager with "Edit time and expenses for others" on, on an expense of a team member.
+                const record = expenses.find((item) => item.id === id);
+                if (!record || record.userId === userId || !measured("expense.update_other_switch_on")) return unmeasured();
+                const { changeFields, ...form } = Object.fromEntries(await new Response(req, { headers: { "content-type": req.headers["content-type"] } }).formData());
+                return answer("expense.update_other_switch_on", () => Object.assign(record, form, { amount: Number(form.amount ?? record.amount) }));
+            }
             if (rest.length === 2 && method === "DELETE") {
                 const record = expenses.find((item) => item.id === id);
-                if (!record || record.userId !== userId) return unmeasured();
-                return answer("expense.delete_own", () => {
+                if (!record) return unmeasured();
+                const own = record.userId === userId;
+                if (!own && !measured("expense.delete_other_switch_on")) return unmeasured();
+                return answer(own ? "expense.delete_own" : "expense.delete_other_switch_on", () => {
                     expenses.splice(expenses.indexOf(record), 1);
                     return {};
                 });
@@ -1364,6 +1494,30 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
                 });
             }
             if (rest.length === 3 && sub === "managers" && id === userId) return answer("users.managers_own", () => list([]));
+        }
+        if (resource === "users" && method === "PUT" && rest.length === 3 && sub === "hourly-rate") {
+            return answer("user.rate_set_unknown", () => ({}), state.users.some((item) => item.id === id) ? { derived: "refused_first" } : {});
+        }
+        if (resource === "user-groups" && method !== "GET") {
+            const body = method === "DELETE" ? {} : await readBody(req);
+            if (rest.length === 1 && method === "POST") {
+                return answer("group.create", () => {
+                    const record = { id: nextId(), name: body.name ?? "Mock Group", workspaceId, userIds: [] };
+                    state.groups.push(record);
+                    return record;
+                });
+            }
+            const record = state.groups.find((item) => item.id === id);
+            if (!record) return unmeasured();
+            if (rest.length === 2 && method === "PUT") return answer("group.update", () => Object.assign(record, { name: body.name ?? record.name }));
+            if (rest.length === 2 && method === "DELETE") {
+                return answer("group.delete", () => {
+                    state.groups.splice(state.groups.indexOf(record), 1);
+                    return record;
+                });
+            }
+            if (rest.length === 3 && sub === "users" && method === "POST") return answer("group.add_user", () => Object.assign(record, { userIds: [...new Set([...(record.userIds ?? []), body.userId])] }));
+            return unmeasured();
         }
         if (resource === "user-groups" && rest.length === 1 && method === "GET") {
             return answer("groups.list", () => list(named(state.groups, url)));

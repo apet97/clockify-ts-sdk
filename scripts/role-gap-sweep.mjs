@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Offline gap search for the non-admin roles of the MCP server.
 //
-// For every role (owner as the control, member, project_manager, team_manager) and every settings profile (a..h) this
+// For every role (owner as the control, member, project_manager, team_manager) and every settings profile (a..i) this
 // starts scripts/mock-clockify-server.mjs in role mode on an ephemeral port, spawns the MCP server over stdio with the
 // full toolset, and records what each tool does:
 //   1-tools      every read tool, and the dry_run of every write tool whose confirmation is a preview token
@@ -292,6 +292,86 @@ export function webAppVerdict(caseId, role, profile) {
         case "webhooks.list":
         case "webhook.get_unknown":
             return verdict(false, "The webhooks section is visible to owners and admins only.", "/administration/api-webhook-settings");
+        case "task.delete":
+            return pm
+                ? verdict(true, "A project manager manages the tasks of its projects.", "/administration/user-roles-and-permissions/manager-role")
+                : verdict(false, "A role that does not manage the project creates tasks on it, if allowed, and nothing more.", "/administration/user-roles-and-permissions/regular-users");
+        case "tag.update":
+        case "tag.delete":
+            return verdict(false, "Only owners and admins edit, archive and delete tags.", "/track-time-and-expenses/categorizing-time-entries");
+        case "client.update":
+        case "client.delete":
+            return verdict(false, "Only owners and admins archive and delete clients.", "/track-time-and-expenses/categorizing-time-entries");
+        case "expense_category.create":
+            return verdict(true, "The help center describes creating an expense category in the dialog that adds an expense, without naming a role.", "/track-time-and-expenses/expenses");
+        case "project.delete_managed":
+            return verdict(true, "A project manager archives and deletes the projects it manages.", "/administration/user-roles-and-permissions/manager-role");
+        case "project.delete_not_managed":
+            return verdict(false, "A project is deleted by admins and by its manager.", "/administration/user-roles-and-permissions/who-can-do-what");
+        case "task.rate_set":
+        case "task.cost_rate_set":
+        case "project.user_cost_rate_set":
+            return pm
+                ? verdict(false, "'View hourly rates and amounts' is off for this role, so it neither sees nor sets rates.", "/administration/user-roles-and-permissions/edit-role-permissions")
+                : verdict(false, "Rates on a project are set by admins and by the project's manager.", "/administration/user-roles-and-permissions/who-can-do-what");
+        case "task.rate_set_switch_on":
+        case "task.cost_rate_set_switch_on":
+        case "project.user_cost_rate_set_switch_on":
+            return verdict(true, "With 'View hourly rates and amounts' on, the role sees and sets the rates of the projects it manages.", "/administration/user-roles-and-permissions/edit-role-permissions");
+        case "project.template_set":
+            return pm
+                ? verdict(true, "A project manager turns a project it manages into a template.", "/projects/project-templates")
+                : verdict(false, "A role that does not manage the project cannot create project templates.", "/administration/user-roles-and-permissions/regular-users");
+        case "project.memberships_replace":
+            return pm
+                ? verdict(true, "A project manager manages the access of its projects.", "/projects/managing-people-on-projects")
+                : verdict(false, "Project access is managed by admins and by the project's manager.", "/projects/managing-people-on-projects");
+        case "approval.resubmit_own_without_type":
+            return verdict(null, "The request leaves out a field that the API needs; that is not a question of role.", null);
+        case "approval.resubmit_own":
+        case "approval.resubmit_own_expense":
+        case "approval.submit_own_expense":
+            return verdict(true, "A user submits its own time and expenses for approval and adds to a pending submission.", "/track-time-and-expenses/submit-time-expenses-for-approval");
+        case "approval.submit_for_other":
+            return tm
+                ? verdict(true, "A team manager submits time for the users it manages.", "/track-time-and-expenses/submit-time-expenses-for-approval")
+                : verdict(false, "Time is submitted for somebody else by admins and by that user's team manager.", "/track-time-and-expenses/submit-time-expenses-for-approval");
+        case "expense.create_for_other":
+            return tm
+                ? verdict(true, "Team managers see and add expenses for their team members.", "/track-time-and-expenses/expenses")
+                : verdict(false, "Expenses are added for somebody else by admins and by that user's team manager.", "/track-time-and-expenses/expenses");
+        case "expense.create_for_other_switch_on":
+        case "expense.update_other_switch_on":
+        case "expense.delete_other_switch_on":
+            return verdict(true, "With 'Edit time and expenses for others' on, a team manager adds and edits the expenses of its team members.", "/track-time-and-expenses/expenses");
+        case "time_off.request_for_other":
+            return tm
+                ? verdict(true, "A team manager requests time off on behalf of its team.", "/getting-started/manage-time-off-for-your-team")
+                : verdict(false, "Time off is requested on behalf of a user by admins and by that user's team manager.", "/getting-started/manage-time-off-for-your-team");
+        case "time_off.balance_change":
+            return tm
+                ? verdict(null, "The help center lets a team manager view balances and does not say whether it changes them.", "/getting-started/manage-time-off-for-your-team")
+                : verdict(false, "Time off balances are changed by admins.", "/getting-started/manage-time-off-for-your-team");
+        case "time_off.policy_create":
+            return verdict(false, "Time off policies are created by admins.", "/track-time-and-expenses/create-manage-time-off-policy");
+        case "group.create":
+        case "group.update":
+        case "group.add_user":
+        case "group.delete":
+            return tm
+                ? verdict(null, "The help center lets 'managers with team management permissions' create and modify user groups and does not name the switch.", "/administration/user-groups")
+                : verdict(false, "User groups are managed by owners, admins and managers with team management permissions.", "/administration/user-groups");
+        case "user.rate_set_unknown":
+            return verdict(false, "The rate of a workspace member is set by admins.", "/reports/hourly-rates");
+        case "approval.approve_other_expense":
+            if (tm) return verdict(true, "'Approve expenses' is on for the Team manager role in this workspace.", "/track-time-and-expenses/approval");
+            return pm
+                ? verdict(false, "'Approve expenses' belongs to one of Project manager and Team manager at a time; this workspace gives it to Team manager.", "/track-time-and-expenses/approval")
+                : verdict(false, "The Approvals page is not available to Members; a member only submits and withdraws.", "/administration/user-roles-and-permissions/edit-role-permissions");
+        case "approvals.list_pending_switch_on":
+        case "approval.approve_other_switch_on":
+        case "approval.withdraw_approval_other_switch_on":
+            return verdict(true, "With 'Approve timesheets' on, a project manager approves the time tracked on its projects.", "/getting-started/approve-teams-time-entries");
         default:
             return verdict(null, "No web-app expectation recorded for this case.", null);
     }
@@ -780,6 +860,39 @@ async function partWrites(session, time, results) {
     many(await guarded(session, "4-writes", "clockify_shared_reports_create", { name: "Sweep shared report", type: "SUMMARY", filter: { dateRangeStart: time.iso(-7), dateRangeEnd: time.iso(1), exportType: "JSON_V1", summaryFilter: { groups: ["PROJECT"] } } }, { action: "share a report" }, () => check(mock.state.sharedReports.some((report) => report.name === "Sweep shared report"), "the shared report exists")));
     const ownEntry = mock.state.entries.find((entry) => entry.userId === fx.userId && entry.description === "Sweep entry by ids");
     if (ownEntry) many(await guarded(session, "4-writes", "clockify_entries_delete", { timeEntryId: ownEntry.id }, { action: "delete an own entry" }, () => check(!mock.state.entries.includes(ownEntry), "the entry is gone")));
+
+    // The writes measured last: what the manager of a project or of people may do, and what stays with admins. The
+    // deletions come at the end, so that every call before them finds its record. The owner was not measured on these
+    // routes, so the mock has no answer for it.
+    if (session.role === "owner") return;
+    const act = async (action, tool, args) => many(await guarded(session, "4-writes", tool, args, { action }));
+    const week = { period: "WEEKLY", periodStart: time.monday(-1) + "T00:00:00Z" };
+    const joined = fx.projects.joined.id;
+    await act("submit the own week", "clockify_approvals_submit", week);
+    await act("add time to the submitted week", "clockify_approvals_resubmit", week);
+    await act("submit the own expenses of a week", "clockify_approvals_submit_with_type", { ...week, type: "EXPENSE" });
+    await act("submit a week of the other user", "clockify_approvals_submit_for_user_with_type", { ...week, userId: fx.otherUserId, type: "TIMESHEET" });
+    await act("record an expense for the other user", "clockify_expenses_create", { amount: 12, categoryId: fx.expenseCategory.id, projectId: joined, date: time.day(-2), notes: "Sweep expense for the other user", userId: fx.otherUserId });
+    await act("request time off for the other user", "clockify_time_off_requests_create_for_user", { policyId: fx.policy.id, userId: fx.otherUserId, start: time.day(40), days: 1 });
+    await act("change a time off balance", "clockify_time_off_balances_update", { policyId: fx.policy.id, userIds: [fx.otherUserId], value: 1, note: "Sweep balance" });
+    await act("create a time off policy", "clockify_time_off_policies_create", { name: "Sweep policy" });
+    await one("create a user group", "clockify_groups_create", { name: "Sweep group" });
+    await one("rename a user group", "clockify_groups_update", { groupId: fx.group.id, name: fx.group.name });
+    await one("add the other user to a group", "clockify_groups_add_member", { groupId: fx.group.id, userId: fx.otherUserId });
+    await act("set the workspace rate of the other user", "clockify_users_set_member_rate", { userId: fx.otherUserId, rateKind: "HOURLY", amount: 10 });
+    await act("create an expense category", "clockify_expenses_categories_create", { name: "Sweep category" });
+    await one("rename a tag", "clockify_tags_update", { tagId: fx.tag.id, name: "Sweep tag, renamed" });
+    await one("archive a client", "clockify_clients_update", { clientId: fx.client.id, name: fx.client.name, archived: true });
+    await act("set the rate of a task", "clockify_tasks_set_rate", { projectId: joined, taskId: fx.tasks.joined.id, rateKind: "HOURLY", amount: 10 });
+    await act("set the cost rate of a task", "clockify_tasks_set_rate", { projectId: joined, taskId: fx.tasks.joined.id, rateKind: "COST", amount: 10 });
+    await act("set a cost rate on the joined project", "clockify_projects_set_member_rate", { projectId: joined, userId: fx.userId, rateKind: "COST", amount: 10 });
+    await act("make the joined project a template", "clockify_projects_templates_mark", { projectId: joined, isTemplate: true });
+    await act("replace the members of the joined project", "clockify_projects_memberships_update", { projectId: joined, memberships: [{ userId: fx.userId }] });
+    await act("delete a user group", "clockify_groups_delete", { groupId: fx.group.id });
+    await act("delete a tag", "clockify_tags_delete", { tagId: fx.tag.id });
+    await act("delete a client", "clockify_clients_delete", { clientId: fx.client.id });
+    await act("delete a task of the joined project", "clockify_tasks_delete", { projectId: joined, taskId: fx.tasks.joined.id });
+    await act("delete the joined project", "clockify_projects_delete", { projectId: joined });
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

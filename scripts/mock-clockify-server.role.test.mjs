@@ -324,9 +324,9 @@ test("profile g: a team manager edits and deletes another user's entry, and the 
 
 test("a route without a matrix case is a 404 for a member and is logged with case null", async () => {
     await withMock({ role: "member", profile: "a" }, async ({ mock, workspace, call }) => {
-        const answer = await call("DELETE", workspace + "/tags/" + FX.tag.id);
+        const answer = await call("DELETE", workspace + "/custom-fields/" + FX.customField.id);
         assert.deepEqual([answer.status, answer.body], [404, { code: "not_found", message: "Mock route not found" }]);
-        assert.deepEqual(mock.requests.at(-1), { method: "DELETE", path: "/workspaces/" + mock.workspaceId + "/tags/" + FX.tag.id, status: 404, case: null });
+        assert.deepEqual(mock.requests.at(-1), { method: "DELETE", path: "/workspaces/" + mock.workspaceId + "/custom-fields/" + FX.customField.id, status: 404, case: null });
     });
     assert.throws(() => createMockClockifyServer({ roleProfile: { matrix, role: "admin", profile: "a" } }), /mock role must be one of/);
     assert.throws(() => createMockClockifyServer({ roleProfile: { matrix, role: "member", profile: "z" } }), /mock profile must be one of/);
@@ -349,5 +349,127 @@ test("default mode is unchanged", async () => {
         const missing = await call("GET", workspace + "/approval-requests");
         assert.deepEqual([missing.status, missing.body], [404, { code: "not_found", message: "Mock route not found" }]);
         assert.deepEqual(mock.requests[0], { method: "GET", path: "/user", status: 200 });
+    });
+});
+
+test("the routes behind the remaining web app actions answer as each role was measured", async () => {
+    const RATES_OFF = { message: "Action not allowed. Enable rates in your workspace settings.", code: 501 };
+    const TYPE_MISSING = { message: "type is null but nullable is false", code: 501 };
+    const period = { period: "WEEKLY", periodStart: "2099-06-01T00:00:00Z" };
+    const expenseFor = (workspace, userId) => {
+        const form = new FormData();
+        for (const [name, value] of Object.entries({ amount: "12.5", categoryId: FX.expenseCategory.id, date: "2099-06-03T00:00:00Z", userId, projectId: FX.projects.joined.id, notes: "For a team member" })) form.set(name, value);
+        return fetch(workspace + "/expenses", { method: "POST", body: form });
+    };
+    for (const role of ["member", "team_manager", "project_manager"]) {
+        await withMock({ role, profile: "a" }, async ({ mock, workspace, call }) => {
+            const manager = role === "project_manager";
+            const team = role === "team_manager";
+            const joined = workspace + "/projects/" + FX.projects.joined.id;
+            const check = async (method, url, body, status, caseId, errorBody = DENIED) => {
+                const response = await call(method, url, body);
+                assert.deepEqual([response.status, mock.requests.at(-1).case], [status, caseId], role + " " + caseId);
+                if (status >= 400) assert.deepEqual(response.body, errorBody, role + " " + caseId);
+                return response;
+            };
+            // Tags, clients and expense categories: every role may add a tag or a client, none may change or remove one.
+            await check("PUT", workspace + "/tags/" + FX.tag.id, { name: "Edited" }, 403, "tag.update");
+            await check("DELETE", workspace + "/tags/" + FX.tag.id, undefined, 403, "tag.delete");
+            await check("PUT", workspace + "/clients/" + FX.client.id, { name: "Edited", archived: true }, 403, "client.update");
+            await check("DELETE", workspace + "/clients/" + FX.client.id, undefined, 403, "client.delete");
+            await check("POST", workspace + "/expenses/categories", { name: "Meals" }, 403, "expense_category.create");
+            assert.deepEqual([mock.state.tags.length, mock.state.clients.length], [1, 1], role);
+
+            // A project: only its manager deletes a task, replaces the members or deletes it; rates need their switch.
+            const task = await call("POST", joined + "/tasks", { name: "To delete" });
+            assert.equal(task.status, 201, role);
+            await check("DELETE", joined + "/tasks/" + task.body.id, undefined, manager ? 200 : 403, "task.delete");
+            const rateBody = manager ? RATES_OFF : DENIED;
+            await check("PUT", joined + "/tasks/" + FX.tasks.joined.id + "/hourly-rate", { amount: 100 }, 403, "task.rate_set", rateBody);
+            await check("PUT", joined + "/tasks/" + FX.tasks.joined.id + "/cost-rate", { amount: 100 }, 403, "task.cost_rate_set", rateBody);
+            await check("PUT", joined + "/users/" + mock.userId + "/cost-rate", { amount: 100 }, 403, "project.user_cost_rate_set", rateBody);
+            const template = await check("PATCH", joined + "/template", { isTemplate: true }, 200, "project.template_set");
+            assert.equal(template.body.template, true, role);
+            await check("PATCH", joined + "/memberships", { memberships: [{ userId: mock.userId }] }, manager ? 200 : 403, "project.memberships_replace");
+            await check("DELETE", workspace + "/projects/" + FX.projects.public.id, undefined, 403, "project.delete_not_managed");
+
+            // Adding to a submission needs the type of the request.
+            const submitted = await call("POST", workspace + "/approval-requests", period);
+            assert.equal(submitted.status, 201, role);
+            await check("POST", workspace + "/approval-requests/resubmit-entries-for-approval", period, 400, "approval.resubmit_own_without_type", TYPE_MISSING);
+            const added = await check("POST", workspace + "/approval-requests/resubmit-entries-for-approval", { ...period, type: "TIMESHEET" }, 200, "approval.resubmit_own");
+            assert.equal(added.body.id, submitted.body.id, role);
+            const expenses = await check("POST", workspace + "/approval-requests/EXPENSE", period, 201, "approval.submit_own_expense");
+            assert.equal(expenses.body.type, "EXPENSE", role);
+
+            // For a team member or the team: a team manager submits a week and requests time off, and nothing else.
+            await check("POST", workspace + "/approval-requests/users/" + FX.otherUserId, period, team ? 201 : 403, "approval.submit_for_other");
+            const expense = await expenseFor(workspace, FX.otherUserId);
+            assert.deepEqual([expense.status, mock.requests.at(-1).case], [403, "expense.create_for_other"], role);
+            const dayOff = { note: "For a team member", timeOffPeriod: { period: { start: "2099-06-10", days: 1 } } };
+            await check("POST", workspace + "/time-off/policies/" + FX.policy.id + "/users/" + FX.otherUserId + "/requests", dayOff, team ? 200 : 403, "time_off.request_for_other");
+            await check("PATCH", workspace + "/time-off/balance/policy/" + FX.policy.id, { note: "More", userIds: [FX.otherUserId], value: 1 }, 403, "time_off.balance_change");
+            await check("POST", workspace + "/time-off/policies", { name: "Another policy" }, 403, "time_off.policy_create");
+            await check("POST", workspace + "/user-groups", { name: "Another group" }, 403, "group.create");
+            await check("PUT", workspace + "/user-groups/" + FX.group.id, { name: FX.group.name }, 403, "group.update");
+            await check("POST", workspace + "/user-groups/" + FX.group.id + "/users", { userId: FX.otherUserId }, 403, "group.add_user");
+            await check("DELETE", workspace + "/user-groups/" + FX.group.id, undefined, 403, "group.delete");
+            await check("PUT", workspace + "/users/" + FX.otherUserId + "/hourly-rate", { amount: 100 }, 403, "user.rate_set_unknown");
+            assert.equal(mock.requests.at(-1).derived, "refused_first", role);
+
+            // The manager of a project deletes it; the others have no project to delete.
+            if (manager) await check("DELETE", joined, undefined, 200, "project.delete_managed");
+            assert.equal(mock.state.projects.some((item) => item.id === FX.projects.joined.id), !manager, role);
+        });
+    }
+});
+
+test("with their switches on: a team manager keeps a team member's expenses, a project manager sets every rate and approves", async () => {
+    await withMock({ role: "team_manager", profile: "g" }, async ({ mock, workspace }) => {
+        const form = (fields) => {
+            const body = new FormData();
+            for (const [name, value] of Object.entries(fields)) body.set(name, value);
+            return body;
+        };
+        const fields = { amount: "12.5", categoryId: FX.expenseCategory.id, date: "2099-06-03T00:00:00Z", userId: FX.otherUserId, projectId: FX.projects.joined.id, notes: "For a team member" };
+        const made = await fetch(workspace + "/expenses", { method: "POST", body: form(fields) });
+        const expense = await made.json();
+        assert.deepEqual([made.status, expense.userId, mock.requests.at(-1).case], [201, FX.otherUserId, "expense.create_for_other_switch_on"]);
+        const changed = await fetch(workspace + "/expenses/" + expense.id, { method: "PUT", body: form({ ...fields, notes: "Edited", changeFields: "NOTES" }) });
+        assert.deepEqual([changed.status, (await changed.json()).notes, mock.requests.at(-1).case], [200, "Edited", "expense.update_other_switch_on"]);
+        const gone = await fetch(workspace + "/expenses/" + expense.id, { method: "DELETE" });
+        assert.deepEqual([gone.status, mock.requests.at(-1).case], [200, "expense.delete_other_switch_on"]);
+    });
+    await withMock({ role: "project_manager", profile: "h" }, async ({ mock, workspace, call }) => {
+        const joined = workspace + "/projects/" + FX.projects.joined.id;
+        for (const [route, caseId] of [
+            ["/tasks/" + FX.tasks.joined.id + "/hourly-rate", "task.rate_set_switch_on"],
+            ["/tasks/" + FX.tasks.joined.id + "/cost-rate", "task.cost_rate_set_switch_on"],
+            ["/users/" + mock.userId + "/cost-rate", "project.user_cost_rate_set_switch_on"],
+        ]) {
+            const rated = await call("PUT", joined + route, { amount: 100 });
+            assert.deepEqual([rated.status, mock.requests.at(-1).case], [200, caseId]);
+        }
+    });
+    await withMock({ role: "project_manager", profile: "i" }, async ({ mock, workspace, call }) => {
+        const pending = await call("GET", workspace + "/approval-requests?status=PENDING");
+        assert.deepEqual([pending.status, pending.body.length, mock.requests.at(-1).case], [200, 1, "approvals.list_pending_switch_on"]);
+        const approved = await call("PATCH", workspace + "/approval-requests/" + FX.otherApprovalRequestId, { state: "APPROVED" });
+        assert.deepEqual([approved.status, approved.body.status.state, mock.requests.at(-1).case], [200, "APPROVED", "approval.approve_other_switch_on"]);
+        const withdrawn = await call("PATCH", workspace + "/approval-requests/" + FX.otherApprovalRequestId, { state: "WITHDRAWN_APPROVAL" });
+        assert.deepEqual([withdrawn.status, mock.requests.at(-1).case], [200, "approval.withdraw_approval_other_switch_on"]);
+    });
+});
+
+test("the owner, who was not measured on the routes of the last round, still gets an answer on them", async () => {
+    await withMock({ role: "owner", profile: "a" }, async ({ workspace }) => {
+        const response = await fetch(workspace + "/user-groups/" + FX.group.id + "/users", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ userId: FX.otherUserId }),
+            signal: AbortSignal.timeout(3000),
+        });
+        assert.equal(response.status, 200);
+        assert.ok((await response.json()).userIds.includes(FX.otherUserId));
     });
 });
