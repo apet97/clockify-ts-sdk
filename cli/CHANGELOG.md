@@ -5,6 +5,10 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
 
 ## [Unreleased]
 
+### Changed
+
+- Name lookups, follow-up selectors and the `api` write check drop guards that changed nothing; output is the same.
+
 ## [0.2.0] — 2026-12-10
 
 ### Added

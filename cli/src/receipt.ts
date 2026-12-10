@@ -38,8 +38,8 @@ export function followUpSelectors(config: CliConfig): string[] {
     const words: string[] = [];
     if (config.profile !== undefined) words.push("--profile", config.profile);
     if (config.workspaceId !== undefined) words.push("--workspace", config.workspaceId);
-    if (config.baseUrl !== undefined && URL.canParse(config.baseUrl)) {
-        const url = new URL(config.baseUrl);
+    const url = config.baseUrl && URL.parse(config.baseUrl);
+    if (url) {
         words.push("--base-url", url.origin + (url.pathname === "/" ? "" : url.pathname));
     } else if (config.region !== undefined || config.subdomain !== undefined) {
         if (config.region !== undefined) words.push("--region", config.region);
@@ -59,7 +59,7 @@ export function rememberFollowUp(program: object, selectors: readonly string[]):
 }
 
 export function rememberedFollowUp(program: object | undefined): readonly string[] | undefined {
-    return program === undefined ? undefined : remembered.get(program);
+    return program && remembered.get(program);
 }
 
 /** Every `clk115 …` command quoted in a text, with the selectors of this run in front. */
