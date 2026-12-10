@@ -76,7 +76,9 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
   before. Where daylight saving skips midnight (America/Santiago on 2023-09-03 and 2024-09-08, America/Havana on
   2024-03-10, America/Asuncion on 2022-10-02) it returned 23:00 of the day before, so a window built from it moved the
   last hour of the day before into the next day. It now returns 01:00 local there, and the first of two midnights
-  where midnight repeats. Days of the years 0 to 99 are read as those years, not as 1900 to 1999.
+  where midnight repeats. A day that a fall-back splits in two, such as 2010-03-05 in Antarctica/Casey, is not one
+  interval; there it returns the start of one of its parts. Days of the years 0 to 99 are read as those years, not as
+  1900 to 1999.
 - `entryStartsIn` compares an entry's start and the bounds at the precision they are written in. It cut digits past
   the millisecond, so an entry 0.5 ms before a bound counted as inside a window that starts there and outside one
   that ends there. `entryListBounds` moves such an end bound out to the next millisecond.

@@ -203,8 +203,9 @@ test("the facts of a response keep the listed fields only, and of a word field o
 });
 
 // A fake invoice list for the owner: someone else may add an invoice while the round runs, and the round stops at the
-// step named stopAt (a 409 is outside every allowed set).
-function invoiceWorld({ stopAt, others = [], replaceOriginal = false }) {
+// step named stopAt (a 409 is outside every allowed set). With deleteAnswers, a DELETE gets that status and removes
+// nothing, as for an invoice Clockify still lists after its delete.
+function invoiceWorld({ stopAt, others = [], replaceOriginal = false, deleteAnswers }) {
     const original = "a".repeat(24);
     const invoices = [original, ...others];
     const deleted = [];
@@ -221,6 +222,7 @@ function invoiceWorld({ stopAt, others = [], replaceOriginal = false }) {
         if (method === "POST" && last === "invoices") return { status: 201, body: { id: make(), items: [] } };
         if (method === "DELETE" && /^[0-9a-f]{24}$/.test(last)) {
             deleted.push(last);
+            if (deleteAnswers !== undefined) return { status: deleteAnswers, body: null };
             const index = invoices.indexOf(last);
             if (index !== -1) invoices.splice(index, 1);
             return { status: index === -1 ? 404 : 200, body: null };
@@ -272,6 +274,18 @@ test("the invoice cleanup removes the invoices the round made, by the ids their 
     assert.equal(compareStates(before, after).equal, false);
     assert.equal(compareStates(before, after).checks.invoiceIds, false);
     assert.equal(compareStates(before, { ...before }).checks.invoiceIds, true);
+});
+
+test("the invoice cleanup fails and keeps its undo when a DELETE answers 404 or 200 but the list still holds the round's invoice", async () => {
+    for (const status of [404, 200]) {
+        const world = invoiceWorld({ stopAt: "payments", deleteAnswers: status });
+        await assert.rejects(wsr.invoiceChain(world.ctx), (error) => error.reason === "contradiction");
+        const made = [...world.r.created.invoices];
+        const [left] = await world.r.cleanup();
+        assert.deepEqual(world.deleted, made);
+        assert.deepEqual([left.ok, left.roundLeft, left.originalsMissing], [false, 2, 0], "DELETE " + status);
+        assert.deepEqual(world.r.undo.map((entry) => entry.name), ["invoices"], "DELETE " + status);
+    }
 });
 
 test("the approved-week step sends nothing unless the run allows the approval request it leaves for good", async () => {

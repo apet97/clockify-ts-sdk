@@ -60,6 +60,10 @@ describe("startOfDayIn", () => {
         expect(startOfDayIn("2024-11-04", "America/Havana")).toBe("2024-11-04T05:00:00.000Z");
         expect(startOfDayIn("2024-04-06", "America/Santiago")).toBe("2024-04-06T03:00:00.000Z");
         expect(startOfDayIn("2024-04-07", "America/Santiago")).toBe("2024-04-07T04:00:00.000Z");
+        // East of UTC the first guess lands on the second midnight. Amman went from UTC+3 to UTC+2 at 01:00 on
+        // 2019-10-25, Magadan from UTC+12 to UTC+10 at 02:00 on 2014-10-26: both days start at their first midnight.
+        expect(startOfDayIn("2019-10-25", "Asia/Amman")).toBe("2019-10-24T21:00:00.000Z");
+        expect(startOfDayIn("2014-10-26", "Asia/Magadan")).toBe("2014-10-25T12:00:00.000Z");
     });
 
     it.each(ZONES)("starts every day from 2022 to 2024 in %s at the earliest instant of that local date", (zone) => {

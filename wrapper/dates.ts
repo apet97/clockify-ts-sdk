@@ -242,6 +242,9 @@ export function isExactWeeklyRange(startValue: unknown, endValue: unknown): bool
  * "2023-10-11T07:00:00.000Z" for 2023-10-11 in America/Los_Angeles: the earliest instant whose local date there is that
  * day, so the millisecond before it is on the day before. Where daylight saving skips midnight, as in America/Santiago
  * on 2023-09-03, that is the first instant after the skip (01:00 local); where midnight happens twice, the first one.
+ * The limit: where a fall-back moves the local date back across midnight, as in Antarctica/Casey on 2010-03-05 (02:00
+ * back to 23:00 the day before), the day is not one interval, and the result is the start of one of its parts (there,
+ * the second).
  * Throws a RangeError for a day that is not in the calendar or a zone that does not exist.
  */
 export function startOfDayIn(day: string, timeZone: string): string {
