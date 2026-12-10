@@ -72,12 +72,14 @@ function bulkCreateCase(concurrency, server = latency) {
 }
 
 // W3, W4: reads (by-id GET of seeded clients) or creates through mapBounded under a server fault.
-function faultedCase(kind, concurrency, server, counts) {
+// pace: requests per second of a createRequestPacer around the counting fetch (none by default).
+function faultedCase(kind, concurrency, server, counts, pace) {
     return {
-        params: (size) => ({ count: pick(size, ...counts), concurrency, kind }),
+        params: (size) => ({ count: pick(size, ...counts), concurrency, kind, pace }),
         server: () => ({ total: 200, ...server }),
         async run(ctx, p) {
-            const client = ctx.client();
+            const pacer = p.pace === undefined ? undefined : ctx.sdk.createRequestPacer({ requestsPerSecond: p.pace, fetch: ctx.fetch });
+            const client = ctx.client(pacer ? { fetch: pacer.fetch } : {});
             const items = Array.from({ length: p.count }, (_, i) => i);
             const call = kind === "reads"
                 ? (i) => client.clients.get({ workspaceId: ws, clientId: ctx.idFor(i % 200) })
@@ -89,7 +91,7 @@ function faultedCase(kind, concurrency, server, counts) {
                 const key = code ?? errorClass;
                 errors[key] = (errors[key] ?? 0) + 1;
             }
-            return { ok: result.ok.length, failures: result.failures.length, errors, kind, concurrency };
+            return { ok: result.ok.length, failures: result.failures.length, errors, kind, concurrency, ...(pacer ? { pacer: pacer.stats() } : {}) };
         },
     };
 }
@@ -228,9 +230,9 @@ export const WORKLOADS = {
     W4: {
         title: "Trial-like limiter, 20 req/s, 429 without headers",
         cases: Object.fromEntries([
-            ...["reads", "creates"].flatMap((kind) => [4, 8, 16].map((c) => [
-                `${kind}-c${c}`, faultedCase(kind, c, { latencyMs: 30, jitterMs: 10, rateLimit: { rps: 20 } }, [60, 600]),
-            ])),
+            ...["reads", "creates"].flatMap((kind) => [4, 8, 16].flatMap((c) => [undefined, 15, 18].map((pace) => [
+                `${kind}-c${c}${pace ? `-pace${pace}` : ""}`, faultedCase(kind, c, { latencyMs: 30, jitterMs: 10, rateLimit: { rps: 20 } }, [60, 600], pace),
+            ]))),
             ["reads-c8-retry-after", faultedCase("reads", 8, { latencyMs: 30, jitterMs: 10, rateLimit: { rps: 20, retryAfter: 1 } }, [60, 600])],
         ]),
     },
