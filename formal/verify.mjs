@@ -30,7 +30,7 @@ TLA2TOOLS_JAR names another jar; a different sha256 is then a warning.`;
 
 const FORMAL = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(FORMAL, "..");
-const SYNC_COMMIT = "61470a8a26fb89f8c1ff798a101ee24a4de08df2";
+const SYNC_COMMIT = "2ab69005e59e7171bf7667f19151c33305009206";
 const JAR_VERSION = "v1.7.4";
 const JAR_SHA256 = "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88";
 const DEFAULT_JAR = path.join(homedir(), ".cache", "tla2tools", JAR_VERSION, "tla2tools.jar");
