@@ -20,6 +20,12 @@ export interface WorkspaceAccess {
     everyoneSeesAssignments?: boolean;
     /** The timesheet approval period, when timesheets are approved in the workspace. */
     approvalPeriod?: string;
+    /** Whether timesheets are approved in the workspace, when the settings say. */
+    approvalEnabled?: boolean;
+    /** The roles that approve timesheets, `approvalSettings.approvalRoles`: PROJECT_MANAGER or TEAM_MANAGER, and ADMIN. */
+    approvalRoles?: string[];
+    /** The roles that approve expenses, `expenseApprovalSettings.approvalRoles`. */
+    expenseApprovalRoles?: string[];
     weekStart?: string;
 }
 
@@ -79,7 +85,11 @@ export function readWorkspaceAccess(workspace: unknown): WorkspaceAccess | undef
     const settings = (workspace as { workspaceSettings?: Record<string, unknown> } | null)?.workspaceSettings;
     if (settings == null || typeof settings !== "object") return undefined;
     const pages = settings.adminOnlyPages;
-    const approval = settings.approvalSettings as { approvalEnabled?: unknown; approvalPeriod?: unknown } | undefined;
+    const approval = settings.approvalSettings as { approvalEnabled?: unknown; approvalPeriod?: unknown; approvalRoles?: unknown } | undefined;
+    const expenseApproval = settings.expenseApprovalSettings as { approvalRoles?: unknown } | undefined;
+    const roleList = (value: unknown) => (Array.isArray(value) ? value.filter((role): role is string => typeof role === "string") : undefined);
+    const approvalRoles = roleList(approval?.approvalRoles);
+    const expenseApprovalRoles = roleList(expenseApproval?.approvalRoles);
     const scheduling = settings.schedulingSettings as { everyoneCanSeeAllAssignments?: unknown } | undefined;
     return {
         requiredFields: requiredEntryFields(settings),
@@ -92,6 +102,9 @@ export function readWorkspaceAccess(workspace: unknown): WorkspaceAccess | undef
         ...(typeof settings.canManagerEditUsersTime === "boolean" ? { managersEditTeamTime: settings.canManagerEditUsersTime } : {}),
         ...(typeof scheduling?.everyoneCanSeeAllAssignments === "boolean" ? { everyoneSeesAssignments: scheduling.everyoneCanSeeAllAssignments } : {}),
         ...(approval?.approvalEnabled === true && typeof approval.approvalPeriod === "string" ? { approvalPeriod: approval.approvalPeriod } : {}),
+        ...(typeof approval?.approvalEnabled === "boolean" ? { approvalEnabled: approval.approvalEnabled } : {}),
+        ...(approvalRoles ? { approvalRoles } : {}),
+        ...(expenseApprovalRoles ? { expenseApprovalRoles } : {}),
         ...(typeof settings.weekStart === "string" ? { weekStart: settings.weekStart } : {}),
     };
 }
@@ -326,6 +339,19 @@ export interface AccessLimit {
     setting: string;
     where: string;
     effect: string;
+    /** "applies" when the workspace says it holds for this caller; "conditional" when the value does not name the role it limits. */
+    state?: "applies" | "conditional";
+    /** The matrix row (`matrix:<case>`) or the heading of docs/roles-and-permissions.md (`docs:<anchor>`) it rests on. */
+    source?: string;
+}
+
+export type AccessState = "allowed" | "denied" | "conditional" | "unknown";
+
+export interface AccessStatement {
+    state: AccessState;
+    text: string;
+    /** The matrix row (`matrix:<case>`) or the heading of docs/roles-and-permissions.md (`docs:<anchor>`) it rests on. */
+    source: string;
 }
 
 export interface AccessReport {
@@ -336,8 +362,12 @@ export interface AccessReport {
     admin: boolean;
     requiredFields: RequiredField[];
     limits: AccessLimit[];
+    /** The texts of the allowed statements. */
     can: string[];
+    /** The texts of the denied statements. */
     cannot: string[];
+    /** Every statement, allowed, denied, conditional or unknown, with what it rests on. */
+    statements: AccessStatement[];
 }
 
 const ADMIN_ROLES = new Set(["OWNER", "WORKSPACE_ADMIN"]);
@@ -353,6 +383,54 @@ function roleLabel(roles: readonly string[] | "hidden" | "unknown", admin: boole
     return managed.length > 0 ? managed.join(" and ") : "member";
 }
 
+const SWITCHES_DOC = "docs:the-switches-in-the-api";
+
+/** Who approves timesheets or expenses: the holder of the approval role, read from the workspace when it says. */
+function approvalStatement(
+    kind: "timesheets" | "expenses",
+    roles: readonly string[] | undefined,
+    approvalRoles: readonly string[] | undefined,
+): AccessStatement {
+    const pm = roles?.includes("PROJECT_MANAGER") ?? false;
+    const tm = roles?.includes("TEAM_MANAGER") ?? false;
+    const anyone = `approve other people's ${kind}`;
+    const proven = kind === "timesheets" ? "approval.approve_other" : "approval.approve_other_expense";
+    if (roles === undefined) return { state: "unknown", text: anyone, source: `matrix:${proven}` };
+    if (!pm && !tm) return { state: "denied", text: anyone, source: `matrix:${proven}` };
+    if (approvalRoles === undefined) {
+        return {
+            state: "conditional",
+            text: `approve other people's ${kind} if Approve ${kind} is given to your role (Project manager or Team manager, one of the two)`,
+            source: SWITCHES_DOC,
+        };
+    }
+    if (pm && approvalRoles.includes("PROJECT_MANAGER")) {
+        return { state: "allowed", text: `approve ${kind} that hold time on projects you manage`, source: "matrix:approval.approve_other_switch_on" };
+    }
+    if (tm && approvalRoles.includes("TEAM_MANAGER")) {
+        return { state: "allowed", text: `approve the ${kind} of the users you manage`, source: `matrix:${proven}` };
+    }
+    const holder = approvalRoles.includes("PROJECT_MANAGER") ? "Project manager" : approvalRoles.includes("TEAM_MANAGER") ? "Team manager" : "owners and admins";
+    return {
+        state: "denied",
+        text: `${anyone} (Approve ${kind} is given to the ${holder} role)`,
+        source: approvalRoles.includes("PROJECT_MANAGER") ? "matrix:approval.approve_other_switch_on" : `matrix:${proven}`,
+    };
+}
+
+/** What "Their own only" leaves to this role: the setting does not say which role it is set for. */
+function ownOnlyEffect(roles: readonly string[] | undefined): string {
+    const where = "Where it is set to Their own only for your role";
+    if (roles === undefined) {
+        return `${where}: a member sees only their own time; a project manager still sees the time on projects they manage in reports, and a team manager the time of the users they manage.`;
+    }
+    const pm = roles.includes("PROJECT_MANAGER");
+    const tm = roles.includes("TEAM_MANAGER");
+    if (tm) return `${where}: you still see the entries and reports of the users you manage; other people's time is refused.`;
+    if (pm) return `${where}: other people's entries are refused; reports still show the time on projects you manage.`;
+    return `${where}: other people's entries are refused and reports show only your own time.`;
+}
+
 export function accessReport(known: readonly string[] | "hidden" | "unknown", access: WorkspaceAccess | undefined): AccessReport {
     const roles = typeof known === "string" ? undefined : known;
     const admin = roles?.some((role) => ADMIN_ROLES.has(role)) ?? false;
@@ -363,55 +441,74 @@ export function accessReport(known: readonly string[] | "hidden" | "unknown", ac
             setting: ROLE_SETTINGS.requiredFields.name,
             where: ROLE_SETTINGS.requiredFields.where,
             effect: `Every time entry needs ${fieldList(requiredFields)}. A timer starts without them but cannot be stopped until they are set.`,
+            state: "applies",
+            source: "docs:where-the-permissions-are-set",
         });
     }
+    const finish = (statements: AccessStatement[]): AccessReport => ({
+        role: roleLabel(known, admin),
+        roles: typeof known === "string" ? known : [...known],
+        admin,
+        requiredFields,
+        limits,
+        can: statements.filter((statement) => statement.state === "allowed").map((statement) => statement.text),
+        cannot: statements.filter((statement) => statement.state === "denied").map((statement) => statement.text),
+        statements,
+    });
     if (admin) {
-        return {
-            role: roleLabel(known, admin),
-            roles: [...(roles ?? [])],
-            admin,
-            requiredFields,
-            limits,
-            can: ["everything the workspace plan allows"],
-            cannot: [],
-        };
+        return finish([{ state: "allowed", text: "everything the workspace plan allows", source: "docs:the-roles" }]);
     }
-    const can = [
-        "track and log time on public projects and on projects you belong to",
-        "edit and delete your own entries",
-        "submit your own timesheet, request time off, record your own expenses",
+    // "hidden": the user list is closed, so the caller is not an admin, but which manager role it holds is not known.
+    const notAdmin = known !== "unknown";
+    const adminOnly = (text: string, proven: string): AccessStatement => ({ state: notAdmin ? "denied" : "unknown", text, source: `matrix:${proven}` });
+    const pm = roles?.includes("PROJECT_MANAGER") ?? false;
+    const tm = roles?.includes("TEAM_MANAGER") ?? false;
+    const statements: AccessStatement[] = [
+        { state: "allowed", text: "track and log time on public projects and on projects you belong to", source: "matrix:entry.update_own" },
+        { state: "allowed", text: "edit and delete your own entries", source: "matrix:entry.update_own" },
+        { state: "allowed", text: "submit your own timesheet, request time off, record your own expenses", source: "matrix:approval.submit_own" },
+        adminOnly("invoices and webhooks (owners and admins only)", "invoices.list"),
+        adminOnly("create a shared report link through the API (in the web app: Reports, then the share icon)", "shared_report.create_own"),
     ];
-    const cannot = ["invoices and webhooks (owners and admins only)", "create a shared report link through the API (in the web app: Reports, then the share icon)"];
-    const teamManager = roles?.includes("TEAM_MANAGER") ?? false;
-    if (teamManager && access?.managersEditTeamTime === true) can.push("add or change time for the users you manage");
-    else cannot.push("add or change another user's time");
-    if (roles?.includes("PROJECT_MANAGER")) can.push("change the projects you manage: tasks, estimate, members");
-    else cannot.push("change a project's settings, estimate or members (its manager or an admin can)");
-    if (roles?.includes("TEAM_MANAGER")) can.push("see and approve your team's timesheets and time off");
-    else cannot.push("approve other people's timesheets or time off");
+    if (roles === undefined) statements.push({ state: "unknown", text: "add or change another user's time", source: "matrix:entry.update_other" });
+    else if (!tm) statements.push({ state: "denied", text: "add or change another user's time", source: "matrix:entry.update_other" });
+    else if (access?.managersEditTeamTime === true) statements.push({ state: "allowed", text: "add or change time for the users you manage", source: "matrix:entry.update_other_switch_on" });
+    else if (access?.managersEditTeamTime === false) statements.push({ state: "denied", text: "add or change another user's time", source: "matrix:entry.update_other" });
+    else statements.push({ state: "conditional", text: "add or change time for the users you manage if Edit time and expenses for others is on", source: SWITCHES_DOC });
+    if (pm) statements.push({ state: "allowed", text: "change the projects you manage: tasks, estimate, members", source: "matrix:project.update_joined" });
+    else statements.push({ state: roles === undefined ? "unknown" : "denied", text: "change a project's settings, estimate or members (its manager or an admin can)", source: "matrix:project.update_not_managed" });
+    if (access?.approvalEnabled !== false) statements.push(approvalStatement("timesheets", roles, access?.approvalRoles));
+    if (access?.expenseApprovalRoles !== undefined || roles === undefined || (!pm && !tm)) {
+        statements.push(approvalStatement("expenses", roles, access?.expenseApprovalRoles));
+    }
+    statements.push({
+        state: "conditional",
+        text: "approve time off when a time-off policy names you, or a role you hold, as its approver",
+        source: "docs:time-off-expenses-and-scheduling",
+    });
     if (access) {
-        const closed = (setting: RoleSetting, effect: string) => limits.push({ setting: setting.name, where: setting.where, effect });
+        // These values hold one setting for the workspace and do not say which role a switch is off for.
+        const maybe = (setting: RoleSetting, effect: string, source: string) =>
+            limits.push({ setting: setting.name, where: setting.where, effect, state: "conditional", source });
         if (access.adminOnlyPages.includes("PROJECT")) {
-            closed(ROLE_SETTINGS.projectsInformation, "Off for at least one role, which is then refused the task lists. The time tools and clockify_tasks_list read the tasks from the project instead.");
+            maybe(ROLE_SETTINGS.projectsInformation, "Off for at least one role. Where it is off, the task lists are refused; the time tools and clockify_tasks_list read the tasks from the project instead.", "docs:access-projects-information-off");
         }
         if (access.adminOnlyPages.includes("TEAM")) {
-            closed(ROLE_SETTINGS.teamInformation, "Off for at least one role, which is then refused the user and group lists. Pass user IDs, or use your own name.");
+            maybe(ROLE_SETTINGS.teamInformation, "Off for at least one role. Where it is off, the user and group lists are refused. Pass user IDs, or use your own name.", "docs:access-reports-access-team-information-and-view-project-status-off");
         }
-        if (access.onlyAdminsCreateProject) closed(ROLE_SETTINGS.createProjects, "Creating projects and clients is refused.");
-        if (access.onlyAdminsCreateTask) closed(ROLE_SETTINGS.createTasks, "Creating and editing tasks is refused.");
-        if (access.onlyAdminsCreateTag) closed(ROLE_SETTINGS.createTags, "Creating tags is refused.");
-        if (access.onlyAdminsSeeBillableRates) closed(ROLE_SETTINGS.rates, "Rates and amounts are left out of entries and reports for this role.");
-        if (teamManager && access.managersEditTeamTime === false) {
-            closed(ROLE_SETTINGS.editOthersTime, "Off: a team manager cannot add or change time for the users they manage.");
+        if (access.onlyAdminsCreateProject) maybe(ROLE_SETTINGS.createProjects, "Where it is off for your role, creating projects and clients is refused.", "docs:creation-switches-off");
+        if (access.onlyAdminsCreateTask) maybe(ROLE_SETTINGS.createTasks, "Where it is off for your role, creating and editing tasks is refused.", "docs:creation-switches-off");
+        if (access.onlyAdminsCreateTag) maybe(ROLE_SETTINGS.createTags, "Where it is off for your role, creating tags is refused.", "docs:creation-switches-off");
+        if (access.onlyAdminsSeeBillableRates) maybe(ROLE_SETTINGS.rates, "Where it is off for your role, rates and amounts are left out of entries and reports.", "docs:view-hourly-rates-and-amounts-on");
+        if (tm && access.managersEditTeamTime === false) {
+            limits.push({ setting: ROLE_SETTINGS.editOthersTime.name, where: ROLE_SETTINGS.editOthersTime.where, effect: "Off: a team manager cannot add or change time for the users they manage.", state: "applies", source: "matrix:entry.update_other" });
         }
         if (access.everyoneSeesAssignments === false) {
-            closed(ROLE_SETTINGS.assignmentsVisibility, 'Off for at least one role, which is then refused the assignments of other people. A role with "Create and manage assignments" still sees them.');
+            maybe(ROLE_SETTINGS.assignmentsVisibility, 'Off for at least one role, which is then refused the assignments of other people. A role with "Create and manage assignments" still sees them.', "docs:view-everyones-assignments-and-edit-time-and-expenses-for-others-on");
         }
-        if (access.onlyAdminsSeeAllTimeEntries) {
-            closed(ROLE_SETTINGS.timeVisibility, 'Set to "Their own only": other people\'s entries are refused and reports show only your own time.');
-        }
+        if (access.onlyAdminsSeeAllTimeEntries) maybe(ROLE_SETTINGS.timeVisibility, ownOnlyEffect(roles), "docs:their-own-only");
     }
-    return { role: roleLabel(known, admin), roles: typeof known === "string" ? known : [...known], admin, requiredFields, limits, can, cannot };
+    return finish(statements);
 }
 
 /** The report in one line, for a diagnostic check. */

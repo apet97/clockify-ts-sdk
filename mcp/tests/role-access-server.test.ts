@@ -139,11 +139,12 @@ describe("clockify_status tells the role what it may do", () => {
     });
 
     it("reports what a project manager and a team manager gain", async () => {
-        const status = await call(roleContext(OPEN, ownAccount(["PROJECT_MANAGER", "TEAM_MANAGER"])), "clockify_status");
+        const access = { ...OPEN, approvalRoles: ["TEAM_MANAGER", "ADMIN"] };
+        const status = await call(roleContext(access, ownAccount(["PROJECT_MANAGER", "TEAM_MANAGER"])), "clockify_status");
 
         expect(status.data.access?.role).toBe("project manager and team manager");
         expect(status.data.access?.can.join(" ")).toContain("projects you manage");
-        expect(status.data.access?.can.join(" ")).toContain("approve your team's timesheets");
+        expect(status.data.access?.can.join(" ")).toContain("approve the timesheets of the users you manage");
     });
 
     it("says the roles are hidden when the user list is closed to the role", async () => {

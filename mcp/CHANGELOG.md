@@ -22,6 +22,9 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Changed
 
+- The `access` report of `clockify_status` and `clockify_doctor` has `statements`: each is allowed, denied,
+  conditional or unknown, keeps its scope, and names its source. Who may approve timesheets and expenses is read from
+  the workspace's approval roles.
 - The day argument of `clockify_review_day` and `clockify_review_week` has a shorter description, so the lean tool
   list stays within its context budget with the two new `clockify_fix_entry` flags.
 - `clockify_fix_entry` takes `clear_task` and `clear_project`. Moving an entry to another project without naming a task
