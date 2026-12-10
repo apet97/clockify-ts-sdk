@@ -103,6 +103,7 @@
     "summaryGroups",
     "reportTotals",
     "mapBounded",
+    "mapBoundedStream",
     "runComposition",
     "leftBehindNote"
   ],
@@ -328,7 +329,8 @@
       "reportTotals"
     ],
     "./bulk": [
-      "mapBounded"
+      "mapBounded",
+      "mapBoundedStream"
     ],
     "./compose": [
       "runComposition",

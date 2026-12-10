@@ -5,6 +5,15 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ## [Unreleased]
 
+### Added
+
+- `mapBoundedStream` and the `BulkOutcome` and `MapBoundedStreamOptions` types in `@apet97/clockify115-sdk/bulk` and
+  the package root. It runs `fn` over an array, an iterable or an async iterable with at most `concurrency` items at
+  once, and yields one outcome per started item with its `index` and `item`, in completion order. It reads the input
+  only when there is room, so a consumer that pauses pauses the work. `fn` gets an `AbortSignal`. `signal` and
+  `stopOnError` stop new work and still yield the items in flight. A loop that exits early aborts the items in flight
+  and waits for them. `mapBounded` is unchanged; the README now says that its `ok` array is in completion order.
+
 ## [0.2.0] — 2026-12-10
 
 ### Added

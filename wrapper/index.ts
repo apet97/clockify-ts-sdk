@@ -231,7 +231,15 @@ export {
     type WeeklyReportResponse,
 } from "./reports.js";
 
-export { mapBounded, type BulkFailure, type BulkResult, type MapBoundedOptions } from "./bulk.js";
+export {
+    mapBounded,
+    mapBoundedStream,
+    type BulkFailure,
+    type BulkOutcome,
+    type BulkResult,
+    type MapBoundedOptions,
+    type MapBoundedStreamOptions,
+} from "./bulk.js";
 
 export {
     leftBehindNote,
