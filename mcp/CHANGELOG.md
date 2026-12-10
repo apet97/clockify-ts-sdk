@@ -23,7 +23,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - The preview of `clockify_invoices_update` with a tax above 0 says every item "would be taxed", and the receipt of the
   save says it "is now taxed". The preview said "is now taxed" before anything was saved.
 - `clockify_review_day` and `clockify_review_week` hold exactly the entries that start in the reviewed days, counted in
-  the account's time zone, whether Clockify reads the list bounds as wall-clock time (as measured) or as instants. They
+  the account's time zone, whether Clockify reads the list bounds as wall-clock time (as in the seven windows measured) or as instants. They
   ask for 14 hours more on each side and drop the rows outside, so a day review reads up to 52 hours of entries.
   `meta.review.start` and `end` are now those instants.
 - `clockify_fix_entry` with `start_after` or `start_before` reads those as instants. A user outside UTC could have the

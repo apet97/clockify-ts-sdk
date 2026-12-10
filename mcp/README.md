@@ -450,8 +450,9 @@ completed archive or task status update and identifies the object to verify.
 
 ## Dates and time zones
 
-Clockify reads a date window as a **wall clock in the account's time zone**, not
-as the UTC instant the `Z` suffix denotes. On time-entry lists the start is
+In the windows measured (seven with a `Z` suffix, one user, one zone), Clockify read a
+time-entry list window as a **wall clock in the account's time zone**, not as the UTC
+instant the `Z` suffix denotes; numeric offsets were not measured. On time-entry lists the start is
 inclusive, the end is exclusive, and both are truncated to whole seconds. Three
 consequences:
 

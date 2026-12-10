@@ -23,7 +23,8 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
   `invoiceItemToWire({quantity: 3, unitPrice: 5000})` sends `{quantity: 300, unitPrice: 5000}`; a fractional quantity
   such as 1.5 hours is sent as 150. `invoiceItemFromWire` reads an item back in units and minor units.
 - `@apet97/clockify115-sdk/dates` exports `entryListBounds`, `entryStartsIn` and `startOfDayIn`. Clockify's time-entry
-  list read `start` and `end` as wall-clock time in the user's own time zone and ignored the Z (measured 2026-12-10);
+  list read `start` and `end` as wall-clock time in the user's own time zone and ignored the Z in the seven windows
+  measured on 2026-12-10 (one user, one zone; the general rule is inferred and numeric offsets were not measured);
   send `entryListBounds(window)`, 14 hours wider on each side, and keep the rows `entryStartsIn(entry, window)` accepts
   to get exactly the entries that start in the window whichever way Clockify reads the bounds.
 - The error code `entry_approved`: Clockify answers 403 code 4005 "Can't edit approved time entry." to the edit or
