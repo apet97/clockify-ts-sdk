@@ -8,6 +8,7 @@ import {
     type ErrorClassification,
     type OutputOptions,
 } from "./output.js";
+import { followUpCommand, followUpText, rememberedFollowUp } from "./receipt.js";
 import { failureStatus, writeFailure } from "./write-outcome.js";
 
 export { UsageError } from "./output.js";
@@ -17,7 +18,7 @@ export class LookupError extends Error {
         readonly lookupState: "not_found" | "ambiguous" | "capped",
         message: string,
         /** For an ambiguous name: the IDs that match it (at most a few), and a command that lists them. */
-        readonly candidates?: { ids: readonly string[]; lookup: string },
+        readonly candidates?: { ids: readonly string[]; lookup?: string },
     ) {
         super(message);
     }
@@ -34,7 +35,8 @@ function lookupRecovery(err: LookupError): string {
     if (err.lookupState === "not_found") return recoveryForCode("not_found");
     if (err.candidates === undefined) return "Provide the 24-character id instead.";
     const { ids, lookup } = err.candidates;
-    return `Provide the 24-character id of the one you mean: ${ids.join(", ")}. To list every match: \`${lookup}\`.`;
+    const listed = lookup === undefined ? "" : ` To list every match: \`${lookup}\`.`;
+    return `Provide the 24-character id of the one you mean: ${ids.join(", ")}.${listed}`;
 }
 
 export class PartialDeleteError extends Error {
@@ -86,6 +88,14 @@ function redactInlineOptionValues(message: string): string {
     return message.replace(/'(--?[^\s'=]+)=[^']*'/g, "'$1=<redacted>'");
 }
 
+const GUIDED_AFTER_WRITE = "The fields this command set before the refusal are already on the entry.";
+
+function rootOf(command: Command | undefined): Command | undefined {
+    let current = command;
+    while (current?.parent != null) current = current.parent;
+    return current;
+}
+
 function usage(failedCommand: Command | undefined): ErrorClassification {
     return {
         code: "invalid_request",
@@ -120,17 +130,29 @@ export async function reportFailure(
     const guided = err instanceof GuidedFailure ? err : undefined;
     if (guided) err = guided.cause;
     const message = guided?.message ?? clockifyErrorDetail(err);
+    // The commands a failure names address the profile, workspace and host this run used.
+    const selectors = rememberedFollowUp(rootOf(failedCommand));
+    const followUp = selectors === undefined ? {} : { followUp: selectors };
+    // Clockify's own status and code stay in a guided failure; only the guidance is the CLI's.
     const classified = guided
-        ? { code: "invalid_request", recovery: guided.recovery, retryable: false }
+        ? { ...classifyClockifyError(err), code: "invalid_request", recovery: followUpText(guided.recovery, followUp), retryable: false }
         : err instanceof LookupError
           ? {
                 code: err.lookupState === "not_found" ? "not_found" : "invalid_request",
-                recovery: lookupRecovery(err),
+                recovery: followUpText(lookupRecovery(err), followUp),
                 retryable: false,
             }
           : classifyClockifyError(err);
     const statusCode = failureStatus(err);
-    const details = { ...write, ...(err instanceof LookupError && { lookupState: err.lookupState }) };
-    printError(message, output, statusCode, classified, partial, details);
+    // A guided failure keeps its own step; the write that went out before it is named after it.
+    const writeRecovery = guided && write?.recovery !== undefined ? { recovery: `${guided.recovery} ${GUIDED_AFTER_WRITE}` } : {};
+    const details = { ...write, ...writeRecovery, ...(err instanceof LookupError && { lookupState: err.lookupState }) };
+    if (details.recovery !== undefined) details.recovery = followUpText(details.recovery, followUp);
+    const partialNext = partial && {
+        completedStage: partial.completedStage,
+        next: followUpCommand(partial.next, followUp),
+        archiveAction: partial.archiveAction,
+    };
+    printError(message, output, statusCode, classified, partialNext, details);
     return 1;
 }

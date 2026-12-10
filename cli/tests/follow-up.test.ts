@@ -5,10 +5,11 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createMockClockifyServer, type MockClockifyServer } from "../../scripts/mock-clockify-server.mjs";
-import { buildClient } from "../src/client.js";
+import { buildClient, buildRoutingOptions } from "../src/client.js";
 import { loadConfig } from "../src/config.js";
 import type { CredentialStore } from "../src/credentials.js";
 import { main } from "../src/index.js";
+import { followUpSelectors } from "../src/receipt.js";
 
 // A follow-up command a receipt prints must address the same workspace, profile and host when it is run later, in a
 // shell whose defaults point somewhere else.
@@ -93,5 +94,38 @@ describe("a follow-up command printed by a receipt", () => {
         const looked = await run(argvOf(command));
         expect(looked.code).toBe(0);
         expect(other.requests).toEqual([]);
+    });
+});
+
+describe("a follow-up bound to its record", () => {
+    it("does not stop a timer started after the one it was printed for", async () => {
+        const first = await run(["clk115", "--json", "--profile", "work", "start", "First"]);
+        const command = first.receipt.next?.[0]?.command ?? "";
+        await run(["clk115", "--json", "--profile", "work", "stop"]);
+        const second = await run(["clk115", "--json", "--profile", "work", "start", "Second"]);
+
+        const stale = await run(argvOf(command));
+
+        expect(stale.code).not.toBe(0);
+        const entry = (mine.state.entries as Array<{ id: string; timeInterval: { end: string | null } }>).find((item) => item.id === second.receipt.ids?.entryId);
+        expect(entry?.timeInterval.end ?? null).toBeNull();
+    });
+
+    it("verifies a created task by its ID", async () => {
+        const created = await run(["clk115", "--json", "--profile", "work", "tasks", "create", "cccccccccccccccccccccccc", "Review"]);
+        expect(created.code).toBe(0);
+        expect(created.receipt.next?.[0]?.command).toContain(`tasks get cccccccccccccccccccccccc ${created.receipt.ids?.taskId}`);
+    });
+});
+
+describe("the host a follow-up addresses", () => {
+    it("is named even when it is the default", () => {
+        expect(followUpSelectors({ apiKey: "k", workspaceId: "w" })).toEqual(["--workspace", "w", "--region", "global"]);
+    });
+
+    it("is refused, not replaced, when an ambient setting names another one", async () => {
+        // The pinned host and a base URL exported later conflict; the CLI stops before any request rather than pick one.
+        const config = loadConfig({ region: "global" }, { CLOCKIFY_API_KEY: "k", CLOCKIFY_BASE_URL: "http://127.0.0.1:1/api/v1", CLOCKIFY_HOME: home });
+        await expect(buildRoutingOptions(config.region, config.subdomain, config.baseUrl)).rejects.toThrow(/provide only one of them/);
     });
 });

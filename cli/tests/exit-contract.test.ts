@@ -298,7 +298,7 @@ it("preserves a concurrent rename and reports the completed DONE stage", async (
     expect(code).toBe(1);
     expect(JSON.parse(errored.join(""))).toMatchObject({
         completedStage: "marked_done", error: expect.stringContaining("DELETE refused"),
-        next: `clk115 tasks get ${project} ${id} --json`,
+        next: expect.stringMatching(new RegExp(`^clk115 --workspace \\S+ --region global tasks get ${project} ${id} --json$`)),
     });
 });
 
@@ -333,7 +333,8 @@ it.each(["clients", "projects"])("reports a completed archive for %s in both out
         expect(await main(["node", "clk115", "--output", mode, resource, "delete", id], services)).toBe(1);
         expect(errored.join(" ")).toContain("archived");
         if (mode === "json") expect(JSON.parse(errored.join(""))).toMatchObject({
-            completedStage: "archived", status: 403, serverCode: 501, next: `clk115 ${resource} get ${id} --json`,
+            completedStage: "archived", status: 403, serverCode: 501,
+            next: expect.stringMatching(new RegExp(`^clk115 --workspace \\S+ --region global ${resource} get ${id} --json$`)),
         });
     }
     expect(updates).toHaveBeenCalledTimes(2);

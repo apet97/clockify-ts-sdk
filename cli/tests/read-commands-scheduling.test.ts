@@ -212,7 +212,7 @@ describe("scheduling read and create commands", () => {
             next: [
                 {
                     command:
-                        "clk115 --workspace ws-1 api PUT /workspaces/{workspaceId}/scheduling/assignments/publish --body -",
+                        "clk115 --workspace ws-1 --region global api PUT /workspaces/{workspaceId}/scheduling/assignments/publish --body -",
                     reason: expect.stringMatching(/pipe.*stored.*request/i),
                 },
             ],
@@ -261,7 +261,7 @@ describe("scheduling read and create commands", () => {
 
         const text = output.join("\n");
         expect(text).toContain(
-            "clk115 --workspace ws-1 api PUT /workspaces/{workspaceId}/scheduling/assignments/publish --body -",
+            "clk115 --workspace ws-1 --region global api PUT /workspaces/{workspaceId}/scheduling/assignments/publish --body -",
         );
         expect(text).toMatch(/pipe.*stored.*publishRequest/i);
     });

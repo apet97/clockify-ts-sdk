@@ -296,7 +296,7 @@ describe("invoices create", () => {
         const changed = payload.changed as { created: { type: string; id: string; name: string }[] };
         expect(changed.created).toEqual([{ type: "invoice", id: "inv-7", name: "2026-007" }]);
         const next = payload.next as { command: string; reason?: string }[];
-        expect(next[0]?.command).toBe("clk115 --workspace ws-1 invoices list --json");
+        expect(next[0]?.command).toBe("clk115 --workspace ws-1 --region global invoices list --json");
     });
 
     it("applies empty/zero data defaults when the API returns a sparse object", async () => {

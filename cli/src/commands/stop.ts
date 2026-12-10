@@ -28,13 +28,18 @@ function fieldList(fields: readonly RequiredEntryField[]): string {
  * A stop refused for a missing required field, with the command that sets every required field the entry lacks and
  * stops the timer. Clockify names one field at a time; the workspace settings name the rest.
  */
-async function refusedStop(err: unknown, running: Parameters<typeof entryLacks>[1], required: () => Promise<RequiredEntryField[]>, output: OutputOptions): Promise<GuidedFailure | undefined> {
+async function refusedStop(
+    err: unknown,
+    entry: Parameters<typeof entryLacks>[1] & { id: string },
+    required: () => Promise<RequiredEntryField[]>,
+    output: OutputOptions,
+): Promise<GuidedFailure | undefined> {
     const refused = refusedEntryFields(err);
     if (refused.length === 0) return undefined;
-    const missing = entryLacks([...refused, ...(await required().catch(() => []))], running);
+    const missing = entryLacks([...refused, ...(await required().catch(() => []))], entry);
     if (missing.length === 0) return undefined;
     const words = missing.flatMap((field) => REPAIR_FLAGS[field].split(" ")).map(shellWord).join(" ");
-    const command = followUpCommand(`clk115 stop ${words}`, output);
+    const command = followUpCommand(`clk115 stop --id ${shellWord(entry.id)} ${words}`, output);
     return new GuidedFailure(
         `This workspace requires ${fieldList(missing)} on every time entry, so the timer was not stopped.`,
         `Set ${missing.length > 1 ? "them" : "it"} and stop the timer in one step: \`${command}\`. The rule is "Time entry required fields" (Workspace settings > Time tracking); only a workspace owner or admin can change it.`,
@@ -50,13 +55,15 @@ export const registerStopCommand: Registrar = (program, services) => {
             "\nExamples:\n" +
                 "  $ clk115 stop\n" +
                 "  $ clk115 stop --tag Billable --description 'Release notes'\n" +
+                "  $ clk115 stop --id 64c777ddd3fcab07cfbb210c\n" +
                 "  $ clk115 stop --json\n",
         )
+        .option("--id <entryId>", "Stop the timer only if it is this entry; nothing is changed when another timer runs.")
         .option("-p, --project <name>", "Set this project (name or ID) on the entry before stopping it.")
         .option("-t, --task <name>", "Set this task (name or ID) on the entry before stopping it.")
         .option("--tag <name...>", "Set these tags (names or IDs) on the entry before stopping it.")
         .option("-d, --description <text>", "Set this description on the entry before stopping it.")
-        .action(async function (this: Command, opts: { project?: string; task?: string; tag?: string[]; description?: string }) {
+        .action(async function (this: Command, opts: { id?: string; project?: string; task?: string; tag?: string[]; description?: string }) {
             const { client, workspaceId, output } = await resolveContext(this, services);
             const userId = await requireCurrentUserId(client);
 
@@ -77,6 +84,15 @@ export const registerStopCommand: Registrar = (program, services) => {
                 return;
             }
 
+            if (opts.id !== undefined && running.id !== opts.id) {
+                throw new GuidedFailure(
+                    `The running timer is not entry ${opts.id}, so nothing was stopped.`,
+                    `See the running timer with \`${followUpCommand("clk115 status --json", output)}\`, then stop it by its own ID.`,
+                    { cause: new Error("another timer is running") },
+                );
+            }
+
+            let entry: Parameters<typeof entryLacks>[1] & { id: string } = running;
             if ([opts.project, opts.task, opts.tag, opts.description].some((value) => value !== undefined)) {
                 // Clockify refuses to stop a timer that lacks a required field, so the fields go on the entry first; the
                 // end stays out of that update, and the stop below is the one write that ends the entry.
@@ -88,20 +104,23 @@ export const registerStopCommand: Registrar = (program, services) => {
                 const taskId = opts.task === undefined || !taskProject ? undefined : await resolveTaskId(client, workspaceId, taskProject, opts.task);
                 const tagIds = opts.tag === undefined ? undefined : await resolveTagIds(client, workspaceId, opts.tag);
                 const body = timeEntryUpdate.body(running, { projectId, taskId, tagIds, description: opts.description });
-                await dispatchedWrite(this, client.timeEntries.update({ workspaceId, timeEntryId: running.id, body }));
+                // A task belongs to one project: a new project without a task leaves the old one out, which removes it.
+                if (projectId !== undefined && projectId !== running.projectId && taskId === undefined) delete body.taskId;
+                const repaired = await dispatchedWrite(this, client.timeEntries.update({ workspaceId, timeEntryId: running.id, body }));
+                entry = { ...body, ...repaired, id: running.id };
             }
 
             const end = new Date().toISOString();
             const required = async () => requiredEntryFields((await client.workspaces.get({ workspaceId })).workspaceSettings);
             const stopped = await dispatchedWrite(this, client.timeEntries.updateForUser({ workspaceId, userId, end })).catch(async (err: unknown) => {
-                throw (await refusedStop(err, running, required, output)) ?? err;
+                throw (await refusedStop(err, entry, required, output)) ?? err;
             });
-            const entry: { id?: string; description?: string; timeInterval?: { duration?: string } } = stopped;
+            const done: { id?: string; description?: string; timeInterval?: { duration?: string } } = stopped;
             const data = {
-                ...entry,
-                id: entry.id ?? running.id,
-                description: entry.description ?? "",
-                duration: entry.timeInterval?.duration ?? "",
+                ...done,
+                id: done.id ?? running.id,
+                description: done.description ?? "",
+                duration: done.timeInterval?.duration ?? "",
             };
             printReceipt(
                 {

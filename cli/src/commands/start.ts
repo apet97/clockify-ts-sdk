@@ -83,7 +83,7 @@ export const registerStartCommand: Registrar = (program, services) => {
                     ids: { entryId: data.id },
                     data,
                     changed: { created: [{ type: "time_entry", id: data.id }] },
-                    next: [{ command: "clk115 stop --json", reason: "Stop this running timer." }],
+                    next: [{ command: `clk115 stop --id ${data.id} --json`, reason: "Stop this running timer." }],
                 },
                 output,
             );

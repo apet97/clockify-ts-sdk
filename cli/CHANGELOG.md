@@ -7,7 +7,9 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
 
 ### Added
 
+- `clk115 stop --id <entryId>` stops the timer only if it is that entry. The `next` command of `clk115 start` uses it.
 - `clk115 stop` takes `--project`, `--task`, `--tag` and `--description`, sets them on the running entry and stops it.
+  A new project without a task removes the old project's task.
   A stop refused for a field the workspace requires names every missing field and prints the `clk115 stop` command
   that sets them.
 - `clk115 reports summary|detailed|weekly` run once more without amounts when the role may not see them, with a
@@ -16,7 +18,10 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
 ### Changed
 
 - A name that several projects, clients, tags or tasks share is answered with their IDs and a `list --name` command
-  that shows them.
+  that shows them; when the task list is closed to the role, the IDs come from the project and no list is suggested.
+- Follow-up commands name the host even when it is the default (`--region global`), and the commands in a failure carry
+  the profile, workspace and host of the run, as receipts do. `clk115 tasks create` suggests `clk115 tasks get`.
+- A refusal that the CLI explains keeps Clockify's `status` and `serverCode`.
 - `clk115 doctor` derives its next steps from the checks that failed: a region, subdomain or base URL it cannot use is
   named, and `clk115 status` is suggested only once nothing failed.
 

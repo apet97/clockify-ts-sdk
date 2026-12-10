@@ -71,8 +71,8 @@
       "description": "Start a timer. Resolves project, task, and tag names to IDs."
     },
     {
-      "command": "clk115 stop",
-      "description": "Stop the running timer for the current user."
+      "command": "clk115 stop [--id entryId] [-p project] [-t task] [--tag tag…] [-d description]",
+      "description": "Stop the running timer for the current user. `--id` stops it only if it is that entry; the other options set fields the workspace requires before the stop."
     },
     {
       "command": "clk115 log <duration> <description> [-p project] [-t task] [--tag tag…] [--billable] [--end iso]",

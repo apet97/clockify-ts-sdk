@@ -105,8 +105,8 @@ export const registerTasksCommand: Registrar = (program, services) => {
                     changed: { created: [{ type: "task", id: data.id, name: data.name }] },
                     next: [
                         {
-                            command: `clk115 tasks list ${projectId} --json`,
-                            reason: "Verify the task appears.",
+                            command: `clk115 tasks get ${projectId} ${data.id} --json`,
+                            reason: "Verify the task.",
                         },
                     ],
                 },

@@ -41,11 +41,30 @@ export function followUpSelectors(config: CliConfig): string[] {
     if (config.baseUrl !== undefined && URL.canParse(config.baseUrl)) {
         const url = new URL(config.baseUrl);
         words.push("--base-url", url.origin + (url.pathname === "/" ? "" : url.pathname));
-    } else {
+    } else if (config.region !== undefined || config.subdomain !== undefined) {
         if (config.region !== undefined) words.push("--region", config.region);
         if (config.subdomain !== undefined) words.push("--subdomain", config.subdomain);
+    } else {
+        // The default host is named too, so that a host set later in the shell does not take the command elsewhere.
+        words.push("--region", "global");
     }
     return words;
+}
+
+const remembered = new WeakMap<object, readonly string[]>();
+
+/** Keeps the selectors of this run for its failure, which is printed after the command's own context is gone. */
+export function rememberFollowUp(program: object, selectors: readonly string[]): void {
+    remembered.set(program, selectors);
+}
+
+export function rememberedFollowUp(program: object | undefined): readonly string[] | undefined {
+    return program === undefined ? undefined : remembered.get(program);
+}
+
+/** Every `clk115 …` command quoted in a text, with the selectors of this run in front. */
+export function followUpText(text: string, output: Pick<OutputOptions, "followUp">): string {
+    return text.replace(/`(clk115 [^`]+)`/g, (_match, command: string) => `\`${followUpCommand(command, output)}\``);
 }
 
 /** One word for a POSIX shell: as it is when it is safe, otherwise single-quoted. */

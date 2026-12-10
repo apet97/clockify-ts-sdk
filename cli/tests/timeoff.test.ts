@@ -422,7 +422,7 @@ describe("timeoff submit", () => {
             { type: "time_off_request", id: "to-99" },
         ]);
         expect(payload.next).toEqual([
-            { command: "clk115 --workspace ws-1 timeoff list --json", reason: "Review request status." },
+            { command: "clk115 --workspace ws-1 --region global timeoff list --json", reason: "Review request status." },
         ]);
     });
 

@@ -119,3 +119,62 @@ describe("doctor with a region it cannot route", () => {
         expect(receipt.next.join(" ")).toMatch(/region/i);
     });
 });
+
+describe("a timer repaired while it stops", () => {
+    type Entry = { id: string; projectId?: string | null; taskId?: string | null; timeInterval: { end: string | null } };
+    const entries = () => mock!.state.entries as unknown as Entry[];
+
+    it("removes the old project's task when only the project changes", async () => {
+        await asRole("member", "a");
+        expect((await clk("--json", "start", "--project", FX.projects.joined.name, "--task", FX.tasks.joined.name)).code).toBe(0);
+
+        const stopped = await clk("--json", "stop", "--project", FX.projects.public.name);
+
+        expect(stopped.err).toBe("");
+        expect(stopped.code).toBe(0);
+        const entry = entries().find((item) => item.id === JSON.parse(stopped.out).ids.entryId);
+        expect(entry?.projectId).toBe(FX.projects.public.id);
+        expect(entry?.taskId ?? null).toBeNull();
+        expect(entry?.timeInterval.end).toBeTruthy();
+    });
+
+    it("names only the fields still missing after the repair, with Clockify's status and code", async () => {
+        await asRole("member", "f");
+        expect((await clk("--json", "start", "--project", FX.projects.joined.name, "--task", FX.tasks.joined.name)).code).toBe(0);
+
+        const refused = await clk("--json", "stop", "--description", "Fixed");
+
+        expect(refused.code).toBe(1);
+        const error = JSON.parse(refused.err.split("\n").at(-1)!) as { recovery: string; status?: number; serverCode?: number };
+        const command = /`(clk115 [^`]+)`/.exec(error.recovery)?.[1] ?? "";
+        expect(command).toContain("--tag");
+        expect(command).not.toContain("--description");
+        expect(error).toMatchObject({ status: 400, serverCode: 501 });
+    });
+});
+
+describe("a failure's lookup command", () => {
+    it("keeps the workspace it was run for", async () => {
+        const server = await against({});
+        const projects = server.state.projects as Array<Record<string, unknown>>;
+        projects.push({ id: "aaaaaaaaaaaaaaaaaaaaaa01", name: "Twin", archived: false }, { id: "aaaaaaaaaaaaaaaaaaaaaa02", name: "Twin", archived: false });
+
+        const refused = await clk("--json", "--workspace", server.workspaceId, "start", "--project", "Twin");
+        const error = JSON.parse(refused.err.split("\n").at(-1)!) as { recovery: string };
+        const lookup = /`(clk115 [^`]+)`/.exec(error.recovery)?.[1] ?? "";
+        expect(argvOf(lookup)).toEqual(expect.arrayContaining(["--workspace", server.workspaceId]));
+    });
+
+    it("does not send the role back to a task list it may not read", async () => {
+        const server = await asRole("member", "b");
+        const tasks = (server as unknown as { tasks: Array<Record<string, unknown>> }).tasks;
+        tasks.push({ ...tasks.find((task) => task.id === FX.tasks.joined.id), id: "aaaaaaaaaaaaaaaaaaaaaa09" });
+
+        const refused = await clk("--json", "start", "--project", FX.projects.joined.name, "--task", FX.tasks.joined.name);
+        expect(refused.code).toBe(1);
+        const error = JSON.parse(refused.err.split("\n").at(-1)!) as { recovery: string };
+        expect(served()).toContain("GET 403 tasks.list_joined");
+        expect(error.recovery).toContain("aaaaaaaaaaaaaaaaaaaaaa09");
+        expect(error.recovery).not.toContain("tasks list");
+    });
+});

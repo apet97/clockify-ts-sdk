@@ -249,6 +249,8 @@ describe("CLI-8 — receipt next commands must run as pasted", () => {
         expect(result.stdout.trimEnd().split("\n")).toEqual([
             "--workspace",
             "ws-1",
+            "--region",
+            "global",
             "projects",
             "create",
             `Project for ${name}`,

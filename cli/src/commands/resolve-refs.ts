@@ -19,8 +19,10 @@ async function resolveName<TRequest extends PaginatedRequest>(
     ref: string,
     noun: string,
     projectId?: string,
+    listed = true,
 ): Promise<string> {
-    const lookup = `clk115 ${noun === "task" ? `tasks list ${shellWord(projectId ?? "")}` : `${noun}s list`} --name ${shellWord(ref)} --json`;
+    // A role the list is closed to gets the IDs alone: the lookup would be refused again.
+    const lookup = listed ? `clk115 ${noun === "task" ? `tasks list ${shellWord(projectId ?? "")}` : `${noun}s list`} --name ${shellWord(ref)} --json` : undefined;
     const name = JSON.stringify(ref);
     const scope = projectId === undefined ? "in workspace" : `on project ${projectId}`;
     const options = {
@@ -41,7 +43,7 @@ async function resolveName<TRequest extends PaginatedRequest>(
     }
     if (ids.length > 1) {
         const location = projectId === undefined ? "" : ` ${scope}`;
-        throw new LookupError("ambiguous", `multiple ${noun}s named ${name}${location}; provide the 24-character id instead`, { ids, lookup });
+        throw new LookupError("ambiguous", `multiple ${noun}s named ${name}${location}; provide the 24-character id instead`, { ids, ...(lookup !== undefined && { lookup }) });
     }
     if (ids[0] === undefined) throw new LookupError("not_found", `${noun} ${name} not found ${scope}`);
     return ids[0];
@@ -73,7 +75,7 @@ export async function resolveTaskId(
         const tasks = project?.tasks;
         if (!Array.isArray(tasks)) throw err;
         const embedded = async (request: PaginatedRequest): Promise<readonly NamedRow[]> => ((request.page ?? 1) === 1 ? (tasks as NamedRow[]) : []);
-        return resolveName(embedded, {}, ref, "task", projectId);
+        return resolveName(embedded, {}, ref, "task", projectId, false);
     }
 }
 
