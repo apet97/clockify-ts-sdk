@@ -1,8 +1,8 @@
-# Clockify115 MCP agent qualification at `4bc03abf`
+# Clockify115 MCP agent qualification at `bb2b5bbb`
 
 Scripted tool calls against the role-aware mock Clockify. The numbers describe the server's contract and cost for fixed scripts; they are not a measure of any model.
 
-Server source last changed in `4bc03abf`; run at `4bc03abf` over the in-process transport. Tokens: UTF-8 bytes / 4, rounded up: an estimate, not a tokenizer count.
+Server source last changed in `bb2b5bbb`; run at `bb2b5bbb` over the in-process transport. Tokens: UTF-8 bytes / 4, rounded up: an estimate, not a tokenizer count.
 
 ## Outcome classes
 
