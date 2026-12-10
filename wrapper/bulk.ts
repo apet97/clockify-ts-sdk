@@ -24,6 +24,9 @@ export interface MapBoundedStreamOptions {
     stopOnError?: boolean;
 }
 
+/** 0: no pull runs. 1: the input's next() is pending. 2: next() has answered and the pull still holds what it read. */
+type PullState = 0 | 1 | 2;
+
 function positiveConcurrency(concurrency = 4): number {
     if (!Number.isInteger(concurrency) || concurrency <= 0) {
         throw new RangeError("concurrency must be a positive finite integer");
@@ -61,8 +64,7 @@ export async function mapBounded<T, R>(
         }
     }
 
-    const poolSize = Math.min(concurrency, items.length);
-    await Promise.all(Array.from({ length: poolSize }, () => worker()));
+    await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, () => worker()));
     if (state.first) {
         const { error } = state.first;
         throw error instanceof Error
@@ -95,7 +97,7 @@ async function* streamBounded<T, R>(
     let failure = undefined as { error: unknown } | undefined;
     let stopped = false as boolean;
     let exhausted = false as boolean;
-    let pulling = false as boolean;
+    let pulling = 0 as PullState;
     let nextIndex = 0;
     let wake = (): void => undefined;
     const sleep = (): Promise<void> => new Promise<void>((resolve) => {
@@ -124,9 +126,10 @@ async function* streamBounded<T, R>(
         }
     };
     const pull = async (): Promise<void> => {
-        pulling = true;
+        pulling = 1;
         try {
             const step = await iterator.next();
+            pulling = 2;
             if (step.done === true) exhausted = true;
             else {
                 if (stopOnError && inflight.size > 0) await new Promise((resolve) => setTimeout(resolve));
@@ -136,7 +139,7 @@ async function* streamBounded<T, R>(
             exhausted = true;
             failure ??= { error };
         }
-        pulling = false;
+        pulling = 0;
         wake();
     };
     const onAbort = (): void => {
@@ -168,7 +171,7 @@ async function* streamBounded<T, R>(
         if (!exhausted) {
             const closing = (async () => iterator.return?.())();
             const quiet = closing.catch(() => undefined);
-            if (!pulling) await (failure === undefined ? closing : quiet);
+            if (pulling !== 1) await (failure === undefined ? closing : quiet);
         }
     }
 }
