@@ -479,25 +479,42 @@ const startMs = (entry: ClockifyApi.TimeEntry) => Date.parse(entry.timeInterval.
 /**
  * Where a review that reads on from `entry` starts: the entry's start, which the window holds (entryStartsIn). When the
  * entry before it starts at the same instant, the start also names the entry, as "<instant>#<entry id>", and the
- * review skips the entries of that instant that come before it (see {@link reviewCursor}).
+ * review skips the entries of that instant that come before it. When the page before ended inside the entry's issues,
+ * the start also names the first issue left out, as "<instant>#<entry id>#<issue code>", and the review skips the
+ * entry's issues before it (see {@link reviewCursor}).
  */
-function resumeStart(entry: ClockifyApi.TimeEntry, before: ClockifyApi.TimeEntry | undefined): string | undefined {
+function resumeStart(entry: ClockifyApi.TimeEntry, before: ClockifyApi.TimeEntry | undefined, issue?: string): string | undefined {
     const ms = startMs(entry);
     if (Number.isNaN(ms)) return undefined;
     const instant = new Date(ms).toISOString().replace(/\.000Z$/, "Z");
+    if (issue) return `${instant}#${idOf(entry)}#${issue}`;
     return before && startMs(before) === ms ? `${instant}#${idOf(entry)}` : instant;
 }
 
+/** The issues a review finds on an entry, in the order it lists them. */
+const ISSUE_CODES = ["missing_description", "missing_project", "missing_task", "missing_tag", "running_entry"] as const;
+
 /**
  * A review start as a window start and, for one that names an entry ("<instant>#<entry id>"), a test for the entries
- * of that instant that come before the entry in review order, which the review leaves out.
+ * of that instant that come before the entry in review order, which the review leaves out. A start that also names an
+ * issue ("<instant>#<entry id>#<issue code>") leaves out the entry's issues before that one too.
  */
-export function reviewCursor(start: unknown): { start: unknown; skips: (entry: ClockifyApi.TimeEntry) => boolean } {
-    const named = typeof start === "string" ? /^([^#]+)#([^#]+)$/.exec(start) : null;
-    if (!named) return { start, skips: () => false };
-    const [, instant, entryId] = named as unknown as [string, string, string];
+export function reviewCursor(start: unknown): {
+    start: unknown;
+    skips: (entry: ClockifyApi.TimeEntry) => boolean;
+    skipsIssue: (entryId: string, code: string) => boolean;
+} {
+    const named = typeof start === "string" ? /^([^#]+)#([^#]+)(?:#([a-z_]+))?$/.exec(start) : null;
+    if (!named) return { start, skips: () => false, skipsIssue: () => false };
+    const [, instant, entryId, issue] = named as unknown as [string, string, string, string | undefined];
     const at = Date.parse(instant);
-    return { start: instant, skips: (entry) => startMs(entry) === at && idOf(entry) < entryId };
+    // An issue code the review does not know leaves out none of the entry's issues.
+    const first = Math.max(0, ISSUE_CODES.indexOf(issue as (typeof ISSUE_CODES)[number]));
+    return {
+        start: instant,
+        skips: (entry) => startMs(entry) === at && idOf(entry) < entryId,
+        skipsIssue: (id, code) => id === entryId && ISSUE_CODES.indexOf(code as (typeof ISSUE_CODES)[number]) < first,
+    };
 }
 
 const FIX_INPUT: Record<string, string> = { missing_description: "new_description", missing_project: "project", missing_task: "task", missing_tag: "tag" };
@@ -509,7 +526,12 @@ function hasField(entry: ClockifyApi.TimeEntry, field: RequiredField): boolean {
     return Boolean(str(entry.description));
 }
 
-export function summarizeEntries(entries: ClockifyApi.TimeEntry[], args: AnyRecord, required: readonly RequiredField[] = []) {
+export function summarizeEntries(
+    entries: ClockifyApi.TimeEntry[],
+    args: AnyRecord,
+    required: readonly RequiredField[] = [],
+    skipsIssue: (entryId: string, code: string) => boolean = () => false,
+) {
     // Review order: by start, then by id, so the entries of one instant keep one order from page to page.
     const sorted = [...entries].sort((a, b) => startMs(a) - startMs(b) || (idOf(a) < idOf(b) ? -1 : idOf(a) > idOf(b) ? 1 : 0));
     const issues: Array<{ code: string; entry_id?: string }> = [];
@@ -520,12 +542,14 @@ export function summarizeEntries(entries: ClockifyApi.TimeEntry[], args: AnyReco
         const endMs = endValue ? Date.parse(endValue) : Date.now();
         if (!Number.isNaN(startMs) && !Number.isNaN(endMs) && endMs > startMs)
             totalSeconds += Math.round((endMs - startMs) / 1000);
-        if (!str(entry.description))
-            issues.push({ code: "missing_description", entry_id: idOf(entry) });
-        if (!str(entry.projectId)) issues.push({ code: "missing_project", entry_id: idOf(entry) });
-        if (required.includes("task") && !str(entry.taskId)) issues.push({ code: "missing_task", entry_id: idOf(entry) });
-        if (required.includes("tag") && !entry.tagIds?.length) issues.push({ code: "missing_tag", entry_id: idOf(entry) });
-        if (!endValue) issues.push({ code: "running_entry", entry_id: idOf(entry) });
+        const lacks: Record<(typeof ISSUE_CODES)[number], boolean> = {
+            missing_description: !str(entry.description),
+            missing_project: !str(entry.projectId),
+            missing_task: required.includes("task") && !str(entry.taskId),
+            missing_tag: required.includes("tag") && !entry.tagIds?.length,
+            running_entry: !endValue,
+        };
+        for (const code of ISSUE_CODES) if (lacks[code] && !skipsIssue(idOf(entry), code)) issues.push({ code, entry_id: idOf(entry) });
     }
     const maxRows = typeof args.max_rows === "number" && args.max_rows >= 0 ? args.max_rows : 15;
     const returnedIssues = issues.slice(0, maxRows);
@@ -543,10 +567,12 @@ export function summarizeEntries(entries: ClockifyApi.TimeEntry[], args: AnyReco
                 : `Resolve ${issue.code}.`,
         };
     });
-    // The issues left out start at the entry of the first one; a review from that entry reads them next.
-    let resumeAt = returnedIssues.length;
-    while (resumeAt > 0 && resumeAt < issues.length && issues[resumeAt - 1]!.entry_id === issues[resumeAt]!.entry_id) resumeAt--;
-    const resumeIndex = resumeAt > 0 && resumeAt < issues.length ? sorted.findIndex((item) => idOf(item) === issues[resumeAt]!.entry_id) : -1;
+    // The issues left out start at the first one; a review from its entry reads them next, from that issue when the
+    // page ended inside the entry's issues.
+    const resumeAt = returnedIssues.length;
+    const resume = resumeAt > 0 ? issues[resumeAt] : undefined;
+    const resumeIndex = resume ? sorted.findIndex((item) => idOf(item) === resume.entry_id) : -1;
+    const resumeIssue = resume && issues[resumeAt - 1]!.entry_id === resume.entry_id ? resume.code : undefined;
     return {
         totals: {
             entries: entries.length,
@@ -555,7 +581,10 @@ export function summarizeEntries(entries: ClockifyApi.TimeEntry[], args: AnyReco
             runningEntries: issues.filter((issue) => issue.code === "running_entry").length,
         },
         issueCounts: { totalIssues: issues.length, returnedIssues: returnedIssues.length, rowLimit: maxRows },
-        remaining: { start: resumeIndex > 0 ? resumeStart(sorted[resumeIndex]!, sorted[resumeIndex - 1]) : undefined, issues: issues.length - resumeAt },
+        remaining: {
+            start: resumeIndex >= 0 ? resumeStart(sorted[resumeIndex]!, sorted[resumeIndex - 1], resumeIssue) : undefined,
+            issues: issues.length - resumeAt,
+        },
         issues: returnedIssues,
         suggestedActions,
         entries: args.include_entries ? sorted.slice(0, maxRows) : undefined,

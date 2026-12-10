@@ -30,6 +30,12 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
   wrong entry selected, one that started hours later.
 - The preview of `clockify_time_off_balance_assignments_update` says the change adds to the current balance, and its
   receipt says how much was added.
+- `clockify_review_day` and `clockify_review_week`: a review cut off inside one entry's issues offers the next review
+  from the first issue left out. Its `start` names the entry and the issue (`<instant>#<entry id>#<issue code>`). It
+  started again at the entry, so the issues already shown came back with their suggested fixes. Following the offered
+  reviews returns each issue of each entry once, at most 100 rows a review, and then stops.
+- Repository only, not in the package: a test pins that a parallel read whose 429 arrives after the call's rate-limit
+  refusal ends at once with that refusal.
 - Repository only, not in the package: every agent-qualification intent checks its effect or its read against the mock
   (the approval state, the stopped timer, the expense's amount and date, the report's period and grouping, the
   invoice's client, currency and period, the listed entries), and a completed write intent fails when none of its

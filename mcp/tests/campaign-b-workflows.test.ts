@@ -53,6 +53,10 @@ it("BFIX2 B-03 the offered review continuation reads every issue once and then s
         { entries: Array.from({ length: 101 }, () => entry(at(0))), maxRows: 100 },
         // Ties across several pages, then an entry with two issues.
         { entries: [...Array.from({ length: 230 }, () => entry(at(0))), entry(at(1)), entry(at(1), "")], maxRows: 15 },
+        // BFIX3b B2R-08: a page that ends inside one entry's issues, on the first entry and on entries that share an instant.
+        { entries: [entry(at(0), ""), entry(at(1), "")], maxRows: 1 },
+        { entries: Array.from({ length: 150 }, () => entry(at(0), "")), maxRows: 15 },
+        { entries: [entry(at(0), "")], maxRows: 0 },
     ];
     for (const { entries, maxRows } of cases) {
         await close();

@@ -69,6 +69,29 @@ describe("the rate-limit wait budget of one tool call", () => {
         expect(sent).toHaveLength(1);
     });
 
+    it("ends a parallel read whose 429 arrives after the refusal with that refusal, without its own wait", async () => {
+        let release = () => {};
+        const held = new Promise<void>((resolve) => { release = resolve; });
+        const sent: string[] = [];
+        // Two reads out at once: the first 429 to arrive asks for more than the budget; the later one asks for 1 s, which alone would fit.
+        const budgeted = rateLimitBudgetFetch((async (input: Parameters<typeof fetch>[0]) => {
+            sent.push(String(input));
+            if (String(input) === URL_A) return limited({ "Retry-After": String(RATE_LIMIT_WAIT_BUDGET_MS / 1000 + 20) });
+            await held;
+            return limited({ "Retry-After": "1" });
+        }) as typeof fetch);
+        await withRateLimitBudget(async () => {
+            const parallel = budgeted(`${URL_A}/b`);
+            const refused = refusalOf(await budgeted(URL_A));
+            expect(refused).toBeInstanceOf(RateLimitError);
+            release();
+            const late = await parallel;
+            expect(late.headers.get("Retry-After")).toBe("0");
+            expect(refusalOf(late)).toBe(refused);
+        });
+        expect(sent).toHaveLength(2);
+    });
+
     it("gives each call its own budget, and leaves writes and calls outside a tool call alone", async () => {
         const long = { "Retry-After": "30" };
         const { fetch } = queue(limited(long), limited(long), limited(long));
