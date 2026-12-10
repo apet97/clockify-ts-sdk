@@ -22,6 +22,8 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Changed
 
+- The day argument of `clockify_review_day` and `clockify_review_week` has a shorter description, so the lean tool
+  list stays within its context budget with the two new `clockify_fix_entry` flags.
 - `clockify_fix_entry` takes `clear_task` and `clear_project`. Moving an entry to another project without naming a task
   removes the old project's task, with a `task_removed` warning, instead of a refused update.
 - `clockify_invoice_client_work` calls the result a draft and returns `clockify_invoices_import_time` as its next step,

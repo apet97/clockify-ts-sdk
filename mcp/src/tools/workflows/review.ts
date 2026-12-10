@@ -11,7 +11,7 @@ import type { AnyRecord } from "./types.js";
 import type { WorkflowContext as Context } from "./types.js";
 
 const DAY_DESCRIPTION =
-    'Day to review, as YYYY-MM-DD or a relative word ("yesterday", "last monday"). Defaults to the UTC calendar day, which is not the account\'s day near local midnight outside UTC — pass it explicitly there. An impossible day (e.g. 2026-02-30) is rejected, not rolled forward.';
+    'YYYY-MM-DD or a relative day ("yesterday", "last monday"); default: the UTC day, not the account\'s day near local midnight. Impossible days (2026-02-30) are rejected.';
 
 export function reviewInputSchema({ week }: { week: boolean }) {
     return {

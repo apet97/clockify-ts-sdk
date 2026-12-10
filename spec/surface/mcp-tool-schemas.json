@@ -1572,11 +1572,9 @@
             "type": "string"
           },
           "clear_task": {
-            "description": "true removes the task and keeps the project",
             "type": "boolean"
           },
           "clear_project": {
-            "description": "true removes the project and its task; refused while the workspace requires a project",
             "type": "boolean"
           },
           "tag": {
@@ -6192,7 +6190,7 @@
         "type": "object",
         "properties": {
           "date": {
-            "description": "Day to review, as YYYY-MM-DD or a relative word (\"yesterday\", \"last monday\"). Defaults to the UTC calendar day, which is not the account's day near local midnight outside UTC — pass it explicitly there. An impossible day (e.g. 2026-02-30) is rejected, not rolled forward.",
+            "description": "YYYY-MM-DD or a relative day (\"yesterday\", \"last monday\"); default: the UTC day, not the account's day near local midnight. Impossible days (2026-02-30) are rejected.",
             "type": "string"
           },
           "start": {
@@ -6222,7 +6220,7 @@
         "type": "object",
         "properties": {
           "week_start": {
-            "description": "Day to review, as YYYY-MM-DD or a relative word (\"yesterday\", \"last monday\"). Defaults to the UTC calendar day, which is not the account's day near local midnight outside UTC — pass it explicitly there. An impossible day (e.g. 2026-02-30) is rejected, not rolled forward.",
+            "description": "YYYY-MM-DD or a relative day (\"yesterday\", \"last monday\"); default: the UTC day, not the account's day near local midnight. Impossible days (2026-02-30) are rejected.",
             "type": "string"
           },
           "start": {

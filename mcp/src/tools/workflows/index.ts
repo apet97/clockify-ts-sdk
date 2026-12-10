@@ -284,11 +284,8 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
                 project_id: z.string().optional(),
                 task: z.string().optional(),
                 task_id: z.string().optional(),
-                clear_task: z.boolean().optional().describe("true removes the task and keeps the project"),
-                clear_project: z
-                    .boolean()
-                    .optional()
-                    .describe("true removes the project and its task; refused while the workspace requires a project"),
+                clear_task: z.boolean().optional(),
+                clear_project: z.boolean().optional(),
                 tag: z.string().optional(),
                 tag_ids: zStringList(z.array(z.string())).optional(),
                 start: z.string().optional(),
