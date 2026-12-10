@@ -19,15 +19,28 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - `clockify_log_work` takes `duration_seconds` without `end` for work that has just ended.
 - The time tools find a task that is named without its project when one visible project has it.
 - The `clockify://guide/which-tool` resource has a section on roles.
-- Repository only, not in the package: `make mcp-agent-qualification` runs 50 scripted user intents against the
+- Repository only, not in the package: `make mcp-agent-qualification` runs 51 scripted user intents against the
   role-aware mock (`mcp/tests/agent-qualification/`) and writes a receipt with each intent's outcome class, state
   checks, tool calls, Clockify requests and result bytes. An intent that reproduces a known defect is marked, and the
-  marker fails the suite once the defect is fixed. The stdio sequence tests share one session helper.
-- Repository only: the agent-qualification corpus has no known-defect markers left, adds intent F5 (a 429 during a
-  review) and the outcome class `rate_limited`, and skips probing a follow-up that `needs` input.
-  `mcp/tests/agent-qualification/after.json` and `after.md` are the receipt and summary that `make
-  mcp-agent-qualification` writes to `output/agent-qualification/receipt.json` and `summary.md`. Each names the
-  commit it ran at: `server.head` in the receipt, the title of the summary.
+  marker fails the suite once the defect is fixed. `mcp/tests/agent-qualification/after.json` and `after.md` are the
+  receipt and summary that `make mcp-agent-qualification` writes to `output/agent-qualification/receipt.json` and
+  `summary.md`. Each names the commit it ran at: `server.head` in the receipt, the title of the summary. The stdio
+  sequence tests share one session helper.
+- Repository only: the agent-qualification corpus has no known-defect markers left. Every intent checks its effect or
+  its read against the mock (the approval state, the stopped timer, the expense's amount and date, the report's period
+  and grouping, the invoice's client, currency and period, the listed entries), and a completed write intent fails when
+  none of its writes reached Clockify. N4 and N12 review last week, so their verdict does not change at the start of a
+  week. N12 follows the review's continuation until none is offered and checks that each of the 150 seeded issues
+  comes back exactly once. C2 seeds entries without a project on both sides of the Sunday that starts the week and of
+  the next one, and checks that the entry list read covers the week and that the review returns the two inside it and
+  neither outside. F5 is a 429 during a review, with the outcome class `rate_limited`. The checks of "today" (X1, K1,
+  K6), "last week" (R1) and "last month" (I1) read a model-eval trial's own clock when the run has one, and R1 accepts
+  the calendar week before the current one, or the seven days before or up to today, in any time zone, so the week
+  before last fails. A plan step can follow an offered action until it is no longer offered (`repeat`), and the suite
+  skips probing a follow-up that `needs` input. The receipt and its summary count every offered action, read or
+  write, that names the input it needs.
+- Repository only, not in the package: a test calls `clockify_reports_weekly` with the weekly example of the
+  `clockify-mcp` skill's reports reference, with both of its ends.
 
 ### Changed
 
@@ -44,9 +57,12 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
   item's quantity ×100 and its unit price in plain minor units (measured 2026-12-10), so the tool now sends
   `quantity` ×100 and `unitPrice` unchanged: 3 at 5000 goes out as `{quantity: 300, unitPrice: 5000}` and prints
   3.00 × 50.00, where it used to go out as `{quantity: 3, unitPrice: 500000}` and print 0.03 × 5,000.00. A fractional
-  quantity such as 1.5 hours works. The receipt's `meta.item` shows the line in units and minor units.
+  quantity such as 1.5 hours works, and 0.005 is sent as 0.01; a quantity below 0.005, which would be 0 hundredths
+  and a line of quantity 0.00, is refused before anything is sent. The receipt's `meta.item` shows the line in units
+  and minor units.
 - `clockify_invoices_update` warns with `invoice_items_taxed` when it saves a tax above 0 on an invoice with items,
-  because Clockify then sets `applyTaxes` of every item to `TAX1`.
+  because Clockify then sets `applyTaxes` of every item to `TAX1`. Its preview says every item "would be taxed", and
+  the receipt of the save says it "is now taxed".
 - `clockify_invoices_update_status` answers Clockify's refusal of a manual `PAID` with a recovery that points to
   `clockify_invoices_payments_create`: record a payment of the balance. The error code stays `invalid_request`.
 - The descriptions of `clockify_invoices_items_list` and `clockify_invoices_items_add`, the `taxPercent` argument of
@@ -120,49 +136,22 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - `clockify_fix_entry`, `clockify_entries_update`, `clockify_entries_delete` and the other entry writes answer an entry
   in an approved period with the error `entry_approved` and the step that works: withdraw the approval first (the
   owner, an admin or the manager role with "Approve timesheets" can), then edit. They said `auth_or_permission` and
-  pointed at the API key and the role, though the owner is refused too.
-- `entry_approved` is given only for Clockify's 403 code 4005; the same words without that code stay
-  `auth_or_permission`.
-- `clockify_review_day` and `clockify_review_week` count the last hour before a midnight that daylight saving skips
-  (America/Santiago, America/Havana, America/Asuncion) in its own day. It was counted in the next day.
-- `clockify_users_set_status` reports `data.unchanged: true` only for a 400 whose whole message is "Membership status
-  already" and the status asked for, such as "Membership status already ACTIVE". A 400 with more text before or after
-  it, such as one about another member, stays an error.
-- `clockify_invoices_items_add` refuses a quantity below 0.005 before sending anything. It was sent as 0 hundredths,
-  a line of quantity 0.00; 0.005 is sent as 0.01.
-- The preview of `clockify_invoices_update` with a tax above 0 says every item "would be taxed", and the receipt of the
-  save says it "is now taxed". The preview said "is now taxed" before anything was saved.
+  pointed at the API key and the role, though the owner is refused too. `entry_approved` is given only for Clockify's
+  403 code 4005; the same words without that code stay `auth_or_permission`.
 - `clockify_review_day` and `clockify_review_week` hold exactly the entries that start in the reviewed days, counted in
-  the account's time zone, whether Clockify reads the list bounds as wall-clock time (as in the seven windows measured) or as instants. They
-  ask for 14 hours more on each side and drop the rows outside, so a day review reads up to 52 hours of entries.
-  `meta.review.start` and `end` are now those instants. `clockify_demo_seed` and `clockify_demo_cleanup` read their
-  day or `start`–`end` the same way, as instants: a demo entry with the same prefix on the day before or after is
-  neither reused nor a conflict, and the cleanup that a conflict offers finds the entries that caused it.
+  the account's time zone, whether Clockify reads the list bounds as wall-clock time (as in the seven windows measured)
+  or as instants. They ask for 14 hours more on each side and drop the rows outside, so a day review reads up to 52
+  hours of entries. Where daylight saving skips midnight (America/Santiago, America/Havana, America/Asuncion), the last
+  hour before that midnight counts in its own day. `meta.review.start` and `end` are now those instants.
+  `clockify_demo_seed` and `clockify_demo_cleanup` read their day or `start`–`end` the same way, as instants: a demo
+  entry with the same prefix on the day before or after is neither reused nor a conflict, and the cleanup that a
+  conflict offers finds the entries that caused it.
 - `clockify_fix_entry` with `start_after` or `start_before` reads those as instants. A user outside UTC could have the
   wrong entry selected, one that started hours later.
 - The preview of `clockify_time_off_balance_assignments_update` says the change adds to the current balance, and its
   receipt says how much was added.
-- `clockify_review_day` and `clockify_review_week`: a review cut off inside one entry's issues offers the next review
-  from the first issue left out. Its `start` names the entry and the issue (`<instant>#<entry id>#<issue code>`). It
-  started again at the entry, so the issues already shown came back with their suggested fixes. Following the offered
-  reviews returns each issue of each entry once, at most 100 rows a review, and then stops.
 - Repository only, not in the package: a test pins that a parallel read whose 429 arrives after the call's rate-limit
   refusal ends at once with that refusal.
-- Repository only, not in the package: a test calls `clockify_reports_weekly` with the weekly example of the
-  `clockify-mcp` skill's reports reference, with both of its ends.
-- Repository only, not in the package: every agent-qualification intent checks its effect or its read against the mock
-  (the approval state, the stopped timer, the expense's amount and date, the report's period and grouping, the
-  invoice's client, currency and period, the listed entries), and a completed write intent fails when none of its
-  writes reached Clockify. N4 and N12 review last week, so their verdict no longer changes at the start of a week.
-  The receipt and its summary count every offered action, read or write, that names the input it needs.
-- Repository only, not in the package: agent-qualification intent N12 follows the review's continuation until none is
-  offered and checks that each of the 150 seeded issues comes back exactly once; it stopped after the second part,
-  with 115 of them. C2 seeds entries without a project on both sides of the Sunday that starts the week and of the
-  next one, and checks that the entry list read covers the week and that the review returns the two inside it and
-  neither outside. The checks of "today" (X1, K1, K6), "last week" (R1) and "last month" (I1) read a model-eval
-  trial's own clock when the run has one, and R1 accepts the calendar week before the current one, or the seven days
-  before or up to today, in any time zone, so the week before last fails. A plan step can follow an offered action
-  until it is no longer offered (`repeat`). The receipt's summary names the commit it ran at in its title.
 - `clockify_review_week` uses the workspace's week start when the server has no calendar, so the reviewed week and the
   offered submission cover the same days, and it calls the submission the reviewed week only when the review covers
   the whole period, from midnight to midnight.
@@ -207,6 +196,8 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
   and refuse a body without it before sending. Clockify answers 400 without it.
 - `clockify_users_set_status` answers a request for the status the member already has as unchanged, with
   `data.unchanged: true` and no `changed`, instead of passing on Clockify's 400 "Membership status already ACTIVE".
+  It does so only for a 400 whose whole message is "Membership status already" and the status asked for; a 400 with
+  more text before or after it, such as one about another member, stays an error.
 - A confirmation token that expired and was then cleared by a later preview answers `expired` with "start a fresh
   dry_run preview", instead of `unavailable` with "a previous write may have applied". A used token stays
   `unavailable`.
@@ -222,10 +213,12 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
   `from` and `to`.
 - After a confirmed `clockify_record_expense` or `clockify_request_time_off` the verification reads the created
   record by ID; after `clockify_schedule_work` it lists the scheduled days.
-- The next review after a cut-off review starts at the entry of the first issue left out, with `max_rows` at most
-  100. When entries before it start at the same instant, its `start` also names the entry (`<instant>#<entry id>`),
-  so following the offered reviews returns every issue once, however many entries share a start, and then stops. A
-  review from one second before that entry could return the same page again.
+- The next review after a cut-off review of `clockify_review_day` or `clockify_review_week` starts at the first issue
+  left out, with `max_rows` at most 100. Its `start` is the start of that issue's entry; it also names the entry
+  (`<instant>#<entry id>`) when an entry before it starts at the same instant, and the entry and the issue
+  (`<instant>#<entry id>#<issue code>`) when the review was cut off inside that entry's issues. Following the offered
+  reviews returns each issue of each entry once, at most 100 rows a review, however many entries share a start, and
+  then stops. It offered the whole window again, with `max_rows` set to the number of issues.
 - The drill-down from `clockify_reports_summary` to `clockify_reports_detailed` carries the date range and filters
   of the summary, with the first page.
 - A rate-limited read waits at most 10 s for Clockify inside one tool call. Past that the call answers

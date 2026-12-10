@@ -23,15 +23,28 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
   and the package root. Measured on 2026-12-10, Clockify reads an invoice item's `quantity` ×100 and its `unitPrice` in
   plain minor units: `{quantity: 100, unitPrice: 5000}` prints 1.00 × 50.00 = 50.00 on the invoice.
   `invoiceItemToWire({quantity: 3, unitPrice: 5000})` sends `{quantity: 300, unitPrice: 5000}`; a fractional quantity
-  such as 1.5 hours is sent as 150. `invoiceItemFromWire` reads an item back in units and minor units.
+  such as 1.5 hours is sent as 150. `invoiceItemFromWire` reads an item back in units and minor units. Both take a
+  wire quantity of at most 2^46 × 100 (7036874417766400) in magnitude, where every whole number of hundredths comes
+  back unchanged from units, and throw `RangeError` past it: 9007199254740991, for one, would come back as
+  9007199254740990. Their return types give the rescaled `quantity` the type `number`, not the input's quantity type
+  (such as the literal `3` for an item sent as 300), and keep the type of every other field.
 - `@apet97/clockify115-sdk/dates` exports `entryListBounds`, `entryStartsIn` and `startOfDayIn`. Clockify's time-entry
   list read `start` and `end` as wall-clock time in the user's own time zone and ignored the Z in the seven windows
   measured on 2026-12-10 (one user, one zone; the general rule is inferred and numeric offsets were not measured);
   send `entryListBounds(window)`, 14 hours wider on each side, and keep the rows `entryStartsIn(entry, window)` accepts
-  to get exactly the entries that start in the window whichever way Clockify reads the bounds.
+  to get exactly the entries that start in the window whichever way Clockify reads the bounds. `entryStartsIn`
+  compares an entry's start and the bounds at the precision they are written in, past the millisecond too, so an entry
+  0.5 ms before a bound is outside a window that starts there and inside one that ends there; `entryListBounds` moves
+  such an end bound out to the next millisecond. `startOfDayIn` returns the earliest instant whose local date is the
+  day, so the millisecond before it is on the day before: 01:00 local where daylight saving skips midnight
+  (America/Santiago on 2023-09-03 and 2024-09-08, America/Havana on 2024-03-10, America/Asuncion on 2022-10-02), and
+  the first of two midnights where midnight repeats. A day that a fall-back splits in two, such as 2010-03-05 in
+  Antarctica/Casey, is not one interval; there it returns the start of one of its parts. Days of the years 0 to 99 are
+  read as those years, not as 1900 to 1999.
 - The error code `entry_approved`: Clockify answers 403 code 4005 "Can't edit approved time entry." to the edit or
-  delete of an entry in an approved period, for every role, the owner included. Its recovery says to withdraw the
-  approval first and who can.
+  delete of an entry in an approved period, for every role, the owner included. `classifyClockifyError` gives it only
+  for HTTP 403 with code 4005, the refusal that was measured; a 403 with those words and no code, or another code, is
+  `auth_or_permission`. Its recovery says to withdraw the approval first and who can.
 - `createRequestPacer` in `@apet97/clockify115-sdk/rate-limit` and the package root, with the `RequestPacer`,
   `RequestPacerOptions`, `RequestPacerStats` and `RequestPacerWait` types. Its `fetch`, passed as the client's
   `fetch` option, starts every attempt, retries included, at least `1000 / requestsPerSecond` ms after the one
@@ -69,30 +82,13 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 - `classifyClockifyError` called that 4005 refusal `auth_or_permission` and told the caller to check the API key, the
   workspace ID and the role. It now says `entry_approved`.
-- `classifyClockifyError` says `entry_approved` only for HTTP 403 with Clockify code 4005, the refusal that was
-  measured. Behaviour change: a 403 with the words "Can't edit approved time entry." and no code, or another code, is
-  `auth_or_permission`.
-- `startOfDayIn` returns the earliest instant whose local date is the day, so the millisecond before it is on the day
-  before. Where daylight saving skips midnight (America/Santiago on 2023-09-03 and 2024-09-08, America/Havana on
-  2024-03-10, America/Asuncion on 2022-10-02) it returned 23:00 of the day before, so a window built from it moved the
-  last hour of the day before into the next day. It now returns 01:00 local there, and the first of two midnights
-  where midnight repeats. A day that a fall-back splits in two, such as 2010-03-05 in Antarctica/Casey, is not one
-  interval; there it returns the start of one of its parts. Days of the years 0 to 99 are read as those years, not as
-  1900 to 1999.
-- `entryStartsIn` compares an entry's start and the bounds at the precision they are written in. It cut digits past
-  the millisecond, so an entry 0.5 ms before a bound counted as inside a window that starts there and outside one
-  that ends there. `entryListBounds` moves such an end bound out to the next millisecond.
-- `invoiceItemToWire` and `invoiceItemFromWire` take a wire quantity of at most 2^46 × 100 (7036874417766400) in
-  magnitude, where every whole number of hundredths comes back unchanged from units, and throw `RangeError` past it.
-  Behaviour change: `invoiceItemFromWire` accepted 9007199254740991, which `invoiceItemToWire` sent back as
-  9007199254740990. Their return types give the rescaled `quantity` the type `number` and keep the type of every
-  other field; they claimed the input's quantity type, such as the literal `3` for an item sent as 300.
 - The invoice item docs state what Clockify measured on 2026-12-10: an item's `quantity` is ×100 on the wire (100 is
   1.00) and `unitPrice` is in plain minor units (5000 is 50.00). The spec notes that said `unitPrice` was ×100 are
   corrected. `invoiceItemUnitPriceToWire` and `invoiceItemUnitPriceFromWire` still follow the old reading.
-- The `start` and `end` descriptions of `timeEntries.listForUser`, in the operation catalog and the resource docs, label
-  the wall-clock reading inferred: it fits seven `Z`-suffixed windows measured for one user in one time zone on
-  2026-12-10. Bounds with a numeric offset such as `+02:00` were not measured.
+- The `start` and `end` descriptions of `timeEntries.listForUser`, in the operation catalog and the resource docs, say
+  that Clockify reads them as wall-clock time in the user's zone and ignores the `Z`, a reading labelled inferred: it
+  fits seven `Z`-suffixed windows measured for one user in one time zone on 2026-12-10. Bounds with a numeric offset
+  such as `+02:00` were not measured. They gave only the `yyyy-MM-ddThh:mm:ssZ` format.
 - `approvals.resubmit` and `approvals.resubmitForUser` take `type`, `TIMESHEET` or `EXPENSE`, and send it from the flat
   form as well as from `body`. Clockify answers 400 "type is null but nullable is false" without it, so the request
   types now require it; a call without it never succeeded. `ClockifyApi.ResubmitApprovalRequestRequest` describes the body,
@@ -115,9 +111,8 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
   `EAI_AGAIN`, `UND_ERR_CONNECT_TIMEOUT` or one of the certificate codes Node documents for a refused certificate, such
   as `DEPTH_ZERO_SELF_SIGNED_CERT` or `CERT_HAS_EXPIRED`, on the cause of the fetch error. A reset, a closed socket, a
   code it does not know (a `CERT_` prefix alone is not enough), a timeout and an error with no code stay
-  `possibly-committed`.
-- A typed call's connection error keeps the mark of an earlier ambiguous attempt, so a write sent again after a 5xx
-  stays `possibly-committed` when its last attempt could not connect.
+  `possibly-committed`. So does a write sent again after a 5xx whose last attempt could not connect: a typed call's
+  connection error keeps the mark of the earlier ambiguous attempt.
 - A write sent again after a 5xx, by either retry loop, stays `possibly-committed` when an `onError` hook returns a
   frozen error or an `afterResponse` hook a frozen response, after `promoteApiError`, and when the caller builds a
   `ClockifyApiError` from a `client.fetch()` response that a hook froze, such as a 404 to a `DELETE` sent again after
