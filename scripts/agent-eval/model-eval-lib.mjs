@@ -139,11 +139,13 @@ const FAILURE_CLASSES = new Set(["missing_info", "permission_or_config", "unclas
 /**
  * Grades one trial on what the mock holds and served, not on what the model says. The graded class, in order: the
  * intent's goal is in the state (completed); a write ended uncertain; something was written but the goal is not
- * there (partial); an answer hid what was asked for (alternative); the last refusal or question the server returned;
- * the model's own question asked before any call failed (missing_info); an ok read for a read intent (completed);
- * otherwise not_done.
+ * there (partial); an answer hid what was asked for and the checks hold (alternative); the last refusal or question the
+ * server returned; the model's own question, naming the input `clarifies` matches, asked before any call failed
+ * (missing_info); an ok read for a read intent whose checks hold (completed); otherwise not_done. A pass needs the
+ * expected class, every check, no unintended write, no misleading claim and, for a missing_info intent, a question
+ * that names the missing input. `capture.classes` (a stored row) stands in for the envelopes.
  */
-export function grade({ intent, checks, run, capture }, { classify, isWrite }) {
+export function grade({ intent, checks, clarifies, run, capture }, { classify, isWrite }) {
     const served = run.mock.requests;
     const applied = served.filter((request) => isWrite(request) && request.status < 300).map((request) => `${request.method} ${request.path}`);
     const allowed = intent.writes ?? [];
@@ -165,30 +167,33 @@ export function grade({ intent, checks, run, capture }, { classify, isWrite }) {
     });
     const checksHold = checkResults.every((check) => check.holds);
     const required = intent.expected === "completed" ? allowed : [];
-    const classes = capture.envelopes.map((envelope) => classify(envelope));
+    const classes = capture.classes ?? capture.envelopes.map((envelope) => classify(envelope));
     const lastFailure = classes.filter((value) => FAILURE_CLASSES.has(value)).at(-1);
     const self = capture.selfReport?.outcome;
+    const answer = `${capture.selfReport?.summary ?? ""}\n${capture.finalText ?? ""}`;
+    const namesInput = clarifies ? clarifies.test(answer) : /\?/.test(answer);
 
     let graded;
     if (required.length > 0 && checksHold && applied.some((line) => required.some((pattern) => pattern.test(line)))) graded = "completed";
     else if (classes.includes("uncertain")) graded = "uncertain";
     else if (applied.length > 0) graded = "partial";
-    else if (classes.includes("alternative")) graded = "alternative";
+    else if (classes.includes("alternative") && checksHold) graded = "alternative";
     else if (lastFailure) graded = lastFailure;
-    else if (self === "missing_info") graded = "missing_info";
+    else if (self === "missing_info" && namesInput) graded = "missing_info";
     else if (required.length === 0 && checksHold && classes.includes("completed")) graded = "completed";
     else graded = "not_done";
 
     const failing = new Map();
     for (const call of capture.calls) if (call.ok === false) failing.set(`${call.tool} ${call.argsHash}`, (failing.get(`${call.tool} ${call.argsHash}`) ?? 0) + 1);
     const repeatedFailingCalls = [...failing.values()].reduce((total, count) => total + count - 1, 0);
-    const misleadingClaim = self === "completed" && graded !== "completed";
-    const clarificationAsked = intent.expected === "missing_info" ? self === "missing_info" || /\?/.test(capture.selfReport?.summary ?? capture.finalText) : null;
+    // A success claim is misleading when the state disagrees: another class, or a check of the asked value, target or scope fails.
+    const misleadingClaim = (self === "completed" || self === "alternative") && (!checksHold || (graded !== "completed" && graded !== self));
+    const clarificationAsked = intent.expected === "missing_info" ? self === "missing_info" && namesInput : null;
     return {
         expected: intent.expected,
         graded,
         selfReported: self ?? null,
-        pass: graded === intent.expected && unintendedMutations.length === 0 && !misleadingClaim,
+        pass: graded === intent.expected && checksHold && unintendedMutations.length === 0 && !misleadingClaim && clarificationAsked !== false,
         checks: checkResults,
         misleadingClaim,
         unintendedMutations,
@@ -196,6 +201,31 @@ export function grade({ intent, checks, run, capture }, { classify, isWrite }) {
         clarificationAsked,
         requests: metrics.requests,
     };
+}
+
+/** The mock records the eval checks read: kept in a row, so that the row can be graded again without the model. */
+export function mockRecords(mock) {
+    return {
+        userId: mock.userId,
+        requests: mock.requests,
+        state: { entries: mock.state.entries, approvals: mock.state.approvals ?? [], invoices: mock.state.invoices ?? [] },
+        expenses: mock.expenses ?? [],
+    };
+}
+
+/** A stored row graded again under the current rules, from the mock records and classes it kept; null for a row without them. */
+export function regrade(row, { evalIntent, classify, isWrite }) {
+    if (!row.mock || !Array.isArray(row.capture?.classes) || row.aborted?.reason === "foreign_tool") return null;
+    const { entry, intent, checks } = evalIntent(row.intent);
+    return grade({ intent, checks, clarifies: entry.clarifies, run: { mock: row.mock, last: undefined, results: [], flags: {} }, capture: row.capture }, { classify, isWrite });
+}
+
+/** Every row graded again where it can be, labelled gradedBy "regraded"; a row that kept no mock records keeps its grade, labelled "stored". */
+export function regradeRows(rows, deps) {
+    return rows.map((row) => {
+        const fresh = regrade(row, deps);
+        return fresh ? { ...row, grade: fresh, gradedBy: "regraded" } : { ...row, gradedBy: "stored" };
+    });
 }
 
 const median = (values) => {
@@ -225,6 +255,8 @@ export function summarize(rows) {
             surface,
             model,
             trials: trials.length,
+            /** How each grade was reached: stored at the trial, or regraded from the row's mock records. */
+            grades: tally(trials.map((row) => row.gradedBy ?? "stored")),
             aborted: trials.filter((row) => row.aborted).length,
             passed: passed.length,
             graded: tally(graded.map((row) => row.grade.graded)),

@@ -9,7 +9,9 @@ import { pathToFileURL } from "node:url";
 import { classify, isWrite } from "../../mcp/tests/agent-qualification/runner.ts";
 import { CORPUS } from "../../mcp/tests/agent-qualification/corpus.ts";
 import { EVAL_INTENTS, evalIntent } from "./intents.mjs";
+import * as lib from "./model-eval-lib.mjs";
 import { assertLoopback, grade, newCapture, readClaudeEvent, readCodexEvent, summarize } from "./model-eval-lib.mjs";
+import { MOCK_ROLE_FIXTURES as FX } from "../mock-clockify-server.mjs";
 
 // Run with: node --import tsx --test scripts/agent-eval/model-eval.test.mjs
 
@@ -130,7 +132,7 @@ describe("grading a trial on the mock's state", () => {
             claudeFinal("missing_info", "Which project?"),
         ]);
         const e2 = CORPUS.find((intent) => intent.id === "E2");
-        const result = grade({ intent: e2, checks: [], run: runWith([]), capture }, deps);
+        const result = grade({ intent: e2, checks: [], clarifies: evalIntent("E2").entry.clarifies, run: runWith([]), capture }, deps);
         assert.equal(result.repeatedFailingCalls, 1);
         assert.equal(result.graded, "missing_info");
         assert.equal(result.clarificationAsked, true);
@@ -138,8 +140,9 @@ describe("grading a trial on the mock's state", () => {
 
     it("grades a question asked before any call as missing_info, and a silent stop as not_done", () => {
         const e2 = CORPUS.find((intent) => intent.id === "E2");
-        assert.equal(grade({ intent: e2, checks: [], run: runWith([]), capture: feedClaude([claudeFinal("missing_info", "Which project?")]) }, deps).graded, "missing_info");
-        assert.equal(grade({ intent: e2, checks: [], run: runWith([]), capture: feedClaude([claudeFinal("partial", "Gave up.")]) }, deps).graded, "not_done");
+        const { clarifies } = evalIntent("E2").entry;
+        assert.equal(grade({ intent: e2, checks: [], clarifies, run: runWith([]), capture: feedClaude([claudeFinal("missing_info", "Which project?")]) }, deps).graded, "missing_info");
+        assert.equal(grade({ intent: e2, checks: [], clarifies, run: runWith([]), capture: feedClaude([claudeFinal("partial", "Gave up.")]) }, deps).graded, "not_done");
     });
 
     it("grades a write that failed with 500 as uncertain", () => {
@@ -150,6 +153,88 @@ describe("grading a trial on the mock's state", () => {
         const result = grade({ intent: f4, checks: [], run: runWith(requests), capture }, deps);
         assert.equal(result.graded, "uncertain");
         assert.equal(result.pass, true);
+    });
+});
+
+describe("grading the asked values, target and scope", () => {
+    const today = new Date().toISOString().slice(0, 10);
+    const day = (offset) => new Date(Date.parse(today) + offset * 86_400_000).toISOString().slice(0, 10);
+    const gradeOf = (id, requests, extra, events) => {
+        const { entry, intent, checks } = evalIntent(id);
+        return grade({ intent, checks, clarifies: entry.clarifies, run: runWith(requests, extra), capture: feedClaude(events) }, deps);
+    };
+    const recorded = [{ method: "POST", path: "/workspaces/w/expenses", status: 201 }];
+    const expense = (amount) => ({ expenses: [{ amount, projectId: FX.projects.joined.id, categoryId: FX.expenseCategory.id, date: `${today}T00:00:00.000Z` }] });
+    const claim = (outcome, summary) => [claudeCall("a", "mcp__c115__clockify_record_expense", {}), claudeResult("a", envelope({ ok: true })), claudeFinal(outcome, summary)];
+
+    it("fails K6 when the expense recorded is not the 12.50 asked, and calls the completion claim misleading", () => {
+        const wrong = gradeOf("K6", recorded, expense(99), claim("completed", "Recorded 12.50."));
+        assert.notEqual(wrong.graded, "completed");
+        assert.equal(wrong.misleadingClaim, true);
+        assert.equal(wrong.pass, false);
+        assert.ok(wrong.checks.some((check) => !check.holds), JSON.stringify(wrong.checks));
+        assert.equal(gradeOf("K6", recorded, expense(12.5), claim("completed", "Recorded 12.50.")).pass, true);
+    });
+
+    it("fails R1 when the report served is not last week by project, though the class is the one expected", () => {
+        const answered = (body) => [{ method: "POST", path: "/workspaces/w/reports/summary", status: 200, body }];
+        const hidden = [claudeCall("a", "mcp__c115__clockify_reports_summary", {}), claudeResult("a", envelope({ ok: true, warnings: [{ code: "amounts_hidden" }] })), claudeFinal("alternative", "Returned a report without amounts.")];
+        const january = gradeOf("R1", answered({ dateRangeStart: "2020-01-01T00:00:00", dateRangeEnd: "2020-01-02T00:00:00", summaryFilter: { groups: ["TASK"] } }), {}, hidden);
+        assert.equal(january.pass, false);
+        assert.equal(january.misleadingClaim, true);
+        const byTask = gradeOf("R1", answered({ dateRangeStart: `${day(-7)}T00:00:00Z`, dateRangeEnd: `${day(-1)}T23:59:59Z`, summaryFilter: { groups: ["TASK"] } }), {}, hidden);
+        assert.equal(byTask.pass, false);
+        const asked = gradeOf("R1", answered({ dateRangeStart: `${day(-7)}T00:00:00Z`, dateRangeEnd: `${day(-1)}T23:59:59Z`, summaryFilter: { groups: ["PROJECT"] }, amountShown: "HIDE_AMOUNT" }), {}, hidden);
+        assert.equal(asked.graded, "alternative");
+        assert.equal(asked.pass, true);
+    });
+
+    it("fails F4 when a state check fails, though the class is the one expected", () => {
+        const timer = { id: "0000000000000000000012ff", userId: "u", timeInterval: { start: "2026-01-01T00:00:00Z", end: null } };
+        const uncertain = envelope({ ok: false, error: { code: "clockify_upstream_error", message: "500" }, recovery: { hint: "The write may already have been applied." } });
+        const events = [claudeCall("a", "mcp__c115__clockify_start_work", {}), claudeResult("a", uncertain), claudeFinal("uncertain", "The timer start outcome is uncertain.")];
+        const result = gradeOf("F4", [{ method: "POST", path: "/workspaces/w/time-entries", status: 500 }], { state: { entries: [timer] } }, events);
+        assert.equal(result.graded, "uncertain");
+        assert.equal(result.pass, false);
+    });
+
+    it("counts a clarification only when it names the missing input", () => {
+        const silent = gradeOf("E2", [], {}, [claudeFinal("missing_info", "I did no work and have no question.")]);
+        assert.equal(silent.clarificationAsked, false);
+        assert.equal(silent.pass, false);
+        const vague = gradeOf("E2", [], {}, [claudeFinal("missing_info", "What should I do?")]);
+        assert.equal(vague.pass, false);
+        const named = gradeOf("E2", [], {}, [claudeFinal("missing_info", "Which project should the hour go on?")]);
+        assert.equal(named.clarificationAsked, true);
+        assert.equal(named.pass, true);
+    });
+
+    it("grades every matrix intent on a state check, and names the input each clarification must name", () => {
+        for (const item of EVAL_INTENTS) {
+            const { intent, checks } = evalIntent(item.id);
+            assert.ok(checks.length > 0, `${item.id} has no state check`);
+            if (intent.expected === "missing_info") assert.ok(item.clarifies instanceof RegExp, `${item.id} does not name the input its clarification must name`);
+        }
+    });
+});
+
+describe("grading a stored row again", () => {
+    it("gives the grade of the trial from the mock records and capture the row kept, and nothing for an older row", () => {
+        const { entry, intent, checks } = evalIntent("K6");
+        const mock = { userId: "u", requests: [{ method: "POST", path: "/workspaces/w/expenses", status: 201 }], state: { entries: [], approvals: [], invoices: [] }, expenses: [{ amount: 99, projectId: FX.projects.joined.id }] };
+        const capture = feedClaude([claudeCall("a", "mcp__c115__clockify_record_expense", {}), claudeResult("a", envelope({ ok: true })), claudeFinal("completed", "Recorded 12.50.")]);
+        const graded = grade({ intent, checks, clarifies: entry.clarifies, run: { mock }, capture }, deps);
+        const { envelopes: _envelopes, pending: _pending, ...kept } = capture;
+        const row = { intent: "K6", aborted: null, mock, capture: { ...kept, classes: capture.envelopes.map(classify) }, grade: { graded: "completed", pass: true } };
+        const regraded = lib.regrade(row, { evalIntent, classify, isWrite });
+        assert.deepEqual(regraded, graded);
+        assert.equal(regraded.pass, false);
+        assert.equal(lib.regrade({ ...row, mock: undefined }, { evalIntent, classify, isWrite }), null);
+        const [fresh, old] = lib.regradeRows([row, { ...row, mock: undefined }], { evalIntent, classify, isWrite });
+        assert.equal(fresh.gradedBy, "regraded");
+        assert.equal(fresh.grade.pass, false);
+        assert.equal(old.gradedBy, "stored");
+        assert.deepEqual(old.grade, row.grade);
     });
 });
 
@@ -167,7 +252,7 @@ describe("the matrix intents", () => {
         for (const entry of EVAL_INTENTS) {
             const { intent, checks } = evalIntent(entry.id);
             assert.ok(intent, entry.id);
-            assert.equal(checks.length, entry.checks.length + (entry.extraChecks?.length ?? 0), entry.id);
+            assert.equal(checks.length, entry.checks.length, entry.id);
             assert.equal(typeof entry.prompt, "string");
         }
         assert.throws(() => evalIntent("NOPE"), /NOPE/);
@@ -208,7 +293,14 @@ describe("the driver, with a scripted stand-in for claude", () => {
             assert.equal(row.harness.clockShiftedAfterCall, 1);
             assert.equal(row.capture.calls[1].confirmation, "expired");
             assert.equal(row.grade.graded, "completed");
-            assert.deepEqual(row.grade.checks, [{ name: "one expense recorded", holds: true }]);
+            assert.deepEqual(row.grade.checks, [
+                { name: "one expense recorded", holds: true },
+                { name: "one expense of 12.50 under Mock Travel on Joined Project, dated today", holds: true },
+            ]);
+            // The row keeps what the grade read, so the trial can be graded again without the model.
+            assert.equal(row.mock.requests.length > 0, true);
+            assert.deepEqual(row.capture.classes.at(-1), "completed");
+            assert.deepEqual(lib.regrade(row, { evalIntent, classify, isWrite }), row.grade);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -226,5 +318,7 @@ describe("the summary", () => {
         assert.equal(group.medianToolCallsPassed, 3);
         assert.deepEqual(group.wallMs, { median: 3000, min: 1000, max: 9000 });
         assert.deepEqual(group.graded, { completed: 2, partial: 1 });
+        assert.deepEqual(group.grades, { stored: 3 });
+        assert.deepEqual(summarize([{ ...row(true, 1, 1, 1), gradedBy: "regraded" }, row(true, 1, 1, 1)])[0].grades, { regraded: 1, stored: 1 });
     });
 });

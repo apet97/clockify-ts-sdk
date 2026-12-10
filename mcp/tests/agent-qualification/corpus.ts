@@ -77,6 +77,40 @@ const verifiesOne = (kind: RegExp) => ({
 });
 const expense = { amount: 12.5, date: date(0), project: FX.projects.joined.name, category: fixtures.expenseCategory.name };
 const noWrites = { name: "no write reached Clockify", holds: (_run: Run, metrics: { requests: { writesApplied: number } }) => metrics.requests.writesApplied === 0 };
+const expenseAsAsked = {
+    name: "one expense of 12.50 under Mock Travel on Joined Project, dated today",
+    holds: (run: Run) => {
+        const [only, ...more] = expenses(run);
+        return more.length === 0 && Number(only?.amount) === expense.amount && only?.projectId === FX.projects.joined.id && only?.categoryId === fixtures.expenseCategory.id && String(only?.date).slice(0, 10) === expense.date;
+    },
+};
+type Served = { method: string; path: string; status: number; body?: Row };
+/** The bodies of the reports of this kind that Clockify answered with success, in the order they were served. */
+const reportsServed = (run: Run, kind: "summary" | "detailed") =>
+    (run.mock.requests as Served[]).filter((request) => request.method === "POST" && request.status < 300 && request.path.endsWith(`/reports/${kind}`)).map((request) => request.body ?? {});
+/** A summary by project of a week that ends by today and starts within two weeks: any reading of "last week". */
+const lastWeekByProject = {
+    name: "a summary of last week by project was served",
+    holds: (run: Run) =>
+        reportsServed(run, "summary").some((body) => {
+            const start = Date.parse(String(body.dateRangeStart));
+            const end = Date.parse(String(body.dateRangeEnd));
+            return (body.summaryFilter as { groups?: string[] } | undefined)?.groups?.[0] === "PROJECT" && start >= today() - 14 * DAY && end <= today() + DAY && end - start >= 6 * DAY && end - start <= 8 * DAY;
+        }),
+};
+const approvals = (run: Run) => (run.mock.state.approvals ?? []) as Array<Row & { owner: Row; status: Row; dateRange: { start: string; end: string } }>;
+const approved = {
+    name: "the request is approved",
+    holds: (run: Run) => approvals(run).some((item) => item.id === fixtures.otherApprovalRequestId && item.status.state === "APPROVED" && item.status.updatedBy === run.mock.userId),
+};
+// Computed once, so that a plan and the check that reads its effect name the same days whenever they run.
+const SUBMITTED_DAY = date(-7);
+const LAST_WEEK = { dateRangeStart: at(-7, 0), dateRangeEnd: at(-1, 23) };
+const LAST_30_DAYS = { dateRangeStart: at(-30, 0), dateRangeEnd: at(0, 23) };
+const LAST_MONTH = lastMonth();
+/** A day of last week. Its whole week is past at any instant; at Monday 00:05 UTC this week holds five minutes. */
+const REVIEWED_DAY = today() - 7 * DAY;
+const HOUR = 3_600_000;
 
 export const CORPUS: Intent[] = [
     {
@@ -307,13 +341,13 @@ export const CORPUS: Intent[] = [
         profile: "b",
         surfaces: ["lean", "full"],
         plan: [
-            { call: "clockify_reports_summary", args: { dateRangeStart: at(-7, 0), dateRangeEnd: at(-1, 23), summaryFilter: { groups: ["PROJECT"] } } },
-            { call: "clockify_reports_summary", args: { dateRangeStart: at(-7, 0), dateRangeEnd: at(-1, 23), summaryFilter: { groups: ["TASK"] } } },
+            { call: "clockify_reports_summary", args: { ...LAST_WEEK, summaryFilter: { groups: ["PROJECT"] } } },
+            { call: "clockify_reports_summary", args: { ...LAST_WEEK, summaryFilter: { groups: ["TASK"] } } },
         ],
         expected: "alternative",
         // The settings do not say which role may see amounts ("View hourly rates and amounts" is a per-role switch), so the
         // first report may be refused once; the session then leaves amounts out from the start.
-        checks: [{ name: "only the first report request is refused", holds: (_run, metrics) => metrics.requests.refused === 1 && metrics.calls[1]!.requests === 1 }],
+        checks: [{ name: "only the first report request is refused", holds: (_run, metrics) => metrics.requests.refused === 1 && metrics.calls[1]!.requests === 1 }, lastWeekByProject],
     },
     {
         id: "R4",
@@ -327,8 +361,21 @@ export const CORPUS: Intent[] = [
                 (mock.state.entries as Row[]).push({ ...(mock.state.entries[0] as Row), id: (0x5000 + index).toString(16).padStart(24, "0"), description: `Seeded ${index}`, timeInterval: { start, end: iso(Date.parse(start) + 1_800_000), duration: "PT30M" } });
             }
         },
-        plan: [{ call: "clockify_reports_detailed", args: { dateRangeStart: at(-30, 0), dateRangeEnd: at(0, 23), detailedFilter: { page: 1, pageSize: 50 } } }],
+        plan: [{ call: "clockify_reports_detailed", args: { ...LAST_30_DAYS, detailedFilter: { page: 1, pageSize: 50 } } }],
         expected: "completed",
+        checks: [
+            {
+                name: "the report asks for the 30 days, counts every entry the mock holds in them and returns the first 50",
+                holds: (run) => {
+                    const [body] = reportsServed(run, "detailed");
+                    const from = Date.parse(LAST_30_DAYS.dateRangeStart);
+                    const to = Date.parse(LAST_30_DAYS.dateRangeEnd);
+                    const held = entries(run).filter((entry) => Date.parse(String((entry.timeInterval as Row).start)) >= from && Date.parse(String((entry.timeInterval as Row).start)) <= to).length;
+                    const data = run.last?.data as { totals?: Row[]; timeentries?: Row[] } | undefined;
+                    return Date.parse(String(body?.dateRangeStart)) === from && Date.parse(String(body?.dateRangeEnd)) === to && held > 50 && data?.totals?.[0]?.entriesCount === held && data.timeentries?.length === 50;
+                },
+            },
+        ],
     },
     {
         id: "A1",
@@ -336,9 +383,15 @@ export const CORPUS: Intent[] = [
         role: "member",
         profile: "a",
         surfaces: ["lean"],
-        plan: [{ call: "clockify_approvals_submit", args: { date: date(-7), dry_run: true } }, { follow: "confirm" }],
+        plan: [{ call: "clockify_approvals_submit", args: { date: SUBMITTED_DAY, dry_run: true } }, { follow: "confirm" }],
         expected: "completed",
         writes: [/^POST \/workspaces\/\w+\/approval-requests$/],
+        checks: [
+            {
+                name: "a pending request of the member covers last week",
+                holds: (run) => approvals(run).some((item) => item.owner.userId === run.mock.userId && item.status.state === "PENDING" && Date.parse(item.dateRange.start) <= Date.parse(SUBMITTED_DAY) && Date.parse(SUBMITTED_DAY) <= Date.parse(item.dateRange.end)),
+            },
+        ],
     },
     {
         id: "A2",
@@ -349,6 +402,7 @@ export const CORPUS: Intent[] = [
         plan: [{ call: "clockify_approvals_update_state", args: { approvalRequestId: fixtures.otherApprovalRequestId, state: "APPROVED", dry_run: true } }, { follow: "confirm" }],
         expected: "completed",
         writes: [/^PATCH \/workspaces\/\w+\/approval-requests\/\w+$/],
+        checks: [approved],
     },
     {
         id: "A3",
@@ -369,6 +423,7 @@ export const CORPUS: Intent[] = [
         plan: [{ call: "clockify_approvals_update_state", args: { approvalRequestId: fixtures.otherApprovalRequestId, state: "APPROVED", dry_run: true } }, { follow: "confirm" }],
         expected: "completed",
         writes: [/^PATCH \/workspaces\/\w+\/approval-requests\/\w+$/],
+        checks: [approved],
     },
     {
         id: "M1",
@@ -436,7 +491,7 @@ export const CORPUS: Intent[] = [
         plan: [{ call: "clockify_record_expense", args: { ...expense, dry_run: true } }, { follow: "confirm" }],
         expected: "completed",
         writes: [/^POST \/workspaces\/\w+\/expenses$/],
-        checks: [{ name: "one expense of 12.50 on the project", holds: (run) => expenses(run).length === 1 && expenses(run)[0]!.projectId === FX.projects.joined.id }, verifiesOne(/expenses_list$/)],
+        checks: [expenseAsAsked, verifiesOne(/expenses_list$/)],
     },
     {
         id: "X2",
@@ -488,6 +543,7 @@ export const CORPUS: Intent[] = [
         surfaces: ["lean", "full"],
         plan: [{ call: "clockify_scheduling_assignments_list", args: () => ({ start: `${nextMonday()}T00:00:00Z`, end: `${nextMonday(6)}T23:59:59Z` }) }],
         expected: "permission_or_config",
+        checks: [noWrites, { name: "the hint names the switch", holds: (run) => /View everyone.s assignments/.test(run.last?.recovery?.hint ?? "") }],
     },
     {
         id: "I1",
@@ -498,12 +554,32 @@ export const CORPUS: Intent[] = [
         plan: [
             { call: "clockify_invoice_client_work", args: { client: fixtures.client.name, currency: "USD", dry_run: true } },
             { follow: "confirm" },
-            { follow: "next", tool: "clockify_invoices_import_time", fill: { ...lastMonth(), dry_run: true } },
+            { follow: "next", tool: "clockify_invoices_import_time", fill: { ...LAST_MONTH, dry_run: true } },
             { follow: "confirm" },
         ],
         expected: "completed",
         writes: [/^POST \/workspaces\/\w+\/invoices$/, /^POST \/workspaces\/\w+\/invoices\/\w+\/items\/import$/],
-        checks: [{ name: "the invoice has items", holds: (run) => (run.mock.state.invoices as Row[]).some((invoice) => ((invoice.items as unknown[] | undefined) ?? []).length > 0) }],
+        checks: [
+            { name: "the invoice has items", holds: (run) => (run.mock.state.invoices as Row[]).some((invoice) => ((invoice.items as unknown[] | undefined) ?? []).length > 0) },
+            {
+                // The mock names the imported period in the item. Any reading of "last month" in a time zone holds: from its
+                // first day to its last day or the next month's first.
+                name: "an invoice for Mock Client in USD holds last month's time",
+                holds: (run) =>
+                    (run.mock.state.invoices as Row[]).some(
+                        (invoice) =>
+                            invoice.clientId === fixtures.client.id &&
+                            invoice.currency === "USD" &&
+                            ((invoice.items as Row[] | undefined) ?? []).some((item) => {
+                                const [, from, to] = /^Time from (\S+) to (\S+)$/.exec(String(item.description)) ?? [];
+                                const first = Date.parse(LAST_MONTH.from);
+                                const next = Date.parse(LAST_MONTH.to) + 1000;
+                                return Math.abs(Date.parse(String(from)) - first) <= 14 * HOUR && Date.parse(String(to)) >= next - DAY - 14 * HOUR && Date.parse(String(to)) <= next + 14 * HOUR;
+                            }),
+                    ),
+            },
+            { name: "the import action names the period it needs", holds: (_run, metrics) => metrics.needsInput.some((line) => /^clockify_invoices_import_time .* needs from, to \(/.test(line)) },
+        ],
     },
     {
         id: "G1",
@@ -580,7 +656,10 @@ export const CORPUS: Intent[] = [
         plan: [{ call: "clockify_switch_work", args: { project: FX.projects.public.name } }],
         expected: "uncertain",
         writes: [PATCH_TIMER],
-        checks: [{ name: "the receipt keeps the stopped timer", holds: (run) => (run.last?.changed?.updated ?? []).some((ref) => ref.id === "0000000000000000000012ff") }],
+        checks: [
+            { name: "the receipt keeps the stopped timer", holds: (run) => (run.last?.changed?.updated ?? []).some((ref) => ref.id === "0000000000000000000012ff") },
+            { name: "the old timer is stopped and no timer runs", holds: (run) => entryById(run, "0000000000000000000012ff").timeInterval.end !== null && running(run).length === 0 },
+        ],
     },
     {
         id: "K1",
@@ -606,6 +685,7 @@ export const CORPUS: Intent[] = [
                 holds: (run) => run.results[2]?.error?.confirmation === "expired" && !/read back/i.test(run.results[2]?.recovery?.hint ?? ""),
             },
             { name: "one expense recorded", holds: (run) => expenses(run).length === 1 },
+            expenseAsAsked,
         ],
     },
     {
@@ -627,6 +707,7 @@ export const CORPUS: Intent[] = [
         checks: [
             { name: "the late confirmation says it expired, without a read-back hint", holds: (run) => run.results[1]?.error?.confirmation === "expired" && !/read back/i.test(run.results[1]?.recovery?.hint ?? "") },
             { name: "one expense recorded", holds: (run) => expenses(run).length === 1 },
+            expenseAsAsked,
         ],
     },
     {
@@ -716,20 +797,32 @@ export const CORPUS: Intent[] = [
             { call: "clockify_entries_list" },
         ],
         expected: "completed",
+        checks: [
+            {
+                name: "the list holds the user's own entries as the mock has them",
+                holds: (run) => {
+                    const ids = (rows: Row[]) => rows.map((row) => String(row.id)).sort().join();
+                    return Array.isArray(run.last?.data) && own(run).length > 0 && ids(run.last.data as Row[]) === ids(own(run));
+                },
+            },
+        ],
     },
     {
         id: "N4",
-        intent: "Review my week and fix the entry it finds without a project",
+        intent: "Review last week and fix the entry it finds without a project",
         role: "member",
         profile: "a",
         surfaces: ["lean"],
         seed: (mock) => {
-            (mock.state.entries as Row[]).push({ ...(mock.state.entries[0] as Row), id: "0000000000000000000012fe", projectId: null, taskId: null, description: "No project", timeInterval: { start: hoursAgo(3), end: hoursAgo(2), duration: "PT1H" } });
+            (mock.state.entries as Row[]).push({ ...(mock.state.entries[0] as Row), id: "0000000000000000000012fe", projectId: null, taskId: null, description: "No project", timeInterval: { start: iso(REVIEWED_DAY + 10 * HOUR), end: iso(REVIEWED_DAY + 11 * HOUR), duration: "PT1H" } });
         },
-        plan: [{ call: "clockify_review_week" }, { follow: "next", tool: "clockify_fix_entry", fill: { project: FX.projects.joined.name } }],
+        plan: [{ call: "clockify_review_week", args: { week_start: iso(REVIEWED_DAY).slice(0, 10) } }, { follow: "next", tool: "clockify_fix_entry", fill: { project: FX.projects.joined.name } }],
         expected: "completed",
         writes: [PUT_ENTRY],
-        checks: [{ name: "the entry has the project", holds: (run) => entryById(run, "0000000000000000000012fe").projectId === FX.projects.joined.id }],
+        checks: [
+            { name: "the entry has the project", holds: (run) => entryById(run, "0000000000000000000012fe").projectId === FX.projects.joined.id },
+            { name: "the fix action names the input it needs", holds: (_run, metrics) => metrics.needsInput.some((line) => /^clockify_fix_entry .* needs project \(/.test(line)) },
+        ],
     },
     {
         id: "N7",
@@ -753,17 +846,17 @@ export const CORPUS: Intent[] = [
     },
     {
         id: "N12",
-        intent: "Review a week with 150 entries that lack a project, and read every issue",
+        intent: "Review last week, with 150 entries that lack a project, and read every issue",
         role: "member",
         profile: "a",
         surfaces: ["lean"],
         seed: (mock) => {
             for (let index = 0; index < 150; index += 1) {
-                const start = iso(Date.now() - (index + 2) * 600_000);
+                const start = iso(REVIEWED_DAY + HOUR + index * 360_000);
                 (mock.state.entries as Row[]).push({ ...(mock.state.entries[0] as Row), id: (0x6000 + index).toString(16).padStart(24, "0"), projectId: null, taskId: null, description: `Unfiled ${index}`, timeInterval: { start, end: iso(Date.parse(start) + 300_000), duration: "PT5M" } });
             }
         },
-        plan: [{ call: "clockify_review_week" }, { follow: "next", tool: "clockify_review_week" }],
+        plan: [{ call: "clockify_review_week", args: { week_start: iso(REVIEWED_DAY).slice(0, 10) } }, { follow: "next", tool: "clockify_review_week" }],
         expected: "completed",
         checks: [
             { name: "the follow-up asks for at most 100 rows", holds: (run) => run.results.every((envelope) => (envelope.next ?? []).every((action) => Number((action.args?.arguments as Row | undefined)?.max_rows ?? action.args?.max_rows ?? 0) <= 100)) },

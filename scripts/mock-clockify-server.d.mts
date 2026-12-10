@@ -23,8 +23,11 @@ export interface MockClockifyServer {
     state: MockClockifyState;
     workspaceId: string;
     userId: string;
-    /** Every request served, in order; `case` is the matrix case that decided the answer in role mode. */
-    requests: Array<{ method: string; path: string; status: number; case?: string | null }>;
+    /**
+     * Every request served, in order; `case` is the matrix case that decided the answer in role mode, and `body` the
+     * JSON body of a role-mode report request.
+     */
+    requests: Array<{ method: string; path: string; status: number; case?: string | null; body?: Record<string, unknown> }>;
     /** Role mode: the tasks of the workspace, and the workspace record that GET /workspaces/{id} returns. */
     tasks?: Array<Record<string, unknown>> | null;
     /** Role mode: the expenses recorded in the workspace. */

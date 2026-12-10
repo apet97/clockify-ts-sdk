@@ -131,6 +131,7 @@ export function createMockClockifyServer(options = {}) {
                 if (roleMode) {
                     entry.case = res.mockCase ?? null;
                     if (res.mockDerived) entry.derived = res.mockDerived;
+                    if (res.mockBody) entry.body = res.mockBody;
                 }
                 if (requests.length >= 10000) requests.shift();
                 requests.push(entry);
@@ -1416,6 +1417,8 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
 
         if (resource === "reports" && rest.length === 2 && method === "POST" && (id === "detailed" || id === "summary")) {
             const body = await readBody(req);
+            // Kept on the served request, so that a check can read the period and grouping that were asked for.
+            res.mockBody = body;
             const ids = body.users?.ids ?? [];
             const ownOnly = ids.length > 0 && ids.every((value) => value === userId) && body.users?.contains !== "DOES_NOT_CONTAIN";
             const everyone = cases.get("report.detailed_everyone");

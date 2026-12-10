@@ -19,6 +19,11 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
   wrong entry selected, one that started hours later.
 - The preview of `clockify_time_off_balance_assignments_update` says the change adds to the current balance, and its
   receipt says how much was added.
+- Repository only, not in the package: every agent-qualification intent checks its effect or its read against the mock
+  (the approval state, the stopped timer, the expense's amount and date, the report's period and grouping, the
+  invoice's client, currency and period, the listed entries), and a completed write intent fails when none of its
+  writes reached Clockify. N4 and N12 review last week, so their verdict no longer changes at the start of a week.
+  The receipt and its summary count every offered action, read or write, that names the input it needs.
 
 ### Added
 
