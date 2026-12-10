@@ -179,12 +179,21 @@ function hadAmbiguousAttempt(err: unknown): boolean {
     return marked(err) || (err instanceof ClockifyApiError && marked(err.rawResponse));
 }
 
+// Set by the generated request on a 2xx whose connection failed while its body
+// was read: a transport failure that keeps the status the server answered.
+const BODY_READ_FAILED = Symbol.for("@apet97/clockify115-sdk.bodyReadFailed");
+
 function promoteUnlatched(err: unknown): unknown {
     if (!(err instanceof ClockifyApiError)) return err;
     if (err instanceof ClockifyConnectionError || err instanceof ClockifyAbortError) {
         return err;
     }
     const { statusCode, body, rawResponse, cause, message } = err;
+
+    if (Reflect.get(err, BODY_READ_FAILED) === true) {
+        const text = statusCode == null ? message : withoutStatusLine(message, statusCode);
+        return new ClockifyConnectionError({ statusCode, body, rawResponse, cause, message: text });
+    }
 
     if (statusCode == null) {
         if (isAbortCause(cause)) {
@@ -296,10 +305,45 @@ export function classifyWriteOutcome(err: unknown): WriteOutcomeClassification {
     const promoted = promoteApiError(err);
     if (!(promoted instanceof ClockifyApiError)) return "unknown";
     const status = promoted.statusCode;
+    // A connection error with a status lost the body of an answer the server
+    // already sent; one without a status never got an answer, and only a
+    // failure to connect at all proves nothing was sent.
+    if (promoted instanceof ClockifyConnectionError) {
+        return status == null && failedToConnect(promoted.cause) ? "definitely-failed" : "possibly-committed";
+    }
     if (status == null) return "possibly-committed";
     if (status >= 500) return "possibly-committed";
     if (status >= 400) return "definitely-failed";
     return "unknown";
+}
+
+// Codes Node and undici give only to a connection that was never made (DNS,
+// TCP connect, TLS certificate checks), so no request byte left the machine.
+// Node's fetch puts them on the cause of its "fetch failed" TypeError, which is
+// itself the SDK error's cause. Anything else, a reset or a code-less error
+// from another runtime, may have reached the server.
+const NEVER_CONNECTED_CODES = new Set([
+    "ECONNREFUSED",
+    "ENOTFOUND",
+    "EAI_AGAIN",
+    "UND_ERR_CONNECT_TIMEOUT",
+    "DEPTH_ZERO_SELF_SIGNED_CERT",
+    "SELF_SIGNED_CERT_IN_CHAIN",
+    "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+    "UNABLE_TO_GET_ISSUER_CERT",
+    "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+    "ERR_TLS_CERT_ALTNAME_INVALID",
+    "ERR_TLS_HANDSHAKE_TIMEOUT",
+]);
+
+function failedToConnect(cause: unknown): boolean {
+    let link = cause;
+    for (let depth = 0; depth < 2 && typeof link === "object" && link !== null; depth++) {
+        const code = (link as { code?: unknown }).code;
+        if (typeof code === "string" && (NEVER_CONNECTED_CODES.has(code) || code.startsWith("CERT_"))) return true;
+        link = (link as { cause?: unknown }).cause;
+    }
+    return false;
 }
 
 function stableCodeForClockifyError(err: ClockifyApiError): ClockifyErrorCode {

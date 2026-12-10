@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createClockifyClient, type CreateClockifyClientOptions } from "../create-client.js";
+import { classifyClockifyError } from "../errors.js";
 import { BadRequestError } from "../src/api/errors/index.js";
 import type { ClockifyApi } from "../src/index.js";
 import { ClockifyApiClient, ClockifyApiTimeoutError } from "../src/index.js";
@@ -621,7 +622,7 @@ describe("createClockifyClient", () => {
         }
     });
 
-    it("preserves an ordinary typed body-read error without retrying", async () => {
+    it("retries a typed body-read failure as a connection error that keeps its cause", async () => {
         const bodyError = new Error("body read failed");
         const response = new Response("[]", {
             status: 200,
@@ -635,11 +636,13 @@ describe("createClockifyClient", () => {
         const client = createClockifyClient({
             apiKey: "test",
             fetch: fetchMock,
-            maxRetries: 3,
+            maxRetries: 1,
         });
 
-        await expect(client.tags.list({ workspaceId: "workspace" })).rejects.toBe(bodyError);
-        expect(fetchMock).toHaveBeenCalledOnce();
+        const error = await client.tags.list({ workspaceId: "workspace" }).catch((caught: unknown) => caught);
+        expect(error).toMatchObject({ statusCode: 200, cause: bodyError });
+        expect(classifyClockifyError(error)?.code).toBe("connection_error");
+        expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
     it("serializes generated scalar query params, including page-size", async () => {

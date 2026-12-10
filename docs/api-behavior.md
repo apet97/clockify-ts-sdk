@@ -47,8 +47,9 @@ observed on a real workspace. Clockify can change any of this without notice.
   `start`. Code 1003: the time entry is in a locked period. Code 1006: the expense is. Code 501: rates are switched off.
 - 400 can be a quota: code 4000 seats, 4033 custom fields, 40999 workspaces.
 - There is no idempotency key; the header is accepted and ignored.
-  A write that times out may have been applied, so the SDK does not repeat one by itself. `classifyWriteOutcome` says
-  which failures are ambiguous.
+  A write that times out may have been applied, so the SDK does not repeat one by itself. So may a write whose
+  connection drops after it was sent, even while a 2xx body is read. `classifyWriteOutcome` says which failures are
+  ambiguous; a connection that was refused or never resolved sent nothing.
 - 429 carries `Retry-After` or `X-RateLimit-Reset`. `X-Request-Id` is not echoed; `x-amz-cf-id` identifies a response.
 - Error texts repeat submitted values. `err.message` leaves the body out; `clockifyErrorDetail` includes it.
 - A name is taken while its project, client or tag exists, archived or not, and a create with it answers 400. It is free
