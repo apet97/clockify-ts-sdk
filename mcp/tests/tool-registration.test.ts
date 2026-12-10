@@ -895,7 +895,7 @@ describe("defineDelegatingTool", () => {
 
         expect(envelope(await registration.handler({ tool: "clockify_unknown" }, {}))).toMatchObject({
             error: { code: "invalid_request", message: "Unknown tool clockify_unknown" },
-            recovery: { tool: "clockify_tools_search", hint: "Search for a target tool." },
+            recovery: { tool: "clockify_tools_search", args: { query: "unknown" }, hint: "Search for the target tool by its name, or by the task." },
         });
     });
 

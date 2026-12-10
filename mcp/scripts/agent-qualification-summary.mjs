@@ -3,7 +3,7 @@
 // Usage: node mcp/scripts/agent-qualification-summary.mjs <receipt.json>
 import { readFileSync } from "node:fs";
 
-const OUTCOMES = ["completed", "missing_info", "alternative", "permission_or_config", "partial", "uncertain", "unclassified"];
+const OUTCOMES = ["completed", "missing_info", "alternative", "permission_or_config", "partial", "uncertain", "rate_limited", "unclassified"];
 
 export function summarize(receipt) {
     const surfaces = Object.keys(receipt.totals);

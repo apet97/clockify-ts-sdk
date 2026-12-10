@@ -12,6 +12,8 @@ import { dateRange, idOf, summarizeEntries } from "./resolve.js";
 import type { AnyRecord } from "./types.js";
 import type { WorkflowContext as Context } from "./types.js";
 
+const MAX_ISSUE_ROWS = 100;
+
 const DAY_DESCRIPTION =
     'YYYY-MM-DD or a relative day ("yesterday", "last monday"); default: today in the account\'s time zone. Weeks start on the workspace\'s week start. Impossible days (2026-02-30) are rejected.';
 
@@ -59,12 +61,13 @@ export async function reviewPeriod(ctx: Context, action: string, args: AnyRecord
     )) {
         entries.push(entry);
     }
-    const { issueCounts, ...summary } = summarizeEntries(entries, args, access?.requiredFields);
+    const { issueCounts, remaining, ...summary } = summarizeEntries(entries, args, access?.requiredFields);
     const review = { ...summary, suggestedActions: offeredActions(summary.suggestedActions) };
     const next: NextAction[] = [...review.suggestedActions];
     if (issueCounts.returnedIssues < issueCounts.totalIssues) {
+        // Read on from the first issue left out, at most MAX_ISSUE_ROWS at a time; each review offers the next part.
         next.push({
-            tool: action, args: { start: range.start, end: range.end, max_rows: issueCounts.totalIssues },
+            tool: action, args: { start: remaining.start ?? range.start, end: range.end, max_rows: Math.min(remaining.issues, MAX_ISSUE_ROWS) },
             reason: "Read the remaining issues in this window.",
         });
     }

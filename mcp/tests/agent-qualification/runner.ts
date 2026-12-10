@@ -16,36 +16,22 @@ import { type Envelope, type MockOptions, type MockRole, openStdioSession, ROLE_
 // next actions followed verbatim, and then the outcome class and the state of the mock are graded. Nothing here is a
 // model: the numbers describe the server's contract and cost for a fixed script.
 
-export const OUTCOMES = ["completed", "missing_info", "alternative", "permission_or_config", "partial", "uncertain"] as const;
+export const OUTCOMES = ["completed", "missing_info", "alternative", "permission_or_config", "partial", "uncertain", "rate_limited"] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 /** An error envelope that no outcome class covers. Never expected; always a mismatch. */
 export type Observed = Outcome | "unclassified";
 export type Surface = "lean" | "full";
 export type Args = Record<string, unknown>;
 
-export const DEFECTS = {
-    D1: "an expired confirmation is reported as already used, with a read-back hint",
-    D2: "the unknown-tool recovery names clockify_tools_search without a query",
-    D3: "a report for a role without amounts sends a refused request before HIDE_AMOUNT",
-    D4: "a review suggestion runs without the input it needs and does not name it",
-    D5: "the invoice import step lacks the from and to it requires",
-    D6: "a verification step lists every record instead of the one just created",
-    D7: "a search match without a schema says describe without saying how",
-    D8: "an ambiguous name returns ok:true with a clarification",
-    D9: "dry_run:false with a confirm_token is refused with a generic hint",
-    D12: "the remaining-issues step asks for every issue with no cap",
-    Q1: "the summary report's drill-down step has none of the detailed report's required arguments",
-} as const;
-export type DefectId = keyof typeof DEFECTS;
+/**
+ * Defects the server still has, by id, each reproduced by an intent's knownDefects marker. The baseline's eleven
+ * (D1-D9, D12, Q1) are fixed; baseline.json and baseline.md record them.
+ */
+export const DEFECTS: Readonly<Record<string, string>> = {};
+export type DefectId = string;
 
 /** Offered actions that fail because of a known defect, matched against "target args: code ...". */
-const ACTION_DEFECTS: Array<{ id: DefectId; label: RegExp }> = [
-    { id: "Q1", label: /^clockify_reports_detailed \{\}/ },
-    { id: "D2", label: /^clockify_tools_search \{\}/ },
-    { id: "D4", label: /^clockify_(fix_entry|stop_work) / },
-    { id: "D5", label: /^clockify_invoices_import_time / },
-    { id: "D6", label: /^clockify_scheduling_assignments_list \{\}/ },
-];
+const ACTION_DEFECTS: Array<{ id: DefectId; label: RegExp }> = [];
 
 export interface Failure {
     text: string;
@@ -61,6 +47,8 @@ export interface Run {
     flags: Record<string, boolean>;
     /** Moves the server's confirmation clock (intents with clock: true only). */
     advance(ms: number): void;
+    /** Per agent call: wall-clock milliseconds. Kept out of the receipt, which must not change with the clock. */
+    durations: number[];
 }
 
 export type Step =
@@ -151,6 +139,7 @@ const bytesOf = (text: string) => Buffer.byteLength(text, "utf8");
 /** Record ids in a label, so that a receipt does not change with the ids the mock generates. */
 const withoutIds = (label: string) => label.replace(/\b[0-9a-f]{24}\b/g, "<id>");
 
+const RATE_LIMIT_CODES = new Set(["rate_limited", "rate_limited_retry_after"]);
 const PERMISSION_CODES = new Set(["role_access_restricted", "auth_or_permission", "feature_unavailable", "manual_time_tracking_disabled", "addon_token_restricted", "entry_locked"]);
 /** Warnings that mean the server took another route to the same goal. */
 const ALTERNATIVE_WARNINGS = new Set(["amounts_hidden"]);
@@ -173,6 +162,7 @@ export function classify(envelope: Envelope | undefined): Observed {
     if (envelope.error?.stage === "applied_render_failed" || UNCERTAIN_HINT.test(envelope.recovery?.hint ?? "")) return "uncertain";
     if (changedAnything(envelope.changed)) return "partial";
     const code = envelope.error?.code ?? "";
+    if (RATE_LIMIT_CODES.has(code)) return "rate_limited";
     if (PERMISSION_CODES.has(code)) return "permission_or_config";
     // A name nobody visible holds: the caller must give another name or an id (Clockify hides what a role may not see).
     if (code === "invalid_request" || code === "not_found") return "missing_info";
@@ -196,7 +186,8 @@ export function verdict(failures: readonly Failure[], declared: readonly DefectI
 const READ_POST = /\/reports\/|\/(info|totals|filter)$|user-filter|\/time-entries\/status|\/search$/;
 export const isWrite = (request: { method: string; path: string }) => request.method !== "GET" && !(request.method === "POST" && READ_POST.test(request.path));
 
-type Action = { tool: string; args?: Args; reason?: string };
+/** needs: arguments of the target the caller must add before the action can run. */
+type Action = { tool: string; args?: Args; reason?: string; needs?: string[] };
 const actionsOf = (envelope: Envelope | undefined): Array<Action & { from: "next" | "recovery" }> => [
     ...(envelope?.next ?? []).map((action) => ({ ...action, from: "next" as const })),
     ...(envelope?.recovery?.tool
@@ -287,6 +278,7 @@ export async function runIntent(intent: Intent, surface: Surface, listings: Map<
         advance: () => {
             throw new Error(`${intent.id} moves the clock without clock: true`);
         },
+        durations: [],
     };
     const session = await connect(intent, surface, run, intent.mock?.(run) ?? {});
     run.mock = session.mock;
@@ -331,6 +323,11 @@ export async function runIntent(intent: Intent, surface: Surface, listings: Map<
             for (const action of actionsOf(envelope)) {
                 const target = targetOf(action);
                 if (carriesToken(action) || riskOf(target) !== "read") continue;
+                if (action.needs?.length) {
+                    // An action that names the input it needs is not run as given; the caller adds that input first.
+                    metrics.needsInput.push(withoutIds(`${target} ${JSON.stringify(innerArgs(action))} needs ${action.needs.join(", ")} (offered by ${from} as ${action.from})`));
+                    continue;
+                }
                 const { envelope: answer } = await invoke(action.tool, action.args ?? {});
                 if (answer?.ok) continue;
                 const label = withoutIds(`${target} ${JSON.stringify(innerArgs(action))}: ${answer?.error?.code ?? "no envelope"} (offered by ${from} as ${action.from})`);
@@ -339,7 +336,9 @@ export async function runIntent(intent: Intent, surface: Surface, listings: Map<
         };
         const agent = async (kind: CallRecord["kind"], tool: string, args: Args) => {
             if (metrics.toolCalls >= CALL_LIMIT) throw new Error(`${intent.id} passed ${CALL_LIMIT} calls`);
+            const startedAt = performance.now();
             const { envelope, served, textBytes, structuredBytes } = await invoke(tool, args);
+            run.durations.push(performance.now() - startedAt);
             metrics.toolCalls += 1;
             agentRequests.push(...served);
             const record: CallRecord = { tool, kind, ok: envelope?.ok === true, textBytes, structuredBytes, requests: served.length };
@@ -376,6 +375,12 @@ export async function runIntent(intent: Intent, surface: Surface, listings: Map<
             if (!action) {
                 metrics.missingActions.push(`no ${step.follow} action${step.tool ? ` for ${step.tool}` : ""} offered`);
                 break;
+            }
+            if (action.needs?.length && step.fill && action.needs.every((field) => field in step.fill!)) {
+                // The action says which input it needs, and the agent has it: one call, with that input added.
+                const filled = withFill(action, step.fill);
+                await agent("fill", filled.tool, filled.args ?? {});
+                continue;
             }
             const answer = await agent("follow", action.tool, action.args ?? {});
             if (answer?.ok) continue;
@@ -498,7 +503,7 @@ export function buildReceipt(results: RunResult[], listings: Map<Surface, Surfac
     }
     const knownDefects: Receipt["knownDefects"] = {};
     for (const result of results)
-        for (const id of result.knownDefects) (knownDefects[id] ??= { description: DEFECTS[id], runs: [] }).runs.push(`${result.id} ${result.surface}`);
+        for (const id of result.knownDefects) (knownDefects[id] ??= { description: DEFECTS[id] ?? id, runs: [] }).runs.push(`${result.id} ${result.surface}`);
     return {
         kind: "clockify115-mcp-agent-qualification",
         note: "Scripted tool calls against the role-aware mock Clockify. The numbers describe the server's contract and cost for fixed scripts; they are not a measure of any model.",

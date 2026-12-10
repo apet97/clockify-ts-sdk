@@ -19,6 +19,7 @@ import { httpRecoveryHint } from "./http-context.js";
 import { listedInputSchema, memoizeListedSchema } from "./listed-schema.js";
 import { canonicalJson, ConfirmationError, ConfirmationTokenStore, type ConfirmationScope } from "./orchestration/confirmation.js";
 import { MCP_RESULT_OUTPUT_SCHEMA } from "./output-schema.js";
+import { withRateLimitBudget } from "./rate-limit-budget.js";
 import { offeredActions, readOnlyCall } from "./read-only.js";
 import { throwIfRequestAborted, withRequestSignal } from "./request-cancellation.js";
 import { explainsSwitchedOffFeature, FORBIDDEN_HINT, GuidedError, hasPermissionRule, permissionHint, RoleRestrictedError } from "./role-access.js";
@@ -127,6 +128,8 @@ export interface NextAction {
     tool: string;
     args?: JsonRecord;
     reason?: string;
+    /** Arguments of the target that the caller must add: the action does not run as given. */
+    needs?: string[];
 }
 
 export interface RecoveryHint {
@@ -412,9 +415,25 @@ export function defineTool<InputArgs extends ZodRawShape = ZodRawShape>(
         server, name,
         registrationConfig(server, name, config, risk, "none"),
         async (args, extra) =>
-            invokeTool(server, extra, name, risk, recovery, () => handler(args, extra)),
+            invokeTool(server, extra, name, risk, recovery, () => handler(args, extra), args as JsonRecord),
     );
     recordRegisteredTool(server, name, registered);
+}
+
+/** A rate-limited read offers itself again, to run after the wait in retryAfterSeconds. */
+function offerRepeatWhenRateLimited(result: CallToolResult, tool: string, args: JsonRecord): void {
+    const envelope = result.structuredContent as ErrorEnvelope | undefined;
+    if (!result.isError || !envelope) return;
+    const code = envelope.error.code;
+    // A recovery that names another tool is a more specific step and stays; a bare repeat of this one gets its arguments.
+    if (code !== "rate_limited" && code !== "rate_limited_retry_after") return;
+    if (envelope.recovery?.tool !== undefined && envelope.recovery.tool !== tool) return;
+    envelope.recovery = {
+        ...envelope.recovery,
+        hint: "Clockify limits requests: wait retryAfterSeconds (a minute if absent), then run this call again.",
+        ...routeDelegatedAction({ tool, args }),
+    };
+    result.content = [{ type: "text", text: JSON.stringify(envelope) }];
 }
 
 const delegatingSurface = new AsyncLocalStorage<McpServer>();
@@ -459,11 +478,12 @@ export function defineDelegatingTool(
     );
     const registered = registerValidatedTool(server, name, config, async (args, extra) => {
         const target = targets.get(args.tool) ?? resolveHidden?.(args.tool);
-        if (!target?.inputSchema)
-            return errorResult(name, new InvalidToolArguments(`Unknown tool ${args.tool}`), {
-                tool: "clockify_tools_search",
-                hint: "Search for a target tool.",
-            });
+        if (!target?.inputSchema) {
+            const query = args.tool.replace(/^clockify_/, "").replaceAll("_", " ").trim().slice(0, 200);
+            return errorResult(name, new InvalidToolArguments(`Unknown tool ${args.tool}`), query.length >= 2
+                ? { tool: "clockify_tools_search", args: { query }, hint: "Search for the target tool by its name, or by the task." }
+                : { hint: "Call clockify_tools_search with the task as query." });
+        }
         const targetRead = riskForTool(args.tool) === "read";
         if (read !== targetRead) {
             const entryPoint = targetRead ? "clockify_tools_read" : "clockify_tools_write";
@@ -565,6 +585,7 @@ export function defineGuardedTool<InputArgs extends ZodRawShape = ZodRawShape, P
                             new Error(
                                 "invalid input: dry_run and confirm_token must not be supplied together",
                             ),
+                            confirmWithoutDryRun(name, guardedArgs),
                         );
                     case "preview": {
                         const workspaceId = ctx.workspaceId;
@@ -668,6 +689,8 @@ async function invokeTool(
     risk: ToolRisk,
     recovery: string | RecoveryHint | RecoveryResolver | undefined,
     handler: () => CallToolResult | Promise<CallToolResult>,
+    /** A read's arguments: a rate-limited result offers the same call again. */
+    readArgs?: JsonRecord,
 ): Promise<CallToolResult> {
     const startedAt = performance.now();
     let result: CallToolResult | undefined;
@@ -679,6 +702,7 @@ async function invokeTool(
         } catch (err) {
             result = errorResult(name, err, recovery);
         }
+        if (readArgs && risk === "read") offerRepeatWhenRateLimited(result, name, readArgs);
         try {
             await explainForbidden(server, name, result);
         } finally {
@@ -691,7 +715,7 @@ async function invokeTool(
     // through an executor keeps the server the client talks to, not the private one that holds the target.
     const surface = delegatingSurface.getStore() ?? server;
     const call = () => delegatingSurface.run(surface, () => readOnlyCall.run(isReadOnly(server), run));
-    return withRequestSignal(extra, () => risk === "read" ? call() : writeOutcome.run({ needsVerification: false }, call));
+    return withRequestSignal(extra, () => withRateLimitBudget(() => risk === "read" ? call() : writeOutcome.run({ needsVerification: false }, call)));
 }
 
 function registerValidatedTool<Args>(
@@ -804,6 +828,17 @@ function canonicalUiMetadata(meta: JsonRecord | undefined): JsonRecord {
 
 function isJsonRecord(value: unknown): value is JsonRecord {
     return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** dry_run:false next to a confirm_token means "confirm": the refusal offers exactly that call. */
+function confirmWithoutDryRun(tool: string, controls: Record<string, unknown>): RecoveryHint | undefined {
+    if (controls.dry_run !== false || typeof controls.confirm_token !== "string") return undefined;
+    return {
+        hint: "Confirm with confirm_token alone, without dry_run.",
+        tool,
+        args: { ...stripGuardControls(controls), confirm_token: controls.confirm_token.trim() },
+        retryable: true,
+    };
 }
 
 function stripGuardControls(args: Record<string, unknown>): JsonRecord {

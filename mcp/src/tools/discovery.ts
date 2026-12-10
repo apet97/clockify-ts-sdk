@@ -492,12 +492,16 @@ export function registerDiscoveryTools(server: McpServer, selection: ToolCategor
                     ...(includeSchema ? { inputSchema } : { describe: tool }),
                 };
             });
+            // A match without a schema (the 10 kB budget ran out) comes with the search that returns its schema.
+            const schemas = matches.flatMap((match) =>
+                "describe" in match ? [{ tool: SEARCH_TOOL_NAME, args: { query: match.tool }, reason: `Input schema of ${match.tool}.` }] : [],
+            );
             return successResult(
                 SEARCH_TOOL_NAME,
                 { matches },
                 undefined,
                 matches.length
-                    ? {}
+                    ? { next: schemas }
                     : {
                           next: [
                               {

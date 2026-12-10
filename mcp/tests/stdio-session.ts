@@ -28,7 +28,7 @@ export type Envelope = {
     changed?: { created?: Ref[]; updated?: Ref[]; deleted?: Ref[]; reused?: Ref[] };
     warnings?: Array<{ code: string; message?: string }>;
     clarification?: { question?: string; field?: string; candidates?: unknown[] };
-    next?: Array<{ tool: string; args?: Record<string, unknown>; reason?: string }>;
+    next?: Array<{ tool: string; args?: Record<string, unknown>; reason?: string; needs?: string[] }>;
     error?: { code: string; message: string; status?: number; confirmation?: string; stage?: string };
     recovery?: { hint?: string; tool?: string; args?: Record<string, unknown>; retryable?: boolean; retryAfterSeconds?: number };
 };

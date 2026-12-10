@@ -468,6 +468,21 @@ export async function findEntryForFix(
     return matches[0]!;
 }
 
+/** One second before an entry's start, so a window from it holds the entry whether Clockify's start bound is inclusive or not. */
+function secondBefore(start: string | null | undefined): string | undefined {
+    const ms = Date.parse(start ?? "");
+    return Number.isNaN(ms) ? undefined : new Date(ms - 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
+const FIX_INPUT: Record<string, string> = { missing_description: "new_description", missing_project: "project", missing_task: "task", missing_tag: "tag" };
+
+function hasField(entry: ClockifyApi.TimeEntry, field: RequiredField): boolean {
+    if (field === "project") return Boolean(str(entry.projectId));
+    if (field === "task") return Boolean(str(entry.taskId));
+    if (field === "tag") return Boolean(entry.tagIds?.length);
+    return Boolean(str(entry.description));
+}
+
 export function summarizeEntries(entries: ClockifyApi.TimeEntry[], args: AnyRecord, required: readonly RequiredField[] = []) {
     const sorted = [...entries].sort(
         (a, b) =>
@@ -492,14 +507,22 @@ export function summarizeEntries(entries: ClockifyApi.TimeEntry[], args: AnyReco
     const returnedIssues = issues.slice(0, maxRows);
     const suggestedActions = returnedIssues.map((issue) => {
         const running = issue.code === "running_entry";
+        const entry = running ? sorted.find((item) => idOf(item) === issue.entry_id) : undefined;
+        // What the caller must add: the field the issue names, or, to stop a timer, the required fields it lacks.
+        const needs = running ? required.filter((field) => entry && !hasField(entry, field)) : [FIX_INPUT[issue.code]!];
         return {
             tool: running ? "clockify_stop_work" : "clockify_fix_entry",
             ...(!running && issue.entry_id ? { args: { entry_id: issue.entry_id } } : {}),
+            ...(needs.length > 0 && { needs }),
             reason: issue.entry_id
                 ? `Resolve ${issue.code} on entry ${issue.entry_id}.`
                 : `Resolve ${issue.code}.`,
         };
     });
+    // The issues left out start at the entry of the first one; a review from that entry's start reads them next.
+    let resumeAt = returnedIssues.length;
+    while (resumeAt > 0 && resumeAt < issues.length && issues[resumeAt - 1]!.entry_id === issues[resumeAt]!.entry_id) resumeAt--;
+    const resumeEntry = resumeAt > 0 && resumeAt < issues.length ? sorted.find((item) => idOf(item) === issues[resumeAt]!.entry_id) : undefined;
     return {
         totals: {
             entries: entries.length,
@@ -508,6 +531,7 @@ export function summarizeEntries(entries: ClockifyApi.TimeEntry[], args: AnyReco
             runningEntries: issues.filter((issue) => issue.code === "running_entry").length,
         },
         issueCounts: { totalIssues: issues.length, returnedIssues: returnedIssues.length, rowLimit: maxRows },
+        remaining: { start: secondBefore(resumeEntry?.timeInterval.start), issues: issues.length - resumeAt },
         issues: returnedIssues,
         suggestedActions,
         entries: args.include_entries ? sorted.slice(0, maxRows) : undefined,

@@ -80,6 +80,8 @@ dist/output-schema.d.ts
 dist/output-schema.js
 dist/prompts.d.ts
 dist/prompts.js
+dist/rate-limit-budget.d.ts
+dist/rate-limit-budget.js
 dist/read-only.d.ts
 dist/read-only.js
 dist/remote/application-schema-contract.d.ts

@@ -795,6 +795,7 @@ describe("reports tools", () => {
                           next: [
                               {
                                   tool: "clockify_reports_detailed",
+                                  args: { dateRangeStart: "2026-06-01T00:00:00Z", dateRangeEnd: "2026-06-30T23:59:59Z", detailedFilter: { page: 1, pageSize: 50 } },
                                   reason: "Drill into the time entries behind these totals.",
                               },
                           ],
