@@ -64,6 +64,38 @@ jobs:
       - if: matrix.node == '22.13.0'
         run: node scripts/pack-snapshot.mjs --pkg=${{ matrix.target.package }} --check
 
+  # One macOS job: the CLI's credentials test runs its real, temporary-keychain case only on Darwin, and the packed
+  # packages are installed and run there once. Not a second OS matrix.
+  macos-keychain:
+    name: macOS keychain and packaged install / Node 22.13.0
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "22.13.0"
+          cache: npm
+      - run: npm ci
+      - name: Generate SDK and build dependency
+        run: |
+          make sdk-codegen
+          npm run build -w @apet97/clockify115-sdk
+      - name: Credentials, with a real temporary keychain
+        run: npm test -w @apet97/clockify115-cli -- tests/credentials.test.ts
+        env:
+          CLOCKIFY_API_KEY: ""
+          CLOCKIFY_WORKSPACE_ID: ""
+      - name: Install the packed packages and run them
+        run: |
+          npm run build
+          node scripts/pack-consumer-smoke.mjs
+        env:
+          CLOCKIFY_API_KEY: ""
+          CLOCKIFY_WORKSPACE_ID: ""
+
   contracts:
     name: Contracts / Node 22.13.0
     runs-on: ubuntu-latest
