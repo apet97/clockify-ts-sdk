@@ -23,6 +23,11 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
 ### Changed
 
 - Requires `@apet97/clockify115-sdk` `^0.2.0`, which holds the SDK additions these changes use.
+- `clk115 skill install` copies each skill with the references that its `SKILL.md` links to, and asks for `--force` when
+  any file of the skill differs.
+- The `clockify-mcp` skill is a short entrypoint with the decisions agents most often get wrong, and one reference per
+  task: setup, time entries, approvals, reports, invoices, time off and scheduling, and admin. The `clockify-cli` skill says
+  which tasks cost fewer tokens on the command line. The `clockify-sdk` skill states the retry policy exactly.
 - A name that several projects, clients, tags or tasks share is answered with their IDs and a `list --name` command
   that shows them; when the task list is closed to the role, the IDs come from the project and no list is suggested.
 - Follow-up commands name the host even when it is the default (`--region global`), and the commands in a failure carry

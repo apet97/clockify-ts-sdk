@@ -15,7 +15,11 @@ const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8");
 const json = (file: string): unknown => JSON.parse(read(file));
 
 const SKILLS = readdirSync(path.join(ROOT, "cli/plugin/skills")).map((name) => `cli/plugin/skills/${name}/SKILL.md`);
-const PAGES = [...SKILLS, "docs/recipes.md", "docs/api-behavior.md", "llms.txt"];
+const REFERENCES = SKILLS.flatMap((page) => {
+    const directory = path.join(path.dirname(page), "references");
+    return existsSync(path.join(ROOT, directory)) ? readdirSync(path.join(ROOT, directory)).map((name) => `${directory}/${name}`) : [];
+});
+const PAGES = [...SKILLS, ...REFERENCES, "docs/recipes.md", "docs/api-behavior.md", "llms.txt"];
 
 const program = buildProgram();
 const leaves = new Map(collectClassifiedLeaves(program).map(({ path: names, command }) => [names.join(" "), command]));
@@ -98,7 +102,7 @@ describe.each(PAGES)("%s", (page) => {
         for (const [, target = ""] of text.matchAll(/\]\((?:https:\/\/raw\.githubusercontent\.com\/apet97\/clockify-ts-sdk\/main\/)([^)]+)\)/g)) {
             expect(existsSync(path.join(ROOT, target)), target).toBe(true);
         }
-        for (const [, target = ""] of text.matchAll(/\]\((\.[^)#]+)\)/g)) {
+        for (const [, target = ""] of text.matchAll(/\]\((?![a-z]+:)([^)#]+)\)/g)) {
             expect(existsSync(path.resolve(ROOT, path.dirname(page), target)), target).toBe(true);
         }
     });
@@ -156,6 +160,11 @@ describe("the skills", () => {
         for (const page of SKILLS) {
             for (const [, group = ""] of read(page).matchAll(/`clk115 ([a-z-]+)/g)) expect(groups).toContain(group);
         }
+    });
+
+    it.each(REFERENCES)("%s is linked from its SKILL.md, so an agent can find it", (page) => {
+        const skill = read(path.join(path.dirname(page), "../SKILL.md"));
+        expect(skill).toContain(`](references/${path.basename(page)})`);
     });
 
     it.each(SKILLS)("%s has the metadata an agent loads by", (page) => {

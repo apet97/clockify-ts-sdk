@@ -22,6 +22,15 @@ function readSkill(name: string): string {
     return readFileSync(path.join(SKILLS, name, "SKILL.md"), "utf8");
 }
 
+/** The files of a skill, relative to its directory: SKILL.md and the references it links to. */
+function skillFiles(name: string): string[] {
+    const root = path.join(SKILLS, name);
+    return readdirSync(root, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => path.relative(root, path.join(entry.parentPath, entry.name)))
+        .sort();
+}
+
 function installedText(file: string): string | undefined {
     try {
         for (const target of [path.dirname(file), file]) {
@@ -76,19 +85,25 @@ export const registerSkillCommand: Registrar = (program) => {
             if (opts.personal && this.getOptionValueSource("dir") !== "default") throw new UsageError("Provide only one of --personal and --dir.");
             const root = opts.personal ? path.join(homedir(), ".claude", "skills") : opts.dir;
             const planned = (names.length > 0 ? names : skillNames()).map((name) => {
-                const text = readSkill(name);
-                const file = path.resolve(root, name, "SKILL.md");
-                const before = installedText(file);
-                return { name, text, file, state: before === undefined ? "created" : before === text ? "unchanged" : "replaced" };
+                readSkill(name);
+                const files = skillFiles(name).map((relative) => {
+                    const target = path.resolve(root, name, relative);
+                    const text = readFileSync(path.join(SKILLS, name, relative), "utf8");
+                    return { target, text, before: installedText(target) };
+                });
+                const state = files.every(({ before }) => before === undefined)
+                    ? "created"
+                    : files.every(({ before, text }) => before === text) ? "unchanged" : "replaced";
+                return { name, file: path.resolve(root, name, "SKILL.md"), files, state };
             });
-            const differing = planned.filter(({ state }) => state === "replaced");
+            const differing = planned.flatMap(({ files }) => files.filter(({ before, text }) => before !== undefined && before !== text));
             if (differing.length > 0 && !opts.force) {
-                throw new UsageError(`Nothing was written. ${differing.map(({ file }) => file).join(", ")} differs; pass --force to replace it.`);
+                throw new UsageError(`Nothing was written. ${differing.map(({ target }) => target).join(", ")} differs; pass --force to replace it.`);
             }
-            for (const { file, text, state } of planned) {
-                if (state === "unchanged") continue;
-                mkdirSync(path.dirname(file), { recursive: true });
-                writeFileSync(file, text);
+            for (const { target, text, before } of planned.flatMap(({ files }) => files)) {
+                if (before === text) continue;
+                mkdirSync(path.dirname(target), { recursive: true });
+                writeFileSync(target, text);
             }
             printRecords(planned.map(({ name, state, file }) => ({ name, state, file })), output);
         });

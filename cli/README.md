@@ -384,9 +384,9 @@ goes to loopback addresses only.
 
 ## Agent skills
 
-`clk115 skill install` copies the skills that come with this version to `.claude/skills` (`--personal` for your home,
-`--dir` for another agent). It refuses a skill directory or a `SKILL.md` that is a symbolic link; the directories above
-may be links. In Claude Code the skills and the MCP server also come as one plugin:
+`clk115 skill install` copies the skills that come with this version, each with the references that its `SKILL.md`
+links to, to `.claude/skills` (`--personal` for your home, `--dir` for another agent). It refuses a skill directory, its
+`references` directory or one of its files that is a symbolic link; the directories above may be links. In Claude Code the skills and the MCP server also come as one plugin:
 `/plugin install clockify115 --marketplace apet97/clockify-ts-sdk`.
 
 ## The raw API
