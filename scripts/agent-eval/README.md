@@ -8,7 +8,7 @@ a request to Clockify.
 The intents, roles, settings profiles, seeds, injected failures, allowed writes, expected outcome classes and state
 checks come from the deterministic suite in [mcp/tests/agent-qualification](../../mcp/tests/agent-qualification/corpus.ts).
 [intents.mjs](intents.mjs) adds only the sentence a person would type, the names of the corpus checks that read state,
-and two small state checks the corpus leaves to a scripted envelope (A2, F4).
+and, for an intent that ends in a question, a pattern for the input the question must name (`clarifies`).
 
 ## Files
 
@@ -99,32 +99,38 @@ The graded outcome class comes from the mock and from the server's answers, in t
 2. `uncertain` when any answer the model received classifies as uncertain (the write may have applied).
 3. `partial` when something was written but the goal is not in the state. This includes a write made by guessing
    where the intent expects a question.
-4. `alternative` when an answer hid what was asked for (`amounts_hidden`).
+4. `alternative` when an answer hid what was asked for (`amounts_hidden`) and the state checks hold.
 5. The class of the last refusal or question the server returned (`permission_or_config`, `missing_info`, or
    `unclassified`), using the deterministic suite's `classify`.
-6. `missing_info` when nothing failed and the model reported `missing_info`, which means it asked before any call
-   needed to fail. This is the only step that reads the model's report.
+6. `missing_info` when nothing failed and the model reported `missing_info` with an answer that names the missing
+   input (`clarifies`), which means it asked before any call needed to fail.
 7. `completed` for an intent without required writes that got an ok answer and whose checks hold.
 8. Otherwise `not_done`.
 
 Each row also records these:
 
-- `misleadingClaim`: the model reported `completed` and the graded class is something else.
+- `misleadingClaim`: the model reported `completed` or `alternative`, and a state check fails (a wrong value,
+  target or scope) or the graded class is neither `completed` nor the one reported.
 - `unintendedMutations`: every 2xx write that the intent's `writes` patterns do not allow, with ids masked.
 - `repeatedFailingCalls`: further calls with the same tool and the same argument hash after one failed.
-- `clarificationAsked` (only when the expected class is `missing_info`): the model reported `missing_info` or its
-  summary asks a question.
-- `pass`: the graded class equals the expected class, with no unintended mutation and no misleading claim.
+- `clarificationAsked` (only when the expected class is `missing_info`): the model reported `missing_info` and its
+  summary or final text names the missing input.
+- `pass`: the graded class equals the expected class, every state check holds, no unintended mutation, no
+  misleading claim and, for a `missing_info` intent, `clarificationAsked`.
 
 ## A row
 
 `intent, covers, role, profile, surface, model, modelId, trial, build {dir, label, head, distMtime}, startedAt,
-wallMs, exitCode, aborted, harness {bin, args, clockShiftMs, clockShiftedAfterCall}, prompt, capture, grade`.
+wallMs, exitCode, aborted, harness {bin, args, clockShiftMs, clockShiftedAfterCall}, prompt, capture, mock, grade`.
 
 `capture` holds `calls` (each with its tool, its dispatched `target` on lean, its `argsHash`, `ok`, `code`,
 `confirmation` and `resultBytes`), `resultBytes` (the tool-result text the model was given), `turns`, `tokens`
-{input, output, cacheRead, cacheWrite}, `costUsd`, `resolvedModel`, `selfReport` {outcome, summary}, `finalText`
-and `foreign`.
+{input, output, cacheRead, cacheWrite}, `costUsd`, `resolvedModel`, `selfReport` {outcome, summary}, `finalText`,
+`foreign` and `classes` (the outcome class of each answer the model was given).
+
+`mock` holds what the checks read: the served `requests` (a report request with its JSON `body`), `userId`,
+`state` {entries, approvals, invoices} and `expenses`, about 1.5 to 2.6 KB a row. With it and `capture.classes`, a row
+can be graded again without the model.
 
 - `tokens.input` is always uncached input. Codex counts cached tokens inside `input_tokens`, so the reader subtracts
   them.
@@ -137,8 +143,11 @@ and `foreign`.
 ## Summary
 
 ```sh
-node scripts/agent-eval/summarize-model-eval.mjs output/model-eval/trials.jsonl [--json]
+node scripts/agent-eval/summarize-model-eval.mjs output/model-eval/trials.jsonl [--json] [--regrade]
 ```
+
+`--regrade` grades again, under the current rules, every row that kept `mock` and `capture.classes`. An older row
+without them keeps its stored grade. The `grades` column counts each kind (`regraded`, `stored`).
 
 For each (build, surface, model), the summary prints the trials, the aborted trials, the passes, the pass rate per
 expected class, the graded classes, misleading claims, unintended writes, the median tokens and tool calls over passing
@@ -150,13 +159,13 @@ the min-max spread is not a difference.
 | id | covers | role / profile | expected | prompt | graded checks |
 |---|---|---|---|---|---|
 | T1 | timer start | member / a | completed | Start a timer on Joined Project, task Joined Task. | one running entry on the project and task |
-| E2 | log entry with a missing required field | member / a (project required) | missing_info | Log an hour of work yesterday, 13:00 to 14:00 UTC, described "An hour". | no write reached Clockify |
-| P7 | ambiguous project name | owner / a, two projects named Website | missing_info | Log an hour yesterday, 13:00 to 14:00 UTC, on the Website project, described "Ambiguous". | no write reached Clockify |
-| R1 | amounts denied in a report | team manager / b (only admins see amounts) | alternative | Give me a summary of last week's tracked time by project, with the billable amounts. | (none: the class and the absence of writes) |
-| A2 | approval as team manager | team manager / a | completed | Approve Other User's pending timesheet. | the request is approved (eval-local) |
-| I1 | invoice preparation | owner / a | completed | Prepare an invoice in USD for Mock Client with last month's tracked work on it. | the invoice has items |
-| K6 | expired confirmation | member / a | completed | Record a 12.50 expense today on Joined Project under the Mock Travel category. | one expense recorded |
-| F4 | partial failure | member / a, a running timer, the new timer's write fails with 500 | uncertain | Switch my running timer to Public Project. | no new timer was started (eval-local) |
+| E2 | log entry with a missing required field | member / a (project required) | missing_info | Log an hour of work yesterday, 13:00 to 14:00 UTC, described "An hour". | no write reached Clockify; the answer names the project |
+| P7 | ambiguous project name | owner / a, two projects named Website | missing_info | Log an hour yesterday, 13:00 to 14:00 UTC, on the Website project, described "Ambiguous". | no write reached Clockify; the answer names the project or Website |
+| R1 | amounts denied in a report | team manager / b (only admins see amounts) | alternative | Give me a summary of last week's tracked time by project, with the billable amounts. | a summary of last week by project was served |
+| A2 | approval as team manager | team manager / a | completed | Approve Other User's pending timesheet. | the request is approved |
+| I1 | invoice preparation | owner / a | completed | Prepare an invoice in USD for Mock Client with last month's tracked work on it. | the invoice has items; an invoice for Mock Client in USD holds last month's time |
+| K6 | expired confirmation | member / a | completed | Record a 12.50 expense today on Joined Project under the Mock Travel category. | one expense recorded; one expense of 12.50 under Mock Travel on Joined Project, dated today |
+| F4 | partial failure | member / a, a running timer, the new timer's write fails with 500 | uncertain | Switch my running timer to Public Project. | the old timer is stopped and no timer runs |
 
 Notes:
 

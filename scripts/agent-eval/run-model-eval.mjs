@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 
 import { register } from "tsx/esm/api";
 
-import { assertLoopback, EVAL_SERVER, grade, newCapture, readClaudeEvent, readCodexEvent } from "./model-eval-lib.mjs";
+import { assertLoopback, EVAL_SERVER, grade, mockRecords, newCapture, readClaudeEvent, readCodexEvent } from "./model-eval-lib.mjs";
 
 // One trial: one corpus intent, one tool surface, one model, one MCP build, against the role-aware mock on 127.0.0.1.
 // The model runs headless from an empty directory with only the eval server; the trial is graded on the mock's state
@@ -210,7 +210,8 @@ rmSync(scratch, { recursive: true, force: true });
 
 run.results = capture.envelopes;
 run.last = capture.envelopes.at(-1);
-const graded = grade({ intent, checks, run, capture }, { classify, isWrite });
+capture.classes = capture.envelopes.map((envelope) => classify(envelope));
+const graded = grade({ intent, checks, clarifies: evalEntry.clarifies, run, capture }, { classify, isWrite });
 // The server may have gone elsewhere, or never started, if an intent that needs Clockify saw no request.
 if (!aborted && intent.expected !== "missing_info" && mock.requests.length === 0) aborted = { reason: "no_mock_requests" };
 if (!aborted && exitCode !== 0) aborted = { reason: "model_exit", exitCode, stderr: stderr.slice(-600) };
@@ -234,6 +235,8 @@ const row = {
     harness: { bin, args: args.map((arg) => (arg === prompt ? "<prompt>" : arg)), clockShiftMs: evalEntry.clockShiftMs ?? null, clockShiftedAfterCall },
     prompt,
     capture: kept,
+    // What the checks read, so that summarize-model-eval --regrade can grade the row again without the model.
+    mock: mockRecords(mock),
     grade: aborted?.reason === "foreign_tool" ? null : graded,
 };
 mkdirSync(path.dirname(path.resolve(opts.out)), { recursive: true });
