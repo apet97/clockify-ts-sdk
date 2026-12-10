@@ -2642,7 +2642,7 @@
             "type": "string"
           },
           "taxPercent": {
-            "description": "Primary tax rate as a percent (e.g. 15 for 15%).",
+            "description": "Primary tax rate as a percent (e.g. 15 for 15%). A tax above 0 taxes every line item (TAX1).",
             "type": "number",
             "minimum": 0,
             "maximum": 100
@@ -2696,7 +2696,8 @@
               "PARTIALLY_PAID",
               "VOID",
               "OVERDUE"
-            ]
+            ],
+            "description": "PAID follows payments: record one with clockify_invoices_payments_create."
           },
           "dry_run": {
             "type": "boolean"
@@ -6790,7 +6791,60 @@
           },
           "event": {
             "description": "Alias of webhook_event.",
-            "type": "string"
+            "type": "string",
+            "enum": [
+              "NEW_TIMER_STARTED",
+              "TIMER_STOPPED",
+              "NEW_TIME_ENTRY",
+              "TIME_ENTRY_UPDATED",
+              "TIME_ENTRY_DELETED",
+              "TIME_ENTRY_RESTORED",
+              "TIME_ENTRY_SPLIT",
+              "NEW_PROJECT",
+              "PROJECT_UPDATED",
+              "PROJECT_DELETED",
+              "NEW_TASK",
+              "TASK_UPDATED",
+              "TASK_DELETED",
+              "NEW_CLIENT",
+              "CLIENT_UPDATED",
+              "CLIENT_DELETED",
+              "NEW_TAG",
+              "TAG_UPDATED",
+              "TAG_DELETED",
+              "NEW_INVOICE",
+              "INVOICE_UPDATED",
+              "USER_JOINED_WORKSPACE",
+              "USER_DELETED_FROM_WORKSPACE",
+              "USER_DEACTIVATED_ON_WORKSPACE",
+              "USER_ACTIVATED_ON_WORKSPACE",
+              "USER_EMAIL_CHANGED",
+              "USER_UPDATED",
+              "USERS_INVITED_TO_WORKSPACE",
+              "LIMITED_USERS_ADDED_TO_WORKSPACE",
+              "NEW_APPROVAL_REQUEST",
+              "APPROVAL_REQUEST_STATUS_UPDATED",
+              "TIME_OFF_REQUESTED",
+              "TIME_OFF_REQUEST_STARTED",
+              "TIME_OFF_REQUEST_UPDATED",
+              "TIME_OFF_REQUEST_APPROVED",
+              "TIME_OFF_REQUEST_REJECTED",
+              "TIME_OFF_REQUEST_WITHDRAWN",
+              "BALANCE_UPDATED",
+              "EXPENSE_CREATED",
+              "EXPENSE_RESTORED",
+              "EXPENSE_UPDATED",
+              "EXPENSE_DELETED",
+              "ASSIGNMENT_CREATED",
+              "ASSIGNMENT_PUBLISHED",
+              "ASSIGNMENT_UPDATED",
+              "ASSIGNMENT_DELETED",
+              "USER_GROUP_CREATED",
+              "USER_GROUP_UPDATED",
+              "USER_GROUP_DELETED",
+              "BILLABLE_RATE_UPDATED",
+              "COST_RATE_UPDATED"
+            ]
           },
           "webhook_event": {
             "type": "string",

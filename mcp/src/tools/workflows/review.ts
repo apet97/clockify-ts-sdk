@@ -9,7 +9,7 @@ import { successResult, type NextAction } from "../../result.js";
 import type { WorkspaceAccess } from "../../role-access.js";
 import { approvalPeriodStart } from "../approvals.js";
 
-import { dateRange, idOf, reviewWindow, summarizeEntries } from "./resolve.js";
+import { dateRange, idOf, reviewCursor, reviewWindow, summarizeEntries } from "./resolve.js";
 import type { AnyRecord } from "./types.js";
 import type { WorkflowContext as Context } from "./types.js";
 
@@ -35,7 +35,10 @@ export function entryRateMeta(entries: readonly ClockifyApi.TimeEntry[] | undefi
     return undefined;
 }
 
-export async function reviewPeriod(ctx: Context, action: string, args: AnyRecord) {
+export async function reviewPeriod(ctx: Context, action: string, given: AnyRecord) {
+    // A follow-up's start can name the entry to read on from; the window starts at that entry's instant.
+    const cursor = reviewCursor(given.start);
+    const args = { ...given, start: cursor.start };
     const calendar = await ctx.calendar?.();
     const access = await ctx.workspaceAccess?.().catch(() => undefined);
     // The review and the submission it offers use one week start: the calendar's, else the workspace's.
@@ -60,7 +63,7 @@ export async function reviewPeriod(ctx: Context, action: string, args: AnyRecord
         request,
         { pageSize: 200, maxPages: 1000, onTruncated: () => { coverage.scan = "page_limit"; } },
     )) {
-        if (entryStartsIn(entry, window)) entries.push(entry);
+        if (entryStartsIn(entry, window) && !cursor.skips(entry)) entries.push(entry);
     }
     const { issueCounts, remaining, ...summary } = summarizeEntries(entries, args, access?.requiredFields);
     const review = { ...summary, suggestedActions: offeredActions(summary.suggestedActions) };
@@ -68,7 +71,7 @@ export async function reviewPeriod(ctx: Context, action: string, args: AnyRecord
     if (issueCounts.returnedIssues < issueCounts.totalIssues) {
         // Read on from the first issue left out, at most MAX_ISSUE_ROWS at a time; each review offers the next part.
         next.push({
-            tool: action, args: { start: remaining.start ?? window.start, end: window.end, max_rows: Math.min(remaining.issues, MAX_ISSUE_ROWS) },
+            tool: action, args: { start: remaining.start ?? (given.start === cursor.start ? window.start : given.start), end: window.end, max_rows: Math.min(remaining.issues, MAX_ISSUE_ROWS) },
             reason: "Read the remaining issues in this window.",
         });
     }

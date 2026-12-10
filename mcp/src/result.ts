@@ -19,7 +19,7 @@ import { httpRecoveryHint } from "./http-context.js";
 import { listedInputSchema, memoizeListedSchema } from "./listed-schema.js";
 import { canonicalJson, ConfirmationError, ConfirmationTokenStore, type ConfirmationScope } from "./orchestration/confirmation.js";
 import { MCP_RESULT_OUTPUT_SCHEMA } from "./output-schema.js";
-import { withRateLimitBudget } from "./rate-limit-budget.js";
+import { rateLimitRefusal, withRateLimitBudget } from "./rate-limit-budget.js";
 import { offeredActions, readOnlyCall } from "./read-only.js";
 import { throwIfRequestAborted, withRequestSignal } from "./request-cancellation.js";
 import { explainsSwitchedOffFeature, FORBIDDEN_HINT, GuidedError, hasPermissionRule, permissionHint, RoleRestrictedError } from "./role-access.js";
@@ -301,6 +301,7 @@ export function errorResult(
     if (partial) err = partial.cause;
     const acknowledged = err instanceof AcknowledgedWriteError ? err : undefined;
     if (acknowledged) err = acknowledged.cause;
+    err = rateLimitRefusal(err);
     const message = partial?.message ?? acknowledged?.message ?? clockifyErrorDetail(err);
     let code: ClockifyErrorCode;
     if (err instanceof MissingCredentialsError) {
