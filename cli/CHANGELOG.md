@@ -9,6 +9,8 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
 
 - A write refused because the entry is in an approved period (403 code 4005) reports the code `entry_approved` and
   the step to withdraw the approval first, instead of `auth_or_permission` and a hint about the API key.
+- The `clockify-mcp` skill says that an omitted `date` or `week_start` means today in the account's time zone (UTC if
+  unknown), as the server does. It said the UTC day.
 
 ### Added
 

@@ -162,6 +162,16 @@ describe("the skills", () => {
         }
     });
 
+    it("give the review default the listed tool descriptions give", () => {
+        const listed = (json("spec/surface/mcp-tool-schemas.json") as { tools: Array<{ name: string; inputSchema: { properties: Record<string, { description?: string }> } }> }).tools;
+        const review = listed.find(({ name }) => name === "clockify_review_day")!.inputSchema.properties.date!.description!;
+        const [, today = ""] = /default: (today in the account's time zone)/.exec(review) ?? [];
+        expect(today).not.toBe("");
+        const reference = read("cli/plugin/skills/clockify-mcp/references/time-entries.md");
+        expect(reference).toContain(today);
+        expect(reference).not.toMatch(/UTC day/);
+    });
+
     it.each(REFERENCES)("%s is linked from its SKILL.md, so an agent can find it", (page) => {
         const skill = read(path.join(path.dirname(page), "../SKILL.md"));
         expect(skill).toContain(`](references/${path.basename(page)})`);
