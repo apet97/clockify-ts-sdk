@@ -9,7 +9,8 @@ description: Write TypeScript or JavaScript that calls the Clockify API with @ap
 npm install @apet97/clockify115-sdk
 ```
 
-The client retries reads and rate limits, paces itself by the response headers, and never repeats a write by itself.
+The client retries reads, also after a rate limit, and waits as long as `Retry-After` or `X-RateLimit-Reset` asks. It
+never repeats a write by itself.
 Every API operation is a typed method on a resource, such as `client.projects.list({ workspaceId })`.
 
 ## Find the operation
@@ -75,8 +76,8 @@ export const receiver = createWebhookReceiver({
 });
 ```
 
-A delivery that is answered with 500 is sent again, with a different `Idempotency-Key`. Recognise a repeated record by
-its own id.
+A delivery that is not accepted is sent again, with a different `Idempotency-Key`. Recognise a repeated record by its
+own id.
 
 ## Rules
 
