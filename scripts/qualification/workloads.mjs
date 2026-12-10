@@ -15,10 +15,15 @@ async function failureOf(promise) {
 }
 
 function describeError(sdk, error) {
-    if (error === undefined) return { errorClass: null, errorName: null, code: null, writeOutcome: null };
+    if (error === undefined) {
+        return { errorClass: null, errorName: null, statusCode: null, promotedClass: null, code: null, writeOutcome: null };
+    }
     return {
         errorClass: error?.constructor?.name ?? typeof error,
         errorName: error?.name,
+        statusCode: error?.statusCode ?? null,
+        // The class classifyClockifyError reads, after promoteApiError (an SDK without it reports null).
+        promotedClass: sdk.promoteApiError?.(error)?.constructor?.name ?? null,
         code: sdk.classifyClockifyError(error)?.code,
         writeOutcome: sdk.classifyWriteOutcome(error),
     };
@@ -33,15 +38,17 @@ function walkCase(mode) {
         server: (p) => ({ total: p.total, itemBytes: p.itemBytes }),
         async run(ctx, p) {
             const client = ctx.client();
-            const fetcher = (request) => {
-                const pending = client.clients.list(request);
-                return { then: pending.then.bind(pending), withRawResponse: () => ctx.timed(() => pending.withRawResponse()) };
-            };
+            // The request starts inside ctx.timed, so its attempts count against that page.
+            const fetcher = (request) => ({
+                then: (resolve, reject) => ctx.timed(() => client.clients.list(request)).then(resolve, reject),
+                withRawResponse: () => ctx.timed(() => client.clients.list(request).withRawResponse()),
+            });
             const walk = () => ctx.sdk.iterAll(fetcher, { workspaceId: ws }, { pageSize: p.pageSize });
             // One untimed page first, so the heap baseline already holds fetch's lazily loaded
             // internals and the walk's compiled code; retained then means rows still referenced.
-            ctx.countCall();
-            for await (const _ of ctx.sdk.iterAll((request) => client.clients.list(request), { workspaceId: ws }, { pageSize: p.pageSize, maxPages: 1 }));
+            await ctx.op(async () => {
+                for await (const _ of ctx.sdk.iterAll((request) => client.clients.list(request), { workspaceId: ws }, { pageSize: p.pageSize, maxPages: 1 }));
+            });
             const before = ctx.settledHeap();
             let rows = 0;
             let held;
@@ -163,6 +170,20 @@ function abortCase(mode) {
     };
 }
 
+// W6 retry-and-cancel: one read that a 503 makes the SDK send twice (maxRetries 1), then one create
+// whose signal is aborted before the call, so it never reaches fetch. It checks the counters: one retry
+// and one call not dispatched, where dispatches minus calls would say zero retries.
+const retryAndCancelCase = {
+    params: () => ({}),
+    server: () => ({ routes: { get: { errorRate: 1 } } }),
+    async run(ctx) {
+        const client = ctx.client({ maxRetries: 1 });
+        const read = await failureOf(ctx.timed(() => client.clients.get({ workspaceId: ws, clientId: ctx.idFor(1) })));
+        const create = await failureOf(ctx.timed(() => client.clients.create({ workspaceId: ws, name: "cancelled" }, { abortSignal: AbortSignal.abort() })));
+        return { read: describeError(ctx.sdk, read), create: describeError(ctx.sdk, create) };
+    },
+};
+
 // W7: one call that meets a broken transport; records how the SDK classifies it.
 function brokenCase(method, server, refused = false) {
     return {
@@ -194,11 +215,9 @@ function lagCase(lagMs, lagResponse) {
             const result = await ctx.sdk.mapBounded(items, (i) => ctx.timed(async () => {
                 let step = "create";
                 try {
-                    ctx.countCall();
-                    const made = await client.clients.create({ workspaceId: ws, name: `lag-${i}` });
+                    const made = await ctx.op(() => client.clients.create({ workspaceId: ws, name: `lag-${i}` }));
                     step = "read";
-                    ctx.countCall();
-                    return await client.clients.get({ workspaceId: ws, clientId: made.id });
+                    return await ctx.op(() => client.clients.get({ workspaceId: ws, clientId: made.id }));
                 } catch (error) {
                     failedSteps[step] += 1;
                     const key = describeError(ctx.sdk, error).code ?? "unclassified";
@@ -245,7 +264,10 @@ export const WORKLOADS = {
             "slow-body-retry-policy": slowCase({ body: "dribble", dribble: { chunkBytes: 8, intervalMs: 100 } }, [0.3, 1], { retryPolicy: {} }),
         },
     },
-    W6: { title: "cancellation mid-workload", cases: { "fail-fast": abortCase("fail-fast"), continue: abortCase("continue"), "no-signal": abortCase("no-signal") } },
+    W6: {
+        title: "cancellation mid-workload",
+        cases: { "fail-fast": abortCase("fail-fast"), continue: abortCase("continue"), "no-signal": abortCase("no-signal"), "retry-and-cancel": retryAndCancelCase },
+    },
     W7: {
         title: "broken transport: mid-body reset, malformed JSON, connection refused",
         cases: {

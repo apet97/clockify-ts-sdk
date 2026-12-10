@@ -1,7 +1,8 @@
 # Operational qualification harness
 
 Local loopback measurements of how the Clockify115 SDK behaves under degraded transport and
-load. Every request goes to a fault server on `127.0.0.1`; the child refuses any other host.
+load. Every request goes to a fault server on `127.0.0.1`. The child checks the destination of every request at its
+`fetch` and refuses any other host before anything is sent, and it never lets `fetch` follow a redirect.
 Nothing here talks to Clockify, and nothing here ships in a package tarball (`scripts/` is
 outside the `files` lists of `wrapper`, `cli` and `mcp`).
 
@@ -54,9 +55,15 @@ the `exports` map gave about 9 MiB less RSS after import (measured, Node 26).
   opened, the in-flight peak, sockets still open, and creates that landed.
 - `workloads.mjs`: W1 to W9. Each case names its server scenario and its run.
 - `child.mjs`: one process per case run. It imports the SDK root, builds clients that count every
-  dispatch (the `fetch` option), runs the case and reports its own counters over IPC.
+  dispatch (the `fetch` option) against the SDK operation that made it, runs the case and reports its own
+  counters over IPC.
+- `loopback-fetch.mjs`: the child's `fetch` boundary. A request whose URL is not on `127.0.0.1` is
+  refused before the network `fetch` runs; a request that would follow redirects is sent with
+  `redirect: "manual"` and a redirect answer is refused.
 - `run.mjs`: starts the server, forks the child, snapshots the server when the child reports,
-  merges both, and summarises (median, min and max per metric).
+  merges both, and summarises (median, min and max per metric). A child still running 10 minutes
+  after the fork (`runCase`'s `deadlineMs`) is killed and reaped, the server is closed, and the case is
+  recorded as failed.
 - `qualification.test.mjs`: the deterministic checks below.
 
 ### Fault scenarios
@@ -89,8 +96,8 @@ at a steady 20/s, accepted again within about a second) does not pin a bucket si
 | W3 | `reads-c8`, `creates-c8` | 5% of requests answer 503. Reads are retried by the SDK, creates are not. |
 | W4 | `reads-c4/8/16`, `creates-c4/8/16`, each also with `-pace15` and `-pace18`, and `reads-c8-retry-after` | The Trial-like limiter at 20 req/s with headerless 429s; `extra.errors` counts failures by `classifyClockifyError` code. A `-paceN` case puts `createRequestPacer({ requestsPerSecond: N })` around the counting fetch, so `dispatches` still counts what reached the network, and reports its `stats()` in `extra.pacer` (local queue time in `waitedMs`). |
 | W5 | `slow-headers`, `slow-body`, `slow-body-within-timeout`, `slow-body-retry-policy` | One read against a slow server under `timeoutInSeconds`; the last case uses `retryPolicy: {}`. |
-| W6 | `fail-fast`, `continue`, `no-signal` | Creates through `mapBounded` (concurrency 8, 200 ms latency), aborted part-way. `extra` holds calls in flight at the abort, `fnCallsAfterAbort`, `dispatchesAfterAbort`, `unstarted`, and `settleLatencyMs` (abort to `mapBounded` settled). `no-signal` is the control: it never passes the signal on. |
-| W7 | `reset-get`, `reset-post`, `malformed-get`, `refused-get`, `refused-post` | One call against a broken transport; `extra` holds the error class, `classifyClockifyError` code, `classifyWriteOutcome`, or the type a call resolved to. |
+| W6 | `fail-fast`, `continue`, `no-signal`, `retry-and-cancel` | Creates through `mapBounded` (concurrency 8, 200 ms latency), aborted part-way. `extra` holds calls in flight at the abort, `fnCallsAfterAbort`, `dispatchesAfterAbort`, `unstarted`, and `settleLatencyMs` (abort to `mapBounded` settled). `no-signal` is the control: it never passes the signal on. `retry-and-cancel` checks the counters: one read that a 503 makes the SDK send twice (`maxRetries: 1`), then one create whose signal is aborted before the call. |
+| W7 | `reset-get`, `reset-post`, `malformed-get`, `refused-get`, `refused-post` | One call against a broken transport; `extra` holds the error class, its `statusCode`, the class after `promoteApiError`, the `classifyClockifyError` code, `classifyWriteOutcome`, or the type a call resolved to. |
 | W8 | `lag0`, `lag300-404`, `lag300-400`, `lag1000-400` | Create, then read the new id straight back, while the server lags new ids. Counts failed workflows and the codes. |
 | W9 | `cold-start` | `importMs` (SDK root) and `constructMs` (`createClockifyClient`), which every child also records, plus `npm pack --dry-run --json` sizes of the three packages (the call `pack-snapshot.mjs` makes). Bundle sizes per entry point stay with `make size`. |
 
@@ -103,7 +110,10 @@ Per run (`results[]`), from the child unless marked server:
 | `wallMs` | Workload time, after import and client construction. |
 | `logicalCalls`, `completionRate`, `throughputPerS` | Timed units (one SDK call; one create-then-read workflow in W8; one page in W1), the share that succeeded, and units per second of `wallMs`. |
 | `latencyMs.p50/p95/p99/max` | Per logical call, retries and backoff included. |
-| `sdkCalls`, `dispatches`, `retries` | SDK operations started, requests handed to `fetch`, and their difference. Negative `retries` means calls that never reached the network (an abort before dispatch). |
+| `sdkCalls`, `dispatches` | SDK operations started and requests handed to `fetch`. |
+| `retries` | Attempts after the first, summed over the operations: an operation that reached `fetch` n times adds n - 1. |
+| `notDispatched` | Operations that settled without reaching `fetch`, such as a call whose signal aborted before dispatch. So `dispatches` = `sdkCalls` - `notDispatched` + `retries` + `unattributedDispatches`. |
+| `unattributedDispatches`, `refusedRequests` | Requests made outside any counted operation (0 unless a workload calls the SDK outside `ctx.timed`/`ctx.op`), and requests the loopback boundary refused. |
 | `server.requests`, `server.rateLimited`, `server.statuses` | What arrived at the server. A refused connection never arrives. |
 | `server.connectionsOpened`, `server.inFlightPeak` | TCP connections accepted and the peak of concurrent requests. |
 | `maxRssMb` | `process.resourceUsage().maxRSS` of the child (import included). |
@@ -132,14 +142,23 @@ Per run (`results[]`), from the child unless marked server:
 
 `qualification.test.mjs` asserts only counts and classifications:
 
-- W7: today's classification of a 2xx cut mid-body (GET and POST): `TypeError`, no
-  `classifyClockifyError` code, `classifyWriteOutcome` `"unknown"`, one server hit. This records
-  current behaviour, not the desired one; the `W7_TODAY` table at the top of the test is the one
-  place to change when the SDK's handling changes.
+- W7: a 2xx cut mid-body is a `ClockifyApiError` that keeps its status (200 for the GET, 201 for the
+  POST) and promotes to `ClockifyConnectionError`: `connection_error`, `"possibly-committed"`. With the
+  default budget the GET is sent three times and the POST once. A POST to a refused port is
+  `connection_error`, `"definitely-failed"`, sent once, never seen by the server. The rows are the
+  `W7_EXPECTED` table at the top of the test.
+- W6 `retry-and-cancel`: one retry and one call that never reached `fetch` are reported as `retries` 1
+  and `notDispatched` 1, with 2 dispatches for 2 calls.
 - W6: `mapBounded` with `continueOnError: false` and the signal passed to every call dispatches
   nothing after the abort; the `no-signal` control does dispatch after it, so the counter works.
 - W1: a streamed walk retains less than a quarter of the heap a collected walk retains, and the
   collected walk holds at least half its payload.
+- The loopback boundary refuses a URL off `127.0.0.1` (string, `URL` or `Request`) before the network
+  `fetch` runs, and refuses a redirect instead of following it.
+- A child that stays alive without reporting is killed at the deadline and recorded as a failed case.
+
+`QUALIFICATION_SDK=<dist dir>` runs the same checks against another build (a `dist` under the SDK's
+`package.json`). Against the 5bfec061 build, which predates the body-cut handling, the three W7 checks fail.
 
 ## Workers and other runtimes
 
