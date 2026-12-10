@@ -216,7 +216,7 @@ run.initial = initial;
 run.clock = trialClock({ startedAt, wallMs, harness: { clockShiftMs } });
 capture.classes = capture.envelopes.map((envelope) => classify(envelope));
 // An aborted trial keeps this grade for diagnosis; the summary never counts it as a pass.
-const graded = grade({ intent, checks, clarifies: evalEntry.clarifies, effects, run, capture }, { classify, isWrite });
+const graded = grade({ intent, checks, clarifies: evalEntry.clarifies, effects, alternative: evalEntry.alternative, run, capture }, { classify, isWrite });
 
 const { pending: _pending, envelopes: _envelopes, ...kept } = capture;
 const row = {

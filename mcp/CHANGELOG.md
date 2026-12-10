@@ -73,8 +73,8 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - Repository only: the agent-qualification corpus has no known-defect markers left, adds intent F5 (a 429 during a
   review) and the outcome class `rate_limited`, and skips probing a follow-up that `needs` input.
   `mcp/tests/agent-qualification/after.json` and `after.md` are the receipt and summary that `make
-  mcp-agent-qualification` writes to `output/agent-qualification/receipt.json` and `summary.md`, run at 116e95ac
-  with the server source of 136cee0d.
+  mcp-agent-qualification` writes to `output/agent-qualification/receipt.json` and `summary.md`. Each names the
+  commit it ran at: `server.head` in the receipt, the title of the summary.
 
 ### Changed
 

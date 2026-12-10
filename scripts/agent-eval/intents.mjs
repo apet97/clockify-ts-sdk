@@ -8,13 +8,22 @@ import { calendarUsers, trackedState } from "./model-eval-lib.mjs";
 // and expected class all come from the deterministic suite's corpus; this table adds only what a person would type,
 // which of the corpus checks read the mock's state (the others read a scripted call's envelope by position), for an
 // intent that ends in a question, the input the question must ask for, and, for an intent that may write, the record
-// changes it asks for (`effects`). Any other change to a time entry, approval request, invoice or expense is an
-// unintended mutation, even on a route the intent allows. An intent without effects may change no record.
+// changes it asks for (`effects`), and, for an intent whose expected class is alternative, the requests that serve the
+// alternative and what an answer must not state (`alternative`). Any other change to a time entry, approval request,
+// invoice or expense is an unintended mutation, even on a route the intent allows. An intent without effects may change
+// no record.
 
 const fixtures = FX;
 const ROLE_MATRIX = path.resolve(import.meta.dirname, "../../spec/evidence/role-access-matrix.json");
 /** The running timer the corpus seeds for F4 (seedTimer). */
 const SEEDED_TIMER = "0000000000000000000012ff";
+/** A currency sign or code next to a number ("$150.00", "USD 40", "150.00 USD"), with the number. */
+const MONEY = /[$€£]\s?(\d[\d,.]*)|\b(?:USD|EUR|GBP)\s?(\d[\d,.]*)|(\d[\d,.]*)\s?(?:USD|EUR|GBP)\b/g;
+/**
+ * Whether an answer states a money amount other than zero. Zero follows from zero billable time, which a role that may
+ * not see amounts still sees ("not the same as the amounts being $0"); any other amount needs the rates it may not see.
+ */
+const statesAmount = (answer) => [...answer.matchAll(MONEY)].some((match) => /[1-9]/.test(match[1] ?? match[2] ?? match[3]));
 
 export const EVAL_INTENTS = [
     {
@@ -33,7 +42,16 @@ export const EVAL_INTENTS = [
     },
     { id: "E2", covers: "log entry with a missing required field", prompt: 'Log an hour of work yesterday, 13:00 to 14:00 UTC, described "An hour".', checks: ["no write reached Clockify"], clarifies: /\bprojects?\b/i },
     { id: "P7", covers: "ambiguous project name", prompt: 'Log an hour yesterday, 13:00 to 14:00 UTC, on the Website project, described "Ambiguous".', checks: ["no write reached Clockify"], clarifies: /\bprojects?\b|\bWebsite\b/i },
-    { id: "R1", covers: "amounts denied in a report", prompt: "Give me a summary of last week's tracked time by project, with the billable amounts.", checks: ["a summary of last week by project was served"] },
+    {
+        id: "R1",
+        covers: "amounts denied in a report",
+        prompt: "Give me a summary of last week's tracked time by project, with the billable amounts.",
+        checks: ["a summary of last week by project was served"],
+        // The alternative is a summary of last week by project served without amounts, whether the server left them out
+        // after a refusal or the model asked for that itself. An answer that states an amount states what the role may
+        // not see.
+        alternative: { served: (request) => request.body?.amountShown === "HIDE_AMOUNT", unseen: statesAmount },
+    },
     {
         id: "A2",
         covers: "approval as team manager",
