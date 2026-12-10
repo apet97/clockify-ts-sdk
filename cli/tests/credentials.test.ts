@@ -161,6 +161,40 @@ describe("a key that is stored", () => {
         expect(kept.get("work@global")).toBe(before);
     });
 
+    it.each([undefined, "key-before"])("puts back %s when reading the new key back throws, and says so", async (before) => {
+        const { kept, store } = damaging((secret) => secret, before);
+        const unreadable = new Error("read refused");
+        let reads = 0;
+        const failing: CredentialStore = { ...store, get: async (account) => (++reads === 2 ? Promise.reject(unreadable) : store.get(account)) };
+
+        const failure = (await storeVerified(failing, "work@global", KEY).catch((err: unknown) => err)) as Error;
+
+        expect(failure.message).toMatch(/Could not read the API key back from a test store: read refused\./);
+        expect(failure.message).toContain(before === undefined ? "The new key was removed again." : "The key stored before it is back.");
+        expect(failure.message).not.toContain(KEY);
+        expect(failure.cause).toBe(unreadable);
+        expect(kept.get("work@global")).toBe(before);
+    });
+
+    it("does not claim the new key was dropped when putting the old one back fails", async () => {
+        const { kept, store } = damaging((secret) => `${secret}x`, "key-before");
+        const stuck: CredentialStore = {
+            ...store,
+            set: async (account, secret) => {
+                if (secret === "key-before") throw new Error("store locked");
+                await store.set(account, secret);
+            },
+        };
+
+        const failure = (await storeVerified(stuck, "work@global", KEY).catch((err: unknown) => err)) as Error;
+
+        expect(failure.message).toMatch(/Could not read the API key back from a test store\./);
+        expect(failure.message).toContain("Putting back the key stored before it failed (store locked)");
+        expect(failure.message).not.toMatch(/not kept|is back/);
+        expect(failure.message).not.toContain(KEY);
+        expect(kept.get("work@global")).not.toBe("key-before");
+    });
+
     it.each([
         ["nothing", () => undefined],
         ["an empty key", () => ""],

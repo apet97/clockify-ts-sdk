@@ -117,8 +117,12 @@ export const registerAuthCommand: Registrar = (program, services) => {
             try {
                 saved = saveProfile(name, routing);
             } catch (err) {
-                await undo();
-                throw err;
+                const undoFailure = await undo();
+                if (undoFailure === undefined) throw err;
+                throw new Error(
+                    `${err instanceof Error ? err.message : String(err)} Putting back the API key stored before failed (${undoFailure}); check ${credentials.name}.`,
+                    { cause: err },
+                );
             }
             const { current, previous } = saved;
             const replaced = previous && credentialAccount({ ...previous, profile: name });
