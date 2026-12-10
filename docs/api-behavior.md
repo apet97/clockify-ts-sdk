@@ -1,7 +1,9 @@
 # How the Clockify API behaves
 
 What the live API does that its documentation does not say, and the helper that deals with it. Every statement was
-observed on a real workspace. Clockify can change any of this without notice.
+observed on a real workspace by this project, except those that start with **Seen elsewhere**: those were reported
+from a production migration on a Trial-plan workspace (2026-11-18) and are not in this repository's evidence.
+Clockify can change any of this without notice.
 
 - [Authentication and hosts](#authentication-and-hosts)
 - [Errors and limits](#errors-and-limits)
@@ -49,7 +51,18 @@ observed on a real workspace. Clockify can change any of this without notice.
 - There is no idempotency key; the header is accepted and ignored.
   A write that times out may have been applied, so the SDK does not repeat one by itself. `classifyWriteOutcome` says
   which failures are ambiguous.
-- 429 carries `Retry-After` or `X-RateLimit-Reset`. `X-Request-Id` is not echoed; `x-amz-cf-id` identifies a response.
+- Rate limits: Clockify documents, per workspace and API key, 30 requests an hour on FREE, 20 a second on TRIAL,
+  BASIC, STANDARD and PRO, and 50 a second on ENTERPRISE; an add-on gets 50 a second on one workspace. It documents
+  no header. This project's recorded evidence holds no 429. **Seen elsewhere:** a 429 with the body
+  `{"message":"Too many requests!","code":429}` and a message that names the limit of 20 requests a second of the
+  Trial plan, without `Retry-After` or any `X-RateLimit-` header; none of 170 POSTs answered 429 had been applied.
+  The SDK waits for `Retry-After` or `X-RateLimit-Reset` when a 429 has one, and otherwise backs off exponentially
+  (1 s, doubling, at most 60 s, with jitter). By default it retries reads only.
+- `X-Request-Id` is not echoed; `x-amz-cf-id` identifies a response.
+- **Seen elsewhere:** a record read right after its create can briefly read as missing, as 404 or as 400 "doesn't
+  belong to Workspace" (17 of about 6,600 reads; for a client, 0 to 1 s after the create). For a record you have just
+  created, and only then, read it again after 1, 2, 4 and 8 s while `classifyClockifyError(err)?.code` is
+  `not_found`.
 - Error texts repeat submitted values. `err.message` leaves the body out; `clockifyErrorDetail` includes it.
 - A name is taken while its project, client or tag exists, archived or not, and a create with it answers 400. It is free
   again after the delete.
@@ -82,7 +95,7 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 | Record | A PUT without the field |
 |---|---|
-| Time entry | clears project, task, tags, description and custom fields |
+| Time entry | clears task, tags, description and custom fields. Where the workspace requires a project, a PUT without `projectId` answers 400; that it clears the project elsewhere was not measured |
 | Tag | resets `archived` to false, so a rename restores an archived tag |
 | Client | clears `ccEmails`. Two observations of the currency contradict each other, so it is carried |
 | Project | resets `isPublic` and `billable` to false and keeps the rates. Color, note, client and the archived flag are unconfirmed, so they are carried |
@@ -127,6 +140,9 @@ PUT accepts, and applies only your change. A record without a field that the liv
 ## Dates and time zones
 
 - The time-entry list reads `start` and `end` as wall clock in the account's time zone and ignores `Z` or an offset.
+- **Seen elsewhere:** `GET /workspaces/{workspaceId}/user/{userId}/time-entries` listed an entry only when `end` fell
+  on a later day than the entry, and moved `start` back to the member's local midnight. Ask for one day more and
+  filter the rows by their own `timeInterval`.
 - The reports host reads `dateRangeStart` and `dateRangeEnd` as wall clock in the request's `timeZone` and answers in it.
   With `timeZone: "UTC"`, `Z` means what it says.
 - Invoices and expenses refuse a date without a time. Send midnight UTC.
@@ -201,6 +217,9 @@ PUT accepts, and applies only your change. A record without a field that the liv
   `typedApprovalRequest` builds that request.
 - The list takes PENDING, APPROVED and WITHDRAWN_APPROVAL, so rejected requests cannot be listed.
 - A submission has the period WEEKLY, SEMI_MONTHLY or MONTHLY.
+- Adding entries or expenses to a submitted period needs `type`, `TIMESHEET` or `EXPENSE`, in the body. Without it
+  every role is answered 400 with code 501 and "type is null but nullable is false". The submission itself needs no
+  `type`.
 
 ## Scheduling
 
@@ -215,6 +234,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
 ## People and roles
 
 - The members of a group come from `POST /users/info` with a `userGroups` filter. `listGroupMembers` reads every page.
+- `PUT /workspaces/{workspaceId}/users/{userId}` with the status the member already has answers the owner 400 with
+  code 501 and "Membership status already ACTIVE". `clockify_users_set_status` reports it as unchanged.
 - The user and group lists answer 403 to Members, Project managers and Team managers while `adminOnlyPages` contains
   `TEAM`. `PROJECT` leaves both lists open and closes the task list of a project to Members and Team managers.
 - What each role is answered, setting by setting, is in [What each role can do](./roles-and-permissions.md).
