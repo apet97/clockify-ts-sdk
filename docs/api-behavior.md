@@ -253,7 +253,7 @@ PUT accepts, and applies only your change. A record without a field that the liv
   `classifyClockifyError` says `entry_approved`. Withdraw the approval first (state `WITHDRAWN_APPROVAL`, by
   whoever approves the timesheet), then edit. A pending (submitted) entry can still be edited (200).
 - Nothing on the entry tells: its GET says `isLocked: false`, and `approvalStatus`, `detailedApprovalStatus` and
-  `currentApprovalLevel` read null on GET whether the entry is new, submitted, approved or withdrawn. Handle the 403
+  the approval level (currentApprovalLevel, not in the spec) read null on GET whether the entry is new, submitted, approved or withdrawn. Handle the 403
   instead of checking these fields first.
 - A member can still add a new entry to an approved period (201, measured), and that entry has no approval status.
   An approval that is withdrawn does not go back to PENDING.
