@@ -9,7 +9,19 @@ export function createMockClockifyServer(options = {}) {
     const userId = options.userId ?? process.env.CLOCKIFY_MOCK_USER_ID ?? "000000000000000000000002";
     // exactLastPage: role-mode lists say Last-Page false while more items follow (default: every page is the last).
     // failRequest({method, path}): a status to answer one request with, for tests of a failure in the middle of a flow.
-    const roleMode = options.roleProfile ? createRoleMode({ roleProfile: options.roleProfile, workspaceId, userId, exactLastPage: options.exactLastPage === true }) : null;
+    // userTimeZone: the time zone in the current user's settings (role mode; default UTC).
+    // entryListWindow "user_wall_clock": the user's entry list reads start and end as wall-clock time in that user's
+    // zone and ignores the Z or offset, as measured on 2026-12-10; "instant" (default) honours them.
+    const roleMode = options.roleProfile
+        ? createRoleMode({
+              roleProfile: options.roleProfile,
+              workspaceId,
+              userId,
+              exactLastPage: options.exactLastPage === true,
+              userTimeZone: options.userTimeZone ?? "UTC",
+              entryListWindow: options.entryListWindow ?? "instant",
+          })
+        : null;
     const requests = [];
     const state = roleMode?.state ?? options.state ?? {
         tags: [
@@ -546,7 +558,22 @@ const ROLE_ERRORS = Object.freeze({
     typeMissing: { message: "type is null but nullable is false", code: 501 },
     noPermission: { message: "You don't have permission to perform this action.", code: 403 },
     unknownUser: { message: "User doesn't belong to Workspace", code: 501 },
+    approvedEntry: { message: "Can't edit approved time entry.", code: 4005 },
 });
+
+// The instant that a wall-clock time names in a time zone: the Z or offset of the text is dropped.
+function wallClockInstant(text, timeZone) {
+    const wall = Date.parse(String(text).replace(/(?:Z|[+-]\d{2}:?\d{2})$/i, "") + "Z");
+    let instant = wall;
+    for (let pass = 0; pass < 2; pass += 1) instant = wall - zoneOffsetMs(instant, timeZone);
+    return instant;
+}
+
+function zoneOffsetMs(instant, timeZone) {
+    const format = new Intl.DateTimeFormat("en-US", { timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" });
+    const part = Object.fromEntries(format.formatToParts(new Date(instant)).map(({ type, value }) => [type, Number(value)]));
+    return Date.UTC(part.year, part.month - 1, part.day, part.hour, part.minute, part.second) - Math.floor(instant / 1000) * 1000;
+}
 
 export function mockWorkspaceSettings(profile) {
     const settings = {
@@ -626,7 +653,7 @@ function isoDuration(startIso, endIso) {
     return "PT" + (h ? h + "H" : "") + (m ? m + "M" : "") + (s || (!h && !m) ? s + "S" : "");
 }
 
-function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = false }) {
+function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = false, userTimeZone = "UTC", entryListWindow = "instant" }) {
     const role = roleProfile.role;
     const profile = roleProfile.profile ?? "a";
     if (!MOCK_ROLES.includes(role)) throw new Error("mock role must be one of " + MOCK_ROLES.join(", "));
@@ -678,7 +705,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         profilePicture: "",
         memberships: [],
         customFields: [],
-        settings: { weekStart: "MONDAY", timeZone: "UTC", timeFormat: "HOUR24", dateFormat: "YYYY-MM-DD", lang: "en" },
+        settings: { weekStart: "MONDAY", timeZone: index === 0 ? userTimeZone : "UTC", timeFormat: "HOUR24", dateFormat: "YYYY-MM-DD", lang: "en" },
         roles: index === 0 ? ownRoles : [],
     }));
     const membership = (projectId, id) => ({ userId: id, hourlyRate: null, costRate: null, targetId: projectId, membershipType: "PROJECT", membershipStatus: "ACTIVE" });
@@ -1272,14 +1299,26 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                 return record;
             }, { derived });
         };
+        const inApprovedPeriod = (record) => {
+            const start = Date.parse(record.timeInterval.start);
+            return state.approvals.some((item) =>
+                item.status?.state === "APPROVED" &&
+                item.type !== "EXPENSE" &&
+                item.owner?.userId === record.userId &&
+                start >= Date.parse(item.dateRange.start) &&
+                start <= Date.parse(item.dateRange.end),
+            );
+        };
         const listEntries = (ownerId) => {
             const query = url.searchParams;
             let rows = state.entries.filter((item) => item.userId === ownerId);
             if (query.get("in-progress") === "true") rows = rows.filter((item) => !item.timeInterval.end);
             const start = query.get("start");
             const end = query.get("end");
-            if (start) rows = rows.filter((item) => Date.parse(item.timeInterval.start) >= Date.parse(start));
-            if (end) rows = rows.filter((item) => Date.parse(item.timeInterval.start) <= Date.parse(end));
+            const zone = state.users.find((user) => user.id === ownerId)?.settings?.timeZone ?? "UTC";
+            const bound = (value) => (entryListWindow === "user_wall_clock" ? wallClockInstant(value, zone) : Date.parse(value));
+            if (start) rows = rows.filter((item) => Date.parse(item.timeInterval.start) >= bound(start));
+            if (end) rows = rows.filter((item) => Date.parse(item.timeInterval.start) <= bound(end));
             const description = query.get("description");
             if (description) rows = rows.filter((item) => item.description.toLowerCase().includes(description.toLowerCase()));
             const projectId = query.get("project");
@@ -1306,6 +1345,12 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                 const record = state.entries.find((item) => item.id === id);
                 if (!record) return unmeasured();
                 const own = record.userId === userId;
+                // Measured for the member and the owner: an entry in an APPROVED period is refused 4005 on edit and delete,
+                // while its GET still says isLocked false. The other roles get the same answer (derived).
+                if ((method === "PUT" || method === "DELETE") && inApprovedPeriod(record)) {
+                    const caseId = method === "PUT" ? "entry.update_in_approved_week" : "entry.delete_in_approved_week";
+                    return refuse(403, ROLE_ERRORS.approvedEntry, caseId, measured(caseId) ? undefined : "approved_entry");
+                }
                 if (method === "GET") {
                     return own
                         ? answer("entry.get_own", () => (url.searchParams.get("hydrated") === "true" ? hydrate(record) : record))
@@ -1528,6 +1573,22 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                     const rows = (body.userIds ?? []).map((grantedTo) => ({ id: nextId(), userId: grantedTo, policyId: body.policyId, balance: body.balance, note: body.note ?? "" }));
                     state.balanceAssignments = [...(state.balanceAssignments ?? []), ...rows];
                     return rows;
+                });
+            }
+            // Measured 2026-12-10: a change adds to the grant (1, then +2, reads 3); only the owner changes or removes one.
+            if (id === "balance" && sub === "assignment" && rest.length === 8 && rest[4] === "user" && rest[6] === "policy" && (method === "PUT" || method === "DELETE")) {
+                const record = (state.balanceAssignments ?? []).find((item) => item.id === subId && item.userId === rest[5] && item.policyId === rest[7]);
+                if (!record) return unmeasured();
+                const body = await readBody(req);
+                if (method === "PUT") {
+                    return answer("time_off.balance_assignment_update", () => {
+                        record.balance += Number(body.balanceChange ?? 0);
+                        return {};
+                    });
+                }
+                return answer("time_off.balance_assignment_delete", () => {
+                    state.balanceAssignments = state.balanceAssignments.filter((item) => item !== record);
+                    return {};
                 });
             }
             if (id === "balance" && sub === "assignment" && rest.length === 7 && rest[3] === "user" && rest[5] === "policy" && method === "GET") {

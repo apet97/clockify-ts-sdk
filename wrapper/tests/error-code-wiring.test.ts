@@ -183,6 +183,28 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
         );
     });
 
+    it("entry_approved: an edit or delete of an entry in an approved period, for every role", () => {
+        // Measured 2026-12-10: member and owner both get 403 code 4005 on PUT and DELETE of an approved entry.
+        for (const body of [
+            { code: 4005, message: "Can't edit approved time entry." },
+            { code: 4005, message: "" },
+            { message: "Can't edit approved time entry." },
+        ]) {
+            const classified = classifyClockifyError(new ClockifyApiError({ statusCode: 403, body }));
+            expect(classified?.code, JSON.stringify(body)).toBe("entry_approved");
+            expect(classified?.retryable).toBe(false);
+            expect(classified?.recovery).toMatch(/withdraw/i);
+            expect(classified?.recovery).toContain("Approve timesheets");
+            expect(classified?.recovery).not.toMatch(/CLOCKIFY_API_KEY/);
+        }
+        expect(getStableErrorCode(new ClockifyApiError({ statusCode: 403, body: { message: "Access Denied", code: 501 } }))).toBe(
+            "auth_or_permission",
+        );
+        expect(getStableErrorCode(new ClockifyApiError({ statusCode: 400, body: { message: "Can't edit approved time entry." } }))).toBe(
+            "invalid_request",
+        );
+    });
+
     it("feature_unavailable: settings-gated 400s (code 501) for Original time view and Breaks", () => {
         for (const message of [
             "Action cannot be performed because Original time view is disabled on workspace.",
@@ -290,6 +312,7 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
             "active_resource_delete_blocked",
             "manual_time_tracking_disabled",
             "entry_locked",
+            "entry_approved",
         ]) {
             expect((by(code) as { reachable?: boolean } | undefined)?.reachable, code).toBe(true);
         }

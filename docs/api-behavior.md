@@ -46,7 +46,8 @@ Clockify can change any of this without notice.
 - An endpoint that the plan does not include can answer 401 or 403 with `Wrong subscription plan` instead of 402.
   `classifyClockifyError` says `feature_unavailable`, and only when that text is a line of its own.
 - 403 is not always a missing role. Code 4030: the workspace forces the timer, so no write may set `end` or edit
-  `start`. Code 1003: the time entry is in a locked period. Code 1006: the expense is. Code 501: rates are switched off.
+  `start`. Code 1003: the time entry is in a locked period. Code 1006: the expense is. Code 4005: the time entry is in
+  an approved period, for every role (see [Approvals](#approvals)). Code 501: rates are switched off.
 - 400 can be a quota: code 4000 seats, 4033 custom fields, 40999 workspaces.
 - There is no idempotency key; the header is accepted and ignored.
   A write that times out may have been applied, so the SDK does not repeat one by itself. So may a write whose
@@ -140,7 +141,15 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 ## Dates and time zones
 
-- The time-entry list reads `start` and `end` as wall clock in the account's time zone and ignores `Z` or an offset.
+- The time-entry list, `GET /workspaces/{workspaceId}/user/{userId}/time-entries`, reads `start` and `end` as wall
+  clock in the user's own time zone and ignores `Z` or an offset. Measured on 2026-12-10 for a user in
+  America/Los_Angeles: `00:00Z` to `23:59:59Z` listed an entry at 10:00Z and not one at 03:00Z, and a start of
+  10:30Z left out the 10:00Z entry; all seven windows fit the rule, which is inferred from one user in one zone.
+  Zones run from UTC-12 to UTC+14, so `entryListBounds` (`@apet97/clockify115-sdk/dates`) asks for 14 hours more on
+  each side and `entryStartsIn` keeps the entries that start in the window, whichever way Clockify reads the bounds;
+  `startOfDayIn` gives the instant a day starts in a zone. `clockify_review_day`, `clockify_review_week` and
+  `clockify_fix_entry` work this way: a day review reads up to 52 hours of entries to keep 24, a week 196 to keep 168.
+  The page tools, `clockify_entries_list` and `clk115 entries list`, send the bounds as given.
 - **Seen elsewhere:** `GET /workspaces/{workspaceId}/user/{userId}/time-entries` listed an entry only when `end` fell
   on a later day than the entry, and moved `start` back to the member's local midnight. Ask for one day more and
   filter the rows by their own `timeInterval`.
@@ -219,6 +228,9 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - A request is set to APPROVED or REJECTED through its policy; the field is `status`.
 - A balance assignment adds. Create adds to what is there, update applies a difference, delete needs a note, and create
   answers 201 with an empty body. `balances.update` replaces.
+- Measured on 2026-12-10: a grant of 1 updated with `balanceChange: 2` read 3 (204, then the user's balance was 3).
+  Update and delete of a grant are for owners and admins: a member, a project manager and a team manager were each
+  answered 403 "Access Denied" (code 501) on both.
 - A policy's people are read as flat `userIds` and `userGroupIds` and written as `{contains, ids, status: "ACTIVE"}`.
   `approve` is required.
 
@@ -236,6 +248,15 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - Adding entries or expenses to a submitted period needs `type`, `TIMESHEET` or `EXPENSE`, in the body. Without it
   every role is answered 400 with code 501 and "type is null but nullable is false". The submission itself needs no
   `type`.
+- An entry in an APPROVED period cannot be edited or deleted, by the owner either: measured on 2026-12-10, the member's
+  PUT and DELETE and the owner's PUT were answered 403 with code 4005 and "Can't edit approved time entry.".
+  `classifyClockifyError` says `entry_approved`. Withdraw the approval first (state `WITHDRAWN_APPROVAL`, by
+  whoever approves the timesheet), then edit. A pending (submitted) entry can still be edited (200).
+- Nothing on the entry tells: its GET says `isLocked: false`, and `approvalStatus`, `detailedApprovalStatus` and
+  `currentApprovalLevel` read null on GET whether the entry is new, submitted, approved or withdrawn. Handle the 403
+  instead of checking these fields first.
+- A member can still add a new entry to an approved period (201, measured), and that entry has no approval status.
+  An approval that is withdrawn does not go back to PENDING.
 
 ## Scheduling
 

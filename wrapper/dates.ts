@@ -236,3 +236,62 @@ export function isExactWeeklyRange(startValue: unknown, endValue: unknown): bool
             end.nanosOfDay < WEEKLY_DAY_NANOS)
     );
 }
+
+/**
+ * The instant (an ISO 8601 UTC string) at which a calendar day (YYYY-MM-DD) starts in an IANA time zone, such as
+ * "2023-10-11T07:00:00.000Z" for 2023-10-11 in America/Los_Angeles. Throws a RangeError for a day that is not in the
+ * calendar or a zone that does not exist.
+ */
+export function startOfDayIn(day: string, timeZone: string): string {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !isRealDay(day)) {
+        throw new RangeError(`startOfDayIn: ${JSON.stringify(day)} is not a real YYYY-MM-DD day`);
+    }
+    const wallClock = Date.parse(`${day}T00:00:00.000Z`);
+    let instant = wallClock;
+    for (let pass = 0; pass < 2; pass += 1) instant = wallClock - zoneOffsetMs(instant, timeZone);
+    return new Date(instant).toISOString();
+}
+
+function zoneOffsetMs(instant: number, timeZone: string): number {
+    const format = new Intl.DateTimeFormat("en-US", {
+        timeZone,
+        hourCycle: "h23",
+        year: "numeric",
+        month: "numeric",
+        day: "numeric",
+        hour: "numeric",
+        minute: "numeric",
+        second: "numeric",
+    });
+    const part = (type: string) => Number(format.formatToParts(new Date(instant)).find((item) => item.type === type)?.value);
+    const wallClock = Date.UTC(part("year"), part("month") - 1, part("day"), part("hour"), part("minute"), part("second"));
+    return wallClock - Math.floor(instant / 1000) * 1000;
+}
+
+// Time zones run from UTC-12 to UTC+14.
+const ENTRY_LIST_SLACK_MS = 14 * 3_600_000;
+const EARLIEST_INSTANT = Date.parse("0000-01-01T00:00:00.000Z");
+const LATEST_INSTANT = Date.parse("9999-12-31T23:59:59.999Z");
+
+/**
+ * The `start` and `end` to send to the time-entry list (`timeEntries.listForUser`, GET
+ * /workspaces/{workspaceId}/user/{userId}/time-entries) so that it returns every entry that starts in `window`, however
+ * Clockify reads them. Measured on 2026-12-10, it read them as wall-clock time in the user's own time zone and ignored
+ * the Z, so a bound could land up to 14 hours from the instant sent. The bounds are 14 hours wider on each side; the
+ * answer then holds extra entries, which {@link entryStartsIn} removes.
+ */
+export function entryListBounds(window: { start: string; end: string }): { start: string; end: string } {
+    const widen = (value: string, by: number) =>
+        new Date(Math.min(LATEST_INSTANT, Math.max(EARLIEST_INSTANT, Date.parse(value) + by))).toISOString();
+    return { start: widen(window.start, -ENTRY_LIST_SLACK_MS), end: widen(window.end, ENTRY_LIST_SLACK_MS) };
+}
+
+/** Whether a time entry starts at or after `window.start` and before `window.end`. A bound left out does not limit. */
+export function entryStartsIn(
+    entry: { timeInterval?: { start?: string | null } | null },
+    window: { start?: string; end?: string },
+): boolean {
+    const start = Date.parse(entry.timeInterval?.start ?? "");
+    if (Number.isNaN(start)) return false;
+    return (window.start === undefined || start >= Date.parse(window.start)) && (window.end === undefined || start < Date.parse(window.end));
+}

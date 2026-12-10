@@ -205,6 +205,7 @@ export function registerTimeOffBalanceAssignmentsTools(server: McpServer, ctx: C
                     policyId,
                     userId,
                     balanceChange: args.balanceChange,
+                    effect: `Adds ${args.balanceChange} to the assignment's current balance; it does not set the balance to ${args.balanceChange}.`,
                     request: {
                         workspaceId: ctx.workspaceId,
                         userId,
@@ -229,7 +230,7 @@ export function registerTimeOffBalanceAssignmentsTools(server: McpServer, ctx: C
                             {
                                 tool: "clockify_time_off_balance_assignments_list",
                                 args: { policyId: preview.policyId, userId: preview.userId },
-                                reason: "Verify the resulting balance.",
+                                reason: `Read the new balance: Clockify added ${preview.balanceChange} to the previous balance.`,
                             },
                         ],
                     }),

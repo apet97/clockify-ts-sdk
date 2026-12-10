@@ -154,6 +154,16 @@ Recovery: Write to a date outside the locked period, or ask a workspace owner or
 
 Surfaces: sdk, cli, mcp
 
+## `entry_approved`
+
+Meaning: The time entry falls inside an approved timesheet period: Clockify answers HTTP 403 "Can't edit approved time entry." (code 4005) to its edit or delete, for every role, the workspace owner included. A GET of the entry still shows isLocked false, so only the refusal tells.
+
+Retryable: no
+
+Recovery: Withdraw the approval of that period first, then edit or delete the entry. Whoever approves the timesheet can withdraw it: the workspace owner, an admin, or the manager role that holds "Approve timesheets"; ask one of them if that is not you. A new entry can still be added to the period. Retrying the same write does not help.
+
+Surfaces: sdk, cli, mcp
+
 ## `dead_route`
 
 Meaning: A documented Clockify route is not served and returns a static-resource 404 or equivalent unsupported response.

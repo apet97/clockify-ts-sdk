@@ -294,7 +294,10 @@
       "resolvePeriod",
       "REPORT_PERIODS",
       "parseWeeklyDateTime",
-      "isExactWeeklyRange"
+      "isExactWeeklyRange",
+      "startOfDayIn",
+      "entryListBounds",
+      "entryStartsIn"
     ],
     "./resolve": [
       "looksLikeClockifyId",

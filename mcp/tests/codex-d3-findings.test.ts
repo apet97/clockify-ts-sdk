@@ -56,10 +56,12 @@ describe("D3 review findings", () => {
         const done = envelope(await app.client.callTool({ name: confirm!.tool, arguments: confirm!.args ?? {} }));
         expect(done.ok).toBe(true);
         expect(submitted).toHaveLength(1);
-        expect(queried[0]?.start).toBe("2026-03-08T00:00:00.000Z");
-        expect(queried[0]?.end).toBe("2026-03-15T00:00:00.000Z");
+        expect((review.meta as { review: { start: string } }).review.start).toBe("2026-03-08T00:00:00.000Z");
+        // The list is asked for 14 hours more on each side: Clockify may read the bounds as the user's wall-clock time.
+        expect(queried[0]?.start).toBe("2026-03-07T10:00:00.000Z");
+        expect(queried[0]?.end).toBe("2026-03-15T14:00:00.000Z");
         expect(submitted[0]?.body.period).toBe("WEEKLY");
-        expect(submitted[0]?.body.periodStart.slice(0, 10)).toBe(queried[0]?.start?.slice(0, 10));
+        expect(submitted[0]?.body.periodStart.slice(0, 10)).toBe("2026-03-08");
     });
 
     it("F3: a range shorter than the period is not called the reviewed week", () => {

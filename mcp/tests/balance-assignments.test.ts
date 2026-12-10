@@ -180,6 +180,21 @@ describe("clockify_time_off_balance_assignments_update", () => {
     });
 });
 
+describe("clockify_time_off_balance_assignments_update wording", () => {
+    // Measured 2026-12-10: a grant of 1 changed by 2 reads 3 afterwards.
+    it("says in the preview and in the receipt that the change adds to the balance", async () => {
+        const calls = captured();
+        const client = await connect(context(calls));
+        const args = { balanceAssignmentId: ASSIGNMENT_ID, policyId: "PTO", userId: "me", balanceChange: 2, note: "top up" };
+
+        const preview = envelope(await client.callTool({ name: "clockify_time_off_balance_assignments_update", arguments: { ...args, dry_run: true } }));
+        const receipt = envelope(await callGuarded(client, { name: "clockify_time_off_balance_assignments_update", arguments: args }));
+
+        expect(JSON.stringify(preview.data)).toContain("Adds 2 to the assignment's current balance; it does not set the balance to 2.");
+        expect((receipt.next as Array<{ reason: string }>)[0]?.reason).toContain("added 2 to the previous balance");
+    });
+});
+
 describe("clockify_time_off_balance_assignments_delete", () => {
     it("sends the required note in the request body", async () => {
         const calls = captured();

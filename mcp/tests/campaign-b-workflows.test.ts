@@ -63,7 +63,8 @@ it("MCP-44 identifies the effective account-wall-clock bounds and how they were 
     const call = await session({ timeEntries: { listForUser } });
     for (const [args, source] of [[{}, "utc_default"], [{ date: day }, "date"], [{ date: "today" }, "date"], [{ start, end }, "range"]] as const) {
         expect(await call("clockify_review_day", args)).toMatchObject({ meta: { review: { start, end, source } } });
-        expect(listForUser).toHaveBeenLastCalledWith(expect.objectContaining({ start, end }));
+        // 14 hours wider on each side: Clockify may read the bounds as the user's wall-clock time.
+        expect(listForUser).toHaveBeenLastCalledWith(expect.objectContaining({ start: "2026-01-04T10:00:00.000Z", end: "2026-01-06T14:00:00.000Z" }));
     }
     expect(await call("clockify_review_week", { week_start: day })).toMatchObject({ meta: { review: { source: "week_start" } } });
 });
@@ -166,5 +167,5 @@ it("R-3 includes this second at UTC+14 but excludes a far-future match", async (
     expect(await call("clockify_fix_entry", { exact_description: "work", billable: true })).toMatchObject({ ok: true });
     expect(update).toHaveBeenCalledWith(expect.objectContaining({ timeEntryId: current.id }));
     await call("clockify_fix_entry", { start_before: start });
-    expect(listForUser).toHaveBeenLastCalledWith(expect.objectContaining({ end: start }));
+    expect(listForUser).toHaveBeenLastCalledWith(expect.objectContaining({ end: "2026-01-05T14:00:00.000Z" }));
 });

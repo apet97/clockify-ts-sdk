@@ -1,5 +1,5 @@
 import { leftBehindNote, runComposition, type CompositionStep } from "@apet97/clockify115-sdk/compose";
-import { resolveRelativeDay } from "@apet97/clockify115-sdk/dates";
+import { entryListBounds, entryStartsIn, resolveRelativeDay, startOfDayIn } from "@apet97/clockify115-sdk/dates";
 import { classifyWriteOutcome, clockifyErrorDetail, type WriteOutcomeClassification } from "@apet97/clockify115-sdk/errors";
 import { iterAll, iterPages, mapPage } from "@apet97/clockify115-sdk/iter";
 import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
@@ -430,11 +430,17 @@ export async function findEntryForFix(
         return true;
     };
     const MAX_FIX_ENTRIES = 10_000;
+    const window = {
+        start: str(args.start_after) || "1970-01-01T00:00:00.000Z",
+        end: str(args.start_before) || new Date(Date.now() + LATEST_STARTED_ENTRY_OFFSET_MS).toISOString(),
+    };
+    for (const [field, value] of [["start_after", window.start], ["start_before", window.end]] as const) {
+        if (Number.isNaN(Date.parse(value))) throw new Error(`invalid ${field} ${JSON.stringify(value)}; use an ISO 8601 timestamp`);
+    }
     const request: Omit<ClockifyApi.ListForUserTimeEntriesRequest, "page" | "page-size"> = {
         workspaceId: ctx.workspaceId,
         userId,
-        start: str(args.start_after) || "1970-01-01T00:00:00.000Z",
-        end: str(args.start_before) || new Date(Date.now() + LATEST_STARTED_ENTRY_OFFSET_MS).toISOString(),
+        ...entryListBounds(window),
     };
     const matches: ClockifyApi.TimeEntry[] = [];
     let scanned = 0;
@@ -452,7 +458,7 @@ export async function findEntryForFix(
             );
         }
         scanned++;
-        if (matchesEntry(entry)) {
+        if (entryStartsIn(entry, window) && matchesEntry(entry)) {
             matches.push(entry);
             if (matches.length > 1) {
                 throw new Error(
@@ -515,8 +521,9 @@ export function summarizeEntries(entries: ClockifyApi.TimeEntry[], args: AnyReco
 }
 
 /**
- * The window a review reads. Days are wall-clock days, as Clockify's queries take them; which day is "today" and which
- * day a week starts on come from the calendar (the account's time zone and the workspace's week start).
+ * The days a review covers, as UTC midnights of the account's calendar days; reviewWindow turns them into instants.
+ * Which day is "today" and which day a week starts on come from the calendar (the account's time zone and the
+ * workspace's week start).
  */
 export function dateRange(
     action: string,
@@ -561,6 +568,20 @@ export function dateRange(
     const end = new Date(day);
     end.setUTCDate(day.getUTCDate() + 1);
     return { start: day.toISOString(), end: end.toISOString(), source };
+}
+
+/**
+ * The instants a review covers: its days start at midnight in the account's time zone; a start or end the caller gave
+ * as a timestamp is that instant.
+ */
+export function reviewWindow(
+    range: ReturnType<typeof dateRange>,
+    args: AnyRecord,
+    timeZone: string,
+): { start: string; end: string } {
+    const instant = (value: string, given: unknown) =>
+        range.source === "range" && !/^\d{4}-\d{2}-\d{2}$/.test(str(given)) ? value : startOfDayIn(value.slice(0, 10), timeZone);
+    return { start: instant(range.start, args.start), end: instant(range.end, args.end) };
 }
 
 class NameNotFound extends Error {}

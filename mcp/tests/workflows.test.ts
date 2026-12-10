@@ -1735,7 +1735,8 @@ describe("P0 correctness — pagination + validation", () => {
             const entry = { id: "timer", userId: fakeUser.id, timeInterval: { start: "2026-06-01T08:00:00Z" },
                 hourlyRate: { amount: 9901, currency: "CAD" } };
             const client = await connect(fakeContext({ entries: [entry] }));
-            const result = await client.callTool({ name, arguments: name === "clockify_status" ? {} : { include_entries: true } });
+            const day = name === "clockify_review_day" ? { date: "2026-06-01" } : { week_start: "2026-06-01" };
+            const result = await client.callTool({ name, arguments: name === "clockify_status" ? {} : { include_entries: true, ...day } });
             expect(parse(result).data).toMatchObject(name === "clockify_status" ? { runningEntry: entry } : { entries: [entry] });
             expect(result.structuredContent).toMatchObject({ meta: { amountUnit: "minor" } });
             expect(JSON.stringify(result.content)).toContain("minor units (cents) per hour");
@@ -1754,12 +1755,13 @@ describe("P0 correctness — pagination + validation", () => {
         });
 
         expect(res.isError).toBeFalsy();
+        // The bounds sent are 14 hours wider on each side: Clockify may read them as the user's wall-clock time.
         expect(ctx.state.timeEntryListRequests).toEqual([
             {
                 workspaceId: "ws-1",
                 userId: fakeUser.id,
-                start: "2026-06-15T00:00:00.000Z",
-                end: "2026-06-22T00:00:00.000Z",
+                start: "2026-06-14T10:00:00.000Z",
+                end: "2026-06-22T14:00:00.000Z",
                 page: 1,
                 "page-size": 200,
             },
@@ -1770,7 +1772,7 @@ describe("P0 correctness — pagination + validation", () => {
     it("review_week walks ALL pages, not just the first 200 (no silent truncation)", async () => {
         const ctx = fakeContext({ entries: bulkEntries(250) });
         const client = await connect(ctx);
-        const res = await client.callTool({ name: "clockify_review_week", arguments: {} });
+        const res = await client.callTool({ name: "clockify_review_week", arguments: { week_start: "2026-06-15" } });
         expect(res.isError).toBeFalsy();
         const env = parse(res);
         expect(env.ok).toBe(true);
@@ -2216,7 +2218,7 @@ describe("P0 correctness — pagination + validation", () => {
             ],
         });
         const client = await connect(ctx);
-        const res = await client.callTool({ name: "clockify_review_day", arguments: {} });
+        const res = await client.callTool({ name: "clockify_review_day", arguments: { date: "2026-06-15" } });
         expect(res.isError).toBeFalsy();
         const next = (parse(res).next ?? []) as Array<Record<string, unknown>>;
         const running = next.find((action) => action.tool === "clockify_stop_work");
@@ -2241,7 +2243,7 @@ describe("P0 correctness — pagination + validation", () => {
         const client = await connect(ctx);
         const res = await client.callTool({
             name: "clockify_review_day",
-            arguments: { max_rows: 0 },
+            arguments: { max_rows: 0, date: "2026-06-15" },
         });
         expect(res.isError).toBeFalsy();
         const env = parse(res);

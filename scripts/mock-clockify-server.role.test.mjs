@@ -726,3 +726,94 @@ test("invoice items, a taxed update and a manual PAID answer as measured", async
         assert.deepEqual([added.status, added.body, mock.requests.at(-1).case], [403, DENIED, "invoice.item_add"]);
     });
 });
+
+// Measured 2026-12-10 (C2): an entry in an APPROVED period is refused to the member and to the owner with 403 code 4005,
+// its GET still says isLocked false, and a new entry in that period is created.
+const APPROVED_ENTRY = { message: "Can't edit approved time entry.", code: 4005 };
+
+test("an entry in an approved period: every role is refused its edit and its delete, and a new entry in the period is created", async () => {
+    for (const role of ["owner", "member", "project_manager", "team_manager"]) {
+        await withMock({ role, profile: "a" }, async ({ mock, workspace, call }) => {
+            const own = mock.state.entries.find((item) => item.id === FX.entries.own.id);
+            const start = new Date(Date.parse(own.timeInterval.start) - 86_400_000).toISOString();
+            const end = new Date(Date.parse(own.timeInterval.start) + 86_400_000).toISOString();
+            mock.state.approvals.push({ id: "000000000000000000001302", owner: { userId: mock.userId }, dateRange: { start, end }, status: { state: "APPROVED" } });
+
+            const read = await call("GET", workspace + "/time-entries/" + own.id);
+            assert.deepEqual([read.status, read.body.isLocked], [200, false], role);
+            const body = { start: own.timeInterval.start, end: own.timeInterval.end, projectId: FX.projects.joined.id, taskId: FX.tasks.joined.id, description: "Edited" };
+            const edit = await call("PUT", workspace + "/time-entries/" + own.id, body);
+            assert.deepEqual([edit.status, edit.body, mock.requests.at(-1).case], [403, APPROVED_ENTRY, "entry.update_in_approved_week"], role);
+            const removal = await call("DELETE", workspace + "/time-entries/" + own.id);
+            assert.deepEqual([removal.status, removal.body, mock.requests.at(-1).case], [403, APPROVED_ENTRY, "entry.delete_in_approved_week"], role);
+            assert.equal(own.description, FX.entries.own.description, role);
+            assert.ok(mock.state.entries.includes(own), role);
+
+            if (role === "member") {
+                const added = await call("POST", workspace + "/time-entries", { ...body, start: own.timeInterval.end, end: new Date(Date.parse(own.timeInterval.end) + 3_600_000).toISOString() });
+                assert.equal(added.status, 201);
+            }
+        });
+    }
+});
+
+test("a balance grant change adds to the grant, and only the owner changes or removes one", async () => {
+    await withMock({ role: "owner", profile: "a" }, async ({ workspace, call }) => {
+        const grants = workspace + "/time-off/balance/assignment/user/" + FX.otherUserId + "/policy/" + FX.policy.id;
+        assert.equal((await call("POST", workspace + "/time-off/balance/assignment", { policyId: FX.policy.id, userIds: [FX.otherUserId], balance: 1, note: "grant" })).status, 201);
+        const [grant] = (await call("GET", grants)).body;
+        assert.equal(grant.balance, 1);
+        const one = workspace + "/time-off/balance/assignment/" + grant.id + "/user/" + FX.otherUserId + "/policy/" + FX.policy.id;
+        const change = await call("PUT", one, { balanceChange: 2, note: "change" });
+        assert.deepEqual([change.status, change.body], [204, null]);
+        assert.deepEqual((await call("GET", grants)).body.map((row) => row.balance), [3]);
+        assert.equal((await call("DELETE", one, { note: "cleanup" })).status, 200);
+        assert.deepEqual((await call("GET", grants)).body, []);
+    });
+    for (const role of ["member", "project_manager", "team_manager"]) {
+        await withMock({ role, profile: "a" }, async ({ mock, workspace, call }) => {
+            mock.state.balanceAssignments = [{ id: "000000000000000000001501", userId: FX.otherUserId, policyId: FX.policy.id, balance: 1, note: "" }];
+            const one = workspace + "/time-off/balance/assignment/000000000000000000001501/user/" + FX.otherUserId + "/policy/" + FX.policy.id;
+            for (const [method, body, caseId] of [["PUT", { balanceChange: 2 }, "time_off.balance_assignment_update"], ["DELETE", { note: "x" }, "time_off.balance_assignment_delete"]]) {
+                const response = await call(method, one, body);
+                assert.deepEqual([response.status, response.body, mock.requests.at(-1).case], [403, DENIED, caseId], role + " " + method);
+            }
+            assert.equal(mock.state.balanceAssignments[0].balance, 1, role);
+        });
+    }
+});
+
+test("entryListWindow user_wall_clock: the entry list reads start and end as wall-clock time in the user's zone", async () => {
+    // The seven windows measured on 2026-12-10 for a user in America/Los_Angeles (C2-followup-window.json, C2 step 4).
+    const windows = [
+        ["2023-10-11T00:00:00Z", "2023-10-11T23:59:59Z", ["late"]],
+        ["2023-10-11T00:00:00Z", "2023-10-12T00:00:00Z", ["late"]],
+        ["2023-10-11T10:30:00Z", "2023-10-12T00:00:00Z", []],
+        ["2023-10-11T00:00:00Z", "2023-10-11T11:30:00Z", ["late"]],
+        // Measured with the early entry only; the rule also lists the late one (10:00Z is 03:00 in Los Angeles).
+        ["2023-10-10T00:00:00Z", "2023-10-11T05:00:00Z", ["early", "late"]],
+    ];
+    const run = async (options, expected) => {
+        const mock = createMockClockifyServer({ roleProfile: { matrix, role: "owner", profile: "a" }, ...options });
+        const workspace = (await mock.listen(0)) + "/workspaces/" + mock.workspaceId;
+        try {
+            const own = mock.state.entries.find((item) => item.id === FX.entries.own.id);
+            mock.state.entries = [
+                { ...own, id: "000000000000000000001203", description: "late", timeInterval: { start: "2023-10-11T10:00:00Z", end: "2023-10-11T11:00:00Z", duration: "PT1H" } },
+                { ...own, id: "000000000000000000001204", description: "early", timeInterval: { start: "2023-10-11T03:00:00Z", end: "2023-10-11T04:00:00Z", duration: "PT1H" } },
+            ];
+            const user = await (await fetch(workspace.replace(/\/workspaces\/.*$/, "/user"))).json();
+            assert.equal(user.settings.timeZone, options.userTimeZone ?? "UTC");
+            for (const [index, [start, end]] of windows.entries()) {
+                const query = new URLSearchParams({ start, end });
+                const rows = await (await fetch(workspace + "/user/" + mock.userId + "/time-entries?" + query)).json();
+                assert.deepEqual(rows.map((row) => row.description).sort(), expected[index], start + " " + end);
+            }
+        } finally {
+            await mock.close();
+        }
+    };
+    await run({ userTimeZone: "America/Los_Angeles", entryListWindow: "user_wall_clock" }, windows.map(([, , listed]) => listed));
+    // Without the option the mock honours the Z, as before.
+    await run({ userTimeZone: "America/Los_Angeles" }, [["early", "late"], ["early", "late"], [], ["early", "late"], ["early"]]);
+});

@@ -5,6 +5,11 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
 
 ## [Unreleased]
 
+### Fixed
+
+- A write refused because the entry is in an approved period (403 code 4005) reports the code `entry_approved` and
+  the step to withdraw the approval first, instead of `auth_or_permission` and a hint about the API key.
+
 ### Added
 
 - `clk115 stop --id <entryId>` stops the timer only if it is that entry. The `next` command of `clk115 start` uses it.
