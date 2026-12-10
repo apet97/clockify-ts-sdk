@@ -1,9 +1,10 @@
-import { entryListBounds, entryStartsIn } from "@apet97/clockify115-sdk/dates";
+import { entryListBounds, entryStartsIn, startOfDayIn } from "@apet97/clockify115-sdk/dates";
 import { iterAll } from "@apet97/clockify115-sdk/iter";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { z } from "zod";
 
 import { zNumberLike } from "../../arg-shapes.js";
+import { dayIn } from "../../calendar.js";
 import { offeredActions } from "../../read-only.js";
 import { successResult, type NextAction } from "../../result.js";
 import type { WorkspaceAccess } from "../../role-access.js";
@@ -77,7 +78,7 @@ export async function reviewPeriod(ctx: Context, action: string, given: AnyRecor
     }
     if (!next.length) next.push({ tool: "clockify_log_work", reason: "Log any missing work discovered during review." });
     const offer = action === "clockify_review_week" && access
-        ? approvalOffer(range, { ...access, ...(weekStart !== undefined && { weekStart }) })
+        ? approvalOffer(window, { ...access, ...(weekStart !== undefined && { weekStart }) }, calendar?.timeZone)
         : undefined;
     if (offer) next.push(...offeredActions([offer]));
     return successResult(action, review, {
@@ -95,22 +96,25 @@ export async function reviewPeriod(ctx: Context, action: string, given: AnyRecor
 }
 
 /**
- * The submission that follows a weekly review: the approval period that holds the reviewed week. When that period is
- * longer than the week, the reason says which days the submission covers.
+ * The submission that follows a weekly review: the approval period that holds the reviewed days, counted in the
+ * account's time zone. A follow-up page reads on from an instant inside the window, so its first day is still in the
+ * reviewed period. When the submission covers more than the window, the reason names the days the window covers.
  */
 export function approvalOffer(
-    range: { start: string; end: string },
+    window: { start: string; end: string },
     access: Pick<WorkspaceAccess, "approvalPeriod" | "weekStart">,
+    timeZone = "UTC",
 ): NextAction | undefined {
     if (!access.approvalPeriod) return undefined;
-    const date = range.start.slice(0, 10);
+    const date = dayIn(window.start, timeZone);
+    const lastDay = dayIn(new Date(Date.parse(window.end) - 1), timeZone);
     const periodStart = approvalPeriodStart(access.approvalPeriod, date, access.weekStart).slice(0, 10);
     const weekEnd = new Date(Date.parse(`${periodStart}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
     // The same instants, not only the same dates: a review from 23:00 leaves out hours the submission holds.
-    const midnight = (day: string) => Date.parse(`${day}T00:00:00Z`);
-    const sameWeek = access.approvalPeriod === "WEEKLY" && Date.parse(range.start) === midnight(periodStart) && Date.parse(range.end) === midnight(weekEnd);
+    const midnight = (day: string) => Date.parse(startOfDayIn(day, timeZone));
+    const sameWeek = access.approvalPeriod === "WEEKLY" && Date.parse(window.start) === midnight(periodStart) && Date.parse(window.end) === midnight(weekEnd);
     const reason = sameWeek
         ? "Submit the reviewed week's timesheet for approval."
-        : `Submit the timesheet for approval. The approval period is ${access.approvalPeriod.toLowerCase().replace("_", "-")}: the submission covers the period that starts ${periodStart}, not only the reviewed days (${date} to ${range.end.slice(0, 10)}).`;
+        : `Submit the timesheet for approval. The approval period is ${access.approvalPeriod.toLowerCase().replace("_", "-")}: the submission covers the period that starts ${periodStart}, not only the reviewed days (${date} to ${lastDay}).`;
     return { tool: "clockify_approvals_submit", args: { date, dry_run: true }, reason };
 }

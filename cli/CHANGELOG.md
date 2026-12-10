@@ -5,25 +5,6 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
 
 ## [Unreleased]
 
-### Fixed
-
-- A write refused because the entry is in an approved period (403 code 4005) reports the code `entry_approved` and
-  the step to withdraw the approval first, instead of `auth_or_permission` and a hint about the API key.
-- The `clockify-mcp` skill says that an omitted `date` or `week_start` means today in the account's time zone (UTC if
-  unknown), as the server does. It said the UTC day.
-- The `clockify-mcp` skill gives `clockify_invoices_items_add` its units: `quantity` in units or hours and `unitPrice` in
-  minor units (1 hour at 50.00 is `quantity: 1, unitPrice: 5000`). It said `unitPrice` was minor units times 100, which
-  priced an item 100 times too high. A test checks the example against `invoiceItemToWire` and the measured item.
-- The `clockify-mcp` skill says that `clockify_users_set_member_rate`, `clockify_projects_set_member_rate` and
-  `clockify_tasks_set_rate` take major units, as their schemas do. It said rates were minor units, which set a rate
-  100 times too high.
-- The `clockify-mcp` skill tells new time in an approved period, which is accepted (201) and then resubmitted, from an
-  edit or delete of an approved entry, which is refused (403, code 4005, `entry_approved`). It said the period was
-  refused even to the owner.
-- The `clockify-mcp` skill gives both ends a weekly report takes: the next midnight, or day seven inclusive. It said
-  the bounds were exactly seven days apart.
-- The `clockify-sdk` skill says that the client waits at most a minute for a rate limit.
-
 ### Added
 
 - `clk115 stop --id <entryId>` stops the timer only if it is that entry. The `next` command of `clk115 start` uses it.
@@ -36,7 +17,14 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
 
 ### Changed
 
-- Requires `@apet97/clockify115-sdk` `^0.2.0`, which holds the SDK additions these changes use.
+- These changes need the next `@apet97/clockify115-sdk` release, which ships the error classification they use:
+  `entry_approved` for code 4005 and the write outcomes of the next entry. The peer range moves to that release with
+  it.
+- From the SDK's write outcomes: a write whose connection was never made (refused, a failed DNS lookup, a connect
+  timeout or a refused certificate) fails with `stage: "dispatched_rejected"` and `replaySafe: true`, because nothing
+  reached Clockify. A write whose timeout fires after Clockify answered 2xx fails with that `status`, such as 200, and
+  `stage: "applied_render_failed"`: read the records back instead of repeating the command. See `classifyWriteOutcome`
+  and `ClockifyApiTimeoutError.statusCode` in the SDK changelog.
 - Behaviour change: a 403 is `entry_approved` only with Clockify's code 4005. The same words without that code, or
   with another code, stay `auth_or_permission`.
 - `clk115 skill install` copies each skill with the references that its `SKILL.md` links to, and asks for `--force` when
@@ -56,6 +44,22 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
 
 ### Fixed
 
+- A write refused because the entry is in an approved period (403 code 4005) reports the code `entry_approved` and
+  the step to withdraw the approval first, instead of `auth_or_permission` and a hint about the API key.
+- The `clockify-mcp` skill says that an omitted `date` or `week_start` means today in the account's time zone (UTC if
+  unknown), as the server does. It said the UTC day.
+- The `clockify-mcp` skill gives `clockify_invoices_items_add` its units: `quantity` in units or hours and `unitPrice` in
+  minor units (1 hour at 50.00 is `quantity: 1, unitPrice: 5000`). It said `unitPrice` was minor units times 100, which
+  priced an item 100 times too high. A test checks the example against `invoiceItemToWire` and the measured item.
+- The `clockify-mcp` skill says that `clockify_users_set_member_rate`, `clockify_projects_set_member_rate` and
+  `clockify_tasks_set_rate` take major units, as their schemas do. It said rates were minor units, which set a rate
+  100 times too high.
+- The `clockify-mcp` skill tells new time in an approved period, which is accepted (201) and then resubmitted, from an
+  edit or delete of an approved entry, which is refused (403, code 4005, `entry_approved`). It said the period was
+  refused even to the owner.
+- The `clockify-mcp` skill gives both ends a weekly report takes: the next midnight, or day seven inclusive. It said
+  the bounds were exactly seven days apart.
+- The `clockify-sdk` skill says that the client waits at most a minute for a rate limit.
 - A report run again without amounts says that its totals cover the time entries the user is allowed to see, with the
   amounts left out, instead of calling them complete.
 - The `next` commands of a receipt carry the `--profile`, `--workspace` and host options of the run that printed them,

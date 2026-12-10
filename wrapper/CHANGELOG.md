@@ -31,7 +31,6 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 - The error code `entry_approved`: Clockify answers 403 code 4005 "Can't edit approved time entry." to the edit or
   delete of an entry in an approved period, for every role, the owner included. Its recovery says to withdraw the
   approval first and who can.
-
 - `createRequestPacer` in `@apet97/clockify115-sdk/rate-limit` and the package root, with the `RequestPacer`,
   `RequestPacerOptions`, `RequestPacerStats` and `RequestPacerWait` types. Its `fetch`, passed as the client's
   `fetch` option, starts every attempt, retries included, at least `1000 / requestsPerSecond` ms after the one
@@ -85,7 +84,6 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
   Behaviour change: `invoiceItemFromWire` accepted 9007199254740991, which `invoiceItemToWire` sent back as
   9007199254740990. Their return types give the rescaled `quantity` the type `number` and keep the type of every
   other field; they claimed the input's quantity type, such as the literal `3` for an item sent as 300.
-
 - The invoice item docs state what Clockify measured on 2026-12-10: an item's `quantity` is ×100 on the wire (100 is
   1.00) and `unitPrice` is in plain minor units (5000 is 50.00). The spec notes that said `unitPrice` was ×100 are
   corrected. `invoiceItemUnitPriceToWire` and `invoiceItemUnitPriceFromWire` still follow the old reading.
