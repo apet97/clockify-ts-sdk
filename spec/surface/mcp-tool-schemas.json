@@ -2411,7 +2411,7 @@
             "description": "Name of an EXISTING workspace invoice item type. Item types are created in the Clockify UI and there is no API route that lists them; the API rejects an unknown name with 404 \"Invoice item type with name X not found\". Read an existing invoice with clockify_invoices_items_list to see the names this workspace uses."
           },
           "quantity": {
-            "description": "Greater than 0.",
+            "description": "Units or hours, greater than 0; decimals allowed (1.5).",
             "type": "number",
             "minimum": 0
           },
