@@ -16,8 +16,9 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
   or timers the rejection took (the stream waits one event-loop turn before each start while other items run), and
   an `fn` that aborts `signal` sees its own signal abort. After an abort the stream throws `signal.reason` even if the input's `return()` throws or
   rejects. A loop that exits early aborts the items in flight, waits for them and drops the outcomes it has not read,
-  including those of items that had already finished. `mapBounded` is unchanged (a `null` `concurrency` still means
-  4); the README now says that its `ok` array is in completion order.
+  including those of items that had already finished. Then, unless the input's `next()` is still pending, it waits
+  for the input's `return()` and throws its error, with `stopOnError` as without it. `mapBounded` is unchanged (a
+  `null` `concurrency` still means 4); the README now says that its `ok` array is in completion order.
 - `invoiceItemToWire` and `invoiceItemFromWire` (and the `InvoiceItemAmounts` type) in `@apet97/clockify115-sdk/money`
   and the package root. Measured on 2026-12-10, Clockify reads an invoice item's `quantity` ×100 and its `unitPrice` in
   plain minor units: `{quantity: 100, unitPrice: 5000}` prints 1.00 × 50.00 = 50.00 on the invoice.
@@ -75,7 +76,9 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
   before. Where daylight saving skips midnight (America/Santiago on 2023-09-03 and 2024-09-08, America/Havana on
   2024-03-10, America/Asuncion on 2022-10-02) it returned 23:00 of the day before, so a window built from it moved the
   last hour of the day before into the next day. It now returns 01:00 local there, and the first of two midnights
-  where midnight repeats. Days of the years 0 to 99 are read as those years, not as 1900 to 1999.
+  where midnight repeats. A day that a fall-back splits in two, such as 2010-03-05 in Antarctica/Casey, is not one
+  interval; there it returns the start of one of its parts. Days of the years 0 to 99 are read as those years, not as
+  1900 to 1999.
 - `entryStartsIn` compares an entry's start and the bounds at the precision they are written in. It cut digits past
   the millisecond, so an entry 0.5 ms before a bound counted as inside a window that starts there and outside one
   that ends there. `entryListBounds` moves such an end bound out to the next millisecond.

@@ -325,7 +325,7 @@ describe("mapBoundedStream", () => {
         expect(started).toEqual([0]);
     });
 
-    it("after the consumer breaks, never starts the item a slow input delivers later", async () => {
+    it.each([false, true])("after the consumer breaks, never starts the item a slow input delivers later (stopOnError %s)", async (stopOnError) => {
         const gate = deferred<void>();
         const started: number[] = [];
         async function* input() {
@@ -336,13 +336,40 @@ describe("mapBoundedStream", () => {
         for await (const outcome of mapBoundedStream(input(), async (n) => {
             started.push(n);
             return n;
-        })) {
+        }, { stopOnError })) {
             expect(outcome.index).toBe(0);
             break;
         }
         gate.resolve();
         await tick();
         expect(started).toEqual([0]);
+    });
+
+    it.each([false, true])("when the consumer breaks, waits for the input's return() and throws its error (stopOnError %s)", async (stopOnError) => {
+        // Item 1 is yielded while item 0 runs, and with stopOnError the next item is pulled and waits its turn.
+        const trace: string[] = [];
+        async function* input() {
+            try {
+                for (const n of [0, 1, 2, 3]) yield n;
+            } finally {
+                await tick();
+                trace.push("input closed");
+                throw new Error("close failed");
+            }
+        }
+        try {
+            for await (const outcome of mapBoundedStream(input(), (n, _index, signal) => (n === 0 ? untilAborted(signal) : Promise.resolve(n)), {
+                concurrency: 3,
+                stopOnError,
+            })) {
+                trace.push(`yield ${outcome.index} ${outcome.status}`);
+                break;
+            }
+        } catch (error) {
+            trace.push(`threw ${(error as Error).message}`);
+        }
+        trace.push("loop exited");
+        expect(trace).toEqual(["yield 1 fulfilled", "input closed", "threw close failed", "loop exited"]);
     });
 
     it("yields the outcomes of the items it started, then throws what the input threw", async () => {
