@@ -21,6 +21,27 @@ const scope = {
 const preview = { action: "delete", projectId: "p-1" };
 
 describe("ConfirmationTokenStore TTL / expiry", () => {
+    it("reports an expired token as expired after another preview pruned it", async () => {
+        const { now, clock } = makeClock();
+        const store = new ConfirmationTokenStore({ ttlMs: 1000, now });
+        const late = await store.issue(scope, preview);
+        clock.t += 1000;
+        await store.issue(scope, { action: "other" });
+
+        await expect(store.consume(late.confirmToken, scope)).rejects.toMatchObject({ confirmation: "expired", hint: expect.stringMatching(/dry_run/) as string });
+    });
+
+    it("reports a used token as unavailable, also once it would have expired", async () => {
+        const { now, clock } = makeClock();
+        const store = new ConfirmationTokenStore({ ttlMs: 1000, now });
+        const used = await store.issue(scope, preview);
+        await store.consume(used.confirmToken, scope);
+        clock.t += 1000;
+        await store.issue(scope, { action: "other" });
+
+        await expect(store.consume(used.confirmToken, scope)).rejects.toMatchObject({ confirmation: "unavailable" });
+    });
+
     it("accepts a token validated before the TTL elapses", async () => {
         const { now, clock } = makeClock();
         const store = new ConfirmationTokenStore({ ttlMs: 1000, now });

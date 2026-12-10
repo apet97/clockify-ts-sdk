@@ -42,6 +42,9 @@ function optionalBoolean(value: unknown, name: string): boolean | undefined {
     return value;
 }
 
+/** A YYYY-MM-DD day as the datetime the assignment list takes; a datetime stays as it is. */
+const dayBound = (value: string, time: string) => (/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}${time}` : value);
+
 function webhookEvent(value: string): ClockifyApi.WebhookEventType {
     const matched = CLOCKIFY_WEBHOOK_EVENT_NAMES.find((candidate) => candidate === value);
     if (matched === undefined) throw new TypeError("webhook_event is invalid");
@@ -100,6 +103,7 @@ export async function executeInvoiceClientWork(
                 {
                     tool: "clockify_invoices_import_time",
                     args: { invoiceId: ids.invoiceId },
+                    needs: ["from", "to"],
                     reason:
                         "Add the client's time: give from and to (the period to bill), and projectFilter.ids to bill only this client's projects.",
                 },
@@ -163,8 +167,9 @@ export async function executeRecordExpense(
             changed: { created: [ref("expense", expense)] },
             next: [
                 {
-                    tool: "clockify_expenses_list",
-                    reason: "Verify the recorded expense in the expense list.",
+                    tool: "clockify_expenses_get",
+                    args: { expenseId: idOf(expense) },
+                    reason: "Verify the recorded expense.",
                 },
             ],
         },
@@ -232,7 +237,8 @@ export async function executeRequestTimeOff(ctx: Context, preview: TimeOffReques
             changed: { created: [ref("time_off_request", request)] },
             next: [
                 {
-                    tool: "clockify_time_off_requests_list",
+                    tool: "clockify_time_off_requests_get",
+                    args: { requestId: idOf(request) },
                     reason: "Check the request status after submitting.",
                 },
             ],
@@ -295,6 +301,8 @@ export async function executeScheduleWork(
             next: [
                 {
                     tool: "clockify_scheduling_assignments_list",
+                    // No route reads one assignment: list the scheduled days only.
+                    args: { start: dayBound(preview.start, "T00:00:00Z"), end: dayBound(preview.end, "T23:59:59Z") },
                     reason: "Verify the scheduled assignment.",
                 },
             ],

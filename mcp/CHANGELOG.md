@@ -38,6 +38,9 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
   role-aware mock (`mcp/tests/agent-qualification/`) and writes a receipt with each intent's outcome class, state
   checks, tool calls, Clockify requests and result bytes. An intent that reproduces a known defect is marked, and the
   marker fails the suite once the defect is fixed. The stdio sequence tests share one session helper.
+- Repository only: the agent-qualification corpus has no known-defect markers left, adds intent F5 (a 429 during a
+  review) and the outcome class `rate_limited`, and skips probing a follow-up that `needs` input. The receipt of
+  the fixed server is `mcp/tests/agent-qualification/after.json`.
 
 ### Changed
 
@@ -145,6 +148,30 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
   and refuse a body without it before sending. Clockify answers 400 without it.
 - `clockify_users_set_status` answers a request for the status the member already has as unchanged, with
   `data.unchanged: true` and no `changed`, instead of passing on Clockify's 400 "Membership status already ACTIVE".
+- A confirmation token that expired and was then cleared by a later preview answers `expired` with "start a fresh
+  dry_run preview", instead of `unavailable` with "a previous write may have applied". A used token stays
+  `unavailable`.
+- An unknown tool name in `clockify_tools_read` or `clockify_tools_write` offers `clockify_tools_search` with the
+  name as `query`. A search match without a schema offers the search for that tool's schema as a `next` action.
+- `{dry_run:false, confirm_token}` is still refused as conflicting, and its recovery is the same call with the token
+  alone.
+- A role that may not see amounts asks for a time report once with amounts: the session's later reports leave them
+  out from the start, so Clockify refuses one request per session instead of one per report.
+- Follow-ups that need the user's input say so in `needs`: `clockify_fix_entry` names the field to supply,
+  `clockify_stop_work` names the fields the running entry lacks, and `clockify_invoices_import_time` names
+  `from` and `to`.
+- After a confirmed `clockify_record_expense` or `clockify_request_time_off` the verification reads the created
+  record by ID; after `clockify_schedule_work` it lists the scheduled days.
+- The next review after a cut-off review starts at the first issue left out, with `max_rows` at most 100.
+- The drill-down from `clockify_reports_summary` to `clockify_reports_detailed` carries the date range and filters
+  of the summary, with the first page.
+- A rate-limited read waits at most 10 s for Clockify inside one tool call. Past that the call answers
+  `rate_limited` or `rate_limited_retry_after` with `retryAfterSeconds` and a recovery that repeats the call.
+  The SDK's retry settings are unchanged.
+- The `clockify-getting-started` prompt says how the key reaches the server when the plugin starts it with
+  `clk115 auth exec`, and leaves creating a project to the roles that `clockify_status` allows.
+- The server instructions say that a clarification means nothing was done, and the agent-mode guide says to ask the
+  user.
 
 ### Removed
 

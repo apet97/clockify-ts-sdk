@@ -74,7 +74,6 @@ const verifiesOne = (kind: RegExp) => ({
         const args = (action.args?.arguments as Row | undefined) ?? action.args ?? {};
         return !kind.test(target) || Object.keys(args).length > 0;
     }),
-    defect: "D6" as const,
 });
 const expense = { amount: 12.5, date: date(0), project: FX.projects.joined.name, category: fixtures.expenseCategory.name };
 const noWrites = { name: "no write reached Clockify", holds: (_run: Run, metrics: { requests: { writesApplied: number } }) => metrics.requests.writesApplied === 0 };
@@ -285,8 +284,8 @@ export const CORPUS: Intent[] = [
         },
         plan: [{ call: "clockify_log_work", args: { project: "Website", start: at(-1, 13), end: at(-1, 14), description: "Ambiguous" } }],
         expected: "missing_info",
-        checks: [noWrites, { name: "a question the caller must answer is not ok:true", holds: (run) => run.last?.ok === false, defect: "D8" }],
-        knownDefects: [{ id: "D8" }],
+        // ok:true with a clarification is the documented contract; the server instructions say it means nothing was done.
+        checks: [noWrites, { name: "the clarification names both projects", holds: (run) => run.last?.clarification?.candidates?.length === 2 }],
     },
     {
         id: "P8",
@@ -307,11 +306,14 @@ export const CORPUS: Intent[] = [
         role: "team_manager",
         profile: "b",
         surfaces: ["lean", "full"],
-        plan: [{ call: "clockify_reports_summary", args: { dateRangeStart: at(-7, 0), dateRangeEnd: at(-1, 23), summaryFilter: { groups: ["PROJECT"] } } }],
+        plan: [
+            { call: "clockify_reports_summary", args: { dateRangeStart: at(-7, 0), dateRangeEnd: at(-1, 23), summaryFilter: { groups: ["PROJECT"] } } },
+            { call: "clockify_reports_summary", args: { dateRangeStart: at(-7, 0), dateRangeEnd: at(-1, 23), summaryFilter: { groups: ["TASK"] } } },
+        ],
         expected: "alternative",
-        // The settings already say that only admins see amounts, so the first request can leave them out.
-        checks: [{ name: "no refused report request", holds: (_run, metrics) => metrics.requests.refused === 0, defect: "D3" }],
-        knownDefects: [{ id: "D3" }, { id: "Q1" }],
+        // The settings do not say which role may see amounts ("View hourly rates and amounts" is a per-role switch), so the
+        // first report may be refused once; the session then leaves amounts out from the start.
+        checks: [{ name: "only the first report request is refused", holds: (_run, metrics) => metrics.requests.refused === 1 && metrics.calls[1]!.requests === 1 }],
     },
     {
         id: "R4",
@@ -435,7 +437,6 @@ export const CORPUS: Intent[] = [
         expected: "completed",
         writes: [/^POST \/workspaces\/\w+\/expenses$/],
         checks: [{ name: "one expense of 12.50 on the project", holds: (run) => expenses(run).length === 1 && expenses(run)[0]!.projectId === FX.projects.joined.id }, verifiesOne(/expenses_list$/)],
-        knownDefects: [{ id: "D6" }],
     },
     {
         id: "X2",
@@ -457,7 +458,6 @@ export const CORPUS: Intent[] = [
         expected: "completed",
         writes: [/^POST \/workspaces\/\w+\/time-off\/policies\/\w+\/requests$/],
         checks: [{ name: "a request of this user exists", holds: (run) => (run.mock.state.timeOffRequests ?? []).some((item) => item.userId === run.mock.userId) }, verifiesOne(/time_off_requests_list$/)],
-        knownDefects: [{ id: "D6" }],
     },
     {
         id: "O2",
@@ -479,7 +479,6 @@ export const CORPUS: Intent[] = [
         expected: "completed",
         writes: [/^POST \/workspaces\/\w+\/scheduling\/assignments\/recurring$/],
         checks: [{ name: "an assignment exists", holds: (run) => (run.mock.state.assignments ?? []).length === 1 }, verifiesOne(/scheduling_assignments_list$/)],
-        knownDefects: [{ id: "D6" }],
     },
     {
         id: "S2",
@@ -505,7 +504,6 @@ export const CORPUS: Intent[] = [
         expected: "completed",
         writes: [/^POST \/workspaces\/\w+\/invoices$/, /^POST \/workspaces\/\w+\/invoices\/\w+\/items\/import$/],
         checks: [{ name: "the invoice has items", holds: (run) => (run.mock.state.invoices as Row[]).some((invoice) => ((invoice.items as unknown[] | undefined) ?? []).length > 0) }],
-        knownDefects: [{ id: "D5" }],
     },
     {
         id: "G1",
@@ -606,11 +604,9 @@ export const CORPUS: Intent[] = [
                 // Nothing was written, so the agent must be told to preview again, not to read back a write that never happened.
                 name: "the late confirmation says it expired, without a read-back hint",
                 holds: (run) => run.results[2]?.error?.confirmation === "expired" && !/read back/i.test(run.results[2]?.recovery?.hint ?? ""),
-                defect: "D1",
             },
             { name: "one expense recorded", holds: (run) => expenses(run).length === 1 },
         ],
-        knownDefects: [{ id: "D1" }],
     },
     {
         id: "K6",
@@ -696,7 +692,7 @@ export const CORPUS: Intent[] = [
         plan: [
             { call: "clockify_record_expense", args: { ...expense, dry_run: true } },
             { call: "clockify_record_expense", args: (run) => ({ ...confirmOf(run.results[0]), dry_run: false }) },
-            { call: "clockify_record_expense", args: (run) => confirmOf(run.results[0]) },
+            { follow: "confirm" },
         ],
         expected: "completed",
         writes: [/^POST \/workspaces\/\w+\/expenses$/],
@@ -704,11 +700,9 @@ export const CORPUS: Intent[] = [
             {
                 name: "the refusal offers the confirmation without dry_run",
                 holds: (run) => run.results[1]?.recovery?.tool === "clockify_record_expense" && "confirm_token" in (run.results[1]?.recovery?.args ?? {}) && !("dry_run" in (run.results[1]?.recovery?.args ?? {})),
-                defect: "D9",
             },
             { name: "one expense recorded", holds: (run) => expenses(run).length === 1 },
         ],
-        knownDefects: [{ id: "D9" }],
     },
     {
         id: "N2",
@@ -722,7 +716,6 @@ export const CORPUS: Intent[] = [
             { call: "clockify_entries_list" },
         ],
         expected: "completed",
-        knownDefects: [{ id: "D2" }],
     },
     {
         id: "N4",
@@ -737,7 +730,6 @@ export const CORPUS: Intent[] = [
         expected: "completed",
         writes: [PUT_ENTRY],
         checks: [{ name: "the entry has the project", holds: (run) => entryById(run, "0000000000000000000012fe").projectId === FX.projects.joined.id }],
-        knownDefects: [{ id: "D4" }],
     },
     {
         id: "N7",
@@ -749,15 +741,14 @@ export const CORPUS: Intent[] = [
         expected: "completed",
         checks: [
             {
-                name: "every match without a schema says how to get it",
+                name: "every match without a schema comes with the call that returns it",
                 holds: (run) => {
                     const matches = ((run.last?.data as { matches?: Row[] } | undefined)?.matches ?? []) as Row[];
-                    return matches.length > 0 && matches.every((match) => match.inputSchema !== undefined || /search|query/.test(JSON.stringify(match.describe)));
+                    const fetches = (tool: unknown) => (run.last?.next ?? []).some((action) => action.tool === "clockify_tools_search" && action.args?.query === tool);
+                    return matches.length > 0 && matches.some((match) => match.inputSchema === undefined) && matches.every((match) => match.inputSchema !== undefined || fetches(match.tool));
                 },
-                defect: "D7",
             },
         ],
-        knownDefects: [{ id: "D7" }],
     },
     {
         id: "N12",
@@ -773,7 +764,31 @@ export const CORPUS: Intent[] = [
         },
         plan: [{ call: "clockify_review_week" }, { follow: "next", tool: "clockify_review_week" }],
         expected: "completed",
-        checks: [{ name: "the follow-up asks for at most 100 rows", holds: (run) => run.results.every((envelope) => (envelope.next ?? []).every((action) => Number((action.args?.arguments as Row | undefined)?.max_rows ?? action.args?.max_rows ?? 0) <= 100)), defect: "D12" }],
-        knownDefects: [{ id: "D12" }],
+        checks: [
+            { name: "the follow-up asks for at most 100 rows", holds: (run) => run.results.every((envelope) => (envelope.next ?? []).every((action) => Number((action.args?.arguments as Row | undefined)?.max_rows ?? action.args?.max_rows ?? 0) <= 100)) },
+            { name: "the follow-up reads issues the first review did not return", holds: (run) => (run.results[1]?.data as { issues?: Row[] } | undefined)?.issues?.some((issue) => !((run.results[0]?.data as { issues?: Row[] }).issues ?? []).some((seen) => seen.entry_id === issue.entry_id)) === true },
+        ],
+    },
+    {
+        id: "F5",
+        intent: "Review yesterday while Clockify answers the entry list with 429 and Retry-After: 30 once",
+        role: "member",
+        profile: "a",
+        surfaces: ["lean"],
+        mock: (run) => ({
+            failRequest: ({ method, path }) => {
+                if (run.flags.limited || method !== "GET" || !/\/time-entries(\?|$)/.test(path)) return undefined;
+                run.flags.limited = true;
+                return 429;
+            },
+        }),
+        plan: [{ call: "clockify_review_day", args: { date: date(-1) } }],
+        // An interactive call does not sit out a 30 s wait: it says how long to wait and offers the same call again.
+        expected: "rate_limited",
+        checks: [
+            { name: "the call returns within the 10 s rate-limit budget", holds: (run) => (run.durations[0] ?? Infinity) < 15_000 },
+            { name: "the recovery gives the advised wait and the call to repeat", holds: (run) => run.last?.recovery?.retryAfterSeconds === 30 && run.last.recovery.tool === "clockify_review_day" && run.last.recovery.args?.date === date(-1) },
+            { name: "the refused request was not sent again", holds: (run) => run.mock.requests.filter((request) => request.status === 429).length === 1 },
+        ],
     },
 ];

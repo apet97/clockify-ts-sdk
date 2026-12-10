@@ -17,7 +17,7 @@ Every error: `{ ok:false, action, error:{ code, message, status?, serverCode? },
 - `ids` — reuse these on the next call instead of re-resolving names.
 - `changed` — `created`/`updated`/`deleted`/`reused` entity refs.
 - `next` — the recommended next tool(s); follow them.
-- `clarification` — an ambiguous name; pick a candidate id and re-call.
+- `clarification` — an ambiguous name; nothing was done: ask the user, then re-call with the chosen candidate id.
 - `recovery.tool` — on error, call this; `error.code` is stable (see recover-from-not-found.md).
 
 ## Writes are two-step

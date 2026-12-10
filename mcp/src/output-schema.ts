@@ -60,6 +60,7 @@ export const MCP_RESULT_OUTPUT_SCHEMA = z
                         tool: z.string(),
                         args: z.looseObject({}).optional(),
                         reason: z.string().optional(),
+                        needs: z.array(z.string()).optional(),
                     })
                     .loose(),
             )

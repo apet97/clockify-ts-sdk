@@ -446,6 +446,10 @@ describe("the instructions", () => {
         for (const name of named) expect(listed).toContain(name);
     });
 
+    it.each([false, true])("say that a clarification means nothing was done (read-only %s)", async (readOnly) => {
+        expect(await text(readOnly)).toMatch(/clarification is not done: ask the user/);
+    });
+
     it("tell a writer how to confirm and when not to repeat", async () => {
         expect(await text(false)).toMatch(/dry_run:true.*confirm_token.*retryable false.*read back/s);
     });

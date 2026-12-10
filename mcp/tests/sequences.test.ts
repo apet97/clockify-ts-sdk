@@ -277,7 +277,7 @@ describe("a workflow called directly in lean mode", () => {
         const offeredBy = (from: string) => offered.filter((item) => item.from === from).map((item) => target(item.action));
         expect(offeredBy("clockify_review_week")).toContain("clockify_approvals_submit");
         expect(offeredBy("clockify_invoice_client_work (confirmed)")).toContain("clockify_invoices_get");
-        expect(offeredBy("clockify_record_expense (confirmed)")).toContain("clockify_expenses_list");
+        expect(offeredBy("clockify_record_expense (confirmed)")).toContain("clockify_expenses_get");
         expect(failed).toEqual([]);
         // Hidden domain tools are offered through the executors that run them.
         expect(offered.map(({ action }) => action.tool)).toContain("clockify_tools_read");

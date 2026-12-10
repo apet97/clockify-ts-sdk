@@ -76,6 +76,8 @@ export class ConfirmationTokenStore implements ConfirmationStore {
     private readonly bindingEntries: number;
     private readonly bindingBytes: number;
     private readonly holders = new Map<string, { tokens: Set<string>; bytes: number }>();
+    /** Tokens pruned unused at expiry, so that a late confirmation reads as expired rather than as used. Keys only. */
+    private readonly expiredKeys = new Set<string>();
     private totalBytes = 0;
 
     constructor(
@@ -181,7 +183,7 @@ export class ConfirmationTokenStore implements ConfirmationStore {
     ): ConfirmationConsumeOutcome {
         const key = storageKey(binding, confirmToken);
         const stored = this.tokens.get(key);
-        if (!stored) return { kind: "missing_or_used" };
+        if (!stored) return this.expiredKeys.delete(key) ? { kind: "expired" } : { kind: "missing_or_used" };
         this.deleteStored(key, stored);
         if (this.now() >= stored.expiresAt) return { kind: "expired" };
         if (
@@ -201,7 +203,10 @@ export class ConfirmationTokenStore implements ConfirmationStore {
     pruneExpired(): void {
         const now = this.now();
         for (const [token, stored] of this.tokens) {
-            if (now >= stored.expiresAt) this.deleteStored(token, stored);
+            if (now < stored.expiresAt) continue;
+            this.deleteStored(token, stored);
+            this.expiredKeys.add(token);
+            if (this.expiredKeys.size > this.maxEntries) this.expiredKeys.delete(this.expiredKeys.values().next().value!);
         }
     }
 

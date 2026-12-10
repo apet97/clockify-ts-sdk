@@ -112,4 +112,12 @@ describe("clockify-getting-started prompt", () => {
         expect(text).toContain("clockify_log_work");
         expect(text).toContain("dry_run");
     });
+
+    it("leaves creating projects to the roles clockify_status offers it to, and names the plugin's keychain start", async () => {
+        const client = await connect();
+        const text = promptText((await client.getPrompt({ name: "clockify-getting-started" })).messages);
+        expect(text).toMatch(/clockify_status.{0,80}next/s);
+        expect(text).not.toMatch(/^\d\. Use clockify_create_work_package/m);
+        expect(text).toContain("clk115 auth exec");
+    });
 });
