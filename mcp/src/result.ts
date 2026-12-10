@@ -412,8 +412,12 @@ export function defineTool<InputArgs extends ZodRawShape = ZodRawShape>(
 const delegatingSurface = new AsyncLocalStorage<McpServer>();
 function routeDelegatedAction(action: NextAction): NextAction {
     const server = delegatingSurface.getStore();
-    if (!server || registeredToolsFor(server).get(action.tool)?.enabled) return action;
+    if (!server) return action;
+    const registered = registeredToolsFor(server);
+    if (registered.get(action.tool)?.enabled) return action;
     const tool = riskForTool(action.tool) === "read" ? "clockify_tools_read" : "clockify_tools_write";
+    // A tool called directly routes its follow-ups only when this server has the dispatcher to take them.
+    if (!delegatedInvocation.getStore() && !registered.get(tool)?.enabled) return action;
     return { ...action, tool, args: { tool: action.tool, arguments: action.args ?? {} } };
 }
 
