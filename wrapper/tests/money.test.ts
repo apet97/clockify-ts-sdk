@@ -139,6 +139,32 @@ describe("invoice item wire encoding", () => {
             expect(() => invoiceItemFromWire({ quantity, unitPrice: 1 })).toThrow(/^invoiceItemFromWire: quantity /);
         }
     });
+
+    it("names the helper and the field in every refusal", () => {
+        const message = (run: () => unknown) => {
+            try {
+                run();
+            } catch (error) {
+                return (error as Error).message;
+            }
+            throw new Error("did not throw");
+        };
+        expect(message(() => invoiceItemToWire({ quantity: "3" as unknown as number, unitPrice: 1 }))).toBe(
+            "invoiceItemToWire: amount must be a number, got string",
+        );
+        expect(message(() => invoiceItemToWire({ quantity: 3, unitPrice: null as unknown as number }))).toBe(
+            "invoiceItemToWire: amount must be a number, got null",
+        );
+        expect(message(() => invoiceItemToWire({ quantity: Number.MAX_SAFE_INTEGER, unitPrice: 1 }))).toMatch(
+            /^invoiceItemToWire: quantity 900719925474099100 on the wire is outside the exact envelope \(±7036874417766400\); /,
+        );
+        expect(message(() => invoiceItemToWire({ quantity: 1, unitPrice: 50.5 }))).toMatch(/^invoiceItemToWire: 50\.5 is outside /);
+        expect(message(() => invoiceItemFromWire({ quantity: 100, unitPrice: 50.5 }))).toMatch(/^invoiceItemFromWire: 50\.5 is outside /);
+        expect(message(() => invoiceItemFromWire({ quantity: 1.5, unitPrice: 1 }))).toBe(
+            "invoiceItemFromWire: quantity 1.5 on the wire is outside the exact envelope (±7036874417766400); " +
+                "Clockify sends and stores an invoice item quantity as a whole number of hundredths.",
+        );
+    });
 });
 
 describe("CLOCKIFY_AMOUNT_UNITS", () => {

@@ -5,6 +5,11 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ## [Unreleased]
 
+### Changed
+
+- Tests only: `classifyWriteOutcome`'s connect-phase codes, `PartialOperationError`, body-read failure promotion,
+  past Retry-After dates and the invoice item helpers' error messages are now pinned by tests. No runtime change.
+
 ## [0.3.0] — 2026-12-10
 
 ### Added

@@ -22,6 +22,7 @@ import {
     isRateLimitError,
     isServiceUnavailableError,
     mapAddonTokenRestriction,
+    PartialOperationError,
     promoteApiError,
     RateLimitError,
     ServiceUnavailableError,
@@ -1398,6 +1399,9 @@ describe("Retry-After that is not a whole number", () => {
     it.each([
         [" 5 ", "2026-06-01T00:00:05.000Z"],
         ["2026-06-02", "2026-06-02T00:00:00.000Z"],
+        // A date that has already passed (a skewed clock) is still a date, not a delay of seconds.
+        ["2026-05-31", "2026-05-31T00:00:00.000Z"],
+        ["Sun, 31 May 2026 23:59:30 GMT", "2026-05-31T23:59:30.000Z"],
     ])("reads %j as a reset time of %s", (retryAfter, resetAt) => {
         vi.useFakeTimers({ now });
         try {
@@ -1405,5 +1409,106 @@ describe("Retry-After that is not a whole number", () => {
         } finally {
             vi.useRealTimers();
         }
+    });
+});
+
+describe("a body-read failure promoted to a connection error", () => {
+    const BODY_READ_FAILED = Symbol.for("@apet97/clockify115-sdk.bodyReadFailed");
+    const cut = (opts: { message?: string; statusCode?: number }) =>
+        Object.assign(new ClockifyApiError({ ...opts, cause: new TypeError("terminated") }), { [BODY_READ_FAILED]: true });
+
+    it("carries the status line once", () => {
+        const promoted = promoteApiError(cut({ message: "fetch failed", statusCode: 200 }));
+        expect(promoted).toBeInstanceOf(ClockifyConnectionError);
+        expect((promoted as ClockifyConnectionError).message).toBe("fetch failed\nStatus code: 200");
+        expect((promoted as ClockifyConnectionError).statusCode).toBe(200);
+    });
+
+    it("keeps the message of a failure without a status verbatim, even text that reads like a status line", () => {
+        const promoted = promoteApiError(cut({ message: "body lost\nStatus code: undefined" }));
+        expect(promoted).toBeInstanceOf(ClockifyConnectionError);
+        expect((promoted as ClockifyConnectionError).message).toBe("body lost\nStatus code: undefined");
+    });
+});
+
+describe("timeout classification receipt", () => {
+    it("omits the statusCode key of a timeout that had no answer", () => {
+        const c = classifyClockifyError(new ClockifyApiTimeoutError("timed out"));
+        expect(c?.code).toBe("connection_error");
+        expect(Object.prototype.hasOwnProperty.call(c, "statusCode")).toBe(false);
+    });
+});
+
+describe("classifyWriteOutcome reads only a connect-phase code as never sent", () => {
+    const NEVER_CONNECTED = [
+        "ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "UND_ERR_CONNECT_TIMEOUT", "DEPTH_ZERO_SELF_SIGNED_CERT",
+        "SELF_SIGNED_CERT_IN_CHAIN", "UNABLE_TO_VERIFY_LEAF_SIGNATURE", "UNABLE_TO_GET_ISSUER_CERT",
+        "UNABLE_TO_GET_ISSUER_CERT_LOCALLY", "CERT_SIGNATURE_FAILURE", "CERT_NOT_YET_VALID", "CERT_HAS_EXPIRED",
+        "CERT_CHAIN_TOO_LONG", "CERT_REVOKED", "CERT_UNTRUSTED", "CERT_REJECTED", "ERR_TLS_CERT_ALTNAME_INVALID",
+        "ERR_TLS_HANDSHAKE_TIMEOUT",
+    ];
+    const failed = (cause: unknown, statusCode?: number) =>
+        new ClockifyConnectionError({ message: "fetch failed", cause, ...(statusCode === undefined ? {} : { statusCode }) });
+    const coded = (code: string, cause?: unknown) => Object.assign(new Error(code, { cause }), { code });
+
+    it.each(NEVER_CONNECTED)("reads %s on the cause of Node's fetch failure as definitely failed", (code) => {
+        expect(classifyWriteOutcome(failed(new TypeError("fetch failed", { cause: coded(code) })))).toBe("definitely-failed");
+    });
+
+    it("does not look past the cause of the cause", () => {
+        const deep = new TypeError("fetch failed", { cause: new Error("wrapped", { cause: coded("ECONNREFUSED") }) });
+        expect(classifyWriteOutcome(failed(deep))).toBe("possibly-committed");
+    });
+
+    it("stops at a cause chain that ends in null", () => {
+        expect(classifyWriteOutcome(failed(new TypeError("fetch failed", { cause: null })))).toBe("possibly-committed");
+    });
+
+    it("reads a connection error that kept an answered status as possibly committed, whatever its cause", () => {
+        expect(classifyWriteOutcome(failed(coded("ECONNREFUSED"), 200))).toBe("possibly-committed");
+    });
+});
+
+describe("PartialOperationError", () => {
+    const operation = { entity: "project", id: "p1", applied: ["archive"], failed: "delete", failedOutcome: "unknown" } as const;
+
+    it("is named and lists its operation like any own field", () => {
+        const err = new PartialOperationError("partly done", operation);
+        expect(err.name).toBe("PartialOperationError");
+        expect(Object.keys(err)).toContain("operation");
+        expect(JSON.parse(JSON.stringify(err))).toEqual({ name: "PartialOperationError", operation });
+    });
+
+    it("wraps a cause that is not an Error in a new instance", () => {
+        const err = PartialOperationError.wrap("boom", "partly done", operation);
+        expect(err).toBeInstanceOf(PartialOperationError);
+        expect(err.cause).toBe("boom");
+        expect(err.message).toBe("partly done");
+        expect(err.operation).toBe(operation);
+    });
+
+    it("keeps an error's checks and lets its message and cause be replaced or removed, as on an Error", () => {
+        const cause = new ConflictError({ statusCode: 409, message: "taken" });
+        const err = PartialOperationError.wrap(cause, "partly done", operation);
+        expect(err).toBeInstanceOf(ConflictError);
+        expect(Object.keys(err)).toContain("operation");
+        err.message = "changed";
+        expect(err.message).toBe("changed");
+        expect(delete (err as { message?: string }).message).toBe(true);
+        expect(err.message).toBe("taken\nStatus code: 409");
+        (err as { cause?: unknown }).cause = "other";
+        expect(err.cause).toBe("other");
+        expect(delete (err as { cause?: unknown }).cause).toBe(true);
+    });
+
+    it("keeps the name of an error that cannot serve as a prototype, and lets it be replaced or removed", () => {
+        const cause = new DOMException("aborted", "AbortError");
+        const err = PartialOperationError.wrap(cause, "partly done", operation);
+        expect(err).toBeInstanceOf(PartialOperationError);
+        expect(err.name).toBe("AbortError");
+        expect(err.cause).toBe(cause);
+        err.name = "Renamed";
+        expect(err.name).toBe("Renamed");
+        expect(delete (err as { name?: string }).name).toBe(true);
     });
 });
