@@ -857,6 +857,23 @@ Timeouts throw `ClockifyApiTimeoutError`. Caller aborts reject with the
 effective signal's exact `reason` (including custom `Error` or primitive
 reasons), so cancellation remains distinguishable from SDK timeouts.
 
+### Whole-operation deadlines
+
+`timeoutInSeconds` starts when a request is sent. Async suppliers of headers,
+credentials (`authProvider`) and the base URL run before that, bounded only by
+the abort signal. For a deadline from the call to the parsed result, pass
+`AbortSignal.timeout(ms)`, combined with your own signal when you have one:
+
+```typescript
+const deadline = AbortSignal.any([callerSignal, AbortSignal.timeout(10_000)]);
+
+await client.projects.list({ workspaceId: "..." }, { abortSignal: deadline });
+```
+
+The deadline rejects with the signal's `TimeoutError`, and the caller's abort
+with its own reason. Keep `timeoutInSeconds` too when each attempt of a retried
+request needs its own limit.
+
 ### `timeoutMs` shorthand
 
 The axioms doc and most of the JS ecosystem use **milliseconds**

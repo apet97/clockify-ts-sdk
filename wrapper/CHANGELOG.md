@@ -22,6 +22,8 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ### Changed
 
+- The README shows a whole-operation deadline: `timeoutInSeconds` starts when the request is sent, so suppliers of
+  headers, credentials and the base URL are bounded with `AbortSignal.timeout`, combined with the caller's signal.
 - `invoiceUpdateBodyFromExisting` applies the same tax guard as `invoiceUpdate`: a kept tax stays visible, and a
   record whose items a replacement would re-tax is refused with a `TypeError` unless the patch sets `taxPercent`.
 - `PaginatedList.collect()` returns `limited: true` when the caller's `limit` stopped the walk before its last item,
