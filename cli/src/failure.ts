@@ -29,6 +29,11 @@ export class PartialDeleteError extends Error {
     }
 }
 
+/** The SDK wraps the delete's error to say the archive succeeded; the CLI's own PartialDeleteError already says so. */
+export function ownPartialDelete(err: unknown): never {
+    throw err instanceof Error && err.cause instanceof PartialDeleteError ? err.cause : err;
+}
+
 interface CommanderFailure {
     code: string;
     message: string;

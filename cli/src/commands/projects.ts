@@ -3,7 +3,7 @@ import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { projectUpdate } from "@apet97/clockify115-sdk/updates";
 import type { Command } from "commander";
 
-import { PartialDeleteError, UsageError } from "../failure.js";
+import { ownPartialDelete, PartialDeleteError, UsageError } from "../failure.js";
 import { printObject, printRecords } from "../output.js";
 import { printReceipt } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
@@ -227,7 +227,7 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                         }
                     },
                 },
-            });
+            }).catch(ownPartialDelete);
             printDeleted(output, {
                 action: "projects.delete",
                 entity: "project",
