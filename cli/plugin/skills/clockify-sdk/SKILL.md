@@ -9,7 +9,7 @@ description: Write TypeScript or JavaScript that calls the Clockify API with @ap
 npm install @apet97/clockify115-sdk
 ```
 
-The client retries reads, also after a rate limit, and waits as long as `Retry-After` or `X-RateLimit-Reset` asks. It
+The client retries reads, also after a rate limit, and waits as long as `Retry-After` or `X-RateLimit-Reset` asks, up to a minute. It
 never repeats a write by itself.
 Every API operation is a typed method on a resource, such as `client.projects.list({ workspaceId })`.
 

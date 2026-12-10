@@ -36,6 +36,8 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
   reviews returns each issue of each entry once, at most 100 rows a review, and then stops.
 - Repository only, not in the package: a test pins that a parallel read whose 429 arrives after the call's rate-limit
   refusal ends at once with that refusal.
+- Repository only, not in the package: a test calls `clockify_reports_weekly` with the weekly example of the
+  `clockify-mcp` skill's reports reference, with both of its ends.
 - Repository only, not in the package: every agent-qualification intent checks its effect or its read against the mock
   (the approval state, the stopped timer, the expense's amount and date, the report's period and grouping, the
   invoice's client, currency and period, the listed entries), and a completed write intent fails when none of its

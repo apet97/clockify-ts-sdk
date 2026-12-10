@@ -11,6 +11,18 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
   the step to withdraw the approval first, instead of `auth_or_permission` and a hint about the API key.
 - The `clockify-mcp` skill says that an omitted `date` or `week_start` means today in the account's time zone (UTC if
   unknown), as the server does. It said the UTC day.
+- The `clockify-mcp` skill gives `clockify_invoices_items_add` its units: `quantity` in units or hours and `unitPrice` in
+  minor units (1 hour at 50.00 is `quantity: 1, unitPrice: 5000`). It said `unitPrice` was minor units times 100, which
+  priced an item 100 times too high. A test checks the example against `invoiceItemToWire` and the measured item.
+- The `clockify-mcp` skill says that `clockify_users_set_member_rate`, `clockify_projects_set_member_rate` and
+  `clockify_tasks_set_rate` take major units, as their schemas do. It said rates were minor units, which set a rate
+  100 times too high.
+- The `clockify-mcp` skill tells new time in an approved period, which is accepted (201) and then resubmitted, from an
+  edit or delete of an approved entry, which is refused (403, code 4005, `entry_approved`). It said the period was
+  refused even to the owner.
+- The `clockify-mcp` skill gives both ends a weekly report takes: the next midnight, or day seven inclusive. It said
+  the bounds were exactly seven days apart.
+- The `clockify-sdk` skill says that the client waits at most a minute for a rate limit.
 
 ### Added
 

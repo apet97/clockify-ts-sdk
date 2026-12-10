@@ -6,7 +6,7 @@ Pass the required arguments directly, through `clockify_tools_read` when a repor
 |---|---|
 | `clockify_reports_summary` | `dateRangeStart`, `dateRangeEnd`, `summaryFilter.groups` with one to three of `CLIENT`, `PROJECT`, `USER`, `WEEK`, `DATE`, `MONTH`, `TIMEENTRY`, `TASK`, `TAG` |
 | `clockify_reports_detailed` | `dateRangeStart`, `dateRangeEnd`, `detailedFilter` such as `{"page": 1, "pageSize": 200}`, at most 1000 a page |
-| `clockify_reports_weekly` | `dateRangeStart`, `dateRangeEnd` exactly seven days apart, `weeklyFilter` |
+| `clockify_reports_weekly` | `dateRangeStart`, `dateRangeEnd` over seven calendar days, ending at the next midnight or on day seven inclusive (`2026-07-27` to `2026-08-03` or `2026-08-02`), `weeklyFilter` |
 | `clockify_reports_attendance` | `dateRangeStart` at `T00:00:00.000Z`, `dateRangeEnd` at `T23:59:59.999Z`, `attendanceFilter` (`{}` is enough) |
 
 - Dates are `YYYY-MM-DDTHH:MM:SS` in the request's `timeZone`. Never take a day by cutting a report timestamp.
