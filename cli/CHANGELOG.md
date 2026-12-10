@@ -30,6 +30,8 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
 
 ### Fixed
 
+- A report run again without amounts says that its totals cover the time entries the user is allowed to see, with the
+  amounts left out, instead of calling them complete.
 - The `next` commands of a receipt carry the `--profile`, `--workspace` and host options of the run that printed them,
   so they address the same workspace when they run later in a shell with other defaults. `clk115 stop`, `clk115 log`
   and `clk115 tags create|update` point at the entry or tag they wrote.

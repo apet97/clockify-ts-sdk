@@ -120,7 +120,7 @@ describe("PaginatedList", () => {
             expect(await list.collect()).toEqual({ items: ["a", "b", "c", "d"], truncated: true });
         });
 
-        it("a limit-based early stop is NOT truncation — truncated stays false", async () => {
+        it("a limit-based early stop is NOT truncation: truncated stays false and limited says the caller stopped it", async () => {
             const pages = [["a", "b", "c"], ["d", "e", "f"], ["g", "h", "i"], ["j"]];
             const fetcher = vi.fn(async (req: { page?: number; "page-size"?: number }) => {
                 const i = (req.page ?? 1) - 1;
@@ -130,14 +130,22 @@ describe("PaginatedList", () => {
             expect(await list.collect({ limit: 4 })).toEqual({
                 items: ["a", "b", "c", "d"],
                 truncated: false,
+                limited: true,
             });
             expect(fetcher).toHaveBeenCalledTimes(2);
+        });
+
+        it("a limit the walk never reaches leaves limited unset", async () => {
+            const pages = [["a", "b", "c"], ["d"]];
+            const fetcher = vi.fn(async (req: { page?: number }) => pages[(req.page ?? 1) - 1] ?? []);
+            const list = paginatedList(fetcher, {}, { pageSize: 3 });
+            expect(await list.collect({ limit: 10 })).toEqual({ items: ["a", "b", "c", "d"], truncated: false });
         });
 
         it("collect({ limit: 0 }) returns { items: [], truncated: false } and performs no fetch", async () => {
             const fetcher = vi.fn(async () => ["a"]);
             const list = paginatedList(fetcher, {});
-            expect(await list.collect({ limit: 0 })).toEqual({ items: [], truncated: false });
+            expect(await list.collect({ limit: 0 })).toEqual({ items: [], truncated: false, limited: true });
             expect(fetcher).toHaveBeenCalledTimes(0);
         });
 

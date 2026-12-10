@@ -27,7 +27,10 @@ export interface TimeReportRun<Request, Data> {
     readonly data: Data;
     /** The request that produced `data`: the one given, or the same without amounts. */
     readonly request: Request;
-    /** The report was run again without amounts, because the role may not see them. The time totals are complete. */
+    /**
+     * The report was run again without amounts, because the role may not see them. The time totals then cover the time
+     * entries this user is allowed to see, with the amounts left out.
+     */
     readonly amountsHidden: boolean;
 }
 

@@ -345,9 +345,12 @@ async function reportsAppPage<T>(
 const AMOUNTS_HIDDEN: NonNullable<SuccessOptions["warnings"]> = [
     {
         code: "amounts_hidden",
-        message: `This role may not see amounts ("${ROLE_SETTINGS.rates.name}", ${ROLE_SETTINGS.rates.where}), so the report was run without them. The time totals are complete.`,
+        message: `This role may not see amounts ("${ROLE_SETTINGS.rates.name}", ${ROLE_SETTINGS.rates.where}), so the report was run without them. The time totals cover the time entries this user is allowed to see, with the amounts left out.`,
     },
 ];
+
+/** What a report run without amounts covers, in the terms of the review workflow's scan metadata. */
+const AMOUNTS_HIDDEN_COVERAGE = { scan: "complete", hidden: ["amounts"], visibility: "permitted" } as const;
 
 /** A time report, run again without amounts when the role may not see them (`runTimeReport` of the SDK). */
 async function timeReport<Request extends { amountShown?: unknown }, Data>(
@@ -364,6 +367,7 @@ function moneyReportResult(action: string, data: { totals?: unknown }, next?: Su
         amountUnit: "minor",
         ...(currency && { currency }),
         ...(typeof totalAmount === "number" && Number.isSafeInteger(totalAmount) && { totalAmountMajor: toMajor(totalAmount) }),
+        ...(warnings === AMOUNTS_HIDDEN && { coverage: AMOUNTS_HIDDEN_COVERAGE }),
     }, {
         entity: "report",
         ...(next && { next }),

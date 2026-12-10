@@ -19,7 +19,7 @@ import { resolveClientId, resolveProjectId } from "./resolve-refs.js";
 import type { Registrar } from "./types.js";
 
 const AMOUNTS_HIDDEN =
-    'This role may not see amounts ("View hourly rates and amounts", Workspace settings > Roles & permissions), so the report was run without them. The time totals are complete.';
+    'This role may not see amounts ("View hourly rates and amounts", Workspace settings > Roles & permissions), so the report was run without them. The time totals cover the time entries this user is allowed to see, with the amounts left out.';
 
 function printReport(report: unknown, lists: readonly string[], output: OutputOptions): readonly unknown[] {
     const answer = (report ?? { totals: [] }) as Record<string, unknown>;

@@ -37,6 +37,9 @@ it("MCP-23 distinguishes hidden issues from a clean day", async () => {
         const receipt = await call("clockify_review_day", { date: day, max_rows: maxRows });
         expect(receipt).toMatchObject({ meta: { review: { totalIssues: total, returnedIssues: returned, rowLimit: maxRows } } });
         if (returned < total) expect(receipt.next).toMatchObject([{ tool: "clockify_review_day", args: { start, end, max_rows: 1 } }]);
+        // max_rows cut the list: the scan itself was complete.
+        expect((receipt.meta as { review: { scan: string; limited?: true } }).review).toMatchObject({ scan: "complete" });
+        expect((receipt.meta as { review: { limited?: true } }).review.limited).toBe(returned < total ? true : undefined);
     }
 });
 

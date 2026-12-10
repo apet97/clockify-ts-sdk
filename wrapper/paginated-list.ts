@@ -10,7 +10,10 @@ export interface PaginatedListCollectOptions {
 
 export interface PaginatedListCollectResult<TItem> {
     items: TItem[];
+    /** A page limit (`maxPages`) stopped the walk while more pages were available. */
     truncated: boolean;
+    /** The caller's `limit` stopped the walk; more items may exist. Unset when every item up to the limit was read. */
+    limited?: true;
 }
 
 export class PaginatedList<TItem> implements AsyncIterable<TItem> {
@@ -49,9 +52,10 @@ export class PaginatedList<TItem> implements AsyncIterable<TItem> {
         if (limit !== undefined && (!Number.isInteger(limit) || limit < 0)) {
             throw new RangeError("limit must be a non-negative finite integer");
         }
-        if (limit === 0) return { items: [], truncated: false };
+        if (limit === 0) return { items: [], truncated: false, limited: true };
 
         let truncated = false;
+        let limited = false;
         const mergedOptions: IterOptions = {
             ...this.options,
             onTruncated: (info) => {
@@ -68,10 +72,13 @@ export class PaginatedList<TItem> implements AsyncIterable<TItem> {
         )) {
             for (const item of page.items) {
                 items.push(item);
-                if (limit !== undefined && items.length >= limit) break outer;
+                if (limit !== undefined && items.length >= limit) {
+                    limited = true;
+                    break outer;
+                }
             }
         }
-        return { items, truncated };
+        return limited ? { items, truncated, limited: true } : { items, truncated };
     }
 
     [Symbol.asyncIterator](): AsyncIterator<TItem> {

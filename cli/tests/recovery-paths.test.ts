@@ -62,6 +62,8 @@ describe("a report for a role that may not see amounts", () => {
         // amountShown HIDE_AMOUNT with the rows.
         expect(served().filter((line) => line.startsWith("POST"))).toEqual(["POST 403 report.summary_amounts", "POST 200 report.summary_own"]);
         expect(report.err).toMatch(/run without them/);
+        expect(report.err).not.toMatch(/complete/i);
+        expect(report.err).toMatch(/allowed to see/);
         expect(JSON.parse(report.out)).toBeTypeOf("object");
     });
 });

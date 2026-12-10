@@ -71,7 +71,10 @@ export async function reviewPeriod(ctx: Context, action: string, args: AnyRecord
     if (offer) next.push(...offeredActions([offer]));
     return successResult(action, review, {
         workspaceId: ctx.workspaceId, userId, count: entries.length, ...entryRateMeta(review.entries),
-        review: { ...range, ...issueCounts, ...coverage },
+        review: {
+            ...range, ...issueCounts, ...coverage,
+            ...(issueCounts.returnedIssues < issueCounts.totalIssues && { limited: true }),
+        },
     }, {
         entity: "entry_review", ids: { workspaceId: ctx.workspaceId, userId }, next,
         ...(coverage.scan === "page_limit" && { warnings: [{

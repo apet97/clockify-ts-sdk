@@ -22,6 +22,8 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ### Changed
 
+- `PaginatedList.collect()` returns `limited: true` when the caller's `limit` stopped the walk, so a list cut by the
+  caller is told apart from one read to its end (`truncated` stays for a page limit).
 - `archiveThenDeleteProject` and `archiveThenDeleteClient` throw a `PartialOperationError` when the archive succeeded
   and the delete failed. It wraps the delete's error: `cause` is that error, and every `instanceof` check and
   `statusCode` that matched it still match. An adapter whose own delete error carries a `cause` finds it one level
