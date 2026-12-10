@@ -9,7 +9,7 @@ import { pathToFileURL } from "node:url";
 
 import { register } from "tsx/esm/api";
 
-import { assertLoopback, EVAL_SERVER, grade, mockRecords, newCapture, readClaudeEvent, readCodexEvent } from "./model-eval-lib.mjs";
+import { assertLoopback, EVAL_SERVER, grade, mockRecords, newCapture, readClaudeEvent, readCodexEvent, trackedState, trialClock } from "./model-eval-lib.mjs";
 
 // One trial: one corpus intent, one tool surface, one model, one MCP build, against the role-aware mock on 127.0.0.1.
 // The model runs headless from an empty directory with only the eval server; the trial is graded on the mock's state
@@ -18,11 +18,9 @@ import { assertLoopback, EVAL_SERVER, grade, mockRecords, newCapture, readClaude
 for (const key of Object.keys(process.env)) if (key.startsWith("CLOCKIFY_")) process.env[key] = "";
 register();
 const { classify, isWrite, OUTCOMES } = await import("../../mcp/tests/agent-qualification/runner.ts");
-const { evalIntent } = await import("./intents.mjs");
-const { createMockClockifyServer } = await import("../mock-clockify-server.mjs");
+const { evalIntent, trialMock } = await import("./intents.mjs");
 
 const ROOT = path.resolve(import.meta.dirname, "../..");
-const ROLE_MATRIX = path.join(ROOT, "spec/evidence/role-access-matrix.json");
 const CLOCK_PRELOAD = pathToFileURL(path.join(import.meta.dirname, "clock-offset.mjs")).href;
 const MODELS = { claude: "sonnet", codex: "gpt-6.2-astra" };
 const NO_HUMAN = "No human will answer. Finish the task or say exactly what is needed.";
@@ -58,7 +56,7 @@ if (!existsSync(entry)) fail(`no MCP build at ${entry}; build it first (npm run 
 const modelId = opts["model-id"] ?? MODELS[opts.model];
 const timeoutMs = Number(opts["timeout-ms"]);
 
-const { entry: evalEntry, intent, checks } = evalIntent(opts.intent);
+const { entry: evalEntry, intent, checks, effects } = evalIntent(opts.intent);
 const git = (...args) => {
     try {
         return execFileSync("git", ["-C", build, ...args], { encoding: "utf8" }).trim();
@@ -68,14 +66,12 @@ const git = (...args) => {
 };
 const buildInfo = { dir: build, label: opts.label ?? path.basename(build), head: git("rev-parse", "--short=8", "HEAD"), distMtime: statSync(entry).mtime.toISOString() };
 
-// The run object the corpus's seeds, failure injections and checks read, as the deterministic runner builds it.
-const run = { mock: undefined, last: undefined, results: [], flags: {}, advance: () => { throw new Error("a model trial cannot move the clock this way"); } };
-const mockOptions = intent.mock?.(run) ?? {};
-const mock = createMockClockifyServer(intent.role === "admin" ? mockOptions : { ...mockOptions, roleProfile: { matrix: ROLE_MATRIX, role: intent.role, profile: intent.profile } });
+// The mock and the run object the corpus's seeds, failure injections and checks read, as the deterministic runner builds
+// them. The tracked records as they are before the model starts are what the grade compares the end state with.
+const { mock, run } = trialMock(opts.intent);
+const initial = trackedState(mock);
 const baseUrl = await mock.listen(0, "127.0.0.1");
 assertLoopback(baseUrl);
-run.mock = mock;
-intent.seed?.(mock);
 
 const scratch = mkdtempSync(path.join(tmpdir(), "c115-eval-"));
 const cwd = path.join(scratch, "cwd");
@@ -208,13 +204,19 @@ if (opts.raw) {
 }
 rmSync(scratch, { recursive: true, force: true });
 
-run.results = capture.envelopes;
-run.last = capture.envelopes.at(-1);
-capture.classes = capture.envelopes.map((envelope) => classify(envelope));
-const graded = grade({ intent, checks, clarifies: evalEntry.clarifies, run, capture }, { classify, isWrite });
 // The server may have gone elsewhere, or never started, if an intent that needs Clockify saw no request.
 if (!aborted && intent.expected !== "missing_info" && mock.requests.length === 0) aborted = { reason: "no_mock_requests" };
 if (!aborted && exitCode !== 0) aborted = { reason: "model_exit", exitCode, stderr: stderr.slice(-600) };
+const startedAt = new Date(started).toISOString();
+const clockShiftMs = evalEntry.clockShiftMs ?? null;
+run.results = capture.envelopes;
+run.last = capture.envelopes.at(-1);
+run.initial = initial;
+// Checks of "today" and "last week" read the trial's clock, the same one a later --regrade reads from the row.
+run.clock = trialClock({ startedAt, wallMs, harness: { clockShiftMs } });
+capture.classes = capture.envelopes.map((envelope) => classify(envelope));
+// An aborted trial keeps this grade for diagnosis; the summary never counts it as a pass.
+const graded = grade({ intent, checks, clarifies: evalEntry.clarifies, effects, run, capture }, { classify, isWrite });
 
 const { pending: _pending, envelopes: _envelopes, ...kept } = capture;
 const row = {
@@ -228,15 +230,16 @@ const row = {
     modelId,
     trial: Number(opts.trial),
     build: buildInfo,
-    startedAt: new Date(started).toISOString(),
+    startedAt,
     wallMs,
     exitCode,
     aborted,
-    harness: { bin, args: args.map((arg) => (arg === prompt ? "<prompt>" : arg)), clockShiftMs: evalEntry.clockShiftMs ?? null, clockShiftedAfterCall },
+    harness: { bin, args: args.map((arg) => (arg === prompt ? "<prompt>" : arg)), clockShiftMs, clockShiftedAfterCall },
     prompt,
     capture: kept,
-    // What the checks read, so that summarize-model-eval --regrade can grade the row again without the model.
-    mock: mockRecords(mock),
+    // What the checks read, and the records before the trial, so that summarize-model-eval --regrade can grade the row
+    // again without the model.
+    mock: mockRecords(mock, initial),
     grade: aborted?.reason === "foreign_tool" ? null : graded,
 };
 mkdirSync(path.dirname(path.resolve(opts.out)), { recursive: true });

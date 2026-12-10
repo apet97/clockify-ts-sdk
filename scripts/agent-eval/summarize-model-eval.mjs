@@ -5,8 +5,9 @@ import { regradeRows, summarize } from "./model-eval-lib.mjs";
 
 // Prints the model-eval summary for one or more JSONL files written by run-model-eval.mjs.
 // Usage: node scripts/agent-eval/summarize-model-eval.mjs <trials.jsonl>... [--json] [--regrade]
-// --regrade grades every row that kept its mock records again under the current rules; an older row keeps its stored
-// grade, and the "grades" column says which is which.
+// --regrade grades every row that kept its mock records again under the current rules, at the trial's own clock. A row
+// written before rows kept the records' first state gets them built again from the intent's seed ("regraded_rebuilt");
+// a row without mock records keeps its stored grade ("stored"). The "grades" column says which is which.
 
 const flags = new Set(["--json", "--regrade"]);
 const files = process.argv.slice(2).filter((arg) => !flags.has(arg));
@@ -20,8 +21,8 @@ if (process.argv.includes("--regrade")) {
     const { register } = await import("tsx/esm/api");
     register();
     const { classify, isWrite } = await import("../../mcp/tests/agent-qualification/runner.ts");
-    const { evalIntent } = await import("./intents.mjs");
-    rows = regradeRows(rows, { evalIntent, classify, isWrite });
+    const { evalIntent, rebuildInitial } = await import("./intents.mjs");
+    rows = regradeRows(rows, { evalIntent, classify, isWrite, rebuild: rebuildInitial });
 }
 const groups = summarize(rows);
 if (process.argv.includes("--json")) {

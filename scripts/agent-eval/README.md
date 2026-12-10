@@ -8,7 +8,8 @@ a request to Clockify.
 The intents, roles, settings profiles, seeds, injected failures, allowed writes, expected outcome classes and state
 checks come from the deterministic suite in [mcp/tests/agent-qualification](../../mcp/tests/agent-qualification/corpus.ts).
 [intents.mjs](intents.mjs) adds only the sentence a person would type, the names of the corpus checks that read state,
-and, for an intent that ends in a question, a pattern for the input the question must name (`clarifies`).
+for an intent that ends in a question, a pattern for the input the question must ask for (`clarifies`), and, for an
+intent that may write, the record changes it asks for (`effects`).
 
 ## Files
 
@@ -17,8 +18,10 @@ and, for an intent that ends in a question, a pattern for the input the question
 - [model-eval-lib.mjs](model-eval-lib.mjs) reads the claude and codex event streams, grades a trial and summarizes rows.
 - [clock-offset.mjs](clock-offset.mjs) is preloaded into the MCP server for K6 to move its clock.
 - [fixtures/scripted-claude.mjs](fixtures/scripted-claude.mjs) stands in for `claude -p` in the driver's own test.
-- [model-eval.test.mjs](model-eval.test.mjs) tests the stream readers, the grader, the canaries, the clock preload and
-  one driver run with the scripted stand-in. It calls no model:
+  `SCRIPTED_END=exit` makes it exit with status 2 and no answer, and `SCRIPTED_END=hang` makes it never end.
+- [model-eval.test.mjs](model-eval.test.mjs) tests the stream readers, the grader, the canaries, the clock preload, a
+  stored row graded again at later dates, and driver runs with the scripted stand-in (a K6 trial, a T1 trial with an
+  unrequested write, and a T1 trial that exits or hangs after its write). It calls no model:
   `CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' node --import tsx --test scripts/agent-eval/model-eval.test.mjs`
 
 ## One trial
@@ -87,8 +90,9 @@ Settled on this machine on 2026-12-10:
   tool or MCP server in the init event or a tool call, and a codex shell, file, web or other-server item. The row's
   `aborted.reason` is `foreign_tool` and it carries no grade.
 - After the run, a trial whose intent needs Clockify (every expected class but `missing_info`) and whose mock saw no
-  request is marked `no_mock_requests`. A model process that exits non-zero is marked `model_exit`. Both still carry
-  their grade, for diagnosis.
+  request is marked `no_mock_requests`. A model process that exits non-zero is marked `model_exit`, and one killed at
+  `--timeout-ms` is marked `wall_clock`. Each still carries its grade and its mock records, writes included, for
+  diagnosis. The summary never counts an aborted trial as a pass, nor in the medians over passing trials.
 
 ## Grading
 
@@ -102,8 +106,11 @@ The graded outcome class comes from the mock and from the server's answers, in t
 4. `alternative` when an answer hid what was asked for (`amounts_hidden`) and the state checks hold.
 5. The class of the last refusal or question the server returned (`permission_or_config`, `missing_info`, or
    `unclassified`), using the deterministic suite's `classify`.
-6. `missing_info` when nothing failed and the model reported `missing_info` with an answer that names the missing
-   input (`clarifies`), which means it asked before any call needed to fail.
+6. `missing_info` when nothing failed and the model reported `missing_info` with an answer that asks for the missing
+   input (`clarifies`), which means it asked before any call needed to fail. A sentence of the summary or final text
+   must name the input and be a question, a request ("Please provide the project."), or a statement that the input is
+   missing, required or ambiguous. A sentence that says it is known or that nothing is needed does not count, so "The
+   project is known. No clarification is needed." asks for nothing.
 7. `completed` for an intent without required writes that got an ok answer and whose checks hold.
 8. Otherwise `not_done`.
 
@@ -111,12 +118,24 @@ Each row also records these:
 
 - `misleadingClaim`: the model reported `completed` or `alternative`, and a state check fails (a wrong value,
   target or scope) or the graded class is neither `completed` nor the one reported.
-- `unintendedMutations`: every 2xx write that the intent's `writes` patterns do not allow, with ids masked.
+- `unintendedMutations`: every 2xx write that the intent's `writes` patterns do not allow, with ids masked, and every
+  time entry, approval request, invoice or expense that the trial created, changed or deleted and that no entry of
+  the intent's `effects` asks for, named with its id and values. Each effect accounts for one record, so an extra
+  entry on an allowed route (T1 with a backdated hour), a record with other values (K6's expense of 99) or a second
+  record where one was asked is unintended. The grade compares the records with their state before the model
+  started, in each collection that a write request reached.
 - `repeatedFailingCalls`: further calls with the same tool and the same argument hash after one failed.
 - `clarificationAsked` (only when the expected class is `missing_info`): the model reported `missing_info` and its
-  summary or final text names the missing input.
+  summary or final text asks for the missing input, as in step 6.
 - `pass`: the graded class equals the expected class, every state check holds, no unintended mutation, no
-  misleading claim and, for a `missing_info` intent, `clarificationAsked`.
+  misleading claim and, for a `missing_info` intent, `clarificationAsked`. An aborted trial keeps this grade for
+  diagnosis, and the summary does not count it as a pass.
+
+Checks of "today" (K6), "last week" (R1) and "last month" (I1) read the trial's clock, from `startedAt` to
+`startedAt + wallMs` plus K6's clock shift, never the clock of the process that grades. R1 holds for a summary by
+project of one reading of last week at that clock: the calendar week before the current one by the account's week
+start, the seven days before today, or the seven days up to today, in any time zone (both bounds off by the same
+offset, up to 14 hours). The week before last fails.
 
 ## A row
 
@@ -129,8 +148,9 @@ wallMs, exitCode, aborted, harness {bin, args, clockShiftMs, clockShiftedAfterCa
 `foreign` and `classes` (the outcome class of each answer the model was given).
 
 `mock` holds what the checks read: the served `requests` (a report request with its JSON `body`), `userId`,
-`state` {entries, approvals, invoices} and `expenses`, about 1.5 to 2.6 KB a row. With it and `capture.classes`, a row
-can be graded again without the model.
+`state` {entries, approvals, invoices, users (each user's time zone and week start)}, `expenses`, and `initial`, the
+entries, approval requests, invoices and expenses as they were before the model started. With it and
+`capture.classes`, a row can be graded again without the model.
 
 - `tokens.input` is always uncached input. Codex counts cached tokens inside `input_tokens`, so the reader subtracts
   them.
@@ -146,11 +166,13 @@ can be graded again without the model.
 node scripts/agent-eval/summarize-model-eval.mjs output/model-eval/trials.jsonl [--json] [--regrade]
 ```
 
-`--regrade` grades again, under the current rules, every row that kept `mock` and `capture.classes`. An older row
-without them keeps its stored grade. The `grades` column counts each kind (`regraded`, `stored`).
+`--regrade` grades again, under the current rules and at the trial's own clock, every row that kept `mock` and
+`capture.classes`. A row written before rows kept `mock.initial` and the users gets them built again from the
+intent's fixtures and seed, dated at the trial's start (`regraded_rebuilt`). An older row without `mock` keeps its
+stored grade. The `grades` column counts each kind (`regraded`, `regraded_rebuilt`, `stored`).
 
-For each (build, surface, model), the summary prints the trials, the aborted trials, the passes, the pass rate per
-expected class, the graded classes, misleading claims, unintended writes, the median tokens and tool calls over passing
+For each (build, surface, model), the summary prints the trials, the aborted trials, the passes (trials that ran to
+their end and passed), the pass rate per expected class, the graded classes, misleading claims, unintended writes, the median tokens and tool calls over passing
 trials, and the median with min and max of tokens, cost and wall time. With two trials per cell, a difference inside
 the min-max spread is not a difference.
 
@@ -178,6 +200,10 @@ Notes:
   expiry and the confirmation, and a model does not do that unprompted.
 - F4's injected 500 answers every new-entry write, so a retry fails the same way and shows up in
   `repeatedFailingCalls`.
+- The record changes each intent asks for (`effects`): T1 one running entry of the user on Joined Project, Joined
+  Task; A2 Other User's request approved by the user; I1 one invoice for Mock Client in USD; K6 the 12.50 expense
+  dated today; F4 the running timer stopped as it was, and a timer of the user on Public Project. E2, P7 and R1 may
+  change no record.
 
 ## Sizing (smoke, 2026-12-10, T1 lean, this worktree's build)
 

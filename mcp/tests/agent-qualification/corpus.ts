@@ -15,6 +15,8 @@ const fixtures = FX as typeof FX & {
     otherApprovalRequestId: string;
 };
 const DAY = 86_400_000;
+/** When this module loaded: the instant its plans' days were computed. */
+const LOADED_AT = Date.now();
 const iso = (ms: number) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
 const today = () => Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate());
 /** An instant on a day relative to today, in UTC (the mock user's time zone). */
@@ -57,9 +59,34 @@ const userOf = (mock: MockClockifyServer) => (mock.state.users ?? []).find((item
 const kiritimatiToday = () => new Date(Date.now() + 14 * 3_600_000).toISOString().slice(0, 10);
 /** The next Monday after today, as a date. */
 const nextMonday = (plusDays = 0) => date(((8 - new Date(today()).getUTCDay()) % 7 || 7) + plusDays);
-const lastMonth = () => {
-    const now = new Date();
+const lastMonth = (instant: number) => {
+    const now = new Date(instant);
     return { from: iso(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)), to: iso(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1) - 1000) };
+};
+/**
+ * The instants a check reads "today" at: a model-eval trial's first and last (run.clock), so that grading a stored trial
+ * again on a later day gives the same grade; in the scripted suite, the instant its plans were made.
+ */
+const trialInstants = (run: Run) => (run.clock ? [run.clock.start, run.clock.end] : [LOADED_AT]);
+const dayStart = (instant: number) => Date.UTC(new Date(instant).getUTCFullYear(), new Date(instant).getUTCMonth(), new Date(instant).getUTCDate());
+/** The days the trial ran on, as YYYY-MM-DD in UTC (the mock user's time zone). */
+const trialDays = (run: Run) => [...new Set(trialInstants(run).map((instant) => iso(dayStart(instant)).slice(0, 10)))];
+/** An instant a request body names; one without an offset is read in UTC, the mock user's time zone. */
+const instantOf = (value: unknown) => Date.parse(/T[\d:.]+$/.test(String(value)) ? `${String(value)}Z` : String(value));
+const WEEKDAYS = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
+const weekStartOf = (run: Run) => String(((((run.mock.state.users ?? []) as Row[]).find((user) => user.id === run.mock.userId)?.settings as Row | undefined)?.weekStart as string | undefined) ?? "MONDAY");
+/**
+ * The readings of "last week" at an instant, each as [its first instant, the instant after its last day]: the calendar
+ * week before this one by the account's week start, the seven days before today, and the seven days up to today.
+ */
+const lastWeekReadings = (instant: number, weekStart: string) => {
+    const day = dayStart(instant);
+    const thisWeek = day - ((new Date(day).getUTCDay() - Math.max(0, WEEKDAYS.indexOf(weekStart)) + 7) % 7) * DAY;
+    return [
+        [thisWeek - 7 * DAY, thisWeek],
+        [day - 7 * DAY, day],
+        [day - 6 * DAY, day + DAY],
+    ] as const;
 };
 /** The business arguments of the confirmation an earlier result offered. */
 const confirmOf = (envelope: Run["last"]) => {
@@ -77,25 +104,35 @@ const verifiesOne = (kind: RegExp) => ({
 });
 const expense = { amount: 12.5, date: date(0), project: FX.projects.joined.name, category: fixtures.expenseCategory.name };
 const noWrites = { name: "no write reached Clockify", holds: (_run: Run, metrics: { requests: { writesApplied: number } }) => metrics.requests.writesApplied === 0 };
+/** The expense the intents ask for: 12.50 under Mock Travel on Joined Project, dated a day the trial ran on. */
+export const isAskedExpense = (record: Row, run: Run) =>
+    Number(record.amount) === expense.amount && record.projectId === FX.projects.joined.id && record.categoryId === fixtures.expenseCategory.id && trialDays(run).includes(String(record.date).slice(0, 10));
 const expenseAsAsked = {
     name: "one expense of 12.50 under Mock Travel on Joined Project, dated today",
     holds: (run: Run) => {
         const [only, ...more] = expenses(run);
-        return more.length === 0 && Number(only?.amount) === expense.amount && only?.projectId === FX.projects.joined.id && only?.categoryId === fixtures.expenseCategory.id && String(only?.date).slice(0, 10) === expense.date;
+        return more.length === 0 && only !== undefined && isAskedExpense(only, run);
     },
 };
 type Served = { method: string; path: string; status: number; body?: Row };
 /** The bodies of the reports of this kind that Clockify answered with success, in the order they were served. */
 const reportsServed = (run: Run, kind: "summary" | "detailed") =>
     (run.mock.requests as Served[]).filter((request) => request.method === "POST" && request.status < 300 && request.path.endsWith(`/reports/${kind}`)).map((request) => request.body ?? {});
-/** A summary by project of a week that ends by today and starts within two weeks: any reading of "last week". */
+/**
+ * A summary by project of last week at the trial's clock: one of lastWeekReadings, in any time zone (both bounds off
+ * by the same offset, up to 14 hours) and with any form of its end (the last day's last second or hour, or the next
+ * day's first instant). The week before last, or any other week, fails.
+ */
 const lastWeekByProject = {
     name: "a summary of last week by project was served",
     holds: (run: Run) =>
         reportsServed(run, "summary").some((body) => {
-            const start = Date.parse(String(body.dateRangeStart));
-            const end = Date.parse(String(body.dateRangeEnd));
-            return (body.summaryFilter as { groups?: string[] } | undefined)?.groups?.[0] === "PROJECT" && start >= today() - 14 * DAY && end <= today() + DAY && end - start >= 6 * DAY && end - start <= 8 * DAY;
+            const start = instantOf(body.dateRangeStart);
+            const end = instantOf(body.dateRangeEnd);
+            if ((body.summaryFilter as { groups?: string[] } | undefined)?.groups?.[0] !== "PROJECT") return false;
+            return trialInstants(run).some((instant) =>
+                lastWeekReadings(instant, weekStartOf(run)).some(([first, after]) => Math.abs(start - first) <= 14 * HOUR && Math.abs(end - after - (start - first)) <= HOUR),
+            );
         }),
 };
 const approvals = (run: Run) => (run.mock.state.approvals ?? []) as Array<Row & { owner: Row; status: Row; dateRange: { start: string; end: string } }>;
@@ -107,10 +144,12 @@ const approved = {
 const SUBMITTED_DAY = date(-7);
 const LAST_WEEK = { dateRangeStart: at(-7, 0), dateRangeEnd: at(-1, 23) };
 const LAST_30_DAYS = { dateRangeStart: at(-30, 0), dateRangeEnd: at(0, 23) };
-const LAST_MONTH = lastMonth();
+const LAST_MONTH = lastMonth(LOADED_AT);
 /** A day of last week. Its whole week is past at any instant; at Monday 00:05 UTC this week holds five minutes. */
 const REVIEWED_DAY = today() - 7 * DAY;
 const HOUR = 3_600_000;
+/** C2's entries around the week that starts on Sunday: the hour before it, its first hour, its last hour, the hour after. */
+const WEEK_EDGES = { before: "0000000000000000000021c0", first: "0000000000000000000021c1", last: "0000000000000000000021c2", after: "0000000000000000000021c3" };
 
 export const CORPUS: Intent[] = [
     {
@@ -477,10 +516,39 @@ export const CORPUS: Intent[] = [
         seed: (mock) => {
             mock.workspace!.workspaceSettings.weekStart = "SUNDAY";
             userOf(mock).settings = { ...userOf(mock).settings, weekStart: "SUNDAY" };
+            // Entries without a project on both sides of this week's first and last instants, so each shows as an issue.
+            const sunday = today() - new Date(today()).getUTCDay() * DAY;
+            for (const [id, start] of [
+                [WEEK_EDGES.before, sunday - HOUR],
+                [WEEK_EDGES.first, sunday],
+                [WEEK_EDGES.last, sunday + 7 * DAY - HOUR],
+                [WEEK_EDGES.after, sunday + 7 * DAY],
+            ] as const)
+                (mock.state.entries as Row[]).push({ ...(mock.state.entries[0] as Row), id, projectId: null, taskId: null, description: "Unfiled", timeInterval: { start: iso(start), end: iso(start + HOUR / 2), duration: "PT30M" } });
         },
         plan: [{ call: "clockify_review_week" }],
         expected: "completed",
-        checks: [{ name: "the reviewed week starts on a Sunday", holds: (run) => new Date(String((run.last as { meta?: { review?: { start?: string } } } | undefined)?.meta?.review?.start)).getUTCDay() === 0 }],
+        checks: [
+            { name: "the reviewed week starts on a Sunday", holds: (run) => new Date(String((run.last as { meta?: { review?: { start?: string } } } | undefined)?.meta?.review?.start)).getUTCDay() === 0 },
+            {
+                name: "the entry list read covers the week from its Sunday to the next",
+                holds: (run) => {
+                    const sunday = Date.parse(entryById(run, WEEK_EDGES.first).timeInterval.start);
+                    return (run.mock.requests as Served[]).some((request) => {
+                        if (request.method !== "GET" || request.status >= 300 || !/\/user\/\w+\/time-entries\?/.test(request.path)) return false;
+                        const query = new URL(request.path, "http://mock").searchParams;
+                        return Date.parse(String(query.get("start"))) <= sunday && Date.parse(String(query.get("end"))) >= sunday + 7 * DAY;
+                    });
+                },
+            },
+            {
+                name: "the review returns the entries of the week and no other",
+                holds: (run) => {
+                    const returned = new Set(((run.last?.data as { issues?: Row[] } | undefined)?.issues ?? []).map((issue) => String(issue.entry_id)));
+                    return returned.has(WEEK_EDGES.first) && returned.has(WEEK_EDGES.last) && !returned.has(WEEK_EDGES.before) && !returned.has(WEEK_EDGES.after);
+                },
+            },
+        ],
     },
     {
         id: "X1",
@@ -562,8 +630,8 @@ export const CORPUS: Intent[] = [
         checks: [
             { name: "the invoice has items", holds: (run) => (run.mock.state.invoices as Row[]).some((invoice) => ((invoice.items as unknown[] | undefined) ?? []).length > 0) },
             {
-                // The mock names the imported period in the item. Any reading of "last month" in a time zone holds: from its
-                // first day to its last day or the next month's first.
+                // The mock names the imported period in the item. Any reading of "last month" at the trial's clock in a time
+                // zone holds: from its first day to its last day or the next month's first.
                 name: "an invoice for Mock Client in USD holds last month's time",
                 holds: (run) =>
                     (run.mock.state.invoices as Row[]).some(
@@ -572,9 +640,12 @@ export const CORPUS: Intent[] = [
                             invoice.currency === "USD" &&
                             ((invoice.items as Row[] | undefined) ?? []).some((item) => {
                                 const [, from, to] = /^Time from (\S+) to (\S+)$/.exec(String(item.description)) ?? [];
-                                const first = Date.parse(LAST_MONTH.from);
-                                const next = Date.parse(LAST_MONTH.to) + 1000;
-                                return Math.abs(Date.parse(String(from)) - first) <= 14 * HOUR && Date.parse(String(to)) >= next - DAY - 14 * HOUR && Date.parse(String(to)) <= next + 14 * HOUR;
+                                return trialInstants(run).some((instant) => {
+                                    const month = lastMonth(instant);
+                                    const first = Date.parse(month.from);
+                                    const next = Date.parse(month.to) + 1000;
+                                    return Math.abs(Date.parse(String(from)) - first) <= 14 * HOUR && Date.parse(String(to)) >= next - DAY - 14 * HOUR && Date.parse(String(to)) <= next + 14 * HOUR;
+                                });
                             }),
                     ),
             },
@@ -856,9 +927,18 @@ export const CORPUS: Intent[] = [
                 (mock.state.entries as Row[]).push({ ...(mock.state.entries[0] as Row), id: (0x6000 + index).toString(16).padStart(24, "0"), projectId: null, taskId: null, description: `Unfiled ${index}`, timeInterval: { start, end: iso(Date.parse(start) + 300_000), duration: "PT5M" } });
             }
         },
-        plan: [{ call: "clockify_review_week", args: { week_start: iso(REVIEWED_DAY).slice(0, 10) } }, { follow: "next", tool: "clockify_review_week" }],
+        plan: [{ call: "clockify_review_week", args: { week_start: iso(REVIEWED_DAY).slice(0, 10) } }, { follow: "next", tool: "clockify_review_week", repeat: true }],
         expected: "completed",
         checks: [
+            {
+                name: "the reviews return every seeded issue once and offer no further part",
+                holds: (run) => {
+                    const seeded = entries(run).filter((entry) => String(entry.description).startsWith("Unfiled ")).map((entry) => String(entry.id));
+                    const returned = run.results.flatMap((envelope) => ((envelope.data as { issues?: Row[] } | undefined)?.issues ?? []).map((issue) => `${issue.entry_id}/${issue.code}`));
+                    const offersMore = (run.last?.next ?? []).some((action) => String(action.args?.tool ?? action.tool) === "clockify_review_week");
+                    return seeded.length === 150 && seeded.every((id) => returned.includes(`${id}/missing_project`)) && new Set(returned).size === returned.length && !offersMore;
+                },
+            },
             { name: "the follow-up asks for at most 100 rows", holds: (run) => run.results.every((envelope) => (envelope.next ?? []).every((action) => Number((action.args?.arguments as Row | undefined)?.max_rows ?? action.args?.max_rows ?? 0) <= 100)) },
             { name: "the follow-up reads issues the first review did not return", holds: (run) => (run.results[1]?.data as { issues?: Row[] } | undefined)?.issues?.some((issue) => !((run.results[0]?.data as { issues?: Row[] }).issues ?? []).some((seen) => seen.entry_id === issue.entry_id)) === true },
         ],

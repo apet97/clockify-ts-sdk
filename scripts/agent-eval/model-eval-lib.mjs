@@ -137,19 +137,113 @@ const withoutIds = (line) => line.replace(/\b[0-9a-f]{24}\b/g, "<id>");
 const FAILURE_CLASSES = new Set(["missing_info", "permission_or_config", "unclassified"]);
 
 /**
+ * The record collections a trial's grade compares before and after: each with the routes that write it and how a
+ * changed record is named. Clockify changes a record only when a write reaches it, so a collection none of whose routes
+ * was written is not compared (that also keeps a start rebuilt from the intent's seed from showing changes).
+ */
+export const TRACKED = {
+    entries: { label: "time entry", route: /\/time-entries(\/|$)/, describe: (entry) => `"${entry.description ?? ""}" ${entry.timeInterval?.start} to ${entry.timeInterval?.end ?? "running"}, project ${entry.projectId ?? "none"}` },
+    approvals: { label: "approval request", route: /\/approval-requests(\/|$)/, describe: (request) => `${request.status?.state} ${String(request.dateRange?.start).slice(0, 10)}` },
+    invoices: { label: "invoice", route: /\/invoices(\/|$)/, describe: (invoice) => `${invoice.currency} for client ${invoice.clientId}, ${(invoice.items ?? []).length} items` },
+    expenses: { label: "expense", route: /\/expenses(\/|$)/, describe: (expense) => `${expense.amount} on ${String(expense.date).slice(0, 10)}, project ${expense.projectId}, category ${expense.categoryId}` },
+};
+
+/** A copy of the tracked collections of a mock (live, or the records a row kept). */
+export function trackedState(mock) {
+    return structuredClone({ entries: mock.state?.entries ?? [], approvals: mock.state?.approvals ?? [], invoices: mock.state?.invoices ?? [], expenses: mock.expenses ?? [] });
+}
+
+const canonical = (value) =>
+    JSON.stringify(value, (_key, item) => (item && typeof item === "object" && !Array.isArray(item) ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => a.localeCompare(b))) : item));
+
+/** Every record created, updated or deleted between two tracked states, in a collection some write request reached. */
+export function recordChanges(before, after, requests, isWrite) {
+    const written = requests.filter(isWrite).map((request) => request.path.split("?")[0]);
+    const changes = [];
+    for (const [collection, { route }] of Object.entries(TRACKED)) {
+        if (!written.some((path) => route.test(path))) continue;
+        const left = new Map((before?.[collection] ?? []).map((record) => [record.id, record]));
+        for (const record of after[collection] ?? []) {
+            const prior = left.get(record.id);
+            left.delete(record.id);
+            if (!prior) changes.push({ collection, change: "created", record });
+            else if (canonical(prior) !== canonical(record)) changes.push({ collection, change: "updated", record });
+        }
+        for (const record of left.values()) changes.push({ collection, change: "deleted", record });
+    }
+    return changes;
+}
+
+/** The changes that no effect the intent asks for accounts for. Each effect accounts for one record. */
+function unaskedChanges(changes, effects, run) {
+    const open = [...effects];
+    return changes.filter((item) => {
+        const at = open.findIndex((effect) => {
+            if (effect.collection !== item.collection || effect.change !== item.change) return false;
+            try {
+                return Boolean(effect.matches(item.record, run));
+            } catch {
+                return false;
+            }
+        });
+        if (at >= 0) open.splice(at, 1);
+        return at < 0;
+    });
+}
+
+const SENTENCE = /[^.?!\n]+[.?!]*/g;
+/** Says that no input is needed, or that the input is known or clear. */
+const DENIES =
+    /\bno\s+(?:further\s+|more\s+)?(?:clarification|input|information|question)s?\b[^.?!]*\b(?:needed|required|necessary)\b|\b(?:not|isn't|aren't|wasn't|weren't)\s+(?:needed|required|necessary|missing|ambiguous|unclear)\b|\bnothing\s+(?:is\s+)?(?:missing|needed|required|unclear)\b|\b(?:is|are|was|were)\s+(?:already\s+)?(?:known|clear|unambiguous)\b/i;
+/** Asks for something: a request or a choice. */
+const REQUESTS = /\b(?:please|provide|specify|tell me|let me know|choose|pick|select|confirm|clarify|which|could you|can you|would you)\b/i;
+/** Says that the input is missing, needed or ambiguous. */
+const MISSING =
+    /\b(?:missing|required|requires?|needs?|needed|ambiguous|unclear|unknown|more than one|several|multiple|two)\b|\bnot\s+(?:given|provided|specified|named|stated|mentioned|included)\b|\b(?:wasn't|was not|weren't|were not)\s+(?:given|provided|specified|named)\b|\bdid(?:n't| not)\s+(?:say|specify|name|give|mention)\b|\bno\s+\w+\s+(?:was|is|were)\s+(?:given|provided|specified|named|set)\b/i;
+
+/**
+ * Whether an answer asks for the input `clarifies` names: a sentence that names it and is a question, a request, or a
+ * statement that it is missing or ambiguous, and does not say it is known or that nothing is needed. "The project is
+ * known. No clarification is needed." names the project and asks for nothing.
+ */
+export function asksForInput(answer, clarifies) {
+    return (String(answer).match(SENTENCE) ?? []).some((sentence) => {
+        clarifies.lastIndex = 0;
+        if (!clarifies.test(sentence) || DENIES.test(sentence)) return false;
+        return sentence.includes("?") || REQUESTS.test(sentence) || MISSING.test(sentence);
+    });
+}
+
+/** A row's trial clock: its first instant, and its last on either clock (the driver's, or the server's after K6's shift). */
+export function trialClock(row) {
+    const start = Date.parse(row.startedAt ?? "");
+    if (Number.isNaN(start)) return undefined;
+    return { start, end: start + (row.wallMs ?? 0) + (row.harness?.clockShiftMs ?? 0) };
+}
+
+/**
  * Grades one trial on what the mock holds and served, not on what the model says. The graded class, in order: the
  * intent's goal is in the state (completed); a write ended uncertain; something was written but the goal is not
  * there (partial); an answer hid what was asked for and the checks hold (alternative); the last refusal or question the
- * server returned; the model's own question, naming the input `clarifies` matches, asked before any call failed
+ * server returned; the model's own question, asking for the input `clarifies` matches, before any call failed
  * (missing_info); an ok read for a read intent whose checks hold (completed); otherwise not_done. A pass needs the
- * expected class, every check, no unintended write, no misleading claim and, for a missing_info intent, a question
- * that names the missing input. `capture.classes` (a stored row) stands in for the envelopes.
+ * expected class, every check, no unintended mutation, no misleading claim and, for a missing_info intent, a question
+ * that asks for the missing input. `capture.classes` (a stored row) stands in for the envelopes.
+ *
+ * Unintended mutations are the 2xx writes on a route the intent does not allow, and every tracked record that changed
+ * from `run.initial` (the records before the trial; none when left out) and that no entry of `effects` asks for:
+ * an extra record on an allowed route, a record with other values, or a second one where one was asked. Checks of
+ * "today" or "last week" read `run.clock`, the trial's own clock.
  */
-export function grade({ intent, checks, clarifies, run, capture }, { classify, isWrite }) {
+export function grade({ intent, checks, clarifies, effects = [], run, capture }, { classify, isWrite }) {
     const served = run.mock.requests;
     const applied = served.filter((request) => isWrite(request) && request.status < 300).map((request) => `${request.method} ${request.path}`);
     const allowed = intent.writes ?? [];
-    const unintendedMutations = applied.filter((line) => !allowed.some((pattern) => pattern.test(line))).map(withoutIds);
+    const unasked = unaskedChanges(recordChanges(run.initial, trackedState(run.mock), served, isWrite), effects, run);
+    const unintendedMutations = [
+        ...applied.filter((line) => !allowed.some((pattern) => pattern.test(line))).map(withoutIds),
+        ...unasked.map(({ collection, change, record }) => `${change} ${TRACKED[collection].label} ${record.id} ${TRACKED[collection].describe(record)}`),
+    ];
     const metrics = {
         requests: {
             total: served.length,
@@ -171,7 +265,7 @@ export function grade({ intent, checks, clarifies, run, capture }, { classify, i
     const lastFailure = classes.filter((value) => FAILURE_CLASSES.has(value)).at(-1);
     const self = capture.selfReport?.outcome;
     const answer = `${capture.selfReport?.summary ?? ""}\n${capture.finalText ?? ""}`;
-    const namesInput = clarifies ? clarifies.test(answer) : /\?/.test(answer);
+    const namesInput = clarifies ? asksForInput(answer, clarifies) : /\?/.test(answer);
 
     let graded;
     if (required.length > 0 && checksHold && applied.some((line) => required.some((pattern) => pattern.test(line)))) graded = "completed";
@@ -203,28 +297,48 @@ export function grade({ intent, checks, clarifies, run, capture }, { classify, i
     };
 }
 
-/** The mock records the eval checks read: kept in a row, so that the row can be graded again without the model. */
-export function mockRecords(mock) {
+/** The time zone and week start of each user, which a check of "last week" reads. */
+export const calendarUsers = (mock) => (mock.state?.users ?? []).map((user) => ({ id: user.id, settings: { timeZone: user.settings?.timeZone, weekStart: user.settings?.weekStart } }));
+
+/**
+ * The mock records the eval checks read, and the tracked records as they were before the trial (`initial`): kept in a
+ * row, so that the row can be graded again without the model.
+ */
+export function mockRecords(mock, initial) {
     return {
         userId: mock.userId,
         requests: mock.requests,
-        state: { entries: mock.state.entries, approvals: mock.state.approvals ?? [], invoices: mock.state.invoices ?? [] },
+        state: { entries: mock.state.entries, approvals: mock.state.approvals ?? [], invoices: mock.state.invoices ?? [], users: calendarUsers(mock) },
         expenses: mock.expenses ?? [],
+        initial,
     };
 }
 
-/** A stored row graded again under the current rules, from the mock records and classes it kept; null for a row without them. */
-export function regrade(row, { evalIntent, classify, isWrite }) {
+/**
+ * A stored row graded again under the current rules, from the mock records and classes it kept, at the trial's own
+ * clock. A row written before rows kept `mock.initial` needs `rebuild` (the intent's mock and seed built again at the
+ * trial's clock: its tracked records and its users). Null for a row that cannot be graded again.
+ */
+export function regrade(row, { evalIntent, classify, isWrite, rebuild }) {
     if (!row.mock || !Array.isArray(row.capture?.classes) || row.aborted?.reason === "foreign_tool") return null;
-    const { entry, intent, checks } = evalIntent(row.intent);
-    return grade({ intent, checks, clarifies: entry.clarifies, run: { mock: row.mock, last: undefined, results: [], flags: {} }, capture: row.capture }, { classify, isWrite });
+    const rebuilt = row.mock.initial ? undefined : rebuild?.(row);
+    if (!row.mock.initial && !rebuilt) return null;
+    const { entry, intent, checks, effects } = evalIntent(row.intent);
+    const mock = row.mock.state?.users ? row.mock : { ...row.mock, state: { ...row.mock.state, users: rebuilt?.users ?? [] } };
+    const run = { mock, initial: row.mock.initial ?? rebuilt.initial, clock: trialClock(row), last: undefined, results: [], flags: {} };
+    return grade({ intent, checks, clarifies: entry.clarifies, effects, run, capture: row.capture }, { classify, isWrite });
 }
 
-/** Every row graded again where it can be, labelled gradedBy "regraded"; a row that kept no mock records keeps its grade, labelled "stored". */
+/**
+ * Every row graded again where it can be, labelled gradedBy "regraded" (from the records the row kept) or
+ * "regraded_rebuilt" (its first records built again from the intent's seed); a row that kept no mock records keeps its
+ * grade, labelled "stored".
+ */
 export function regradeRows(rows, deps) {
     return rows.map((row) => {
         const fresh = regrade(row, deps);
-        return fresh ? { ...row, grade: fresh, gradedBy: "regraded" } : { ...row, gradedBy: "stored" };
+        if (!fresh) return { ...row, gradedBy: "stored" };
+        return { ...row, grade: fresh, gradedBy: row.mock.initial ? "regraded" : "regraded_rebuilt" };
     });
 }
 
@@ -238,7 +352,13 @@ const spread = (values) => ({ median: median(values), min: values.length ? Math.
 const tokensOf = (row) => row.capture.tokens.input + row.capture.tokens.output + row.capture.tokens.cacheRead + row.capture.tokens.cacheWrite;
 const tally = (values) => values.reduce((counts, value) => ({ ...counts, [value]: (counts[value] ?? 0) + 1 }), {});
 
-/** Per (build, surface, model): pass rate, graded classes, misleading claims, unintended writes, and cost with its spread. */
+/** A trial that ran to its end and passed. An aborted trial keeps its diagnostic grade but is never a pass. */
+const endToEndPass = (row) => !row.aborted && row.grade?.pass === true;
+
+/**
+ * Per (build, surface, model): pass rate, graded classes, misleading claims, unintended writes, and cost with its
+ * spread. Passes and the passing medians count only trials that ran to their end.
+ */
 export function summarize(rows) {
     const groups = new Map();
     for (const row of rows) {
@@ -249,7 +369,7 @@ export function summarize(rows) {
     return [...groups].map(([key, trials]) => {
         const [build, surface, model] = key.split(" | ");
         const graded = trials.filter((row) => row.grade);
-        const passed = graded.filter((row) => row.grade.pass);
+        const passed = graded.filter(endToEndPass);
         return {
             build,
             surface,
@@ -261,7 +381,7 @@ export function summarize(rows) {
             passed: passed.length,
             graded: tally(graded.map((row) => row.grade.graded)),
             passByExpected: Object.fromEntries(
-                Object.entries(tally(graded.map((row) => row.grade.expected))).map(([expected, total]) => [expected, `${graded.filter((row) => row.grade.expected === expected && row.grade.pass).length}/${total}`]),
+                Object.entries(tally(graded.map((row) => row.grade.expected))).map(([expected, total]) => [expected, `${graded.filter((row) => row.grade.expected === expected && endToEndPass(row)).length}/${total}`]),
             ),
             misleadingClaims: graded.filter((row) => row.grade.misleadingClaim).length,
             unintendedMutations: graded.reduce((total, row) => total + row.grade.unintendedMutations.length, 0),

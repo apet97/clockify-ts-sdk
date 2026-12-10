@@ -49,13 +49,21 @@ export interface Run {
     advance(ms: number): void;
     /** Per agent call: wall-clock milliseconds. Kept out of the receipt, which must not change with the clock. */
     durations: number[];
+    /**
+     * A model-eval trial's clock: the first and last instants it ran, so that a check of "today" or "last week" reads
+     * the days of the trial and not of the process that grades it. The scripted suite leaves it out.
+     */
+    clock?: { start: number; end: number };
 }
 
 export type Step =
     /** A call the agent makes. On the lean surface a tool that is not listed goes through clockify_tools_read or _write. */
     | { call: string; args?: Args | ((run: Run) => Args) }
-    /** Run an action the last result offered, exactly as given. fill is what the agent adds when it fails naming that input. */
-    | { follow: "confirm" | "next" | "recovery"; tool?: string; fill?: Args }
+    /**
+     * Run an action the last result offered, exactly as given. fill is what the agent adds when it fails naming that
+     * input. repeat: follow it again for as long as each result offers it, as an agent reads a list to its end.
+     */
+    | { follow: "confirm" | "next" | "recovery"; tool?: string; fill?: Args; repeat?: true }
     /** Something outside the agent: an admin, another user, or time. */
     | { outside: string; act: (run: Run) => void };
 
@@ -369,13 +377,19 @@ export async function runIntent(intent: Intent, surface: Surface, listings: Map<
                 await agent("call", tool, routed ? { tool: step.call, arguments: args } : args);
                 continue;
             }
-            const offered = actionsOf(run.last).filter((action) =>
-                step.follow === "confirm" ? carriesToken(action) : action.from === step.follow && !carriesToken(action) && (!step.tool || targetOf(action) === step.tool),
-            );
-            const action = offered[0];
+            const offered = (envelope: Envelope | undefined) =>
+                actionsOf(envelope).filter((action) =>
+                    step.follow === "confirm" ? carriesToken(action) : action.from === step.follow && !carriesToken(action) && (!step.tool || targetOf(action) === step.tool),
+                );
+            const action = offered(run.last)[0];
             if (!action) {
                 metrics.missingActions.push(`no ${step.follow} action${step.tool ? ` for ${step.tool}` : ""} offered`);
                 break;
+            }
+            if (step.repeat) {
+                // Each call counts against CALL_LIMIT, so a server that keeps offering the action fails the intent.
+                for (let next: typeof action | undefined = action; next; next = offered(run.last)[0]) await agent("follow", next.tool, next.args ?? {});
+                continue;
             }
             if (action.needs?.length && step.fill && action.needs.every((field) => field in step.fill!)) {
                 // The action says which input it needs, and the agent has it: one call, with that input added.
