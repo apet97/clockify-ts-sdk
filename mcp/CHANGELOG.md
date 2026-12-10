@@ -19,6 +19,10 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - `clockify_log_work` takes `duration_seconds` without `end` for work that has just ended.
 - The time tools find a task that is named without its project when one visible project has it.
 - The `clockify://guide/which-tool` resource has a section on roles.
+- Repository only, not in the package: `make mcp-agent-qualification` runs 50 scripted user intents against the
+  role-aware mock (`mcp/tests/agent-qualification/`) and writes a receipt with each intent's outcome class, state
+  checks, tool calls, Clockify requests and result bytes. An intent that reproduces a known defect is marked, and the
+  marker fails the suite once the defect is fixed. The stdio sequence tests share one session helper.
 
 ### Changed
 

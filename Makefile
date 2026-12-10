@@ -208,6 +208,13 @@ env-contract:
 dependency-boundary:
 	node --test scripts/check-dependency-boundary.test.mjs scripts/check-coverage-floor.test.mjs
 	node scripts/check-dependency-boundary.mjs
+.PHONY: mcp-agent-qualification
+# Scripted intents against the role-aware mock: outcome classes, state checks and context cost, with a receipt.
+mcp-agent-qualification:
+	mkdir -p output/agent-qualification
+	cd mcp && CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' AGENT_QUALIFICATION_RECEIPT=../output/agent-qualification/receipt.json npx vitest run --maxWorkers=1 tests/agent-qualification
+	node mcp/scripts/agent-qualification-summary.mjs output/agent-qualification/receipt.json > output/agent-qualification/summary.md
+
 .PHONY: mcp-context-budget
 mcp-context-budget: sdk-wrapper-build
 	npm run build -w @apet97/clockify115-mcp

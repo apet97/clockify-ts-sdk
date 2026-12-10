@@ -1,63 +1,16 @@
-import path from "node:path";
+import { describe, expect, it } from "vitest";
 
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { afterEach, describe, expect, it } from "vitest";
+import { MOCK_ROLE_FIXTURES as FX, type MockClockifyServer } from "../../scripts/mock-clockify-server.mjs";
 
-import { createMockClockifyServer, MOCK_ROLE_FIXTURES as FX, type MockClockifyServer } from "../../scripts/mock-clockify-server.mjs";
+import { type Envelope, type MockOptions, type MockRole, stdioSessions } from "./stdio-session.js";
 
 // Each scenario follows the action a tool returned, verbatim, through the stdio transport, and then checks the
 // state that Clockify (the role-aware mock) holds afterwards. A hint that exists is not enough: it must run.
 
-const MCP_ENTRY = path.resolve(import.meta.dirname, "../src/index.ts");
-const MCP_ROOT = path.resolve(import.meta.dirname, "..");
-const MATRIX = path.resolve(import.meta.dirname, "../../spec/evidence/role-access-matrix.json");
 const named = FX as unknown as Record<"client" | "expenseCategory" | "policy", { name: string }>;
 
-type Ref = { type: string; id: string; state?: string };
-type Envelope = {
-    ok: boolean;
-    data?: Record<string, unknown>;
-    ids?: Record<string, string>;
-    changed?: { created?: Ref[]; updated?: Ref[]; deleted?: Ref[] };
-    warnings?: Array<{ code: string; message?: string }>;
-    next?: Array<{ tool: string; args?: Record<string, unknown>; reason?: string }>;
-    error?: { code: string; message: string; status?: number };
-    recovery?: { hint?: string; tool?: string; args?: Record<string, unknown>; retryable?: boolean };
-};
-
-let close: () => Promise<void> = async () => {};
-afterEach(async () => {
-    await close();
-    close = async () => {};
-});
-
-type MockOptions = Omit<NonNullable<Parameters<typeof createMockClockifyServer>[0]>, "roleProfile">;
-
-async function session(role: "owner" | "member" | "project_manager" | "team_manager" | "admin", profile: string, tools = "full", options: MockOptions = {}) {
-    // "admin" is the plain mock: every route answers as it does for a workspace admin.
-    const mock: MockClockifyServer = createMockClockifyServer(role === "admin" ? options : { ...options, roleProfile: { matrix: MATRIX, role, profile } });
-    const baseUrl = await mock.listen(0);
-    const env: Record<string, string> = {};
-    for (const [key, value] of Object.entries(process.env)) if (value !== undefined) env[key] = value;
-    Object.assign(env, {
-        CLOCKIFY_API_KEY: "mock-api-key-for-sequence-tests",
-        CLOCKIFY_WORKSPACE_ID: mock.workspaceId,
-        CLOCKIFY_BASE_URL: baseUrl,
-        CLOCKIFY_MCP_TOOLS: tools,
-    });
-    const transport = new StdioClientTransport({ command: process.execPath, args: ["--import", "tsx", MCP_ENTRY], cwd: MCP_ROOT, env });
-    const client = new Client({ name: "sequence-test", version: "0.0.0" });
-    await client.connect(transport);
-    close = async () => {
-        await client.close();
-        await mock.close();
-    };
-    const call = async (name: string, args: Record<string, unknown> = {}): Promise<Envelope> =>
-        (await client.callTool({ name, arguments: args })).structuredContent as unknown as Envelope;
-    const served = () => mock.requests.map((request) => `${request.method} ${request.status} ${request.case ?? "-"}`);
-    return { call, served, mock, client };
-}
+const open = stdioSessions({ clientName: "sequence-test" });
+const session = (role: MockRole | "admin", profile: string, tools = "full", options: MockOptions = {}) => open(role, profile, { ...options, tools });
 
 type MockEntry = { id: string; taskId?: string; description?: string; timeInterval: { end: string | null } };
 const entryIn = (mock: MockClockifyServer, id: string | undefined) =>

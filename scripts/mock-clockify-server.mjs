@@ -399,6 +399,7 @@ export function createMockClockifyServer(options = {}) {
         role: roleMode?.info ?? null,
         fixtures: roleMode?.fixtures ?? null,
         tasks: roleMode?.tasks ?? null,
+        expenses: roleMode?.expenses ?? null,
         workspace: roleMode?.workspace ?? null,
         async listen(port = 0, host = "127.0.0.1") {
             await new Promise((resolve) => server.listen(port, host, resolve));
