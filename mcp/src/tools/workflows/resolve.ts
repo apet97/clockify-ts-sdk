@@ -635,12 +635,14 @@ export async function resolveTaskAcrossProjects(ctx: Context, taskName: string):
     const wanted = taskName.trim().toLowerCase();
     const holders: Array<{ projectId: string; projectName: string; taskId: string }> = [];
     let capped = false;
+    let scanned = 0;
     const pages = iterPages(
         (request: Parameters<typeof ctx.client.projects.list>[0]) => ctx.client.projects.list(request),
         { workspaceId: ctx.workspaceId, hydrated: true, archived: false },
         { pageSize: 200, maxPages: HYDRATED_PROJECT_PAGES, onTruncated: () => (capped = true) },
     );
     for await (const { items } of pages) {
+        scanned += items.length;
         for (const project of items) {
             const tasks = (project as { tasks?: unknown }).tasks;
             for (const task of Array.isArray(tasks) ? (tasks as AnyRecord[]) : []) {
@@ -655,7 +657,7 @@ export async function resolveTaskAcrossProjects(ctx: Context, taskName: string):
         // Projects past the page limit were not read, so one match may not be the only one, and none may not be none.
         throw new GuidedError(
             "invalid_request",
-            `the search for task ${name} stopped after ${HYDRATED_PROJECT_PAGES * 200} projects, so it cannot tell which project holds it`,
+            `the search for task ${name} stopped after ${scanned} projects, so it cannot tell which project holds it`,
             { hint: "Pass project or project_id with the task.", retryable: false },
         );
     }

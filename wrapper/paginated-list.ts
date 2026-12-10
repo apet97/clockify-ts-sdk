@@ -70,10 +70,11 @@ export class PaginatedList<TItem> implements AsyncIterable<TItem> {
             this.baseRequest,
             mergedOptions,
         )) {
-            for (const item of page.items) {
+            for (const [index, item] of page.items.entries()) {
                 items.push(item);
                 if (limit !== undefined && items.length >= limit) {
-                    limited = true;
+                    // At the last item of the last page nothing was left unread.
+                    limited = page.hasNextPage || index < page.items.length - 1;
                     break outer;
                 }
             }

@@ -399,7 +399,8 @@ describe("a report for a role that may not see amounts", () => {
         // The totals are the time this user may see, with the amounts left out: not "complete".
         expect(report.warnings?.[0]?.message).not.toMatch(/complete/i);
         expect(report.warnings?.[0]?.message).toMatch(/allowed to see/);
-        expect((report as { meta?: { coverage?: unknown } }).meta?.coverage).toEqual({ scan: "complete", hidden: ["amounts"], visibility: "permitted" });
+        // The totals are Clockify's over the permitted entries; the rows are the page asked for, so no scan claim.
+        expect((report as { meta?: { coverage?: unknown } }).meta?.coverage).toEqual({ hidden: ["amounts"], visibility: "permitted" });
     });
 
     it("keeps the refusal when the caller asked for an amount by name", async () => {

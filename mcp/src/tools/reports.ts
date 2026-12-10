@@ -349,8 +349,11 @@ const AMOUNTS_HIDDEN: NonNullable<SuccessOptions["warnings"]> = [
     },
 ];
 
-/** What a report run without amounts covers, in the terms of the review workflow's scan metadata. */
-const AMOUNTS_HIDDEN_COVERAGE = { scan: "complete", hidden: ["amounts"], visibility: "permitted" } as const;
+/**
+ * What a report run without amounts covers, in the terms of the review workflow's receipt. No `scan`: Clockify computes
+ * the totals over every permitted entry, and the rows are the page that was asked for.
+ */
+const AMOUNTS_HIDDEN_COVERAGE = { hidden: ["amounts"], visibility: "permitted" } as const;
 
 /** A time report, run again without amounts when the role may not see them (`runTimeReport` of the SDK). */
 async function timeReport<Request extends { amountShown?: unknown }, Data>(

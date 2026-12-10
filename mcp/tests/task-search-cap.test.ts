@@ -37,6 +37,19 @@ describe("a task searched across projects", () => {
         expect((err as GuidedError).message).not.toMatch(/no open task/);
     });
 
+    it("names how many projects the stopped search read", async () => {
+        // Pages of ten that Clockify marks as not the last one: five of them are fifty projects, not a thousand.
+        const list = ({ page = 1 }: { page?: number }) => {
+            const items = Array.from({ length: 10 }, (_, index) => ({ id: `p${page}-${index}`, name: `P${page}-${index}`, tasks: [] }));
+            return Object.assign(Promise.resolve(items), {
+                withRawResponse: async () => ({ data: items, rawResponse: { headers: new Headers({ "Last-Page": "false" }) } }),
+            });
+        };
+        const ctx = { workspaceId: "ws", client: { projects: { list } } } as unknown as Context;
+        const err = await resolveTaskAcrossProjects(ctx, "Design").catch((error: unknown) => error);
+        expect((err as GuidedError).message).toMatch(/after 50 projects/);
+    });
+
     it("still finds a unique task when every project was read", async () => {
         const { ctx, calls } = workspace((page) => page === 2, 3);
         expect(await resolveTaskAcrossProjects(ctx, "Design")).toMatchObject({ projectId: "p2-0", taskId: "t2" });

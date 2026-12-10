@@ -135,6 +135,12 @@ describe("PaginatedList", () => {
             expect(fetcher).toHaveBeenCalledTimes(2);
         });
 
+        it("a limit reached on the last item of the last page leaves limited unset", async () => {
+            const fetcher = vi.fn(async (req: { page?: number }) => ((req.page ?? 1) === 1 ? ["a", "b"] : []));
+            const list = paginatedList(fetcher, {}, { pageSize: 3 });
+            expect(await list.collect({ limit: 2 })).toEqual({ items: ["a", "b"], truncated: false });
+        });
+
         it("a limit the walk never reaches leaves limited unset", async () => {
             const pages = [["a", "b", "c"], ["d"]];
             const fetcher = vi.fn(async (req: { page?: number }) => pages[(req.page ?? 1) - 1] ?? []);

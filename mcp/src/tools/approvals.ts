@@ -100,9 +100,10 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                         retryable: false,
                     });
                 }
+                const calendar = args.periodStart ? undefined : await ctx.calendar?.();
                 const periodStart =
                     args.periodStart ??
-                    approvalPeriodStart(period, args.date ?? dayIn(new Date(), (await ctx.calendar?.())?.timeZone ?? "UTC"), access?.weekStart);
+                    approvalPeriodStart(period, args.date ?? dayIn(new Date(), calendar?.timeZone ?? "UTC"), calendar?.weekStart ?? access?.weekStart);
                 return {
                     workspaceId: ctx.workspaceId,
                     body: { period, periodStart },

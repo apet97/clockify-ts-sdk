@@ -24,27 +24,24 @@ function knownZone(value: unknown): string | undefined {
 
 const weekDay = (value: unknown): string | undefined => (typeof value === "string" && WEEK_DAYS.includes(value) ? value : undefined);
 
-/** The session's calendar, read once from the current user and the workspace settings; a failed read is read again. */
+/**
+ * The session's calendar. The user's settings are read once (again after a failure); the workspace's week start comes
+ * from the workspace settings memo on every call, so it follows the memo's refreshes and recovers from a failed read.
+ */
 export function createCalendarMemo(
     readUser: () => Promise<unknown>,
     readAccess: (() => Promise<Pick<WorkspaceAccess, "weekStart"> | undefined>) | undefined,
 ): () => Promise<CalendarContext> {
-    let cached: Promise<CalendarContext> | undefined;
-    return () => {
-        cached ??= (async () => {
-            const [user, access] = await Promise.all([
-                readUser().then((value) => ({ ok: true as const, value }), () => ({ ok: false as const })),
-                readAccess?.().catch(() => undefined),
-            ]);
-            const settings = user.ok ? (user.value as { settings?: { timeZone?: unknown; weekStart?: unknown } } | null)?.settings : undefined;
-            const calendar = {
-                timeZone: knownZone(settings?.timeZone) ?? DEFAULT_CALENDAR.timeZone,
-                weekStart: weekDay(access?.weekStart) ?? weekDay(settings?.weekStart) ?? DEFAULT_CALENDAR.weekStart,
-            };
-            if (!user.ok) cached = undefined;
-            return calendar;
-        })();
-        return cached;
+    let userRead: Promise<{ ok: true; value: unknown } | { ok: false }> | undefined;
+    return async () => {
+        const pending = (userRead ??= readUser().then((value) => ({ ok: true as const, value }), () => ({ ok: false as const })));
+        const [user, access] = await Promise.all([pending, readAccess?.().catch(() => undefined)]);
+        if (!user.ok && userRead === pending) userRead = undefined;
+        const settings = user.ok ? (user.value as { settings?: { timeZone?: unknown; weekStart?: unknown } } | null)?.settings : undefined;
+        return {
+            timeZone: knownZone(settings?.timeZone) ?? DEFAULT_CALENDAR.timeZone,
+            weekStart: weekDay(access?.weekStart) ?? weekDay(settings?.weekStart) ?? DEFAULT_CALENDAR.weekStart,
+        };
     };
 }
 

@@ -67,13 +67,16 @@ export async function reviewPeriod(ctx: Context, action: string, args: AnyRecord
         });
     }
     if (!next.length) next.push({ tool: "clockify_log_work", reason: "Log any missing work discovered during review." });
-    const offer = action === "clockify_review_week" && access ? approvalOffer(range, access) : undefined;
+    // The week the review read and the period the submission covers start on the same day of the week.
+    const offer = action === "clockify_review_week" && access
+        ? approvalOffer(range, { ...access, ...((calendar?.weekStart ?? access.weekStart) !== undefined && { weekStart: calendar?.weekStart ?? access.weekStart }) })
+        : undefined;
     if (offer) next.push(...offeredActions([offer]));
     return successResult(action, review, {
         workspaceId: ctx.workspaceId, userId, count: entries.length, ...entryRateMeta(review.entries),
         review: {
             ...range, ...issueCounts, ...coverage,
-            ...(issueCounts.returnedIssues < issueCounts.totalIssues && { limited: true }),
+            ...((issueCounts.returnedIssues < issueCounts.totalIssues || (review.entries !== undefined && review.entries.length < entries.length)) && { limited: true }),
         },
     }, {
         entity: "entry_review", ids: { workspaceId: ctx.workspaceId, userId }, next,
@@ -94,9 +97,10 @@ export function approvalOffer(
     if (!access.approvalPeriod) return undefined;
     const date = range.start.slice(0, 10);
     const periodStart = approvalPeriodStart(access.approvalPeriod, date, access.weekStart).slice(0, 10);
-    const reason =
-        periodStart === date && access.approvalPeriod === "WEEKLY"
-            ? "Submit the reviewed week's timesheet for approval."
-            : `Submit the timesheet for approval. The approval period is ${access.approvalPeriod.toLowerCase().replace("_", "-")}: the submission covers the period that starts ${periodStart}, not only the reviewed week.`;
+    const weekEnd = new Date(Date.parse(`${periodStart}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
+    const sameWeek = access.approvalPeriod === "WEEKLY" && periodStart === date && range.end.slice(0, 10) === weekEnd;
+    const reason = sameWeek
+        ? "Submit the reviewed week's timesheet for approval."
+        : `Submit the timesheet for approval. The approval period is ${access.approvalPeriod.toLowerCase().replace("_", "-")}: the submission covers the period that starts ${periodStart}, not only the reviewed days (${date} to ${range.end.slice(0, 10)}).`;
     return { tool: "clockify_approvals_submit", args: { date, dry_run: true }, reason };
 }

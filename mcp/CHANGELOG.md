@@ -77,9 +77,9 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 ### Fixed
 
 - A report run again without amounts says that its totals cover the time entries the user is allowed to see, with the
-  amounts left out, and its receipt has `meta.coverage` (`scan`, `hidden`, `visibility`). The review receipt has
-  `limited: true` when `max_rows` cut the issue list, apart from `scan`, which says whether a page limit stopped the
-  scan.
+  amounts left out, and its receipt has `meta.coverage` (`hidden`, `visibility`). The review receipt has
+  `limited: true` when `max_rows` cut the issues or the returned entries, apart from `scan`, which says whether a page
+  limit stopped the scan.
 - The review and approval tools count days in the account's time zone and weeks from the workspace's week start.
   `clockify_review_week` reviews the week as the workspace counts it, and the submission it offers covers the reviewed
   period, or says which longer period it covers. `clockify_approvals_submit` rejects an impossible `date` such as

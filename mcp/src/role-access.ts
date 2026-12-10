@@ -26,10 +26,15 @@ export interface WorkspaceAccess {
     approvalRoles?: string[];
     /** The roles that approve expenses, `expenseApprovalSettings.approvalRoles`. */
     expenseApprovalRoles?: string[];
+    /** `expenseApprovalSettings.approvalEnabled`: false when expenses are not approved in this workspace. */
+    expenseApprovalEnabled?: boolean;
     weekStart?: string;
 }
 
-export type WorkspaceAccessMemo = (options?: { fresh?: boolean }) => Promise<WorkspaceAccess | undefined>;
+export type WorkspaceAccessMemo = ((options?: { fresh?: boolean }) => Promise<WorkspaceAccess | undefined>) & {
+    /** The newest read that succeeded, without reading again; undefined when none has. */
+    lastGood?: () => Promise<WorkspaceAccess | undefined> | undefined;
+};
 
 const ROLES_PAGE = "Workspace settings > Roles & permissions";
 const TIME_TRACKING_PAGE = "Workspace settings > Time tracking";
@@ -86,7 +91,7 @@ export function readWorkspaceAccess(workspace: unknown): WorkspaceAccess | undef
     if (settings == null || typeof settings !== "object") return undefined;
     const pages = settings.adminOnlyPages;
     const approval = settings.approvalSettings as { approvalEnabled?: unknown; approvalPeriod?: unknown; approvalRoles?: unknown } | undefined;
-    const expenseApproval = settings.expenseApprovalSettings as { approvalRoles?: unknown } | undefined;
+    const expenseApproval = settings.expenseApprovalSettings as { approvalRoles?: unknown; approvalEnabled?: unknown } | undefined;
     const roleList = (value: unknown) => (Array.isArray(value) ? value.filter((role): role is string => typeof role === "string") : undefined);
     const approvalRoles = roleList(approval?.approvalRoles);
     const expenseApprovalRoles = roleList(expenseApproval?.approvalRoles);
@@ -105,6 +110,7 @@ export function readWorkspaceAccess(workspace: unknown): WorkspaceAccess | undef
         ...(typeof approval?.approvalEnabled === "boolean" ? { approvalEnabled: approval.approvalEnabled } : {}),
         ...(approvalRoles ? { approvalRoles } : {}),
         ...(expenseApprovalRoles ? { expenseApprovalRoles } : {}),
+        ...(typeof expenseApproval?.approvalEnabled === "boolean" ? { expenseApprovalEnabled: expenseApproval.approvalEnabled } : {}),
         ...(typeof settings.weekStart === "string" ? { weekStart: settings.weekStart } : {}),
     };
 }
@@ -116,12 +122,18 @@ export function readWorkspaceAccess(workspace: unknown): WorkspaceAccess | undef
 export function createWorkspaceAccessMemo(readWorkspace: () => Promise<unknown>): WorkspaceAccessMemo {
     let cached: Promise<WorkspaceAccess | undefined> | undefined;
     let lastGood: Promise<WorkspaceAccess | undefined> | undefined;
-    return (options) => {
+    // Reads are numbered as they start, so an older read that ends late does not replace a newer one.
+    let started = 0;
+    let newestGood = 0;
+    const memo = (options?: { fresh?: boolean }) => {
         if (cached === undefined || options?.fresh) {
+            const order = ++started;
             const lookup = readWorkspace().then(readWorkspaceAccess);
             cached = lookup;
             lookup.then(
                 () => {
+                    if (order < newestGood) return;
+                    newestGood = order;
                     lastGood = lookup;
                 },
                 () => {
@@ -131,6 +143,7 @@ export function createWorkspaceAccessMemo(readWorkspace: () => Promise<unknown>)
         }
         return cached;
     };
+    return Object.assign(memo, { lastGood: () => lastGood });
 }
 
 /**
@@ -142,7 +155,8 @@ export async function diagnosticAccess(memo: WorkspaceAccessMemo | undefined): P
     try {
         return { access: await memo({ fresh: true }), settings: "fresh" };
     } catch {
-        const access = await memo().catch(() => undefined);
+        // Only a read that already succeeded is used: a new read here would not be "cached".
+        const access = await memo.lastGood?.()?.catch(() => undefined);
         return access === undefined ? { access } : { access, settings: "cached" };
     }
 }
@@ -430,6 +444,10 @@ function approvalStatement(
         };
     }
     if (pm && approvalRoles.includes("PROJECT_MANAGER")) {
+        if (kind === "expenses") {
+            // Measured for timesheets only: which expenses a project manager may approve is not known.
+            return { state: "unknown", text: "approve expenses: Approve expenses is given to the Project manager role, but which expenses that covers was not measured", source: "docs:approve-timesheets-given-to-the-project-manager" };
+        }
         return { state: "allowed", text: `approve ${kind} that hold time on projects you manage`, source: "matrix:approval.approve_other_switch_on" };
     }
     if (tm && approvalRoles.includes("TEAM_MANAGER")) {
@@ -451,6 +469,7 @@ function ownOnlyEffect(roles: readonly string[] | undefined): string {
     }
     const pm = roles.includes("PROJECT_MANAGER");
     const tm = roles.includes("TEAM_MANAGER");
+    if (tm && pm) return `${where}: you still see the entries and reports of the users you manage, and reports still show the time on projects you manage; other people's entries are refused.`;
     if (tm) return `${where}: you still see the entries and reports of the users you manage; other people's time is refused.`;
     if (pm) return `${where}: other people's entries are refused; reports still show the time on projects you manage.`;
     return `${where}: other people's entries are refused and reports show only your own time.`;
@@ -489,9 +508,15 @@ export function accessReport(known: readonly string[] | "hidden" | "unknown", ac
     const pm = roles?.includes("PROJECT_MANAGER") ?? false;
     const tm = roles?.includes("TEAM_MANAGER") ?? false;
     const statements: AccessStatement[] = [
-        { state: "allowed", text: "track and log time on public projects and on projects you belong to", source: "matrix:entry.update_own" },
-        { state: "allowed", text: "edit and delete your own entries", source: "matrix:entry.update_own" },
-        { state: "allowed", text: "submit your own timesheet, request time off, record your own expenses", source: "matrix:approval.submit_own" },
+        { state: "allowed", text: "log time on public projects and on projects you belong to", source: "matrix:entry.create_on_public_project" },
+        { state: "allowed", text: "start and stop your own timer", source: "docs:time-entries" },
+        { state: "allowed", text: "edit your own entries", source: "matrix:entry.update_own" },
+        { state: "allowed", text: "delete your own entries", source: "matrix:entry.delete_own" },
+        access?.approvalEnabled === false
+            ? { state: "denied", text: "submit your own timesheet (timesheet approval is off in this workspace)", source: "docs:approvals" }
+            : { state: "allowed", text: "submit your own timesheet", source: "matrix:approval.submit_own" },
+        { state: "allowed", text: "request time off", source: "docs:time-off-expenses-and-scheduling" },
+        { state: "allowed", text: "record your own expenses", source: "matrix:expense.create_own" },
         adminOnly("invoices and webhooks (owners and admins only)", "invoices.list"),
         adminOnly("create a shared report link through the API (in the web app: Reports, then the share icon)", "shared_report.create_own"),
     ];
@@ -500,12 +525,17 @@ export function accessReport(known: readonly string[] | "hidden" | "unknown", ac
     else if (access?.managersEditTeamTime === true) statements.push({ state: "allowed", text: "add or change time for the users you manage", source: "matrix:entry.update_other_switch_on" });
     else if (access?.managersEditTeamTime === false) statements.push({ state: "denied", text: "add or change another user's time", source: "matrix:entry.update_other" });
     else statements.push({ state: "conditional", text: "add or change time for the users you manage if Edit time and expenses for others is on", source: SWITCHES_DOC });
-    if (pm) statements.push({ state: "allowed", text: "change the projects you manage: tasks, estimate, members", source: "matrix:project.update_joined" });
+    if (pm) {
+        statements.push({ state: "allowed", text: "change the estimate and the members of the projects you manage", source: "matrix:project.estimate_joined" });
+        if (access?.onlyAdminsCreateTask === false) {
+            statements.push({ state: "allowed", text: "create and edit tasks on the projects you manage", source: "matrix:task.create_joined" });
+        } else {
+            statements.push({ state: "conditional", text: "create and edit tasks on the projects you manage if Create tasks on projects is on for your role", source: "docs:creation-switches-off" });
+        }
+    }
     else statements.push({ state: roles === undefined ? "unknown" : "denied", text: "change a project's settings, estimate or members (its manager or an admin can)", source: "matrix:project.update_not_managed" });
     if (access?.approvalEnabled !== false) statements.push(approvalStatement("timesheets", roles, access?.approvalRoles));
-    if (access?.expenseApprovalRoles !== undefined || roles === undefined || (!pm && !tm)) {
-        statements.push(approvalStatement("expenses", roles, access?.expenseApprovalRoles));
-    }
+    if (access?.expenseApprovalEnabled !== false) statements.push(approvalStatement("expenses", roles, access?.expenseApprovalRoles));
     statements.push({
         state: "conditional",
         text: "approve time off when a time-off policy names you, or a role you hold, as its approver",
@@ -540,10 +570,12 @@ export function accessReport(known: readonly string[] | "hidden" | "unknown", ac
 export function accessSummary(report: AccessReport): string {
     const required = report.requiredFields.length > 0 ? ` Required on every time entry: ${report.requiredFields.join(", ")}.` : "";
     const switches = report.limits.filter((limit) => limit.setting !== ROLE_SETTINGS.requiredFields.name);
+    const named = (list: AccessLimit[]) => list.map((limit) => `"${limit.setting}" (${limit.where})`).join(", ");
+    const applying = switches.filter((limit) => limit.state !== "conditional");
+    const possible = switches.filter((limit) => limit.state === "conditional");
     const limits =
-        switches.length > 0
-            ? ` Switches that limit this role: ${switches.map((limit) => `"${limit.setting}" (${limit.where})`).join(", ")}.`
-            : "";
+        (applying.length > 0 ? ` Switches that limit this role: ${named(applying)}.` : "") +
+        (possible.length > 0 ? ` Switches that may limit this role, where they are off for it: ${named(possible)}.` : "");
     const cached = report.settings === "cached" ? " The settings are cached from an earlier read; reading them again failed." : "";
     return `Role: ${report.role}.${required}${limits}${cached}`;
 }
