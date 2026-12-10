@@ -5,11 +5,6 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ## [Unreleased]
 
-### Changed
-
-- Tests only: `classifyWriteOutcome`'s connect-phase codes, `PartialOperationError`, body-read failure promotion,
-  past Retry-After dates and the invoice item helpers' error messages are now pinned by tests. No runtime change.
-
 ## [0.3.0] — 2026-12-10
 
 ### Added
@@ -67,6 +62,8 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ### Changed
 
+- Tests only: `classifyWriteOutcome`'s connect-phase codes, `PartialOperationError`, body-read failure promotion,
+  past Retry-After dates and the invoice item helpers' error messages are now pinned by tests. No runtime change.
 - Behaviour change for `retryMutationMethods` users and `retryPolicy` users who list `PUT` or `DELETE`: a `PUT` or
   `DELETE` that received a 2xx status is never sent again, by either retry layer, whatever ends the call after the
   status. A body cut off already ended it; a timeout that fires while an `afterResponse` hook runs or while the body
