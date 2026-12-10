@@ -120,6 +120,20 @@ describe("mapBoundedStream", () => {
         ]);
     });
 
+    it.each([
+        ["rejects at once", async (): Promise<number> => { throw new Error("invalid first item"); }],
+        ["returns a rejected promise", (): Promise<number> => Promise.reject(new Error("invalid first item"))],
+        ["throws synchronously", (): Promise<number> => { throw new Error("invalid first item"); }],
+    ])("with stopOnError starts nothing after an fn that %s", async (_label, fail) => {
+        const started: number[] = [];
+        const outcomes = await collect(mapBoundedStream([1, 2, 3], (item) => {
+            started.push(item);
+            return item === 1 ? fail() : Promise.resolve(item);
+        }, { stopOnError: true }));
+        expect(started).toEqual([1]);
+        expect(outcomes).toEqual([{ status: "rejected", index: 0, item: 1, error: new Error("invalid first item") }]);
+    });
+
     it("starts nothing and throws the reason when the signal is already aborted", async () => {
         const reason = new Error("shutdown");
         let started = 0;
@@ -195,6 +209,71 @@ describe("mapBoundedStream", () => {
         }
         expect(running).toBe(0);
         expect(closed).toBe(true);
+    });
+
+    it("aborts the signal of an item whose fn aborts the batch before returning, yields it, then throws", async () => {
+        const controller = new AbortController();
+        const reason = new Error("stop");
+        let sawAbort: boolean | undefined;
+        const outcomes: BulkOutcome<number, never>[] = [];
+        let thrown: unknown;
+        const run = (async () => {
+            try {
+                for await (const outcome of mapBoundedStream([1], async (_n, _index, signal) => {
+                    controller.abort(reason);
+                    sawAbort = signal.aborted;
+                    signal.throwIfAborted();
+                    return await untilAborted(signal);
+                }, { signal: controller.signal })) outcomes.push(outcome);
+            } catch (error) {
+                thrown = error;
+            }
+        })();
+        await Promise.race([run, new Promise((resolve) => setTimeout(resolve, 200))]);
+        expect(sawAbort).toBe(true);
+        expect(outcomes).toEqual([{ status: "rejected", index: 0, item: 1, error: reason }]);
+        expect(thrown).toBe(reason);
+    });
+
+    it.each([
+        ["throws", (): never => { throw new Error("close failed"); }],
+        ["rejects", (): Promise<never> => Promise.reject(new Error("close failed"))],
+    ])("throws the abort reason, not the error, when the input's return() %s", async (_label, close) => {
+        const controller = new AbortController();
+        const reason = new Error("shutdown");
+        let closeCalls = 0;
+        const input = {
+            [Symbol.iterator]() {
+                return {
+                    next: () => ({ done: false as const, value: 1 }),
+                    return: () => {
+                        closeCalls += 1;
+                        return close();
+                    },
+                };
+            },
+        } as unknown as Iterable<number>;
+        const stream = mapBoundedStream(input, async (n) => n, { concurrency: 1, signal: controller.signal });
+        await stream.next();
+        controller.abort(reason);
+        await expect(stream.next()).rejects.toBe(reason);
+        expect(closeCalls).toBe(1);
+    });
+
+    it("when the consumer breaks, drops the outcomes it buffered for work that already finished", async () => {
+        const gate = deferred<void>();
+        const finished: number[] = [];
+        const stream = mapBoundedStream([0, 1, 2], async (n) => {
+            await gate.promise;
+            finished.push(n);
+            return n;
+        }, { concurrency: 3 });
+        const first = stream.next();
+        await tick();
+        gate.resolve();
+        expect((await first).value).toMatchObject({ index: 0 });
+        await stream.return();
+        expect(finished).toEqual([0, 1, 2]);
     });
 
     it("ends on abort without waiting for a slow input, and never starts the item that arrives later", async () => {

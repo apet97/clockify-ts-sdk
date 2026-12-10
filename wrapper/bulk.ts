@@ -36,7 +36,7 @@ export async function mapBounded<T, R>(
     fn: (item: T, index: number) => Promise<R>,
     opts: MapBoundedOptions = {},
 ): Promise<BulkResult<T, R>> {
-    const concurrency = positiveConcurrency(opts.concurrency);
+    const concurrency = positiveConcurrency(opts.concurrency ?? 4);
     const continueOnError = opts.continueOnError ?? true;
     const ok: R[] = [];
     const failures: BulkFailure<T>[] = [];
@@ -95,7 +95,7 @@ async function* streamBounded<T, R>(
         ? items[Symbol.asyncIterator]()
         : items[Symbol.iterator]();
     const ready: BulkOutcome<T, R>[] = [];
-    const inflight = new Map<AbortController, Promise<void>>();
+    const inflight = new Set<AbortController>();
     const state: { failure?: { error: unknown }; stopped: boolean; exhausted: boolean; pulling: boolean } = {
         stopped: false,
         exhausted: false,
@@ -103,21 +103,30 @@ async function* streamBounded<T, R>(
     };
     let nextIndex = 0;
     let wake = (): void => undefined;
+    const sleep = (): Promise<void> => new Promise<void>((resolve) => {
+        wake = resolve;
+    });
     const halted = (): boolean => state.failure !== undefined || state.stopped || state.exhausted;
 
     const start = (item: T, index: number): void => {
         const controller = new AbortController();
-        const result = (async () => fn(item, index, controller.signal))();
         const settle = (outcome: BulkOutcome<T, R>): void => {
             inflight.delete(controller);
             ready.push(outcome);
             if (outcome.status === "rejected" && stopOnError) state.stopped = true;
             wake();
         };
-        inflight.set(controller, result.then(
-            (value) => { settle({ status: "fulfilled", index, item, value }); },
-            (error: unknown) => { settle({ status: "rejected", index, item, error }); },
-        ));
+        const fail = (error: unknown): void => {
+            settle({ status: "rejected", index, item, error });
+        };
+        inflight.add(controller);
+        try {
+            Promise.resolve(fn(item, index, controller.signal)).then((value) => {
+                settle({ status: "fulfilled", index, item, value });
+            }, fail);
+        } catch (error) {
+            fail(error);
+        }
     };
     const pull = async (): Promise<void> => {
         state.pulling = true;
@@ -135,7 +144,7 @@ async function* streamBounded<T, R>(
     const onAbort = (): void => {
         const reason: unknown = signal?.reason;
         state.failure ??= { error: reason };
-        for (const controller of inflight.keys()) controller.abort(reason);
+        for (const controller of inflight) controller.abort(reason);
         wake();
     };
 
@@ -150,20 +159,18 @@ async function* streamBounded<T, R>(
                 continue;
             }
             if (inflight.size === 0 && (!state.pulling || halted())) break;
-            await new Promise<void>((resolve) => {
-                wake = resolve;
-            });
+            await sleep();
         }
         if (state.failure !== undefined) throw state.failure.error;
     } finally {
         state.stopped = true;
         signal?.removeEventListener("abort", onAbort);
-        for (const controller of inflight.keys()) controller.abort();
-        await Promise.all(inflight.values());
+        for (const controller of inflight) controller.abort();
+        while (inflight.size > 0) await sleep();
         if (!state.exhausted) {
-            const closing = Promise.resolve(iterator.return?.());
-            if (state.pulling) void closing.catch(() => undefined);
-            else await closing;
+            const closing = (async () => iterator.return?.())();
+            const quiet = closing.catch(() => undefined);
+            if (!state.pulling) await (state.failure === undefined ? closing : quiet);
         }
     }
 }
