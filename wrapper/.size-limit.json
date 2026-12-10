@@ -82,7 +82,7 @@
   {
     "name": "Subpath: reports (ESM)",
     "path": "dist/esm/reports.js",
-    "limit": "600 B"
+    "limit": "700 B"
   },
   {
     "name": "Subpath: updates (ESM)",
@@ -97,7 +97,7 @@
   {
     "name": "Subpath: timer (ESM)",
     "path": "dist/esm/timer.js",
-    "limit": "600 B"
+    "limit": "950 B"
   },
   {
     "name": "Subpath: operations (ESM)",

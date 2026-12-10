@@ -34,6 +34,12 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
   and changes no retry default. The README section "Staying under the rate limit" gives rates per plan with their
   evidence.
 
+### Changed
+
+- The size-limit ceilings of the `reports` and `timer` subpaths are 700 B and 950 B, the sizes 0.2.0 already ships.
+  `runTimeReport` reading `amountShown` flat or in `body` (690 B) and the required-entry-field helpers of `timer`
+  (921 B) went past the 600 B ceilings in earlier releases without a run of the size gate.
+
 ### Deprecated
 
 - `invoiceItemUnitPriceToWire`, `invoiceItemUnitPriceFromWire` and `INVOICE_ITEM_UNIT_PRICE_WIRE_SCALE`. They keep
