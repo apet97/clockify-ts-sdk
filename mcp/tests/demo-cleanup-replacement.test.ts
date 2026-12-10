@@ -26,6 +26,7 @@ it.each([true, false])("delete rejected=%s: demo cleanup GETs full task/client s
             },
             projects: {
                 list: async () => [{ id: "p-1", name: "DEMO-safe-project", billable: false, public: false }],
+                get: async () => ({ id: "p-1", name: "DEMO-safe-project", billable: false, public: false }),
                 update: async (request: unknown) => {
                     captured.projectUpdate = request;
                     return {};

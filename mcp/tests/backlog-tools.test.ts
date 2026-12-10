@@ -63,6 +63,7 @@ function context(calls: Calls, ledger: PaymentLedger = {}): Context {
                 list: record("projectList", [{ id: PROJECT, name: "Template A" }]),
                 updateTemplate: record("templateMark", { id: PROJECT, isTemplate: true }),
                 updateEstimate: record("estimate", { id: PROJECT }),
+                get: async () => ({ id: PROJECT, name: "Template A" }),
             },
             workspaces: { get: record("workspaceGet", { id: "ws-1", name: "Sandbox" }) },
             timeOffPolicies: { list: async () => [{ id: POLICY, name: "PTO" }] },

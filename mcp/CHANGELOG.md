@@ -66,9 +66,12 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - `clockify_stop_work` with fields and an explicit `end` sets the fields first and stops the timer once. It answered
   404 after the entry had already ended. When the stop fails after the fields were set, `changed` still lists the
   entry.
-- A confirmed update that replaces a whole record (invoice, webhook, holiday, time-off policy, expense category, and the
-  archive step of a project, client or task delete) reads the record again first. When it changed after the preview,
-  nothing is sent and the call answers `conflict`.
+- A confirmed update that replaces a whole record (invoice, webhook, holiday, time-off policy, expense category, a
+  project's members or estimates, the archive step of a project, client or task delete, and the archive steps of
+  `clockify_demo_cleanup`) reads the record again first. When it changed after the preview, also in a field the call
+  sets, nothing is sent and the call answers `conflict`.
+- When the stop after the fields were set may have been applied, `changed` no longer says the entry is running, and it
+  names the entry even when Clockify answered the update with an empty body.
 
 ## [0.1.0] — 2026-12-02
 

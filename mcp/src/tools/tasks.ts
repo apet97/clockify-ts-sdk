@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../arg-shapes.js";
 import type { Context } from "../client.js";
-import { dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
+import { dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 import { isForbidden } from "../role-access.js";
 
 import { pageMeta, pageWithMeta } from "./paging.js";
@@ -228,15 +228,14 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
                     id: args.taskId,
                     projectId: args.projectId,
                     deleteRequest,
-                    ...(archiveRequest ? { archiveRequest } : {}),
+                    ...(archiveRequest ? { archiveRequest, baseline: replacedFields(taskUpdate.body, current, done) } : {}),
                 };
             },
             execute: async (preview) => {
                 if (preview.archiveRequest) {
-                    await unchangedSincePreview("task", preview.id, preview.archiveRequest, async () => ({
-                        ...preview.deleteRequest,
-                        body: taskUpdate.body(await ctx.client.tasks.get(preview.deleteRequest), { status: "DONE" }),
-                    }));
+                    await unchangedSincePreview("task", preview.id, preview.baseline, async () =>
+                        replacedFields(taskUpdate.body, await ctx.client.tasks.get(preview.deleteRequest), { status: "DONE" }),
+                    );
                     await dispatchedWrite(ctx.client.tasks.update(preview.archiveRequest));
                 }
                 try {

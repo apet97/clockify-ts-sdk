@@ -8,7 +8,7 @@ import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../arg-shapes.js";
 import type { Context } from "../client.js";
-import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
+import { dispatchedWrite, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 
 const WEBHOOK_SECRET_FIELDS = ["authToken"] as const;
 export function redactWebhook<T>(value: T): T {
@@ -251,18 +251,17 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
                         webhookId: args.webhookId,
                     } satisfies ClockifyApi.UpdateWebhooksRequest,
                     patch,
+                    baseline: replacedFields((record, given) => webhookBody(ctx.workspaceId, record, given ?? {}), current, patch),
                 };
             },
             execute: async (preview) => {
-                await unchangedSincePreview("webhook", preview.id, preview.request, async () => ({
-                    body: webhookBody(
-                        ctx.workspaceId,
+                await unchangedSincePreview("webhook", preview.id, preview.baseline, async () =>
+                    replacedFields(
+                        (record, given) => webhookBody(ctx.workspaceId, record, given ?? {}),
                         await ctx.client.webhooks.get({ workspaceId: ctx.workspaceId, webhookId: preview.id }),
                         preview.patch,
                     ),
-                    workspaceId: ctx.workspaceId,
-                    webhookId: preview.id,
-                }));
+                );
                 const updated = await dispatchedWrite(ctx.client.webhooks.update(preview.request));
                 return successResult(
                     "clockify_webhooks_update",

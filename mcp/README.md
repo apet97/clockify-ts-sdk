@@ -348,11 +348,13 @@ first, then re-run the same business arguments with the short-lived, single-use
 or rebuilding it again.
 
 A preview of an update that replaces a whole record (an invoice, a webhook, a
-holiday, a time-off policy, an expense category, and the archive step before a
-project, client or task delete) stores the full body. Before sending it, the
-confirmed call reads the record again; when someone changed it after the
-preview, nothing is sent and the call answers `conflict`: run `dry_run` again
-and confirm the new token. Clockify's routes take no version or `If-Match`, so
+holiday, a time-off policy, an expense category, a project's members or
+estimates, the archive step before a project, client or task delete, and the
+archive steps of `clockify_demo_cleanup`) stores the full body and the record
+as it was read. Before sending it, the confirmed call reads the record again;
+when someone changed it after the preview, also in a field the call itself sets,
+nothing is sent and the call answers `conflict`: run `dry_run` again and
+confirm the new token. Clockify's routes take no version or `If-Match`, so
 this re-read narrows the window for a lost edit to the moment between the read
 and the write; it does not close it.
 

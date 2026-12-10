@@ -217,10 +217,32 @@ export class PartialWorkflowError extends Error {
 
 /**
  * A confirmed full-replacement write sends the body built at preview time. Clockify's routes take no version or
- * If-Match, so the record is read again just before the write and the body rebuilt from it: when that differs from the
- * stored body, someone changed the record after the preview, and the stored body would undo their change. The re-read
- * narrows the race to the moment between this read and the write; it does not close it.
+ * If-Match, so the record is read again just before the write. `stored` holds the fields the write replaces, as the
+ * preview read them and before the call's own changes; `rebuild` reads them again the same way. When they differ,
+ * someone changed the record after the preview, and the stored body would undo their change, also in a field this call
+ * sets. The re-read narrows the race to the moment between this read and the write; it does not close it.
  */
+/**
+ * The fields a full replacement sends, as the record holds them before this call's changes. A record that lacks a field
+ * the call supplies is read with the call's value for that field alone.
+ */
+export function replacedFields<Patch extends object>(
+    build: (current: unknown, patch?: Patch) => unknown,
+    current: unknown,
+    patch: Patch,
+): unknown {
+    const supplied: Record<string, unknown> = {};
+    for (;;) {
+        try {
+            return build(current, supplied as Patch);
+        } catch (err) {
+            const key = err instanceof UnsafeUpdateError ? err.field.split(/[.[]/)[0] : undefined;
+            if (key === undefined || !Object.hasOwn(patch, key) || Object.hasOwn(supplied, key)) throw err;
+            supplied[key] = (patch as Record<string, unknown>)[key];
+        }
+    }
+}
+
 export async function unchangedSincePreview(
     entity: string,
     id: string,

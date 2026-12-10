@@ -4,7 +4,7 @@ import { clientUpdate, projectUpdate, taskUpdate } from "@apet97/clockify115-sdk
 
 
 import { isRecord } from "../../is-record.js";
-import { dispatchedWrite, errorResult, PartialWorkflowError, successResult } from "../../result.js";
+import { dispatchedWrite, errorResult, PartialWorkflowError, replacedFields, successResult, unchangedSincePreview } from "../../result.js";
 import { collectPagedList } from "../paging.js";
 
 import {
@@ -41,6 +41,9 @@ class DemoSeedConflict extends Error {
         this.name = "DemoSeedConflict";
     }
 }
+
+/** The archive body sends the name the project has, so the name is part of what a preview read. */
+const projectAsRead = (record: unknown, given?: Parameters<typeof projectUpdate.body>[1]) => projectUpdate.body(record, { ...given, name: (record as { name?: string } | null)?.name });
 
 function demoProjectUpdateRequest(value: AnyRecord, workspaceId: string): ClockifyApi.UpdateProjectsRequest {
     const name = value.name;
@@ -419,6 +422,7 @@ export async function demoCleanup(ctx: Context, args: AnyRecord) {
     }));
     const taskPlans: Array<{
         value: AnyRecord;
+        baseline: unknown;
         updateRequest: ClockifyApi.UpdateTasksRequest;
         deleteRequest: { workspaceId: string; projectId: string; taskId: string };
     }> = [];
@@ -433,6 +437,7 @@ export async function demoCleanup(ctx: Context, args: AnyRecord) {
             });
             taskPlans.push({
                 value: task,
+                baseline: replacedFields(taskUpdate.body, current, { status: "DONE" }),
                 updateRequest: {
                     workspaceId: ctx.workspaceId,
                     projectId,
@@ -449,11 +454,13 @@ export async function demoCleanup(ctx: Context, args: AnyRecord) {
     }));
     const projectPlans = projects.map((project) => ({
         value: project,
+        baseline: replacedFields(projectAsRead, project, { archived: true }),
         updateRequest: demoProjectUpdateRequest(project, ctx.workspaceId),
         deleteRequest: { workspaceId: ctx.workspaceId, projectId: idOf(project) },
     }));
     const clientPlans: Array<{
         value: AnyRecord;
+        baseline: unknown;
         updateRequest: ClockifyApi.UpdateClientsRequest;
         deleteRequest: { workspaceId: string; clientId: string };
     }> = [];
@@ -465,6 +472,7 @@ export async function demoCleanup(ctx: Context, args: AnyRecord) {
         });
         clientPlans.push({
             value: client,
+            baseline: replacedFields(clientUpdate.body, current, { archived: true }),
             updateRequest: {
                 workspaceId: ctx.workspaceId,
                 clientId,
@@ -498,6 +506,23 @@ export async function executeDemoCleanup(
     const updated: EntityRef[] = [];
     const deleted: EntityRef[] = [];
     const warnings: Warning[] = [];
+
+    // The stored replacements would write back what the preview read; check every one before the first write.
+    for (const plan of preview.execution.tasks) {
+        await unchangedSincePreview("task", idOf(plan.value), plan.baseline, async () =>
+            replacedFields(taskUpdate.body, await ctx.client.tasks.get(plan.deleteRequest), { status: "DONE" }),
+        );
+    }
+    for (const plan of preview.execution.projects) {
+        await unchangedSincePreview("project", idOf(plan.value), plan.baseline, async () =>
+            replacedFields(projectAsRead, await ctx.client.projects.get(plan.deleteRequest), { archived: true }),
+        );
+    }
+    for (const plan of preview.execution.clients) {
+        await unchangedSincePreview("client", idOf(plan.value), plan.baseline, async () =>
+            replacedFields(clientUpdate.body, await ctx.client.clients.get(plan.deleteRequest), { archived: true }),
+        );
+    }
 
     for (const plan of preview.execution.entries) {
         await cleanupEntity("entry", plan.value, deleted, updated, warnings, () =>

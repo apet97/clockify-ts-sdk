@@ -1,4 +1,4 @@
-import { clockifyErrorDetail } from "@apet97/clockify115-sdk/errors";
+import { classifyWriteOutcome, clockifyErrorDetail } from "@apet97/clockify115-sdk/errors";
 import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { timeEntryUpdate } from "@apet97/clockify115-sdk/updates";
 import { z } from "zod";
@@ -203,8 +203,9 @@ export async function stopWork(ctx: Context, args: AnyRecord) {
             // The end stays out of that update, so the stop below is the one write that ends the entry.
             const running = await findRunningEntry(ctx, userId);
             if (running) {
-                const { updated, body } = await updateEntry(ctx, running, { ...args, end: undefined });
-                repaired = ref("entry", updated, body.description ?? "");
+                const { updated, body, entryId } = await updateEntry(ctx, running, { ...args, end: undefined });
+                // An acknowledged update can come back with an empty body; the ID sent is the one changed.
+                repaired = { ...ref("entry", updated, body.description ?? ""), id: entryId };
             }
             outcome = await stopObservedTimer(ctx, userId, end, running);
         } else {
@@ -217,9 +218,13 @@ export async function stopWork(ctx: Context, args: AnyRecord) {
     return stopReceipt(ctx, userId, outcome);
 }
 
-/** The fields were set on the running entry before the stop failed; the error keeps that change in `changed`. */
+/**
+ * The fields were set on the running entry before the stop failed; the error keeps that change in `changed`. The entry
+ * is said to be running only when Clockify refused the stop; a lost answer may have stopped it.
+ */
 function keepRepair(err: unknown, repaired: EntityRef): PartialWorkflowError {
-    const updated = [{ ...repaired, state: "running" }];
+    const refused = err instanceof GuidedError || classifyWriteOutcome(err) === "definitely-failed";
+    const updated = [refused ? { ...repaired, state: "running" } : repaired];
     if (err instanceof PartialWorkflowError) return new PartialWorkflowError(err.message, err.cause, mergeChanged(err.changed, { updated }));
     return new PartialWorkflowError(
         `Entry ${repaired.id}: the fields were set, but the timer was not stopped: ${err instanceof GuidedError ? err.message : clockifyErrorDetail(err)}`,

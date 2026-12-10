@@ -1,6 +1,7 @@
 import { ClockifyApiError } from "@apet97/clockify115-sdk";
 import { describe, expect, it } from "vitest";
 
+import { PartialWorkflowError } from "../src/result.js";
 import { startWork, stopWork, switchWork } from "../src/tools/workflows/time-tracking.js";
 import type { WorkflowContext } from "../src/tools/workflows/types.js";
 
@@ -215,5 +216,41 @@ describe("non-admin self-timer lookup (onlyAdminsSeeAllTimeEntries=true)", () =>
             expect(calls.updateForUser).toHaveLength(1);
             expect(calls.updateForUser[0]).toMatchObject({ workspaceId: "ws-1", userId: "user-1" });
         }
+    });
+});
+
+describe("clockify_stop_work with fields, when the stop's answer is lost", () => {
+    const running = {
+        id: "te-7",
+        userId: "user-1",
+        description: "",
+        billable: false,
+        projectId: "p-1",
+        taskId: "",
+        tagIds: [],
+        customFieldValues: [],
+        type: "REGULAR",
+        timeInterval: { start: "2026-06-01T08:00:00.000Z", end: null },
+    };
+
+    it("keeps the repair under the entry's own ID, and does not claim the timer still runs", async () => {
+        const { ctx } = makeCtx({
+            inProgress: async () => [running],
+            updateForUser: async () => {
+                throw new ClockifyApiError({ statusCode: 503, body: { message: "unavailable" } });
+            },
+        });
+        // The repair is acknowledged with an empty body.
+        (ctx.client.timeEntries as unknown as { update: () => Promise<unknown> }).update = async () => undefined;
+
+        const failure = await stopWork(ctx, { description: "Repaired" }).then(
+            () => undefined,
+            (error: unknown) => error,
+        );
+
+        expect(failure).toBeInstanceOf(PartialWorkflowError);
+        const updated = (failure as PartialWorkflowError).changed?.updated ?? [];
+        expect(updated.map((item) => item.id)).toEqual(["te-7"]);
+        expect(updated[0]).not.toHaveProperty("state", "running");
     });
 });

@@ -129,6 +129,63 @@ describe("a full-replacement write confirmed after someone else changed the reco
         expect(mock.state.lastInvoicePut).toMatchObject({ subject: "New subject", note: "Edited by someone else" });
     });
 
+    it("refuses the stale body when the other writer changed the same field the preview sets", async () => {
+        const { call, mock } = await session("admin", "-");
+        const invoice = mock.state.invoices[0] as { id: string; subject: string };
+
+        const preview = await call("clockify_invoices_update", { invoiceId: invoice.id, subject: "New subject", dry_run: true });
+        invoice.subject = "Subject set by someone else";
+        const refused = await call(preview.next![0]!.tool, preview.next![0]!.args);
+
+        expect(refused.error?.code).toBe("conflict");
+        expect(mock.state.lastInvoicePut).toBeNull();
+        expect(invoice.subject).toBe("Subject set by someone else");
+    });
+
+    it("refuses a membership replacement after someone else changed the project's members", async () => {
+        const { call, mock } = await session("owner", "a");
+        const project = (mock.state.projects as Array<{ id: string; memberships: Array<{ userId: string }> }>).find((item) => item.id === FX.projects.joined.id)!;
+        const others = project.memberships.filter((member) => member.userId !== FX.otherUserId);
+
+        const preview = await call("clockify_projects_memberships_update", { projectId: project.id, memberships: others.map((member) => ({ userId: member.userId })), dry_run: true });
+        expect(preview.ok).toBe(true);
+        project.memberships = [...project.memberships, { ...project.memberships[0]!, userId: "0000000000000000000000ff" }];
+        const refused = await call(preview.next![0]!.tool, preview.next![0]!.args);
+
+        expect(refused.error?.code).toBe("conflict");
+        expect(project.memberships.map((member) => member.userId)).toContain("0000000000000000000000ff");
+    });
+
+    it("refuses an estimate replacement after someone else changed that estimate", async () => {
+        const { call, mock } = await session("owner", "a");
+        const project = (mock.state.projects as Array<{ id: string; timeEstimate: { estimate: string } }>).find((item) => item.id === FX.projects.joined.id)!;
+
+        const preview = await call("clockify_projects_estimates_update", { projectId: project.id, timeEstimate: "PT40H", dry_run: true });
+        expect(preview.ok).toBe(true);
+        project.timeEstimate = { ...project.timeEstimate, estimate: "PT10H" };
+        const refused = await call(preview.next![0]!.tool, preview.next![0]!.args);
+
+        expect(refused.error?.code).toBe("conflict");
+        expect(project.timeEstimate.estimate).toBe("PT10H");
+    });
+
+    it("refuses a demo cleanup after a matched project was renamed, before anything is deleted", async () => {
+        const { call, mock } = await session("owner", "a");
+        const seeded = await call("clockify_demo_seed", { prefix: "DEMO-safe" });
+        expect(seeded.error).toBeUndefined();
+        const preview = await call("clockify_demo_cleanup", { prefix: "DEMO-safe", dry_run: true });
+        expect(preview.error, JSON.stringify(mock.requests.filter((request: { status: number }) => request.status === 404))).toBeUndefined();
+        const project = (mock.state.projects as Array<{ id: string; name: string }>).find((item) => item.name.startsWith("DEMO-safe"))!;
+        project.name = "Renamed by someone else";
+        const before = mock.requests.length;
+
+        const refused = await call(preview.next![0]!.tool, preview.next![0]!.args);
+
+        expect(refused.error?.code).toBe("conflict");
+        expect(mock.requests.slice(before).filter((request: { method: string }) => request.method !== "GET")).toEqual([]);
+        expect(project.name).toBe("Renamed by someone else");
+    });
+
     it("refuses the stale archive body of a project delete", async () => {
         const { call, mock } = await session("admin", "-");
         const project = mock.state.projects[0] as { id: string; name: string; note?: string };

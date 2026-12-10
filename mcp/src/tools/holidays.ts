@@ -1,7 +1,7 @@
 import { findHoliday } from "@apet97/clockify115-sdk/lookup";
 import type { ClockifyApi, ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import { resolveUserFilter } from "@apet97/clockify115-sdk/resolve";
-import { holidayUpdate } from "@apet97/clockify115-sdk/updates";
+import { holidayUpdate, type HolidayPatch } from "@apet97/clockify115-sdk/updates";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
@@ -15,6 +15,7 @@ import {
     entityId,
     errorResult,
     successResult,
+    replacedFields,
     unchangedSincePreview,
     writeReceipt,
 } from "../result.js";
@@ -27,6 +28,17 @@ import { resolveAssignees, userRefHelpers } from "./user-refs.js";
 const HOLIDAY_CREATE_NAME_MAX_LENGTH = 100;
 const HOLIDAY_UPDATE_NAME_MAX_LENGTH = 50;
 const HOLIDAY_COLOR_SCHEMA = z.string().regex(/^#[0-9A-Fa-f]{6}$/, "color must be #RRGGBB");
+
+/**
+ * The holiday as read, before this call's changes. An assignment Clockify left out is the one this call sends, and the
+ * color, which the body carries only when it is set, is the one the holiday has.
+ */
+function holidayBaseline(holiday: unknown, assigned: { userIds?: string[]; userGroupIds?: string[] }, patch: HolidayPatch): unknown {
+    const record = holiday as Record<string, unknown>;
+    const missing = Object.entries(assigned).filter(([key]) => record[key] === undefined);
+    const color = typeof record.color === "string" ? record.color : undefined;
+    return replacedFields((current, given?: HolidayPatch) => holidayUpdate.body(current, { ...given, color }), { ...record, ...Object.fromEntries(missing) }, patch);
+}
 
 export function registerHolidaysTools(server: McpServer, ctx: Context): void {
     const { listUsers, meUserId } = userRefHelpers(ctx);
@@ -244,17 +256,12 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                     ...(assignees.userIds && { userIds: assignees.userIds }),
                     ...(assignees.userGroupIds && { userGroupIds: assignees.userGroupIds }),
                 };
-                return { action: "update", entity: "holiday", id: args.holidayId, request, patch, assigned };
+                return { action: "update", entity: "holiday", id: args.holidayId, request, patch, assigned, baseline: holidayBaseline(existing, assigned, patch) };
             },
             execute: async (preview) => {
-                await unchangedSincePreview("holiday", preview.id, preview.request, async () => {
+                await unchangedSincePreview("holiday", preview.id, preview.baseline, async () => {
                     const now = await findHoliday(ctx.client, { workspaceId: ctx.workspaceId, holidayId: preview.id });
-                    if (now === undefined) return undefined;
-                    return {
-                        workspaceId: ctx.workspaceId,
-                        holidayId: preview.id,
-                        ...holidayUpdate.body({ ...now, ...preview.assigned }, preview.patch),
-                    };
+                    return now === undefined ? undefined : holidayBaseline(now, preview.assigned, preview.patch);
                 });
                 const updated = await dispatchedWrite(ctx.client.holidays.update(preview.request));
                 return successResult(

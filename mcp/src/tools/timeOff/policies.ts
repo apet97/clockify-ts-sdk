@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
-import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, unchangedSincePreview, writeReceipt } from "../../result.js";
+import { dispatchedWrite, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../../result.js";
 import { resolveAssignees } from "../user-refs.js";
 
 function policyScope(ids: string[]): ClockifyApi.PoliciesUserIdsSchema {
@@ -182,17 +182,13 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
                         policyId: args.policyId,
                     } satisfies ClockifyApi.UpdateTimeOffPoliciesRequest,
                     patch,
+                    baseline: replacedFields(timeOffPolicyUpdate.body, existing, patch),
                 };
             },
             execute: async (preview) => {
-                await unchangedSincePreview("time-off policy", preview.id, preview.request, async () => ({
-                    ...timeOffPolicyUpdate.body(
-                        await ctx.client.timeOffPolicies.get({ workspaceId: ctx.workspaceId, policyId: preview.id }),
-                        preview.patch,
-                    ),
-                    workspaceId: ctx.workspaceId,
-                    policyId: preview.id,
-                }));
+                await unchangedSincePreview("time-off policy", preview.id, preview.baseline, async () =>
+                    replacedFields(timeOffPolicyUpdate.body, await ctx.client.timeOffPolicies.get({ workspaceId: ctx.workspaceId, policyId: preview.id }), preview.patch),
+                );
                 const updated = await dispatchedWrite(ctx.client.timeOffPolicies.update(preview.request));
                 return successResult(
                     "clockify_time_off_policies_update",

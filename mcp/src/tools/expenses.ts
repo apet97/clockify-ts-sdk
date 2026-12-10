@@ -8,7 +8,7 @@ import { z } from "zod";
 
 import { zNumberLike } from "../arg-shapes.js";
 import type { Context } from "../client.js";
-import { deleteAfterUpdateError, dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
+import { deleteAfterUpdateError, dispatchedWrite, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 
 import { pageWithMeta } from "./paging.js";
 import { UnresolvedCurrentUserError, userRefHelpers } from "./user-refs.js";
@@ -395,13 +395,13 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                     id: args.categoryId,
                     request: req,
                     patch,
+                    baseline: replacedFields(expenseCategoryUpdate.body, current, patch),
                 };
             },
             execute: async (preview) => {
-                await unchangedSincePreview("expense category", preview.id, preview.request, async () => {
+                await unchangedSincePreview("expense category", preview.id, preview.baseline, async () => {
                     const now = await findExpenseCategory(ctx.client, { workspaceId: ctx.workspaceId, categoryId: preview.id });
-                    if (now === undefined) return undefined;
-                    return { body: expenseCategoryUpdate.body(now, preview.patch), workspaceId: ctx.workspaceId, categoryId: preview.id };
+                    return now === undefined ? undefined : replacedFields(expenseCategoryUpdate.body, now, preview.patch);
                 });
                 const updated = await dispatchedWrite(ctx.client.expenseCategories.update(preview.request));
                 return successResult(
