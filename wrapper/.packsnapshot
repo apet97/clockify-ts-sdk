@@ -30,6 +30,8 @@ dist/cjs/internal/authenticated-boundary-fetch.d.ts
 dist/cjs/internal/authenticated-boundary-fetch.js
 dist/cjs/internal/host-env.d.ts
 dist/cjs/internal/host-env.js
+dist/cjs/internal/invoice-taxes.d.ts
+dist/cjs/internal/invoice-taxes.js
 dist/cjs/internal/is-record.d.ts
 dist/cjs/internal/is-record.js
 dist/cjs/internal/name-key.d.ts
@@ -1545,6 +1547,8 @@ dist/esm/internal/authenticated-boundary-fetch.d.ts
 dist/esm/internal/authenticated-boundary-fetch.js
 dist/esm/internal/host-env.d.ts
 dist/esm/internal/host-env.js
+dist/esm/internal/invoice-taxes.d.ts
+dist/esm/internal/invoice-taxes.js
 dist/esm/internal/is-record.d.ts
 dist/esm/internal/is-record.js
 dist/esm/internal/name-key.d.ts

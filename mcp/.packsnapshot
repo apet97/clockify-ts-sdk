@@ -35,6 +35,8 @@ dist/arg-shapes.d.ts
 dist/arg-shapes.js
 dist/bounded-stream.d.ts
 dist/bounded-stream.js
+dist/calendar.d.ts
+dist/calendar.js
 dist/client.d.ts
 dist/client.js
 dist/diagnose.d.ts
