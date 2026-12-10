@@ -424,3 +424,51 @@ describe("generated request: a response that arrives after its call was abandone
         expect(cancel).not.toHaveBeenCalled();
     });
 });
+
+describe("generated request: a write answered 2xx whose body then stalls, on a client built directly", () => {
+    // Built without createClockifyClient, no composed fetch marks the attempt
+    // with its 2xx: only the generated loop's own record of the status stops an
+    // opted-in PUT or DELETE from being sent again after its timeout.
+    const writes = {
+        PUT: (client: ClockifyApiClient) => client.tags.update({ workspaceId: WORKSPACE, tagId: "t1", name: "t" }),
+        DELETE: (client: ClockifyApiClient) => client.tags.delete({ workspaceId: WORKSPACE, tagId: "t1" }),
+    };
+
+    it.each(Object.keys(writes) as Array<keyof typeof writes>)(
+        "sends a %s once and rejects with a timeout that keeps the 200",
+        async (method) => {
+            vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+            try {
+                const methods: string[] = [];
+                // The first answer is a 200 whose body never ends; a later one is whole.
+                const send = vi.fn(async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+                    methods.push(input instanceof Request ? input.method : String(init?.method));
+                    const body = methods.length === 1
+                        ? new ReadableStream<Uint8Array>({
+                            start: (controller) => controller.enqueue(new TextEncoder().encode('{"id":')),
+                        })
+                        : '{"id":"t1"}';
+                    return new Response(body, { status: 200, headers: { "content-type": "application/json" } });
+                });
+                const client = new ClockifyApiClient({
+                    apiKey: "test-key",
+                    fetch: send as typeof fetch,
+                    maxRetries: 1,
+                    retryMutationMethods: true,
+                    timeoutInSeconds: 0.05,
+                });
+                const outcome = writes[method](client).then(() => undefined, (error: unknown) => error);
+                // Past the timeout and any retry delay.
+                await vi.advanceTimersByTimeAsync(10_000);
+                const error = await outcome;
+
+                expect(methods).toEqual([method]);
+                expect(error).toBeInstanceOf(ClockifyApiTimeoutError);
+                expect(error).toMatchObject({ statusCode: 200 });
+                expect(classifyWriteOutcome(error)).toBe("possibly-committed");
+            } finally {
+                vi.useRealTimers();
+            }
+        },
+    );
+});

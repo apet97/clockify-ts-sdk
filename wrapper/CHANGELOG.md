@@ -54,7 +54,8 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
   reported a failure for a delete that had succeeded, and a `PUT` repeated a committed write. The call now rejects
   after one dispatch with the `ClockifyApiTimeoutError`, whose new optional `statusCode` keeps the 2xx;
   `classifyClockifyError` says `connection_error` with that `statusCode`, and `classifyWriteOutcome` says
-  `possibly-committed`. A `GET`, `HEAD` or `OPTIONS` whose 2xx body times out is retried as before.
+  `possibly-committed`. A `GET`, `HEAD` or `OPTIONS` whose 2xx body times out is retried as before. The rule holds
+  for a `ClockifyApiClient` built directly, without `createClockifyClient`, and a test now covers that client too.
 
 ### Deprecated
 
