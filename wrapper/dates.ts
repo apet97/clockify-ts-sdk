@@ -239,23 +239,19 @@ export function isExactWeeklyRange(startValue: unknown, endValue: unknown): bool
 
 /**
  * The instant (an ISO 8601 UTC string) at which a calendar day (YYYY-MM-DD) starts in an IANA time zone, such as
- * "2023-10-11T07:00:00.000Z" for 2023-10-11 in America/Los_Angeles. Throws a RangeError for a day that is not in the
- * calendar or a zone that does not exist.
+ * "2023-10-11T07:00:00.000Z" for 2023-10-11 in America/Los_Angeles: the earliest instant whose local date there is that
+ * day, so the millisecond before it is on the day before. Where daylight saving skips midnight, as in America/Santiago
+ * on 2023-09-03, that is the first instant after the skip (01:00 local); where midnight happens twice, the first one.
+ * Throws a RangeError for a day that is not in the calendar or a zone that does not exist.
  */
 export function startOfDayIn(day: string, timeZone: string): string {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !isRealDay(day)) {
         throw new RangeError(`startOfDayIn: ${JSON.stringify(day)} is not a real YYYY-MM-DD day`);
     }
-    const wallClock = Date.parse(`${day}T00:00:00.000Z`);
-    let instant = wallClock;
-    for (let pass = 0; pass < 2; pass += 1) instant = wallClock - zoneOffsetMs(instant, timeZone);
-    return new Date(instant).toISOString();
-}
-
-function zoneOffsetMs(instant: number, timeZone: string): number {
     const format = new Intl.DateTimeFormat("en-US", {
         timeZone,
         hourCycle: "h23",
+        era: "short",
         year: "numeric",
         month: "numeric",
         day: "numeric",
@@ -263,9 +259,34 @@ function zoneOffsetMs(instant: number, timeZone: string): number {
         minute: "numeric",
         second: "numeric",
     });
-    const part = (type: string) => Number(format.formatToParts(new Date(instant)).find((item) => item.type === type)?.value);
-    const wallClock = Date.UTC(part("year"), part("month") - 1, part("day"), part("hour"), part("minute"), part("second"));
-    return wallClock - Math.floor(instant / 1000) * 1000;
+    const midnight = Date.parse(`${day}T00:00:00.000Z`);
+    // Whether the local date at an instant is the day or a later one.
+    const reached = (instant: number) => localWallClock(format, instant) >= midnight;
+    let instant = midnight;
+    for (let pass = 0; pass < 2; pass += 1) instant = midnight - (localWallClock(format, instant) - instant);
+    if (!reached(instant) || reached(instant - 1)) {
+        // Midnight was skipped, or it happens twice and the passes found the second one: find the day's first
+        // millisecond between 17 hours before and 41 hours after midnight in UTC (offsets stay within 16 hours).
+        let before = midnight - 17 * 3_600_000;
+        instant = midnight + 41 * 3_600_000;
+        while (instant - before > 1) {
+            const middle = before + Math.floor((instant - before) / 2);
+            if (reached(middle)) instant = middle;
+            else before = middle;
+        }
+    }
+    return new Date(instant).toISOString();
+}
+
+/** The local date and time at an instant, in milliseconds as if it were UTC: the instant plus the zone's offset. */
+function localWallClock(format: Intl.DateTimeFormat, instant: number): number {
+    const parts = format.formatToParts(new Date(instant));
+    const part = (type: string) => parts.find((item) => item.type === type)?.value;
+    const year = Number(part("year"));
+    const wallClock = new Date(0);
+    wallClock.setUTCFullYear(part("era") === "BC" ? 1 - year : year, Number(part("month")) - 1, Number(part("day")));
+    wallClock.setUTCHours(Number(part("hour")), Number(part("minute")), Number(part("second")), ((instant % 1000) + 1000) % 1000);
+    return wallClock.getTime();
 }
 
 // Time zones run from UTC-12 to UTC+14.
@@ -281,17 +302,45 @@ const LATEST_INSTANT = Date.parse("9999-12-31T23:59:59.999Z");
  * answer then holds extra entries, which {@link entryStartsIn} removes.
  */
 export function entryListBounds(window: { start: string; end: string }): { start: string; end: string } {
-    const widen = (value: string, by: number) =>
-        new Date(Math.min(LATEST_INSTANT, Math.max(EARLIEST_INSTANT, Date.parse(value) + by))).toISOString();
+    const widen = (value: string, by: number) => {
+        const { ms, rest } = preciseInstant(value);
+        // A bound finer than a millisecond moves out to the next whole one, so the list still covers it.
+        const outward = by > 0 && rest !== "" ? 1 : 0;
+        return new Date(Math.min(LATEST_INSTANT, Math.max(EARLIEST_INSTANT, ms + outward + by))).toISOString();
+    };
     return { start: widen(window.start, -ENTRY_LIST_SLACK_MS), end: widen(window.end, ENTRY_LIST_SLACK_MS) };
 }
 
-/** Whether a time entry starts at or after `window.start` and before `window.end`. A bound left out does not limit. */
+/**
+ * Whether a time entry starts at or after `window.start` and before `window.end`. A bound left out does not limit.
+ * Fractions of a second finer than a millisecond count.
+ */
 export function entryStartsIn(
     entry: { timeInterval?: { start?: string | null } | null },
     window: { start?: string; end?: string },
 ): boolean {
-    const start = Date.parse(entry.timeInterval?.start ?? "");
-    if (Number.isNaN(start)) return false;
-    return (window.start === undefined || start >= Date.parse(window.start)) && (window.end === undefined || start < Date.parse(window.end));
+    const start = preciseInstant(entry.timeInterval?.start ?? "");
+    if (Number.isNaN(start.ms)) return false;
+    return (
+        (window.start === undefined || compareInstants(start, preciseInstant(window.start)) >= 0) &&
+        (window.end === undefined || compareInstants(start, preciseInstant(window.end)) < 0)
+    );
+}
+
+/** An ISO 8601 instant as whole milliseconds (NaN if it does not parse) and the digits of its fraction after those. */
+function preciseInstant(value: string): { ms: number; rest: string } {
+    const digits = /\.(\d+)(?=[zZ]?$|[+-]\d{2}:?\d{2}$)/.exec(value)?.[1] ?? "";
+    return {
+        ms: Date.parse(digits.length > 3 ? value.replace(`.${digits}`, `.${digits.slice(0, 3)}`) : value),
+        rest: digits.slice(3).replace(/0+$/, ""),
+    };
+}
+
+/** Negative, zero or positive as `left` is before, at or after `right`; NaN, which no bound accepts, if either does not parse. */
+function compareInstants(left: { ms: number; rest: string }, right: { ms: number; rest: string }): number {
+    if (left.ms !== right.ms) return left.ms - right.ms;
+    const width = Math.max(left.rest.length, right.rest.length);
+    const a = left.rest.padEnd(width, "0");
+    const b = right.rest.padEnd(width, "0");
+    return a < b ? -1 : a > b ? 1 : 0;
 }

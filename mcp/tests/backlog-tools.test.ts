@@ -110,6 +110,26 @@ describe("invoice line items", () => {
         expect(calls.itemAdd?.[0]).toMatchObject({ body: { quantity: 150, unitPrice: 123456 } });
     });
 
+    it("refuses a quantity that rounds to 0.00 before sending it, since Clockify keeps hundredths", async () => {
+        const calls: Calls = {};
+        const res = await addItem(calls, 0.004, 5000);
+        expect(res.isError).toBe(true);
+        expect(envelope(res)).toMatchObject({ ok: false, error: { code: "invalid_request" } });
+        expect(JSON.stringify(envelope(res))).toContain("0.005");
+        expect(calls.itemAdd).toBeUndefined();
+    });
+
+    it.each([
+        [0.01, 1],
+        [0.005, 1],
+        [0.015, 2],
+    ])("sends the smallest billable quantities: %s as %s hundredth(s)", async (quantity, wire) => {
+        const calls: Calls = {};
+        const res = await addItem(calls, quantity, 5000);
+        expect(res.isError).toBeFalsy();
+        expect(calls.itemAdd?.[0]).toMatchObject({ body: { quantity: wire, unitPrice: 5000 } });
+    });
+
     it("reports the line in units and minor units on the receipt", async () => {
         const res = await addItem({}, 3, 5000);
         expect(envelope(res).meta).toMatchObject({ item: { description: "Consulting", quantity: 3, unitPrice: 5000 } });

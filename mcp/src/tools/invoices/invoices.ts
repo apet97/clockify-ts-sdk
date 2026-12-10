@@ -15,7 +15,13 @@ const INVOICE_STATUSES = ["UNSENT", "SENT", "PAID", "PARTIALLY_PAID", "VOID", "O
 const INVOICE_SORT_COLUMNS = ["ID", "CLIENT", "DUE_ON", "ISSUE_DATE", "AMOUNT", "BALANCE"] as const;
 const INVOICE_SORT_ORDERS = ["ASCENDING", "DESCENDING"] as const;
 
-// Measured 2026-12-10: a PUT with taxPercent above 0 turned an item's applyTaxes from NONE to TAX1.
+// Measured 2026-12-10: a PUT with taxPercent above 0 turned an item's applyTaxes from NONE to TAX1. The preview says
+// what the save would do; the receipt of a save that went through says what it did.
+const ITEMS_WOULD_BE_TAXED: Warning = {
+    code: "invoice_items_taxed",
+    message:
+        "Saving an invoice with a tax above 0 sets applyTaxes of every line item to TAX1, so every item of this invoice would be taxed. Check the items with clockify_invoices_items_list.",
+};
 const ITEMS_TAXED: Warning = {
     code: "invoice_items_taxed",
     message:
@@ -260,7 +266,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                     request,
                     patch,
                     baseline: replacedFields(invoiceUpdate.body, existing, patch),
-                    warnings: taxesItems ? [ITEMS_TAXED] : [],
+                    warnings: taxesItems ? [ITEMS_WOULD_BE_TAXED] : [],
                 };
             },
             execute: async (preview) => {
@@ -272,7 +278,9 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                     "clockify_invoices_update",
                     updated,
                     { workspaceId: ctx.workspaceId, invoiceId: preview.id },
-                    writeReceipt("updated", "invoice", preview.id, { warnings: preview.warnings }),
+                    writeReceipt("updated", "invoice", preview.id, {
+                        warnings: preview.warnings.map((warning) => (warning.code === ITEMS_TAXED.code ? ITEMS_TAXED : warning)),
+                    }),
                 );
             },
         },

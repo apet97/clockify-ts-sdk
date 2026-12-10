@@ -143,6 +143,27 @@ describe("clockify_invoices_update — GET-then-PUT (no silent zeroing / field w
         expect(envelope(res).warnings).toEqual([{ code: "invoice_items_taxed", message: expect.stringContaining("TAX1") }]);
     });
 
+    it("says in the preview that the items would be taxed, and only after the write that they are", async () => {
+        const captured: Record<string, unknown> = {};
+        const items = [{ applyTaxes: "NONE", quantity: 100, unitPrice: 5000 }];
+        const client = await connect(invoicesContext(captured, { items, tax: 0 }));
+        const args = { invoiceId: "inv-1", taxPercent: 10 };
+
+        const preview = await client.callTool({ name: "clockify_invoices_update", arguments: { ...args, dry_run: true } });
+        expect(preview.isError).toBeFalsy();
+        expect(captured.update).toBeUndefined();
+        const previewed = (envelope(preview).data as { preview?: { warnings?: unknown } }).preview?.warnings;
+        expect(previewed).toEqual([{ code: "invoice_items_taxed", message: expect.stringContaining("would be taxed") }]);
+        expect(JSON.stringify(envelope(preview))).not.toContain("now taxed");
+
+        const token = (envelope(preview).data as { confirm_token: string }).confirm_token;
+        const executed = await client.callTool({ name: "clockify_invoices_update", arguments: { ...args, confirm_token: token } });
+        expect(executed.isError).toBeFalsy();
+        expect(captured.update).toBeDefined();
+        expect(envelope(executed).warnings).toEqual([{ code: "invoice_items_taxed", message: expect.stringContaining("is now taxed") }]);
+        expect(JSON.stringify(envelope(executed))).not.toContain("would be taxed");
+    });
+
     it("gives no tax warning when the saved tax is 0 or the invoice has no items", async () => {
         const items = [{ applyTaxes: "NONE" }];
         const untaxed = await callGuarded(await connect(invoicesContext({}, { items, tax: 0 })), {

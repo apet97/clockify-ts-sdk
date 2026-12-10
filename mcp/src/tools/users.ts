@@ -1,4 +1,3 @@
-import { clockifyErrorDetail } from "@apet97/clockify115-sdk/errors";
 import { toMinor } from "@apet97/clockify115-sdk/money";
 import { DAYS_OF_WEEK, defined, type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import { resolveUserRef } from "@apet97/clockify115-sdk/resolve";
@@ -23,10 +22,12 @@ const roleInput = {
     sourceType: z.enum(["USER_GROUP"]).optional(),
 };
 
-// Clockify refuses a status that the member already has: 400 "Membership status already ACTIVE".
+// Clockify refuses a status that the member already has: 400 "Membership status already ACTIVE". Only that whole
+// message, for the status asked for, means unchanged; any other 400 stays a failure.
 function alreadyHasStatus(err: unknown, status: string): boolean {
-    const statusCode = (err as { statusCode?: unknown } | null)?.statusCode;
-    return statusCode === 400 && clockifyErrorDetail(err).toLowerCase().includes(`membership status already ${status.toLowerCase()}`);
+    const { statusCode, body } = (err ?? {}) as { statusCode?: unknown; body?: unknown };
+    const message = typeof body === "string" ? body : (body as { message?: unknown } | null)?.message;
+    return statusCode === 400 && typeof message === "string" && message.trim().toLowerCase() === `membership status already ${status.toLowerCase()}`;
 }
 
 export function registerUsersTools(server: McpServer, ctx: Context): void {

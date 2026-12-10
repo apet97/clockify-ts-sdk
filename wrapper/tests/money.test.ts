@@ -122,6 +122,23 @@ describe("invoice item wire encoding", () => {
         expect(() => invoiceItemToWire({ quantity: "3" as unknown as number, unitPrice: 1 })).toThrow(TypeError);
         expect(() => invoiceItemFromWire({ quantity: 1.5, unitPrice: 1 })).toThrow(RangeError);
     });
+
+    // 2^46 × 100: below it every whole number of hundredths survives the ÷100 to units and the ×100 back.
+    const EXACT_WIRE_QUANTITY = 2 ** 46 * 100;
+
+    it("reads back and resends every wire quantity below 2^46 × 100 unchanged", () => {
+        for (const quantity of [0, 1, -1, 150, 9_999, EXACT_WIRE_QUANTITY, EXACT_WIRE_QUANTITY - 1, -(EXACT_WIRE_QUANTITY - 1), EXACT_WIRE_QUANTITY - 99]) {
+            expect(invoiceItemToWire(invoiceItemFromWire({ quantity, unitPrice: 1 })).quantity, String(quantity)).toBe(quantity);
+        }
+    });
+
+    it("refuses a wire quantity that units cannot hold exactly instead of changing it", () => {
+        // 9007199254740991 / 100 is the same number as 90071992547409.9, which would go back as 9007199254740990.
+        for (const quantity of [Number.MAX_SAFE_INTEGER, -Number.MAX_SAFE_INTEGER, EXACT_WIRE_QUANTITY + 1]) {
+            expect(() => invoiceItemFromWire({ quantity, unitPrice: 1 }), String(quantity)).toThrow(RangeError);
+            expect(() => invoiceItemFromWire({ quantity, unitPrice: 1 })).toThrow(/^invoiceItemFromWire: quantity /);
+        }
+    });
 });
 
 describe("CLOCKIFY_AMOUNT_UNITS", () => {

@@ -188,7 +188,8 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
         for (const body of [
             { code: 4005, message: "Can't edit approved time entry." },
             { code: 4005, message: "" },
-            { message: "Can't edit approved time entry." },
+            { code: "4005" },
+            { error: { code: 4005, message: "Can't edit approved time entry." } },
         ]) {
             const classified = classifyClockifyError(new ClockifyApiError({ statusCode: 403, body }));
             expect(classified?.code, JSON.stringify(body)).toBe("entry_approved");
@@ -201,6 +202,21 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
             "auth_or_permission",
         );
         expect(getStableErrorCode(new ClockifyApiError({ statusCode: 400, body: { message: "Can't edit approved time entry." } }))).toBe(
+            "invalid_request",
+        );
+        // Only 403 code 4005 was measured. The same words without that code, or with another code, are not this refusal.
+        for (const body of [
+            { message: "Can't edit approved time entry." },
+            { code: 501, message: "Can't edit approved time entry." },
+            { code: 4006, message: "Can't edit approved time entry." },
+            "Can't edit approved time entry.",
+        ]) {
+            expect(getStableErrorCode(new ClockifyApiError({ statusCode: 403, body })), JSON.stringify(body)).toBe("auth_or_permission");
+        }
+        expect(
+            getStableErrorCode(new ClockifyApiError({ statusCode: 403, message: "Can't edit approved time entry." })),
+        ).toBe("auth_or_permission");
+        expect(getStableErrorCode(new ClockifyApiError({ statusCode: 400, body: { code: 4005, message: "Can't edit approved time entry." } }))).toBe(
             "invalid_request",
         );
     });

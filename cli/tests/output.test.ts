@@ -619,6 +619,17 @@ describe("JSON error envelope keeps the HTTP status and Clockify body code (M3)"
         });
     });
 
+    it("says entry_approved only for Clockify's 403 code 4005, not for the same words without that code", async () => {
+        const codeFor = async (body: unknown) => {
+            errored = [];
+            await reportFailure(new ClockifyApiError({ statusCode: 403, body }), json);
+            return (JSON.parse(errored[0] ?? "") as { code?: unknown }).code;
+        };
+        expect(await codeFor({ code: 4005, message: "Can't edit approved time entry." })).toBe("entry_approved");
+        expect(await codeFor({ message: "Can't edit approved time entry." })).toBe("auth_or_permission");
+        expect(await codeFor({ code: 501, message: "Can't edit approved time entry." })).toBe("auth_or_permission");
+    });
+
     it("omits both fields when the failure has neither (usage and local errors stay clean)", async () => {
         expect(await reportFailure(new Error("boom"), json)).toBe(1);
         const payload = JSON.parse(errored[0] ?? "") as Record<string, unknown>;

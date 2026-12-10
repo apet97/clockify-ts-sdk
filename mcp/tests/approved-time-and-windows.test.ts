@@ -133,6 +133,41 @@ describe("a day reviewed in the user's own time zone", () => {
         expect(result.data?.totals?.entries).toBe(3);
     });
 
+    // Santiago moved its clocks from 00:00 to 01:00 on 2023-09-03 (that day starts at 04:00Z) and from 00:00 back to
+    // 23:00 of the day before on 2024-04-07 (2024-04-06 has two 23:30s and ends at 04:00Z).
+    const SANTIAGO = [
+        ["Saturday morning", "2023-09-02T13:00:00Z"],
+        ["Saturday 23:30", "2023-09-03T03:30:00Z"],
+        ["Sunday 01:00", "2023-09-03T04:00:00Z"],
+        ["Sunday morning", "2023-09-03T12:00:00Z"],
+        ["First 23:30", "2024-04-07T02:30:00Z"],
+        ["Second 23:30", "2024-04-07T03:30:00Z"],
+        ["Sunday 00:00", "2024-04-07T04:00:00Z"],
+    ] as const;
+
+    it.each(["user_wall_clock", "instant"] as const)(
+        "counts each Santiago entry in the day and week of its local date across a skipped and a repeated hour (%s)",
+        async (entryListWindow) => {
+            const { call, mock } = await session("owner", { userTimeZone: "America/Santiago", entryListWindow });
+            seedDay(mock, SANTIAGO.map(([description, start]) => [description, start, true] as const));
+            mock.workspace!.workspaceSettings.weekStart = "SUNDAY";
+            const names = async (tool: string, args: Record<string, unknown>) => {
+                const result = await call(tool, { ...args, include_entries: true, max_rows: 50 });
+                expect(result.error).toBeUndefined();
+                return result.data?.entries?.map((entry) => entry.description).sort();
+            };
+
+            expect(await names("clockify_review_day", { date: "2023-09-02" })).toEqual(["Saturday 23:30", "Saturday morning"]);
+            expect(await names("clockify_review_day", { date: "2023-09-03" })).toEqual(["Sunday 01:00", "Sunday morning"]);
+            expect(await names("clockify_review_week", { week_start: "2023-08-27" })).toEqual(["Saturday 23:30", "Saturday morning"]);
+            expect(await names("clockify_review_week", { week_start: "2023-09-03" })).toEqual(["Sunday 01:00", "Sunday morning"]);
+            expect(await names("clockify_review_day", { date: "2024-04-06" })).toEqual(["First 23:30", "Second 23:30"]);
+            expect(await names("clockify_review_day", { date: "2024-04-07" })).toEqual(["Sunday 00:00"]);
+            expect(await names("clockify_review_week", { week_start: "2024-03-31" })).toEqual(["First 23:30", "Second 23:30"]);
+            expect(await names("clockify_review_week", { week_start: "2024-04-07" })).toEqual(["Sunday 00:00"]);
+        },
+    );
+
     it("clockify_fix_entry finds the entry that starts between start_after and start_before, not one that starts hours later", async () => {
         const { call, mock } = await session("owner", { userTimeZone: "America/Los_Angeles", entryListWindow: "user_wall_clock" });
         seedDay(mock, [["Pick me", "2023-10-11T10:00:00Z", true], ["Pick me", "2023-10-11T17:00:00Z", false]]);

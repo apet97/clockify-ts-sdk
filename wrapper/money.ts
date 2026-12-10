@@ -59,33 +59,46 @@ export interface InvoiceItemAmounts {
     unitPrice: number;
 }
 
+// Up to 2^46 × 100 in magnitude, every whole number of hundredths survives the ÷100 to units and the ×100 back. Past
+// it some do not: 9007199254740991 ÷ 100 is the same number as 90071992547409.9, which goes back as 9007199254740990.
+const MAX_WIRE_QUANTITY = 2 ** 46 * 100;
+
 function assertWireQuantity(value: number, context: string): number {
-    if (!Number.isSafeInteger(value)) {
+    if (!Number.isInteger(value) || Math.abs(value) > MAX_WIRE_QUANTITY) {
         throw new RangeError(
-            `${context}: quantity ${value} on the wire is outside the exact-integer envelope (±${Number.MAX_SAFE_INTEGER}); ` +
+            `${context}: quantity ${value} on the wire is outside the exact envelope (±${MAX_WIRE_QUANTITY}); ` +
                 "Clockify sends and stores an invoice item quantity as a whole number of hundredths.",
         );
     }
     return value;
 }
 
+/** An invoice item whose quantity was rescaled: the quantity is a number, every other field keeps its type. */
+type RescaledQuantity<Item> = { [Key in keyof Item]: Key extends "quantity" ? number : Item[Key] };
+
 /**
  * Encodes an invoice item for the wire: the quantity (units or hours, 1.5 for an hour and a half) is sent ×100 and
  * rounded to an integer, the unit price (minor units) is sent unchanged. Other fields are kept. Measured on
  * 2026-12-10: `{quantity: 100, unitPrice: 5000}` prints QUANTITY 1.00, UNIT PRICE 50.00 and AMOUNT 50.00 on the
- * invoice, and Clockify computes amount = quantity × unitPrice / 100.
+ * invoice, and Clockify computes amount = quantity × unitPrice / 100. Throws a RangeError for a unit price that is not
+ * whole minor units or a quantity past 2^46 in magnitude.
  */
-export function invoiceItemToWire<Item extends InvoiceItemAmounts>(item: Item): Item {
+export function invoiceItemToWire<Item extends InvoiceItemAmounts>(item: Item): RescaledQuantity<Item> {
     assertNumber(item.quantity, "invoiceItemToWire");
     assertNumber(item.unitPrice, "invoiceItemToWire");
     const quantity = assertWireQuantity(roundHalfAwayFromZero(scaleByHundred(item.quantity)), "invoiceItemToWire");
-    return { ...item, quantity, unitPrice: assertSafeMinorUnits(item.unitPrice, "invoiceItemToWire") };
+    assertSafeMinorUnits(item.unitPrice, "invoiceItemToWire");
+    return { ...item, quantity } as RescaledQuantity<Item>;
 }
 
-/** Reads an invoice item from the wire back in units (quantity ÷ 100) and minor units (unit price unchanged). */
-export function invoiceItemFromWire<Item extends InvoiceItemAmounts>(wire: Item): Item {
+/**
+ * Reads an invoice item from the wire back in units (quantity ÷ 100) and minor units (unit price unchanged). Throws a
+ * RangeError for a wire quantity past 2^46 × 100 in magnitude, which units cannot always hold exactly.
+ */
+export function invoiceItemFromWire<Item extends InvoiceItemAmounts>(wire: Item): RescaledQuantity<Item> {
     const quantity = assertWireQuantity(wire.quantity, "invoiceItemFromWire") / 100;
-    return { ...wire, quantity, unitPrice: assertSafeMinorUnits(wire.unitPrice, "invoiceItemFromWire") };
+    assertSafeMinorUnits(wire.unitPrice, "invoiceItemFromWire");
+    return { ...wire, quantity } as RescaledQuantity<Item>;
 }
 
 /**
