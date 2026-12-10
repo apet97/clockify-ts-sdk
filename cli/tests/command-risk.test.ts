@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ClockifyClient } from "../src/client.js";
 import {
     collectClassifiedLeaves,
+    declareMutation,
     isMutationCommand,
     leafCommand,
     type CliCommandRisk,
@@ -167,6 +168,19 @@ describe("isMutationCommand", () => {
 
     it("treats an unregistered command as a read", () => {
         expect(isMutationCommand(new Command("unregistered"))).toBe(false);
+    });
+
+    it("follows a declared mutation over the registered risk and a raw api method", () => {
+        const read = leafCommand(new Command(), "leaf", "read");
+        declareMutation(read, true);
+        expect(isMutationCommand(read)).toBe(true);
+        const write = leafCommand(new Command(), "leaf", "write");
+        declareMutation(write, false);
+        expect(isMutationCommand(write)).toBe(false);
+        const api = new Command("api");
+        api.args = ["POST", "/path"];
+        declareMutation(api, false);
+        expect(isMutationCommand(api)).toBe(false);
     });
 });
 

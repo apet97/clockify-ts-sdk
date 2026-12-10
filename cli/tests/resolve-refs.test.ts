@@ -8,6 +8,7 @@ import {
     resolveTagIds,
     resolveTaskId,
 } from "../src/commands/resolve-refs.js";
+import type { LookupError } from "../src/failure.js";
 
 const ID = "b".repeat(24);
 
@@ -28,6 +29,15 @@ function clientWith(lists: {
         tasks: { list: list(lists.tasks) },
         tags: { list: list(lists.tags) },
     } as unknown as ClockifyClient;
+}
+
+async function lookupFailure(pending: Promise<string>): Promise<LookupError> {
+    return pending.then(
+        (id) => {
+            throw new Error(`resolved to ${id}`);
+        },
+        (error: unknown) => error as LookupError,
+    );
 }
 
 function pagedRows(rows: unknown[], calls: ListCall[]): (req: ListCall) => Promise<unknown[]> {
@@ -270,5 +280,60 @@ describe("resolve-refs direct entry points", () => {
 
         await expect(resolveTagIds(client, "ws-1", [])).resolves.toEqual([]);
         expect(calls).toEqual([]);
+    });
+
+    it.each([
+        ["client", () => resolveClientId(clientWith({ clients: [{ id: "c-1", name: "Acme Co" }, { id: "c-2", name: "Acme Co" }] }), "ws-1", "Acme Co"), ["c-1", "c-2"], "clk115 clients list --name 'Acme Co' --json"],
+        ["task", () => resolveTaskId(clientWith({ tasks: [{ id: "tk-1", name: "QA" }, { id: "tk-2", name: "QA" }] }), "ws-1", "p 1", "QA"), ["tk-1", "tk-2"], "clk115 tasks list 'p 1' --name QA --json"],
+    ] as const)("names the command that lists every %s of a repeated name", async (_noun, resolve, ids, lookup) => {
+        const err = await lookupFailure(resolve());
+        expect(err.lookupState).toBe("ambiguous");
+        expect(err.candidates).toStrictEqual({ ids, lookup });
+    });
+
+    it("keeps at most five candidates for a repeated name", async () => {
+        const rows = Array.from({ length: 7 }, (_, index) => ({ id: `c-${index}`, name: "Dup" }));
+        const err = await lookupFailure(resolveClientId(clientWith({ clients: rows }), "ws-1", "Dup"));
+        expect(err.candidates?.ids).toStrictEqual(["c-0", "c-1", "c-2", "c-3", "c-4"]);
+    });
+
+    describe("when the task list is closed to the role", () => {
+        const refused = new ClockifyApiError({ statusCode: 403, body: { message: "Access Denied", code: 501 } });
+        const client = (failure: unknown, project: () => Promise<unknown>) =>
+            ({
+                tasks: {
+                    list: async () => {
+                        throw failure;
+                    },
+                },
+                projects: { get: project },
+            }) as unknown as ClockifyClient;
+
+        it("gives the ids of a repeated name alone, with no command that would be refused again", async () => {
+            const err = await lookupFailure(resolveTaskId(client(refused, async () => ({ tasks: [{ id: "tk-1", name: "QA" }, { id: "tk-2", name: "QA" }] })), "ws-1", "p-1", "QA"));
+            expect(err).toMatchObject({ lookupState: "ambiguous", message: 'multiple tasks named "QA" on project p-1; provide the 24-character id instead' });
+            expect(err.candidates).toStrictEqual({ ids: ["tk-1", "tk-2"] });
+        });
+
+        it("reads every embedded task, however many there are", async () => {
+            const tasks = Array.from({ length: 200 }, (_, index) => ({ id: `tk-${index}`, name: `Task ${index}` }));
+            await expect(resolveTaskId(client(refused, async () => ({ tasks })), "ws-1", "p-1", "Task 7")).resolves.toBe("tk-7");
+        });
+
+        it("rethrows the refusal when the project read fails too", async () => {
+            await expect(resolveTaskId(client(refused, async () => Promise.reject(new Error("offline"))), "ws-1", "p-1", "QA")).rejects.toBe(refused);
+        });
+    });
+
+    it("rethrows a failure that is not an object as it is", async () => {
+        const client = {
+            tasks: {
+                list: async () => {
+                    // eslint-disable-next-line @typescript-eslint/only-throw-error -- the non-Error failure is the case under test
+                    throw null;
+                },
+            },
+        } as unknown as ClockifyClient;
+        await expect(resolveTaskId(client, "ws-1", "p-1", "QA")).rejects.toBeNull();
     });
 });

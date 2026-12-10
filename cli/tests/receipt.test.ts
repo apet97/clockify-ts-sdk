@@ -1,7 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 
+import type { CliConfig } from "../src/config.js";
 import type { OutputOptions } from "../src/output.js";
-import { printReceipt } from "../src/receipt.js";
+import {
+    followUpCommand,
+    followUpSelectors,
+    followUpText,
+    printReceipt,
+    rememberedFollowUp,
+    rememberFollowUp,
+    shellWord,
+} from "../src/receipt.js";
 
 describe("printReceipt", () => {
     const jsonOutput: OutputOptions = { mode: "json", color: false };
@@ -138,5 +147,86 @@ describe("printReceipt", () => {
         } finally {
             spy.mockRestore();
         }
+    });
+});
+
+describe("followUpSelectors", () => {
+    it.each<[string, CliConfig, string[]]>([
+        ["names the default host when nothing routes the run", {}, ["--region", "global"]],
+        ["names the profile and workspace before the host", { profile: "work", workspaceId: "ws-1" }, ["--profile", "work", "--workspace", "ws-1", "--region", "global"]],
+        ["keeps a base url at its origin when its path is the root", { baseUrl: "https://clockify.example/" }, ["--base-url", "https://clockify.example"]],
+        ["keeps the path of a base url, ahead of a region", { baseUrl: "https://clockify.example/api/v1?x=1", region: "eu" }, ["--base-url", "https://clockify.example/api/v1"]],
+        ["falls back to the region when the base url does not parse", { baseUrl: "not a url", region: "eu" }, ["--region", "eu"]],
+        ["falls back to the default host when the base url does not parse", { baseUrl: "" }, ["--region", "global"]],
+        ["names a region alone", { region: "eu" }, ["--region", "eu"]],
+        ["names a subdomain alone", { subdomain: "acme" }, ["--subdomain", "acme"]],
+        ["names a region and a subdomain", { region: "eu", subdomain: "acme" }, ["--region", "eu", "--subdomain", "acme"]],
+    ])("%s", (_name, config, words) => {
+        expect(followUpSelectors(config)).toStrictEqual(words);
+    });
+});
+
+describe("remembered follow-up selectors", () => {
+    it("returns the selectors kept for a program, and none for another program or no program", () => {
+        const program = {};
+        const selectors = ["--profile", "work"];
+        rememberFollowUp(program, selectors);
+        expect(rememberedFollowUp(program)).toBe(selectors);
+        expect(rememberedFollowUp({})).toBeUndefined();
+        expect(rememberedFollowUp(undefined)).toBeUndefined();
+    });
+});
+
+describe("shellWord", () => {
+    it.each([
+        ["Deploy-1_a.b/c:d@e%f+g=h,i", "Deploy-1_a.b/c:d@e%f+g=h,i"],
+        ["my project", "'my project'"],
+        ["ab c", "'ab c'"],
+        ["a bc", "'a bc'"],
+        ["it's", "'it'\"'\"'s'"],
+        ["", "''"],
+    ])("writes %j as %s", (value, word) => {
+        expect(shellWord(value)).toBe(word);
+    });
+});
+
+describe("followUpCommand", () => {
+    const followUp = ["--profile", "my work"];
+
+    it("puts the selectors of the run in front of a clk115 command, once", () => {
+        expect(followUpCommand("clk115 tags list", { followUp })).toBe("clk115 --profile 'my work' tags list");
+        expect(followUpCommand("clk115 --profile 'my work' tags list", { followUp })).toBe("clk115 --profile 'my work' tags list");
+    });
+
+    it("leaves a command as it is without selectors or outside clk115", () => {
+        expect(followUpCommand("clk115 tags list", {})).toBe("clk115 tags list");
+        expect(followUpCommand("clk115 tags list", { followUp: [] })).toBe("clk115 tags list");
+        expect(followUpCommand("clockify115 tags list", { followUp })).toBe("clockify115 tags list");
+    });
+
+    it("addresses the next commands of a json receipt", () => {
+        const spy = vi.spyOn(console, "log").mockImplementation(() => undefined);
+        try {
+            printReceipt(
+                { ok: true, action: "tags.create", entity: "tag", ids: { tagId: "t-1" }, data: { id: "t-1" }, next: [{ command: "clk115 tags get t-1", reason: "read it" }] },
+                { mode: "json", color: false, followUp },
+            );
+            const payload = JSON.parse(spy.mock.calls[0]?.[0] as string);
+            expect(payload.next).toEqual([{ command: "clk115 --profile 'my work' tags get t-1", reason: "read it" }]);
+        } finally {
+            spy.mockRestore();
+        }
+    });
+});
+
+describe("followUpText", () => {
+    it("puts the selectors of the run in front of every quoted clk115 command", () => {
+        expect(followUpText("Run `clk115 tags list --json`, then `clk115 tags get t-1`; not `clockify115 x`.", { followUp: ["--workspace", "ws-1"] })).toBe(
+            "Run `clk115 --workspace ws-1 tags list --json`, then `clk115 --workspace ws-1 tags get t-1`; not `clockify115 x`.",
+        );
+    });
+
+    it("leaves a text as it is without selectors", () => {
+        expect(followUpText("Run `clk115 tags list`.", {})).toBe("Run `clk115 tags list`.");
     });
 });

@@ -14,15 +14,15 @@ interface NamedRow {
 const MAX_CANDIDATES = 5;
 
 async function resolveName<TRequest extends PaginatedRequest>(
-    fetcher: (request: TRequest) => PromiseLike<readonly NamedRow[]>,
+    source: ((request: TRequest) => PromiseLike<readonly NamedRow[]>) | readonly NamedRow[],
     baseRequest: Omit<TRequest, "page" | "page-size">,
     ref: string,
     noun: string,
     projectId?: string,
-    listed = true,
 ): Promise<string> {
-    // A role the list is closed to gets the IDs alone: the lookup would be refused again.
-    const lookup = listed ? `clk115 ${noun === "task" ? `tasks list ${shellWord(projectId ?? "")}` : `${noun}s list`} --name ${shellWord(ref)} --json` : undefined;
+    // Rows in hand come from a read the list is closed to: that role gets the IDs alone, as the lookup would be refused again.
+    const listed = typeof source === "function";
+    const lookup = listed ? `clk115 ${noun}s list ${projectId === undefined ? "" : `${shellWord(projectId)} `}--name ${shellWord(ref)} --json` : undefined;
     const name = JSON.stringify(ref);
     const scope = projectId === undefined ? "in workspace" : `on project ${projectId}`;
     const options = {
@@ -34,7 +34,7 @@ async function resolveName<TRequest extends PaginatedRequest>(
     };
     // The page that holds the second match is read to its end for more candidates; no later page is requested.
     const ids: string[] = [];
-    for await (const page of iterPages(fetcher, baseRequest, options)) {
+    for await (const page of listed ? iterPages(source, baseRequest, options) : [{ items: source }]) {
         for (const row of page.items) {
             if (!row.id || !row.name || ids.includes(row.id) || ids.length === MAX_CANDIDATES) continue;
             if (matchByName([{ name: row.name, archived: row.archived === true }], ref).kind !== "none") ids.push(row.id);
@@ -74,8 +74,7 @@ export async function resolveTaskId(
         const project: { tasks?: unknown } | undefined = await client.projects.get({ workspaceId, projectId, hydrated: true }).catch(() => undefined);
         const tasks = project?.tasks;
         if (!Array.isArray(tasks)) throw err;
-        const embedded = async (request: PaginatedRequest): Promise<readonly NamedRow[]> => ((request.page ?? 1) === 1 ? (tasks as NamedRow[]) : []);
-        return resolveName(embedded, {}, ref, "task", projectId, false);
+        return resolveName(tasks as NamedRow[], {}, ref, "task", projectId);
     }
 }
 
