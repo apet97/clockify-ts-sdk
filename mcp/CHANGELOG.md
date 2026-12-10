@@ -22,6 +22,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Changed
 
+- Requires `@apet97/clockify115-sdk` `^0.2.0`, which holds the SDK additions these changes use.
 - The `access` report of `clockify_status` and `clockify_doctor` has `statements`: each is allowed, denied,
   conditional or unknown, keeps its scope, and names its source. Who may approve timesheets and expenses is read from
   the workspace's approval roles.
