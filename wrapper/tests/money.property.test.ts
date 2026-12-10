@@ -125,7 +125,7 @@ describe("money property: exact-integer envelope (±2^53−1)", () => {
         expect(() => toMajor(-MAX_SAFE)).not.toThrow();
     });
 
-    it("propagates the envelope guard through the invoice-item minor×100 wire scale", () => {
+    it("propagates the envelope guard through the deprecated invoiceItemUnitPriceToWire ×100 scale", () => {
         fc.assert(
             fc.property(fc.integer({ min: -MAX_SAFE, max: MAX_SAFE }), (minor) => {
                 if (Number.isSafeInteger(minor * 100)) {

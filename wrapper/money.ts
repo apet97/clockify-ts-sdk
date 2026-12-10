@@ -53,16 +53,65 @@ export function expenseAmountToWire(major: number): number {
     return assertSafeMajorAmount(major, "expenseAmountToWire");
 }
 
+/** The quantity and unit price of an invoice item: the quantity in units or hours, the unit price in minor units. */
+export interface InvoiceItemAmounts {
+    quantity: number;
+    unitPrice: number;
+}
+
+function assertWireQuantity(value: number, context: string): number {
+    if (!Number.isSafeInteger(value)) {
+        throw new RangeError(
+            `${context}: quantity ${value} on the wire is outside the exact-integer envelope (±${Number.MAX_SAFE_INTEGER}); ` +
+                "Clockify sends and stores an invoice item quantity as a whole number of hundredths.",
+        );
+    }
+    return value;
+}
+
+/**
+ * Encodes an invoice item for the wire: the quantity (units or hours, 1.5 for an hour and a half) is sent ×100 and
+ * rounded to an integer, the unit price (minor units) is sent unchanged. Other fields are kept. Measured on
+ * 2026-12-10: `{quantity: 100, unitPrice: 5000}` prints QUANTITY 1.00, UNIT PRICE 50.00 and AMOUNT 50.00 on the
+ * invoice, and Clockify computes amount = quantity × unitPrice / 100.
+ */
+export function invoiceItemToWire<Item extends InvoiceItemAmounts>(item: Item): Item {
+    assertNumber(item.quantity, "invoiceItemToWire");
+    assertNumber(item.unitPrice, "invoiceItemToWire");
+    const quantity = assertWireQuantity(roundHalfAwayFromZero(scaleByHundred(item.quantity)), "invoiceItemToWire");
+    return { ...item, quantity, unitPrice: assertSafeMinorUnits(item.unitPrice, "invoiceItemToWire") };
+}
+
+/** Reads an invoice item from the wire back in units (quantity ÷ 100) and minor units (unit price unchanged). */
+export function invoiceItemFromWire<Item extends InvoiceItemAmounts>(wire: Item): Item {
+    const quantity = assertWireQuantity(wire.quantity, "invoiceItemFromWire") / 100;
+    return { ...wire, quantity, unitPrice: assertSafeMinorUnits(wire.unitPrice, "invoiceItemFromWire") };
+}
+
+/**
+ * @deprecated Use `invoiceItemToWire`. Measured on 2026-12-10, Clockify reads an item's `unitPrice` in plain minor
+ * units and its `quantity` ×100. This scale is kept for callers that send the quantity unscaled: the amount stays
+ * right, but the invoice prints 3 × 50.00 as 0.03 × 5,000.00.
+ */
 export const INVOICE_ITEM_UNIT_PRICE_WIRE_SCALE = 100;
 
+/**
+ * @deprecated Use `invoiceItemToWire`, which sends the quantity ×100 and the unit price unchanged. This helper
+ * multiplies the unit price by 100; with an unscaled quantity the amount is right, but the invoice prints 3 × 50.00
+ * as 0.03 × 5,000.00 (measured 2026-12-10).
+ */
 export function invoiceItemUnitPriceToWire(minor: number): number {
     assertNumber(minor, "invoiceItemUnitPriceToWire");
     return assertSafeMinorUnits(roundHalfAwayFromZero(scaleByHundred(minor)), "invoiceItemUnitPriceToWire");
 }
 
+/**
+ * @deprecated Use `invoiceItemFromWire`. Clockify returns an item's `unitPrice` in minor units already (measured
+ * 2026-12-10), so this helper reads it 100 times too small.
+ */
 export function invoiceItemUnitPriceFromWire(wire: number): number {
     return roundHalfAwayFromZero(
-        assertSafeMinorUnits(wire, "invoiceItemUnitPriceFromWire") / INVOICE_ITEM_UNIT_PRICE_WIRE_SCALE,
+        assertSafeMinorUnits(wire, "invoiceItemUnitPriceFromWire") / 100,
     );
 }
 

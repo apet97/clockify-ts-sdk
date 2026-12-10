@@ -10,7 +10,7 @@ Meaning: The request is malformed, missing required fields, or locally invalid b
 
 Retryable: no
 
-Recovery: Fix the request fields, IDs, dates, pagination values, or enum values, then retry. For "Approval period has changed", send the period matching the workspace's approvalSettings.approvalPeriod (expense approvals: expenseApprovalSettings.approvalPeriod); read it from the workspace settings first.
+Recovery: Fix the request fields, IDs, dates, pagination values, or enum values, then retry. For "Approval period has changed", send the period matching the workspace's approvalSettings.approvalPeriod (expense approvals: expenseApprovalSettings.approvalPeriod); read it from the workspace settings first. For "Not explicitly possible to change to this status" on an invoice, record a payment of the balance instead: Clockify sets PAID and PARTIALLY_PAID from the payments.
 
 Surfaces: sdk, cli, mcp
 

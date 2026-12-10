@@ -27,6 +27,17 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 ### Changed
 
 - Requires `@apet97/clockify115-sdk` `^0.2.0`, which holds the SDK additions these changes use.
+- `clockify_invoices_items_add` lines now print correctly on the invoice; totals are unchanged. Clockify reads an
+  item's quantity ×100 and its unit price in plain minor units (measured 2026-12-10), so the tool now sends
+  `quantity` ×100 and `unitPrice` unchanged: 3 at 5000 goes out as `{quantity: 300, unitPrice: 5000}` and prints
+  3.00 × 50.00, where it used to go out as `{quantity: 3, unitPrice: 500000}` and print 0.03 × 5,000.00. A fractional
+  quantity such as 1.5 hours works. The receipt's `meta.item` shows the line in units and minor units.
+- `clockify_invoices_update` warns with `invoice_items_taxed` when it saves a tax above 0 on an invoice with items,
+  because Clockify then sets `applyTaxes` of every item to `TAX1`.
+- `clockify_invoices_update_status` answers Clockify's refusal of a manual `PAID` with a recovery that points to
+  `clockify_invoices_payments_create`: record a payment of the balance. The error code stays `invalid_request`.
+- The descriptions of `clockify_invoices_items_list`, `clockify_invoices_items_add`, `clockify_invoices_update` and
+  `clockify_invoices_update_status` state these units and effects. The full tool lists grow by 41 tokens.
 - The `access` report of `clockify_status` and `clockify_doctor` has `statements`: each is allowed, denied,
   conditional or unknown, keeps its scope, and names its source. Who may approve timesheets and expenses is read from
   the workspace's approval roles.

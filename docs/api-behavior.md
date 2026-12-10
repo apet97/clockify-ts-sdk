@@ -167,7 +167,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
 | Field | Unit |
 |---|---|
 | Invoice and payment amounts, hourly and cost rates | minor units (cents) |
-| Invoice item `unitPrice` | minor units × 100, because `amount = unitPrice × quantity / 100` |
+| Invoice item `unitPrice` | minor units (cents) |
+| Invoice item `quantity` | hundredths of a unit or hour (100 is 1), so `amount = quantity × unitPrice / 100` |
 | Expense `amount`, written | major units (dollars) |
 | Expense `total`, read | minor units (cents) |
 
@@ -180,17 +181,31 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - `tax`, `tax2` and `discount` are read as percent × 100 and written as `taxPercent`, `tax2Percent` and
   `discountPercent` in percent. Writing the read names sets them to zero. `invoiceUpdate` converts them.
 - A create ignores `note` and `subject`. Set them with an update.
-- An update with a `taxPercent` sets `applyTaxes` of every item to `TAX1`, and the tax amount is 0 unless
-  `visibleZeroFields` contains `TAX`.
+- An update with a `taxPercent` above 0 sets `applyTaxes` of every item to `TAX1`, and the tax amount is 0 unless
+  `visibleZeroFields` contains `TAX` (measured again 2026-12-10: an item went from `NONE` to `TAX1`, and `tax` read
+  back 1000 for 10 %). `clockify_invoices_update` warns with `invoice_items_taxed` when the invoice has items.
   `invoiceUpdate` adds `TAX`, and refuses an invoice with an item that would lose or gain a tax, for example the second
   one, unless you set `taxPercent`.
 - `invoiceUpdate.apply` reads the invoice back after the update. When Clockify acknowledged the update and the read
   failed, it throws a `PartialOperationError` with `operation.applied` `["update"]` and `operation.failed`
   `"read-back"`: the update was applied and only its verification is missing. Any other error means the update's
   outcome is the one `classifyWriteOutcome` gives.
-- The status has its own PATCH.
+- The status has its own PATCH. A PATCH to `PAID` answers 400 code 501 "Not explicitly possible to change to this status.
+  Add payments to invoice to change its status to paid or partially paid." `PAID` and `PARTIALLY_PAID` follow the
+  payments: a payment below the balance made the invoice `PARTIALLY_PAID`, and deleting it made it `UNSENT` again
+  (measured 2026-12-10).
+- A `SENT` invoice deletes with 200; it does not need `VOID` first (measured 2026-12-10).
+- An item is written as `{quantity, unitPrice}` with the quantity ×100 and the unit price in minor units:
+  `{quantity: 100, unitPrice: 5000}` prints QUANTITY 1.00, UNIT PRICE 50.00 and AMOUNT 50.00 on the invoice, and
+  `{quantity: 150, unitPrice: 123456}` has amount 185184 (measured 2026-12-10). `invoiceItemToWire` and
+  `invoiceItemFromWire` of `@apet97/clockify115-sdk/money` convert them. The deprecated `invoiceItemUnitPriceToWire`
+  multiplies the unit price instead: the amount is right, but 3 × 50.00 prints as 0.03 × 5,000.00.
 - An item whose type does not exist answers 404 "Invoice item type with name X not found".
 - Recording a payment answers with the invoice, not the payment.
+- The invoice settings `GET` body cannot be sent back to `PUT` unchanged: it holds `labels.totalAmount`,
+  `defaults.tax`, `defaults.tax2`, `defaults.defaultImportExpenseItemTypeId` and
+  `defaults.defaultImportTimeItemTypeId`, which the `PUT` schema does not have. A read-modify-write must keep only the
+  `PUT` fields. No SDK, CLI or MCP path rewrites the settings today.
 
 ## Expenses
 

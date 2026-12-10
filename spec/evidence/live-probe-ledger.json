@@ -41,7 +41,7 @@
       "bucket": "unit-only",
       "probedAt": "2026-06-10",
       "fixture": "spec/evidence/fixtures/invoice-item.unitprice.json",
-      "note": "Not re-probed live in-repo because it is a write op; unitPrice minor*100 scale is unit-pinned and boundary-guarded."
+      "note": "Not re-probed by the in-repo prober because it is a write op. Measured live on 2026-12-10 in the role-test workspace: quantity is x100 on the wire and unitPrice is plain minor units ({quantity: 100, unitPrice: 5000} printed 1.00 x 50.00 = 50.00 on the invoice; amount = quantity*unitPrice/100). This corrects the earlier unitPrice minor*100 belief."
     }
   ]
 }
