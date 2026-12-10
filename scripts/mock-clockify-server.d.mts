@@ -7,6 +7,12 @@ export interface MockClockifyState {
     entries: Array<Record<string, unknown>>;
     invoices: Array<Record<string, unknown>>;
     lastInvoicePut: Record<string, unknown> | null;
+    /** Role mode: the users, approval requests, assignments, time-off requests and policies of the workspace. */
+    users?: Array<Record<string, unknown>>;
+    approvals?: Array<Record<string, unknown>>;
+    assignments?: Array<Record<string, unknown>>;
+    timeOffRequests?: Array<Record<string, unknown>>;
+    policies?: Array<Record<string, unknown>>;
 }
 
 export interface MockClockifyServer {
@@ -18,6 +24,8 @@ export interface MockClockifyServer {
     requests: Array<{ method: string; path: string; status: number; case?: string | null }>;
     /** Role mode: the tasks of the workspace, and the workspace record that GET /workspaces/{id} returns. */
     tasks?: Array<Record<string, unknown>> | null;
+    /** Role mode: the expenses recorded in the workspace. */
+    expenses?: Array<Record<string, unknown>> | null;
     workspace?: (Record<string, unknown> & { workspaceSettings: Record<string, unknown> }) | null;
     listen(port?: number, host?: string): Promise<string>;
     close(): Promise<void>;
