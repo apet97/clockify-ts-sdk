@@ -20,6 +20,7 @@
     "WebhookSignatureMismatchError",
     "CLOCKIFY_WEBHOOK_EVENT_NAMES",
     "ClockifyApiError",
+    "PartialOperationError",
     "ClockifyApiTimeoutError",
     "getRequestIdFromError",
     "BadRequestError",
@@ -165,6 +166,7 @@
     ],
     "./errors": [
       "ClockifyResponseDecodeError",
+      "PartialOperationError",
       "RateLimitError",
       "promoteApiError",
       "classifyClockifyError",

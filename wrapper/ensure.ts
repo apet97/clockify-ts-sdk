@@ -1,4 +1,4 @@
-import { classifyWriteOutcome, clockifyErrorDetail, PartialOperationError } from "./errors.js";
+import { classifyWriteOutcome, PartialOperationError } from "./errors.js";
 import { nameKey } from "./internal/name-key.js";
 import { matchByName } from "./resolve.js";
 
@@ -172,7 +172,7 @@ async function archiveThenDelete<TCurrent extends object>(
         await opts.adapter.delete(target);
     } catch (err) {
         if (archiveAction !== "archived-by-call") throw err;
-        throw PartialOperationError.wrap(err, `The ${opts.noun} ${opts.id} was archived, but the delete failed: ${clockifyErrorDetail(err)}`, {
+        throw PartialOperationError.wrap(err, `The ${opts.noun} ${opts.id} was archived, but the delete failed: ${err instanceof Error ? err.message : String(err)}`, {
             entity: opts.noun,
             id: opts.id,
             applied: ["archive"],

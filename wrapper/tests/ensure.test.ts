@@ -406,6 +406,31 @@ describe("archiveThenDelete when the delete fails after the archive", () => {
         expect(classifyWriteOutcome(failure)).toBe("possibly-committed");
     });
 
+    it("leaves the response body out of the message, as the SDK's own errors do", async () => {
+        const original = new BadRequestError({ message: "Name echoed-secret-value is in use", code: 501 });
+        const f = fakeAdapter("Acme", { failDelete: original });
+
+        const failure = (await archiveThenDeleteProject({ workspaceId: "ws", id: "p_7", adapter: f.adapter }).catch((error: unknown) => error)) as Error;
+
+        expect(failure.message).toContain("was archived, but the delete failed");
+        expect(failure.message).not.toContain("echoed-secret-value");
+        expect((failure as BadRequestError).body).toEqual(original.body);
+    });
+
+    it("keeps an aborted delete readable and classifiable", async () => {
+        const aborted = new DOMException("The operation was aborted.", "AbortError");
+        const f = fakeAdapter("Acme", { failDelete: aborted as unknown as Error });
+
+        const failure = (await archiveThenDeleteProject({ workspaceId: "ws", id: "p_6", adapter: f.adapter }).catch((error: unknown) => error)) as Error;
+
+        expect(() => failure.name).not.toThrow();
+        expect(failure.name).toBe("AbortError");
+        expect(failure).toBeInstanceOf(PartialOperationError);
+        expect(failure.cause).toBe(aborted);
+        expect(classifyWriteOutcome(failure)).toBe("possibly-committed");
+        expect((failure as PartialOperationError).operation).toMatchObject({ applied: ["archive"], failedOutcome: "unknown" });
+    });
+
     it("passes the delete error through untouched when nothing was archived by the call", async () => {
         const original = new Error("gone");
         const f = fakeAdapter("Acme", { failDelete: original });

@@ -18,7 +18,9 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 - `archiveThenDeleteProject` and `archiveThenDeleteClient` throw a `PartialOperationError` when the archive succeeded
   and the delete failed. It wraps the delete's error: `cause` is that error, and every `instanceof` check and
   `statusCode` that matched it still match. An adapter whose own delete error carries a `cause` finds it one level
-  deeper, at `error.cause.cause`.
+  deeper, at `error.cause.cause`. Its message leaves the response body out, as `err.message` does elsewhere. An
+  error that cannot serve as a prototype, such as a `DOMException`, is the `cause` of a plain `PartialOperationError`
+  that keeps its `name`.
 - `invoiceUpdate.apply` throws a `PartialOperationError` (`applied: ["update"]`, `failed: "read-back"`) when the
   update was acknowledged and reading the invoice back failed. The message is unchanged.
 

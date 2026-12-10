@@ -268,6 +268,15 @@ export class PartialOperationError extends Error {
     static wrap(cause: unknown, message: string, operation: PartialOperation): PartialOperationError {
         if (!(cause instanceof Error)) return new PartialOperationError(message, operation, { cause });
         const wrapped = Object.create(cause) as PartialOperationError;
+        try {
+            void wrapped.name;
+        } catch {
+            // An error that keeps internal state, such as a DOMException, cannot serve as a prototype. Its name is kept,
+            // so checks by name (an AbortError) still match.
+            const own = new PartialOperationError(message, operation, { cause });
+            Object.defineProperty(own, "name", { value: cause.name, writable: true, configurable: true });
+            return own;
+        }
         Object.defineProperty(wrapped, PARTIAL_OPERATION_BRAND, { value: true });
         Object.defineProperty(wrapped, "message", { value: message, writable: true, configurable: true });
         Object.defineProperty(wrapped, "cause", { value: cause, writable: true, configurable: true });
