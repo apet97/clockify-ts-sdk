@@ -35,6 +35,14 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
   invoice's client, currency and period, the listed entries), and a completed write intent fails when none of its
   writes reached Clockify. N4 and N12 review last week, so their verdict no longer changes at the start of a week.
   The receipt and its summary count every offered action, read or write, that names the input it needs.
+- Repository only, not in the package: agent-qualification intent N12 follows the review's continuation until none is
+  offered and checks that each of the 150 seeded issues comes back exactly once; it stopped after the second part,
+  with 115 of them. C2 seeds entries without a project on both sides of the Sunday that starts the week and of the
+  next one, and checks that the entry list read covers the week and that the review returns the two inside it and
+  neither outside. The checks of "today" (X1, K1, K6), "last week" (R1) and "last month" (I1) read a model-eval
+  trial's own clock when the run has one, and R1 accepts the calendar week before the current one, or the seven days
+  before or up to today, in any time zone, so the week before last fails. A plan step can follow an offered action
+  until it is no longer offered (`repeat`). The receipt's summary names the commit it ran at in its title.
 
 ### Added
 

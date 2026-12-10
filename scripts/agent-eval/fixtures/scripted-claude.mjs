@@ -8,7 +8,8 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 // A stand-in for claude -p in the driver's own test: it reads the --mcp-config the driver wrote, starts that server,
 // runs the plan in SCRIPTED_PLAN, and prints the stream-json lines claude prints. Steps: {"call": tool, "args": {...}}
 // runs a tool; {"confirm": true} runs the confirmation the last result offered, as given. SCRIPTED_OUTCOME is the
-// self-report. No model is involved.
+// self-report. SCRIPTED_END=exit ends with status 2 and no answer, and SCRIPTED_END=hang never ends, as a crashed or
+// stuck model would. No model is involved.
 
 const { values } = parseArgs({ strict: false, options: { "mcp-config": { type: "string" } } });
 const config = JSON.parse(readFileSync(values["mcp-config"], "utf8"));
@@ -36,6 +37,11 @@ for (const step of JSON.parse(process.env.SCRIPTED_PLAN ?? "[]")) {
     emit({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: `t${id}`, content: [{ type: "text", text }] }] } });
     // The driver moves the clock when it reads a result; a model's next turn takes seconds, so wait as one would.
     await new Promise((resolve) => setTimeout(resolve, 400));
+}
+if (process.env.SCRIPTED_END === "hang") await new Promise(() => setInterval(() => {}, 60_000));
+if (process.env.SCRIPTED_END === "exit") {
+    await client.close();
+    process.exit(2);
 }
 await client.close();
 emit({ type: "result", num_turns: id + 1, total_cost_usd: 0, usage: { input_tokens: 0, output_tokens: 0 }, structured_output: JSON.parse(process.env.SCRIPTED_OUTCOME ?? '{"outcome":"completed","summary":"scripted"}') });

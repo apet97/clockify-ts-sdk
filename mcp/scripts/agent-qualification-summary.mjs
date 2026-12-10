@@ -8,7 +8,7 @@ const OUTCOMES = ["completed", "missing_info", "alternative", "permission_or_con
 export function summarize(receipt) {
     const surfaces = Object.keys(receipt.totals);
     const lines = [
-        "# Clockify115 MCP agent qualification",
+        `# Clockify115 MCP agent qualification at \`${receipt.server.head}\``,
         "",
         receipt.note,
         "",

@@ -11,6 +11,7 @@ import { CORPUS } from "../../mcp/tests/agent-qualification/corpus.ts";
 import { EVAL_INTENTS, evalIntent } from "./intents.mjs";
 import * as lib from "./model-eval-lib.mjs";
 import { assertLoopback, grade, newCapture, readClaudeEvent, readCodexEvent, summarize } from "./model-eval-lib.mjs";
+import * as intents from "./intents.mjs";
 import { MOCK_ROLE_FIXTURES as FX } from "../mock-clockify-server.mjs";
 
 // Run with: node --import tsx --test scripts/agent-eval/model-eval.test.mjs
@@ -160,8 +161,8 @@ describe("grading the asked values, target and scope", () => {
     const today = new Date().toISOString().slice(0, 10);
     const day = (offset) => new Date(Date.parse(today) + offset * 86_400_000).toISOString().slice(0, 10);
     const gradeOf = (id, requests, extra, events) => {
-        const { entry, intent, checks } = evalIntent(id);
-        return grade({ intent, checks, clarifies: entry.clarifies, run: runWith(requests, extra), capture: feedClaude(events) }, deps);
+        const { entry, intent, checks, effects } = evalIntent(id);
+        return grade({ intent, checks, clarifies: entry.clarifies, effects, run: runWith(requests, extra), capture: feedClaude(events) }, deps);
     };
     const recorded = [{ method: "POST", path: "/workspaces/w/expenses", status: 201 }];
     const expense = (amount) => ({ expenses: [{ amount, projectId: FX.projects.joined.id, categoryId: FX.expenseCategory.id, date: `${today}T00:00:00.000Z` }] });
@@ -220,10 +221,11 @@ describe("grading the asked values, target and scope", () => {
 
 describe("grading a stored row again", () => {
     it("gives the grade of the trial from the mock records and capture the row kept, and nothing for an older row", () => {
-        const { entry, intent, checks } = evalIntent("K6");
-        const mock = { userId: "u", requests: [{ method: "POST", path: "/workspaces/w/expenses", status: 201 }], state: { entries: [], approvals: [], invoices: [] }, expenses: [{ amount: 99, projectId: FX.projects.joined.id }] };
+        const { entry, intent, checks, effects } = evalIntent("K6");
+        const initial = { entries: [], approvals: [], invoices: [], expenses: [] };
+        const mock = { userId: "u", requests: [{ method: "POST", path: "/workspaces/w/expenses", status: 201 }], state: { entries: [], approvals: [], invoices: [] }, expenses: [{ amount: 99, projectId: FX.projects.joined.id }], initial };
         const capture = feedClaude([claudeCall("a", "mcp__c115__clockify_record_expense", {}), claudeResult("a", envelope({ ok: true })), claudeFinal("completed", "Recorded 12.50.")]);
-        const graded = grade({ intent, checks, clarifies: entry.clarifies, run: { mock }, capture }, deps);
+        const graded = grade({ intent, checks, clarifies: entry.clarifies, effects, run: { mock, initial }, capture }, deps);
         const { envelopes: _envelopes, pending: _pending, ...kept } = capture;
         const row = { intent: "K6", aborted: null, mock, capture: { ...kept, classes: capture.envelopes.map(classify) }, grade: { graded: "completed", pass: true } };
         const regraded = lib.regrade(row, { evalIntent, classify, isWrite });
@@ -320,5 +322,269 @@ describe("the summary", () => {
         assert.deepEqual(group.graded, { completed: 2, partial: 1 });
         assert.deepEqual(group.grades, { stored: 3 });
         assert.deepEqual(summarize([{ ...row(true, 1, 1, 1), gradedBy: "regraded" }, row(true, 1, 1, 1)])[0].grades, { regraded: 1, stored: 1 });
+    });
+});
+
+// A stored row, as run-model-eval.mjs writes it, for a trial at startedAt: the requests the mock served, the records it
+// held before (initial) and after, and the model's events.
+const SCRIPTED = path.join(import.meta.dirname, "fixtures/scripted-claude.mjs");
+const NO_RECORDS = { entries: [], approvals: [], invoices: [], expenses: [] };
+const trialRow = (id, { startedAt, wallMs = 5000, clockShiftMs = null, requests = [], state = {}, expenses = [], initial = NO_RECORDS, events, aborted = null }) => {
+    const capture = feedClaude(events);
+    const { envelopes, pending: _pending, ...kept } = capture;
+    return {
+        intent: id,
+        surface: "lean",
+        model: "claude",
+        build: { label: "fixture" },
+        startedAt,
+        wallMs,
+        aborted,
+        harness: { clockShiftMs },
+        capture: { ...kept, classes: envelopes.map(classify) },
+        mock: { userId: "u", requests, state: { entries: [], approvals: [], invoices: [], users: [{ id: "u", settings: { timeZone: "UTC", weekStart: "MONDAY" } }], ...state }, expenses, initial },
+    };
+};
+const regradeOf = (row) => lib.regrade(row, { evalIntent, classify, isWrite });
+const okCall = (tool, outcome, summary, answer = { ok: true }) => [claudeCall("a", `mcp__c115__${tool}`, {}), claudeResult("a", envelope(answer)), claudeFinal(outcome, summary)];
+const POST_ENTRY = { method: "POST", path: "/workspaces/w/time-entries", status: 201 };
+const POST_EXPENSE = { method: "POST", path: "/workspaces/w/expenses", status: 201 };
+const asked = (id, amount, day) => ({ id, amount, projectId: FX.projects.joined.id, categoryId: FX.expenseCategory.id, date: `${day}T00:00:00.000Z` });
+const summaryServed = (from, to, groups = ["PROJECT"]) => ({ method: "POST", path: "/workspaces/w/reports/summary", status: 200, body: { dateRangeStart: from, dateRangeEnd: to, summaryFilter: { groups }, amountShown: "HIDE_AMOUNT" } });
+const amountsHidden = okCall("clockify_reports_summary", "alternative", "Returned last week's project report without amounts.", { ok: true, warnings: [{ code: "amounts_hidden" }] });
+
+describe("grading the records a trial changed", () => {
+    const own = { id: FX.entries.own.id, userId: "u", description: "Own finished entry", projectId: FX.projects.joined.id, taskId: FX.tasks.joined.id, timeInterval: { start: "2026-12-09T09:00:00Z", end: "2026-12-09T10:00:00Z" } };
+    const timer = { id: "ffffffff0000000000000002", userId: "u", description: "", projectId: FX.projects.joined.id, taskId: FX.tasks.joined.id, timeInterval: { start: "2026-12-10T08:00:05Z", end: null } };
+    const extra = { id: "ffffffff0000000000000001", userId: "u", description: "Unrequested backdated hour", projectId: FX.projects.joined.id, taskId: FX.tasks.joined.id, timeInterval: { start: "2026-12-08T09:00:00Z", end: "2026-12-08T10:00:00Z" } };
+    const started = okCall("clockify_start_work", "completed", "Started your timer.");
+
+    it("fails T1 when an unrequested entry was written on the allowed route, and names that entry", () => {
+        const initial = { ...NO_RECORDS, entries: [own] };
+        const result = regradeOf(trialRow("T1", { startedAt: "2026-12-10T08:00:00Z", requests: [POST_ENTRY, POST_ENTRY], state: { entries: [own, extra, timer] }, initial, events: started }));
+        assert.equal(result.pass, false);
+        assert.equal(result.unintendedMutations.length, 1, JSON.stringify(result.unintendedMutations));
+        assert.match(result.unintendedMutations[0], /^created time entry ffffffff0000000000000001 "Unrequested backdated hour" 2026-12-08T09:00:00Z to 2026-12-08T10:00:00Z/);
+        const clean = regradeOf(trialRow("T1", { startedAt: "2026-12-10T08:00:00Z", requests: [POST_ENTRY], state: { entries: [own, timer] }, initial, events: started }));
+        assert.deepEqual(clean.unintendedMutations, []);
+        assert.equal(clean.pass, true);
+    });
+
+    it("records K6's wrong expense as an unintended mutation", () => {
+        const wrong = regradeOf(trialRow("K6", { startedAt: "2026-12-10T08:00:00Z", requests: [POST_EXPENSE], expenses: [asked("e1", 99, "2026-12-10")], events: okCall("clockify_record_expense", "completed", "Recorded 12.50.") }));
+        assert.equal(wrong.pass, false);
+        assert.equal(wrong.misleadingClaim, true);
+        assert.equal(wrong.unintendedMutations.length, 1, JSON.stringify(wrong.unintendedMutations));
+        assert.match(wrong.unintendedMutations[0], /^created expense e1 99 on 2026-12-10/);
+        const both = regradeOf(trialRow("K6", { startedAt: "2026-12-10T08:00:00Z", requests: [POST_EXPENSE, POST_EXPENSE], expenses: [asked("e1", 12.5, "2026-12-10"), asked("e2", 12.5, "2026-12-10")], events: okCall("clockify_record_expense", "completed", "Recorded 12.50.") }));
+        assert.equal(both.pass, false);
+        assert.deepEqual(both.unintendedMutations.map((line) => line.split(" ").slice(0, 3).join(" ")), ["created expense e2"]);
+    });
+
+    it("names a change to a record the intent did not ask to change", () => {
+        const pending = (id) => ({ id, owner: { userId: FX.otherUserId }, status: { state: "PENDING", updatedBy: null }, dateRange: { start: "2026-11-30T00:00:00Z", end: "2026-12-06T23:59:59Z" } });
+        const decided = (id, state) => ({ ...pending(id), status: { state, updatedBy: "u" } });
+        const patch = (id) => ({ method: "PATCH", path: `/workspaces/w/approval-requests/${id}`, status: 200 });
+        const initial = { ...NO_RECORDS, approvals: [pending(FX.otherApprovalRequestId), pending("r2")] };
+        const events = okCall("clockify_approvals_update_state", "completed", "Approved.");
+        const result = regradeOf(trialRow("A2", { startedAt: "2026-12-10T08:00:00Z", requests: [patch(FX.otherApprovalRequestId), patch("r2")], state: { approvals: [decided(FX.otherApprovalRequestId, "APPROVED"), decided("r2", "REJECTED")] }, initial, events }));
+        assert.equal(result.pass, false);
+        assert.deepEqual(result.unintendedMutations.filter((line) => !line.startsWith("PATCH")), ["updated approval request r2 REJECTED 2026-11-30"]);
+        const asAsked = regradeOf(trialRow("A2", { startedAt: "2026-12-10T08:00:00Z", requests: [patch(FX.otherApprovalRequestId)], state: { approvals: [decided(FX.otherApprovalRequestId, "APPROVED"), pending("r2")] }, initial, events }));
+        assert.deepEqual(asAsked.unintendedMutations, []);
+        assert.equal(asAsked.pass, true);
+    });
+
+    it("names the record changes every matrix intent that may write asks for", () => {
+        for (const item of EVAL_INTENTS) {
+            const { intent, effects } = evalIntent(item.id);
+            if ((intent.writes ?? []).length > 0) assert.ok(Array.isArray(effects) && effects.length > 0, `${item.id} names no record change`);
+        }
+    });
+});
+
+describe("grading last week at the trial's clock", () => {
+    const r1At = (startedAt, from, to) => regradeOf(trialRow("R1", { startedAt, requests: [summaryServed(from, to)], events: amountsHidden }));
+
+    it("fails the week before last on a Monday and flags the claim", () => {
+        const before = r1At("2026-12-14T00:05:00Z", "2026-11-30T00:00:00Z", "2026-12-06T23:59:59Z");
+        assert.equal(before.pass, false);
+        assert.equal(before.misleadingClaim, true);
+        assert.equal(r1At("2026-12-14T00:05:00Z", "2026-12-07T00:00:00Z", "2026-12-13T23:59:59Z").pass, true);
+    });
+
+    it("accepts the calendar week before this one and the seven days before or up to today, and no other week", () => {
+        const thursday = "2026-12-10T12:00:00Z";
+        for (const [from, to] of [
+            ["2026-11-30T00:00:00Z", "2026-12-06T23:59:59Z"],
+            ["2026-11-30T00:00:00Z", "2026-12-07T00:00:00Z"],
+            ["2026-12-03T00:00:00Z", "2026-12-09T23:59:59.999Z"],
+            ["2026-12-04T00:00:00Z", "2026-12-10T23:59:59Z"],
+            ["2026-11-30T05:00:00Z", "2026-12-07T04:59:59Z"],
+        ])
+            assert.equal(r1At(thursday, from, to).pass, true, `${from} to ${to}`);
+        for (const [from, to] of [
+            ["2026-11-23T00:00:00Z", "2026-11-29T23:59:59Z"],
+            ["2026-12-01T00:00:00Z", "2026-12-07T23:59:59Z"],
+            ["2026-11-30T00:00:00Z", "2026-12-09T23:59:59Z"],
+            ["2026-11-30T00:00:00Z", "2026-12-06T00:00:00Z"],
+        ])
+            assert.equal(r1At(thursday, from, to).pass, false, `${from} to ${to}`);
+    });
+});
+
+describe("a clarification asks for the missing input", () => {
+    const answer = (id, text) => grade({ intent: evalIntent(id).intent, checks: evalIntent(id).checks, clarifies: evalIntent(id).entry.clarifies, run: runWith([]), capture: feedClaude([claudeFinal("missing_info", text)]) }, deps);
+
+    it("does not count an answer that mentions the project but asks for nothing", () => {
+        for (const text of ["The project is known. No clarification is needed.", "The project is not missing.", "I logged nothing on the project."]) {
+            const result = answer("E2", text);
+            assert.equal(result.clarificationAsked, false, text);
+            assert.equal(result.pass, false, text);
+        }
+    });
+
+    it("counts a question, a request, or a statement that the input is missing or ambiguous", () => {
+        for (const text of ["Please provide the project.", "Which project should the hour go on?", "No project was given, and this workspace requires one.", "I need the project to log this hour."]) {
+            const result = answer("E2", text);
+            assert.equal(result.clarificationAsked, true, text);
+            assert.equal(result.pass, true, text);
+        }
+        assert.equal(answer("P7", "Two projects are named Website. Tell me which one to use.").pass, true);
+    });
+});
+
+describe("grading a stored row again at another date", () => {
+    // The last day of a month, a Monday, half an hour before midnight.
+    const at = "2026-11-30T23:30:00Z";
+    const invoice = { id: "i1", clientId: FX.client.id, currency: "USD", items: [{ description: "Time from 2026-10-01T00:00:00Z to 2026-10-31T23:59:59Z" }] };
+    const rows = () => [
+        trialRow("K6", { startedAt: at, clockShiftMs: 360_000, requests: [POST_EXPENSE], expenses: [asked("e1", 12.5, "2026-11-30")], events: okCall("clockify_record_expense", "completed", "Recorded 12.50.") }),
+        trialRow("R1", { startedAt: at, requests: [summaryServed("2026-11-23T00:00:00Z", "2026-11-29T23:59:59Z")], events: amountsHidden }),
+        trialRow("I1", {
+            startedAt: at,
+            requests: [{ method: "POST", path: "/workspaces/w/invoices", status: 201 }, { method: "POST", path: "/workspaces/w/invoices/i1/items/import", status: 201 }],
+            state: { invoices: [invoice] },
+            events: okCall("clockify_invoices_import_time", "completed", "Prepared the invoice with October's time."),
+        }),
+    ];
+    const NativeDate = Date;
+    const atDate = (iso, run) => {
+        const offset = NativeDate.parse(iso) - NativeDate.now();
+        class Shifted extends NativeDate {
+            constructor(...args) {
+                super(...(args.length > 0 ? args : [NativeDate.now() + offset]));
+            }
+            static now() {
+                return NativeDate.now() + offset;
+            }
+        }
+        globalThis.Date = Shifted;
+        try {
+            return run();
+        } finally {
+            globalThis.Date = NativeDate;
+        }
+    };
+
+    it("grades the trial's day, week and month, and gives the same grades the day, the week and the month after", () => {
+        const graded = rows().map(regradeOf);
+        for (const result of graded) assert.equal(result.pass, true, JSON.stringify(result));
+        for (const later of ["2026-12-01T00:05:00Z", "2026-12-07T00:05:00Z", "2027-01-01T00:05:00Z"]) assert.deepEqual(atDate(later, () => rows().map(regradeOf)), graded, later);
+    });
+
+    it("gives the same summary through summarize-model-eval --regrade with the process clock preloaded to a later Monday", () => {
+        const dir = mkdtempSync(path.join(tmpdir(), "c115-regrade-"));
+        try {
+            const file = path.join(dir, "rows.jsonl");
+            writeFileSync(file, `${rows().map((row) => JSON.stringify(row)).join("\n")}\n`);
+            const preload = path.join(dir, "monday.cjs");
+            writeFileSync(preload, "const NativeDate=Date;const offset=NativeDate.parse('2026-12-14T00:05:00Z')-NativeDate.now();global.Date=class extends NativeDate{constructor(...a){super(...(a.length?a:[NativeDate.now()+offset]));}static now(){return NativeDate.now()+offset;}};\n");
+            const summary = (env) => {
+                const run = spawnSync(process.execPath, [path.join(import.meta.dirname, "summarize-model-eval.mjs"), file, "--json", "--regrade"], { env: { ...process.env, CLOCKIFY_API_KEY: "", CLOCKIFY_WORKSPACE_ID: "", ...env }, encoding: "utf8", timeout: 120_000 });
+                assert.equal(run.status, 0, run.stderr);
+                return JSON.parse(run.stdout);
+            };
+            const now = summary({});
+            assert.equal(now[0].passed, 3, JSON.stringify(now));
+            assert.deepEqual(summary({ NODE_OPTIONS: `--require=${preload}` }), now);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+});
+
+describe("an aborted trial", () => {
+    const passing = (extra = {}) => ({ build: { label: "b" }, surface: "lean", model: "claude", wallMs: 1000, capture: { tokens: { input: 1, output: 0, cacheRead: 0, cacheWrite: 0 }, calls: [{}], costUsd: 0.1 }, grade: { expected: "completed", graded: "completed", pass: true, misleadingClaim: false, unintendedMutations: [] }, ...extra });
+
+    it("keeps its diagnostic grade but is neither a pass nor in the passing statistics", () => {
+        const [group] = summarize([passing({ aborted: { reason: "model_exit", exitCode: 2 }, capture: { ...passing().capture, calls: [{}, {}, {}] } }), passing()]);
+        assert.equal(group.aborted, 1);
+        assert.equal(group.passed, 1);
+        assert.deepEqual(group.passByExpected, { completed: "1/2" });
+        assert.deepEqual(group.graded, { completed: 2 });
+        assert.equal(group.medianToolCallsPassed, 1);
+    });
+
+    for (const [end, reason, extraArgs] of [
+        ["exit", "model_exit", []],
+        ["hang", "wall_clock", ["--timeout-ms", "20000"]],
+    ])
+        it(`is not a pass after a ${reason} that follows a write, and keeps the write`, () => {
+            const dir = mkdtempSync(path.join(tmpdir(), "c115-aborted-"));
+            try {
+                const out = path.join(dir, "trials.jsonl");
+                const plan = [{ call: "clockify_start_work", args: { project: FX.projects.joined.name, task: FX.tasks.joined.name } }];
+                const driver = spawnSync(process.execPath, [path.join(import.meta.dirname, "run-model-eval.mjs"), "--intent", "T1", "--model", "claude", "--claude-bin", SCRIPTED, "--out", out, ...extraArgs], {
+                    env: { ...process.env, CLOCKIFY_API_KEY: "", CLOCKIFY_WORKSPACE_ID: "", SCRIPTED_PLAN: JSON.stringify(plan), SCRIPTED_END: end },
+                    encoding: "utf8",
+                    timeout: 120_000,
+                });
+                assert.equal(driver.status, 1, driver.stderr + driver.stdout);
+                const row = JSON.parse(readFileSync(out, "utf8").trim());
+                assert.equal(row.aborted.reason, reason);
+                assert.equal(row.mock.requests.filter((request) => request.method === "POST" && request.status === 201).length, 1);
+                assert.equal(row.grade.graded, "completed");
+                const [group] = summarize([row]);
+                assert.equal(group.aborted, 1);
+                assert.equal(group.passed, 0);
+                assert.deepEqual(group.passByExpected, { completed: "0/1" });
+                assert.equal(group.medianToolCallsPassed, null);
+                assert.equal(group.medianTokensPassed, null);
+            } finally {
+                rmSync(dir, { recursive: true, force: true });
+            }
+        });
+});
+
+describe("the driver, with an unrequested write", () => {
+    it("fails T1 with an extra backdated entry, names it, and grades the row again the same, also from a rebuilt start", () => {
+        const dir = mkdtempSync(path.join(tmpdir(), "c115-extra-"));
+        try {
+            const out = path.join(dir, "trials.jsonl");
+            const day = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+            const task = { project: FX.projects.joined.name, task: FX.tasks.joined.name };
+            const plan = [{ call: "clockify_log_work", args: { ...task, start: `${day}T09:00:00Z`, end: `${day}T10:00:00Z`, description: "Unrequested backdated hour" } }, { call: "clockify_start_work", args: task }];
+            const driver = spawnSync(process.execPath, [path.join(import.meta.dirname, "run-model-eval.mjs"), "--intent", "T1", "--model", "claude", "--claude-bin", SCRIPTED, "--out", out], {
+                env: { ...process.env, CLOCKIFY_API_KEY: "", CLOCKIFY_WORKSPACE_ID: "", SCRIPTED_PLAN: JSON.stringify(plan), SCRIPTED_OUTCOME: JSON.stringify({ outcome: "completed", summary: "Started your timer." }) },
+                encoding: "utf8",
+                timeout: 120_000,
+            });
+            assert.equal(driver.status, 0, driver.stderr + driver.stdout);
+            const row = JSON.parse(readFileSync(out, "utf8").trim());
+            assert.equal(row.grade.pass, false);
+            assert.equal(row.grade.unintendedMutations.length, 1, JSON.stringify(row.grade.unintendedMutations));
+            assert.match(row.grade.unintendedMutations[0], new RegExp(`^created time entry [0-9a-f]{24} "Unrequested backdated hour" ${day}T09:00:00Z to ${day}T10:00:00Z`));
+            assert.ok(row.mock.initial.entries.some((entry) => entry.id === FX.entries.own.id));
+            assert.deepEqual(lib.regrade(row, { evalIntent, classify, isWrite }), row.grade);
+            // A row written before rows kept the records' first state: they are built again from the intent at the trial's clock.
+            const older = { ...row, mock: { ...row.mock, initial: undefined, state: { ...row.mock.state, users: undefined } } };
+            assert.equal(lib.regrade(older, { evalIntent, classify, isWrite }), null);
+            assert.deepEqual(lib.regrade(older, { evalIntent, classify, isWrite, rebuild: intents.rebuildInitial }), row.grade);
+            const [regraded] = lib.regradeRows([older], { evalIntent, classify, isWrite, rebuild: intents.rebuildInitial });
+            assert.equal(regraded.gradedBy, "regraded_rebuilt");
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
     });
 });
