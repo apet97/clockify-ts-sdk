@@ -35,9 +35,10 @@
       "WebhookLogsRequest.sortByNewest nullable",
       "descriptions for 63 previously empty parameters and documented non-breaking live requirements",
       "ResubmitApprovalRequestRequest: the two resubmit routes require type (TIMESHEET or EXPENSE), measured live 2026-12-09 in spec/evidence/role-access-matrix.json",
-      "invoice item encoding (quantity x100, unitPrice plain minor units) in 15 raw-unit notes and the item schemas, and wall-clock start/end on the user time-entry list, measured live 2026-12-10"
+      "invoice item encoding (quantity x100, unitPrice plain minor units) in 15 raw-unit notes and the item schemas, measured live 2026-12-10",
+      "start/end on the user time-entry list read as wall-clock time in the user's zone with the Z ignored: inferred from 7 Z-suffixed windows for one user in one zone (America/Los_Angeles), measured live 2026-12-10; numeric offsets not measured"
     ],
-    "sha256": "20ceda637570a5e32a2718982c301ed8410296eb9d0b49fbbf35f8f7211d4f93",
-    "bytes": 805104
+    "sha256": "6b5d7da8e0445b7bd3b9856eb7c80406c94675beaf0fff1937140acdcf2fe91d",
+    "bytes": 805094
   }
 }

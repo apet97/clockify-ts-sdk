@@ -45,6 +45,14 @@
         "named_writes",
         "manager_rights"
       ],
+      "measuredOn": "2026-12-09"
+    },
+    {
+      "role": "owner",
+      "profile": "a",
+      "groups": [
+        "write_semantics"
+      ],
       "measuredOn": "2026-12-10"
     },
     {
@@ -76,6 +84,14 @@
         "admin_writes",
         "named_writes",
         "manager_rights"
+      ],
+      "measuredOn": "2026-12-09"
+    },
+    {
+      "role": "member",
+      "profile": "a",
+      "groups": [
+        "write_semantics"
       ],
       "measuredOn": "2026-12-10"
     },
@@ -111,6 +127,14 @@
         "named_writes",
         "manager_rights"
       ],
+      "measuredOn": "2026-12-09"
+    },
+    {
+      "role": "project_manager",
+      "profile": "a",
+      "groups": [
+        "write_semantics"
+      ],
       "measuredOn": "2026-12-10"
     },
     {
@@ -143,6 +167,14 @@
         "admin_writes",
         "named_writes",
         "manager_rights"
+      ],
+      "measuredOn": "2026-12-09"
+    },
+    {
+      "role": "team_manager",
+      "profile": "a",
+      "groups": [
+        "write_semantics"
       ],
       "measuredOn": "2026-12-10"
     },
