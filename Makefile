@@ -19,6 +19,7 @@
 	readme-tables readme-tables-drift changelog-drift docs-counts doc-integrity docs-quality \
 	wrapper-gates cli-gates mcp-gates \
 	ci-contract release-scripts performance-budgets performance-receipt sandbox-key-health mock-clockify \
+	operational-qualification operational-benchmark \
 	coverage coverage-run mutation mutation-ci size size-run
 
 help:
@@ -29,6 +30,9 @@ help:
 	'  make perfect-fast     scripts/verify.mjs fast: codegen, build, lint, type-check, tests, pack snapshot, perf.' \
 	'  make perfect-full     contract-gates + release-proof + scripts/verify.mjs full.' \
 	'  make formal-verify    TLA+ models: formal/sync.test.mjs, then formal/verify.mjs.' \
+	'' \
+	'Local loopback measurements of the built SDK (scripts/qualification/README.md):' \
+	'  make operational-qualification  operational-benchmark' \
 	'' \
 	'Credentialed (sandbox only, never in an offline aggregate):' \
 	'  make perfect-live  live-differential  live-evidence-campaign  mcp-remote-live-proof' \
@@ -327,6 +331,14 @@ performance-budgets:
 	node scripts/check-performance-budgets.mjs
 performance-receipt:
 	node scripts/check-performance-budgets.mjs --write-receipt
+
+# Local loopback measurements of the built SDK (wrapper/dist); see scripts/qualification/README.md.
+# Neither target is part of an aggregate, and neither sends a request off 127.0.0.1.
+QUALIFICATION_ARGS ?= --size full --runs 5 --variants default,heap128
+operational-qualification:
+	CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' node --test scripts/qualification/qualification.test.mjs
+operational-benchmark:
+	CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' node scripts/qualification/run.mjs $(QUALIFICATION_ARGS)
 
 coverage: sdk-codegen
 	$(MAKE) --no-print-directory coverage-run
