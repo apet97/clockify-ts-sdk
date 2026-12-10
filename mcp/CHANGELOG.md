@@ -73,6 +73,8 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- A task named without its project is searched for in at most 1,000 projects. When that search stops before it ends
+  and found one project or none, the tools ask for `project` or `project_id` instead of using a partial answer.
 - `clockify_approvals_resubmit` sends the `type` of the request, which Clockify needs: every call was answered with 400
   and `type is null but nullable is false`. The tool takes `type`, `TIMESHEET` by default or `EXPENSE`.
 - `clockify_stop_work` with fields and an explicit `end` sets the fields first and stops the timer once. It answered

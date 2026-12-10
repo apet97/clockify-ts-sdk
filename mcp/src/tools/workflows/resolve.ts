@@ -1,7 +1,7 @@
 import { leftBehindNote, runComposition, type CompositionStep } from "@apet97/clockify115-sdk/compose";
 import { resolveRelativeDay } from "@apet97/clockify115-sdk/dates";
 import { classifyWriteOutcome, clockifyErrorDetail, type WriteOutcomeClassification } from "@apet97/clockify115-sdk/errors";
-import { iterAll, mapPage } from "@apet97/clockify115-sdk/iter";
+import { iterAll, iterPages, mapPage } from "@apet97/clockify115-sdk/iter";
 import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { looksLikeClockifyId, matchByName } from "@apet97/clockify115-sdk/resolve";
 import { clientUpdate, taskUpdate } from "@apet97/clockify115-sdk/updates";
@@ -625,20 +625,32 @@ export function resolveTaskId(ctx: Context, projectId: string, value: string): P
 export async function resolveTaskAcrossProjects(ctx: Context, taskName: string): Promise<{ projectId: string; taskId: string }> {
     const wanted = taskName.trim().toLowerCase();
     const holders: Array<{ projectId: string; projectName: string; taskId: string }> = [];
-    for (let page = 1; page <= HYDRATED_PROJECT_PAGES; page += 1) {
-        const projects = await ctx.client.projects.list({ workspaceId: ctx.workspaceId, hydrated: true, archived: false, page, "page-size": 200 });
-        for (const project of projects) {
+    let capped = false;
+    const pages = iterPages(
+        (request: Parameters<typeof ctx.client.projects.list>[0]) => ctx.client.projects.list(request),
+        { workspaceId: ctx.workspaceId, hydrated: true, archived: false },
+        { pageSize: 200, maxPages: HYDRATED_PROJECT_PAGES, onTruncated: () => (capped = true) },
+    );
+    for await (const { items } of pages) {
+        for (const project of items) {
             const tasks = (project as { tasks?: unknown }).tasks;
             for (const task of Array.isArray(tasks) ? (tasks as AnyRecord[]) : []) {
                 if (str(task.name).trim().toLowerCase() !== wanted || task.status === "DONE") continue;
                 holders.push({ projectId: idOf(project), projectName: str(project.name), taskId: idOf(task) });
             }
         }
-        if (projects.length < 200) break;
     }
     const [only] = holders;
-    if (only && holders.length === 1) return only;
     const name = JSON.stringify(taskName);
+    if (capped && holders.length < 2) {
+        // Projects past the page limit were not read, so one match may not be the only one, and none may not be none.
+        throw new GuidedError(
+            "invalid_request",
+            `the search for task ${name} stopped after ${HYDRATED_PROJECT_PAGES * 200} projects, so it cannot tell which project holds it`,
+            { hint: "Pass project or project_id with the task.", retryable: false },
+        );
+    }
+    if (only && holders.length === 1) return only;
     if (!only) {
         throw new GuidedError("not_found", `no open task named ${name} on a project you can see`, {
             hint: "Pass project or project_id with the task. A private project is visible only to its members.",
@@ -646,7 +658,7 @@ export async function resolveTaskAcrossProjects(ctx: Context, taskName: string):
         });
     }
     const projects = holders.slice(0, 5).map((holder) => JSON.stringify(holder.projectName)).join(", ");
-    throw new GuidedError("invalid_request", `task ${name} is on ${holders.length} projects: ${projects}`, {
+    throw new GuidedError("invalid_request", `task ${name} is on ${capped ? "at least " : ""}${holders.length} projects: ${projects}`, {
         hint: "Pass project or project_id to say which one.",
         retryable: false,
     });
