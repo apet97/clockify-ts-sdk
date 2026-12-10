@@ -1,9 +1,9 @@
 import type { Context } from "../client.js";
-import { accessReport, isForbidden, type AccessReport } from "../role-access.js";
+import { accessReport, diagnosticAccess, isForbidden, type AccessReport } from "../role-access.js";
 
 /** The caller's roles and the settings that limit them: one filtered read of the user list and the session's settings read. */
 export async function readAccessReport(ctx: Context, user: { id: string; email?: string }): Promise<AccessReport | undefined> {
-    const access = await ctx.workspaceAccess?.().catch(() => undefined);
+    const { access, settings } = await diagnosticAccess(ctx.workspaceAccess);
     let roles: string[] | "hidden" | "unknown" = "unknown";
     try {
         const users: ReadonlyArray<{ id?: string; roles?: ReadonlyArray<{ role?: string }> }> = await ctx.client.users.list({
@@ -17,5 +17,6 @@ export async function readAccessReport(ctx: Context, user: { id: string; email?:
     } catch (err) {
         if (isForbidden(err)) roles = "hidden";
     }
-    return access === undefined && roles === "unknown" ? undefined : accessReport(roles, access);
+    if (access === undefined && roles === "unknown") return undefined;
+    return { ...accessReport(roles, access), ...(settings !== undefined && { settings }) };
 }

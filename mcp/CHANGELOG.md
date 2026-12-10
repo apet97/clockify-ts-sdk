@@ -76,6 +76,8 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_status` and `clockify_doctor` read the workspace settings again, so a change an admin just made shows.
+  When that read fails they use the session's earlier read and say that it is cached.
 - A task named without its project is searched for in at most 1,000 projects. When that search stops before it ends
   and found one project or none, the tools ask for `project` or `project_id` instead of using a partial answer.
 - `clockify_approvals_resubmit` sends the `type` of the request, which Clockify needs: every call was answered with 400

@@ -109,19 +109,42 @@ export function readWorkspaceAccess(workspace: unknown): WorkspaceAccess | undef
     };
 }
 
-/** One read of the workspace settings for the session; `fresh` reads them again. */
+/**
+ * One read of the workspace settings for the session; `fresh` reads them again. A failed read leaves the last good
+ * one in place, so a tool that does not need the newest settings still gets them.
+ */
 export function createWorkspaceAccessMemo(readWorkspace: () => Promise<unknown>): WorkspaceAccessMemo {
     let cached: Promise<WorkspaceAccess | undefined> | undefined;
+    let lastGood: Promise<WorkspaceAccess | undefined> | undefined;
     return (options) => {
         if (cached === undefined || options?.fresh) {
             const lookup = readWorkspace().then(readWorkspaceAccess);
             cached = lookup;
-            lookup.catch(() => {
-                if (cached === lookup) cached = undefined;
-            });
+            lookup.then(
+                () => {
+                    lastGood = lookup;
+                },
+                () => {
+                    if (cached === lookup) cached = lastGood;
+                },
+            );
         }
         return cached;
     };
+}
+
+/**
+ * The settings for a diagnostic, read again: an admin may just have changed them. When that read fails, the session's
+ * earlier read is used and labelled "cached".
+ */
+export async function diagnosticAccess(memo: WorkspaceAccessMemo | undefined): Promise<{ access: WorkspaceAccess | undefined; settings?: "fresh" | "cached" }> {
+    if (memo === undefined) return { access: undefined };
+    try {
+        return { access: await memo({ fresh: true }), settings: "fresh" };
+    } catch {
+        const access = await memo().catch(() => undefined);
+        return access === undefined ? { access } : { access, settings: "cached" };
+    }
 }
 
 interface EntryFields {
@@ -368,6 +391,8 @@ export interface AccessReport {
     cannot: string[];
     /** Every statement, allowed, denied, conditional or unknown, with what it rests on. */
     statements: AccessStatement[];
+    /** "fresh" when the settings were read for this report; "cached" when that read failed and an earlier one was used. */
+    settings?: "fresh" | "cached";
 }
 
 const ADMIN_ROLES = new Set(["OWNER", "WORKSPACE_ADMIN"]);
@@ -519,5 +544,6 @@ export function accessSummary(report: AccessReport): string {
         switches.length > 0
             ? ` Switches that limit this role: ${switches.map((limit) => `"${limit.setting}" (${limit.where})`).join(", ")}.`
             : "";
-    return `Role: ${report.role}.${required}${limits}`;
+    const cached = report.settings === "cached" ? " The settings are cached from an earlier read; reading them again failed." : "";
+    return `Role: ${report.role}.${required}${limits}${cached}`;
 }
