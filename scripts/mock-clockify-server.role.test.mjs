@@ -307,7 +307,7 @@ test("the routes measured last: own entries in bulk, a rate on a project, assign
 test("profile g: a team manager edits and deletes another user's entry, and the totals of a project stay refused", async () => {
     const totals = (workspace) => workspace + "/scheduling/assignments/projects/totals/" + FX.projects.public.id + "?start=2099-06-01T00:00:00Z&end=2099-06-08T00:00:00Z";
     await withMock({ role: "team_manager", profile: "g" }, async ({ mock, workspace, call }) => {
-        const edited = await call("PUT", workspace + "/time-entries/" + FX.entries.other.id, { start: "2099-06-05T09:00:00Z", end: "2099-06-05T10:00:00Z", description: "Edited by the manager" });
+        const edited = await call("PUT", workspace + "/time-entries/" + FX.entries.other.id, { start: "2099-06-05T09:00:00Z", end: "2099-06-05T10:00:00Z", description: "Edited by the manager", projectId: FX.projects.joined.id, taskId: FX.tasks.joined.id });
         assert.deepEqual([edited.status, edited.body.description, mock.requests.at(-1).case], [200, "Edited by the manager", "entry.update_other_switch_on"]);
         const refused = await call("GET", totals(workspace));
         assert.deepEqual([refused.status, refused.body, mock.requests.at(-1).case], [403, DENIED, "scheduling.project_totals_switch_on"]);
@@ -317,7 +317,7 @@ test("profile g: a team manager edits and deletes another user's entry, and the 
     await withMock({ role: "member", profile: "g" }, async ({ mock, workspace, call }) => {
         const refused = await call("GET", totals(workspace));
         assert.deepEqual([refused.status, mock.requests.at(-1).case], [403, "scheduling.project_totals_switch_on"]);
-        const edit = await call("PUT", workspace + "/time-entries/" + FX.entries.other.id, { start: "2099-06-05T09:00:00Z", end: "2099-06-05T10:00:00Z", description: "No" });
+        const edit = await call("PUT", workspace + "/time-entries/" + FX.entries.other.id, { start: "2099-06-05T09:00:00Z", end: "2099-06-05T10:00:00Z", description: "No", projectId: FX.projects.joined.id, taskId: FX.tasks.joined.id });
         assert.deepEqual([edit.status, mock.requests.at(-1).case], [403, "entry.update_other"]);
     });
 });
