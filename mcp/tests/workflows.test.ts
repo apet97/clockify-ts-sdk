@@ -1483,23 +1483,29 @@ describe("workflow tools", () => {
     });
 
     it("previews 30 UTC days ending after today when cleanup has no bounds", async () => {
-        const ctx = fakeContext();
-        const client = await connect(ctx);
         const today = new Date().toISOString().slice(0, 10);
         const tomorrow = Date.parse(today) + 86_400_000;
+        const first = tomorrow - 30 * 86_400_000;
+        const at = (ms: number) => ({ description: "DEMO-window-entry", timeInterval: { start: new Date(ms).toISOString() } });
+        const ctx = fakeContext({
+            entries: [{ id: "before", ...at(first - 1) }, { id: "first", ...at(first) }, { id: "last", ...at(tomorrow - 1) }, { id: "after", ...at(tomorrow) }],
+        });
+        const client = await connect(ctx);
         const res = await client.callTool({name: "clockify_demo_cleanup", arguments: {prefix: "DEMO-window", dry_run: true}});
         expect(res.isError).toBeFalsy();
+        // The bounds sent are 14 hours wider on each side: Clockify may read them as the user's wall-clock time.
         expect(ctx.state.timeEntryListRequests[0]).toMatchObject({
-            start: new Date(tomorrow - 30 * 86_400_000).toISOString(),
-            end: new Date(tomorrow).toISOString(),
+            start: new Date(first - 14 * 3_600_000).toISOString(),
+            end: new Date(tomorrow + 14 * 3_600_000).toISOString(),
         });
+        expect((parse(res).data as { preview: { entries: number } }).preview.entries).toBe(2);
     });
 
     it("demo_cleanup discovery walks past page 1 of the time-entry sweep", async () => {
         const ctx = fakeContext({
             timeEntryPages: {
                 1: Array.from({ length: 200 }, (_, i) => ({ id: `e${i}`, description: `other ${i}` })),
-                2: [{ id: "e-demo", description: "DEMO-clean-entry" }],
+                2: [{ id: "e-demo", description: "DEMO-clean-entry", timeInterval: { start: new Date().toISOString() } }],
             },
         });
         const client = await connect(ctx);
@@ -1554,7 +1560,7 @@ describe("workflow tools", () => {
                 { id: "tg-other", name: "Other" },
             ],
             entries: [
-                { id: "e-demo", description: "DEMO-clean-entry" },
+                { id: "e-demo", description: "DEMO-clean-entry", timeInterval: { start: new Date().toISOString() } },
                 { id: "e-other", description: "Other" },
             ],
         });
@@ -1692,6 +1698,18 @@ describe("workflow tools", () => {
         expect((parse(res).error as { code: string }).code).toBe("invalid_request");
         expect(ctx.state.cleanupRequests).toEqual([]);
         expect(ctx.state.clients).toEqual([{ id: "c-prod", name: "Acme-client" }]);
+    });
+
+    it("demo_cleanup refuses bounds that are not instants before listing any entry", async () => {
+        const ctx = fakeContext();
+        const client = await connect(ctx);
+        const res = await client.callTool({
+            name: "clockify_demo_cleanup",
+            arguments: { prefix: "DEMO-clean", start: "yesterday", end: "today", dry_run: true },
+        });
+        expect(res.isError).toBe(true);
+        expect(parse(res).error).toMatchObject({ code: "invalid_request", message: expect.stringMatching(/invalid start or end/) });
+        expect(ctx.state.timeEntryListRequests).toEqual([]);
     });
 });
 

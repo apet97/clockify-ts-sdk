@@ -135,7 +135,9 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - `clockify_review_day` and `clockify_review_week` hold exactly the entries that start in the reviewed days, counted in
   the account's time zone, whether Clockify reads the list bounds as wall-clock time (as in the seven windows measured) or as instants. They
   ask for 14 hours more on each side and drop the rows outside, so a day review reads up to 52 hours of entries.
-  `meta.review.start` and `end` are now those instants.
+  `meta.review.start` and `end` are now those instants. `clockify_demo_seed` and `clockify_demo_cleanup` read their
+  day or `start`–`end` the same way, as instants: a demo entry with the same prefix on the day before or after is
+  neither reused nor a conflict, and the cleanup that a conflict offers finds the entries that caused it.
 - `clockify_fix_entry` with `start_after` or `start_before` reads those as instants. A user outside UTC could have the
   wrong entry selected, one that started hours later.
 - The preview of `clockify_time_off_balance_assignments_update` says the change adds to the current balance, and its
