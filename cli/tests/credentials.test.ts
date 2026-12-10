@@ -169,7 +169,8 @@ describe("a key that is stored", () => {
 
         const failure = (await storeVerified(failing, "work@global", KEY).catch((err: unknown) => err)) as Error;
 
-        expect(failure.message).toMatch(/Could not read the API key back from a test store: read refused\./);
+        expect(failure.message).toMatch(/Could not read the API key back from a test store \(reading it failed\)\./);
+        expect(failure.message).not.toContain("read refused");
         expect(failure.message).toContain(before === undefined ? "The new key was removed again." : "The key stored before it is back.");
         expect(failure.message).not.toContain(KEY);
         expect(failure.cause).toBe(unreadable);
@@ -189,10 +190,42 @@ describe("a key that is stored", () => {
         const failure = (await storeVerified(stuck, "work@global", KEY).catch((err: unknown) => err)) as Error;
 
         expect(failure.message).toMatch(/Could not read the API key back from a test store\./);
-        expect(failure.message).toContain("Putting back the key stored before it failed (store locked)");
+        expect(failure.message).toContain("Putting back the key stored before it failed (the store refused it)");
+        expect(failure.message).not.toContain("store locked");
         expect(failure.message).not.toMatch(/not kept|is back/);
         expect(failure.message).not.toContain(KEY);
         expect(kept.get("work@global")).not.toBe("key-before");
+    });
+
+    it("does not repeat a store's own message, which can carry either key", async () => {
+        const { store } = damaging((secret) => secret, "key-before");
+        let reads = 0;
+        const leaking: CredentialStore = {
+            ...store,
+            get: async (account) => (++reads === 2 ? Promise.reject(new Error(`helper printed ${KEY}`)) : store.get(account)),
+            set: async (account, secret) => {
+                if (secret === "key-before") throw new Error("helper printed key-before");
+                await store.set(account, secret);
+            },
+        };
+
+        const failure = (await storeVerified(leaking, "work@global", KEY).catch((err: unknown) => err)) as Error;
+
+        expect(failure.message).toMatch(/Could not read the API key back from a test store/);
+        expect(failure.message).not.toContain(KEY);
+        expect(failure.message).not.toContain("key-before");
+        expect(failure.message).toMatch(/may still hold the new key/);
+    });
+
+    it("does not claim the key before it is back when the store keeps something else", async () => {
+        const { kept, store } = damaging((secret) => `${secret}x`, "key-before");
+        const mangling: CredentialStore = { ...store, set: async (account, secret) => void kept.set(account, `${secret}x`) };
+
+        const failure = (await storeVerified(mangling, "work@global", KEY).catch((err: unknown) => err)) as Error;
+
+        expect(failure.message).not.toMatch(/is back|removed again/);
+        expect(failure.message).toMatch(/could not be confirmed/);
+        expect(failure.message).not.toContain(KEY);
     });
 
     it.each([

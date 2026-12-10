@@ -131,7 +131,10 @@ export function requireStorableKey(text: string): string {
     return key;
 }
 
-/** Puts back what the store held before; answers why that failed, or undefined when it worked. */
+/**
+ * Puts back what the store held before, and reads it back; answers what went wrong, or undefined when the store holds
+ * what it held before. The answer never repeats a store's own message: a helper's output can carry a key.
+ */
 export type CredentialUndo = () => Promise<string | undefined>;
 
 export async function storeVerified(store: CredentialStore, account: string, key: string): Promise<CredentialUndo> {
@@ -139,10 +142,15 @@ export async function storeVerified(store: CredentialStore, account: string, key
     const undo: CredentialUndo = async () => {
         try {
             await (previous === undefined ? store.delete(account) : store.set(account, previous));
-            return undefined;
-        } catch (err) {
-            return reasonOf(err);
+        } catch {
+            return "the store refused it";
         }
+        try {
+            if ((await store.get(account)) === previous) return undefined;
+        } catch {
+            // Reading it back failed: the outcome is not known.
+        }
+        return "it could not be confirmed";
     };
     await store.set(account, key);
     let readBack: string | undefined;
@@ -160,16 +168,12 @@ export async function storeVerified(store: CredentialStore, account: string, key
                 ? "The new key was removed again."
                 : "The key stored before it is back."
             : `Putting back the key stored before it failed (${undoFailure}), so ${store.name} may still hold the new key.`;
-    const reason = readError === undefined ? "" : `: ${reasonOf(readError)}`;
+    // The store's own message stays in `cause`: a helper's output can carry a key.
+    const reason = readError === undefined ? "" : " (reading it failed)";
     throw new Error(
         `Could not read the API key back from ${store.name}${reason}. ${outcome} Set CLOCKIFY_API_KEY instead.`,
         readError === undefined ? undefined : { cause: readError },
     );
-}
-
-// The stores' own messages name the store and the program's stderr, never the key.
-function reasonOf(err: unknown): string {
-    return err instanceof Error ? err.message : String(err);
 }
 
 export async function storedApiKey(config: CliConfig, store: () => CredentialStore): Promise<string | undefined> {
