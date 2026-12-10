@@ -5,6 +5,8 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-10
+
 ### Added
 
 - `clk115 stop --id <entryId>` stops the timer only if it is that entry. The `next` command of `clk115 start` uses it.
@@ -17,9 +19,8 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
 
 ### Changed
 
-- These changes need the next `@apet97/clockify115-sdk` release, which ships the error classification they use:
-  `entry_approved` for code 4005 and the write outcomes of the next entry. The peer range moves to that release with
-  it.
+- Requires `@apet97/clockify115-sdk` `^0.3.0`, which ships the error classification these changes use:
+  `entry_approved` for code 4005 and the write outcomes of the next entry.
 - From the SDK's write outcomes: a write whose connection was never made (refused, a failed DNS lookup, a connect
   timeout or a refused certificate) fails with `stage: "dispatched_rejected"` and `replaySafe: true`, because nothing
   reached Clockify. A write whose timeout fires after Clockify answered 2xx fails with that `status`, such as 200, and

@@ -5,6 +5,8 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-10
+
 ### Added
 
 - `clockify_status` and `clockify_doctor` report the user's role, the fields every time entry needs and the workspace
@@ -44,9 +46,8 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Changed
 
-- These changes need the next `@apet97/clockify115-sdk` release, which ships the exports they use (`entryListBounds`,
-  `entryStartsIn`, `startOfDayIn`, `invoiceItemToWire` and `invoiceItemFromWire`); the peer range moves to that
-  release with it.
+- Requires `@apet97/clockify115-sdk` `^0.3.0`, which ships the exports these changes use (`entryListBounds`,
+  `entryStartsIn`, `startOfDayIn`, `invoiceItemToWire` and `invoiceItemFromWire`).
 - From the SDK's write outcomes: a write whose connection was never made (refused, a failed DNS lookup, a connect
   timeout or a refused certificate) answers `connection_error` with `retryable: true` and no read-back step, because
   nothing reached Clockify. Other transport failures of a write still ask for a read-back first. A write whose timeout

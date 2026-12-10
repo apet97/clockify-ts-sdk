@@ -12,7 +12,7 @@
     "sdk": {
       "folder": "wrapper",
       "package": "@apet97/clockify115-sdk",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "node": ">=22.13.0",
       "files": [
         "dist",
@@ -64,9 +64,9 @@
     "cli": {
       "folder": "cli",
       "package": "@apet97/clockify115-cli",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "node": ">=22.13.0",
-      "sdkPeer": "^0.2.0",
+      "sdkPeer": "^0.3.0",
       "bins": [
         "clk115",
         "clockify115"
@@ -88,9 +88,9 @@
     "tsMcp": {
       "folder": "mcp",
       "package": "@apet97/clockify115-mcp",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "node": ">=22.13.0",
-      "sdkPeer": "^0.2.0",
+      "sdkPeer": "^0.3.0",
       "bins": [
         "clockify115-mcp",
         "clockify115-mcp-admin",
