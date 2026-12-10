@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { describe, expect, expectTypeOf, it } from "vitest";
 
 import { createClockifyClient } from "../create-client.js";
-import { classifyWriteOutcome } from "../errors.js";
+import { classifyWriteOutcome, PartialOperationError } from "../errors.js";
 import {
     clientUpdate,
     customFieldUpdate,
@@ -1087,6 +1087,15 @@ describe("apply", () => {
             cause: expect.objectContaining({ statusCode: status }) as unknown,
         });
         expect(classifyWriteOutcome(failure)).toBe("unknown");
+        // The write was acknowledged and only the verification failed: a caller reads that from fields, not words.
+        expect((failure as PartialOperationError).operation).toEqual({
+            entity: "invoice",
+            id: "x",
+            applied: ["update"],
+            failed: "read-back",
+            failedOutcome: "not-applied",
+        });
+        expect(failure).toBeInstanceOf(PartialOperationError);
     });
 
     it("answers with the invoice as it reads after the update", async () => {

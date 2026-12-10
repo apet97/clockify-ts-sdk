@@ -107,7 +107,10 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 - An active project, client or task cannot be deleted (400). Archive the project or client, or set the task to DONE,
   first. A time-off policy and an expense category are archived first as well.
-  `archiveThenDeleteProject` and `archiveThenDeleteClient` do both steps, and report it when only the first succeeded.
+  `archiveThenDeleteProject` and `archiveThenDeleteClient` do both steps. When the archive succeeds and the delete
+  fails, they throw a `PartialOperationError`: `operation.applied` is `["archive"]`, `operation.failedOutcome` says
+  whether the delete was refused (`not-applied`) or may have been applied (`unknown`), and `cause` is the delete's
+  error. The error still matches every `instanceof` check that matched the delete's error, and keeps its `statusCode`.
 - Only a PENDING time-off request can be deleted, through its policy. An approved or rejected one stays.
 
 ## Time entries and the timer
@@ -164,6 +167,10 @@ PUT accepts, and applies only your change. A record without a field that the liv
   `visibleZeroFields` contains `TAX`.
   `invoiceUpdate` adds `TAX`, and refuses an invoice with an item that would lose or gain a tax, for example the second
   one, unless you set `taxPercent`.
+- `invoiceUpdate.apply` reads the invoice back after the update. When Clockify acknowledged the update and the read
+  failed, it throws a `PartialOperationError` with `operation.applied` `["update"]` and `operation.failed`
+  `"read-back"`: the update was applied and only its verification is missing. Any other error means the update's
+  outcome is the one `classifyWriteOutcome` gives.
 - The status has its own PATCH.
 - An item whose type does not exist answers 404 "Invoice item type with name X not found".
 - Recording a payment answers with the invoice, not the payment.

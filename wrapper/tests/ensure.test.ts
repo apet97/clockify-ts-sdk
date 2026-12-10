@@ -8,6 +8,12 @@ import {
     ensureTag,
     type NamedRecord,
 } from "../ensure.js";
+import {
+    BadRequestError,
+    classifyWriteOutcome,
+    InternalServerError,
+    PartialOperationError,
+} from "../errors.js";
 
 const tags: NamedRecord[] = [
     { id: "tag_1", name: "Billable" },
@@ -272,7 +278,7 @@ describe("ensureProject / ensureClient", () => {
 
 function fakeAdapter(
     current: string | undefined | Record<string, unknown>,
-    { failArchive = false }: { failArchive?: boolean } = {},
+    { failArchive = false, failDelete }: { failArchive?: boolean; failDelete?: Error } = {},
 ) {
     const order: string[] = [];
     const archiveInputs: unknown[] = [];
@@ -293,6 +299,7 @@ function fakeAdapter(
             },
             delete: async (_target: { workspaceId: string; id: string }) => {
                 order.push("delete");
+                if (failDelete) throw failDelete;
             },
         },
     };
@@ -357,6 +364,55 @@ describe("archiveThenDeleteProject", () => {
             archiveThenDeleteProject({ workspaceId: "ws", id: "p_4", adapter: f.adapter }),
         ).rejects.toThrow("archive failed");
         expect(f.order).toEqual(["getCurrent", "archive"]);
+    });
+});
+
+describe("archiveThenDelete when the delete fails after the archive", () => {
+    it.each([
+        ["project", archiveThenDeleteProject],
+        ["client", archiveThenDeleteClient],
+    ] as const)("says the %s was archived, and keeps the original error catchable", async (entity, run) => {
+        const original = new BadRequestError({ statusCode: 400, body: { message: "Cannot delete an active project", code: 501 } });
+        const f = fakeAdapter("Acme", { failDelete: original });
+
+        const failure: unknown = await run({ workspaceId: "ws", id: "x_1", adapter: f.adapter }).then(
+            () => undefined,
+            (error: unknown) => error,
+        );
+
+        expect(f.order).toEqual(["getCurrent", "archive", "delete"]);
+        expect((failure as Error).message).toMatch(new RegExp(`${entity} x_1 was archived, but the delete failed: BadRequestError`));
+        expect((failure as PartialOperationError).operation).toEqual({
+            entity,
+            id: "x_1",
+            applied: ["archive"],
+            failed: "delete",
+            failedOutcome: "not-applied",
+        });
+        expect((failure as Error).cause).toBe(original);
+        expect((failure as BadRequestError).statusCode).toBe(400);
+        expect(failure).toBeInstanceOf(BadRequestError);
+        expect(failure).toBeInstanceOf(PartialOperationError);
+    });
+
+    it("marks the delete outcome unknown when Clockify's answer was lost", async () => {
+        const f = fakeAdapter("Acme", { failDelete: new InternalServerError({ message: "boom", statusCode: 503 }) });
+
+        const failure = await archiveThenDeleteProject({ workspaceId: "ws", id: "p_9", adapter: f.adapter }).catch(
+            (error: unknown) => error,
+        );
+
+        expect((failure as PartialOperationError).operation).toMatchObject({ applied: ["archive"], failedOutcome: "unknown" });
+        expect(classifyWriteOutcome(failure)).toBe("possibly-committed");
+    });
+
+    it("passes the delete error through untouched when nothing was archived by the call", async () => {
+        const original = new Error("gone");
+        const f = fakeAdapter("Acme", { failDelete: original });
+
+        await expect(
+            archiveThenDeleteProject({ workspaceId: "ws", id: "p_8", adapter: f.adapter, alreadyArchived: true }),
+        ).rejects.toBe(original);
     });
 });
 

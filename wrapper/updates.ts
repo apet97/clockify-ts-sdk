@@ -1,3 +1,4 @@
+import { PartialOperationError } from "./errors.js";
 import { isRecord } from "./internal/is-record.js";
 import { findCustomField, findExpenseCategory, findHoliday } from "./lookup.js";
 import type { ClockifyRequestOptions } from "./request-options.js";
@@ -656,7 +657,11 @@ export const invoiceUpdate = entityUpdate<
             try {
                 return await client.invoices.get(ref, options);
             } catch (cause) {
-                throw new Error("The invoice was updated. Reading it back failed.", { cause });
+                throw new PartialOperationError(
+                    "The invoice was updated. Reading it back failed.",
+                    { entity: "invoice", id: ref.invoiceId, applied: ["update"], failed: "read-back", failedOutcome: "not-applied" },
+                    { cause },
+                );
             }
         },
         finish: keepTaxes,

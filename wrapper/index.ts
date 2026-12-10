@@ -29,6 +29,7 @@ export {
     isRateLimitError,
     isServiceUnavailableError,
     mapAddonTokenRestriction,
+    PartialOperationError,
     promoteApiError,
     RateLimitError,
     recoveryForCode,
@@ -37,6 +38,7 @@ export {
     type ClockifyErrorClassification,
     type ClockifyErrorCode,
     type ClockifyErrorCodeEntry,
+    type PartialOperation,
     type WriteOutcomeClassification,
 } from "./errors.js";
 export {

@@ -234,6 +234,50 @@ export function getStableErrorCode(err: unknown): ClockifyErrorCode | undefined 
 
 export type WriteOutcomeClassification = "possibly-committed" | "definitely-failed" | "unknown";
 
+/** What a multi-step operation completed before one of its steps failed. */
+export interface PartialOperation {
+    /** The kind of record the operation works on, such as "project", "client" or "invoice". */
+    readonly entity: string;
+    readonly id: string;
+    /** The steps Clockify acknowledged, in order, such as "archive" or "update". */
+    readonly applied: readonly string[];
+    /** The step that failed, such as "delete" or "read-back". */
+    readonly failed: string;
+    /**
+     * "not-applied": the failed step changed nothing (Clockify refused it, or it was a read).
+     * "unknown": it may have been applied (a timeout, a 5xx, a lost answer); read the record back before repeating it.
+     */
+    readonly failedOutcome: "not-applied" | "unknown";
+}
+
+/**
+ * A step of a multi-step operation failed after earlier steps were applied. `operation` says which. `cause` is the
+ * error of the failed step. An error made by {@link PartialOperationError.wrap} still matches every `instanceof` check
+ * that matched that error, and keeps its `statusCode` and `body`.
+ */
+export class PartialOperationError extends Error {
+    declare readonly operation: PartialOperation;
+
+    constructor(message: string, operation: PartialOperation, options?: ErrorOptions) {
+        super(message, options);
+        this.name = "PartialOperationError";
+        Object.defineProperty(this, "operation", { value: operation, enumerable: true });
+    }
+
+    /** The error of the failed step, with what was applied before it. */
+    static wrap(cause: unknown, message: string, operation: PartialOperation): PartialOperationError {
+        if (!(cause instanceof Error)) return new PartialOperationError(message, operation, { cause });
+        const wrapped = Object.create(cause) as PartialOperationError;
+        Object.defineProperty(wrapped, PARTIAL_OPERATION_BRAND, { value: true });
+        Object.defineProperty(wrapped, "message", { value: message, writable: true, configurable: true });
+        Object.defineProperty(wrapped, "cause", { value: cause, writable: true, configurable: true });
+        Object.defineProperty(wrapped, "operation", { value: operation, enumerable: true });
+        return wrapped;
+    }
+}
+const PARTIAL_OPERATION_BRAND = Symbol.for("@apet97/clockify115-sdk.errors.PartialOperationError");
+brandErrorClass(PartialOperationError, "PartialOperationError");
+
 export function classifyWriteOutcome(err: unknown): WriteOutcomeClassification {
     if (hadAmbiguousAttempt(err)) return "possibly-committed";
     if (err instanceof ClockifyApiTimeoutError) return "possibly-committed";
