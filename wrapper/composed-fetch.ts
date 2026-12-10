@@ -191,6 +191,8 @@ export function getRequestIdFromError(err: unknown): string | undefined {
 
 const AMBIGUOUS_WRITE = Symbol.for("@apet97/clockify115-sdk.ambiguousWrite");
 const BLOCKED_REDIRECT = Symbol.for("@apet97/clockify115-sdk.blockedRedirect");
+// Set by the generated request on its attempt when it reads a 2xx body to the end.
+const READS_WHOLE_BODY = Symbol.for("@apet97/clockify115-sdk.readsWholeBody");
 const READ_ONLY_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 function latch(target: unknown, key: symbol, value: unknown): void {
@@ -340,6 +342,7 @@ async function executeRetryableAttempt(
     template: Request,
     ctx: RequestContext,
     hooks: ComposedFetchHooks | undefined,
+    readAhead: boolean,
 ): Promise<AttemptOutcome> {
     const start = Date.now();
     await safeHook(hooks?.beforeRequest, ctx);
@@ -352,8 +355,10 @@ async function executeRetryableAttempt(
             throw new TypeError("composedFetch: the underlying fetch resolved without a Response");
         }
         assertNotRedirect(response, template.redirect);
+        const durationMs = Date.now() - start;
+        if (readAhead && response.ok) await readToEnd(response, template.signal);
         keepAbortable(response, template, sent, ...(input instanceof Request ? [input] : []));
-        return { kind: "response", response, durationMs: Date.now() - start };
+        return { kind: "response", response, durationMs };
     } catch (error) {
         latchBlockedRedirect(input, error);
         return { kind: "error", error, durationMs: Date.now() - start };
@@ -370,14 +375,33 @@ async function runWithRetries(
 ): Promise<Response> {
     const isWrite = !READ_ONLY_METHODS.has(base.method);
     let ambiguous = false;
+    // The input carries the latch too: a hook can freeze the error or the response.
     const remember = <T>(final: T): T => {
-        if (ambiguous) latch(final, AMBIGUOUS_WRITE, true);
+        if (ambiguous) {
+            latch(final, AMBIGUOUS_WRITE, true);
+            latch(input, AMBIGUOUS_WRITE, true);
+        }
         return final;
     };
+    // A typed read whose caller reads the whole 2xx body: a connection that fails
+    // mid-body fails the attempt here, within the same budget, while a retry
+    // remains. A body handed to the caller as a stream is never read ahead.
+    const readsWholeBody =
+        input instanceof Request &&
+        Reflect.get(input, READS_WHOLE_BODY) === true &&
+        READ_ONLY_METHODS.has(base.method) &&
+        policy.retryableMethods.includes(base.method);
     for (let attempt = 0; ; attempt++) {
         assertSignalNotAborted(template.signal);
         const ctx: RequestContext = { ...base, attempt };
-        const outcome = await executeRetryableAttempt(baseFetch, input, template, ctx, hooks);
+        const outcome = await executeRetryableAttempt(
+            baseFetch,
+            input,
+            template,
+            ctx,
+            hooks,
+            readsWholeBody && attempt < policy.maxRetries,
+        );
 
         switch (outcome.kind) {
             case "error": {
@@ -440,6 +464,26 @@ async function runWithRetries(
                 break;
             }
         }
+    }
+}
+
+/**
+ * Reads a copy of the body to its end, so a connection that fails mid-body
+ * fails this attempt. The response's own body keeps every chunk for its reader.
+ */
+async function readToEnd(response: Response, signal: AbortSignal): Promise<void> {
+    const reader = response.clone().body?.getReader();
+    if (reader === undefined) return;
+    try {
+        await abortable(signal, async () => {
+            while (!(await reader.read()).done) {
+                // Only the end, or the failure, matters here.
+            }
+        });
+    } catch (error) {
+        void reader.cancel().catch(() => undefined);
+        void discardBody(response);
+        throw error;
     }
 }
 

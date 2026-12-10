@@ -32,9 +32,13 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 - `createRequestPacer` in `@apet97/clockify115-sdk/rate-limit` and the package root, with the `RequestPacer`,
   `RequestPacerOptions`, `RequestPacerStats` and `RequestPacerWait` types. Its `fetch`, passed as the client's
-  `fetch` option, spaces every attempt, retries included, evenly at `requestsPerSecond` with no burst, halves the rate
-  for `cooldownMs` (default 30000) after a 429, and rejects a request still waiting for its slot with its signal's
-  reason. `onWait` and `stats()` report the local queue time apart from upstream time. It is opt-in, never retries,
+  `fetch` option, starts every attempt, retries included, at least `1000 / requestsPerSecond` ms after the one
+  before, measured between the actual starts, with no burst. It halves the rate for `cooldownMs` (default 30000)
+  after a 429, and a request waiting when the cooldown ends goes at the full rate. It rejects a request still waiting
+  for its slot with its signal's reason. Queue time counts against `timeoutInSeconds`; a request whose timeout runs out
+  in the queue was never sent, and `classifyWriteOutcome` says `definitely-failed` for it unless an earlier attempt of
+  the call was ambiguous. With `retryPolicy` the pacer sees a copy of each attempt, and such a timeout stays
+  `possibly-committed`. `onWait` and `stats()` report the local queue time apart from upstream time. It is opt-in, never retries,
   and changes no retry default. The README section "Staying under the rate limit" gives rates per plan with their
   evidence.
 
@@ -75,13 +79,20 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
   `classifyClockifyError` says `connection_error` and `classifyWriteOutcome` says `possibly-committed`. It used to
   escape as a bare `TypeError: terminated` that neither classified, and in strict decoding as
   `ClockifyResponseDecodeError("Invalid JSON response")`, which now means only a body that arrived and is not JSON. A
-  `GET`, and an opted-in `PUT` or `DELETE`, retries it like a failure before the headers; `POST` and `PATCH` are
-  sent once. With `retryPolicy` it is not retried.
+  `GET`, `HEAD` or `OPTIONS` retries it like a failure before the headers, from the same budget as its status
+  retries, with `retryPolicy` too: that loop reads a typed read's 2xx body ahead while a retry remains. A write is
+  sent once, opted-in `PUT` and `DELETE` included: its 2xx says the server applied it. A body handed over as a stream,
+  from `client.fetch()` or a binary operation, is not read ahead.
 - `classifyWriteOutcome` says `definitely-failed` for a connection that was never made: `ECONNREFUSED`, `ENOTFOUND`,
-  `EAI_AGAIN`, `UND_ERR_CONNECT_TIMEOUT` or a TLS certificate error on the cause of the fetch error. A reset, a
-  closed socket, a timeout and an error with no code stay `possibly-committed`.
+  `EAI_AGAIN`, `UND_ERR_CONNECT_TIMEOUT` or one of the certificate codes Node documents for a refused certificate, such
+  as `DEPTH_ZERO_SELF_SIGNED_CERT` or `CERT_HAS_EXPIRED`, on the cause of the fetch error. A reset, a closed socket, a
+  code it does not know (a `CERT_` prefix alone is not enough), a timeout and an error with no code stay
+  `possibly-committed`.
 - A typed call's connection error keeps the mark of an earlier ambiguous attempt, so a write sent again after a 5xx
   stays `possibly-committed` when its last attempt could not connect.
+- A write sent again after a 5xx, by either retry loop, stays `possibly-committed` when an `onError` hook returns a
+  frozen error or an `afterResponse` hook a frozen response, and after `promoteApiError`. The mark of the earlier
+  attempt used to live only on those objects, and a frozen one dropped it silently.
 
 ## [0.2.0] — 2026-12-10
 

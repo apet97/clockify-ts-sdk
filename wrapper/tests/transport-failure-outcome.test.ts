@@ -54,6 +54,20 @@ const cutMidBody: Handler = (request, response) => {
     setTimeout(() => request.socket.destroy(), 10);
 };
 
+/** Answers each request with the next handler; the last one answers the rest. */
+function sequence(...handlers: Handler[]): Handler {
+    let next = 0;
+    return (request, response) => handlers[Math.min(next++, handlers.length - 1)]!(request, response);
+}
+
+const okBody: Handler = (_request, response) => {
+    response.writeHead(200, { "content-type": "application/json" }).end('{"id":"u"}');
+};
+
+const unavailable: Handler = (_request, response) => {
+    response.writeHead(503, { "Retry-After": "0" }).end();
+};
+
 async function closedPort(): Promise<string> {
     const server = createServer();
     const port = await listen(server);
@@ -112,6 +126,91 @@ describe("a 2xx whose connection drops while the body is read", () => {
         expect(classifyClockifyError(error)?.code).toBe("connection_error");
         expect(classifyWriteOutcome(error)).toBe("possibly-committed");
     });
+});
+
+const budgets: Record<string, (maxRetries: number) => Partial<CreateClockifyClientOptions>> = {
+    "default retries": (maxRetries) => ({ maxRetries }),
+    "a retry policy": (maxRetries) => ({ retryPolicy: { maxRetries, initialDelayMs: 1 } }),
+};
+
+describe("a typed GET whose 2xx body is cut off", () => {
+    it.each(Object.keys(budgets))("recovers when the next attempt succeeds, with %s", async (policy) => {
+        const server = await serve(sequence(cutMidBody, okBody));
+
+        await expect(client(server.environment, budgets[policy]!(1)).users.getCurrentUser()).resolves.toMatchObject({ id: "u" });
+        expect(server.hits()).toBe(2);
+    }, 15_000);
+
+    it.each(Object.keys(budgets))("spends one retry budget on statuses and cut bodies alike, with %s", async (policy) => {
+        const enough = await serve(sequence(unavailable, cutMidBody, okBody));
+        await expect(client(enough.environment, budgets[policy]!(2)).users.getCurrentUser()).resolves.toMatchObject({ id: "u" });
+        expect(enough.hits()).toBe(3);
+
+        const spent = await serve(sequence(unavailable, cutMidBody, okBody));
+        const error = await rejection(client(spent.environment, budgets[policy]!(1)).users.getCurrentUser());
+        expect(spent.hits()).toBe(2);
+        expect(classifyClockifyError(error)).toMatchObject({ code: "connection_error", statusCode: 200 });
+    }, 20_000);
+
+    it.each(Object.keys(budgets))("rejects with the last cut, status kept, once the budget is spent, with %s", async (policy) => {
+        const server = await serve(cutMidBody);
+        const error = await rejection(client(server.environment, budgets[policy]!(1)).users.getCurrentUser());
+
+        expect(server.hits()).toBe(2);
+        expect(promoteApiError(error)).toBeInstanceOf(ClockifyConnectionError);
+        expect(classifyClockifyError(error)).toMatchObject({ code: "connection_error", statusCode: 200 });
+        expect((error as { rawResponse?: { status: number } }).rawResponse?.status).toBe(200);
+        expect((error as { cause?: unknown }).cause).toBeInstanceOf(Error);
+    }, 15_000);
+
+    it("leaves a body the SDK hands over as a stream unread, with a retry policy", async () => {
+        const finish: Array<() => void> = [];
+        const server = await serve((_request, response) => {
+            response.writeHead(200, { "content-type": "application/pdf" });
+            response.write("%PDF");
+            finish.push(() => response.end("-1.7"));
+        });
+        const streaming = client(server.environment, budgets["a retry policy"]!(2));
+        const pending = (call: Promise<unknown>) =>
+            Promise.race([call, new Promise((resolve) => setTimeout(() => resolve("still reading the body"), 2_000))]);
+
+        const exported = await pending(streaming.invoices.export({ workspaceId: WORKSPACE, invoiceId: "invoice", userLocale: "en" }));
+        const fetched = await pending(streaming.fetch(`workspaces/${WORKSPACE}/invoices/invoice/export`));
+        for (const end of finish) end();
+
+        expect(exported).not.toBe("still reading the body");
+        expect(fetched).not.toBe("still reading the body");
+        await expect((exported as { text(): Promise<string> }).text()).resolves.toBe("%PDF-1.7");
+        await expect((fetched as Response).text()).resolves.toBe("%PDF-1.7");
+        expect(server.hits()).toBe(2);
+    }, 15_000);
+});
+
+describe("a write whose 2xx body is cut off", () => {
+    const mutationRetries: Record<string, Partial<CreateClockifyClientOptions>> = {
+        "default retries": { maxRetries: 2, retryMutationMethods: true },
+        "a retry policy": { retryPolicy: { maxRetries: 2, initialDelayMs: 1, retryableMethods: ["GET", "PUT", "DELETE"] } },
+    };
+    const writes = {
+        PUT: (environment: string, options: Partial<CreateClockifyClientOptions>) =>
+            client(environment, options).tags.update({ workspaceId: WORKSPACE, tagId: "tag", name: "t" }),
+        DELETE: (environment: string, options: Partial<CreateClockifyClientOptions>) =>
+            client(environment, options).tags.delete({ workspaceId: WORKSPACE, tagId: "tag" }),
+    };
+
+    it.each(Object.keys(writes).flatMap((method) => Object.keys(mutationRetries).map((policy) => [method, policy])))(
+        "ends a %s after one dispatch even when mutation retries are on, with %s",
+        async (method, policy) => {
+            const server = await serve(sequence(cutMidBody, okBody));
+            const error = await rejection(writes[method as keyof typeof writes](server.environment, mutationRetries[policy]!));
+
+            expect(server.hits()).toBe(1);
+            expect(promoteApiError(error)).toBeInstanceOf(ClockifyConnectionError);
+            expect(classifyClockifyError(error)).toMatchObject({ code: "connection_error", statusCode: 200 });
+            expect((error as { cause?: unknown }).cause).toBeInstanceOf(Error);
+            expect(classifyWriteOutcome(error)).toBe("possibly-committed");
+        },
+    );
 });
 
 describe("a fully read body that is not JSON", () => {
@@ -189,6 +288,51 @@ describe("a connection that failed before anything was sent", () => {
     }, 15_000);
 });
 
+describe("a write whose earlier attempt was ambiguous", () => {
+    const layers: Record<string, Partial<CreateClockifyClientOptions>> = {
+        "default retries": { maxRetries: 1, retryMutationMethods: true },
+        "a retry policy": { retryPolicy: { maxRetries: 1, initialDelayMs: 1, retryableMethods: ["GET", "DELETE"] } },
+    };
+    /** 503, then the server is gone: the retry cannot connect, and a hook freezes its error. */
+    const refusedRetry = async (options: Partial<CreateClockifyClientOptions>) => {
+        let hits = 0;
+        const server = createServer((_request, response) => {
+            hits++;
+            response.writeHead(503, { "Retry-After": "0", Connection: "close" }).end();
+            server.close();
+            server.closeAllConnections();
+        });
+        const port = await listen(server);
+        const hooks = { onError: ({ error }: { error: unknown }) => { Object.freeze(error); } };
+        const error = await rejection(client(`http://127.0.0.1:${port}`, { ...options, hooks })
+            .tags.delete({ workspaceId: WORKSPACE, tagId: "tag" }));
+        return { error, hits };
+    };
+    /** 503, then 404 for the record the first attempt deleted; a hook freezes every response. */
+    const notFoundRetry = async (options: Partial<CreateClockifyClientOptions>) => {
+        const server = await serve(sequence(unavailable, (_request, response) => {
+            response.writeHead(404, { "content-type": "application/json" }).end('{"message":"Tag not found"}');
+        }));
+        const hooks = { afterResponse: ({ response }: { response: Response }) => { Object.freeze(response); } };
+        const error = await rejection(client(server.environment, { ...options, hooks })
+            .tags.delete({ workspaceId: WORKSPACE, tagId: "tag" }));
+        return { error, hits: server.hits() };
+    };
+    const sequences = { "a refused retry whose error a hook froze": refusedRetry, "a 404 whose response a hook froze": notFoundRetry };
+
+    it.each(Object.keys(sequences).flatMap((label) => Object.keys(layers).map((layer) => [label, layer])))(
+        "stays possibly committed after %s, with %s",
+        async (label, layer) => {
+            const { error, hits } = await sequences[label as keyof typeof sequences](layers[layer]!);
+
+            expect(hits).toBeGreaterThanOrEqual(1);
+            expect(classifyWriteOutcome(error)).toBe("possibly-committed");
+            expect(classifyWriteOutcome(promoteApiError(error))).toBe("possibly-committed");
+        },
+        15_000,
+    );
+});
+
 describe("a connection reset", () => {
     it.each([
         ["before the status line", (request: IncomingMessage) => request.socket.resetAndDestroy()],
@@ -207,11 +351,22 @@ describe("a connection reset", () => {
     });
 });
 
+describe("a certificate check that failed before the request left", () => {
+    it.each(["CERT_HAS_EXPIRED", "CERT_NOT_YET_VALID", "CERT_UNTRUSTED"])("reads as definitely failed for Node's %s", async (code) => {
+        const cause = new TypeError("fetch failed", { cause: Object.assign(new Error("certificate refused"), { code }) });
+        const fetch = async () => { throw cause; };
+        const error = await createTag("http://127.0.0.1:1", { fetch: fetch as typeof globalThis.fetch, maxRetries: 0 });
+
+        expect(classifyWriteOutcome(error)).toBe("definitely-failed");
+    });
+});
+
 describe("a failure whose shape proves nothing", () => {
     it.each([
         ["a runtime with no error code", new TypeError("Network connection lost.")],
         ["a socket closed by the other side", new TypeError("fetch failed", { cause: Object.assign(new Error("other side closed"), { code: "UND_ERR_SOCKET" }) })],
         ["a TLS renegotiation refused mid-response", new TypeError("fetch failed", { cause: Object.assign(new Error("renegotiation"), { code: "ERR_TLS_RENEGOTIATION_DISABLED" }) })],
+        ["an unrecognised code that starts like a certificate one", new TypeError("fetch failed", { cause: Object.assign(new Error("vendor state"), { code: "CERT_UNKNOWN_VENDOR_STATE" }) })],
     ])("stays possibly committed for %s", async (_label, cause) => {
         const fetch = async () => { throw cause; };
         const error = await createTag("http://127.0.0.1:1", { fetch: fetch as typeof globalThis.fetch, maxRetries: 0 });

@@ -86,6 +86,20 @@ export interface RequestPacer {
 
 const DEFAULT_COOLDOWN_MS = 30_000;
 
+// Shared with the generated request runtime through the global symbol registry. On a Request the pacer was given:
+// true once its signal aborted while it waited for a slot and it was never sent, false once it was sent. A request
+// that timed out unsent then classifies as definitely failed.
+const NOT_SENT = Symbol.for("@apet97/clockify115-sdk.notSent");
+
+function markSent(input: RequestInfo | URL, sent: boolean): void {
+    if (!(input instanceof Request) || (!sent && Reflect.get(input, NOT_SENT) === false)) return;
+    try {
+        Object.defineProperty(input, NOT_SENT, { value: !sent, configurable: true });
+    } catch {
+        // A frozen Request keeps no mark; its timeout stays possibly committed.
+    }
+}
+
 /**
  * Spaces requests evenly so that callers stay under a rate limit instead of meeting it as 429s.
  * After a 429 answer the rate halves for `cooldownMs`. It never retries anything itself: retries
@@ -111,26 +125,30 @@ export function createRequestPacer(options: RequestPacerOptions): RequestPacer {
         timer = undefined;
         while (queue.length > 0) {
             const now = Date.now();
-            const interval = 1000 / rateAt(now);
-            const dueAt = lastStartAt + interval;
+            const dueAt = lastStartAt + 1000 / rateAt(now);
             if (now < dueAt) {
-                timer = setTimeout(release, dueAt - now);
+                // A cooldown that ends first restores the full rate, which can make the request due sooner.
+                timer = setTimeout(release, (now < slowUntil ? Math.min(dueAt, slowUntil) : dueAt) - now);
                 return;
             }
-            // A timer that fires late keeps its slot, so a busy event loop does not lower the rate;
-            // a gap longer than one slot (idle time) starts afresh and is never saved up as a burst.
-            lastStartAt = now - dueAt < interval ? dueAt : now;
+            // Spaced from the last actual start, so a timer that fires late never lets two requests start closer
+            // than one interval, and idle time is never saved up as a burst.
+            lastStartAt = now;
             queue.shift()!(now);
         }
     }
 
-    function slot(signal: AbortSignal | undefined): Promise<number> {
-        // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- fetch rejects with the abort reason as given
-        if (signal?.aborted) return Promise.reject(signal.reason);
+    function slot(signal: AbortSignal | undefined, input: RequestInfo | URL): Promise<number> {
+        if (signal?.aborted) {
+            markSent(input, false);
+            // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- fetch rejects with the abort reason as given
+            return Promise.reject(signal.reason);
+        }
         const enqueuedAt = Date.now();
         return new Promise((resolve, reject) => {
             const start = (now: number): void => {
                 signal?.removeEventListener("abort", abort);
+                markSent(input, true);
                 resolve(now - enqueuedAt);
             };
             const abort = (): void => {
@@ -139,6 +157,8 @@ export function createRequestPacer(options: RequestPacerOptions): RequestPacer {
                     clearTimeout(timer);
                     timer = undefined;
                 }
+                // Marked while the abort is still being delivered, so the SDK's timeout sees it.
+                markSent(input, false);
                 // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- fetch rejects with the abort reason as given
                 reject(signal!.reason);
             };
@@ -150,7 +170,7 @@ export function createRequestPacer(options: RequestPacerOptions): RequestPacer {
 
     const pacedFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
         const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
-        const waitedMs = await slot(signal ?? undefined);
+        const waitedMs = await slot(signal ?? undefined, input);
         totals.started += 1;
         totals.waitedMs += waitedMs;
         totals.maxWaitMs = Math.max(totals.maxWaitMs, waitedMs);
