@@ -2,32 +2,42 @@
 EXTENDS Naturals
 
 CONSTANTS DropMark, MarkLookup, ShareContext, IgnoreMark, DropAcknowledgement, OfferUnsafeDelay,
-          KeepWriteAction, ForbiddenDropsReadBack
+          KeepWriteAction, ForbiddenDropsReadBack, RepeatWrite
 Calls == {1, 2}
 Actions == {"none", "read", "write"}
-VARIABLES phase, flagged, uncertain, wrongRecovery
-vars == <<phase, flagged, uncertain, wrongRecovery>>
-Init == /\ phase = [i \in Calls |-> "running"] /\ flagged = {} /\ uncertain = {}
+\* risk: how each invocation's tool is registered. invokeTool runs only a non-read invocation inside a
+\* writeOutcome context, so only there can a dispatched write set the flag; a tool registered as a read sends
+\* no write (read-only deployments rely on the same registration).
+VARIABLES risk, phase, flagged, uncertain, wrongRecovery
+vars == <<risk, phase, flagged, uncertain, wrongRecovery>>
+Init == /\ risk \in [Calls -> {"read", "write"}]
+        /\ phase = [i \in Calls |-> "running"] /\ flagged = {} /\ uncertain = {}
         /\ wrongRecovery = FALSE
 
 Fail(i,write,class) ==
     /\ phase[i] = "running"
+    /\ write => risk[i] = "write"
     /\ LET ambiguous == class # "definitely-failed"
-           mark == (write \/ MarkLookup) /\ ambiguous /\ ~DropMark
+           mark == (write \/ MarkLookup) /\ ambiguous /\ ~DropMark /\ risk[i] = "write"
        IN /\ flagged' = IF mark THEN flagged \cup (IF ShareContext THEN Calls ELSE {i}) ELSE flagged
           /\ uncertain' = IF write /\ ambiguous THEN uncertain \cup {i} ELSE uncertain
-    /\ UNCHANGED <<phase, wrongRecovery>>
+    /\ UNCHANGED <<risk, phase, wrongRecovery>>
 
 \* offered: the action the handler's own recovery names. forbidden: the error is a 403 that explainForbidden
 \* rewrites after errorResult, in the same invocation. An acknowledged write carries its 2xx status and a
-\* rate limit is not a 403, so neither is explained.
+\* rate limit is not a 403, so neither is explained; only a write's handler reports an acknowledged write.
+\* limited: the error is a rate limit. Between errorResult and explainForbidden, invokeTool has a rate-limited
+\* read offer the same call again (offerRepeatWhenRateLimited), unless its recovery names another tool.
 ErrorResult(i,answered,limited,offered,forbidden) ==
     /\ phase[i] = "running" /\ phase' = [phase EXCEPT ![i] = "done"]
     /\ ~(forbidden /\ (answered \/ limited))
+    /\ answered => risk[i] = "write"
     /\ LET stage == IF answered /\ ~DropAcknowledgement THEN "applied_render_failed" ELSE "ordinary"
            override == ~answered /\ ~IgnoreMark /\ i \in flagged
-           shown == IF answered THEN "none"
-                    ELSE IF override /\ offered # "read" /\ ~KeepWriteAction THEN "none" ELSE offered
+           kept == IF answered THEN "none"
+                   ELSE IF override /\ offered # "read" /\ ~KeepWriteAction THEN "none" ELSE offered
+           repeat == limited /\ (risk[i] = "read" \/ RepeatWrite)
+           shown == IF repeat /\ kept = "none" THEN risk[i] ELSE kept
            specific == shown # "none" \/ (i \in flagged /\ ~ForbiddenDropsReadBack)
            replaced == forbidden /\ ~specific
            verify == (answered \/ override) /\ ~replaced
@@ -38,7 +48,7 @@ ErrorResult(i,answered,limited,offered,forbidden) ==
                             \/ (answered # (stage = "applied_render_failed"))
                             \/ (delay /\ unsafe)
                             \/ (action = "write" /\ unsafe))
-    /\ UNCHANGED <<flagged, uncertain>>
+    /\ UNCHANGED <<risk, flagged, uncertain>>
 Next == (\E i \in Calls :
            (\E w \in BOOLEAN, c \in {"definitely-failed","possibly-committed","unknown"} : Fail(i,w,c))
            \/ (\E ack, limited, forbidden \in BOOLEAN, offered \in Actions :

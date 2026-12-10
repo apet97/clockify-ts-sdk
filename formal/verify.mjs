@@ -30,7 +30,7 @@ TLA2TOOLS_JAR names another jar; a different sha256 is then a warning.`;
 
 const FORMAL = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(FORMAL, "..");
-const SYNC_COMMIT = "2ab69005e59e7171bf7667f19151c33305009206";
+const SYNC_COMMIT = "4a3ef674075fc1985760f6e01bc48f38c1e7e995";
 const JAR_VERSION = "v1.7.4";
 const JAR_SHA256 = "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88";
 const DEFAULT_JAR = path.join(homedir(), ".cache", "tla2tools", JAR_VERSION, "tla2tools.jar");
@@ -113,6 +113,14 @@ const MUTANT_RUNS = [
     m("mut-key-keep-mismatch", API_KEY, API_KEY_CFG, { KeepMismatch: "TRUE" }, "WrongCallBurnsToken", "keep an owner token after a mismatched call"),
     m("mut-key-reveal-foreign", API_KEY, API_KEY_CFG, { RevealForeign: "TRUE" }, "ConfirmationRecovery", "reveal a token in another binding"),
     m("mut-key-retry-unavailable", API_KEY, API_KEY_CFG, { RetryUnavailable: "TRUE" }, "ConfirmationRecovery", "offer a fresh preview without read-back"),
+    m("mut-key-remember-consumed", API_KEY, API_KEY_CFG, { RememberConsumed: "TRUE" }, "ConfirmationRecovery",
+        "confirmation.ts remembers the key consume deletes, as pruneExpired does: a second confirm of an executed preview reads expired and is offered a fresh preview"),
+    m("mut-key-remember-unbound", API_KEY, API_KEY_CFG, { RememberUnbound: "TRUE" }, "ConfirmationRecovery",
+        "confirmation.ts keys the expired memory by token alone: a confirm under another key or workspace learns that the token expired"),
+    m("mut-key-forget-pruned", API_KEY, API_KEY_CFG, { ForgetPruned: "TRUE" }, "ConfirmationRecovery",
+        "transitionConsume no longer reads expiredKeys (D1 reverted): the owner's token pruned unused at expiry reads as used"),
+    m("mut-key-unbounded-memory", API_KEY, API_KEY_CFG, { UnboundedMemory: "TRUE" }, "ExpiredMemoryBound",
+        "pruneExpired keeps every expired key, without the maxEntries cap"),
     m("mut-confirm-hide-expiry", CONFIRM, "mcp/confirm-clients.cfg", { MUT_HideExpiry: "TRUE" }, "ConfirmationRecovery", "collapse a resident expired row into an unknown token"),
     m("mut-write-drop-ack", RECOVERY, RECOVERY_CFG, { DropAcknowledgement: "TRUE" }, "DispatchedWriteRecovery", "drop the successful HTTP acknowledgement"),
     m("mut-write-unsafe-delay", RECOVERY, RECOVERY_CFG, { OfferUnsafeDelay: "TRUE" }, "DispatchedWriteRecovery", "offer a retry delay on an unsafe write"),
@@ -122,6 +130,8 @@ const MUTANT_RUNS = [
     m("mut-write-ignore-mark", RECOVERY, RECOVERY_CFG, { IgnoreMark: "TRUE" }, "DispatchedWriteRecovery", "return ordinary recovery after an ambiguous write"),
     m("mut-write-keep-write-action", RECOVERY, RECOVERY_CFG, { KeepWriteAction: "TRUE" }, "DispatchedWriteRecovery", "keep a write action in the read-back override"),
     m("mut-write-forbidden-drops-read-back", RECOVERY, RECOVERY_CFG, { ForbiddenDropsReadBack: "TRUE" }, "DispatchedWriteRecovery", "replace the read-back with the 403 explanation"),
+    m("mut-write-repeat-limited-write", RECOVERY, RECOVERY_CFG, { RepeatWrite: "TRUE" }, "DispatchedWriteRecovery",
+        "result.ts offerRepeatWhenRateLimited without the risk === \"read\" gate: a rate-limited write that may have applied offers itself again"),
     m("mut-key-unverified", API_KEY, API_KEY_CFG, { SkipVerification: "TRUE" }, "VerifiedOwners", "admit without an authenticated key"),
     m("mut-key-unbounded", API_KEY, API_KEY_CFG, { UnboundedGrace: "TRUE" }, "StaleAdmissionBound", "admit indefinitely on an old success"),
     m("mut-key-negative", API_KEY, API_KEY_CFG, { AcceptNegative: "TRUE" }, "NegativeDenied", "treat a definitive 401 as positive"),
@@ -315,19 +325,27 @@ const ANCHORS = [
         'const verdict = await verifyKey(fingerprint, key); switch (verdict.status)',
         'case 401: return Response.json',
     ]),
-    a("mcp/src/orchestration/confirmation.ts", "issueBound, transitionConsume and makeRoom: scoped consumption and fair per-key capacity", [
+    a("mcp/src/orchestration/confirmation.ts", "issueBound, transitionConsume, pruneExpired and makeRoom: scoped consumption, a bounded binding-keyed memory of tokens pruned unused at expiry, and fair per-key capacity (Request, Consume, Sweep, Remember)", [
         "this.pruneExpired(); const previewJson = requireCanonicalJson(preview);",
         "this.makeRoom(previewBytes, owner);",
         "this.tokens.set(key, stored); this.totalBytes += previewBytes;",
-        'const key = storageKey(binding, confirmToken); const stored = this.tokens.get(key); if (!stored) return { kind: "missing_or_used" }; this.deleteStored(key, stored);',
+        'const key = storageKey(binding, confirmToken); const stored = this.tokens.get(key); if (!stored) return this.expiredKeys.delete(key) ? { kind: "expired" } : { kind: "missing_or_used" }; this.deleteStored(key, stored);',
         'if (this.now() >= stored.expiresAt) return { kind: "expired" };',
         "stored.toolName !== scope.toolName || stored.workspaceId !== scope.workspaceId || stored.risk !== scope.risk || stored.businessArgsHash !== hashCanonical(scope.businessArgs)",
         'return { kind: "verified", preview: stored.preview };',
+        "if (now < stored.expiresAt) continue; this.deleteStored(token, stored); this.expiredKeys.add(token); " +
+            "if (this.expiredKeys.size > this.maxEntries) this.expiredKeys.delete(this.expiredKeys.values().next().value!);",
         "if (entries >= this.bindingEntries || (holder?.bytes ?? 0) + previewBytes > this.bindingBytes)",
         "while (this.tokens.size >= this.maxEntries || this.totalBytes + previewBytes > this.maxTotalBytes)",
         "candidate.tokens.size > heaviest.tokens.size || (candidate.tokens.size === heaviest.tokens.size && candidate.bytes > heaviest.bytes)",
         "(!evicted && entries >= heaviest.tokens.size)",
         "const oldest = heaviest.tokens.values().next().value!; this.deleteStored(oldest, this.tokens.get(oldest)!);",
+        // Only pruneExpired remembers a key: consume and eviction delete through this body, which remembers nothing.
+        "private deleteStored(token: string, stored: StoredConfirmation): void { if (!this.tokens.delete(token)) return; " +
+            "if (stored.owner !== undefined) { const holder = this.holders.get(stored.owner)!; holder.tokens.delete(token); " +
+            "holder.bytes -= stored.previewBytes; if (holder.tokens.size === 0) this.holders.delete(stored.owner); } " +
+            "this.totalBytes = Math.max(0, this.totalBytes - stored.previewBytes); }",
+        "function storageKey(binding: string | undefined, token: string): string { return JSON.stringify([binding, token]); }",
     ]),
     ...gen("G: read-only + opt-in retry sets, isWrite (GenMayRetry, Writes)", [
         'const RETRYABLE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]); const RETRYABLE_MUTATION_METHODS = new Set(["PUT", "DELETE"]);',
@@ -523,6 +541,12 @@ const ANCHORS = [
         "input instanceof Request && Reflect.get(input, READS_WHOLE_BODY) === true && READ_ONLY_METHODS.has(base.method) && policy.retryableMethods.includes(base.method);",
         "readsWholeBody && attempt < policy.maxRetries,",
     ]),
+    a("wrapper/bulk.ts", "start puts the item's controller in flight before fn runs, so an abort fn itself causes reaches it, and observes fn's promise directly, a synchronous throw included (PullItem running, Settle; InFlightSeesAbort, NoLateStart); the loop reads only within the permit (Pull; Permits, Backpressure); an abort aborts every item in flight (Abort); the finally waits until none runs (End, ReturnDone; EveryStartedYielded, ReturnWaits)", [
+        "inflight.add(controller); try { Promise.resolve(fn(item, index, controller.signal)).then((value) => {",
+        "failure ??= { error: reason }; for (const controller of inflight) controller.abort(reason);",
+        "if (!pulling && !halted() && inflight.size + ready.length < concurrency) void pull();",
+        "for (const controller of inflight) controller.abort(); while (inflight.size > 0) await sleep();",
+    ]),
     a("wrapper/bulk.ts", "with stopOnError and items running, the loop waits one event-loop turn before it starts a pulled item, so the handler of every rejection that settled before the start has run (Settle before PullItem; the header of BoundedStream.tla)", [
         "if (stopOnError && inflight.size > 0) await new Promise((resolve) => setTimeout(resolve)); if (!halted()) start(step.value, nextIndex++);",
     ]),
@@ -620,14 +644,17 @@ const ANCHORS = [
         'await connection.query("BEGIN");',
         'await connection.query("COMMIT");',
     ]),
-    a("mcp/src/result.ts", "dispatchedWrite, errorResult, explainForbidden and invokeTool: invocation-local read-back recovery", [
+    a("mcp/src/result.ts", "dispatchedWrite, errorResult, offerRepeatWhenRateLimited, explainForbidden and invokeTool: invocation-local read-back recovery; only a read repeats itself after a rate limit (ErrorResult repeat)", [
         "if (outcome && classifyWriteOutcome(cause) !== \"definitely-failed\") { outcome.needsVerification = true;",
         "if (!acknowledged && writeOutcome.getStore()?.needsVerification) {",
         "const { tool, args } = envelope.recovery ?? {}; envelope.recovery = { retryable: false,",
         '...(tool !== undefined && riskForTool(tool) === "read" && { tool, ...(args && { args }) }),',
+        'if (code !== "rate_limited" && code !== "rate_limited_retry_after") return;',
+        "if (envelope.recovery?.tool !== undefined && envelope.recovery.tool !== tool) return;",
+        "...routeDelegatedAction({ tool, args }),",
         "const specific = envelope.changed !== undefined || envelope.recovery?.tool !== undefined || writeOutcome.getStore()?.needsVerification === true;",
         ": { hint: explanation, retryable: false };",
-        "result = errorResult(name, err, recovery); } try { await explainForbidden(server, name, result);",
+        'result = errorResult(name, err, recovery); } if (readArgs && risk === "read") offerRepeatWhenRateLimited(result, name, readArgs); try { await explainForbidden(server, name, result);',
         "const call = () => delegatingSurface.run(surface, () => readOnlyCall.run(isReadOnly(server), run));",
         'risk === "read" ? call() : writeOutcome.run({ needsVerification: false }, call)',
     ]),
@@ -755,8 +782,8 @@ const COVERAGE = [
     ["mcp/src/tools/workflows/resolve.ts", "createWorkPackage, createTracker", COMPOSE, "McpWorkPackageSteps, RunStep, UndoStep, SaysClean"],
     ["mcp/src/http-auth.ts", "probeKey, remember, keyVerifier", VERIFY_KEY, "Start, Finish, Remember"],
     ["mcp/src/http-auth.ts", "apiKeyStrategy", API_KEY, "Request, Sweep"],
-    ["mcp/src/orchestration/confirmation.ts", "forBinding, issueBound, makeRoom, deleteStored, transitionConsume, pruneExpired", API_KEY, "Request, MakeRoom, Consume, Sweep, Tick"],
-    ["mcp/src/result.ts", "dispatchedWrite, invokeTool, errorResult, explainForbidden", RECOVERY, "Fail, ErrorResult"],
+    ["mcp/src/orchestration/confirmation.ts", "forBinding, issueBound, makeRoom, deleteStored, transitionConsume, pruneExpired, storageKey", API_KEY, "Request, MakeRoom, Consume, Sweep, Tick, Remember"],
+    ["mcp/src/result.ts", "dispatchedWrite, invokeTool, errorResult, offerRepeatWhenRateLimited, explainForbidden", RECOVERY, "Fail, ErrorResult"],
     ["mcp/src/result.ts", "classifyGuardedCall, defineGuardedTool, confirmationStore", CONFIRM, "IssueCommit, ConsumeDelete, Execute"],
     ["mcp/src/tool-authorization.ts", "authorizeToolRequest, configureToolAuthorization", CONFIRM, "Load, RefusedAtOnce"],
     ["mcp/src/server.ts", "buildServer", CONFIRM, "Load, RefusedAtOnce"],
