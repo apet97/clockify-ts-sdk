@@ -201,3 +201,63 @@ describe("a full-replacement write confirmed after someone else changed the reco
         expect(project.note).toBe("Changed after the preview");
     });
 });
+
+describe("a workflow called directly in lean mode", () => {
+    type Action = { tool: string; args?: Record<string, unknown> };
+    const actionsOf = (envelope: Envelope | undefined): Action[] => [
+        ...(envelope?.next ?? []),
+        ...(envelope?.recovery?.tool ? [{ tool: envelope.recovery.tool, ...(envelope.recovery.args && { args: envelope.recovery.args }) }] : []),
+    ];
+
+    it("returns actions that run as they are, for every workflow that returns one", async () => {
+        const { client, mock } = await session("owner", "a", "lean");
+        const raw = async (name: string, args: Record<string, unknown> = {}) => {
+            const result = await client.callTool({ name, arguments: args }).catch((err: unknown) => ({
+                content: [{ type: "text", text: err instanceof Error ? err.message : String(err) }],
+                structuredContent: undefined,
+            }));
+            const text = (result.content as Array<{ text?: string }>).map((part) => part.text ?? "").join(" ");
+            return { envelope: result.structuredContent as Envelope | undefined, text };
+        };
+        const day = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+        const project = FX.projects.joined.name;
+        const calls: Array<[string, Record<string, unknown>]> = [
+            ["clockify_status", {}],
+            ["clockify_start_work", { project, task: FX.tasks.joined.name }],
+            ["clockify_switch_work", { project, task: FX.tasks.joined.name }],
+            ["clockify_stop_work", {}],
+            ["clockify_log_work", { project, task: FX.tasks.joined.name, start: `${day}T09:00:00Z`, end: `${day}T10:00:00Z`, description: "Sequence" }],
+            ["clockify_review_day", { date: day }],
+            ["clockify_review_week", { week_start: day }],
+            ["clockify_invoice_client_work", { client: FX.client.name, currency: "USD", dry_run: true }],
+            ["clockify_record_expense", { amount: 12.5, date: day, project, category: FX.expenseCategory.name, dry_run: true }],
+            ["clockify_request_time_off", { policy: FX.policy.name, start: day, end: day, dry_run: true }],
+            ["clockify_schedule_work", { project, start: day, end: day, hours_per_day: 2, dry_run: true }],
+            ["clockify_create_work_package", { project: "Sequence package", client: FX.client.name }],
+        ];
+        const offered: Array<{ from: string; action: Action }> = [];
+        for (const [name, args] of calls) {
+            const { envelope } = await raw(name, args);
+            for (const action of actionsOf(envelope)) {
+                offered.push({ from: name, action });
+                // A preview's own next step is its confirmation: follow it, and collect what that offers in turn.
+                if (action.args && "confirm_token" in action.args) {
+                    const confirmed = await raw(action.tool, action.args);
+                    for (const then of actionsOf(confirmed.envelope)) offered.push({ from: `${name} (confirmed)`, action: then });
+                }
+            }
+        }
+        expect(offered.length).toBeGreaterThan(10);
+
+        const refused: string[] = [];
+        for (const { from, action } of offered) {
+            if (action.args && "confirm_token" in action.args) continue; // already followed above; a token is single-use
+            const { text } = await raw(action.tool, action.args ?? {});
+            if (/Tool \S+ (disabled|not found)/.test(text)) refused.push(`${from} -> ${action.tool}: ${text.slice(0, 120)}`);
+        }
+        expect(refused).toEqual([]);
+        // Hidden domain tools are offered through the executors that run them.
+        expect(offered.map(({ action }) => action.tool)).toContain("clockify_tools_read");
+        expect(mock.requests.length).toBeGreaterThan(0);
+    });
+});

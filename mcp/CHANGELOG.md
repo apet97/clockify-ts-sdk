@@ -72,6 +72,10 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
   sets, nothing is sent and the call answers `conflict`.
 - When the stop after the fields were set may have been applied, `changed` no longer says the entry is running, and it
   names the entry even when Clockify answered the update with an empty body.
+- A workflow called directly while its follow-up tool is not enabled (`CLOCKIFY_MCP_TOOLS=lean`) offers that follow-up
+  through `clockify_tools_read` or `clockify_tools_write`, as it already did when called through them.
+- A 403 on a step whose error already says what was done and what to check (a delete refused after the task was marked
+  DONE, a write whose outcome needs verifying) keeps that recovery and adds the permission hint to it.
 
 ## [0.1.0] — 2026-12-02
 

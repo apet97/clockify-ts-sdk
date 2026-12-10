@@ -1,3 +1,4 @@
+import { ClockifyApiError } from "@apet97/clockify115-sdk";
 import { describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";
@@ -679,5 +680,33 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
         expect((json.data as { deleted?: boolean }).deleted).toBe(true);
         const deleted = (json.changed as { deleted?: Array<{ id: string }> }).deleted;
         expect(deleted).toEqual([{ type: "task", id: "t-1" }]);
+    });
+
+    it("keeps the read-back step of a task marked DONE when the delete after it is refused with 403", async () => {
+        const client = await connect(
+            tasksContext({
+                get: async () => taskRecord({ name: "Important task" }),
+                update: async () => ({}),
+                delete: async () => {
+                    throw new ClockifyApiError({ statusCode: 403, body: { message: "Access Denied", code: 501 } });
+                },
+            }),
+        );
+        const dry = envelope(
+            await client.callTool({ name: "clockify_tasks_delete", arguments: { projectId: "p-1", taskId: "t-1", dry_run: true } }),
+        );
+        const token = (dry.data as { confirm_token?: string }).confirm_token;
+        const res = await client.callTool({
+            name: "clockify_tasks_delete",
+            arguments: { projectId: "p-1", taskId: "t-1", confirm_token: token },
+        });
+
+        expect(res.isError).toBe(true);
+        const json = envelope(res);
+        expect(json.changed).toEqual({ updated: [{ type: "task", id: "t-1", state: "DONE" }] });
+        const recovery = json.recovery as { hint?: string; retryable?: boolean };
+        expect(recovery.hint).toContain("Read back task t-1 to verify its current state before another deletion.");
+        expect(recovery.hint).toMatch(/permission|role|admin/i);
+        expect(recovery.retryable).toBe(false);
     });
 });

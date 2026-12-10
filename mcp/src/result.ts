@@ -639,7 +639,13 @@ async function explainForbidden(server: McpServer, name: string, result: CallToo
     const ctx = toolContexts.get(server);
     const access =
         ctx === undefined || ctx.setupError || !hasPermissionRule(name) ? undefined : await ctx.workspaceAccess?.().catch(() => undefined);
-    envelope.recovery = { hint: permissionHint(name, access) ?? FORBIDDEN_HINT, retryable: false };
+    const explanation = permissionHint(name, access) ?? FORBIDDEN_HINT;
+    // A recovery about something that was applied, an action to take, or a write that may have applied stays;
+    // the permission explanation goes before it. A generic hint is replaced.
+    const specific = envelope.changed !== undefined || envelope.recovery.tool !== undefined || writeOutcome.getStore()?.needsVerification === true;
+    envelope.recovery = specific
+        ? { ...envelope.recovery, hint: [explanation, envelope.recovery.hint].filter(Boolean).join(" "), retryable: false }
+        : { hint: explanation, retryable: false };
     result.content = [{ type: "text", text: JSON.stringify(envelope) }];
 }
 
@@ -668,7 +674,9 @@ async function invokeTool(
         }
         return result;
     };
-    const call = () => readOnlyCall.run(isReadOnly(server), run);
+    // Every action a result offers is checked against the tools this server has enabled, whether the call came in
+    // directly or through an executor: a hidden tool is offered through the executor that runs it.
+    const call = () => delegatingSurface.run(server, () => readOnlyCall.run(isReadOnly(server), run));
     return withRequestSignal(extra, () => risk === "read" ? call() : writeOutcome.run({ needsVerification: false }, call));
 }
 
