@@ -23,14 +23,14 @@ const W = "/workspaces/{workspaceId}";
 export const FIXTURE_PREFIX = "zz-roleprobe";
 
 export const ROLES = Object.freeze(["owner", "member", "project_manager", "team_manager"]);
-// The manager account holds the project manager role in one pass and the team manager role in another.
+// The manager account is a project manager; the team manager is an account of its own, team manager of all users.
 export const ROLE_KEYS = Object.freeze({
     owner: "CLOCKIFY_OWNER_API_KEY",
     member: "CLOCKIFY_MEMBER_API_KEY",
     project_manager: "CLOCKIFY_MANAGER_API_KEY",
-    team_manager: "CLOCKIFY_MANAGER_API_KEY",
+    team_manager: "CLOCKIFY_TEAM_MANAGER_API_KEY",
 });
-const ACCOUNT = Object.freeze({ owner: "owner", member: "member", project_manager: "manager", team_manager: "manager" });
+const ACCOUNT = Object.freeze({ owner: "owner", member: "member", project_manager: "manager", team_manager: "team_manager" });
 // The role whose records the role under test reads, edits and approves as "somebody else".
 const OTHER = Object.freeze({ owner: "member", member: "manager", project_manager: "member", team_manager: "member" });
 
@@ -103,36 +103,55 @@ export class ProbeStop extends Error {
 const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // One request at a time, at least minIntervalMs apart. A 429, a 401, a route that does not exist (405, or 404 with code
-// 3000) and a second 5xx stop the run; any other 4xx is an answer and is never sent again.
-export function createPacedClient({ fetchImpl = fetch, minIntervalMs = 1100, budget = 120, sleep = defaultSleep, now = Date.now } = {}) {
+// 3000) and a second 5xx stop the run; any other 4xx is an answer and is never sent again. With retryServerError false
+// the first 5xx or network error stops the run. With a reserve, measuring stops that many requests before the budget,
+// and startCleanup() lets the cleanup spend them. onRequest receives one line per request sent; meta (from the caller)
+// names the account, the method, the route template, the step, and the statuses to accept as answers (401).
+export function createPacedClient({ fetchImpl = fetch, minIntervalMs = 1100, budget = 120, reserve = 0, retryServerError = true, onRequest, sleep = defaultSleep, now = Date.now } = {}) {
     let count = 0;
     let last = 0;
-    async function send(url, init) {
+    let cleaning = false;
+    async function send(url, init, meta) {
         if (count >= budget) throw new ProbeStop("budget_exhausted", String(budget));
+        if (!cleaning && count >= budget - reserve) throw new ProbeStop("measure_budget_exhausted", String(budget - reserve));
         const wait = last + minIntervalMs - now();
         if (wait > 0) await sleep(wait);
         count += 1;
         last = now();
-        return fetchImpl(url, init);
-    }
-    async function attempt(url, init) {
+        const line = (status) =>
+            onRequest?.({ n: count, at: new Date(last).toISOString(), role: meta?.account ?? null, method: meta?.method ?? init?.method ?? "GET", pathTemplate: meta?.route ?? null, status, ms: now() - last, step: meta?.step ?? "" });
+        let response;
         try {
-            return await send(url, init);
+            response = await fetchImpl(url, init);
+        } catch (error) {
+            line(null);
+            throw error;
+        }
+        line(response.status);
+        return response;
+    }
+    async function attempt(url, init, meta) {
+        try {
+            return await send(url, init, meta);
         } catch (error) {
             if (error instanceof ProbeStop) throw error;
             return null;
         }
     }
-    async function request(url, init) {
-        let response = await attempt(url, init);
+    async function request(url, init, meta) {
+        let response = await attempt(url, init, meta);
+        if (!retryServerError) {
+            if (response === null) throw new ProbeStop("network_error");
+            if (response.status >= 500) throw new ProbeStop("server_error", String(response.status));
+        }
         if (response === null || response.status >= 500) {
             await sleep(5000);
-            response = await attempt(url, init);
+            response = await attempt(url, init, meta);
             if (response === null) throw new ProbeStop("network_error");
             if (response.status >= 500) throw new ProbeStop("server_error", String(response.status));
         }
         if (response.status === 429) throw new ProbeStop("rate_limited", response.headers.get("retry-after") ?? "");
-        if (response.status === 401) throw new ProbeStop("unauthorized");
+        if (response.status === 401 && !meta?.accept?.includes(401)) throw new ProbeStop("unauthorized");
         if (response.status === 405) throw new ProbeStop("dead_route");
         const text = await response.text();
         let body = null;
@@ -148,6 +167,9 @@ export function createPacedClient({ fetchImpl = fetch, minIntervalMs = 1100, bud
     }
     return {
         request,
+        startCleanup() {
+            cleaning = true;
+        },
         get count() {
             return count;
         },
@@ -1426,11 +1448,11 @@ export function groupsOf(profile) {
 
 const WEEK_DAYS = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
 // Weeks far in the past, one per account, so that a submitted or approved week touches nothing else.
-const OWN_WEEK = { owner: "2024-01-21", member: "2024-01-07", manager: "2024-01-14" };
-const FIXTURE_WEEK = { owner: "2024-02-18", member: "2024-02-04", manager: "2024-02-11" };
+const OWN_WEEK = { owner: "2024-01-21", member: "2024-01-07", manager: "2024-01-14", team_manager: "2024-01-28" };
+const FIXTURE_WEEK = { owner: "2024-02-18", member: "2024-02-04", manager: "2024-02-11", team_manager: "2024-02-25" };
 const weekOf = (sunday, weekStart) => at(sunday, Math.max(0, WEEK_DAYS.indexOf(weekStart)), 0).slice(0, 10);
 
-function readEnvironment(env) {
+export function readEnvironment(env) {
     const workspaceId = (env.CLOCKIFY_ROLES_WORKSPACE_ID ?? "").trim();
     if (!/^[0-9a-f]{24}$/.test(workspaceId)) throw new ProbeStop("workspace_id_missing");
     const pinned = JSON.parse(fs.readFileSync(path.join(root, "spec/evidence/live-sandbox-fingerprint.json"), "utf8"));
@@ -1442,12 +1464,18 @@ function readEnvironment(env) {
     return { workspaceId, keys };
 }
 
-function createCaller({ client, workspaceId, keys, role, debug }) {
-    return async function call(method, route, { as = "role", query, json, form, host = API, label } = {}) {
+// The routes outside a workspace that a run may call: the account, its workspaces, and a shared report by id.
+const GLOBAL_ROUTE = /^\/(user|workspaces|shared-reports\/\{id\})$/;
+
+export function createCaller({ client, workspaceId, keys, role, debug }) {
+    return async function call(method, route, { as = "role", query, json, form, host = API, label, accept } = {}) {
         const account = as === "role" ? ACCOUNT[role] : as;
         const key = keys[account];
         if (!key) throw new ProbeStop("key_missing", account);
         const url = new URL(host + route.replace("{workspaceId}", workspaceId));
+        const template = route.replace(/[0-9a-f]{24}/g, "{id}");
+        const scoped = /\/workspaces\/([^/]+)/.exec(url.pathname);
+        if (scoped ? scoped[1] !== workspaceId : !GLOBAL_ROUTE.test(template)) throw new ProbeStop("foreign_workspace", template);
         for (const [name, value] of Object.entries(query ?? {})) {
             for (const item of Array.isArray(value) ? value : [value]) url.searchParams.append(name, item);
         }
@@ -1460,8 +1488,8 @@ function createCaller({ client, workspaceId, keys, role, debug }) {
             body = new FormData();
             for (const [name, value] of Object.entries(form)) body.set(name, value);
         }
-        const response = await client.request(url, { method, headers, body });
-        debug?.({ label: label ?? "", as, method, route: route.replace(/[0-9a-f]{24}/g, "{id}"), status: response.status, code: response.body?.code ?? null, message: typeof response.body?.message === "string" ? response.body.message.slice(0, 300) : "", keys: response.body && typeof response.body === "object" && !Array.isArray(response.body) ? Object.keys(response.body).slice(0, 40) : Array.isArray(response.body) ? ["[" + response.body.length + "]"] : [] });
+        const response = await client.request(url, { method, headers, body }, { account, method, route: template, step: label ?? "", accept });
+        debug?.({ label: label ?? "", as, method, route: template, status: response.status, code: response.body?.code ?? null, message: typeof response.body?.message === "string" ? response.body.message.slice(0, 300) : "", keys: response.body && typeof response.body === "object" && !Array.isArray(response.body) ? Object.keys(response.body).slice(0, 40) : Array.isArray(response.body) ? ["[" + response.body.length + "]"] : [] });
         return response;
     };
 }
@@ -1483,7 +1511,7 @@ async function setup({ call, workspaceId, state }) {
     state.fixtures = { names, projects: {}, tasks: {}, entries: {}, grants: [] };
     const fx = state.fixtures;
     const save = () => state.save();
-    const members = [state.users.member, state.users.manager].map((userId) => ({ userId, membershipType: "PROJECT", membershipStatus: "ACTIVE" }));
+    const members = [state.users.member, state.users.manager, state.users.team_manager].filter(Boolean).map((userId) => ({ userId, membershipType: "PROJECT", membershipStatus: "ACTIVE" }));
     fx.projects.joined = need(await call("POST", W + "/projects", { as: "owner", json: { name: names.joined, isPublic: false, billable: false, memberships: members } }), "project").id;
     save();
     fx.projects.hidden = need(await call("POST", W + "/projects", { as: "owner", json: { name: names.hidden, isPublic: false, billable: false } }), "project").id;
@@ -1506,7 +1534,7 @@ async function setup({ call, workspaceId, state }) {
         "policy",
     ).id;
     save();
-    for (const account of ["member", "manager", "owner"]) {
+    for (const account of ["member", "manager", "team_manager", "owner"].filter((name) => state.users[name])) {
         const week = weekOf(FIXTURE_WEEK[account], state.weekStart);
         fx.entries[account] = need(
             await call("POST", W + "/user/" + state.users[account] + "/time-entries", {
@@ -1756,7 +1784,7 @@ async function verifyClean({ call, state }) {
         "timeentries",
         "timeEntries",
     );
-    for (const account of ["owner", "member", "manager"]) {
+    for (const account of Object.keys(state.users)) {
         left["runningTimer_" + account] = count(await call("GET", W + "/user/" + state.users[account] + "/time-entries", { as: "owner", query: { "in-progress": "true" } }), noted("description"));
     }
     return left;
@@ -1790,7 +1818,9 @@ async function main() {
     const profile = option(args, "profile") ?? "a";
     const debugFile = option(args, "debug");
     const debug = debugFile ? (line) => fs.appendFileSync(debugFile, JSON.stringify(line) + "\n", { mode: 0o600 }) : undefined;
-    const client = createPacedClient({ budget: Number(option(args, "budget") ?? 130), minIntervalMs: Number(option(args, "interval") ?? 1100) });
+    const ledgerFile = option(args, "ledger");
+    const onRequest = ledgerFile ? (line) => fs.appendFileSync(ledgerFile, JSON.stringify(line) + "\n", { mode: 0o600 }) : undefined;
+    const client = createPacedClient({ budget: Number(option(args, "budget") ?? 130), minIntervalMs: Number(option(args, "interval") ?? 1100), onRequest });
     const call = createCaller({ client, workspaceId, keys, role, debug });
     const summary = { command, role, profile };
     try {
@@ -1798,7 +1828,7 @@ async function main() {
             if (state.fixtures?.policy) throw new ProbeStop("fixtures_exist");
             state.run = Math.random().toString(36).slice(2, 7);
             state.users = {};
-            for (const account of ["owner", "member", "manager"]) {
+            for (const account of ["owner", "member", "manager", "team_manager"].filter((name) => keys[name])) {
                 const who = need(await call("GET", "/user", { as: account }), "user");
                 if (who.activeWorkspace !== workspaceId) throw new ProbeStop("wrong_active_workspace", account);
                 state.users[account] = who.id;
@@ -1809,6 +1839,14 @@ async function main() {
             await setup({ call, workspaceId, state });
             summary.fixtures = "created";
         } else if (command === "run") {
+            // A state file made before the team manager had an account of its own lacks its user.
+            const account = ACCOUNT[role];
+            if (state.users && !state.users[account]) {
+                const who = need(await call("GET", "/user", { as: account }), "user");
+                if (who.activeWorkspace !== workspaceId) throw new ProbeStop("wrong_active_workspace", account);
+                state.users[account] = who.id;
+                state.save();
+            }
             const result = await runPass({ call, workspaceId, state, role, profile, only: option(args, "only")?.split(","), debug });
             const matrixFile = option(args, "matrix");
             if (matrixFile) {

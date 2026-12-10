@@ -4,7 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { createPacedClient, createRecorder, groupsOf, mergeMatrix, PROBE_CASES, ProbeStop, PROFILES, ROLES, workspaceFingerprint } from "./role-access-probe.mjs";
+import { createCaller, createPacedClient, createRecorder, groupsOf, mergeMatrix, PROBE_CASES, ProbeStop, PROFILES, readEnvironment, ROLE_KEYS, ROLES, workspaceFingerprint } from "./role-access-probe.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const ID = "5f0c1a2b3c4d5e6f7a8b9c0d";
@@ -919,4 +919,70 @@ test("the named-writes and manager-rights cases cover the last routes that the l
     const owner = plainContext(answers, { more, role: "owner" });
     for (const id of ["user.cost_rate_set", "workspace.rate_set_same", "workspace.cost_rate_set_same"]) assert.equal(await cases.find((probeCase) => probeCase.id === id).run(owner.c), null);
     assert.deepEqual(owner.calls, []);
+});
+
+test("the team manager role sends the key of its own account", () => {
+    assert.equal(ROLE_KEYS.team_manager, "CLOCKIFY_TEAM_MANAGER_API_KEY");
+    const env = { CLOCKIFY_ROLES_WORKSPACE_ID: ID, CLOCKIFY_ROLE_PROBE_ACK: "1", CLOCKIFY_OWNER_API_KEY: "o", CLOCKIFY_MEMBER_API_KEY: "m", CLOCKIFY_MANAGER_API_KEY: "p", CLOCKIFY_TEAM_MANAGER_API_KEY: "t" };
+    const { keys } = readEnvironment(env);
+    assert.deepEqual(keys, { owner: "o", member: "m", manager: "p", team_manager: "t" });
+});
+
+test("the caller sends nothing to another workspace and allows the global reads of the account", async () => {
+    const sent = [];
+    const client = { request: async (url, init, meta) => (sent.push([String(url), meta]), { status: 200, body: {} }) };
+    const call = createCaller({ client, workspaceId: ID, keys: { owner: "o", member: "m" }, role: "member" });
+    const other = "6a0c1a2b3c4d5e6f7a8b9c0d";
+    await assert.rejects(call("GET", "/workspaces/" + other + "/tags", { as: "owner" }), (error) => error instanceof ProbeStop && error.reason === "foreign_workspace");
+    await assert.rejects(call("GET", "/workspaces/" + other), (error) => error.reason === "foreign_workspace");
+    await assert.rejects(call("GET", "/users/" + ID), (error) => error.reason === "foreign_workspace");
+    assert.equal(sent.length, 0);
+    await call("GET", "/user");
+    await call("GET", "/workspaces", { as: "owner" });
+    await call("PUT", "/workspaces/{workspaceId}/time-entries/" + other, { json: {}, label: "step-1" });
+    assert.deepEqual(
+        sent.map(([url, meta]) => [url.replace(ID, "{ws}"), meta.account, meta.method, meta.route, meta.step]),
+        [
+            ["https://api.clockify.me/api/v1/user", "member", "GET", "/user", ""],
+            ["https://api.clockify.me/api/v1/workspaces", "owner", "GET", "/workspaces", ""],
+            ["https://api.clockify.me/api/v1/workspaces/{ws}/time-entries/" + other, "member", "PUT", "/workspaces/{workspaceId}/time-entries/{id}", "step-1"],
+        ],
+    );
+});
+
+test("with a reserve, measuring stops at the budget less the reserve and the cleanup spends the rest", async () => {
+    const clock = fakeClock();
+    const client = createPacedClient({ fetchImpl: async () => answer(200), budget: 3, reserve: 1, ...clock });
+    await client.request("https://example.invalid/", {});
+    await client.request("https://example.invalid/", {});
+    await assert.rejects(client.request("https://example.invalid/", {}), (error) => error instanceof ProbeStop && error.reason === "measure_budget_exhausted");
+    client.startCleanup();
+    await client.request("https://example.invalid/", {});
+    await assert.rejects(client.request("https://example.invalid/", {}), (error) => error.reason === "budget_exhausted");
+    assert.equal(client.count, 3);
+});
+
+test("without the server-error retry, the first 5xx stops the run", async () => {
+    const clock = fakeClock();
+    let calls = 0;
+    const client = createPacedClient({ fetchImpl: async () => (calls++, answer(502)), budget: 5, retryServerError: false, ...clock });
+    await assert.rejects(client.request("https://example.invalid/", {}), (error) => error instanceof ProbeStop && error.reason === "server_error");
+    assert.equal(calls, 1);
+});
+
+test("every request sent reaches the ledger with its status and time, a stopping 429 too, and an accepted 401 is an answer", async () => {
+    const clock = fakeClock();
+    const lines = [];
+    const statuses = [200, 401, 401, 429];
+    const client = createPacedClient({ fetchImpl: async () => (clock.sleep(40), answer(statuses.shift())), budget: 9, onRequest: (line) => lines.push(line), ...clock });
+    const meta = { account: "owner", method: "GET", route: "/workspaces/{workspaceId}/tags", step: "s" };
+    await client.request("https://example.invalid/", {}, meta);
+    assert.equal((await client.request("https://example.invalid/", {}, { ...meta, accept: [401] })).status, 401);
+    await assert.rejects(client.request("https://example.invalid/", {}, meta), (error) => error.reason === "unauthorized");
+    await assert.rejects(client.request("https://example.invalid/", {}, meta), (error) => error.reason === "rate_limited");
+    assert.deepEqual(
+        lines.map(({ n, role, method, pathTemplate, status, step }) => [n, role, method, pathTemplate, status, step]),
+        [1, 2, 3, 4].map((n, index) => [n, "owner", "GET", "/workspaces/{workspaceId}/tags", [200, 401, 401, 429][index], "s"]),
+    );
+    assert.ok(lines.every((line) => typeof line.ms === "number" && /^\d{4}-\d\d-\d\dT/.test(line.at)));
 });
