@@ -215,7 +215,9 @@ export {
 export {
     detailedEntries,
     detailedFilter,
+    HIDE_AMOUNT,
     reportTotals,
+    runTimeReport,
     summaryFilter,
     summaryGroups,
     weeklyFilter,
@@ -223,6 +225,7 @@ export {
     type DetailedReportResponse,
     type SummaryFilter,
     type SummaryReportResponse,
+    type TimeReportRun,
     type WeeklyFilter,
     type WeeklyReportResponse,
 } from "./reports.js";

@@ -1,0 +1,121 @@
+import path from "node:path";
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { createMockClockifyServer, MOCK_ROLE_FIXTURES as FX, type MockClockifyServer } from "../../scripts/mock-clockify-server.mjs";
+import { main } from "../src/index.js";
+
+// Each path ends in a step the user can take as printed, and the test takes it.
+
+const MATRIX = path.resolve(import.meta.dirname, "../../spec/evidence/role-access-matrix.json");
+
+let mock: MockClockifyServer | undefined;
+let out: string[];
+let err: string[];
+
+beforeEach(() => {
+    out = [];
+    err = [];
+    vi.spyOn(console, "log").mockImplementation((msg?: unknown) => void out.push(String(msg ?? "")));
+    vi.spyOn(console, "error").mockImplementation((msg?: unknown) => void err.push(String(msg ?? "")));
+    for (const name of ["CLOCKIFY_PROFILE", "CLOCKIFY_REGION", "CLOCKIFY_SUBDOMAIN", "CLOCKIFY_HOME"]) vi.stubEnv(name, undefined);
+});
+
+afterEach(async () => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    await mock?.close();
+    mock = undefined;
+});
+
+async function against(options: Parameters<typeof createMockClockifyServer>[0]) {
+    mock = createMockClockifyServer(options);
+    vi.stubEnv("CLOCKIFY_BASE_URL", await mock.listen(0));
+    vi.stubEnv("CLOCKIFY_API_KEY", "mock-api-key-for-recovery-tests");
+    vi.stubEnv("CLOCKIFY_WORKSPACE_ID", mock.workspaceId);
+    return mock;
+}
+
+const asRole = (role: "member" | "team_manager", profile: string) => against({ roleProfile: { matrix: MATRIX, role, profile } });
+
+async function clk(...argv: string[]) {
+    out.length = 0;
+    err.length = 0;
+    const code = await main(["node", "clk115", ...argv]);
+    return { code, out: out.join("\n"), err: err.join("\n") };
+}
+
+/** Splits a printed command the way a POSIX shell would for the quoting the CLI emits. */
+function argvOf(command: string): string[] {
+    return [...command.matchAll(/'((?:[^']|'"'"')*)'|(\S+)/g)].map((match) => (match[1] !== undefined ? match[1].replaceAll("'\"'\"'", "'") : match[2]!));
+}
+
+const served = () => mock!.requests.map((request) => `${request.method} ${request.status} ${request.case ?? "-"}`);
+
+describe("a report for a role that may not see amounts", () => {
+    it("runs again without amounts, with the same filters, and says the amounts are left out", async () => {
+        await asRole("team_manager", "b");
+        const report = await clk("--json", "reports", "summary", "--period", "this_month", "--groups", "USER,PROJECT");
+
+        expect(report.code).toBe(0);
+        // The mock answers a report that asks for amounts with the refusal measured for this role, and one with
+        // amountShown HIDE_AMOUNT with the rows.
+        expect(served().filter((line) => line.startsWith("POST"))).toEqual(["POST 403 report.summary_amounts", "POST 200 report.summary_own"]);
+        expect(report.err).toMatch(/run without them/);
+        expect(JSON.parse(report.out)).toBeTypeOf("object");
+    });
+});
+
+describe("a timer that lacks the fields the workspace requires", () => {
+    it("is refused with the exact command that sets them and stops it, and that command works", async () => {
+        await asRole("member", "f");
+        expect((await clk("--json", "start", "--project", FX.projects.joined.name, "--task", FX.tasks.joined.name)).code).toBe(0);
+
+        const refused = await clk("--json", "stop");
+        expect(refused.code).toBe(1);
+        const error = JSON.parse(refused.err.split("\n").at(-1)!) as { code: string; recovery: string };
+        expect(error.code).toBe("invalid_request");
+        const command = /`(clk115 [^`]+)`/.exec(error.recovery)?.[1] ?? "";
+        expect(command).toContain(" stop ");
+        expect(command).toContain("--tag");
+        expect(command).toContain("--description");
+
+        const filled = argvOf(command).map((word) => (word === "<tag>" ? FX.tag.name : word === "<description>" ? "Role test" : word));
+        const stopped = await clk(...filled.slice(1));
+        expect(stopped.code).toBe(0);
+        expect(served().filter((line) => line.startsWith("PATCH"))).toEqual(["PATCH 400 timer.stop_without_tag_or_description", "PATCH 200 timer.stop_with_task"]);
+    });
+});
+
+describe("a name that two projects share", () => {
+    it("lists the matching IDs and a lookup command scoped to that name", async () => {
+        const server = await against({});
+        const projects = server.state.projects as Array<Record<string, unknown>>;
+        projects.push({ id: "aaaaaaaaaaaaaaaaaaaaaa01", name: "Twin", archived: false }, { id: "aaaaaaaaaaaaaaaaaaaaaa02", name: "Twin", archived: false });
+
+        const refused = await clk("--json", "start", "--project", "Twin");
+        expect(refused.code).toBe(1);
+        const error = JSON.parse(refused.err.split("\n").at(-1)!) as { recovery: string; candidates?: unknown };
+        expect(error.recovery).toContain("aaaaaaaaaaaaaaaaaaaaaa01");
+        expect(error.recovery).toContain("aaaaaaaaaaaaaaaaaaaaaa02");
+        const lookup = /`(clk115 [^`]+)`/.exec(error.recovery)?.[1] ?? "";
+        const listed = await clk(...argvOf(lookup).slice(1));
+        expect(listed.code).toBe(0);
+        expect(JSON.parse(listed.out).map((row: { id: string }) => row.id)).toEqual(expect.arrayContaining(["aaaaaaaaaaaaaaaaaaaaaa01", "aaaaaaaaaaaaaaaaaaaaaa02"]));
+    });
+});
+
+describe("doctor with a region it cannot route", () => {
+    it("recommends fixing the region, not running status", async () => {
+        vi.stubEnv("CLOCKIFY_API_KEY", "mock-api-key-for-recovery-tests");
+        vi.stubEnv("CLOCKIFY_WORKSPACE_ID", "aaaaaaaaaaaaaaaaaaaaaaaa");
+        vi.stubEnv("CLOCKIFY_BASE_URL", undefined);
+        vi.stubEnv("CLOCKIFY_REGION", "atlantis");
+
+        const doctor = await clk("--json", "doctor");
+        const receipt = JSON.parse(doctor.out) as { readiness: string; next: string[] };
+        expect(receipt.readiness).toBe("configuration_incomplete");
+        expect(receipt.next.join(" ")).not.toContain("clk115 status");
+        expect(receipt.next.join(" ")).toMatch(/region/i);
+    });
+});

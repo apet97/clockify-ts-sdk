@@ -1,8 +1,9 @@
 import type { ClockifyErrorCode } from "@apet97/clockify115-sdk/error-codes";
+import { entryLacks, requiredEntryFields, requiredFieldsNamed, type RequiredEntryField } from "@apet97/clockify115-sdk/timer";
 
 import type { RecoveryHint } from "./result.js";
 
-export type RequiredField = "project" | "task" | "tag" | "description";
+export type RequiredField = RequiredEntryField;
 
 /** The workspace settings that decide what a role may do over the API. */
 export interface WorkspaceAccess {
@@ -77,17 +78,11 @@ export function isForbidden(err: unknown): boolean {
 export function readWorkspaceAccess(workspace: unknown): WorkspaceAccess | undefined {
     const settings = (workspace as { workspaceSettings?: Record<string, unknown> } | null)?.workspaceSettings;
     if (settings == null || typeof settings !== "object") return undefined;
-    const required: Array<[string, RequiredField]> = [
-        ["forceProjects", "project"],
-        ["forceTasks", "task"],
-        ["forceTags", "tag"],
-        ["forceDescription", "description"],
-    ];
     const pages = settings.adminOnlyPages;
     const approval = settings.approvalSettings as { approvalEnabled?: unknown; approvalPeriod?: unknown } | undefined;
     const scheduling = settings.schedulingSettings as { everyoneCanSeeAllAssignments?: unknown } | undefined;
     return {
-        requiredFields: required.filter(([key]) => settings[key] === true).map(([, field]) => field),
+        requiredFields: requiredEntryFields(settings),
         adminOnlyPages: Array.isArray(pages) ? pages.filter((page): page is string => typeof page === "string") : [],
         onlyAdminsCreateProject: settings.onlyAdminsCreateProject === true,
         onlyAdminsCreateTask: settings.onlyAdminsCreateTask === true,
@@ -124,14 +119,7 @@ interface EntryFields {
 }
 
 export function missingRequiredFields(access: WorkspaceAccess | undefined, entry: EntryFields): RequiredField[] {
-    if (!access) return [];
-    const present: Record<RequiredField, boolean> = {
-        project: Boolean(entry.projectId),
-        task: Boolean(entry.taskId),
-        tag: (entry.tagIds?.length ?? 0) > 0,
-        description: Boolean(entry.description?.trim()),
-    };
-    return access.requiredFields.filter((field) => !present[field]);
+    return access ? entryLacks(access.requiredFields, entry) : [];
 }
 
 const FIELD_ARGS: Record<RequiredField, string> = {
@@ -156,13 +144,7 @@ export function requiredFieldsHint(fields: readonly RequiredField[]): string {
 }
 
 /** Clockify's own refusal of an entry that lacks a required field. */
-export function requiredFieldsRefused(detail: string): RequiredField[] {
-    const fields: RequiredField[] = [];
-    for (const field of ["project", "task", "tag", "description"] as const) {
-        if (new RegExp(`\\b${field}s? (?:is|are) (?:either )?required`, "i").test(detail)) fields.push(field);
-    }
-    return fields;
-}
+export const requiredFieldsRefused: (detail: string) => RequiredField[] = requiredFieldsNamed;
 
 export function missingRequiredFieldsError(fields: readonly RequiredField[], recovery?: Partial<RecoveryHint>): GuidedError {
     return new GuidedError("invalid_request", requiredFieldsMessage(fields), {

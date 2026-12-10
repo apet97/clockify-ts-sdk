@@ -1,8 +1,56 @@
+import { clockifyErrorDetail } from "./errors.js";
 import type { ClockifyRequestOptions } from "./request-options.js";
 import type { ClockifyApi } from "./requests.js";
 import type { ClockifyApiClient } from "./src/index.js";
 
 type Client = Pick<ClockifyApiClient, "timeEntries">;
+
+/** A field a workspace can require on every time entry ("Time entry required fields" in the workspace settings). */
+export type RequiredEntryField = "project" | "task" | "tag" | "description";
+
+const REQUIRED_ENTRY_SETTINGS = [
+    ["forceProjects", "project"],
+    ["forceTasks", "task"],
+    ["forceTags", "tag"],
+    ["forceDescription", "description"],
+] as const;
+
+/** The fields a workspace requires on every time entry, read from its `workspaceSettings`. */
+export function requiredEntryFields(workspaceSettings: unknown): RequiredEntryField[] {
+    if (workspaceSettings == null || typeof workspaceSettings !== "object") return [];
+    const settings = workspaceSettings as Record<string, unknown>;
+    return REQUIRED_ENTRY_SETTINGS.filter(([key]) => settings[key] === true).map(([, field]) => field);
+}
+
+/** The required fields a Clockify error text names, such as "Tags are either required or ...". */
+export function requiredFieldsNamed(detail: string): RequiredEntryField[] {
+    return REQUIRED_ENTRY_SETTINGS.map(([, field]) => field).filter((field) =>
+        new RegExp(`\\b${field}s? (?:is|are) (?:either )?required`, "i").test(detail),
+    );
+}
+
+/** The fields of `fields` that the entry lacks: no project, no task, no tag, or a blank description. */
+export function entryLacks(
+    fields: readonly RequiredEntryField[],
+    entry: { projectId?: unknown; taskId?: unknown; tagIds?: unknown; description?: unknown },
+): RequiredEntryField[] {
+    const present: Record<RequiredEntryField, boolean> = {
+        project: typeof entry.projectId === "string" && entry.projectId !== "",
+        task: typeof entry.taskId === "string" && entry.taskId !== "",
+        tag: Array.isArray(entry.tagIds) && entry.tagIds.length > 0,
+        description: typeof entry.description === "string" && entry.description.trim() !== "",
+    };
+    return [...new Set(fields)].filter((field) => !present[field]);
+}
+
+/**
+ * The required fields Clockify names when it answers 400 to a create, update or stop of a time entry. Clockify gives the
+ * same answer for an archived project or a finished task; leave out a field the request supplied.
+ */
+export function refusedEntryFields(err: unknown): RequiredEntryField[] {
+    if ((err as { statusCode?: unknown } | null)?.statusCode !== 400) return [];
+    return requiredFieldsNamed(clockifyErrorDetail(err));
+}
 type StoppedEntry = Awaited<ReturnType<ClockifyApiClient["timeEntries"]["updateForUser"]>>;
 
 export type StoppedTimer =

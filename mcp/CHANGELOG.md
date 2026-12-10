@@ -22,6 +22,9 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Changed
 
+- The fields a workspace requires on a time entry, and the report run again without amounts, come from the SDK, so the
+  MCP server and the CLI read them the same way.
+
 - A task name resolves through the project when Clockify refuses the task list to the role (Access projects
   information off). `clockify_tasks_list` reads the tasks the same way.
 - A finished entry that lacks a field the workspace requires is refused before the write, with the field and the

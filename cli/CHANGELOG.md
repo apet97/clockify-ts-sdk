@@ -5,7 +5,20 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
 
 ## [Unreleased]
 
+### Added
+
+- `clk115 stop` takes `--project`, `--task`, `--tag` and `--description`, sets them on the running entry and stops it.
+  A stop refused for a field the workspace requires names every missing field and prints the `clk115 stop` command
+  that sets them.
+- `clk115 reports summary|detailed|weekly` run once more without amounts when the role may not see them, with a
+  warning that says so; the time totals are complete.
+
 ### Changed
+
+- A name that several projects, clients, tags or tasks share is answered with their IDs and a `list --name` command
+  that shows them.
+- `clk115 doctor` derives its next steps from the checks that failed: a region, subdomain or base URL it cannot use is
+  named, and `clk115 status` is suggested only once nothing failed.
 
 - A task name resolves through the project when Clockify refuses the task list to the role (Access projects
   information off).

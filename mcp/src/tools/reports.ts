@@ -1,5 +1,6 @@
 import { isExactWeeklyRange, parseWeeklyDateTime } from "@apet97/clockify115-sdk/dates";
 import { toMajor } from "@apet97/clockify115-sdk/money";
+import { runTimeReport } from "@apet97/clockify115-sdk/reports";
 import { DAYS_OF_WEEK, defined, type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import type { McpServer, ServerContext } from "@modelcontextprotocol/server";
 import { z } from "zod";
@@ -17,7 +18,7 @@ import { zNumberLike, zTimeViewMode } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { throwIfRequestAborted } from "../request-cancellation.js";
 import { defineTool, InvalidToolArguments, successResult, type SuccessOptions } from "../result.js";
-import { isForbidden, ROLE_SETTINGS } from "../role-access.js";
+import { ROLE_SETTINGS } from "../role-access.js";
 import { delegatedInvocation } from "../tool-observability.js";
 
 const DATE_RANGE_TYPES = [
@@ -348,21 +349,13 @@ const AMOUNTS_HIDDEN: NonNullable<SuccessOptions["warnings"]> = [
     },
 ];
 
-/**
- * Runs a time report. Clockify answers 403 to a report that asks for amounts the role may not see, and a report
- * asks for them unless it says otherwise; the web app leaves the amounts out for such a role, and so does this.
- */
-async function runTimeReport<Request extends { amountShown?: unknown }, Data>(
+/** A time report, run again without amounts when the role may not see them (`runTimeReport` of the SDK). */
+async function timeReport<Request extends { amountShown?: unknown }, Data>(
     request: Request,
     run: (request: Request) => PromiseLike<Data>,
 ): Promise<{ data: Data; request: Request; warnings?: SuccessOptions["warnings"] }> {
-    try {
-        return { data: await run(request), request };
-    } catch (err) {
-        if (!isForbidden(err) || request.amountShown !== undefined) throw err;
-        const hidden = { ...request, amountShown: "HIDE_AMOUNT" };
-        return { data: await run(hidden), request: hidden, warnings: AMOUNTS_HIDDEN };
-    }
+    const { data, request: sent, amountsHidden } = await runTimeReport(request, run);
+    return { data, request: sent, ...(amountsHidden && { warnings: AMOUNTS_HIDDEN }) };
 }
 
 function moneyReportResult(action: string, data: { totals?: unknown }, next?: SuccessOptions["next"], warnings?: SuccessOptions["warnings"]) {
@@ -400,7 +393,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 ...fields,
                 workspaceId: ctx.workspaceId,
             });
-            const { data, warnings } = await runTimeReport(request, (sent) => ctx.client.reports.summary(sent));
+            const { data, warnings } = await timeReport(request, (sent) => ctx.client.reports.summary(sent));
             const result = moneyReportResult(
                 "clockify_reports_summary",
                 data,
@@ -442,7 +435,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 ...fields,
                 workspaceId: ctx.workspaceId,
             });
-            const { data, request, warnings } = await runTimeReport(asked, (sent) => ctx.client.reports.detailed(sent));
+            const { data, request, warnings } = await timeReport(asked, (sent) => ctx.client.reports.detailed(sent));
             const result = moneyReportResult("clockify_reports_detailed", data, undefined, warnings);
             if (!canRenderReportsApp(server, call)) return result;
             const appPage = await reportsAppPage(
@@ -489,7 +482,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 ...weeklyRange,
                 workspaceId: ctx.workspaceId,
             });
-            const { data, warnings } = await runTimeReport(request, (sent) => ctx.client.reports.weekly(sent));
+            const { data, warnings } = await timeReport(request, (sent) => ctx.client.reports.weekly(sent));
             const result = moneyReportResult("clockify_reports_weekly", data, undefined, warnings);
             return withReportsAppModel(
                 result,

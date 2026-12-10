@@ -9,6 +9,12 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 - `role_access_restricted` in `@apet97/clockify115-sdk/error-codes`. The MCP server raises it when a name cannot be
   looked up because the role may not list that kind of record.
+- `runTimeReport` and `HIDE_AMOUNT` in `@apet97/clockify115-sdk/reports` and the package root. `runTimeReport` runs a
+  summary, detailed or weekly report once more without amounts when Clockify refuses it with 403 because the role may
+  not see amounts, and says so in `amountsHidden`.
+- `requiredEntryFields`, `requiredFieldsNamed`, `refusedEntryFields`, `entryLacks` and the `RequiredEntryField` type
+  in `@apet97/clockify115-sdk/timer`: the fields a workspace requires on every time entry, read from its settings or
+  from Clockify's refusal, and the ones an entry lacks.
 - `PartialOperationError` and the `PartialOperation` type in `@apet97/clockify115-sdk/errors` and the package root.
   `operation` says which steps Clockify acknowledged, which step failed, and whether that step may still have been
   applied.

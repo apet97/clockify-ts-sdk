@@ -1,23 +1,62 @@
-import { findRunningEntry } from "@apet97/clockify115-sdk/timer";
+import { entryLacks, findRunningEntry, refusedEntryFields, requiredEntryFields, type RequiredEntryField } from "@apet97/clockify115-sdk/timer";
+import { timeEntryUpdate } from "@apet97/clockify115-sdk/updates";
 import type { Command } from "commander";
 
-import { printReceipt } from "../receipt.js";
+import { GuidedFailure, UsageError } from "../failure.js";
+import type { OutputOptions } from "../output.js";
+import { followUpCommand, printReceipt, shellWord } from "../receipt.js";
 import { dispatchedWrite } from "../write-outcome.js";
 
 import { requireCurrentUserId, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
+import { resolveProjectId, resolveTagIds, resolveTaskId } from "./resolve-refs.js";
 import type { Registrar } from "./types.js";
+
+const REPAIR_FLAGS: Record<RequiredEntryField, string> = {
+    project: "--project <project>",
+    task: "--task <task>",
+    tag: "--tag <tag>",
+    description: "--description <description>",
+};
+
+function fieldList(fields: readonly RequiredEntryField[]): string {
+    const named = fields.map((field) => `a ${field}`);
+    return named.length > 1 ? `${named.slice(0, -1).join(", ")} and ${named.at(-1)}` : (named[0] ?? "");
+}
+
+/**
+ * A stop refused for a missing required field, with the command that sets every required field the entry lacks and
+ * stops the timer. Clockify names one field at a time; the workspace settings name the rest.
+ */
+async function refusedStop(err: unknown, running: Parameters<typeof entryLacks>[1], required: () => Promise<RequiredEntryField[]>, output: OutputOptions): Promise<GuidedFailure | undefined> {
+    const refused = refusedEntryFields(err);
+    if (refused.length === 0) return undefined;
+    const missing = entryLacks([...refused, ...(await required().catch(() => []))], running);
+    if (missing.length === 0) return undefined;
+    const words = missing.flatMap((field) => REPAIR_FLAGS[field].split(" ")).map(shellWord).join(" ");
+    const command = followUpCommand(`clk115 stop ${words}`, output);
+    return new GuidedFailure(
+        `This workspace requires ${fieldList(missing)} on every time entry, so the timer was not stopped.`,
+        `Set ${missing.length > 1 ? "them" : "it"} and stop the timer in one step: \`${command}\`. The rule is "Time entry required fields" (Workspace settings > Time tracking); only a workspace owner or admin can change it.`,
+        { cause: err },
+    );
+}
 
 export const registerStopCommand: Registrar = (program, services) => {
     leafCommand(program, "stop", "write")
-        .description("Stop the running timer for the current user.")
+        .description("Stop the running timer for the current user, optionally setting fields the workspace requires first.")
         .addHelpText(
             "after",
             "\nExamples:\n" +
                 "  $ clk115 stop\n" +
+                "  $ clk115 stop --tag Billable --description 'Release notes'\n" +
                 "  $ clk115 stop --json\n",
         )
-        .action(async function (this: Command) {
+        .option("-p, --project <name>", "Set this project (name or ID) on the entry before stopping it.")
+        .option("-t, --task <name>", "Set this task (name or ID) on the entry before stopping it.")
+        .option("--tag <name...>", "Set these tags (names or IDs) on the entry before stopping it.")
+        .option("-d, --description <text>", "Set this description on the entry before stopping it.")
+        .action(async function (this: Command, opts: { project?: string; task?: string; tag?: string[]; description?: string }) {
             const { client, workspaceId, output } = await resolveContext(this, services);
             const userId = await requireCurrentUserId(client);
 
@@ -38,12 +77,29 @@ export const registerStopCommand: Registrar = (program, services) => {
                 return;
             }
 
+            if ([opts.project, opts.task, opts.tag, opts.description].some((value) => value !== undefined)) {
+                // Clockify refuses to stop a timer that lacks a required field, so the fields go on the entry first; the
+                // end stays out of that update, and the stop below is the one write that ends the entry.
+                const projectId = opts.project === undefined ? undefined : await resolveProjectId(client, workspaceId, opts.project);
+                const taskProject = projectId ?? running.projectId;
+                if (opts.task !== undefined && !taskProject) {
+                    throw new UsageError("--task needs --project: the running entry has no project to find the task in.");
+                }
+                const taskId = opts.task === undefined || !taskProject ? undefined : await resolveTaskId(client, workspaceId, taskProject, opts.task);
+                const tagIds = opts.tag === undefined ? undefined : await resolveTagIds(client, workspaceId, opts.tag);
+                const body = timeEntryUpdate.body(running, { projectId, taskId, tagIds, description: opts.description });
+                await dispatchedWrite(this, client.timeEntries.update({ workspaceId, timeEntryId: running.id, body }));
+            }
+
             const end = new Date().toISOString();
-            const stopped = await dispatchedWrite(this, client.timeEntries.updateForUser({ workspaceId, userId, end }));
+            const required = async () => requiredEntryFields((await client.workspaces.get({ workspaceId })).workspaceSettings);
+            const stopped = await dispatchedWrite(this, client.timeEntries.updateForUser({ workspaceId, userId, end })).catch(async (err: unknown) => {
+                throw (await refusedStop(err, running, required, output)) ?? err;
+            });
             const entry: { id?: string; description?: string; timeInterval?: { duration?: string } } = stopped;
             const data = {
                 ...entry,
-                id: entry.id ?? "",
+                id: entry.id ?? running.id,
                 description: entry.description ?? "",
                 duration: entry.timeInterval?.duration ?? "",
             };

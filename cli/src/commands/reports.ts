@@ -6,7 +6,7 @@ import {
     resolveInstant,
     resolvePeriod,
 } from "@apet97/clockify115-sdk/dates";
-import { detailedFilter, summaryFilter, weeklyFilter } from "@apet97/clockify115-sdk/reports";
+import { detailedFilter, runTimeReport, summaryFilter, weeklyFilter } from "@apet97/clockify115-sdk/reports";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import type { Command } from "commander";
 
@@ -17,6 +17,9 @@ import { clampPageSize, parseIntArg, parseTimeViewMode, resolveContext, TIME_VIE
 import { leafCommand } from "./leaf-command.js";
 import { resolveClientId, resolveProjectId } from "./resolve-refs.js";
 import type { Registrar } from "./types.js";
+
+const AMOUNTS_HIDDEN =
+    'This role may not see amounts ("View hourly rates and amounts", Workspace settings > Roles & permissions), so the report was run without them. The time totals are complete.';
 
 function printReport(report: unknown, lists: readonly string[], output: OutputOptions): readonly unknown[] {
     const answer = (report ?? { totals: [] }) as Record<string, unknown>;
@@ -238,7 +241,8 @@ export const registerReportsCommand: Registrar = (program, services) => {
                 );
                 req.clients = idFilter(ids);
             }
-            const data = await client.reports.summary(req);
+            const { data, amountsHidden } = await runTimeReport(req, (sent) => client.reports.summary(sent));
+            if (amountsHidden) printWarning(AMOUNTS_HIDDEN, output);
             printReport(data, ["groupOne"], output);
         });
 
@@ -270,7 +274,8 @@ export const registerReportsCommand: Registrar = (program, services) => {
                 }),
                 ...(timeViewMode !== undefined ? { timeViewMode } : {}),
             };
-            const data = await client.reports.detailed(req);
+            const { data, amountsHidden } = await runTimeReport(req, (sent) => client.reports.detailed(sent));
+            if (amountsHidden) printWarning(AMOUNTS_HIDDEN, output);
             const entries = printReport(data, ["timeentries", "timeEntries"], output);
             if (entries.length >= pageSize) {
                 printWarning(`Page ${page} is full (${entries.length} entries). Read on with --page ${page + 1}.`, output);
@@ -298,7 +303,8 @@ export const registerReportsCommand: Registrar = (program, services) => {
                 weeklyFilter: filter,
                 ...(timeViewMode !== undefined ? { timeViewMode } : {}),
             };
-            const data = await client.reports.weekly(req);
+            const { data, amountsHidden } = await runTimeReport(req, (sent) => client.reports.weekly(sent));
+            if (amountsHidden) printWarning(AMOUNTS_HIDDEN, output);
             printReport(data, ["groupOne"], output);
         });
 

@@ -1,14 +1,17 @@
-import { iterAll, type PaginatedRequest } from "@apet97/clockify115-sdk/iter";
+import { iterPages, type PaginatedRequest } from "@apet97/clockify115-sdk/iter";
 import { looksLikeClockifyId, matchByName } from "@apet97/clockify115-sdk/resolve";
 
 import type { ClockifyClient } from "../client.js";
 import { LookupError } from "../failure.js";
+import { shellWord } from "../receipt.js";
 
 interface NamedRow {
     id?: string;
     name?: string;
     archived?: boolean;
 }
+
+const MAX_CANDIDATES = 5;
 
 async function resolveName<TRequest extends PaginatedRequest>(
     fetcher: (request: TRequest) => PromiseLike<readonly NamedRow[]>,
@@ -17,6 +20,7 @@ async function resolveName<TRequest extends PaginatedRequest>(
     noun: string,
     projectId?: string,
 ): Promise<string> {
+    const lookup = `clk115 ${noun === "task" ? `tasks list ${shellWord(projectId ?? "")}` : `${noun}s list`} --name ${shellWord(ref)} --json`;
     const name = JSON.stringify(ref);
     const scope = projectId === undefined ? "in workspace" : `on project ${projectId}`;
     const options = {
@@ -26,19 +30,21 @@ async function resolveName<TRequest extends PaginatedRequest>(
             throw new LookupError("capped", `${noun} lookup for ${name} reached the page cap; provide the 24-character id instead`);
         },
     };
-    let id: string | undefined;
-    for await (const row of iterAll(fetcher, baseRequest, options)) {
-        if (!row.id || !row.name) continue;
-        const candidate = { name: row.name, archived: row.archived === true };
-        if (matchByName([candidate], ref).kind === "none") continue;
-        if (id !== undefined && row.id !== id) {
-            const location = projectId === undefined ? "" : ` ${scope}`;
-            throw new LookupError("ambiguous", `multiple ${noun}s named ${name}${location}; provide the 24-character id instead`);
+    // The page that holds the second match is read to its end for more candidates; no later page is requested.
+    const ids: string[] = [];
+    for await (const page of iterPages(fetcher, baseRequest, options)) {
+        for (const row of page.items) {
+            if (!row.id || !row.name || ids.includes(row.id) || ids.length === MAX_CANDIDATES) continue;
+            if (matchByName([{ name: row.name, archived: row.archived === true }], ref).kind !== "none") ids.push(row.id);
         }
-        id = row.id;
+        if (ids.length > 1) break;
     }
-    if (id === undefined) throw new LookupError("not_found", `${noun} ${name} not found ${scope}`);
-    return id;
+    if (ids.length > 1) {
+        const location = projectId === undefined ? "" : ` ${scope}`;
+        throw new LookupError("ambiguous", `multiple ${noun}s named ${name}${location}; provide the 24-character id instead`, { ids, lookup });
+    }
+    if (ids[0] === undefined) throw new LookupError("not_found", `${noun} ${name} not found ${scope}`);
+    return ids[0];
 }
 
 export async function resolveProjectId(client: ClockifyClient, workspaceId: string, ref: string): Promise<string> {

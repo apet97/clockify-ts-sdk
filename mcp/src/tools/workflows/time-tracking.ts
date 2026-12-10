@@ -1,5 +1,6 @@
 import { classifyWriteOutcome, clockifyErrorDetail } from "@apet97/clockify115-sdk/errors";
 import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
+import { refusedEntryFields } from "@apet97/clockify115-sdk/timer";
 import { timeEntryUpdate } from "@apet97/clockify115-sdk/updates";
 import { z } from "zod";
 
@@ -10,7 +11,6 @@ import {
     missingRequiredFields,
     missingRequiredFieldsError,
     requiredFieldsMessage,
-    requiredFieldsRefused,
     ROLE_SETTINGS,
     type RequiredField,
 } from "../../role-access.js";
@@ -77,9 +77,8 @@ async function refuseMissingRequiredFields(ctx: Context, entry: CreateTimeEntryR
 
 /** Clockify's refusal of an entry that lacks a required field, in the words of the setting. */
 function requiredFieldsRefusal(err: unknown, entry: { projectId?: string | undefined; taskId?: string | undefined }): RequiredField[] {
-    if ((err as { statusCode?: unknown } | null)?.statusCode !== 400) return [];
     // Clockify gives the same answer for an archived project and a finished task; those were supplied, so they are not missing.
-    return requiredFieldsRefused(clockifyErrorDetail(err)).filter(
+    return refusedEntryFields(err).filter(
         (field) => !(field === "project" && entry.projectId) && !(field === "task" && entry.taskId),
     );
 }

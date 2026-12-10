@@ -13,9 +13,28 @@ import { failureStatus, writeFailure } from "./write-outcome.js";
 export { UsageError } from "./output.js";
 
 export class LookupError extends Error {
-    constructor(readonly lookupState: "not_found" | "ambiguous" | "capped", message: string) {
+    constructor(
+        readonly lookupState: "not_found" | "ambiguous" | "capped",
+        message: string,
+        /** For an ambiguous name: the IDs that match it (at most a few), and a command that lists them. */
+        readonly candidates?: { ids: readonly string[]; lookup: string },
+    ) {
         super(message);
     }
+}
+
+/** A failure whose recovery is a step the user can take as printed; `cause` is the error Clockify answered with. */
+export class GuidedFailure extends Error {
+    constructor(message: string, readonly recovery: string, options: ErrorOptions & { cause: unknown }) {
+        super(message, options);
+    }
+}
+
+function lookupRecovery(err: LookupError): string {
+    if (err.lookupState === "not_found") return recoveryForCode("not_found");
+    if (err.candidates === undefined) return "Provide the 24-character id instead.";
+    const { ids, lookup } = err.candidates;
+    return `Provide the 24-character id of the one you mean: ${ids.join(", ")}. To list every match: \`${lookup}\`.`;
 }
 
 export class PartialDeleteError extends Error {
@@ -80,7 +99,7 @@ export async function reportFailure(
     output: OutputOptions,
     failedCommand?: Command,
 ): Promise<number> {
-    const write = await writeFailure(failedCommand, err instanceof PartialDeleteError ? err.cause : err);
+    const write = await writeFailure(failedCommand, err instanceof PartialDeleteError || err instanceof GuidedFailure ? err.cause : err);
     if (isCommanderFailure(err)) {
         if (COMMANDER_EXIT_ZERO_CODES.has(err.code)) return err.exitCode ?? 0;
         const message = redactInlineOptionValues(err.message.replace(/^error: /, ""));
@@ -98,14 +117,18 @@ export async function reportFailure(
     );
     const partial = err instanceof PartialDeleteError ? err : undefined;
     if (partial) err = partial.cause;
-    const message = clockifyErrorDetail(err);
-    const classified = err instanceof LookupError
-        ? {
-              code: err.lookupState === "not_found" ? "not_found" : "invalid_request",
-              recovery: err.lookupState === "not_found" ? recoveryForCode("not_found") : "Provide the 24-character id instead.",
-              retryable: false,
-          }
-        : classifyClockifyError(err);
+    const guided = err instanceof GuidedFailure ? err : undefined;
+    if (guided) err = guided.cause;
+    const message = guided?.message ?? clockifyErrorDetail(err);
+    const classified = guided
+        ? { code: "invalid_request", recovery: guided.recovery, retryable: false }
+        : err instanceof LookupError
+          ? {
+                code: err.lookupState === "not_found" ? "not_found" : "invalid_request",
+                recovery: lookupRecovery(err),
+                retryable: false,
+            }
+          : classifyClockifyError(err);
     const statusCode = failureStatus(err);
     const details = { ...write, ...(err instanceof LookupError && { lookupState: err.lookupState }) };
     printError(message, output, statusCode, classified, partial, details);

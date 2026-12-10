@@ -20,6 +20,35 @@ export type {
     WeeklyReportResponse,
 };
 
+/** The `amountShown` value that runs a time report without amounts. */
+export const HIDE_AMOUNT = "HIDE_AMOUNT";
+
+export interface TimeReportRun<Request, Data> {
+    readonly data: Data;
+    /** The request that produced `data`: the one given, or the same without amounts. */
+    readonly request: Request;
+    /** The report was run again without amounts, because the role may not see them. The time totals are complete. */
+    readonly amountsHidden: boolean;
+}
+
+/**
+ * Runs a time report (summary, detailed or weekly). Clockify answers 403 to a report that asks for amounts the role may
+ * not see, and a report asks for them unless `amountShown` says otherwise; such a request is run once more with
+ * `amountShown: "HIDE_AMOUNT"`, as the web app does for that role. A request that names `amountShown` is not.
+ */
+export async function runTimeReport<Request extends { amountShown?: unknown }, Data>(
+    request: Request,
+    run: (request: Request) => PromiseLike<Data>,
+): Promise<TimeReportRun<Request, Data>> {
+    try {
+        return { data: await run(request), request, amountsHidden: false };
+    } catch (err) {
+        if ((err as { statusCode?: unknown } | null)?.statusCode !== 403 || request.amountShown !== undefined) throw err;
+        const hidden = { ...request, amountShown: HIDE_AMOUNT };
+        return { data: await run(hidden), request: hidden, amountsHidden: true };
+    }
+}
+
 export function summaryFilter(
     groups: SummaryGroup[],
     opts: { sortColumn?: SummaryFilter["sortColumn"]; summaryChartType?: SummaryFilter["summaryChartType"] } = {},

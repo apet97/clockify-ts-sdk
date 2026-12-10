@@ -95,6 +95,8 @@
     "archiveThenDeleteProject",
     "archiveThenDeleteClient",
     "summaryFilter",
+    "runTimeReport",
+    "HIDE_AMOUNT",
     "detailedFilter",
     "weeklyFilter",
     "detailedEntries",
@@ -317,6 +319,8 @@
     ],
     "./reports": [
       "summaryFilter",
+      "runTimeReport",
+      "HIDE_AMOUNT",
       "detailedFilter",
       "weeklyFilter",
       "detailedEntries",
@@ -350,6 +354,10 @@
     ],
     "./timer": [
       "findRunningEntry",
+      "requiredEntryFields",
+      "requiredFieldsNamed",
+      "refusedEntryFields",
+      "entryLacks",
       "stopRunningEntry",
       "runningEntryOf"
     ],

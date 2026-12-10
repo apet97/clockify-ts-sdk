@@ -213,21 +213,36 @@ async function buildDoctorReceipt(
                     : {}),
             },
         },
-        next: nextSteps({ nodeOk, apiKey, workspaceOk, hasBaseUrlOverride: isPresent(config.baseUrl) }),
+        next: nextSteps({
+            nodeOk,
+            apiKey,
+            workspaceOk,
+            hasBaseUrlOverride: isPresent(config.baseUrl),
+            baseUrlOk,
+            routingError,
+        }),
     };
 }
 
+/** The steps for the checks that failed; `status` only once nothing failed. */
 function nextSteps(input: {
     nodeOk: boolean;
     apiKey: DoctorCheck;
     workspaceOk: boolean;
     hasBaseUrlOverride: boolean;
+    baseUrlOk: boolean;
+    routingError: string | undefined;
 }): string[] {
     const steps: string[] = [];
     if (!input.nodeOk) steps.push(`${INSTALL_NODE}.`);
     if (!input.apiKey.ok && input.apiKey.recovery !== undefined) steps.push(input.apiKey.recovery);
     if (!input.workspaceOk) steps.push("Set CLOCKIFY_WORKSPACE_ID or pass --workspace.");
-    if (input.hasBaseUrlOverride) {
+    if (input.routingError !== undefined) {
+        steps.push(`Fix CLOCKIFY_REGION or --region and CLOCKIFY_SUBDOMAIN or --subdomain: ${input.routingError}`);
+    }
+    if (!input.baseUrlOk) {
+        steps.push("Fix CLOCKIFY_BASE_URL or --base-url: use a Clockify API URL or a loopback URL without credentials, a query or a fragment.");
+    } else if (input.hasBaseUrlOverride) {
         steps.push("Confirm CLOCKIFY_BASE_URL or --base-url is intentional before live work.");
     }
     if (steps.length === 0) {
