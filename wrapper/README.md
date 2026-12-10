@@ -1517,14 +1517,18 @@ type BulkOutcome<T, R> =
   Use [`classifyWriteOutcome`](#classifying-write-outcomes) on `error` to find out.
 - With `stopOnError: true`, nothing new starts after the first rejection. The items in flight finish and are yielded.
   Then the stream ends without an error.
-- When `signal` aborts, nothing new starts and the signal of each item in flight aborts. Their outcomes are yielded.
-  Then the stream throws `signal.reason`. An error thrown by the input ends the stream the same way: the items in
-  flight are yielded, then the error is thrown.
+- When `signal` aborts, nothing new starts and the signal of each item in flight aborts, including an item whose `fn`
+  caused the abort. Their outcomes are yielded. Then the stream throws `signal.reason`, even if the input's `return()`
+  throws. An error thrown by the input ends the stream the same way: the items in flight are yielded, then the error is
+  thrown.
 - When your loop exits early (`break`, `return` or a throw), the signal of each item in flight aborts. The loop exits
   only after every started `fn` has settled, so no work runs after it. The stream calls `return()` on the input.
 
-Every started item yields exactly one outcome, except when your loop exits early. The items in flight at that moment
-are aborted and awaited but not yielded. Any other item that was never yielded was never started.
+Every started item yields exactly one outcome, except when your loop exits early. Then the outcomes the loop has not
+read are dropped: those of the items in flight, which are aborted and awaited, and those of items that had already
+finished and were waiting to be read, up to `concurrency` items in all. So after an early exit an item that was never
+yielded may have run to the end, and a write it made may have been applied. After the stream ends on its own, after
+`stopOnError` or after an abort, an item that was never yielded was never started.
 
 The SDK keeps no state between runs. To resume a job, record each outcome in your own store, and skip the recorded
 items on the next run. Stop with the signal rather than `break`, so that every started item is yielded and recorded:

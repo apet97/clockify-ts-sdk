@@ -11,8 +11,12 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
   the package root. It runs `fn` over an array, an iterable or an async iterable with at most `concurrency` items at
   once, and yields one outcome per started item with its `index` and `item`, in completion order. It reads the input
   only when there is room, so a consumer that pauses pauses the work. `fn` gets an `AbortSignal`. `signal` and
-  `stopOnError` stop new work and still yield the items in flight. A loop that exits early aborts the items in flight
-  and waits for them. `mapBounded` is unchanged; the README now says that its `ok` array is in completion order.
+  `stopOnError` stop new work and still yield the items in flight, also when the `fn` that rejects or aborts `signal`
+  is the one just started: nothing starts after a rejection `fn` returns at once, and an `fn` that aborts `signal`
+  sees its own signal abort. After an abort the stream throws `signal.reason` even if the input's `return()` throws or
+  rejects. A loop that exits early aborts the items in flight, waits for them and drops the outcomes it has not read,
+  including those of items that had already finished. `mapBounded` is unchanged (a `null` `concurrency` still means
+  4); the README now says that its `ok` array is in completion order.
 - `invoiceItemToWire` and `invoiceItemFromWire` (and the `InvoiceItemAmounts` type) in `@apet97/clockify115-sdk/money`
   and the package root. Measured on 2026-12-10, Clockify reads an invoice item's `quantity` ×100 and its `unitPrice` in
   plain minor units: `{quantity: 100, unitPrice: 5000}` prints 1.00 × 50.00 = 50.00 on the invoice.

@@ -40,14 +40,14 @@ export function assertLoadableSdk(sdk) {
 }
 
 /** Runs one workload case once in a fresh child process and merges child and server counters. */
-export async function runCase({ workload, caseName, size = "tiny", variant = "default", sdk = DEFAULT_SDK, label = "current" }) {
+export async function runCase({ workload, caseName, size = "tiny", variant = "default", sdk = DEFAULT_SDK, label = "current", deadlineMs = 600_000, childModule = CHILD }) {
     const workloadCase = WORKLOADS[workload]?.cases[caseName];
     if (!workloadCase) throw new Error(`unknown case ${workload}/${caseName}`);
     if (!VARIANT_FLAGS[variant]) throw new Error(`unknown variant ${variant}`);
     assertLoadableSdk(sdk);
     const server = await startFaultServer(workloadCase.server(workloadCase.params(size)));
     const url = workloadCase.refused ? await closedPortUrl() : server.url;
-    const child = fork(CHILD, [JSON.stringify({ sdk, workload, caseName, size, url })], {
+    const child = fork(childModule, [JSON.stringify({ sdk, workload, caseName, size, url })], {
         execArgv: ["--expose-gc", ...VARIANT_FLAGS[variant]],
         env: { ...process.env, CLOCKIFY_API_KEY: "", CLOCKIFY_WORKSPACE_ID: "", CLOCKIFY_ADDON_TOKEN: "" },
         stdio: ["ignore", "pipe", "pipe", "ipc"],
@@ -59,16 +59,20 @@ export async function runCase({ workload, caseName, size = "tiny", variant = "de
     let result;
     let serverAtResult;
     let resultAt;
+    let killedAtDeadline = false;
     child.on("message", (message) => {
         if (message?.type !== "result") return;
         result = message.result;
         resultAt = performance.now();
         serverAtResult = server.stats();
     });
+    // The deadline holds whether or not the child reported: a child that never sends a result is
+    // killed and reaped like one that does not exit after it.
     const exit = await new Promise((resolve) => {
         const timer = setTimeout(() => {
-            if (resultAt !== undefined) child.kill("SIGKILL");
-        }, 600_000);
+            killedAtDeadline = resultAt === undefined;
+            child.kill("SIGKILL");
+        }, deadlineMs);
         child.on("exit", (code, signal) => {
             clearTimeout(timer);
             resolve({ code, signal });
@@ -79,7 +83,10 @@ export async function runCase({ workload, caseName, size = "tiny", variant = "de
     const serverStats = serverAtResult ?? server.stats();
     await server.close();
     const base = { workload, case: caseName, size, variant, sdk: label, exit, exitDelayMs };
-    if (!result) return { ...base, error: `child exited without a result`, output };
+    if (!result) {
+        const error = killedAtDeadline ? `no result within ${deadlineMs} ms; the child was killed` : "child exited without a result";
+        return { ...base, error, output };
+    }
     return {
         ...base,
         ...result,
@@ -106,6 +113,7 @@ const HEADLINE = {
     eldP99: (r) => r.eventLoopDelayP99Ms,
     req: (r) => r.server?.requests,
     retries: (r) => r.retries,
+    notDisp: (r) => r.notDispatched,
     r429: (r) => r.server?.rateLimited,
     done: (r) => r.completionRate,
     sockets: (r) => r.socketsOpenAfter,

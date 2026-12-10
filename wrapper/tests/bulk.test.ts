@@ -11,6 +11,20 @@ describe("mapBounded", () => {
             );
         },
     );
+    it.each([null, undefined])("runs at the default concurrency of 4 when concurrency is %s", async (concurrency) => {
+        let running = 0;
+        let peak = 0;
+        const result = await mapBounded(Array.from({ length: 10 }, (_, i) => i), async (n) => {
+            running += 1;
+            peak = Math.max(peak, running);
+            await new Promise((resolve) => setTimeout(resolve, 1));
+            running -= 1;
+            return n;
+        }, { concurrency: concurrency as unknown as number });
+        expect(result.ok.sort((a, b) => a - b)).toEqual(Array.from({ length: 10 }, (_, i) => i));
+        expect(result.failures).toEqual([]);
+        expect(peak).toBe(4);
+    });
     it("collects every success when all items succeed (continueOnError default)", async () => {
         const { ok, failures } = await mapBounded([1, 2, 3, 4], async (n) => n * 2);
         expect([...ok].sort((a, b) => a - b)).toEqual([2, 4, 6, 8]);
