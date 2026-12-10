@@ -35,7 +35,10 @@ CONSTANTS
     MUT_BodyCutRetriesPost,
     REVERT_StrictCutIsDecodeError,
     MUT_SentFailureIsNeverSent,
-    REVERT_WrapDropsLatch
+    REVERT_WrapDropsLatch,
+    MUT_BodyCutRetriesWrite,
+    MUT_UnsentIgnoresAmbiguity,
+    MUT_TimeoutIgnoresUnsentMark
 
 AllMethods   == {"GET", "PUT", "DELETE", "POST", "PATCH"}
 ReadOnly     == {"GET", "HEAD", "OPTIONS"}
@@ -51,14 +54,15 @@ VARIABLES
     cpc, cAttempt, cOut, cTemplateUsed, cApplied, cAmbig, cBlocked, cLate,
     userAborted, dispatches, applied, final,
     dispatchedAfterAbort, authLeaked, replayFailedAfterDispatch, blockedSeen,
-    dispatchAfterBlocked
+    dispatchAfterBlocked, cutSeen, dispatchAfterCut, unsentTimeout
 
 env   == <<method, rmm, policy, genMax, cMax, idem, path, redirectMode, body,
            host, timeoutSet>>
 gvars == <<gpc, gAttempt, gResp, winner, gAmbig, bodyRead>>
 cvars == <<cpc, cAttempt, cOut, cTemplateUsed, cApplied, cAmbig, cBlocked, cLate>>
+\* unsentTimeout is the NOT_SENT latch on the last timeout error; the rest are ghosts.
 ghost == <<dispatchedAfterAbort, authLeaked, replayFailedAfterDispatch, blockedSeen,
-           dispatchAfterBlocked>>
+           dispatchAfterBlocked, cutSeen, dispatchAfterCut, unsentTimeout>>
 vars  == <<env, gvars, cvars, userAborted, dispatches, applied, final, ghost>>
 
 GenMayRetry ==
@@ -102,7 +106,9 @@ Classify(mapping) ==
                                            /\ ~(mapping = "promote" /\ MUT_PromoteDropsLatch)
                                            /\ ~REVERT_WrapDropsLatch
                                            THEN "possibly-committed" ELSE "definitely-failed"
-           [] final = "timeout"     -> "possibly-committed"
+           \* The transport held the attempt unsent (a request pacer) when the timer
+           \* fired, and no earlier attempt of the write was ambiguous.
+           [] final = "timeout"     -> IF unsentTimeout THEN "definitely-failed" ELSE "possibly-committed"
            [] final = "abort"       -> "possibly-committed"
            [] final = "blocked"     -> "unknown"
            [] OTHER                 -> "none"
@@ -136,7 +142,8 @@ Init ==
     /\ userAborted = FALSE /\ dispatches = 0 /\ applied = 0 /\ final = "pending"
     /\ dispatchedAfterAbort = FALSE /\ authLeaked = FALSE
     /\ replayFailedAfterDispatch = FALSE /\ blockedSeen = FALSE
-    /\ dispatchAfterBlocked = FALSE
+    /\ dispatchAfterBlocked = FALSE /\ cutSeen = FALSE /\ dispatchAfterCut = FALSE
+    /\ unsentTimeout = FALSE
 
 PassthroughRejectsFollow == path = "passthrough" /\ redirectMode = "follow" /\ ~MUT_FollowRedirects
 HostRejected == host = "untrusted" /\ ~MUT_NoHostCheck
@@ -247,19 +254,23 @@ GStrictDecodeFailed ==
     /\ UNCHANGED <<env, gAttempt, gResp, winner, gAmbig, cvars, userAborted, dispatches, applied, ghost>>
 
 \* The connection fails while a 2xx body is read, in either decoding mode: a
-\* transport failure that keeps its status, retried like one that came before
-\* the headers.
+\* transport failure that keeps its status. A read is retried like a failure
+\* before the headers; a write was answered 2xx, so it ends here.
 GBodyReadFailed ==
     /\ gpc = "consume" /\ path = "request" /\ gResp = "2xx"
     /\ ~CSigAborted(gAttempt)
-    /\ IF (GenMayRetry \/ (MUT_BodyCutRetriesPost /\ method = "POST")) /\ gAttempt < genMax
+    /\ IF ((GenMayRetry /\ (method \in ReadOnly \/ MUT_BodyCutRetriesWrite))
+            \/ (MUT_BodyCutRetriesPost /\ method = "POST")) /\ gAttempt < genMax
          THEN GRetry
        ELSE /\ final' = CASE REVERT_StrictReadDropsStatus  -> "typeError"
                            [] REVERT_StrictCutIsDecodeError -> "decodeError"
                            [] OTHER                         -> "bodyCut"
             /\ gpc' = "done" /\ bodyRead' = "failedRead"
             /\ UNCHANGED gAmbig
-    /\ UNCHANGED <<env, gAttempt, gResp, winner, cvars, userAborted, dispatches, applied, ghost>>
+    /\ cutSeen' = (cutSeen \/ method \in Writes)
+    /\ UNCHANGED <<env, gAttempt, gResp, winner, cvars, userAborted, dispatches, applied,
+                   dispatchedAfterAbort, authLeaked, replayFailedAfterDispatch, blockedSeen,
+                   dispatchAfterBlocked, dispatchAfterCut, unsentTimeout>>
 
 GErrorBodyReadFailed ==
     /\ gpc = "consume" /\ path = "request" /\ gResp \in {"4xx", "5xx"}
@@ -302,7 +313,8 @@ CDispatch(g) ==
          THEN /\ cpc' = [cpc EXCEPT ![g] = "post"] /\ cOut' = [cOut EXCEPT ![g] = "typeError"]
               /\ replayFailedAfterDispatch' = TRUE
               /\ UNCHANGED <<cTemplateUsed, cApplied, cBlocked, dispatches, applied, dispatchedAfterAbort,
-                             authLeaked, blockedSeen, dispatchAfterBlocked>>
+                             authLeaked, blockedSeen, dispatchAfterBlocked, cutSeen, dispatchAfterCut,
+                             unsentTimeout>>
        ELSE IF redirectMode = "follow" /\ ~MUT_FollowRedirects
          THEN /\ cpc' = [cpc EXCEPT ![g] = "post"] /\ cOut' = [cOut EXCEPT ![g] = "blocked"]
               /\ LatchBlocked(g)
@@ -320,9 +332,10 @@ CDispatch(g) ==
             /\ dispatchedAfterAbort' = (dispatchedAfterAbort \/ sig)
             /\ authLeaked' = (authLeaked \/ host = "untrusted")
             /\ dispatchAfterBlocked' = (dispatchAfterBlocked \/ blockedSeen)
+            /\ dispatchAfterCut' = (dispatchAfterCut \/ cutSeen)
             /\ cTemplateUsed' = [cTemplateUsed EXCEPT ![g] =
                                    @ \/ (RetryPath /\ MUT_DispatchTemplateNoClone)]
-            /\ UNCHANGED <<replayFailedAfterDispatch, blockedSeen>>
+            /\ UNCHANGED <<replayFailedAfterDispatch, blockedSeen, cutSeen, unsentTimeout>>
     /\ UNCHANGED <<env, gvars, cAttempt, cAmbig, cLate, userAborted, final>>
 
 CRespond(g) ==
@@ -346,7 +359,8 @@ CRespond(g) ==
                    /\ UNCHANGED <<blockedSeen, cBlocked>>
             ELSE /\ cOut' = [cOut EXCEPT ![g] = s] /\ UNCHANGED <<blockedSeen, authLeaked, cBlocked>>
     /\ UNCHANGED <<env, gvars, cAttempt, cTemplateUsed, cApplied, cAmbig, cLate, userAborted, dispatches, applied, final,
-                   dispatchedAfterAbort, replayFailedAfterDispatch, dispatchAfterBlocked>>
+                   dispatchedAfterAbort, replayFailedAfterDispatch, dispatchAfterBlocked, cutSeen, dispatchAfterCut,
+                   unsentTimeout>>
 
 CInflightAborted(g) ==
     /\ cpc[g] = "inflight"
@@ -413,12 +427,20 @@ Abort ==
                    THEN [winner EXCEPT ![gAttempt] = "caller"] ELSE winner
     /\ UNCHANGED <<env, gpc, gAttempt, gResp, gAmbig, bodyRead, cvars, dispatches, applied, final, ghost>>
 
+\* On the generated loop's own path the transport is handed the attempt itself: one
+\* not dispatched yet when the timer fires is still in its queue (a request pacer),
+\* which marks it unsent while the abort is delivered. The timer latches that on
+\* its error unless an earlier attempt of the write was ambiguous.
 TimerFires ==
     /\ timeoutSet
     /\ gpc \in {"wait", "consume"}
     /\ winner[gAttempt] = "none"
     /\ winner' = [winner EXCEPT ![gAttempt] = "timeout"]
-    /\ UNCHANGED <<env, gpc, gAttempt, gResp, gAmbig, bodyRead, cvars, userAborted, dispatches, applied, final, ghost>>
+    /\ unsentTimeout' = (~RetryPath /\ (cpc[gAttempt] = "hook" \/ MUT_TimeoutIgnoresUnsentMark)
+                          /\ (~gAmbig \/ MUT_UnsentIgnoresAmbiguity))
+    /\ UNCHANGED <<env, gpc, gAttempt, gResp, gAmbig, bodyRead, cvars, userAborted, dispatches, applied, final,
+                   dispatchedAfterAbort, authLeaked, replayFailedAfterDispatch, blockedSeen, dispatchAfterBlocked,
+                   cutSeen, dispatchAfterCut>>
 
 BodyReadDone ==
     /\ bodyRead = "pending" /\ ~BodySigAborted
@@ -456,6 +478,7 @@ TypeOK ==
     /\ bodyRead \in {"none", "pending", "done", "cancelled", "failedHttpRead", "invalidStrictJson", "failedRead"}
     /\ \A g \in GAttempts : cAmbig[g] \in BOOLEAN /\ cBlocked[g] \in BOOLEAN
     /\ \A g \in GAttempts : cLate[g] \in {"none", "abandoned", "pending", "discarded", "leaked", "rejected"}
+    /\ cutSeen \in BOOLEAN /\ dispatchAfterCut \in BOOLEAN /\ unsentTimeout \in BOOLEAN
 
 NoUnsafeRedispatch ==
     dispatches > 1 =>
@@ -490,4 +513,7 @@ ErrorBodyKeepsStatus ==
         (gResp = "4xx" /\ final = "api4xx") \/ (gResp = "5xx" /\ final = "api5xx")
 
 BlockedRedirectIsTerminal == ~dispatchAfterBlocked
+
+\* A write answered 2xx was applied: a body cut after it never sends it again.
+BodyCutEndsWrite == ~dispatchAfterCut
 =============================================================================
