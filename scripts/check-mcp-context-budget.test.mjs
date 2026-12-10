@@ -27,7 +27,13 @@ function atLimits() {
         surface,
         Object.entries(budgets).map(([job, budget]) => ({ job, ...budget })),
     ]);
-    return structuredClone({ rows, selection: limits.selection, workflows: Object.fromEntries(workflows) });
+    const responseSize = Object.fromEntries(
+        Object.entries(limits.searchResultP95ProxyTokens).map(([limit, p95]) => [limit, { proxyTokens: { p95 } }]),
+    );
+    const selection = Object.fromEntries(
+        Object.entries(limits.selection).map(([split, floors]) => [split, { ...floors, responseSize }]),
+    );
+    return structuredClone({ rows, selection, workflows: Object.fromEntries(workflows) });
 }
 
 test("accepts a measurement at every limit, however slow the machine is", () => {
@@ -53,6 +59,8 @@ for (const [name, regress] of [
     ["held-out recall", (r) => below(r.selection.heldOut, "recall5")],
     ["development recall", (r) => below(r.selection.development, "recall5")],
     ["reciprocal rank", (r) => below(r.selection.development, "mrr")],
+    ["search result size", (r) => r.selection.heldOut.responseSize[5].proxyTokens.p95++],
+    ["missing search result size", (r) => delete r.selection.development.responseSize[3]],
     ["missing workflow", (r) => r.workflows.lean.pop()],
     ["discovery overhead", (r) => r.workflows.lean[0].discoveryProxyTokens++],
     ["unexpected round trip", (r) => r.workflows.full[0].roundTrips++],

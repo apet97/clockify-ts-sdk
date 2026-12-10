@@ -16,7 +16,7 @@ import type { WorkflowContext as Context } from "./types.js";
 const MAX_ISSUE_ROWS = 100;
 
 const DAY_DESCRIPTION =
-    'YYYY-MM-DD or a relative day ("yesterday", "last monday"); default: today in the account\'s time zone. Weeks start on the workspace\'s week start. Impossible days (2026-02-30) are rejected.';
+    'YYYY-MM-DD or a relative day ("yesterday", "last monday"); default: today in the account\'s time zone. Weeks start on the workspace\'s week start.';
 
 export function reviewInputSchema({ week }: { week: boolean }) {
     return {
