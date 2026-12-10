@@ -36,9 +36,20 @@ export function entryRateMeta(entries: readonly ClockifyApi.TimeEntry[] | undefi
     return undefined;
 }
 
+/** A follow-up's start: where to read on (see reviewCursor) and, after "~", where the reviewed range starts. */
+function followUpStart(start: unknown): { resume: unknown; reviewedStart?: string } {
+    if (typeof start !== "string" || !start.includes("~")) return { resume: start };
+    const [resume, reviewedStart = "", ...rest] = start.split("~");
+    if (!resume || rest.length || Number.isNaN(Date.parse(reviewedStart))) {
+        throw new Error(`invalid start ${JSON.stringify(start)}; use the start the review offered`);
+    }
+    return { resume, reviewedStart };
+}
+
 export async function reviewPeriod(ctx: Context, action: string, given: AnyRecord) {
     // A follow-up's start can name the entry to read on from; the window starts at that entry's instant.
-    const cursor = reviewCursor(given.start);
+    const { resume, reviewedStart } = followUpStart(given.start);
+    const cursor = reviewCursor(resume);
     const args = { ...given, start: cursor.start };
     const calendar = await ctx.calendar?.();
     const access = await ctx.workspaceAccess?.().catch(() => undefined);
@@ -46,6 +57,8 @@ export async function reviewPeriod(ctx: Context, action: string, given: AnyRecor
     const weekStart = calendar?.weekStart ?? access?.weekStart;
     const range = dateRange(action, args, calendar ?? (weekStart === undefined ? undefined : { timeZone: "UTC", weekStart }));
     const window = reviewWindow(range, args, calendar?.timeZone ?? "UTC");
+    // The range the first page reviewed: every page of one review offers the submission for it.
+    const reviewed = { start: reviewedStart ?? window.start, end: window.end };
     const userId = ctx.currentUserId
         ? await ctx.currentUserId()
         : idOf(await ctx.client.users.getCurrentUser());
@@ -71,14 +84,17 @@ export async function reviewPeriod(ctx: Context, action: string, given: AnyRecor
     const next: NextAction[] = [...review.suggestedActions];
     if (issueCounts.returnedIssues < issueCounts.totalIssues) {
         // Read on from the first issue left out, at most MAX_ISSUE_ROWS at a time; each review offers the next part.
+        const from = remaining.start ?? (typeof resume === "string" && resume !== cursor.start ? resume : window.start);
+        // A week review's follow-up also names where the review started, for the submission it offers.
+        const start = action === "clockify_review_week" && from !== reviewed.start ? `${from}~${reviewed.start}` : from;
         next.push({
-            tool: action, args: { start: remaining.start ?? (given.start === cursor.start ? window.start : given.start), end: window.end, max_rows: Math.min(remaining.issues, MAX_ISSUE_ROWS) },
+            tool: action, args: { start, end: window.end, max_rows: Math.min(remaining.issues, MAX_ISSUE_ROWS) },
             reason: "Read the remaining issues in this window.",
         });
     }
     if (!next.length) next.push({ tool: "clockify_log_work", reason: "Log any missing work discovered during review." });
     const offer = action === "clockify_review_week" && access
-        ? approvalOffer(window, { ...access, ...(weekStart !== undefined && { weekStart }) }, calendar?.timeZone)
+        ? approvalOffer(reviewed, { ...access, ...(weekStart !== undefined && { weekStart }) }, calendar?.timeZone)
         : undefined;
     if (offer) next.push(...offeredActions([offer]));
     return successResult(action, review, {
@@ -96,25 +112,30 @@ export async function reviewPeriod(ctx: Context, action: string, given: AnyRecor
 }
 
 /**
- * The submission that follows a weekly review: the approval period that holds the reviewed days, counted in the
- * account's time zone. A follow-up page reads on from an instant inside the window, so its first day is still in the
- * reviewed period. When the submission covers more than the window, the reason names the days the window covers.
+ * The submission that follows a weekly review: the approval period of the first reviewed day, counted in the account's
+ * time zone. Every page of one review passes the range the first page reviewed, so all pages offer one submission.
+ * When the submission covers more than the reviewed days, or only some of them, the reason names those days.
  */
 export function approvalOffer(
-    window: { start: string; end: string },
+    reviewed: { start: string; end: string },
     access: Pick<WorkspaceAccess, "approvalPeriod" | "weekStart">,
     timeZone = "UTC",
 ): NextAction | undefined {
-    if (!access.approvalPeriod) return undefined;
-    const date = dayIn(window.start, timeZone);
-    const lastDay = dayIn(new Date(Date.parse(window.end) - 1), timeZone);
-    const periodStart = approvalPeriodStart(access.approvalPeriod, date, access.weekStart).slice(0, 10);
+    const period = access.approvalPeriod;
+    if (!period) return undefined;
+    const date = dayIn(reviewed.start, timeZone);
+    const lastDay = dayIn(new Date(Date.parse(reviewed.end) - 1), timeZone);
+    const periodOf = (day: string) => approvalPeriodStart(period, day, access.weekStart).slice(0, 10);
+    const periodStart = periodOf(date);
+    const lastPeriod = periodOf(lastDay);
     const weekEnd = new Date(Date.parse(`${periodStart}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
     // The same instants, not only the same dates: a review from 23:00 leaves out hours the submission holds.
     const midnight = (day: string) => Date.parse(startOfDayIn(day, timeZone));
-    const sameWeek = access.approvalPeriod === "WEEKLY" && Date.parse(window.start) === midnight(periodStart) && Date.parse(window.end) === midnight(weekEnd);
+    const sameWeek = period === "WEEKLY" && Date.parse(reviewed.start) === midnight(periodStart) && Date.parse(reviewed.end) === midnight(weekEnd);
+    const days = `the reviewed days (${date} to ${lastDay})`;
     const reason = sameWeek
         ? "Submit the reviewed week's timesheet for approval."
-        : `Submit the timesheet for approval. The approval period is ${access.approvalPeriod.toLowerCase().replace("_", "-")}: the submission covers the period that starts ${periodStart}, not only the reviewed days (${date} to ${lastDay}).`;
+        : `Submit the timesheet for approval. The approval period is ${period.toLowerCase().replace("_", "-")}: the submission covers the period that starts ${periodStart}${
+            lastPeriod === periodStart ? `, not only ${days}.` : `; ${days} run on into the period that starts ${lastPeriod}.`}`;
     return { tool: "clockify_approvals_submit", args: { date, dry_run: true }, reason };
 }

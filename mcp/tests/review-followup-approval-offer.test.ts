@@ -7,10 +7,12 @@ import { connectServer, envelope } from "./harness.js";
 
 // The reviewed week: Monday 2026-12-07 to Sunday 2026-12-13 in the account's zone, approved weekly from Monday.
 const WEEK = { first: "2026-12-07", last: "2026-12-13" };
+const REVIEWED_WEEK = "Submit the reviewed week's timesheet for approval.";
 const id = (n: number) => n.toString(16).padStart(24, "0");
-let close = async () => {};
+let app: Awaited<ReturnType<typeof connectServer>> | undefined;
 afterEach(async () => {
-    await close();
+    await app?.close();
+    app = undefined;
 });
 
 function page<T>(data: T[]) {
@@ -20,7 +22,7 @@ function page<T>(data: T[]) {
 }
 
 type Action = { tool: string; args?: Record<string, unknown>; reason?: string };
-type Page = { start: string; date: string; reason: string; periodStart: string; issues: string[] };
+type Page = { args: Record<string, unknown>; start: string; date: string; reason: string; periodStart: string; issues: string[] };
 
 /** Ten half-hour entries 30 minutes apart from the first start, each without a description or a project: 20 issues. */
 const entriesFrom = (firstUtc: string) =>
@@ -34,23 +36,25 @@ const entriesFrom = (firstUtc: string) =>
         };
     });
 
+const issuesOf = (review: Record<string, unknown>) =>
+    ((review.data as { issues?: Array<{ code: string; entry_id?: string }> }).issues ?? []).map((issue) => `${issue.entry_id}:${issue.code}`);
+
 /** Reviews the week, follows each offered continuation, and dry-runs the submission each page offers. */
-async function reviewPages(timeZone: string, firstUtc: string, first: Record<string, unknown> = {}): Promise<Page[]> {
+async function reviewPages(timeZone: string, firstUtc: string, first: Record<string, unknown> = {}, approvalPeriod = "WEEKLY"): Promise<Page[]> {
     const entries = entriesFrom(firstUtc);
-    const app = await connectServer({
+    app = await connectServer({
         workspaceId: id(1),
         currentUserId: async () => id(2),
         calendar: async () => ({ timeZone, weekStart: "MONDAY" }),
         workspaceAccess: async () =>
             readWorkspaceAccess({
                 workspaceSettings: {
-                    approvalSettings: { approvalEnabled: true, approvalPeriod: "WEEKLY", approvalRoles: ["ADMIN"] },
+                    approvalSettings: { approvalEnabled: true, approvalPeriod, approvalRoles: ["ADMIN"] },
                     weekStart: "MONDAY",
                 },
             }),
         client: { timeEntries: { listForUser: () => page(entries) } } as unknown as Context["client"],
     });
-    close = app.close;
     const pages: Page[] = [];
     let args: Record<string, unknown> = { week_start: WEEK.first, ...first };
     for (let call = 0; call < 5; call++) {
@@ -61,11 +65,12 @@ async function reviewPages(timeZone: string, firstUtc: string, first: Record<str
         const dryRun = envelope(await app.client.callTool({ name: offer!.tool, arguments: offer!.args ?? {} }));
         const preview = (dryRun.data as { preview?: { body?: { periodStart?: string } } } | undefined)?.preview;
         pages.push({
+            args,
             start: String(args.start ?? args.week_start),
             date: String(offer!.args?.date),
             reason: offer!.reason ?? "",
             periodStart: String(preview?.body?.periodStart),
-            issues: ((review.data as { issues?: Array<{ code: string; entry_id?: string }> }).issues ?? []).map((issue) => `${issue.entry_id}:${issue.code}`),
+            issues: issuesOf(review),
         });
         const follow = next.find((action) => action.tool === "clockify_review_week");
         if (!follow) break;
@@ -74,24 +79,22 @@ async function reviewPages(timeZone: string, firstUtc: string, first: Record<str
     return pages;
 }
 
-/** Every page offers the reviewed week: a date in it, a dry run of its period, and a reason that names its days. */
+/** The continuation reads every issue once: none lost, none repeated. */
+function expectEachIssueOnce(pages: Page[]) {
+    const issues = pages.flatMap((offered) => offered.issues);
+    expect(issues).toHaveLength(20);
+    expect(new Set(issues).size).toBe(20);
+}
+
+/** Every page offers the reviewed week: its first day, a dry run of its period, and the reason for the whole week. */
 function expectReviewedWeek(pages: Page[]) {
     for (const [n, offered] of pages.entries()) {
         const at = `page ${n} (start ${offered.start})`;
         expect(offered.periodStart.slice(0, 10), at).toBe(WEEK.first);
-        expect(offered.date >= WEEK.first && offered.date <= WEEK.last, `${at}: date ${offered.date}`).toBe(true);
-        const days = /period that starts (\S+), not only the reviewed days \((\S+) to (\S+)\)\.$/.exec(offered.reason);
-        if (days) {
-            expect(days[1], at).toBe(WEEK.first);
-            for (const day of days.slice(2)) expect(day >= WEEK.first && day <= WEEK.last, `${at}: reviewed day ${day}`).toBe(true);
-        } else {
-            expect(offered.reason, at).toBe("Submit the reviewed week's timesheet for approval.");
-        }
+        expect(offered.date, at).toBe(WEEK.first);
+        expect(offered.reason, at).toBe(REVIEWED_WEEK);
     }
-    // The continuation still reads every issue once: none lost, none repeated.
-    const issues = pages.flatMap((offered) => offered.issues);
-    expect(issues).toHaveLength(20);
-    expect(new Set(issues).size).toBe(20);
+    expectEachIssueOnce(pages);
 }
 
 describe("the submission a follow-up page of a weekly review offers", () => {
@@ -114,11 +117,45 @@ describe("the submission a follow-up page of a weekly review offers", () => {
     it.each([
         ["Asia/Tokyo", "2026-12-06T15:01:00Z", "2026-12-06T15:00:00.000Z"],
         ["America/Los_Angeles", "2026-12-14T00:01:00Z", "2026-12-07T08:00:00.000Z"],
-    ])("%s with max_rows 0: the follow-up from the window start offers the reviewed week", async (timeZone, firstUtc, windowStart) => {
+    ])("%s with max_rows 0: page 1 and the follow-up from the window start offer the reviewed week", async (timeZone, firstUtc, windowStart) => {
         const pages = await reviewPages(timeZone, firstUtc, { max_rows: 0 });
         expect(pages).toHaveLength(2);
         expect(pages[0]!.issues).toEqual([]);
         expect(pages[1]!.start).toBe(windowStart);
+        expect(pages.map((offered) => offered.reason)).toEqual([REVIEWED_WEEK, REVIEWED_WEEK]);
         expectReviewedWeek(pages);
+    });
+});
+
+describe("a week that runs on into the next approval period", () => {
+    it.each([
+        // Monday 2026-11-30 to Sunday 2026-12-06 in Tokyo. December starts at 2026-11-30T15:00Z, after the sixth entry.
+        ["Asia/Tokyo", "MONTHLY", "2026-11-30", "2026-12-06", "2026-11-30T12:01:00Z", "2026-11-01", "2026-12-01"],
+        // Monday 2026-12-14 to Sunday 2026-12-20 in Los Angeles. The second half of December starts at 2026-12-16T08:00Z.
+        ["America/Los_Angeles", "SEMI_MONTHLY", "2026-12-14", "2026-12-20", "2026-12-16T05:01:00Z", "2026-12-01", "2026-12-16"],
+    ])("%s, %s: every page offers page 1's submission", async (timeZone, period, first, last, firstUtc, offered, later) => {
+        const pages = await reviewPages(timeZone, firstUtc, { week_start: first }, period);
+        expect(pages).toHaveLength(2);
+        const report = JSON.stringify(pages, null, 1);
+        expect(pages.map((p) => p.periodStart), report).toEqual(pages.map(() => pages[0]!.periodStart));
+        expect(pages[0]!.periodStart.slice(0, 10)).toBe(offered);
+        const name = period.toLowerCase().replace("_", "-");
+        for (const [n, p] of pages.entries()) {
+            expect({ date: p.date, reason: p.reason }, `page ${n} (start ${p.start})`).toEqual({
+                date: first,
+                reason: `Submit the timesheet for approval. The approval period is ${name}: the submission covers the period that starts ${offered}; the reviewed days (${first} to ${last}) run on into the period that starts ${later}.`,
+            });
+        }
+        expectEachIssueOnce(pages);
+    });
+
+    it("a follow-up start without the reviewed range's start still reads on; a malformed one is refused", async () => {
+        const pages = await reviewPages("Asia/Tokyo", "2026-11-30T12:01:00Z", { week_start: "2026-11-30" }, "MONTHLY");
+        const [resume] = String(pages[1]!.args.start).split("~");
+        const older = envelope(await app!.client.callTool({ name: "clockify_review_week", arguments: { ...pages[1]!.args, start: resume } }));
+        expect(issuesOf(older)).toEqual(pages[1]!.issues);
+        const malformed = await app!.client.callTool({ name: "clockify_review_week", arguments: { ...pages[1]!.args, start: `${resume}~soon` } });
+        expect(malformed.isError).toBe(true);
+        expect(JSON.stringify(malformed.content)).toMatch(/invalid start/);
     });
 });

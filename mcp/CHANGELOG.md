@@ -175,12 +175,12 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
   `limited: true` when `max_rows` cut the issues or the returned entries, apart from `scan`, which says whether a page
   limit stopped the scan.
 - The review and approval tools count days in the account's time zone and weeks from the workspace's week start.
-  `clockify_review_week` reviews the week as the workspace counts it, and the submission it offers covers the reviewed
-  period, or says which longer period it covers. This holds on every page of a cut-off review: a follow-up that
-  starts at an entry's instant or at the window's start offers a day of the reviewed period in the account's time
-  zone, and the reason names the reviewed days in that zone, the last one included. `clockify_approvals_submit`
-  rejects an impossible `date` such as 2026-02-30, and the next review after a write is the entry's day in the
-  account's time zone.
+  `clockify_review_week` reviews the week as the workspace counts it and offers the submission for the approval period
+  of the first reviewed day. Unless that period is the reviewed week, the reason names the reviewed days in that zone,
+  the last one included, and names the next period when the days run on into it. Every page of a cut-off review
+  offers the same submission with the same reason: a follow-up's `start` ends with `~` and the instant the review
+  started. `clockify_approvals_submit` rejects an impossible `date` such as 2026-02-30, and the next review after a
+  write is the entry's day in the account's time zone.
 - `clockify_status` and `clockify_doctor` read the workspace settings again, so a change an admin just made shows.
   When that read fails they use the session's earlier read and say that it is cached.
 - A task named without its project is searched for in at most 1,000 projects. When that search stops before it ends
