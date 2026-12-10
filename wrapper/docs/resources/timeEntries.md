@@ -113,8 +113,8 @@
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
 - `userId` (`string`, required) — Represents a user identifier across the system.
 - `description` (`string`, optional) — Represents a term for searching time entries by description.
-- `start` (`string`, optional) — Represents a start date in the yyyy-MM-ddThh:mm:ssZ format.
-- `end` (`string`, optional) — Represents an end date in the yyyy-MM-ddThh:mm:ssZ format.
+- `start` (`string`, optional) — Wall-clock yyyy-MM-ddThh:mm:ssZ in user's zone; Z ignored.
+- `end` (`string`, optional) — Wall-clock yyyy-MM-ddThh:mm:ssZ in user's zone; Z ignored.
 - `project` (`string`, optional) — If provided, you'll get a filtered list of time entries that matches the provided string in their project id.
 - `task` (`string`, optional) — If provided, you'll get a filtered list of time entries that matches the provided string in their task id.
 - `tags` (`string[]`, optional) — If provided, you'll get a filtered list of time entries that matches the provided string(s) in their tag id(s).
