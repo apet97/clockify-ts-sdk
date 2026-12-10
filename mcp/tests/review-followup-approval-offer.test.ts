@@ -159,3 +159,38 @@ describe("a week that runs on into the next approval period", () => {
         expect(JSON.stringify(malformed.content)).toMatch(/invalid start/);
     });
 });
+
+describe("a carried review start the server did not write", () => {
+    it("is refused after the instant the page reads from, in any form but the server's, and on a day review", async () => {
+        // Tokyo, max_rows 15: page 1 stops inside the eighth entry (2026-12-06T18:31Z); the review started at 15:00Z.
+        const pages = await reviewPages("Asia/Tokyo", "2026-12-06T15:01:00Z");
+        const [resume, carried] = String(pages[1]!.args.start).split("~");
+        expect(carried).toBe("2026-12-06T15:00:00.000Z");
+        const resumeAt = Date.parse(resume!.split("#")[0]!);
+        const call = (name: string, start: string) => app!.client.callTool({ name, arguments: { ...pages[1]!.args, start } });
+        const refused = [
+            ["clockify_review_week", `${resume}~${new Date(resumeAt + 1).toISOString()}`],
+            ["clockify_review_week", `${resume}~2027-06-01T00:00:00.000Z`],
+            ["clockify_review_week", `${resume}~1`],
+            ["clockify_review_week", `${resume}~2026-12-06T15:00:00Z`],
+            ["clockify_review_day", `${resume}~${carried}`],
+        ] as const;
+        for (const [name, start] of refused) {
+            const result = await call(name, start);
+            expect.soft({ isError: result.isError, error: (envelope(result) as { error?: unknown }).error }, `${name} ${start}`).toMatchObject({
+                isError: true,
+                error: { code: "invalid_request", message: `invalid start ${JSON.stringify(start)}; use the start the review offered` },
+            });
+        }
+        // A carried start at the resume instant itself is one the server can write: it is read on as offered.
+        const atResume = envelope(await call("clockify_review_week", `${resume}~${new Date(resumeAt).toISOString()}`));
+        expect(issuesOf(atResume)).toEqual(pages[1]!.issues);
+    });
+
+    it("a cut-off review of a range given with an offset carries its start as the instant the server accepts", async () => {
+        const pages = await reviewPages("Asia/Tokyo", "2026-12-06T15:01:00Z", { start: "2026-12-07T00:00:00+09:00", end: "2026-12-14T00:00:00+09:00" });
+        expect(pages).toHaveLength(2);
+        expect(String(pages[1]!.args.start)).toMatch(/~2026-12-06T15:00:00\.000Z$/);
+        expectReviewedWeek(pages);
+    });
+});

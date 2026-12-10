@@ -36,19 +36,23 @@ export function entryRateMeta(entries: readonly ClockifyApi.TimeEntry[] | undefi
     return undefined;
 }
 
-/** A follow-up's start: where to read on (see reviewCursor) and, after "~", where the reviewed range starts. */
-function followUpStart(start: unknown): { resume: unknown; reviewedStart?: string } {
+const invalidStart = (start: unknown) => new Error(`invalid start ${JSON.stringify(start)}; use the start the review offered`);
+
+/**
+ * A follow-up's start: where to read on (see reviewCursor) and, after "~", where the reviewed range starts. Only a week
+ * review's follow-up carries that start, as the ISO instant the review wrote.
+ */
+function followUpStart(start: unknown, week: boolean): { resume: unknown; reviewedStart?: string } {
     if (typeof start !== "string" || !start.includes("~")) return { resume: start };
     const [resume, reviewedStart = "", ...rest] = start.split("~");
-    if (!resume || rest.length || Number.isNaN(Date.parse(reviewedStart))) {
-        throw new Error(`invalid start ${JSON.stringify(start)}; use the start the review offered`);
-    }
+    const at = Date.parse(reviewedStart);
+    if (!week || !resume || rest.length || Number.isNaN(at) || new Date(at).toISOString() !== reviewedStart) throw invalidStart(start);
     return { resume, reviewedStart };
 }
 
 export async function reviewPeriod(ctx: Context, action: string, given: AnyRecord) {
     // A follow-up's start can name the entry to read on from; the window starts at that entry's instant.
-    const { resume, reviewedStart } = followUpStart(given.start);
+    const { resume, reviewedStart } = followUpStart(given.start, action === "clockify_review_week");
     const cursor = reviewCursor(resume);
     const args = { ...given, start: cursor.start };
     const calendar = await ctx.calendar?.();
@@ -57,8 +61,9 @@ export async function reviewPeriod(ctx: Context, action: string, given: AnyRecor
     const weekStart = calendar?.weekStart ?? access?.weekStart;
     const range = dateRange(action, args, calendar ?? (weekStart === undefined ? undefined : { timeZone: "UTC", weekStart }));
     const window = reviewWindow(range, args, calendar?.timeZone ?? "UTC");
-    // The range the first page reviewed: every page of one review offers the submission for it.
-    const reviewed = { start: reviewedStart ?? window.start, end: window.end };
+    // The range the first page reviewed: every page of one review offers the submission for it. It holds this page.
+    if (reviewedStart !== undefined && Date.parse(reviewedStart) > Date.parse(window.start)) throw invalidStart(given.start);
+    const reviewed = { start: reviewedStart ?? new Date(window.start).toISOString(), end: window.end };
     const userId = ctx.currentUserId
         ? await ctx.currentUserId()
         : idOf(await ctx.client.users.getCurrentUser());
