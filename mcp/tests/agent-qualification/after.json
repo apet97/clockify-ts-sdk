@@ -3,9 +3,9 @@
   "note": "Scripted tool calls against the role-aware mock Clockify. The numbers describe the server's contract and cost for fixed scripts; they are not a measure of any model.",
   "server": {
     "transport": "in_process",
-    "entry": "src",
-    "head": "116e95ac",
-    "sourceCommit": "136cee0d"
+    "entry": "dist",
+    "head": "4bc03abf",
+    "sourceCommit": "4bc03abf"
   },
   "tokenMethod": "UTF-8 bytes / 4, rounded up: an estimate, not a tokenizer count",
   "surfaces": {
@@ -52,9 +52,9 @@
       "requests": 200,
       "refusedRequests": 17,
       "writesApplied": 41,
-      "resultTextBytes": 179420,
-      "resultStructuredBytes": 179420,
-      "resultTokensEstimate": 44855,
+      "resultTextBytes": 179422,
+      "resultStructuredBytes": 179422,
+      "resultTokensEstimate": 44856,
       "repeatedFailingCalls": 0,
       "deadEnds": 0,
       "needsInput": 154,
@@ -2317,8 +2317,8 @@
             "tool": "clockify_stop_work",
             "kind": "call",
             "ok": true,
-            "textBytes": 801,
-            "structuredBytes": 801,
+            "textBytes": 803,
+            "structuredBytes": 803,
             "requests": 3
           }
         ],
@@ -2329,12 +2329,12 @@
           "writesApplied": 1
         },
         "resultBytes": {
-          "text": 4800,
-          "structured": 4800,
+          "text": 4802,
+          "structured": 4802,
           "maxText": 3999
         },
         "tokensEstimate": {
-          "results": 1200,
+          "results": 1201,
           "withList": 4710
         },
         "repeatedFailingCalls": 0,
