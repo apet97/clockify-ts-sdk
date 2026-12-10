@@ -11,7 +11,8 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
   looked up because the role may not list that kind of record.
 - `runTimeReport` and `HIDE_AMOUNT` in `@apet97/clockify115-sdk/reports` and the package root. `runTimeReport` runs a
   summary, detailed or weekly report once more without amounts when Clockify refuses it with 403 because the role may
-  not see amounts, and says so in `amountsHidden`.
+  not see amounts, and says so in `amountsHidden`. It takes the filter flat or in a `body`, and keeps an amount
+  choice made in either place.
 - `requiredEntryFields`, `requiredFieldsNamed`, `refusedEntryFields`, `entryLacks` and the `RequiredEntryField` type
   in `@apet97/clockify115-sdk/timer`: the fields a workspace requires on every time entry, read from its settings or
   from Clockify's refusal, and the ones an entry lacks.

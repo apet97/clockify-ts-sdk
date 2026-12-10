@@ -36,15 +36,19 @@ export interface TimeReportRun<Request, Data> {
  * not see, and a report asks for them unless `amountShown` says otherwise; such a request is run once more with
  * `amountShown: "HIDE_AMOUNT"`, as the web app does for that role. A request that names `amountShown` is not.
  */
-export async function runTimeReport<Request extends { amountShown?: unknown }, Data>(
+export async function runTimeReport<Request extends { amountShown?: unknown } | { body: { amountShown?: unknown } }, Data>(
     request: Request,
     run: (request: Request) => PromiseLike<Data>,
 ): Promise<TimeReportRun<Request, Data>> {
     try {
         return { data: await run(request), request, amountsHidden: false };
     } catch (err) {
-        if ((err as { statusCode?: unknown } | null)?.statusCode !== 403 || request.amountShown !== undefined) throw err;
-        const hidden = { ...request, amountShown: HIDE_AMOUNT };
+        // The filter comes flat or in a `body`; an amount chosen in either place is kept, and its refusal stands.
+        const body = (request as { body?: unknown }).body;
+        const inBody = typeof body === "object" && body !== null;
+        const chosen = (inBody ? (body as { amountShown?: unknown }).amountShown : undefined) ?? (request as { amountShown?: unknown }).amountShown;
+        if ((err as { statusCode?: unknown } | null)?.statusCode !== 403 || chosen !== undefined) throw err;
+        const hidden = (inBody ? { ...request, body: { ...body, amountShown: HIDE_AMOUNT } } : { ...request, amountShown: HIDE_AMOUNT }) as Request;
         return { data: await run(hidden), request: hidden, amountsHidden: true };
     }
 }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { HIDE_AMOUNT, runTimeReport } from "../reports.js";
 import { BadRequestError, ForbiddenError } from "../src/api/errors/index.js";
@@ -47,5 +47,24 @@ describe("runTimeReport", () => {
         const bad = new BadRequestError({ message: "bad", code: 400 });
         await expect(runTimeReport({}, async () => Promise.reject(bad))).rejects.toBe(bad);
         await expect(runTimeReport({}, async () => "ok")).resolves.toEqual({ data: "ok", request: {}, amountsHidden: false });
+    });
+});
+
+describe("runTimeReport with the filter in a body", () => {
+    it("keeps an amount choice made inside the body and repeats nothing", async () => {
+        const run = vi.fn(async () => {
+            throw new ForbiddenError({ message: "Forbidden", code: 403 });
+        });
+        await expect(runTimeReport({ workspaceId: "w", body: { amountShown: "EARNED" } }, run)).rejects.toBeInstanceOf(ForbiddenError);
+        expect(run).toHaveBeenCalledTimes(1);
+    });
+
+    it("hides the amounts inside the body when the filter is there", async () => {
+        const run = vi.fn(async (request: { body: { amountShown?: string } }) => {
+            if (request.body.amountShown !== HIDE_AMOUNT) throw new ForbiddenError({ message: "Forbidden", code: 403 });
+            return "rows";
+        });
+        const result = await runTimeReport({ workspaceId: "w", body: {} as { amountShown?: string } }, run);
+        expect(result).toMatchObject({ data: "rows", amountsHidden: true, request: { body: { amountShown: HIDE_AMOUNT } } });
     });
 });
