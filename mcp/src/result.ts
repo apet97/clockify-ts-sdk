@@ -642,9 +642,9 @@ async function explainForbidden(server: McpServer, name: string, result: CallToo
     const explanation = permissionHint(name, access) ?? FORBIDDEN_HINT;
     // A recovery about something that was applied, an action to take, or a write that may have applied stays;
     // the permission explanation goes before it. A generic hint is replaced.
-    const specific = envelope.changed !== undefined || envelope.recovery.tool !== undefined || writeOutcome.getStore()?.needsVerification === true;
+    const specific = envelope.changed !== undefined || envelope.recovery?.tool !== undefined || writeOutcome.getStore()?.needsVerification === true;
     envelope.recovery = specific
-        ? { ...envelope.recovery, hint: [explanation, envelope.recovery.hint].filter(Boolean).join(" "), retryable: false }
+        ? { ...envelope.recovery, hint: [explanation, envelope.recovery?.hint].filter(Boolean).join(" "), retryable: false }
         : { hint: explanation, retryable: false };
     result.content = [{ type: "text", text: JSON.stringify(envelope) }];
 }

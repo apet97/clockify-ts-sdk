@@ -12,6 +12,7 @@ import { createMockClockifyServer, MOCK_ROLE_FIXTURES as FX, type MockClockifySe
 const MCP_ENTRY = path.resolve(import.meta.dirname, "../src/index.ts");
 const MCP_ROOT = path.resolve(import.meta.dirname, "..");
 const MATRIX = path.resolve(import.meta.dirname, "../../spec/evidence/role-access-matrix.json");
+const named = FX as unknown as Record<"client" | "expenseCategory" | "policy", { name: string }>;
 
 type Ref = { type: string; id: string; state?: string };
 type Envelope = {
@@ -229,11 +230,11 @@ describe("a workflow called directly in lean mode", () => {
             ["clockify_log_work", { project, task: FX.tasks.joined.name, start: `${day}T09:00:00Z`, end: `${day}T10:00:00Z`, description: "Sequence" }],
             ["clockify_review_day", { date: day }],
             ["clockify_review_week", { week_start: day }],
-            ["clockify_invoice_client_work", { client: FX.client.name, currency: "USD", dry_run: true }],
-            ["clockify_record_expense", { amount: 12.5, date: day, project, category: FX.expenseCategory.name, dry_run: true }],
-            ["clockify_request_time_off", { policy: FX.policy.name, start: day, end: day, dry_run: true }],
+            ["clockify_invoice_client_work", { client: named.client.name, currency: "USD", dry_run: true }],
+            ["clockify_record_expense", { amount: 12.5, date: day, project, category: named.expenseCategory.name, dry_run: true }],
+            ["clockify_request_time_off", { policy: named.policy.name, start: day, end: day, dry_run: true }],
             ["clockify_schedule_work", { project, start: day, end: day, hours_per_day: 2, dry_run: true }],
-            ["clockify_create_work_package", { project: "Sequence package", client: FX.client.name }],
+            ["clockify_create_work_package", { project: "Sequence package", client: named.client.name }],
         ];
         const offered: Array<{ from: string; action: Action }> = [];
         for (const [name, args] of calls) {
