@@ -608,9 +608,14 @@ catch (err) {
 }
 ```
 
-`getRateLimitFromError` reads the window off a failed request. To read
-it off a **successful** one — so you can back off before a 429 ever
-happens — call `getRateLimit` on the headers `withResponse` exposes:
+`getRateLimitFromError` reads the window off a failed request, and
+`getRateLimit` reads it off the headers `withResponse` exposes. Both find
+only the headers that Clockify sends, and it documents none: no response
+in this project's evidence has an `X-RateLimit-*` header, and a 429 seen
+on a Trial-plan workspace in production had neither `Retry-After` nor
+`X-RateLimit-*`. Expect `undefined`, keep to the plan's documented rate
+(20 requests a second on TRIAL, BASIC, STANDARD and PRO), and let the
+client's retry back off exponentially when no window is given:
 
 ```typescript
 import { createClockifyClient, withResponse, getRateLimit } from "@apet97/clockify115-sdk";
@@ -1368,7 +1373,7 @@ const { data: tags, requestId, status, headers } = await withResponse(
 );
 
 console.log(`request ${requestId} returned ${status} with ${tags.length} tags`);
-console.log(`server rate-limit: ${headers.get("X-RateLimit-Remaining")}`);
+console.log(`last page: ${headers.get("Last-Page")}`);
 ```
 
 Use `withResponse` when the parsed body alone is not enough — status,

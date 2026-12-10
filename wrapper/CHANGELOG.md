@@ -11,6 +11,8 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
   form as well as from `body`. Clockify answers 400 "type is null but nullable is false" without it, so the request
   types now require it; a call without it never succeeded. `ClockifyApi.ResubmitApprovalRequestRequest` describes the body,
   and `callOperation` refuses a body without `type` before sending it. Submitting still needs no `type`.
+- The README no longer suggests reading `X-RateLimit-Remaining`: Clockify documents no rate-limit header, and a 429 seen
+  in production had none, so the client backs off exponentially.
 
 ## [0.2.0] — 2026-12-10
 
