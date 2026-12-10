@@ -61,3 +61,12 @@ test("every action is pinned to a full commit", () => {
         }
     }
 });
+
+test("one macOS job runs the real-keychain credentials test and the packed install, and only one", () => {
+    const macJobs = Object.entries(load("ci.yml").jobs).filter(([, job]) => String(job["runs-on"]).startsWith("macos"));
+    assert.equal(macJobs.length, 1, "ci.yml: exactly one macOS job");
+    const [name, job] = macJobs[0];
+    assert.equal(job.strategy, undefined, `ci.yml: ${name} is not a matrix`);
+    assert.ok(job.steps.some((s) => runs(s, /npm test -w @apet97\/clockify115-cli -- tests\/credentials\.test\.ts/)), `ci.yml: ${name} runs the credentials test`);
+    assert.ok(job.steps.some((s) => runs(s, /scripts\/pack-consumer-smoke\.mjs/)), `ci.yml: ${name} runs the packed-install smoke`);
+});
