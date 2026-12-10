@@ -27,6 +27,8 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - `clockify_invoice_client_work` calls the result a draft and returns `clockify_invoices_import_time` as its next step,
   with the invoice ID filled in and the date range it still needs named.
 
+- The follow-ups of an operation called through `clockify_tools_read` or `clockify_tools_write` name tools that the
+  server lists.
 - The fields a workspace requires on a time entry, and the report run again without amounts, come from the SDK, so the
   MCP server and the CLI read them the same way.
 

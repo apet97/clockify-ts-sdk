@@ -679,8 +679,10 @@ async function invokeTool(
         return result;
     };
     // Every action a result offers is checked against the tools this server has enabled, whether the call came in
-    // directly or through an executor: a hidden tool is offered through the executor that runs it.
-    const call = () => delegatingSurface.run(server, () => readOnlyCall.run(isReadOnly(server), run));
+    // directly or through an executor: a hidden tool is offered through the executor that runs it. A call that came in
+    // through an executor keeps the server the client talks to, not the private one that holds the target.
+    const surface = delegatingSurface.getStore() ?? server;
+    const call = () => delegatingSurface.run(surface, () => readOnlyCall.run(isReadOnly(server), run));
     return withRequestSignal(extra, () => risk === "read" ? call() : writeOutcome.run({ needsVerification: false }, call));
 }
 

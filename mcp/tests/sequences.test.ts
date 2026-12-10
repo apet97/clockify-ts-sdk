@@ -203,6 +203,35 @@ describe("a full-replacement write confirmed after someone else changed the reco
     });
 });
 
+describe("an exact operation called through the dispatcher in lean mode", () => {
+    it("offers follow-ups that this server lists", async () => {
+        const { call, client } = await session("admin", "a", "lean");
+        const listed = new Set((await client.listTools()).tools.map((tool) => tool.name));
+        const preview = await call("clockify_tools_write", { tool: "clockify_api_tags_create", arguments: { body: { name: "Routed" }, dry_run: true } });
+
+        expect(preview.error).toBeUndefined();
+        const tools = [...(preview.next ?? []).map((action) => action.tool), ...(preview.recovery?.tool ? [preview.recovery.tool] : [])];
+        expect(tools.length).toBeGreaterThan(0);
+        for (const tool of tools) expect(listed, tool).toContain(tool);
+    });
+});
+
+describe("a webhook set up in lean mode", () => {
+    it("offers its read-back through the read dispatcher, and that read runs", async () => {
+        const { call } = await session("admin", "a", "lean");
+        const preview = await call("clockify_setup_webhook", { name: "Sequence hook", url: "https://example.com/hook", event: "NEW_TIME_ENTRY", dry_run: true });
+        const confirm = preview.next?.find((action) => action.args && "confirm_token" in action.args);
+        const created = await call(confirm!.tool, confirm!.args);
+
+        expect(created.error).toBeUndefined();
+        const readBack = created.next?.find((action) => action.args?.tool === "clockify_webhooks_get");
+        expect(readBack?.tool).toBe("clockify_tools_read");
+        const read = await call(readBack!.tool, readBack!.args);
+        expect(read.error).toBeUndefined();
+        expect(read.ok).toBe(true);
+    });
+});
+
 describe("a workflow called directly in lean mode", () => {
     type Action = { tool: string; args?: Record<string, unknown> };
     const actionsOf = (envelope: Envelope | undefined): Action[] => [
@@ -238,7 +267,8 @@ describe("a workflow called directly in lean mode", () => {
         ];
         const offered: Array<{ from: string; action: Action }> = [];
         for (const [name, args] of calls) {
-            const { envelope } = await raw(name, args);
+            const { envelope, text } = await raw(name, args);
+            expect(envelope, `${name}: ${text.slice(0, 160)}`).toBeDefined();
             for (const action of actionsOf(envelope)) {
                 offered.push({ from: name, action });
                 // A preview's own next step is its confirmation: follow it, and collect what that offers in turn.
@@ -249,6 +279,12 @@ describe("a workflow called directly in lean mode", () => {
             }
         }
         expect(offered.length).toBeGreaterThan(10);
+        // The follow-ups the item names, each offered by the workflow that should offer it, under the name it runs by.
+        const target = (action: Action) => (typeof action.args?.tool === "string" ? action.args.tool : action.tool);
+        const offeredBy = (from: string) => offered.filter((item) => item.from === from).map((item) => target(item.action));
+        expect(offeredBy("clockify_review_week")).toContain("clockify_approvals_submit");
+        expect(offeredBy("clockify_invoice_client_work (confirmed)")).toContain("clockify_invoices_get");
+        expect(offeredBy("clockify_record_expense (confirmed)")).toContain("clockify_expenses_list");
 
         const refused: string[] = [];
         for (const { from, action } of offered) {
@@ -292,10 +328,15 @@ describe("an entry moved to another project or cleared", () => {
 
     it("names the rule when the workspace requires a project, and leaves the entry as it was", async () => {
         const { call, mock } = await session("owner", "a");
-        const refused = await call("clockify_fix_entry", { entry_id: ownEntry, clear_project: true });
+        const { call: callIn, served } = { call, served: () => mock.requests.map((request) => `${request.method} ${request.status} ${request.case ?? "-"}`) };
+        const refused = await callIn("clockify_fix_entry", { entry_id: ownEntry, clear_project: true });
 
         expect(refused.ok).toBe(false);
+        // The PUT went out without the project, and Clockify's refusal is named as the required-field rule.
+        expect(served()).toContain("PUT 400 entry.update_own");
+        expect(refused.error?.code).toBe("invalid_request");
         expect(refused.error?.message).toMatch(/project/i);
+        expect(refused.error?.message).not.toMatch(/Unrecognized key/);
         const entry = entryIn(mock, ownEntry) as Placed;
         expect(entry.projectId).toBe(FX.projects.joined.id);
         expect(entry.taskId).toBe(FX.tasks.joined.id);
@@ -306,6 +347,7 @@ describe("an entry moved to another project or cleared", () => {
         const refused = await call("clockify_fix_entry", { entry_id: ownEntry, clear_task: true, task: FX.tasks.joined.name });
 
         expect(refused.ok).toBe(false);
+        expect(refused.error?.message).toMatch(/clear_task cannot be combined with task/);
         expect(served().filter((line) => line.startsWith("PUT"))).toEqual([]);
     });
 });

@@ -1533,7 +1533,7 @@
     },
     {
       "name": "clockify_fix_entry",
-      "paramCount": 16,
+      "paramCount": 18,
       "required": [],
       "inputSchema": {
         "type": "object",
@@ -1570,6 +1570,14 @@
           },
           "task_id": {
             "type": "string"
+          },
+          "clear_task": {
+            "description": "true removes the task and keeps the project",
+            "type": "boolean"
+          },
+          "clear_project": {
+            "description": "true removes the project and its task; refused while the workspace requires a project",
+            "type": "boolean"
           },
           "tag": {
             "type": "string"

@@ -316,6 +316,22 @@ export function createMockClockifyServer(options = {}) {
                     json(res, 201, invoice);
                     return;
                 }
+                if (resource === "webhooks" && req.method === "POST" && !id) {
+                    const body = await readBody(req);
+                    const webhook = { id: randomUUID().replaceAll("-", "").slice(0, 24), workspaceId, enabled: true, authToken: "mock-webhook-token", ...body };
+                    (state.webhooks ??= []).push(webhook);
+                    json(res, 201, webhook);
+                    return;
+                }
+                if (resource === "webhooks" && req.method === "GET" && id && rest.length === 2) {
+                    const webhook = (state.webhooks ?? []).find((item) => item.id === id);
+                    if (!webhook) {
+                        notFound(res);
+                        return;
+                    }
+                    json(res, 200, webhook);
+                    return;
+                }
                 if (req.method === "POST" && resource === "invoices" && rest[2] === "items" && rest[3] === "import") {
                     const body = await readBody(req);
                     const invoice = state.invoices.find((inv) => inv.id === id);
@@ -379,6 +395,7 @@ export function createMockClockifyServer(options = {}) {
         requests,
         role: roleMode?.info ?? null,
         fixtures: roleMode?.fixtures ?? null,
+        tasks: roleMode?.tasks ?? null,
         async listen(port = 0, host = "127.0.0.1") {
             await new Promise((resolve) => server.listen(port, host, resolve));
             const address = server.address();
@@ -510,6 +527,9 @@ export function mockWorkspaceSettings(profile) {
             whoCanCreateTasks: "EVERYONE",
         },
         weekStart: "MONDAY",
+        // As read in the role workspace: timesheets and expenses are approved weekly by team managers and admins.
+        approvalSettings: { approvalEnabled: true, approvalPeriod: "WEEKLY", approvalRoles: ["TEAM_MANAGER", "ADMIN"] },
+        expenseApprovalSettings: { approvalRoles: ["TEAM_MANAGER", "ADMIN"] },
     };
     if (profile === "b") {
         settings.forceTasks = true;
@@ -1022,7 +1042,8 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
             if (rest.length === 2 && method === "GET") {
                 const { caseId, derived } = onProject("project.get", id, { readLike: true });
                 if (!caseId) return unmeasured();
-                return answer(caseId, () => target, { derived });
+                // A hydrated read carries the project's tasks, also for a role the task list is closed to.
+                return answer(caseId, () => (url.searchParams.get("hydrated") === "true" ? { ...target, tasks: tasksOf(id) } : target), { derived });
             }
             if (rest.length === 5 && sub === "users" && rest[4] === "hourly-rate" && method === "PUT") {
                 if (!target) return unmeasured();
