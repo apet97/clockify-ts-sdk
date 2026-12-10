@@ -68,6 +68,7 @@ See the [MCP host compatibility guide](../docs/mcp-host-compatibility.md) for cl
 - [Hooks and middleware](#hooks-and-middleware)
 - [Idempotency keys](#idempotency-keys)
 - [ESM and CommonJS](#esm-and-commonjs)
+- [Bulk work](#bulk-work)
 - [Supported runtimes](#supported-runtimes)
 - [Changelog and issues](#changelog-and-issues)
 
@@ -1394,7 +1395,8 @@ restructures the success path.
 | Change an invoice and keep the rest of it, its taxes included | `invoiceUpdate` | `@apet97/clockify115-sdk/updates` |
 | Resolve relative dates server-side ("yesterday", periods) and validate weekly windows | `resolveRelativeDay`, `resolvePeriod`, `parseWeeklyDateTime`, `isExactWeeklyRange` | `@apet97/clockify115-sdk` (or `@apet97/clockify115-sdk/dates`) |
 | Build typed report filters + narrow report responses | `summaryFilter`, `detailedFilter`, `detailedEntries` | `@apet97/clockify115-sdk/reports` |
-| Run a bounded-parallel bulk operation with collected failures | `mapBounded` | `@apet97/clockify115-sdk/bulk` |
+| Run a bounded-parallel bulk operation with collected failures (`ok` is in completion order, without indexes) | `mapBounded` | `@apet97/clockify115-sdk/bulk` |
+| Run a bulk job over an array or a stream with one outcome per item, its index, cancellation and bounded memory; see [Bulk work](#bulk-work) | `mapBoundedStream` | `@apet97/clockify115-sdk/bulk` |
 
 Archive/delete helpers take an `ArchiveThenDeleteAdapter<TCurrent>` with typed
 `getCurrent`, `archive`, and `delete` callbacks; see the compile-checked
@@ -1405,6 +1407,73 @@ state in the replacement-body archive request; see the compile-checked
 The `ensure` helpers are pure (you inject `list`/`create`/`archive`/`delete`),
 so they reuse instead of duplicating on a re-run — Clockify does not enforce
 name uniqueness, so a naive create silently makes a second "Acme".
+
+## Bulk work
+
+`mapBounded(items, fn, { concurrency, continueOnError })` runs `fn` over an array with at most `concurrency` calls at
+once. Its `ok` array is in completion order and has no index. With `concurrency` above 1 you cannot tell which input
+produced a value. With `continueOnError: false` it rejects with the first error, drops the values of the other calls
+in flight and does not say which items never started. Use `mapBoundedStream` when a job must account for every item,
+such as a migration or a sync.
+
+`mapBoundedStream(items, fn, { concurrency, signal, stopOnError })` takes an array, any iterable or an async iterable,
+such as `iterAll(...)`. It yields one outcome per started item, in completion order:
+
+```typescript
+type BulkOutcome<T, R> =
+    | { status: "fulfilled"; index: number; item: T; value: R }
+    | { status: "rejected"; index: number; item: T; error: unknown };
+```
+
+- `index` is the position of `item` in the input.
+- `concurrency` defaults to 4. A value that is not a positive integer throws a `RangeError` when you call the function.
+- The input is read only when there is room. An item starts only while fewer than `concurrency` items are running or
+  waiting for the consumer. A consumer that pauses pauses the work, so memory depends on `concurrency`, not on the
+  size of the input.
+- `fn(item, index, signal)` gets its own `AbortSignal`. Pass it to the SDK call as `{ abortSignal: signal }` so that a
+  cancel reaches the request.
+- A rejection or a synchronous throw in `fn` is a `rejected` outcome. A rejected write may still have been applied.
+  Use [`classifyWriteOutcome`](#classifying-write-outcomes) on `error` to find out.
+- With `stopOnError: true`, nothing new starts after the first rejection. The items in flight finish and are yielded.
+  Then the stream ends without an error.
+- When `signal` aborts, nothing new starts and the signal of each item in flight aborts. Their outcomes are yielded.
+  Then the stream throws `signal.reason`. An error thrown by the input ends the stream the same way: the items in
+  flight are yielded, then the error is thrown.
+- When your loop exits early (`break`, `return` or a throw), the signal of each item in flight aborts. The loop exits
+  only after every started `fn` has settled, so no work runs after it. The stream calls `return()` on the input.
+
+Every started item yields exactly one outcome, except when your loop exits early. The items in flight at that moment
+are aborted and awaited but not yielded. Any other item that was never yielded was never started.
+
+The SDK keeps no state between runs. To resume a job, record each outcome in your own store, and skip the recorded
+items on the next run. Stop with the signal rather than `break`, so that every started item is yielded and recorded:
+
+```typescript
+import { createClockifyClient, mapBoundedStream } from "@apet97/clockify115-sdk";
+
+declare const rows: { key: string; name: string }[];
+declare const store: { done(key: string): Promise<boolean>; record(key: string, outcome: unknown): Promise<void> };
+
+const client = createClockifyClient();
+const workspaceId = "...";
+const shutdown = new AbortController();
+process.once("SIGTERM", () => shutdown.abort());
+
+async function* pending() {
+    for (const row of rows) if (!(await store.done(row.key))) yield row;
+}
+
+for await (const outcome of mapBoundedStream(
+    pending(),
+    (row, _index, signal) => client.tags.create({ workspaceId, name: row.name }, { abortSignal: signal }),
+    { concurrency: 4, signal: shutdown.signal },
+)) {
+    await store.record(outcome.item.key, outcome);
+}
+```
+
+After a `SIGTERM` the loop records the items in flight, then throws the abort reason. The rows it never yielded are
+not in the store, so the next run starts them.
 
 ## Supported runtimes
 

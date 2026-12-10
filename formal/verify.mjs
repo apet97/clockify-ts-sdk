@@ -49,6 +49,8 @@ const API_KEY_CFG = "mcp/api-key-confirm.cfg";
 const DRAIN = "mcp/HttpDrain.tla";
 const BATCH = "cli/BatchRun.tla";
 const BATCH_CFG = "cli/batch-run.cfg";
+const STREAM = "sdk/BoundedStream.tla";
+const STREAM_CFG = "sdk/bounded-stream.cfg";
 const READ_ONLY_CFG = "mcp/confirm-read-only.cfg";
 
 const FINDINGS = {};
@@ -67,6 +69,7 @@ const DEFAULT_RUNS = [
     { id: "confirm-clients", spec: CONFIRM, cfg: "mcp/confirm-clients.cfg", expect: "pass" },
     { id: "drain-current", spec: DRAIN, cfg: "mcp/drain-current.cfg", expect: "pass" },
     { id: "batch-run", spec: BATCH, cfg: BATCH_CFG, expect: "pass" },
+    { id: "bounded-stream", spec: STREAM, cfg: STREAM_CFG, expect: "pass" },
 ];
 
 const MUTANT_RUNS = [
@@ -89,6 +92,12 @@ const MUTANT_RUNS = [
     m("mut-batch-quit-skipped", BATCH, BATCH_CFG, { GivenUp: '"skipped"' }, "SkippedWasNotSent", "report a write that the second interrupt gave up as skipped"),
     m("mut-batch-wait-for-reader", BATCH, BATCH_CFG, { WaitForReader: "TRUE" }, "QuitEnds", "wait for an output that nobody reads after the second interrupt"),
     m("mut-batch-quit-silent", BATCH, BATCH_CFG, { GivenUp: '"none"' }, "EveryRowReportedOnce", "end on the second interrupt without the rows in flight"),
+    m("mut-stream-skip-permit", STREAM, STREAM_CFG, { SkipPermit: "TRUE" }, "Permits", "bulk.ts pulls the next item without the concurrency check"),
+    m("mut-stream-running-only", STREAM, STREAM_CFG, { CountRunningOnly: "TRUE" }, "Backpressure", "the concurrency check counts the running items but not the outcomes the consumer has not read"),
+    m("mut-stream-start-after-abort", STREAM, STREAM_CFG, { StartAfterAbort: "TRUE" }, "NoLateStart", "an item pulled before the abort starts when it arrives after it"),
+    m("mut-stream-start-after-close", STREAM, STREAM_CFG, { StartAfterClose: "TRUE" }, "NoLateStart", "an item that a slow input delivers after the consumer left starts"),
+    m("mut-stream-lose-in-flight", STREAM, STREAM_CFG, { LoseInFlight: "TRUE" }, "EveryStartedYielded", "a stop, an abort or an input error ends the stream before the items in flight settle"),
+    m("mut-stream-return-no-wait", STREAM, STREAM_CFG, { ReturnWithoutWait: "TRUE" }, "ReturnWaits", "the consumer's return() resolves before the items in flight settle"),
     m("mut-read-only-executes", CONFIRM, READ_ONLY_CFG, { MUT_NoReadOnlyCheck: "TRUE" }, "ReadOnlyNeverDispatches", "tool-authorization.ts readOnly check removed on one replica of a mixed deployment"),
     m("mut-read-only-burns", CONFIRM, READ_ONLY_CFG, { MUT_ReadOnlyAfterConsume: "TRUE" }, "ReadOnlyKeepsTokens", "result.ts authorizes after the confirmation was consumed"),
     m("mut-verification-slots", VERIFY_KEY, VERIFY_CFG, { IgnoreSlots: "TRUE" }, "ProbeSlotBound", "start a fifth key probe"),
@@ -661,6 +670,7 @@ const COVERAGE = [
     ["mcp/src/tool-authorization.ts", "authorizeToolRequest, configureToolAuthorization", CONFIRM, "Load, RefusedAtOnce"],
     ["mcp/src/server.ts", "buildServer", CONFIRM, "Load, RefusedAtOnce"],
     ["cli/src/commands/batch.ts", "parseRows, attempt, registerBatchCommand", BATCH, "Take, Answer, Wake, Interrupt, GiveUp, LoseOutput, Write, Finish"],
+    ["wrapper/bulk.ts", "mapBoundedStream, streamBounded (start, pull, onAbort, the loop and its finally)", STREAM, "Pull, PullItem, PullEnd, PullError, Settle, Yield, End, ConsumerNext, ConsumerLeave, ReturnDone, Abort"],
     ["cli/src/interrupts.ts", "watchInterrupts", BATCH, "Interrupt, Write"],
     ["cli/src/stdout.ts", "writeLine", BATCH, "LoseOutput, Write"],
     ["mcp/src/remote/confirmations.ts", "issue, consume, verifyConsumedRow, pruneExpiredConfirmations, insertConfirmation", CONFIRM, "IssuePrune, IssueLock, IssueCred, IssueQuota, IssueCommit, ConsumeDelete, Verified, Execute, Sweep"],
