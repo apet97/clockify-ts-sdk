@@ -58,6 +58,7 @@
     "clockifyDiagnostics",
     "getRateLimit",
     "getRateLimitFromError",
+    "createRequestPacer",
     "requestOptions",
     "withHeaders",
     "withIdempotencyKey",
@@ -228,6 +229,7 @@
     "./rate-limit": [
       "getRateLimit",
       "getRateLimitFromError",
+      "createRequestPacer",
       "retryAfterMs"
     ],
     "./scoped-client": [

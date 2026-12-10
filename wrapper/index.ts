@@ -135,7 +135,16 @@ export {
     type ClockifyDiagnosticsSource,
     type ClockifyDiagnosticsStatus,
 } from "./diagnostics.js";
-export { getRateLimit, getRateLimitFromError, type RateLimitSnapshot } from "./rate-limit.js";
+export {
+    createRequestPacer,
+    getRateLimit,
+    getRateLimitFromError,
+    type RateLimitSnapshot,
+    type RequestPacer,
+    type RequestPacerOptions,
+    type RequestPacerStats,
+    type RequestPacerWait,
+} from "./rate-limit.js";
 export {
     requestOptions,
     withHeaders,

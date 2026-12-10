@@ -5,6 +5,16 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ## [Unreleased]
 
+### Added
+
+- `createRequestPacer` in `@apet97/clockify115-sdk/rate-limit` and the package root, with the `RequestPacer`,
+  `RequestPacerOptions`, `RequestPacerStats` and `RequestPacerWait` types. Its `fetch`, passed as the client's
+  `fetch` option, spaces every attempt, retries included, evenly at `requestsPerSecond` with no burst, halves the rate
+  for `cooldownMs` (default 30000) after a 429, and rejects a request still waiting for its slot with its signal's
+  reason. `onWait` and `stats()` report the local queue time apart from upstream time. It is opt-in, never retries,
+  and changes no retry default. The README section "Staying under the rate limit" gives rates per plan with their
+  evidence.
+
 ### Fixed
 
 - `approvals.resubmit` and `approvals.resubmitForUser` take `type`, `TIMESHEET` or `EXPENSE`, and send it from the flat
