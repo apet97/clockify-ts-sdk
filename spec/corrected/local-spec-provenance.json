@@ -33,9 +33,10 @@
       "live-returned optional response fields (project, time entry, summary/shared/attendance/expense reports, template)",
       "UpdateTimeOffPolicyRequest.toilSyncMethod enum",
       "WebhookLogsRequest.sortByNewest nullable",
-      "descriptions for 63 previously empty parameters and documented non-breaking live requirements"
+      "descriptions for 63 previously empty parameters and documented non-breaking live requirements",
+      "ResubmitApprovalRequestRequest: the two resubmit routes require type (TIMESHEET or EXPENSE), measured live 2026-12-09 in spec/evidence/role-access-matrix.json"
     ],
-    "sha256": "91fb4ce4b605a4cb6da883d1b1483a64ded6c916c37ae1b07dec6918d0f5f6be",
-    "bytes": 803902
+    "sha256": "3d52c6dc1bf37fbd7854ca7d85c11362234654be163981addcc6d08697711ca5",
+    "bytes": 804536
   }
 }

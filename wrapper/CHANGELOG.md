@@ -5,6 +5,13 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ## [Unreleased]
 
+### Fixed
+
+- `approvals.resubmit` and `approvals.resubmitForUser` take `type`, `TIMESHEET` or `EXPENSE`, and send it from the flat
+  form as well as from `body`. Clockify answers 400 "type is null but nullable is false" without it, so the request
+  types now require it; a call without it never succeeded. `ClockifyApi.ResubmitApprovalRequestRequest` describes the body,
+  and `callOperation` refuses a body without `type` before sending it. Submitting still needs no `type`.
+
 ## [0.2.0] — 2026-12-10
 
 ### Added

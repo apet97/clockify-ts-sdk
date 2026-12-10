@@ -43,6 +43,8 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
 - `clk115 auth login` puts the previous key back when reading the new key back from the keychain fails, not only when
   it reads back a different value, and says whether the previous key is back or the store may still hold the new one.
   It reads the previous key back before saying so, and it does not repeat the store's own messages.
+- `clk115 operations call approvals.resubmit` and `approvals.resubmitForUser` refuse a body without `type` before
+  sending it, and `clk115 operations show` lists the field. Clockify answers 400 without it.
 
 ## [0.1.0] — 2026-12-02
 

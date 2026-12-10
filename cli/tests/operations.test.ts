@@ -193,6 +193,21 @@ describe("operations call", () => {
         expect(sent).toEqual([]);
     });
 
+    it("asks for the type that adding to a submitted period needs, and sends it", async () => {
+        const period = { period: "WEEKLY", periodStart: "2026-06-01T00:00:00Z" };
+        const refused = await run("--json", "operations", "call", "approvals.resubmit", "--body", JSON.stringify(period));
+        expect(refused.code).toBe(2);
+        expect(refused.err).toContain("body.type is missing");
+        expect(sent).toEqual([]);
+        answer = () => Response.json({ id: "ar-1" });
+        const typed = { ...period, type: "EXPENSE" };
+        const { code } = await run("--json", "operations", "call", "approvals.resubmitForUser", "-p", "userId=u", "--body", JSON.stringify(typed));
+        expect(code).toBe(0);
+        expect(sent).toEqual([
+            { method: "POST", url: "https://api.clockify.me/api/v1/workspaces/w/approval-requests/users/u/resubmit-entries-for-approval", body: typed },
+        ]);
+    });
+
     it("prints the request of a dry run and needs no credentials", async () => {
         const buildClient = vi.fn<Services["buildClient"]>();
         const code = await main(

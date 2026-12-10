@@ -889,8 +889,9 @@ paths:
             example:
               period: MONTHLY
               periodStart: '2020-01-01T00:00:00.000Z'
+              type: TIMESHEET
             schema:
-              "$ref": "#/components/schemas/SubmitApprovalRequestRequest"
+              "$ref": "#/components/schemas/ResubmitApprovalRequestRequest"
         required: true
       responses:
         '200':
@@ -1031,8 +1032,9 @@ paths:
             example:
               period: MONTHLY
               periodStart: '2020-01-01T00:00:00.000Z'
+              type: TIMESHEET
             schema:
-              "$ref": "#/components/schemas/SubmitApprovalRequestRequest"
+              "$ref": "#/components/schemas/ResubmitApprovalRequestRequest"
         required: true
       responses:
         '200':
@@ -20573,6 +20575,26 @@ components:
       - REJECTED
       - ALL
       type: string
+    ResubmitApprovalRequestRequest:
+      properties:
+        period:
+          "$ref": "#/components/schemas/ApprovalPeriod"
+        periodStart:
+          description: Approval period start date in yyyy-MM-ddThh:mm:ssZ format.
+          example: '2020-01-01T00:00:00.000Z'
+          minLength: 1
+          type: string
+        type:
+          description: Type of the pending approval request to add to.
+          enum:
+          - TIMESHEET
+          - EXPENSE
+          type: string
+      required:
+      - period
+      - periodStart
+      - type
+      type: object
     RoleAssignmentDtoV1:
       properties:
         role:

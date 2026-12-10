@@ -30,9 +30,9 @@
     },
     "full,group:api": {
       "tools": 340,
-      "proxyTokens": 86967,
-      "modelBytes": 375764,
-      "wireBytes": 567484,
+      "proxyTokens": 87029,
+      "modelBytes": 376018,
+      "wireBytes": 567738,
       "toolProxyTokens": 2723
     }
   },
