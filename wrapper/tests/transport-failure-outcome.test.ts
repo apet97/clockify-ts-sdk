@@ -16,6 +16,7 @@ import {
     classifyWriteOutcome,
     promoteApiError,
 } from "../errors.js";
+import { ClockifyApiTimeoutError } from "../index.js";
 
 // A transport failure must reach the caller classified, and a write's outcome
 // must say whether the server can have applied it. Every case runs against a
@@ -186,18 +187,18 @@ describe("a typed GET whose 2xx body is cut off", () => {
     }, 15_000);
 });
 
-describe("a write whose 2xx body is cut off", () => {
-    const mutationRetries: Record<string, Partial<CreateClockifyClientOptions>> = {
-        "default retries": { maxRetries: 2, retryMutationMethods: true },
-        "a retry policy": { retryPolicy: { maxRetries: 2, initialDelayMs: 1, retryableMethods: ["GET", "PUT", "DELETE"] } },
-    };
-    const writes = {
-        PUT: (environment: string, options: Partial<CreateClockifyClientOptions>) =>
-            client(environment, options).tags.update({ workspaceId: WORKSPACE, tagId: "tag", name: "t" }),
-        DELETE: (environment: string, options: Partial<CreateClockifyClientOptions>) =>
-            client(environment, options).tags.delete({ workspaceId: WORKSPACE, tagId: "tag" }),
-    };
+const mutationRetries: Record<string, Partial<CreateClockifyClientOptions>> = {
+    "default retries": { maxRetries: 2, retryMutationMethods: true },
+    "a retry policy": { retryPolicy: { maxRetries: 2, initialDelayMs: 1, retryableMethods: ["GET", "PUT", "DELETE"] } },
+};
+const writes = {
+    PUT: (environment: string, options: Partial<CreateClockifyClientOptions>, requestOptions = {}) =>
+        client(environment, options).tags.update({ workspaceId: WORKSPACE, tagId: "tag", name: "t" }, requestOptions),
+    DELETE: (environment: string, options: Partial<CreateClockifyClientOptions>, requestOptions = {}) =>
+        client(environment, options).tags.delete({ workspaceId: WORKSPACE, tagId: "tag" }, requestOptions),
+};
 
+describe("a write whose 2xx body is cut off", () => {
     it.each(Object.keys(writes).flatMap((method) => Object.keys(mutationRetries).map((policy) => [method, policy])))(
         "ends a %s after one dispatch even when mutation retries are on, with %s",
         async (method, policy) => {
@@ -211,6 +212,60 @@ describe("a write whose 2xx body is cut off", () => {
             expect(classifyWriteOutcome(error)).toBe("possibly-committed");
         },
     );
+});
+
+describe("a write answered 2xx whose attempt then runs out of time", () => {
+    /** 200 and the start of the body, then the socket dies; every later request is answered in full. */
+    const answeredThenCut = () => sequence((request, response) => {
+        response.writeHead(200, { "content-type": "application/json", "content-length": "400" });
+        response.write('{"id":');
+        setTimeout(() => request.socket.destroy(), 25);
+    }, okBody);
+    /** 200 and the start of a body that never ends; every later request is answered in full. */
+    const answeredThenStalled = () => sequence((_request, response) => {
+        response.writeHead(200, { "content-type": "application/json" });
+        response.write('{"id":');
+    }, okBody);
+    // The generated loop owns the retries, or a retryPolicy does, or both do (a per-call maxRetries).
+    const layers: Record<string, [Partial<CreateClockifyClientOptions>, Record<string, unknown>]> = {
+        "default retries": [mutationRetries["default retries"]!, {}],
+        "a retry policy": [mutationRetries["a retry policy"]!, {}],
+        "a retry policy and per-call retries": [mutationRetries["a retry policy"]!, { maxRetries: 1, retryMutationMethods: true }],
+    };
+    const cases = Object.keys(writes).flatMap((method) => Object.keys(layers).map((layer) => [method, layer]));
+    const send = (method: string, environment: string, layer: string, options: Partial<CreateClockifyClientOptions>) => {
+        const [clientOptions, requestOptions] = layers[layer]!;
+        const merged = { ...clientOptions, timeoutInSeconds: 0.3, ...options } as Partial<CreateClockifyClientOptions>;
+        return rejection(writes[method as keyof typeof writes](environment, merged, requestOptions));
+    };
+    const expectTerminalTimeout = (error: unknown) => {
+        expect(error).toBeInstanceOf(ClockifyApiTimeoutError);
+        expect(error).toMatchObject({ statusCode: 200 });
+        expect(classifyClockifyError(error)).toMatchObject({ code: "connection_error", statusCode: 200 });
+        expect(classifyWriteOutcome(error)).toBe("possibly-committed");
+    };
+
+    it.each(cases)("ends a %s after one dispatch when the timeout fires while an afterResponse hook runs, with %s", async (method, layer) => {
+        const server = await serve(answeredThenCut());
+        let answers = 0;
+        const hooks = {
+            afterResponse: async () => {
+                if (answers++ === 0) await new Promise((resolve) => setTimeout(resolve, 500));
+            },
+        };
+        const error = await send(method!, server.environment, layer!, { hooks });
+
+        expect(server.hits()).toBe(1);
+        expectTerminalTimeout(error);
+    }, 15_000);
+
+    it.each(cases)("ends a %s after one dispatch when the timeout fires while its body is read, with %s", async (method, layer) => {
+        const server = await serve(answeredThenStalled());
+        const error = await send(method!, server.environment, layer!, {});
+
+        expect(server.hits()).toBe(1);
+        expectTerminalTimeout(error);
+    }, 15_000);
 });
 
 describe("a fully read body that is not JSON", () => {

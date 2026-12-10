@@ -105,7 +105,8 @@ describe("mapBoundedStream", () => {
             return gate.promise;
         }, { concurrency: 3, stopOnError: true });
         const run = collect(stream);
-        await tick();
+        // With stopOnError the stream waits one event-loop turn before each start while other items run.
+        while (started.length < 3) await tick();
         expect(started).toEqual([0, 1, 2]);
         gates.get(1)!.reject(new Error("first"));
         await tick();
@@ -132,6 +133,24 @@ describe("mapBoundedStream", () => {
         }, { stopOnError: true }));
         expect(started).toEqual([1]);
         expect(outcomes).toEqual([{ status: "rejected", index: 0, item: 1, error: new Error("invalid first item") }]);
+    });
+
+    it.each([
+        ["after one await", async () => { await Promise.resolve(); }],
+        ["after two awaits", async () => { await Promise.resolve(); await Promise.resolve(); }],
+        ["after ten awaits", async () => { for (let i = 0; i < 10; i += 1) await Promise.resolve(); }],
+        ["from a zero-delay timer", () => new Promise<void>((resolve) => { setTimeout(resolve, 0); })],
+    ])("with stopOnError starts nothing once an fn has rejected %s", async (_label, pause) => {
+        const trace: string[] = [];
+        const stream = mapBoundedStream([1, 2, 3], async (item) => {
+            trace.push(`start ${item}`);
+            if (item !== 1) return item;
+            await pause();
+            trace.push("reject 1");
+            throw new Error("stop");
+        }, { stopOnError: true });
+        for await (const outcome of stream) trace.push(`yield ${outcome.index} ${outcome.status}`);
+        expect(trace).toEqual(["start 1", "reject 1", "yield 0 rejected"]);
     });
 
     it("starts nothing and throws the reason when the signal is already aborted", async () => {

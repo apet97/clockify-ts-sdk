@@ -308,7 +308,7 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
         // re-sent after a 5xx would read as never sent when its last attempt
         // failed to connect. It is read from the template, not from the
         // transport error, which a hook may have frozen.
-        if (latched(template, AMBIGUOUS_WRITE) === true) latch(error, AMBIGUOUS_WRITE, true);
+        if (isAmbiguous(template)) markAmbiguous(error);
         throw error;
     }
 }
@@ -499,13 +499,6 @@ class FinalResponseError {
 // wrapper/errors.ts through the global symbol registry (this generated module
 // cannot import the hand-written wrapper, and ESM and CJS builds load
 // separate copies of each module). All are non-enumerable properties.
-//   AMBIGUOUS_WRITE  on the template, an attempt Request, a Response or an
-//                    error: an earlier attempt of this write had an ambiguous
-//                    outcome (5xx, timeout or transport failure after
-//                    dispatch), so classifyWriteOutcome must never call the
-//                    final failure "definitely-failed". The template, which
-//                    only the SDK holds, keeps it for the call; composed-fetch
-//                    sets it on the attempt it was given.
 //   BLOCKED_REDIRECT on the attempt Request: composed-fetch blocked a redirect
 //                    for it; the value is the RedirectNotAllowedError.
 //   BODY_READ_FAILED on an error: the connection failed while a response body
@@ -515,11 +508,31 @@ class FinalResponseError {
 //   NOT_SENT         on the attempt Request: true when a request pacer held it
 //                    and never sent it; on a timeout error: that, with no
 //                    earlier ambiguous attempt, so it is definitely failed.
-const AMBIGUOUS_WRITE = Symbol.for("@apet97/clockify115-sdk.ambiguousWrite");
+//   ANSWERED_2XX     on the attempt Request: the 2xx status composed-fetch
+//                    received for it, set before any hook runs.
 const BLOCKED_REDIRECT = Symbol.for("@apet97/clockify115-sdk.blockedRedirect");
 const BODY_READ_FAILED = Symbol.for("@apet97/clockify115-sdk.bodyReadFailed");
 const READS_WHOLE_BODY = Symbol.for("@apet97/clockify115-sdk.readsWholeBody");
 const NOT_SENT = Symbol.for("@apet97/clockify115-sdk.notSent");
+const ANSWERED_2XX = Symbol.for("@apet97/clockify115-sdk.answered2xx");
+
+// The objects of a write whose earlier attempt had an ambiguous outcome (5xx,
+// timeout or transport failure after dispatch), so classifyWriteOutcome must
+// never call its final failure "definitely-failed": the template, which only
+// the SDK holds, an attempt Request composed-fetch latched, and the final
+// Response or error. A WeakSet rather than a property, because a hook can
+// freeze the Response or error it is handed. composed-fetch and errors.ts, and
+// the ESM and CJS builds, share it through the global symbol registry.
+const ambiguousWrites = ((globalThis as Record<symbol, unknown>)[Symbol.for("@apet97/clockify115-sdk.ambiguousWrites")] ??=
+    new WeakSet<object>()) as WeakSet<object>;
+
+function markAmbiguous(target: unknown): void {
+    if (typeof target === "object" && target !== null) ambiguousWrites.add(target);
+}
+
+function isAmbiguous(target: unknown): boolean {
+    return typeof target === "object" && target !== null && ambiguousWrites.has(target);
+}
 
 function latch(target: unknown, key: symbol, value: unknown): void {
     if (typeof target !== "object" || target === null) return;
@@ -553,22 +566,37 @@ async function executeRequest<T>(
     const methodRetryable = RETRYABLE_METHODS.has(method) || (options.retryMutationMethods && RETRYABLE_MUTATION_METHODS.has(method));
     const mayRetry = options.maxRetries > 0 && methodRetryable;
     const isWrite = !RETRYABLE_METHODS.has(method);
-    // Latched on the template once a write is re-sent, here or by the composed
+    // Marked on the template once a write is re-sent, here or by the composed
     // loop: the attempt before it may have applied.
     const resent = (): void => {
-        if (isWrite) latch(template, AMBIGUOUS_WRITE, true);
+        if (isWrite) markAmbiguous(template);
     };
-    const ambiguous = (): boolean => latched(template, AMBIGUOUS_WRITE) === true;
+    const ambiguous = (): boolean => isAmbiguous(template);
     const remember = <E>(error: E, response?: Response): E => {
-        if (ambiguous() || latched(response, AMBIGUOUS_WRITE) === true) latch(error, AMBIGUOUS_WRITE, true);
+        if (ambiguous() || isAmbiguous(response)) markAmbiguous(error);
         return error;
     };
+    // A write that received a 2xx status applied, or may have: it is never
+    // sent again, whatever ends its attempt after the status -- a cut body
+    // (consume below), or a timeout that wins while an afterResponse hook or
+    // the body read still runs. composed-fetch marks the attempt with the
+    // status before its hooks run, and consume records it; a timeout error
+    // keeps it.
+    let current: Request | undefined;
+    let answeredStatus: number | undefined;
+    const writeAnswer = (): number | undefined => {
+        if (!isWrite) return undefined;
+        const marked = latched(current, ANSWERED_2XX);
+        return answeredStatus ?? (typeof marked === "number" ? marked : undefined);
+    };
     const send = async (attempt: Request): Promise<Response> => {
+        current = attempt;
+        answeredStatus = undefined;
         if (options.readsWholeBody) latch(attempt, READS_WHOLE_BODY, true);
         try {
             return await fetchFn(attempt);
         } finally {
-            if (latched(attempt, AMBIGUOUS_WRITE) === true) resent();
+            if (isAmbiguous(attempt)) resent();
         }
     };
     assertNotAborted(template.signal);
@@ -583,6 +611,7 @@ async function executeRequest<T>(
                 template,
                 options.timeoutInSeconds,
                 async (response): Promise<ExecuteOutcome<T>> => {
+                    if (response.ok) answeredStatus = response.status;
                     if (
                         mayRetry &&
                         attempt < options.maxRetries &&
@@ -592,7 +621,7 @@ async function executeRequest<T>(
                         return { kind: "retry", response };
                     }
                     try {
-                        if (ambiguous()) latch(response, AMBIGUOUS_WRITE, true);
+                        if (ambiguous()) markAmbiguous(response);
                         return { kind: "complete", value: await consume(response) };
                     } catch (error) {
                         // A body that stopped arriving is a transport failure:
@@ -606,13 +635,18 @@ async function executeRequest<T>(
                     }
                 },
             );
-        } catch (cause) {
+        } catch (caught) {
+            const answer = writeAnswer();
+            const cause =
+                answer !== undefined && caught instanceof ClockifyApiTimeoutError && caught.statusCode === undefined
+                    ? new ClockifyApiTimeoutError(caught.message, { cause: caught.cause, statusCode: answer })
+                    : caught;
             // F1: a blocked redirect is terminal -- never slept on, never re-sent.
             if (isBlockedRedirectError(cause)) throw remember(cause);
             if (cause instanceof ClockifyApiTimeoutError && template.signal.aborted) throw cause;
             if (isAbortError(cause)) throw cause;
             assertNotAborted(template.signal);
-            if (!mayRetry || attempt >= options.maxRetries) throw remember(cause);
+            if (!mayRetry || attempt >= options.maxRetries || answer !== undefined) throw remember(cause);
             resent();
             await abortableDelay(retryDelayMs(undefined, attempt), template.signal);
             continue;
@@ -701,7 +735,7 @@ async function dispatchTemplate<T>(
         // The abort has reached the transport by now, before any hook ran: a
         // request pacer that held this attempt unsent has latched it. With no
         // earlier ambiguous attempt, nothing of this call was sent.
-        if (latched(timedAttempt, NOT_SENT) === true && latched(template, AMBIGUOUS_WRITE) !== true) latch(error, NOT_SENT, true);
+        if (latched(timedAttempt, NOT_SENT) === true && !isAmbiguous(template)) latch(error, NOT_SENT, true);
     }, Math.min(timeoutInSeconds * 1000, MAX_TIMER_MS));
     try {
         throwWinner();
@@ -1068,7 +1102,7 @@ export function brandErrorClass(type: abstract new (...args: never[]) => Error, 
 }
 `);
     await write(outDir, "errors/ClockifyApiError.ts", `${GENERATED_BANNER}import { brandErrorClass } from "./brand.js";\nimport type * as core from "../core/index.js";\n\n/**\n * A non-2xx response from the Clockify API.\n *\n * \`message\` is deliberately body-free. Clockify echoes submitted values back\n * in its error text, so a message carrying the response body turns the routine\n * \`log(err.message)\` into a way to leak whatever the caller sent. The full body\n * stays on \`body\`, and \`clockifyErrorDetail\` (@apet97/clockify115-sdk/errors) is the\n * opt-in combined string for a surface whose reader is the submitter. Do not put\n * the body back here.\n */\nexport class ClockifyApiError extends Error {\n    public readonly statusCode?: number | undefined;\n    public readonly body?: unknown;\n    public readonly rawResponse?: core.RawResponse | undefined;\n    public override readonly cause?: unknown;\n    constructor({ message, statusCode, body, rawResponse, cause }: { message?: string | undefined; statusCode?: number | undefined; body?: unknown; rawResponse?: core.RawResponse | undefined; cause?: unknown }) {\n        super(buildMessage({ message, statusCode }));\n        Object.setPrototypeOf(this, new.target.prototype);\n        this.name = this.constructor.name;\n        this.statusCode = statusCode;\n        this.body = body;\n        this.rawResponse = rawResponse;\n        if (cause != null) this.cause = cause;\n    }\n}\nfunction buildMessage({ message, statusCode }: { message?: string | undefined; statusCode?: number | undefined }): string {\n    const lines: string[] = [];\n    if (message != null) lines.push(message);\n    if (statusCode != null) lines.push("Status code: " + statusCode);\n    return lines.join("\\n");\n}\nbrandErrorClass(ClockifyApiError, "ClockifyApiError");\n\n/** A successful JSON response could not be decoded in strict mode. */\nexport class ClockifyResponseDecodeError extends ClockifyApiError {}\nbrandErrorClass(ClockifyResponseDecodeError, "ClockifyResponseDecodeError");\n`);
-    await write(outDir, "errors/ClockifyApiTimeoutError.ts", `${GENERATED_BANNER}import { brandErrorClass } from "./brand.js";\nexport class ClockifyApiTimeoutError extends Error {\n    public override readonly cause?: unknown;\n    constructor(message: string, opts?: { cause?: unknown }) {\n        super(message);\n        Object.setPrototypeOf(this, new.target.prototype);\n        this.name = this.constructor.name;\n        if (opts?.cause != null) this.cause = opts.cause;\n    }\n}\nbrandErrorClass(ClockifyApiTimeoutError, "ClockifyApiTimeoutError");\n`);
+    await write(outDir, "errors/ClockifyApiTimeoutError.ts", `${GENERATED_BANNER}import { brandErrorClass } from "./brand.js";\nexport class ClockifyApiTimeoutError extends Error {\n    public override readonly cause?: unknown;\n    /** The 2xx status of a write answered before its timeout fired; such a write is never sent again. */\n    public readonly statusCode?: number | undefined;\n    constructor(message: string, opts?: { cause?: unknown; statusCode?: number | undefined }) {\n        super(message);\n        Object.setPrototypeOf(this, new.target.prototype);\n        this.name = this.constructor.name;\n        if (opts?.cause != null) this.cause = opts.cause;\n        if (opts?.statusCode != null) this.statusCode = opts.statusCode;\n    }\n}\nbrandErrorClass(ClockifyApiTimeoutError, "ClockifyApiTimeoutError");\n`);
     await write(outDir, "errors/index.ts", `${GENERATED_BANNER}export { ClockifyApiError } from "./ClockifyApiError.js";\nexport { ClockifyApiTimeoutError } from "./ClockifyApiTimeoutError.js";\n`);
     await write(outDir, "errors/handleNonStatusCodeError.ts", `${GENERATED_BANNER}import * as errors from "./index.js";\nexport function handleNonStatusCodeError(error: unknown): never { throw new errors.ClockifyApiError({ message: error instanceof Error ? error.message : "Unknown error", cause: error }); }\n`);
     for (const [name, statusCode] of ERROR_CLASSES) {

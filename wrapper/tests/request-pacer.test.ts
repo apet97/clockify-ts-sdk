@@ -25,7 +25,7 @@ const gaps = (times: number[]): number[] => times.slice(1).map((at, index) => at
 const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
 
 /** Date.now and the pacer's timers under the test's hand, so a timer can run later than it was due, as on a busy event loop. */
-function manualClock(): { runNext(lateMs?: number): Promise<boolean> } {
+function manualClock(): { runNext(lateMs?: number): Promise<boolean>; pass(ms: number): void } {
     let now = 0;
     let ids = 0;
     const timers = new Map<number, { at: number; run: () => void }>();
@@ -38,6 +38,10 @@ function manualClock(): { runNext(lateMs?: number): Promise<boolean> } {
         timers.delete(id);
     }) as unknown as typeof clearTimeout);
     return {
+        /** Time that a synchronous stretch of work takes: no timer and no promise job runs meanwhile. */
+        pass(ms) {
+            now += ms;
+        },
         async runNext(lateMs = 0) {
             const [id, timer] = [...timers].sort(([, a], [, b]) => a.at - b.at)[0] ?? [];
             if (id === undefined || timer === undefined) return false;
@@ -95,6 +99,43 @@ describe("createRequestPacer", () => {
         await Promise.all(calls);
 
         expect(starts).toEqual([0, 199, 299]);
+    });
+
+    it("keeps a full interval between the upstream calls when a busy turn follows the first one's slot", async () => {
+        const clock = manualClock();
+        const starts: number[] = [];
+        const pacer = createRequestPacer({ requestsPerSecond: 10, fetch: upstream(starts) });
+
+        const first = pacer.fetch(URL_A);
+        clock.pass(150);
+        const second = pacer.fetch(URL_A);
+        await settle();
+        while (await clock.runNext()) { /* every timer runs on time */ }
+        await Promise.all([first, second]);
+
+        expect(starts).toHaveLength(2);
+        for (const gap of gaps(starts)) expect(gap).toBeGreaterThanOrEqual(100);
+    });
+
+    it("keeps a full interval between the upstream calls when an onWait callback runs long", async () => {
+        const clock = manualClock();
+        const starts: number[] = [];
+        let waits = 0;
+        const pacer = createRequestPacer({
+            requestsPerSecond: 10,
+            fetch: upstream(starts),
+            onWait: () => {
+                if (waits++ === 0) clock.pass(150);
+            },
+        });
+
+        const calls = [pacer.fetch(URL_A), pacer.fetch(URL_A)];
+        await settle();
+        while (await clock.runNext()) { /* every timer runs on time */ }
+        await Promise.all(calls);
+
+        expect(starts).toHaveLength(2);
+        for (const gap of gaps(starts)) expect(gap).toBeGreaterThanOrEqual(100);
     });
 
     it("does not bank idle time into a burst", async () => {

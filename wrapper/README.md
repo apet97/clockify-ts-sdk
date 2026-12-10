@@ -737,9 +737,16 @@ A connection that drops while the body of a 2xx is read is a transport failure
 too. A `GET`, `HEAD` or `OPTIONS` is sent again, like one that failed before
 the response headers, from the same budget as its status retries: `maxRetries`,
 or the `maxRetries` of a `retryPolicy`, whose `composedFetch` reads a typed
-call's body ahead while a retry remains. A write is never sent again for it,
-opt-in or not: its 2xx says the server applied it. The last cut rejects as a
-connection error that keeps the status. A body the SDK hands over as a stream,
+call's body ahead while a retry remains. So is a read whose 2xx body outlasts
+`timeoutInSeconds`.
+
+A `PUT` or `DELETE` that received a 2xx status is never sent again, by either
+retry layer, opted in or not: the 2xx says the server applied it. That holds
+whatever ends the call after the status: a body cut off, a timeout while an
+`afterResponse` hook still runs, or a timeout while the body is read. A cut
+rejects as a connection error that keeps the status; a timeout rejects with the
+`ClockifyApiTimeoutError`, whose `statusCode` keeps the 2xx. Both read
+`possibly-committed`. A body the SDK hands over as a stream,
 from `client.fetch()` or a binary operation, is never read ahead, so a cut
 there is the caller's own read error.
 
@@ -897,9 +904,11 @@ console.log(ok.length, failures.length, pacer.stats());
 
 How it behaves:
 
-- Requests start at least `1000 / requestsPerSecond` ms apart, measured between the actual
-  starts, so a timer that fires late on a busy event loop never lets two start closer. Idle time
-  is not saved up, so a pacer that sat idle does not release a burst.
+- Requests start at least `1000 / requestsPerSecond` ms apart, measured between the calls to
+  the upstream `fetch`: the pacer reads the clock in the same synchronous step that makes the
+  call. So neither a timer that fires late on a busy event loop nor a busy turn between a request's
+  slot and its call lets two start closer. Idle time is not saved up, so a pacer that sat idle does
+  not release a burst.
 - Every attempt waits for a slot, the SDK's own retries included. The pacer never retries anything
   and does not change the retry settings.
 - After a 429 answer it halves its rate for `cooldownMs` (default 30000), then restores it. A
@@ -1529,7 +1538,11 @@ type BulkOutcome<T, R> =
 - A rejection or a synchronous throw in `fn` is a `rejected` outcome. A rejected write may still have been applied.
   Use [`classifyWriteOutcome`](#classifying-write-outcomes) on `error` to find out.
 - With `stopOnError: true`, nothing new starts after the first rejection. The items in flight finish and are yielded.
-  Then the stream ends without an error.
+  Then the stream ends without an error. Exactly: an item starts only if no `fn` promise has rejected before that
+  start, however many `await`s or timers the rejection took. To hold to that, the stream waits one event-loop turn
+  (a zero-delay `setTimeout`) before each start while other items run, so its starts lag by that turn, and under fake
+  timers they wait until the timers advance. An `fn` that rejects after the next item started does not stop that
+  item: it runs and is yielded.
 - When `signal` aborts, nothing new starts and the signal of each item in flight aborts, including an item whose `fn`
   caused the abort. Their outcomes are yielded. Then the stream throws `signal.reason`, even if the input's `return()`
   throws. An error thrown by the input ends the stream the same way: the items in flight are yielded, then the error is

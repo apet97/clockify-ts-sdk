@@ -5,7 +5,7 @@ import path from "node:path";
 import { test } from "node:test";
 
 import { loopbackFetch } from "./loopback-fetch.mjs";
-import { runCase } from "./run.mjs";
+import { runCase, summarize } from "./run.mjs";
 
 // Loopback only. Each case starts the fault server, runs the workload in a child
 // process against wrapper/dist, and returns the merged child and server counters.
@@ -119,6 +119,28 @@ test("a child that never reports is killed at the deadline and recorded as a fai
         const result = await run("W9", "cold-start", { childModule: silent, deadlineMs: 500 });
         assert.match(result.error ?? "", /no result within 500 ms/);
         assert.deepEqual(result.exit, { code: null, signal: "SIGKILL" });
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+});
+
+test("a child that reports and then does not exit cleanly is recorded as a failed case, its metrics kept", { timeout: 30_000 }, async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "qualification-reported-child-"));
+    const report = 'process.send({ type: "result", result: { wallMs: 12, logicalCalls: 1, completionRate: 1 } });\n';
+    const children = {
+        "stays alive until the deadline kills it": [report + "setInterval(() => {}, 60_000);\n", { code: null, signal: "SIGKILL" }],
+        "exits with code 3": [report + "setTimeout(() => process.exit(3), 50);\n", { code: 3, signal: null }],
+    };
+    try {
+        for (const [label, [source, exit]] of Object.entries(children)) {
+            const childModule = path.join(dir, `${label.replaceAll(" ", "-")}.mjs`);
+            writeFileSync(childModule, source);
+            const result = await run("W9", "cold-start", { childModule, deadlineMs: 1_000 });
+            assert.deepEqual(result.exit, exit, label);
+            assert.ok(result.error, `${label}: the abnormal exit is recorded`);
+            assert.equal(result.wallMs, 12, `${label}: the reported metrics are kept`);
+            assert.equal(summarize([result])[0].failedRuns, 1, `${label}: the run counts as failed`);
+        }
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }

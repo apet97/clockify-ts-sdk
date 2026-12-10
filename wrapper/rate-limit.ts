@@ -131,14 +131,22 @@ export function createRequestPacer(options: RequestPacerOptions): RequestPacer {
                 timer = setTimeout(release, (now < slowUntil ? Math.min(dueAt, slowUntil) : dueAt) - now);
                 return;
             }
-            // Spaced from the last actual start, so a timer that fires late never lets two requests start closer
-            // than one interval, and idle time is never saved up as a burst.
-            lastStartAt = now;
+            // The request calls the upstream fetch and sets lastStartAt in this same synchronous step.
             queue.shift()!(now);
         }
     }
 
-    function slot(signal: AbortSignal | undefined, input: RequestInfo | URL): Promise<number> {
+    async function send(input: RequestInfo | URL, init: RequestInit | undefined): Promise<Response> {
+        const response = await (upstream ?? fetch)(input, init);
+        if (response.status === 429) {
+            totals.rateLimited += 1;
+            slowUntil = Date.now() + cooldownMs;
+        }
+        return response;
+    }
+
+    const pacedFetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+        const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
         if (signal?.aborted) {
             markSent(input, false);
             // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- fetch rejects with the abort reason as given
@@ -149,7 +157,21 @@ export function createRequestPacer(options: RequestPacerOptions): RequestPacer {
             const start = (now: number): void => {
                 signal?.removeEventListener("abort", abort);
                 markSent(input, true);
-                resolve(now - enqueuedAt);
+                const waitedMs = now - enqueuedAt;
+                totals.started += 1;
+                totals.waitedMs += waitedMs;
+                totals.maxWaitMs = Math.max(totals.maxWaitMs, waitedMs);
+                try {
+                    onWait?.({ waitedMs, requestsPerSecond: rateAt(Date.now()) });
+                    // Spaced from the upstream call itself, timed in the step that makes it: neither a timer that
+                    // fires late nor a busy turn after the slot came lets two requests start closer than one
+                    // interval, and idle time is never saved up as a burst.
+                    lastStartAt = Date.now();
+                    resolve(send(input, init));
+                } catch (error) {
+                    // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- what onWait threw, as thrown
+                    reject(error);
+                }
             };
             const abort = (): void => {
                 queue.splice(queue.indexOf(start), 1);
@@ -166,21 +188,6 @@ export function createRequestPacer(options: RequestPacerOptions): RequestPacer {
             queue.push(start);
             if (timer === undefined) release();
         });
-    }
-
-    const pacedFetch = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-        const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
-        const waitedMs = await slot(signal ?? undefined, input);
-        totals.started += 1;
-        totals.waitedMs += waitedMs;
-        totals.maxWaitMs = Math.max(totals.maxWaitMs, waitedMs);
-        onWait?.({ waitedMs, requestsPerSecond: rateAt(Date.now()) });
-        const response = await (upstream ?? fetch)(input, init);
-        if (response.status === 429) {
-            totals.rateLimited += 1;
-            slowUntil = Date.now() + cooldownMs;
-        }
-        return response;
     };
 
     return {

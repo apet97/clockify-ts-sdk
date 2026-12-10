@@ -249,6 +249,39 @@ it("classifies an error built from a retried raw DELETE response", async () => {
         .toBe("possibly-committed");
 });
 
+describe("an error built from a raw response that a hook froze", () => {
+    const layers: Record<string, Partial<Parameters<typeof createClockifyClient>[0]>> = {
+        "default retries": { retryMutationMethods: true },
+        "a retry policy": { retryPolicy: { maxRetries: 1, initialDelayMs: 0, jitter: 0, retryableMethods: ["DELETE"] } },
+    };
+    const hooks = { afterResponse: ({ response }: { response: Response }) => { Object.freeze(response); } };
+    const unavailable = () => new Response(null, { status: 503, headers: { "Retry-After": "0" } });
+
+    it.each(Object.keys(layers))("stays possibly committed after a 503 the DELETE may have applied, with %s", async (layer) => {
+        const fetch = scripted(unavailable(), json(404));
+        const client = createClockifyClient({ apiKey: crypto.randomUUID(), fetch, hooks, ...layers[layer] } as Parameters<typeof createClockifyClient>[0]);
+        const response = await client.fetch("/example", { method: "DELETE" });
+        const error = new ClockifyApiError({ statusCode: response.status, rawResponse: response });
+
+        expect(fetch).toHaveBeenCalledTimes(2);
+        expect(Object.isFrozen(response)).toBe(true);
+        expect(classifyWriteOutcome(error)).toBe("possibly-committed");
+        expect(classifyWriteOutcome(promoteApiError(error))).toBe("possibly-committed");
+    });
+
+    it.each(Object.keys(layers))("stays definitely failed for a 404 on the first attempt, with %s", async (layer) => {
+        const fetch = scripted(json(404));
+        const client = createClockifyClient({ apiKey: crypto.randomUUID(), fetch, hooks, ...layers[layer] } as Parameters<typeof createClockifyClient>[0]);
+        const response = await client.fetch("/example", { method: "DELETE" });
+        const error = new ClockifyApiError({ statusCode: response.status, rawResponse: response });
+
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect(Object.isFrozen(response)).toBe(true);
+        expect(classifyWriteOutcome(error)).toBe("definitely-failed");
+        expect(classifyWriteOutcome(promoteApiError(error))).toBe("definitely-failed");
+    });
+});
+
 describe("the latches composed-fetch leaves for the generated loop", () => {
     const AMBIGUOUS_WRITE = Symbol.for("@apet97/clockify115-sdk.ambiguousWrite");
     const BLOCKED_REDIRECT = Symbol.for("@apet97/clockify115-sdk.blockedRedirect");
@@ -256,6 +289,15 @@ describe("the latches composed-fetch leaves for the generated loop", () => {
 
     function latched(target: unknown, key: symbol): unknown {
         return (target as Record<symbol, unknown>)[key];
+    }
+
+    // The ambiguity mark lives in a WeakSet shared through the global symbol registry; the property is still read.
+    function markedAmbiguous(target: unknown): boolean {
+        const marks = (globalThis as Record<symbol, unknown>)[Symbol.for("@apet97/clockify115-sdk.ambiguousWrites")] as
+            | WeakSet<object>
+            | undefined;
+        return typeof target === "object" && target !== null &&
+            (marks?.has(target) === true || latched(target, AMBIGUOUS_WRITE) === true);
     }
 
     function retrying(...replies: Array<Response | Error>) {
@@ -273,7 +315,13 @@ describe("the latches composed-fetch leaves for the generated loop", () => {
     it.each(["GET", "HEAD", "OPTIONS"])("never marks a re-sent %s ambiguous", async (method) => {
         const response = await retrying(json(502), json(404))(url, { method });
         expect(response.status).toBe(404);
-        expect(latched(response, AMBIGUOUS_WRITE)).toBeUndefined();
+        expect(markedAmbiguous(response)).toBe(false);
+    });
+
+    it.each(["PUT", "DELETE"])("marks a re-sent %s ambiguous", async (method) => {
+        const response = await retrying(json(502), json(404))(url, { method });
+        expect(response.status).toBe(404);
+        expect(markedAmbiguous(response)).toBe(true);
     });
 
     it.each([
@@ -284,7 +332,7 @@ describe("the latches composed-fetch leaves for the generated loop", () => {
             (value: unknown) => value,
             (reason: unknown) => reason,
         );
-        expect(latched(settled, AMBIGUOUS_WRITE)).toBeUndefined();
+        expect(markedAmbiguous(settled)).toBe(false);
     });
 
     it.each([

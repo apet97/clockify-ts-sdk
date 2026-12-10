@@ -147,13 +147,17 @@ const MUTANT_RUNS = [
     m("mut-sent-failure-never-sent", SDK, "sdk/sdk-full.cfg", { MUT_SentFailureIsNeverSent: "TRUE" }, "WriteOutcomeSound",
         "errors.ts NEVER_CONNECTED_CODES also lists a failure after the request was sent, such as ECONNRESET"),
     m("revert-wrap-drops-latch", SDK, "sdk/sdk-full.cfg", { REVERT_WrapDropsLatch: "TRUE" }, "WriteOutcomeSound",
-        "request() wraps a transport error without copying AMBIGUOUS_WRITE from the template, so a write re-sent after a 5xx whose last attempt failed to connect reads as never sent"),
+        "request() wraps a transport error without copying the template's ambiguity mark, so a write re-sent after a 5xx whose last attempt failed to connect reads as never sent"),
     m("mut-body-cut-retries-write", SDK, "sdk/sdk-full.cfg", { MUT_BodyCutRetriesWrite: "TRUE" }, "BodyCutEndsWrite",
         "request.ts consume catch rethrows a write's 2xx body-read failure into the retry branch: an opted-in PUT or DELETE the server answered 2xx is sent again"),
     m("mut-unsent-ignores-ambiguity", SDK, "sdk/sdk-full.cfg", { MUT_UnsentIgnoresAmbiguity: "TRUE" }, "WriteOutcomeSound",
-        "request.ts timer latches NOT_SENT without reading the template's AMBIGUOUS_WRITE: a write re-sent after a 5xx whose retry timed out in a pacer's queue reads definitely failed"),
+        "request.ts timer latches NOT_SENT without reading the template's ambiguity mark: a write re-sent after a 5xx whose retry timed out in a pacer's queue reads definitely failed"),
     m("mut-timeout-ignores-unsent-mark", SDK, "sdk/sdk-full.cfg", { MUT_TimeoutIgnoresUnsentMark: "TRUE" }, "WriteOutcomeSound",
         "request.ts timer latches NOT_SENT without the pacer's mark on the attempt: a write that was sent and then timed out reads definitely failed"),
+    m("mut-timeout-retries-answered-write", SDK, "sdk/sdk-full.cfg", { MUT_TimeoutRetriesAnsweredWrite: "TRUE" }, "BodyCutEndsWrite",
+        "request.ts catch retries a write whose attempt was answered 2xx when its timeout wins while an afterResponse hook still runs: an opted-in PUT or DELETE the server applied is sent again"),
+    m("mut-body-timeout-retries-write", SDK, "sdk/sdk-full.cfg", { MUT_BodyTimeoutRetriesWrite: "TRUE" }, "BodyCutEndsWrite",
+        "request.ts catch retries a write whose attempt was answered 2xx when its timeout wins while consume reads the body: an opted-in PUT or DELETE the server applied is sent again"),
     m("revert-sdk-34", SDK, "sdk/sdk-full.cfg", { REVERT_LateResponseLeaks: "TRUE" }, "AbandonedResponseIsReleased",
         "SDK-34 fix reverted: composed-fetch.ts abortable() ignores a Response that resolves after the abort rejected the call"),
     m("revert-sdk-34-generated", SDK, "sdk/sdk-full.cfg", { REVERT_GenLateResponseLeaks: "TRUE" }, "AbandonedResponseIsReleased",
@@ -179,7 +183,7 @@ const MUTANT_RUNS = [
     m("revert-F1-residual", SDK, "sdk/sdk-full.cfg", { REVERT_F1_RESIDUAL: "TRUE" }, "BlockedRedirectIsTerminal",
         "F1 residual fix reverted: no BLOCKED_REDIRECT latch; timeoutInSeconds fires while an async onError hook runs after the 3xx"),
     m("revert-F2", SDK, "sdk/sdk-full.cfg", { REVERT_F2: "TRUE" }, "WriteOutcomeSound",
-        "F2 fix reverted: no AMBIGUOUS_WRITE latch; classifyWriteOutcome reads the final status only"),
+        "F2 fix reverted: no ambiguity mark; classifyWriteOutcome reads the final status only"),
     m("mut-no-gen-ambiguous", SDK, "sdk/sdk-full.cfg", { MUT_NoGenAmbiguous: "TRUE" }, "WriteOutcomeSound",
         "request.ts `resent()` removed from the generated loop's retry branches"),
     m("mut-no-composed-ambiguous", SDK, "sdk/sdk-full.cfg", { MUT_NoComposedAmbiguous: "TRUE" }, "WriteOutcomeSound",
@@ -329,20 +333,34 @@ const ANCHORS = [
         'const RETRYABLE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]); const RETRYABLE_MUTATION_METHODS = new Set(["PUT", "DELETE"]);',
         "const methodRetryable = RETRYABLE_METHODS.has(method) || (options.retryMutationMethods && RETRYABLE_MUTATION_METHODS.has(method)); " +
             "const mayRetry = options.maxRetries > 0 && methodRetryable; const isWrite = !RETRYABLE_METHODS.has(method);",
-        "const resent = (): void => { if (isWrite) latch(template, AMBIGUOUS_WRITE, true); }; " +
-            "const ambiguous = (): boolean => latched(template, AMBIGUOUS_WRITE) === true;",
-        "if (ambiguous() || latched(response, AMBIGUOUS_WRITE) === true) latch(error, AMBIGUOUS_WRITE, true);",
+        "const resent = (): void => { if (isWrite) markAmbiguous(template); }; " +
+            "const ambiguous = (): boolean => isAmbiguous(template);",
+        "if (ambiguous() || isAmbiguous(response)) markAmbiguous(error);",
+    ]),
+    ...gen("G: the ambiguity marks live in a WeakSet shared through the global symbol registry, so a hook that freezes the Response or error cannot drop one (FinalLatched, Classify)", [
+        'const ambiguousWrites = ((globalThis as Record<symbol, unknown>)[Symbol.for("@apet97/clockify115-sdk.ambiguousWrites")] ??= new WeakSet<object>()) as WeakSet<object>;',
+        'if (typeof target === "object" && target !== null) ambiguousWrites.add(target);',
+        'return typeof target === "object" && target !== null && ambiguousWrites.has(target);',
+    ]),
+    ...gen("G: a write that received a 2xx status is never sent again: composed-fetch marks the attempt with the status before its hooks, consume records it, the catch reads both and the timeout error keeps it (LostAnswer, WriteAnswered, BodyCutEndsWrite)", [
+        "let current: Request | undefined; let answeredStatus: number | undefined; " +
+            "const writeAnswer = (): number | undefined => { if (!isWrite) return undefined; const marked = latched(current, ANSWERED_2XX); " +
+            'return answeredStatus ?? (typeof marked === "number" ? marked : undefined); };',
+        "async (response): Promise<ExecuteOutcome<T>> => { if (response.ok) answeredStatus = response.status;",
+        "} catch (caught) { const answer = writeAnswer(); const cause = answer !== undefined && caught instanceof ClockifyApiTimeoutError && caught.statusCode === undefined " +
+            "? new ClockifyApiTimeoutError(caught.message, { cause: caught.cause, statusCode: answer }) : caught;",
+        "if (!mayRetry || attempt >= options.maxRetries || answer !== undefined) throw remember(cause);",
     ]),
     ...gen("G: the composed loop's latch on the attempt it was given reaches the template, whatever became of the error or response a hook was handed (CAmbigNext, FinalLatched)", [
-        "const send = async (attempt: Request): Promise<Response> => { if (options.readsWholeBody) latch(attempt, READS_WHOLE_BODY, true); " +
-            "try { return await fetchFn(attempt); } finally { if (latched(attempt, AMBIGUOUS_WRITE) === true) resent(); } };",
+        "const send = async (attempt: Request): Promise<Response> => { current = attempt; answeredStatus = undefined; if (options.readsWholeBody) latch(attempt, READS_WHOLE_BODY, true); " +
+            "try { return await fetchFn(attempt); } finally { if (isAmbiguous(attempt)) resent(); } };",
         "outcome = await dispatchTemplate( send, template,",
     ]),
     ...gen("request() always sends redirect manual (Init redirectMode)", [
         'const init: RequestInit = { method: operation.method, headers, redirect: "manual", signal: requestOptions?.abortSignal ?? null };',
     ]),
     ...gen("G consume: HTTP errors are remember()'d, a retry outcome latches ambiguity (GOnCResolved, GConsumeDone, FinalLatched)", [
-        'if (ambiguous()) latch(response, AMBIGUOUS_WRITE, true); return { kind: "complete", value: await consume(response) };',
+        'if (ambiguous()) markAmbiguous(response); return { kind: "complete", value: await consume(response) };',
         'if (latched(error, BODY_READ_FAILED) === true && !isWrite) throw remember(error, response); return { kind: "error", error: remember(error, response) };',
         'if (outcome.kind === "complete") { releaseReplay(template); return outcome.value; } if (outcome.kind === "error") throw new FinalResponseError(outcome.error); ' +
             "resent(); assertNotAborted(template.signal); await abortableDelay(retryDelayMs(outcome.response, attempt), template.signal);",
@@ -366,7 +384,7 @@ const ANCHORS = [
         "if (isBlockedRedirectError(cause)) throw remember(cause); " +
             "if (cause instanceof ClockifyApiTimeoutError && template.signal.aborted) throw cause; " +
             "if (isAbortError(cause)) throw cause; assertNotAborted(template.signal); " +
-            "if (!mayRetry || attempt >= options.maxRetries) throw remember(cause); resent(); " +
+            "if (!mayRetry || attempt >= options.maxRetries || answer !== undefined) throw remember(cause); resent(); " +
             "await abortableDelay(retryDelayMs(undefined, attempt), template.signal); continue;",
     ]),
     ...gen("G: every attempt dispatches a fresh clone (GStart)", [
@@ -386,7 +404,7 @@ const ANCHORS = [
     ]),
     ...gen("the timer reads the transport's unsent mark on the attempt once its abort has run, before any hook, and latches it only with no earlier ambiguous attempt (TimerFires unsentTimeout)", [
         'const error = new ClockifyApiTimeoutError("Request timed out"); win({ kind: "timeout", error });',
-        "if (latched(timedAttempt, NOT_SENT) === true && latched(template, AMBIGUOUS_WRITE) !== true) latch(error, NOT_SENT, true);",
+        "if (latched(timedAttempt, NOT_SENT) === true && !isAmbiguous(template)) latch(error, NOT_SENT, true);",
         "timedAttempt = attemptOf(template, AbortSignal.any([template.signal, controller.signal]));",
     ]),
     ...gen("passthrough rejects redirect follow (PassthroughRejectsFollow)", [
@@ -443,7 +461,7 @@ const ANCHORS = [
         "if (isBlockedRedirectError(cause)) throw cause; " +
             "if (requestOptions?.abortSignal?.aborted) throw abortReason(requestOptions.abortSignal); " +
             'const error = new ClockifyApiError({ message: cause instanceof Error ? cause.message : "Request failed", cause });',
-        "if (latched(template, AMBIGUOUS_WRITE) === true) latch(error, AMBIGUOUS_WRITE, true); throw error;",
+        "if (isAmbiguous(template)) markAmbiguous(error); throw error;",
     ]),
     a("wrapper/composed-fetch.ts", "C: default retryable methods + POST/PATCH rejected (ComposedRetryable)", [
         'retryableMethods: ["GET", "HEAD", "OPTIONS"],',
@@ -487,19 +505,31 @@ const ANCHORS = [
     ]),
     a("wrapper/composed-fetch.ts", "C: runWithRetries ambiguity latch on both retry branches (CAmbigNext; F2)", [
         "const isWrite = !READ_ONLY_METHODS.has(base.method); let ambiguous = false;",
-        "const remember = <T>(final: T): T => { if (ambiguous) { latch(final, AMBIGUOUS_WRITE, true); latch(input, AMBIGUOUS_WRITE, true); } return final; };",
+        "const remember = <T>(final: T): T => { if (ambiguous) { markAmbiguous(final); markAmbiguous(input); } return final; };",
         "if (!disposition.retry) { throw remember(disposition.failure); } ambiguous ||= isWrite; " +
             "const delayMs = computeRetryDelay(attempt, undefined, policy);",
         "if (!disposition.retry) { releaseReplay(template); return remember(disposition.response); } ambiguous ||= isWrite;",
+    ]),
+    a("wrapper/composed-fetch.ts", "C: an attempt answered 2xx is marked on the input with its status before any afterResponse hook runs, on both paths (CRespond 2xx, WriteAnswered)", [
+        'const ANSWERED_2XX = Symbol.for("@apet97/clockify115-sdk.answered2xx");',
+        "if (response?.ok) latch(input, ANSWERED_2XX, response.status); const durationMs = Date.now() - start; await safeHook(hooks?.afterResponse, { ...ctx, response, durationMs });",
+        "const { response, durationMs } = outcome; if (response.ok) latch(input, ANSWERED_2XX, response.status); await safeHook(hooks?.afterResponse, { ...ctx, response, durationMs });",
+    ]),
+    a("wrapper/composed-fetch.ts", "C: the ambiguity marks live in the shared WeakSet, so a hook that freezes the final Response or error cannot drop one (CAmbigNext, FinalLatched)", [
+        'const ambiguousWrites = ((globalThis as Record<symbol, unknown>)[Symbol.for("@apet97/clockify115-sdk.ambiguousWrites")] ??= new WeakSet<object>()) as WeakSet<object>;',
+        'if (typeof target === "object" && target !== null) ambiguousWrites.add(target);',
     ]),
     a("wrapper/composed-fetch.ts", "C: only a typed read's 2xx body is read ahead, and only while a retry remains, so a cut is an attempt error within the same budget (CRespond neterr, CPost, RetryBudget)", [
         "input instanceof Request && Reflect.get(input, READS_WHOLE_BODY) === true && READ_ONLY_METHODS.has(base.method) && policy.retryableMethods.includes(base.method);",
         "readsWholeBody && attempt < policy.maxRetries,",
     ]),
+    a("wrapper/bulk.ts", "with stopOnError and items running, the loop waits one event-loop turn before it starts a pulled item, so the handler of every rejection that settled before the start has run (Settle before PullItem; the header of BoundedStream.tla)", [
+        "if (stopOnError && inflight.size > 0) await new Promise((resolve) => setTimeout(resolve)); if (!halted()) start(step.value, nextIndex++);",
+    ]),
     a("wrapper/rate-limit.ts", "pacer: a held request is marked unsent inside the abort listener, a released one sent (TimerFires unsentTimeout)", [
         'const NOT_SENT = Symbol.for("@apet97/clockify115-sdk.notSent");',
         "if (!(input instanceof Request) || (!sent && Reflect.get(input, NOT_SENT) === false)) return;",
-        "markSent(input, true); resolve(now - enqueuedAt);",
+        "markSent(input, true); const waitedMs = now - enqueuedAt;",
         "queue.splice(queue.indexOf(start), 1);",
         "markSent(input, false);",
     ]),
@@ -515,8 +545,10 @@ const ANCHORS = [
     ]),
     a("wrapper/errors.ts", "promoteApiError keeps the latch; classifyWriteOutcome reads it first (Classify)", [
         "return preserveAmbiguousAttempt(err, promoteUnlatched(err));",
-        "if (promoted !== err && hadAmbiguousAttempt(err)) { Object.defineProperty(promoted, AMBIGUOUS_WRITE, { value: true, configurable: true }); }",
+        'if (promoted !== err && hadAmbiguousAttempt(err) && typeof promoted === "object" && promoted !== null) { ambiguousWrites.add(promoted); }',
+        'const ambiguousWrites = ((globalThis as Record<symbol, unknown>)[Symbol.for("@apet97/clockify115-sdk.ambiguousWrites")] ??= new WeakSet<object>()) as WeakSet<object>;',
         'const AMBIGUOUS_WRITE = Symbol.for("@apet97/clockify115-sdk.ambiguousWrite");',
+        "(ambiguousWrites.has(value) || (value as Record<symbol, unknown>)[AMBIGUOUS_WRITE] === true);",
         "return marked(err) || (err instanceof ClockifyApiError && marked(err.rawResponse));",
         'if (hadAmbiguousAttempt(err)) return "possibly-committed"; if (err instanceof ClockifyApiTimeoutError) { return Reflect.get(err, NOT_SENT) === true ? "definitely-failed" : "possibly-committed"; }',
         'if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) { return "possibly-committed"; }',
@@ -710,7 +742,7 @@ function gen(model, fragments) {
 
 const COVERAGE = [
     [GENERATED, "request, bodyReadFailure, makePassthroughRequest, executeRequest, dispatchTemplate, isBlockedRedirectError, attemptOf, cloneOf, releaseReplay, keepAbortable, discardBody, abortable, abortableDelay, validatedBaseUrl", SDK, "GStart, GCatch, GRetry, GAbandonOnSignal, GLateResponse, GOnCResolved, GOnCRejected, GConsumeDone, GStrictDecodeFailed, GBodyReadFailed, GErrorBodyReadFailed, GSettle, GSleepDone, GSleepAbort, TimerFires, Abort, BodyReadDone, BodyReadCancelled, WrapCause"],
-    [EMITTER, "requestRuntimeSourceWithTimeoutAndRetry (source of generated request.ts)", SDK, "GenMayRetry, GAmbigNext, FinalLatched, BodySigAborted"],
+    [EMITTER, "requestRuntimeSourceWithTimeoutAndRetry (source of generated request.ts)", SDK, "GenMayRetry, GAmbigNext, FinalLatched, WriteAnswered, BodySigAborted"],
     [GENERATED, "makePassthroughRequest, retargetRequest, executeRequest, dispatchTemplate, attemptOf, keepAbortable, cloneOf, releaseReplay, parseBody", LINKS, "Kept, Clones, Roots, Start, Dispatch, RespondRetryable, BackoffDone, RespondFinal, ReadDone, CallRejects"],
     ["wrapper/composed-fetch.ts", "composedFetch, runSingleAttempt, runWithRetries, executeRetryableAttempt, keepAbortable, cloneOf, releaseReplay", LINKS, "Kept, Clones, Roots, Start, HookDone, Dispatch, RespondRetryable, RespondFinal"],
     ["wrapper/composed-fetch.ts", "composedFetch, runSingleAttempt, runWithRetries, executeRetryableAttempt, latchBlockedRedirect, classifyErrorAttempt, classifyResponseAttempt, assertNotRedirect, mergeRetryPolicy, buildRequestTemplate, keepAbortable, abortable, discardBody, sleep", SDK, "CDispatch, CRespond, CInflightAborted, CLateResponse, CPost, CSleep, LatchBlocked, CAmbigNext, ComposedRetryable, CSigAborted, BodySigAborted"],
