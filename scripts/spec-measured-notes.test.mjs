@@ -37,3 +37,17 @@ test("the user time-entry list reads start and end as wall-clock time in the use
         assert.match(description, /wall-clock .* in user's zone; Z ignored/i);
     }
 });
+
+test("the list-window rule is labelled inferred in the spec, the provenance and the API behaviour page, which gives one recipe", () => {
+    const params = spec.paths["/workspaces/{workspaceId}/user/{userId}/time-entries"].get.parameters;
+    for (const name of ["start", "end"]) assert.match(params.find((param) => param.name === name).description, /Z ignored \(inferred\)\.$/);
+    const provenance = JSON.parse(readFileSync(new URL("../spec/corrected/local-spec-provenance.json", import.meta.url), "utf8"));
+    const entry = provenance.correctedLocal.appliedFixCategories.find((line) => /wall-clock/.test(line));
+    assert.match(entry, /inferred from 7 Z-suffixed windows for one user in one zone/);
+    assert.match(entry, /numeric offsets not measured/);
+    const page = readFileSync(new URL("../docs/api-behavior.md", import.meta.url), "utf8");
+    const section = page.slice(page.indexOf("## Dates and time zones"), page.indexOf("## Reports")).replace(/\s+/g, " ");
+    assert.match(section, /inferred from seven `Z`-suffixed windows/);
+    assert.match(section, /numeric offset[^.]*not measured/);
+    assert.doesNotMatch(section, /ignores `Z` or an offset|one day more|back to the member's local midnight/);
+});

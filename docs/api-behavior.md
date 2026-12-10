@@ -142,17 +142,16 @@ PUT accepts, and applies only your change. A record without a field that the liv
 ## Dates and time zones
 
 - The time-entry list, `GET /workspaces/{workspaceId}/user/{userId}/time-entries`, reads `start` and `end` as wall
-  clock in the user's own time zone and ignores `Z` or an offset. Measured on 2026-12-10 for a user in
-  America/Los_Angeles: `00:00Z` to `23:59:59Z` listed an entry at 10:00Z and not one at 03:00Z, and a start of
-  10:30Z left out the 10:00Z entry; all seven windows fit the rule, which is inferred from one user in one zone.
-  Zones run from UTC-12 to UTC+14, so `entryListBounds` (`@apet97/clockify115-sdk/dates`) asks for 14 hours more on
-  each side and `entryStartsIn` keeps the entries that start in the window, whichever way Clockify reads the bounds;
-  `startOfDayIn` gives the instant a day starts in a zone. `clockify_review_day`, `clockify_review_week` and
-  `clockify_fix_entry` work this way: a day review reads up to 52 hours of entries to keep 24, a week 196 to keep 168.
-  The page tools, `clockify_entries_list` and `clk115 entries list`, send the bounds as given.
-- **Seen elsewhere:** `GET /workspaces/{workspaceId}/user/{userId}/time-entries` listed an entry only when `end` fell
-  on a later day than the entry, and moved `start` back to the member's local midnight. Ask for one day more and
-  filter the rows by their own `timeInterval`.
+  clock in the user's own time zone and ignores the `Z`. The rule is inferred from seven `Z`-suffixed windows
+  measured on 2026-12-10 for one user in America/Los_Angeles: `00:00Z` to `23:59:59Z` listed an entry at 10:00Z and
+  not one at 03:00Z, and a start of 10:30Z left out the 10:00Z entry. Other users, other zones and bounds with a
+  numeric offset such as `+02:00` were not measured. A report from elsewhere, rows missing from a window that starts
+  at `00:00Z`, fits the same rule. The recipe: zones run from UTC-12 to UTC+14, so `entryListBounds`
+  (`@apet97/clockify115-sdk/dates`) asks for 14 hours more on each side and `entryStartsIn` keeps the entries that
+  start in the window, whichever way Clockify reads the bounds; `startOfDayIn` gives the instant a day starts in a
+  zone. `clockify_review_day`, `clockify_review_week` and `clockify_fix_entry` work this way: a day review reads up
+  to 52 hours of entries to keep 24, a week 196 to keep 168. The page tools, `clockify_entries_list` and
+  `clk115 entries list`, send the bounds as given.
 - The reports host reads `dateRangeStart` and `dateRangeEnd` as wall clock in the request's `timeZone` and answers in it.
   With `timeZone: "UTC"`, `Z` means what it says.
 - Invoices and expenses refuse a date without a time. Send midnight UTC.

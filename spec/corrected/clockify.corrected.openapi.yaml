@@ -11669,13 +11669,13 @@ paths:
         name: description
         schema:
           type: string
-      - description: Wall-clock yyyy-MM-ddThh:mm:ssZ in user's zone; Z ignored.
+      - description: Wall-clock time in user's zone; Z ignored (inferred).
         in: query
         name: start
         schema:
           format: date-time
           type: string
-      - description: Wall-clock yyyy-MM-ddThh:mm:ssZ in user's zone; Z ignored.
+      - description: Wall-clock time in user's zone; Z ignored (inferred).
         in: query
         name: end
         schema:

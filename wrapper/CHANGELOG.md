@@ -61,6 +61,9 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
   the wire (100 is 1.00) and `unitPrice` is in plain minor units (5000 is 50.00), and `timeEntries.listForUser` reads
   `start` and `end` as wall-clock time in the user's zone, ignoring the `Z`. The spec notes that said `unitPrice`
   was ×100 are corrected. `invoiceItemUnitPriceToWire` and `invoiceItemUnitPriceFromWire` still follow the old reading.
+- The `start` and `end` descriptions of `timeEntries.listForUser`, in the operation catalog and the resource docs, label
+  the wall-clock reading inferred: it fits seven `Z`-suffixed windows measured for one user in one time zone on
+  2026-12-10. Bounds with a numeric offset such as `+02:00` were not measured.
 - `approvals.resubmit` and `approvals.resubmitForUser` take `type`, `TIMESHEET` or `EXPENSE`, and send it from the flat
   form as well as from `body`. Clockify answers 400 "type is null but nullable is false" without it, so the request
   types now require it; a call without it never succeeded. `ClockifyApi.ResubmitApprovalRequestRequest` describes the body,
