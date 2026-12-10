@@ -943,7 +943,7 @@ describe("every mutating CLI leaf", () => {
         await main(cliArgv(argv), servicesFor(strictRecorder(calls).client));
         const type = noun.replace(" ", "_");
         const next = {
-            command: `clk115 ${list} --json`,
+            command: `clk115 --workspace ${WORKSPACE_ID} ${list} --json`,
             reason: `Verify the ${noun.split(" ").at(-1)!} no longer appears.`,
         };
         expect(lastJson(output.logged)).toEqual({

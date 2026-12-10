@@ -31,6 +31,8 @@ export type OutputRecord = Record<string, unknown>;
 
 export interface OutputOptions {
     mode: OutputMode;
+    /** Global options that address the same profile, workspace and host; follow-up commands in receipts carry them. */
+    followUp?: readonly string[];
     color: boolean;
     errorColor?: boolean;
     compact?: boolean;

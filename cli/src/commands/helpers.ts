@@ -11,7 +11,7 @@ import type { CliConfig } from "../config.js";
 import { UsageError } from "../failure.js";
 import { globalFlags, resolveFlags } from "../flags.js";
 import { printWarning, type OutputOptions } from "../output.js";
-import { printReceipt } from "../receipt.js";
+import { followUpSelectors, printReceipt } from "../receipt.js";
 import { readStdin } from "../stdin.js";
 
 import type { Services } from "./types.js";
@@ -200,8 +200,8 @@ export async function resolveBaseContext(
     resolvedOutput?: OutputOptions,
 ): Promise<BaseContext> {
     const program = rootProgram(cmd);
-    const output = resolvedOutput ?? resolveFlags(program);
     const config = services.loadConfig(globalFlags(program));
+    const output = { ...(resolvedOutput ?? resolveFlags(program)), followUp: followUpSelectors(config) };
     const client = await services.buildClient(config, cmd);
     return { client, config, output };
 }

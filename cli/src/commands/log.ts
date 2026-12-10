@@ -101,8 +101,8 @@ export const registerLogCommand: Registrar = (program, services) => {
                     changed: { created: [{ type: "time_entry", id: data.id }] },
                     next: [
                         {
-                            command: "clk115 entries list --json",
-                            reason: "Verify the entry appears in the expected date range.",
+                            command: `clk115 entries get-many --ids ${data.id} --json`,
+                            reason: "Verify the entry as Clockify stored it.",
                         },
                     ],
                 },

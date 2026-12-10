@@ -73,7 +73,7 @@ export const registerTagsCommand: Registrar = (program, services) => {
                     data,
                     changed: { created: [{ type: "tag", id: data.id, name: data.name }] },
                     next: [
-                        { command: "clk115 tags list --json", reason: "Verify the tag appears." },
+                        { command: `clk115 tags get ${data.id} --json`, reason: "Verify the tag." },
                     ],
                 },
                 output,
@@ -122,7 +122,7 @@ export const registerTagsCommand: Registrar = (program, services) => {
                     ids: { tagId: data.id },
                     data,
                     changed: { updated: [{ type: "tag", id: data.id, name: data.name }] },
-                    next: [{ command: "clk115 tags list --json", reason: "Verify the update." }],
+                    next: [{ command: `clk115 tags get ${data.id} --json`, reason: "Verify the update." }],
                 },
                 output,
             );

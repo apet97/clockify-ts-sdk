@@ -55,7 +55,7 @@ export const registerStopCommand: Registrar = (program, services) => {
                     ids: { entryId: data.id },
                     data,
                     changed: { updated: [{ type: "time_entry", id: data.id }] },
-                    next: [{ command: "clk115 entries list --json", reason: "Review the stopped entry." }],
+                    next: [{ command: `clk115 entries get-many --ids ${data.id} --json`, reason: "Review the stopped entry." }],
                 },
                 output,
             );

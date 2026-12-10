@@ -3,7 +3,7 @@ import type { Command } from "commander";
 
 import type { ClockifyClient } from "../client.js";
 import { AlreadyReportedError, printRecords, printWarning } from "../output.js";
-import { printReceipt } from "../receipt.js";
+import { followUpCommand, printReceipt } from "../receipt.js";
 import { dispatchedWrite, writeFailure } from "../write-outcome.js";
 
 import {
@@ -212,10 +212,12 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
                 end: created.end ?? created.period?.end ?? end,
                 published: publication.kind === "unknown" ? "unknown" : publication.kind === "published",
             };
-            const recoveryCommand =
+            const recoveryCommand = followUpCommand(
                 publication.kind === "unknown"
                     ? `clk115 api GET /workspaces/{workspaceId}/scheduling/assignments/all -q start=${start} -q end=${end} --all`
-                    : "clk115 api PUT /workspaces/{workspaceId}/scheduling/assignments/publish --body -";
+                    : "clk115 api PUT /workspaces/{workspaceId}/scheduling/assignments/publish --body -",
+                output,
+            );
             const recoveryReason =
                 publication.kind === "unknown"
                     ? `Check assignment ${baseData.id} before retrying publication.`

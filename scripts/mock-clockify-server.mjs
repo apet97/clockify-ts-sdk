@@ -219,6 +219,10 @@ export function createMockClockifyServer(options = {}) {
                     state.entries.push(entry);
                     return json(res, 201, entry);
                 }
+                if (resource === "time-entries" && id === "batch" && rest.length === 2 && req.method === "POST") {
+                    const { timeEntryIds = [] } = await readBody(req);
+                    return json(res, 200, state.entries.filter((item) => timeEntryIds.includes(item.id)));
+                }
                 if (
                     resource === "user" &&
                     id === userId &&
