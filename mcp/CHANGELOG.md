@@ -116,6 +116,8 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
   DONE, a write whose outcome needs verifying) keeps that recovery and adds the permission hint to it.
 - `clockify_api_approvals_resubmit` and `clockify_api_approvals_resubmit_for_user` list `type` as a required body field
   and refuse a body without it before sending. Clockify answers 400 without it.
+- `clockify_users_set_status` answers a request for the status the member already has as unchanged, with
+  `data.unchanged: true` and no `changed`, instead of passing on Clockify's 400 "Membership status already ACTIVE".
 
 ## [0.1.0] — 2026-12-02
 

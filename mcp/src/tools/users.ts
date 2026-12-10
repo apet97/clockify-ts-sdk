@@ -1,3 +1,4 @@
+import { clockifyErrorDetail } from "@apet97/clockify115-sdk/errors";
 import { toMinor } from "@apet97/clockify115-sdk/money";
 import { DAYS_OF_WEEK, defined, type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import { resolveUserRef } from "@apet97/clockify115-sdk/resolve";
@@ -21,6 +22,12 @@ const roleInput = {
         .describe("Entity the role scopes to: the workspace, project, or group id."),
     sourceType: z.enum(["USER_GROUP"]).optional(),
 };
+
+// Clockify refuses a status that the member already has: 400 "Membership status already ACTIVE".
+function alreadyHasStatus(err: unknown, status: string): boolean {
+    const statusCode = (err as { statusCode?: unknown } | null)?.statusCode;
+    return statusCode === 400 && clockifyErrorDetail(err).toLowerCase().includes(`membership status already ${status.toLowerCase()}`);
+}
 
 export function registerUsersTools(server: McpServer, ctx: Context): void {
     const { listUsers, meUserId, selfUserId } = userRefHelpers(ctx);
@@ -251,7 +258,19 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                const workspace = await dispatchedWrite(ctx.client.workspaces.updateUserStatus(preview.request));
+                const { workspaceId, userId, status } = preview.request;
+                let workspace;
+                try {
+                    workspace = await dispatchedWrite(ctx.client.workspaces.updateUserStatus(preview.request));
+                } catch (err) {
+                    if (!alreadyHasStatus(err, status)) throw err;
+                    return successResult(
+                        "clockify_users_set_status",
+                        { userId, status, unchanged: true },
+                        { workspaceId, userId, status },
+                        { entity: "workspace_member", ids: { workspaceId, userId } },
+                    );
+                }
                 return successResult(
                     "clockify_users_set_status",
                     workspace,
