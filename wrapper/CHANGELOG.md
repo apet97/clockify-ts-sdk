@@ -22,6 +22,8 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ### Changed
 
+- `invoiceUpdateBodyFromExisting` applies the same tax guard as `invoiceUpdate`: a kept tax stays visible, and a
+  record whose items a replacement would re-tax is refused with a `TypeError` unless the patch sets `taxPercent`.
 - `PaginatedList.collect()` returns `limited: true` when the caller's `limit` stopped the walk, so a list cut by the
   caller is told apart from one read to its end (`truncated` stays for a page limit).
 - `archiveThenDeleteProject` and `archiveThenDeleteClient` throw a `PartialOperationError` when the archive succeeded

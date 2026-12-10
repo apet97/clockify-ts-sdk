@@ -1,3 +1,4 @@
+import { keepInvoiceTaxes } from "./internal/invoice-taxes.js";
 import type { ClockifyApi, ClockifyRequestBody } from "./requests.js";
 
 type InvoiceUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateInvoicesRequest>;
@@ -69,7 +70,7 @@ export function invoiceUpdateBodyFromExisting(
         ...definedOnly(patch),
     };
 
-    return {
+    const body: InvoiceUpdateBody = {
         ...candidate,
         currency: requiredString(candidate.currency, "currency"),
         discountPercent: requiredNumber(candidate.discountPercent, "discountPercent"),
@@ -79,6 +80,10 @@ export function invoiceUpdateBodyFromExisting(
         tax2Percent: requiredNumber(candidate.tax2Percent, "tax2Percent"),
         taxPercent: requiredNumber(candidate.taxPercent, "taxPercent"),
     };
+    // The same tax guard as invoiceUpdate of ./updates; a refusal stays a TypeError, as this helper's errors are.
+    return keepInvoiceTaxes(body, existing, patch, (field) =>
+        new TypeError(`Cannot reconstruct invoice replacement: ${field} would change, because a replacement resets the taxes of the items. Pass taxPercent to change the tax on purpose.`),
+    );
 }
 
 function definedOnly(patch: object): Partial<InvoiceUpdateBody> {

@@ -1,4 +1,5 @@
 import { PartialOperationError } from "./errors.js";
+import { keepInvoiceTaxes } from "./internal/invoice-taxes.js";
 import { isRecord } from "./internal/is-record.js";
 import { findCustomField, findExpenseCategory, findHoliday } from "./lookup.js";
 import type { ClockifyRequestOptions } from "./request-options.js";
@@ -609,17 +610,7 @@ const isZeroFields = (value: unknown): boolean => isZeroField(value) || (Array.i
 export type InvoiceUpdateBody = ClockifyRequestBody<ClockifyApi.UpdateInvoicesRequest>;
 
 function keepTaxes(body: InvoiceUpdateBody, current: unknown, patch: Partial<InvoiceUpdateBody>): InvoiceUpdateBody {
-    const { taxPercent, tax2Percent } = body;
-    if (!taxPercent && !tax2Percent) return body;
-    const items = valueAt(current, "items");
-    const sameAsTax1 = oneOf("TAX1", ...(taxPercent ? [] : ["NONE"]), ...(tax2Percent ? [] : ["TAX1TAX2"]));
-    const keepsTaxes = (item: unknown): boolean => sameAsTax1(valueAt(item, "applyTaxes"));
-    if (patch.taxPercent === undefined && Array.isArray(items) && !items.every(keepsTaxes)) {
-        throw new UnsafeUpdateError("invoice", "items.applyTaxes");
-    }
-    const shown = [body.visibleZeroFields ?? []].flat();
-    if (!taxPercent || patch.visibleZeroFields !== undefined || shown.includes("TAX")) return body;
-    return { ...body, visibleZeroFields: [...shown, "TAX"] };
+    return keepInvoiceTaxes(body, current, patch, (field) => new UnsafeUpdateError("invoice", field));
 }
 
 export const invoiceUpdate = entityUpdate<

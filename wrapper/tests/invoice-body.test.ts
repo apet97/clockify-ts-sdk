@@ -29,7 +29,7 @@ function existingInvoice(): Record<string, unknown> {
         status: "SENT",
         subtotal: 90000,
         taxAmount: 1350,
-        items: [{ description: "Work", quantity: 1, unitPrice: 9000000 }],
+        items: [{ description: "Work", quantity: 1, unitPrice: 9000000, applyTaxes: "TAX1" }],
     };
 }
 
@@ -119,6 +119,7 @@ describe("invoiceUpdateBodyFromExisting", () => {
             subject: 0,
             taxType: "PERCENT",
             visibleZeroFields: "UNKNOWN",
+            tax: 0, // with a tax, TAX is added to visibleZeroFields (invoice-paths.test.ts)
         });
 
         for (const field of [
@@ -240,15 +241,17 @@ describe("invoiceUpdateBodyFromExisting", () => {
 
     it("keeps only supported visible-zero field values from the GET response", () => {
         expect(
-            invoiceUpdateBodyFromExisting({ ...existingInvoice(), visibleZeroFields: "TAX_2" })
+            invoiceUpdateBodyFromExisting({ ...existingInvoice(), tax: 0, visibleZeroFields: "TAX_2" })
                 .visibleZeroFields,
         ).toBe("TAX_2");
         const invalidString = invoiceUpdateBodyFromExisting({
             ...existingInvoice(),
+            tax: 0,
             visibleZeroFields: "UNKNOWN",
         });
         const invalidArray = invoiceUpdateBodyFromExisting({
             ...existingInvoice(),
+            tax: 0,
             visibleZeroFields: ["TAX", "UNKNOWN"],
         });
         expect(invalidString).not.toHaveProperty("visibleZeroFields");

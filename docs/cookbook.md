@@ -199,8 +199,10 @@ left unchanged — and the GET response reports tax/discount as ×100 integers
 while the PUT body wants `*Percent` floats. `invoiceUpdateBodyFromExisting`
 carries every editable field forward from the GET response and converts the
 percent scale, so a small patch cannot silently zero out tax or discount. It
-only builds a body. `invoiceUpdate` of `@apet97/clockify115-sdk/updates` reads,
-builds and sends, and also guards the taxes of the items, so prefer it to change
+applies the same tax guard as `invoiceUpdate` of `@apet97/clockify115-sdk/updates`:
+a kept tax stays visible (TAX is added to `visibleZeroFields`), and a record whose
+items a replacement would re-tax is refused unless the patch sets `taxPercent`. It
+only builds a body; `invoiceUpdate` reads, builds and sends, so prefer it to change
 an invoice:
 
 ```ts sdk-include=invoice-client.ts
