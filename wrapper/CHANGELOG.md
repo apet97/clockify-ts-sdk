@@ -45,6 +45,17 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
   and changes no retry default. The README section "Staying under the rate limit" gives rates per plan with their
   evidence.
 
+### Changed
+
+- Behaviour change for `retryMutationMethods` users and `retryPolicy` users who list `PUT` or `DELETE`: a `PUT` or
+  `DELETE` that received a 2xx status is never sent again, by either retry layer, whatever ends the call after the
+  status. A body cut off already ended it; a timeout that fires while an `afterResponse` hook runs or while the body
+  is read now ends it too. Such a write used to be sent again when its timeout fired: a `DELETE` then got a 404 and
+  reported a failure for a delete that had succeeded, and a `PUT` repeated a committed write. The call now rejects
+  after one dispatch with the `ClockifyApiTimeoutError`, whose new optional `statusCode` keeps the 2xx;
+  `classifyClockifyError` says `connection_error` with that `statusCode`, and `classifyWriteOutcome` says
+  `possibly-committed`. A `GET`, `HEAD` or `OPTIONS` whose 2xx body times out is retried as before.
+
 ### Deprecated
 
 - `invoiceItemUnitPriceToWire`, `invoiceItemUnitPriceFromWire` and `INVOICE_ITEM_UNIT_PRICE_WIRE_SCALE`. They keep
@@ -112,13 +123,6 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
   a 503. The mark of the earlier attempt used to live only on those objects, and a frozen one dropped it silently; it
   now lives in a `WeakSet` shared through the global symbol registry. A first attempt answered 404 stays
   `definitely-failed`.
-- An opted-in `PUT` or `DELETE` (`retryMutationMethods`, or a per-call `maxRetries` with `retryPolicy`) that the
-  server answered 2xx is sent once when its timeout fires while an `afterResponse` hook still runs, so before the SDK
-  reads the body: a body cut meanwhile goes unseen. The call rejects with that `ClockifyApiTimeoutError` after one
-  dispatch: `classifyClockifyError` says `connection_error` and `classifyWriteOutcome` `possibly-committed`. The
-  generated retry loop used to send it again and could hand back the second answer as a success. A timeout while the
-  SDK reads a 2xx body still retries an opted-in write, as before.
-
 ## [0.2.0] — 2026-12-10
 
 ### Added

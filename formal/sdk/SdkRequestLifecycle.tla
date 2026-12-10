@@ -39,7 +39,8 @@ CONSTANTS
     MUT_BodyCutRetriesWrite,
     MUT_UnsentIgnoresAmbiguity,
     MUT_TimeoutIgnoresUnsentMark,
-    MUT_TimeoutRetriesAnsweredWrite
+    MUT_TimeoutRetriesAnsweredWrite,
+    MUT_BodyTimeoutRetriesWrite
 
 AllMethods   == {"GET", "PUT", "DELETE", "POST", "PATCH"}
 ReadOnly     == {"GET", "HEAD", "OPTIONS"}
@@ -62,8 +63,8 @@ env   == <<method, rmm, policy, genMax, cMax, idem, path, redirectMode, body,
 gvars == <<gpc, gAttempt, gResp, winner, gAmbig, bodyRead>>
 cvars == <<cpc, cAttempt, cOut, cTemplateUsed, cApplied, cAmbig, cBlocked, cLate>>
 \* unsentTimeout is the NOT_SENT latch on the last timeout error; the rest are ghosts.
-\* cutSeen: a write answered 2xx lost its answer, so it applied or may have: its body was cut,
-\* or its timeout fired before the answer reached the generated loop (LostAnswer).
+\* cutSeen: a write that received a 2xx status lost its answer, so it applied or may have: its
+\* body was cut, or its timeout fired while a hook or the body read still ran (LostAnswer).
 ghost == <<dispatchedAfterAbort, authLeaked, replayFailedAfterDispatch, blockedSeen,
            dispatchAfterBlocked, cutSeen, dispatchAfterCut, unsentTimeout>>
 vars  == <<env, gvars, cvars, userAborted, dispatches, applied, final, ghost>>
@@ -90,14 +91,15 @@ CAmbigNext(g) == IF REVERT_F2 \/ MUT_NoComposedAmbiguous THEN cAmbig[g] ELSE cAm
 
 FinalLatched == ~REVERT_F2 /\ (gAmbig \/ cAmbig[gAttempt])
 
-\* The generated loop still waits for an attempt of a write that composed-fetch has seen
-\* answered 2xx: its afterResponse hook runs (cpc "post") or it is handing the answer over.
-\* composed-fetch marks the attempt (ANSWERED_2XX) before any hook runs, and the generated
-\* catch reads the mark while consume has not started, so a timeout that wins here ends the
-\* write. Once consume runs (gpc "consume"), a timeout keeps the opted-in retry and a cut
-\* body ends the write in GBodyReadFailed.
-LostAnswer == method \in Writes /\ gpc = "wait" /\ cOut[gAttempt] = "2xx"
-WriteAnswered == LostAnswer /\ ~MUT_TimeoutRetriesAnsweredWrite
+\* The current attempt of a write received a 2xx status. composed-fetch marks the attempt
+\* with it (ANSWERED_2XX) before any hook runs, and consume records it, so the generated
+\* catch never sends the write again, whatever ended the attempt: a timeout that wins while
+\* the afterResponse hook runs (gpc "wait") or while consume reads the body (gpc "consume").
+\* A cut body ends the write in GBodyReadFailed.
+LostAnswer == method \in Writes /\ cOut[gAttempt] = "2xx"
+WriteAnswered == LostAnswer
+    /\ ~(gpc = "wait" /\ MUT_TimeoutRetriesAnsweredWrite)
+    /\ ~(gpc = "consume" /\ MUT_BodyTimeoutRetriesWrite)
 
 Classify(mapping) ==
     CASE final = "api4xx" -> IF FinalLatched
@@ -528,7 +530,7 @@ ErrorBodyKeepsStatus ==
 
 BlockedRedirectIsTerminal == ~dispatchAfterBlocked
 
-\* A write answered 2xx was applied, or may have been: nothing sends it again once its body
-\* is cut, or once its timeout fires before the answer reached the generated loop.
+\* A write that received a 2xx status was applied, or may have been: nothing sends it again,
+\* whether its body is cut or its timeout fires while a hook or the body read still runs.
 BodyCutEndsWrite == ~dispatchAfterCut
 =============================================================================

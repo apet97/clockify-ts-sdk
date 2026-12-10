@@ -737,13 +737,16 @@ A connection that drops while the body of a 2xx is read is a transport failure
 too. A `GET`, `HEAD` or `OPTIONS` is sent again, like one that failed before
 the response headers, from the same budget as its status retries: `maxRetries`,
 or the `maxRetries` of a `retryPolicy`, whose `composedFetch` reads a typed
-call's body ahead while a retry remains. A write is never sent again for it,
-opt-in or not: its 2xx says the server applied it. The last cut rejects as a
-connection error that keeps the status. The same holds when the timeout fires
-while an `afterResponse` hook still runs on a write's 2xx answer, before the
-SDK reads the body: the write is not sent again, and the call rejects with the
-`ClockifyApiTimeoutError`. A timeout during the read of a 2xx body still
-retries an opted-in write. A body the SDK hands over as a stream,
+call's body ahead while a retry remains. So is a read whose 2xx body outlasts
+`timeoutInSeconds`.
+
+A `PUT` or `DELETE` that received a 2xx status is never sent again, by either
+retry layer, opted in or not: the 2xx says the server applied it. That holds
+whatever ends the call after the status: a body cut off, a timeout while an
+`afterResponse` hook still runs, or a timeout while the body is read. A cut
+rejects as a connection error that keeps the status; a timeout rejects with the
+`ClockifyApiTimeoutError`, whose `statusCode` keeps the 2xx. Both read
+`possibly-committed`. A body the SDK hands over as a stream,
 from `client.fetch()` or a binary operation, is never read ahead, so a cut
 there is the caller's own read error.
 

@@ -230,7 +230,11 @@ export function classifyClockifyError(err: unknown): ClockifyErrorClassification
         retryable: retryableForCode(code),
         message,
     });
-    if (promoted instanceof ClockifyApiTimeoutError) return classify("connection_error", promoted.message);
+    if (promoted instanceof ClockifyApiTimeoutError) {
+        const timedOut = classify("connection_error", promoted.message);
+        if (promoted.statusCode != null) timedOut.statusCode = promoted.statusCode;
+        return timedOut;
+    }
     if (!(promoted instanceof ClockifyApiError)) return undefined;
 
     const classification = classify(stableCodeForClockifyError(promoted), promoted.message);

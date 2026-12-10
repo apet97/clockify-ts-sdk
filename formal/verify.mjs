@@ -156,6 +156,8 @@ const MUTANT_RUNS = [
         "request.ts timer latches NOT_SENT without the pacer's mark on the attempt: a write that was sent and then timed out reads definitely failed"),
     m("mut-timeout-retries-answered-write", SDK, "sdk/sdk-full.cfg", { MUT_TimeoutRetriesAnsweredWrite: "TRUE" }, "BodyCutEndsWrite",
         "request.ts catch retries a write whose attempt was answered 2xx when its timeout wins while an afterResponse hook still runs: an opted-in PUT or DELETE the server applied is sent again"),
+    m("mut-body-timeout-retries-write", SDK, "sdk/sdk-full.cfg", { MUT_BodyTimeoutRetriesWrite: "TRUE" }, "BodyCutEndsWrite",
+        "request.ts catch retries a write whose attempt was answered 2xx when its timeout wins while consume reads the body: an opted-in PUT or DELETE the server applied is sent again"),
     m("revert-sdk-34", SDK, "sdk/sdk-full.cfg", { REVERT_LateResponseLeaks: "TRUE" }, "AbandonedResponseIsReleased",
         "SDK-34 fix reverted: composed-fetch.ts abortable() ignores a Response that resolves after the abort rejected the call"),
     m("revert-sdk-34-generated", SDK, "sdk/sdk-full.cfg", { REVERT_GenLateResponseLeaks: "TRUE" }, "AbandonedResponseIsReleased",
@@ -340,14 +342,17 @@ const ANCHORS = [
         'if (typeof target === "object" && target !== null) ambiguousWrites.add(target);',
         'return typeof target === "object" && target !== null && ambiguousWrites.has(target);',
     ]),
-    ...gen("G: a write whose 2xx answer has not reached consume is never sent again: composed-fetch marks the attempt before its hooks, and the catch reads the mark until consume starts (LostAnswer, WriteAnswered, BodyCutEndsWrite)", [
-        "let current: Request | undefined; let consuming = false; " +
-            "const answeredWrite = (): boolean => isWrite && !consuming && latched(current, ANSWERED_2XX) === true;",
-        "async (response): Promise<ExecuteOutcome<T>> => { consuming = true;",
-        "if (!mayRetry || attempt >= options.maxRetries || answeredWrite()) throw remember(cause);",
+    ...gen("G: a write that received a 2xx status is never sent again: composed-fetch marks the attempt with the status before its hooks, consume records it, the catch reads both and the timeout error keeps it (LostAnswer, WriteAnswered, BodyCutEndsWrite)", [
+        "let current: Request | undefined; let answeredStatus: number | undefined; " +
+            "const writeAnswer = (): number | undefined => { if (!isWrite) return undefined; const marked = latched(current, ANSWERED_2XX); " +
+            'return answeredStatus ?? (typeof marked === "number" ? marked : undefined); };',
+        "async (response): Promise<ExecuteOutcome<T>> => { if (response.ok) answeredStatus = response.status;",
+        "} catch (caught) { const answer = writeAnswer(); const cause = answer !== undefined && caught instanceof ClockifyApiTimeoutError && caught.statusCode === undefined " +
+            "? new ClockifyApiTimeoutError(caught.message, { cause: caught.cause, statusCode: answer }) : caught;",
+        "if (!mayRetry || attempt >= options.maxRetries || answer !== undefined) throw remember(cause);",
     ]),
     ...gen("G: the composed loop's latch on the attempt it was given reaches the template, whatever became of the error or response a hook was handed (CAmbigNext, FinalLatched)", [
-        "const send = async (attempt: Request): Promise<Response> => { current = attempt; consuming = false; if (options.readsWholeBody) latch(attempt, READS_WHOLE_BODY, true); " +
+        "const send = async (attempt: Request): Promise<Response> => { current = attempt; answeredStatus = undefined; if (options.readsWholeBody) latch(attempt, READS_WHOLE_BODY, true); " +
             "try { return await fetchFn(attempt); } finally { if (isAmbiguous(attempt)) resent(); } };",
         "outcome = await dispatchTemplate( send, template,",
     ]),
@@ -379,7 +384,7 @@ const ANCHORS = [
         "if (isBlockedRedirectError(cause)) throw remember(cause); " +
             "if (cause instanceof ClockifyApiTimeoutError && template.signal.aborted) throw cause; " +
             "if (isAbortError(cause)) throw cause; assertNotAborted(template.signal); " +
-            "if (!mayRetry || attempt >= options.maxRetries || answeredWrite()) throw remember(cause); resent(); " +
+            "if (!mayRetry || attempt >= options.maxRetries || answer !== undefined) throw remember(cause); resent(); " +
             "await abortableDelay(retryDelayMs(undefined, attempt), template.signal); continue;",
     ]),
     ...gen("G: every attempt dispatches a fresh clone (GStart)", [
@@ -505,10 +510,10 @@ const ANCHORS = [
             "const delayMs = computeRetryDelay(attempt, undefined, policy);",
         "if (!disposition.retry) { releaseReplay(template); return remember(disposition.response); } ambiguous ||= isWrite;",
     ]),
-    a("wrapper/composed-fetch.ts", "C: an attempt answered 2xx is marked on the input before any afterResponse hook runs, on both paths (CRespond 2xx, WriteAnswered)", [
+    a("wrapper/composed-fetch.ts", "C: an attempt answered 2xx is marked on the input with its status before any afterResponse hook runs, on both paths (CRespond 2xx, WriteAnswered)", [
         'const ANSWERED_2XX = Symbol.for("@apet97/clockify115-sdk.answered2xx");',
-        "if (response?.ok) latch(input, ANSWERED_2XX, true); const durationMs = Date.now() - start; await safeHook(hooks?.afterResponse, { ...ctx, response, durationMs });",
-        "const { response, durationMs } = outcome; if (response.ok) latch(input, ANSWERED_2XX, true); await safeHook(hooks?.afterResponse, { ...ctx, response, durationMs });",
+        "if (response?.ok) latch(input, ANSWERED_2XX, response.status); const durationMs = Date.now() - start; await safeHook(hooks?.afterResponse, { ...ctx, response, durationMs });",
+        "const { response, durationMs } = outcome; if (response.ok) latch(input, ANSWERED_2XX, response.status); await safeHook(hooks?.afterResponse, { ...ctx, response, durationMs });",
     ]),
     a("wrapper/composed-fetch.ts", "C: the ambiguity marks live in the shared WeakSet, so a hook that freezes the final Response or error cannot drop one (CAmbigNext, FinalLatched)", [
         'const ambiguousWrites = ((globalThis as Record<symbol, unknown>)[Symbol.for("@apet97/clockify115-sdk.ambiguousWrites")] ??= new WeakSet<object>()) as WeakSet<object>;',

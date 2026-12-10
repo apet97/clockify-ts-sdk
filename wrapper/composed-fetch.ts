@@ -192,8 +192,8 @@ export function getRequestIdFromError(err: unknown): string | undefined {
 const BLOCKED_REDIRECT = Symbol.for("@apet97/clockify115-sdk.blockedRedirect");
 // Set by the generated request on its attempt when it reads a 2xx body to the end.
 const READS_WHOLE_BODY = Symbol.for("@apet97/clockify115-sdk.readsWholeBody");
-// Set on the attempt before any hook runs once the server answered it 2xx: the generated loop never sends a write
-// again after that, even when its timeout wins while the hook runs.
+// The 2xx status of the attempt, set on it before any hook runs: the generated loop never sends a write again after
+// that, even when its timeout wins while the hook runs.
 const ANSWERED_2XX = Symbol.for("@apet97/clockify115-sdk.answered2xx");
 const READ_ONLY_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -281,7 +281,7 @@ async function runSingleAttempt(
         if (input instanceof Request) keepAbortable(response, input);
         assertNotRedirect(response, redirect);
         // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- out-of-contract fetch doubles
-        if (response?.ok) latch(input, ANSWERED_2XX, true);
+        if (response?.ok) latch(input, ANSWERED_2XX, response.status);
         const durationMs = Date.now() - start;
         await safeHook(hooks?.afterResponse, { ...ctx, response, durationMs });
         await emitResponseMetrics(hooks, ctx, response, durationMs);
@@ -445,7 +445,7 @@ async function runWithRetries(
             }
             case "response": {
                 const { response, durationMs } = outcome;
-                if (response.ok) latch(input, ANSWERED_2XX, true);
+                if (response.ok) latch(input, ANSWERED_2XX, response.status);
                 await safeHook(hooks?.afterResponse, { ...ctx, response, durationMs });
                 await emitResponseMetrics(hooks, ctx, response, durationMs);
                 const disposition = classifyResponseAttempt(

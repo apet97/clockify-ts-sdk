@@ -214,12 +214,17 @@ describe("a write whose 2xx body is cut off", () => {
     );
 });
 
-describe("a write answered 2xx whose attempt runs out of time while an afterResponse hook runs", () => {
+describe("a write answered 2xx whose attempt then runs out of time", () => {
     /** 200 and the start of the body, then the socket dies; every later request is answered in full. */
     const answeredThenCut = () => sequence((request, response) => {
         response.writeHead(200, { "content-type": "application/json", "content-length": "400" });
         response.write('{"id":');
         setTimeout(() => request.socket.destroy(), 25);
+    }, okBody);
+    /** 200 and the start of a body that never ends; every later request is answered in full. */
+    const answeredThenStalled = () => sequence((_request, response) => {
+        response.writeHead(200, { "content-type": "application/json" });
+        response.write('{"id":');
     }, okBody);
     // The generated loop owns the retries, or a retryPolicy does, or both do (a per-call maxRetries).
     const layers: Record<string, [Partial<CreateClockifyClientOptions>, Record<string, unknown>]> = {
@@ -235,7 +240,8 @@ describe("a write answered 2xx whose attempt runs out of time while an afterResp
     };
     const expectTerminalTimeout = (error: unknown) => {
         expect(error).toBeInstanceOf(ClockifyApiTimeoutError);
-        expect(classifyClockifyError(error)?.code).toBe("connection_error");
+        expect(error).toMatchObject({ statusCode: 200 });
+        expect(classifyClockifyError(error)).toMatchObject({ code: "connection_error", statusCode: 200 });
         expect(classifyWriteOutcome(error)).toBe("possibly-committed");
     };
 
@@ -248,6 +254,14 @@ describe("a write answered 2xx whose attempt runs out of time while an afterResp
             },
         };
         const error = await send(method!, server.environment, layer!, { hooks });
+
+        expect(server.hits()).toBe(1);
+        expectTerminalTimeout(error);
+    }, 15_000);
+
+    it.each(cases)("ends a %s after one dispatch when the timeout fires while its body is read, with %s", async (method, layer) => {
+        const server = await serve(answeredThenStalled());
+        const error = await send(method!, server.environment, layer!, {});
 
         expect(server.hits()).toBe(1);
         expectTerminalTimeout(error);
