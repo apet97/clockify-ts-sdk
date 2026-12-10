@@ -4,8 +4,8 @@
   "server": {
     "transport": "in_process",
     "entry": "dist",
-    "head": "bb2b5bbb",
-    "sourceCommit": "bb2b5bbb"
+    "head": "5d2b6f84",
+    "sourceCommit": "5d2b6f84"
   },
   "tokenMethod": "UTF-8 bytes / 4, rounded up: an estimate, not a tokenizer count",
   "surfaces": {
@@ -52,9 +52,9 @@
       "requests": 200,
       "refusedRequests": 17,
       "writesApplied": 41,
-      "resultTextBytes": 179422,
-      "resultStructuredBytes": 179422,
-      "resultTokensEstimate": 44856,
+      "resultTextBytes": 179212,
+      "resultStructuredBytes": 179212,
+      "resultTokensEstimate": 44803,
       "repeatedFailingCalls": 0,
       "deadEnds": 0,
       "needsInput": 154,
@@ -203,8 +203,8 @@
             "tool": "clockify_stop_work",
             "kind": "call",
             "ok": true,
-            "textBytes": 940,
-            "structuredBytes": 940,
+            "textBytes": 938,
+            "structuredBytes": 938,
             "requests": 6
           }
         ],
@@ -215,13 +215,13 @@
           "writesApplied": 2
         },
         "resultBytes": {
-          "text": 940,
-          "structured": 940,
-          "maxText": 940
+          "text": 938,
+          "structured": 938,
+          "maxText": 938
         },
         "tokensEstimate": {
           "results": 235,
-          "withList": 3745
+          "withList": 3744
         },
         "repeatedFailingCalls": 0,
         "followedNotAsGiven": [],
@@ -249,8 +249,8 @@
             "tool": "clockify_switch_work",
             "kind": "call",
             "ok": true,
-            "textBytes": 2501,
-            "structuredBytes": 2501,
+            "textBytes": 2499,
+            "structuredBytes": 2499,
             "requests": 6
           }
         ],
@@ -261,13 +261,13 @@
           "writesApplied": 2
         },
         "resultBytes": {
-          "text": 2501,
-          "structured": 2501,
-          "maxText": 2501
+          "text": 2499,
+          "structured": 2499,
+          "maxText": 2499
         },
         "tokensEstimate": {
-          "results": 626,
-          "withList": 4135
+          "results": 625,
+          "withList": 4134
         },
         "repeatedFailingCalls": 0,
         "followedNotAsGiven": [],
@@ -2317,8 +2317,8 @@
             "tool": "clockify_stop_work",
             "kind": "call",
             "ok": true,
-            "textBytes": 803,
-            "structuredBytes": 803,
+            "textBytes": 801,
+            "structuredBytes": 801,
             "requests": 3
           }
         ],
@@ -2329,12 +2329,12 @@
           "writesApplied": 1
         },
         "resultBytes": {
-          "text": 4802,
-          "structured": 4802,
+          "text": 4800,
+          "structured": 4800,
           "maxText": 3999
         },
         "tokensEstimate": {
-          "results": 1201,
+          "results": 1200,
           "withList": 4710
         },
         "repeatedFailingCalls": 0,
@@ -3147,24 +3147,24 @@
             "tool": "clockify_review_week",
             "kind": "call",
             "ok": true,
-            "textBytes": 6904,
-            "structuredBytes": 6904,
+            "textBytes": 6929,
+            "structuredBytes": 6929,
             "requests": 4
           },
           {
             "tool": "clockify_review_week",
             "kind": "follow",
             "ok": true,
-            "textBytes": 40939,
-            "structuredBytes": 40939,
+            "textBytes": 40837,
+            "structuredBytes": 40837,
             "requests": 1
           },
           {
             "tool": "clockify_review_week",
             "kind": "follow",
             "ok": true,
-            "textBytes": 14811,
-            "structuredBytes": 14811,
+            "textBytes": 14684,
+            "structuredBytes": 14684,
             "requests": 1
           }
         ],
@@ -3175,13 +3175,13 @@
           "writesApplied": 0
         },
         "resultBytes": {
-          "text": 62654,
-          "structured": 62654,
-          "maxText": 40939
+          "text": 62450,
+          "structured": 62450,
+          "maxText": 40837
         },
         "tokensEstimate": {
-          "results": 15664,
-          "withList": 19173
+          "results": 15613,
+          "withList": 19122
         },
         "repeatedFailingCalls": 0,
         "followedNotAsGiven": [],

@@ -1,8 +1,8 @@
-# Clockify115 MCP agent qualification at `bb2b5bbb`
+# Clockify115 MCP agent qualification at `5d2b6f84`
 
 Scripted tool calls against the role-aware mock Clockify. The numbers describe the server's contract and cost for fixed scripts; they are not a measure of any model.
 
-Server source last changed in `bb2b5bbb`; run at `bb2b5bbb` over the in-process transport. Tokens: UTF-8 bytes / 4, rounded up: an estimate, not a tokenizer count.
+Server source last changed in `5d2b6f84`; run at `5d2b6f84` over the in-process transport. Tokens: UTF-8 bytes / 4, rounded up: an estimate, not a tokenizer count.
 
 ## Outcome classes
 
@@ -27,9 +27,9 @@ Server source last changed in `bb2b5bbb`; run at `bb2b5bbb` over the in-process 
 | Clockify requests | 200 | 17 |
 | refused requests | 17 | 5 |
 | writes applied | 41 | 4 |
-| result text bytes | 179422 | 12490 |
-| result structuredContent bytes | 179422 | 12490 |
-| result tokens (est.) | 44856 | 3123 |
+| result text bytes | 179212 | 12490 |
+| result structuredContent bytes | 179212 | 12490 |
+| result tokens (est.) | 44803 | 3123 |
 | dead-end next actions | 0 | 0 |
 | next actions needing named input | 154 | 1 |
 | repeated identical failing calls | 0 | 0 |
@@ -41,7 +41,7 @@ Runs whose observed class is completed. Result bytes are the text content of eve
 
 | surface | runs | calls (mean) | result text bytes (median / max) | est. tokens with tools/list (median / max) |
 |---|---:|---:|---:|---:|
-| lean | 32 | 2.0 | 2037 / 62654 | 4019 / 19173 |
+| lean | 32 | 2.0 | 2037 / 62450 | 4019 / 19122 |
 | full | 3 | 2.3 | 2918 / 3518 | 31597 / 31747 |
 
 ## Next actions that name the input they need
