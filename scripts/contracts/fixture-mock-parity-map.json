@@ -32,7 +32,7 @@
     {
       "fixture": "spec/evidence/fixtures/invoice-item.unitprice.json",
       "operationId": "addInvoiceItem",
-      "reason": "Mock does not implement POST /invoices/{id}/items; unitPrice /100 is asserted in scripts/check-replay-fixtures.mjs plus a source-grep tripwire."
+      "reason": "The fixture is one item, and POST /invoices/{id}/items answers with the whole invoice (the mock does too, computing amount = quantity × unitPrice / 100); the item encoding is asserted in scripts/check-replay-fixtures.mjs plus a source-grep tripwire."
     },
     {
       "fixture": "spec/evidence/fixtures/shared-report.data.json",

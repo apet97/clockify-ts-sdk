@@ -350,6 +350,47 @@ export function createMockClockifyServer(options = {}) {
                     json(res, 200, invoice);
                     return;
                 }
+                // Measured 2026-12-10: an item's quantity is ×100 on the wire and its unitPrice is plain minor units, so
+                // amount = quantity × unitPrice / 100; the answer is the invoice. Taxes are not totalled here.
+                if (req.method === "POST" && resource === "invoices" && rest[2] === "items" && rest.length === 3) {
+                    const body = await readBody(req);
+                    const invoice = state.invoices.find((inv) => inv.id === id);
+                    if (!invoice) {
+                        notFound(res);
+                        return;
+                    }
+                    const items = invoice.items ?? [];
+                    const item = {
+                        order: items.length + 1,
+                        description: body.description,
+                        itemType: body.itemType,
+                        applyTaxes: body.applyTaxes ?? "NONE",
+                        quantity: body.quantity,
+                        unitPrice: body.unitPrice,
+                        amount: Math.round((body.quantity * body.unitPrice) / 100),
+                    };
+                    invoice.items = [...items, item];
+                    invoice.subtotal = invoice.items.reduce((sum, line) => sum + (line.amount ?? 0), 0);
+                    json(res, 200, invoice);
+                    return;
+                }
+                // Measured 2026-12-10: PAID follows payments and a manual PAID is refused; SENT answers 200 with no body.
+                if (req.method === "PATCH" && resource === "invoices" && rest[2] === "status" && rest.length === 3) {
+                    const body = await readBody(req);
+                    const invoice = state.invoices.find((inv) => inv.id === id);
+                    if (!invoice) {
+                        notFound(res);
+                        return;
+                    }
+                    if (body.invoiceStatus === "PAID") {
+                        json(res, 400, { message: "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.", code: 501 });
+                        return;
+                    }
+                    invoice.status = body.invoiceStatus;
+                    res.writeHead(200);
+                    res.end();
+                    return;
+                }
                 if (req.method === "GET" && resource === "invoices" && id) {
                     const invoice = state.invoices.find((inv) => inv.id === id);
                     if (!invoice) {
@@ -363,7 +404,18 @@ export function createMockClockifyServer(options = {}) {
                     const body = await readBody(req);
                     state.lastInvoicePut = body;
                     const invoice = state.invoices.find((inv) => inv.id === id);
-                    if (invoice) Object.assign(invoice, body);
+                    // Measured 2026-12-10: the percents are stored and read back ×100 under their read names, and a
+                    // taxPercent above 0 sets applyTaxes of every item to TAX1.
+                    const { taxPercent, tax2Percent, discountPercent, ...fields } = body;
+                    const percents = Object.fromEntries(
+                        [["tax", taxPercent], ["tax2", tax2Percent], ["discount", discountPercent]]
+                            .filter(([, value]) => typeof value === "number")
+                            .map(([key, value]) => [key, Math.round(value * 100)]),
+                    );
+                    if (invoice) {
+                        Object.assign(invoice, fields, percents);
+                        if (taxPercent > 0 && invoice.items) invoice.items = invoice.items.map((item) => ({ ...item, applyTaxes: "TAX1" }));
+                    }
                     json(res, 200, invoice ?? { id, ...body });
                     return;
                 }
@@ -1011,6 +1063,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
         }
         // The owner's invoice is left to the default route, which keeps it.
         if (resource === "invoices" && rest.length === 1 && method === "POST" && !owner) return ifMeasured("invoice.create", () => ({}));
+        if (resource === "invoices" && rest.length === 3 && sub === "items" && method === "POST" && !owner) return ifMeasured("invoice.item_add", () => ({}));
         if (resource === "projects" && id === "from-template" && rest.length === 2 && method === "POST" && measured("project.create_from_template")) {
             const body = await readBody(req);
             return answer("project.create_from_template", () => {

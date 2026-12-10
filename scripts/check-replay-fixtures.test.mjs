@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 
-test("invoice replay rejects a quantity-one wire amount with the wrong scale", async t => {
+test("invoice replay rejects a wire amount that is not quantity × unitPrice / 100", async t => {
     const read = fs.readFileSync.bind(fs);
     t.mock.method(fs, "readFileSync", (file, ...args) => {
         const data = read(file, ...args);

@@ -699,3 +699,30 @@ test("the routes of the last round answer as measured: entries deleted at once, 
         assert.equal(mock.state.projects.some((item) => item.name === "From a template"), true);
     });
 });
+
+// Measured 2026-12-10 in the role-test workspace (write_semantics rows and the C2 follow-up).
+test("invoice items, a taxed update and a manual PAID answer as measured", async () => {
+    await withMock(null, async ({ workspace, call }) => {
+        const invoice = workspace + "/invoices/000000000000000000000401";
+        const added = await call("POST", invoice + "/items", { description: "Service", itemType: "Service", quantity: 150, unitPrice: 123456, applyTaxes: "NONE" });
+        assert.equal(added.status, 200);
+        const { quantity, unitPrice, amount, applyTaxes } = added.body.items.at(-1);
+        assert.deepEqual({ quantity, unitPrice, amount, applyTaxes }, { quantity: 150, unitPrice: 123456, amount: 185184, applyTaxes: "NONE" });
+        assert.equal(added.body.subtotal, 185184);
+
+        const { body: read } = await call("GET", invoice);
+        const replacement = { currency: read.currency, number: read.number, issuedDate: read.issuedDate, dueDate: read.dueDate, discountPercent: 0, tax2Percent: 0, taxPercent: 10 };
+        assert.equal((await call("PUT", invoice, replacement)).status, 200);
+        const { body: taxed } = await call("GET", invoice);
+        assert.deepEqual([taxed.items.map((item) => item.applyTaxes), taxed.tax, taxed.taxPercent], [["TAX1"], 1000, undefined]);
+
+        const paid = await call("PATCH", invoice + "/status", { invoiceStatus: "PAID" });
+        assert.deepEqual([paid.status, paid.body], [400, { message: "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.", code: 501 }]);
+        assert.equal((await call("PATCH", invoice + "/status", { invoiceStatus: "SENT" })).status, 200);
+        assert.equal((await call("GET", invoice)).body.status, "SENT");
+    });
+    await withMock({ role: "member" }, async ({ mock, workspace, call }) => {
+        const added = await call("POST", workspace + "/invoices/000000000000000000000401/items", { description: "Service", itemType: "Service", quantity: 100, unitPrice: 5000 });
+        assert.deepEqual([added.status, added.body, mock.requests.at(-1).case], [403, DENIED, "invoice.item_add"]);
+    });
+});

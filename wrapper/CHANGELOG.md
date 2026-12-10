@@ -5,12 +5,31 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ## [Unreleased]
 
+### Added
+
+- `invoiceItemToWire` and `invoiceItemFromWire` (and the `InvoiceItemAmounts` type) in `@apet97/clockify115-sdk/money`
+  and the package root. Measured on 2026-12-10, Clockify reads an invoice item's `quantity` ×100 and its `unitPrice` in
+  plain minor units: `{quantity: 100, unitPrice: 5000}` prints 1.00 × 50.00 = 50.00 on the invoice.
+  `invoiceItemToWire({quantity: 3, unitPrice: 5000})` sends `{quantity: 300, unitPrice: 5000}`; a fractional quantity
+  such as 1.5 hours is sent as 150. `invoiceItemFromWire` reads an item back in units and minor units.
+
+### Deprecated
+
+- `invoiceItemUnitPriceToWire`, `invoiceItemUnitPriceFromWire` and `INVOICE_ITEM_UNIT_PRICE_WIRE_SCALE`. They keep
+  their behaviour, so an item built with them still has the right amount, but the invoice prints the wrong line: a
+  3 × 50.00 item sent as quantity 3 with `invoiceItemUnitPriceToWire(5000)` prints as 0.03 × 5,000.00, and
+  `invoiceItemUnitPriceFromWire` reads a unit price back 100 times too small. Use `invoiceItemToWire` and
+  `invoiceItemFromWire`.
+
 ### Fixed
 
 - `approvals.resubmit` and `approvals.resubmitForUser` take `type`, `TIMESHEET` or `EXPENSE`, and send it from the flat
   form as well as from `body`. Clockify answers 400 "type is null but nullable is false" without it, so the request
   types now require it; a call without it never succeeded. `ClockifyApi.ResubmitApprovalRequestRequest` describes the body,
   and `callOperation` refuses a body without `type` before sending it. Submitting still needs no `type`.
+- The `invalid_request` recovery covers Clockify's refusal of a manual `PAID` invoice status ("Not explicitly possible to
+  change to this status"): record a payment of the balance, because Clockify sets `PAID` and `PARTIALLY_PAID` from the
+  payments. The error class is unchanged.
 - The README no longer suggests reading `X-RateLimit-Remaining`: Clockify documents no rate-limit header, and a 429 seen
   in production had none, so the client backs off exponentially.
 

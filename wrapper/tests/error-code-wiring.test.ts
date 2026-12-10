@@ -249,6 +249,21 @@ describe("error-code wiring: reachable codes are actually emitted", () => {
         expect(classified?.recovery).toMatch(/expenseApprovalSettings\.approvalPeriod/);
     });
 
+    it("invalid_request: a refused PAID status carries the add-a-payment recovery", () => {
+        const classified = classifyClockifyError(
+            new ClockifyApiError({
+                statusCode: 400,
+                body: {
+                    message:
+                        "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+                    code: 501,
+                },
+            }),
+        );
+        expect(classified?.code).toBe("invalid_request");
+        expect(classified?.recovery).toMatch(/payment of the balance/);
+    });
+
     it("unrelated 400 still stays invalid_request", () => {
         expect(getStableErrorCode(new ClockifyApiError({ statusCode: 400, message: "name is required" }))).toBe(
             "invalid_request",

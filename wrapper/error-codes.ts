@@ -21,7 +21,7 @@ export const CLOCKIFY_ERROR_CODES = [
             "mcp"
         ],
         "meaning": "The request is malformed, missing required fields, or locally invalid before Clockify accepts it, including \"Approval period has changed, please update your app version.\" when an approval request's period does not match the workspace approval period.",
-        "recovery": "Fix the request fields, IDs, dates, pagination values, or enum values, then retry. For \"Approval period has changed\", send the period matching the workspace's approvalSettings.approvalPeriod (expense approvals: expenseApprovalSettings.approvalPeriod); read it from the workspace settings first.",
+        "recovery": "Fix the request fields, IDs, dates, pagination values, or enum values, then retry. For \"Approval period has changed\", send the period matching the workspace's approvalSettings.approvalPeriod (expense approvals: expenseApprovalSettings.approvalPeriod); read it from the workspace settings first. For \"Not explicitly possible to change to this status\" on an invoice, record a payment of the balance instead: Clockify sets PAID and PARTIALLY_PAID from the payments.",
         "reachable": true
     },
     {

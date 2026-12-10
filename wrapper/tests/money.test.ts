@@ -4,6 +4,8 @@ import {
     CLOCKIFY_AMOUNT_UNITS,
     INVOICE_ITEM_UNIT_PRICE_WIRE_SCALE,
     expenseAmountToWire,
+    invoiceItemFromWire,
+    invoiceItemToWire,
     invoiceItemUnitPriceFromWire,
     invoiceItemUnitPriceToWire,
     toMajor,
@@ -69,8 +71,8 @@ describe("expenseAmountToWire", () => {
     });
 });
 
-describe("invoice item unitPrice wire scale", () => {
-    it("is minor×100 (hundredths of a cent) on the wire", () => {
+describe("deprecated invoiceItemUnitPrice helpers keep their behaviour", () => {
+    it("scale a unit price by 100", () => {
         expect(INVOICE_ITEM_UNIT_PRICE_WIRE_SCALE).toBe(100);
         expect(invoiceItemUnitPriceToWire(12500)).toBe(1_250_000);
         expect(invoiceItemUnitPriceFromWire(1_250_000)).toBe(12500);
@@ -78,6 +80,47 @@ describe("invoice item unitPrice wire scale", () => {
 
     it("round-trips a unit price through the wire scale", () => {
         expect(invoiceItemUnitPriceFromWire(invoiceItemUnitPriceToWire(500))).toBe(500);
+    });
+
+    it("give the same total as the item encoding, because amount = quantity × unitPrice / 100", () => {
+        const amount = (item: { quantity: number; unitPrice: number }) => (item.quantity * item.unitPrice) / 100;
+        expect(amount({ quantity: 3, unitPrice: invoiceItemUnitPriceToWire(5000) })).toBe(15000);
+        expect(amount(invoiceItemToWire({ quantity: 3, unitPrice: 5000 }))).toBe(15000);
+    });
+});
+
+// Measured 2026-12-10: {quantity: 100, unitPrice: 5000} prints QUANTITY 1.00, UNIT PRICE 50.00, AMOUNT 50.00 on the invoice,
+// and {quantity: 150, unitPrice: 123456} has amount 185184.
+describe("invoice item wire encoding", () => {
+    it("sends the quantity ×100 and the unit price in minor units unchanged", () => {
+        expect(invoiceItemToWire({ quantity: 3, unitPrice: 5000 })).toEqual({ quantity: 300, unitPrice: 5000 });
+        expect(invoiceItemToWire({ quantity: 1, unitPrice: 5000 })).toEqual({ quantity: 100, unitPrice: 5000 });
+    });
+
+    it("sends a fractional quantity such as 1.5 hours as an integer", () => {
+        expect(invoiceItemToWire({ quantity: 1.5, unitPrice: 123456 })).toEqual({ quantity: 150, unitPrice: 123456 });
+        expect(invoiceItemToWire({ quantity: 0.1, unitPrice: 100 }).quantity).toBe(10);
+        expect(invoiceItemToWire({ quantity: 1.005, unitPrice: 100 }).quantity).toBe(101);
+    });
+
+    it("reads a wire item back in units and minor units", () => {
+        expect(invoiceItemFromWire({ quantity: 150, unitPrice: 123456 })).toEqual({ quantity: 1.5, unitPrice: 123456 });
+        expect(invoiceItemFromWire({ quantity: 100, unitPrice: 5000 })).toEqual({ quantity: 1, unitPrice: 5000 });
+    });
+
+    it("keeps the other fields of the item in both directions", () => {
+        const line = { description: "Consulting", itemType: "Service", applyTaxes: "NONE", quantity: 3, unitPrice: 5000 };
+        const wire = invoiceItemToWire(line);
+        expect(wire).toEqual({ ...line, quantity: 300 });
+        expect(invoiceItemFromWire({ ...wire, amount: 15000 })).toEqual({ ...line, amount: 15000 });
+    });
+
+    it("refuses a unit price that is not whole minor units and a quantity outside the exact-integer envelope", () => {
+        expect(() => invoiceItemToWire({ quantity: 1, unitPrice: 50.5 })).toThrow(RangeError);
+        expect(() => invoiceItemToWire({ quantity: Number.MAX_SAFE_INTEGER, unitPrice: 1 })).toThrow(RangeError);
+        expect(() => invoiceItemToWire({ quantity: Number.NaN, unitPrice: 1 })).toThrow(RangeError);
+        expect(() => invoiceItemToWire({ quantity: "3" as unknown as number, unitPrice: 1 })).toThrow(TypeError);
+        expect(() => invoiceItemFromWire({ quantity: 1.5, unitPrice: 1 })).toThrow(RangeError);
     });
 });
 

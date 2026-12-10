@@ -125,15 +125,17 @@ if (!resolvedProject.ok) throw new Error(resolvedProject.clarify.clarify);
 Use the helper subpaths for wire-safe values before calling generated resource
 methods: money scaling, report filters, date ranges, and bounded bulk work.
 
-The money helpers (`toMinor`, `toMajor`, `invoiceItemUnitPriceToWire`,
-`invoiceItemUnitPriceFromWire`) enforce one exact-integer envelope on every
+The money helpers (`toMinor`, `toMajor`, `invoiceItemToWire`,
+`invoiceItemFromWire`) enforce one exact-integer envelope on every
 minor-unit amount they scale: `Number.isSafeInteger`'s ±2^53−1 range. A value
 outside it has already lost precision, so the helper throws `RangeError`
-instead of returning a silently wrong amount.
+instead of returning a silently wrong amount. `invoiceItemToWire` takes an
+item's quantity in units or hours (1.5 is an hour and a half) and its unit price
+in minor units, and sends the quantity ×100, as Clockify stores it.
 
 ```ts sdk-include=sdk-helper-cookbook.ts
 const cents = toMinor(129.5, "major");
-const invoiceUnitPrice = invoiceItemUnitPriceToWire(cents);
+const invoiceLine = invoiceItemToWire({ quantity: 1.5, unitPrice: cents });
 const lastWeek = resolvePeriod(new Date("2026-06-19T12:00:00.000Z"), "last_week");
 
 const reportFilter = detailedFilter({ page: 1, pageSize: 50 });
