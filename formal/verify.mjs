@@ -30,7 +30,7 @@ TLA2TOOLS_JAR names another jar; a different sha256 is then a warning.`;
 
 const FORMAL = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(FORMAL, "..");
-const SYNC_COMMIT = "61e3afd5f6ce558c72bc244f3fa171a7877fcf53";
+const SYNC_COMMIT = "5bfec061f50dd3962c88ba3013154d3657ea0160";
 const JAR_VERSION = "v1.7.4";
 const JAR_SHA256 = "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88";
 const DEFAULT_JAR = path.join(homedir(), ".cache", "tla2tools", JAR_VERSION, "tla2tools.jar");
@@ -111,6 +111,8 @@ const MUTANT_RUNS = [
     m("mut-write-mark-lookup", RECOVERY, RECOVERY_CFG, { MarkLookup: "TRUE" }, "DispatchedWriteRecovery", "mark a failed lookup as a dispatched write"),
     m("mut-write-shared", RECOVERY, RECOVERY_CFG, { ShareContext: "TRUE" }, "DispatchedWriteRecovery", "share the verification flag across invocations"),
     m("mut-write-ignore-mark", RECOVERY, RECOVERY_CFG, { IgnoreMark: "TRUE" }, "DispatchedWriteRecovery", "return ordinary recovery after an ambiguous write"),
+    m("mut-write-keep-write-action", RECOVERY, RECOVERY_CFG, { KeepWriteAction: "TRUE" }, "DispatchedWriteRecovery", "keep a write action in the read-back override"),
+    m("mut-write-forbidden-drops-read-back", RECOVERY, RECOVERY_CFG, { ForbiddenDropsReadBack: "TRUE" }, "DispatchedWriteRecovery", "replace the read-back with the 403 explanation"),
     m("mut-key-unverified", API_KEY, API_KEY_CFG, { SkipVerification: "TRUE" }, "VerifiedOwners", "admit without an authenticated key"),
     m("mut-key-unbounded", API_KEY, API_KEY_CFG, { UnboundedGrace: "TRUE" }, "StaleAdmissionBound", "admit indefinitely on an old success"),
     m("mut-key-negative", API_KEY, API_KEY_CFG, { AcceptNegative: "TRUE" }, "NegativeDenied", "treat a definitive 401 as positive"),
@@ -519,10 +521,15 @@ const ANCHORS = [
         'await connection.query("BEGIN");',
         'await connection.query("COMMIT");',
     ]),
-    a("mcp/src/result.ts", "dispatchedWrite, errorResult and invokeTool: invocation-local read-back recovery", [
+    a("mcp/src/result.ts", "dispatchedWrite, errorResult, explainForbidden and invokeTool: invocation-local read-back recovery", [
         "if (outcome && classifyWriteOutcome(cause) !== \"definitely-failed\") { outcome.needsVerification = true;",
-        "if (!acknowledged && writeOutcome.getStore()?.needsVerification) { envelope.recovery = { retryable: false,",
-        "const call = () => readOnlyCall.run(isReadOnly(server), run);",
+        "if (!acknowledged && writeOutcome.getStore()?.needsVerification) {",
+        "const { tool, args } = envelope.recovery ?? {}; envelope.recovery = { retryable: false,",
+        '...(tool !== undefined && riskForTool(tool) === "read" && { tool, ...(args && { args }) }),',
+        "const specific = envelope.changed !== undefined || envelope.recovery?.tool !== undefined || writeOutcome.getStore()?.needsVerification === true;",
+        ": { hint: explanation, retryable: false };",
+        "result = errorResult(name, err, recovery); } try { await explainForbidden(server, name, result);",
+        "const call = () => delegatingSurface.run(surface, () => readOnlyCall.run(isReadOnly(server), run));",
         'risk === "read" ? call() : writeOutcome.run({ needsVerification: false }, call)',
     ]),
     a("mcp/src/result.ts", "defineGuardedTool: same scope at issue and consume, execute the stored preview", [
@@ -649,7 +656,7 @@ const COVERAGE = [
     ["mcp/src/http-auth.ts", "probeKey, remember, keyVerifier", VERIFY_KEY, "Start, Finish, Remember"],
     ["mcp/src/http-auth.ts", "apiKeyStrategy", API_KEY, "Request, Sweep"],
     ["mcp/src/orchestration/confirmation.ts", "forBinding, issueBound, makeRoom, deleteStored, transitionConsume, pruneExpired", API_KEY, "Request, MakeRoom, Consume, Sweep, Tick"],
-    ["mcp/src/result.ts", "dispatchedWrite, invokeTool, errorResult", RECOVERY, "Fail, ErrorResult"],
+    ["mcp/src/result.ts", "dispatchedWrite, invokeTool, errorResult, explainForbidden", RECOVERY, "Fail, ErrorResult"],
     ["mcp/src/result.ts", "classifyGuardedCall, defineGuardedTool, confirmationStore", CONFIRM, "IssueCommit, ConsumeDelete, Execute"],
     ["mcp/src/tool-authorization.ts", "authorizeToolRequest, configureToolAuthorization", CONFIRM, "Load, RefusedAtOnce"],
     ["mcp/src/server.ts", "buildServer", CONFIRM, "Load, RefusedAtOnce"],
