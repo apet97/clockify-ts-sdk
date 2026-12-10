@@ -23,23 +23,53 @@ interface Budget {
 
 const budgets = new AsyncLocalStorage<Budget>();
 
+/** The refusal each stand-in 429 answers for, by its headers, which the SDK keeps as its error's rawResponse.headers. */
+const refusals = new WeakMap<object, RateLimitError>();
+
 /** Runs one tool call with its own rate-limit wait budget; a nested call shares the outer one. */
 export function withRateLimitBudget<T>(run: () => T): T {
     return budgets.getStore() ? run() : budgets.run({ waitedMs: 0, attempts: new Map() }, run);
 }
 
 /**
+ * The RateLimitError a refused read ended with, for an error the SDK made of a stand-in 429; any other error as it is.
+ * The refusal keeps Clockify's own answer and wait.
+ */
+export function rateLimitRefusal(err: unknown): unknown {
+    const headers = (err as { rawResponse?: { headers?: unknown } } | null)?.rawResponse?.headers;
+    return (typeof headers === "object" && headers !== null && refusals.get(headers)) || err;
+}
+
+/**
+ * A 429 that stands in for the call's refusal of a read. "Retry-After: 0" makes the SDK retry it at once rather than
+ * back off: each retry meets the refusal again, unsent, and the read ends without sleeping past the budget.
+ */
+function refusedRead(refused: RateLimitError): Response {
+    const response = new Response(null, { status: 429, headers: { "Retry-After": "0" } });
+    refusals.set(response.headers, refused);
+    return response;
+}
+
+/**
  * Counts what each 429 on a read will make the SDK wait. Once that would pass the call's budget, the 429 ends the
- * call: it is thrown as the SDK's RateLimitError, which the SDK's retries of the request then meet again without a
- * request being sent. Outside a tool call, and for writes (which the SDK does not retry), responses pass unchanged.
+ * call: the read is answered with a stand-in 429 that the SDK retries at once (see {@link refusedRead}), and every
+ * later request of the call is refused unsent, a read the same way and a write (which the SDK does not retry) with the
+ * RateLimitError. {@link rateLimitRefusal} reads the SDK's error back as that RateLimitError. Outside a tool call, and
+ * for writes, responses pass unchanged.
  */
 export function rateLimitBudgetFetch(dispatch: typeof fetch): typeof fetch {
     return async (input, init) => {
         const budget = budgets.getStore();
-        if (budget?.refused) throw budget.refused;
-        const response = await dispatch(input, init);
         const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
-        if (!budget || response.status !== 429 || !RETRIED_METHODS.has(method)) return response;
+        const retried = RETRIED_METHODS.has(method);
+        if (budget?.refused) {
+            if (retried) return refusedRead(budget.refused);
+            throw budget.refused;
+        }
+        const response = await dispatch(input, init);
+        if (!budget || response.status !== 429 || !retried) return response;
+        // A parallel read was refused while this one was out: it ends too, without its wait.
+        if (budget.refused) return refusedRead(budget.refused);
         const url = input instanceof Request ? input.url : String(input);
         const attempt = budget.attempts.get(url) ?? 0;
         budget.attempts.set(url, attempt + 1);
@@ -59,6 +89,6 @@ export function rateLimitBudgetFetch(dispatch: typeof fetch): typeof fetch {
         }
         const body: unknown = await response.json().catch(() => undefined);
         budget.refused = new RateLimitError({ statusCode: 429, body, rawResponse });
-        throw budget.refused;
+        return refusedRead(budget.refused);
     };
 }

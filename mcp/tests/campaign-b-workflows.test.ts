@@ -43,6 +43,38 @@ it("MCP-23 distinguishes hidden issues from a clean day", async () => {
     }
 });
 
+it("BFIX2 B-03 the offered review continuation reads every issue once and then stops, entries at one instant included", async () => {
+    const at = (second: number) => `${day}T12:00:0${second}Z`;
+    const entry = (start: string, description = "work") => ({ id: id(), description, timeInterval: { start, end: `${day}T13:00:00Z` } });
+    const cases = [
+        // One second apart, one row a page.
+        { entries: [entry(at(0)), entry(at(1))], maxRows: 1 },
+        // 101 entries that start at one instant, 100 rows a page.
+        { entries: Array.from({ length: 101 }, () => entry(at(0))), maxRows: 100 },
+        // Ties across several pages, then an entry with two issues.
+        { entries: [...Array.from({ length: 230 }, () => entry(at(0))), entry(at(1)), entry(at(1), "")], maxRows: 15 },
+    ];
+    for (const { entries, maxRows } of cases) {
+        await close();
+        const call = await session({ timeEntries: { listForUser: () => page(entries, true) } });
+        const seeded = entries.flatMap((item) => [...(item.description ? [] : ["missing_description"]), "missing_project"].map((code) => `${item.id} ${code}`));
+        const seen: string[] = [];
+        let receipt = await call("clockify_review_day", { date: day, max_rows: maxRows });
+        for (let follow = 0; ; follow += 1) {
+            const { issues } = receipt.data as { issues: Array<{ code: string; entry_id: string }> };
+            if (follow > 0) expect(issues.length).toBeLessThanOrEqual(100);
+            seen.push(...issues.map((issue) => `${issue.entry_id} ${issue.code}`));
+            const next = (receipt.next as Array<{ tool: string; args: Record<string, unknown> }>).find((action) => action.tool === "clockify_review_day");
+            if (!next) break;
+            expect(follow, "follow-ups").toBeLessThan(5);
+            expect(next.args.max_rows).toBeLessThanOrEqual(100);
+            receipt = await call(next.tool, next.args);
+        }
+        expect(seen).toHaveLength(new Set(seen).size);
+        expect([...seen].sort()).toEqual([...seeded].sort());
+    }
+});
+
 it("MCP-30 distinguishes a terminal page at the review cap from a partial scan", async () => {
     let exhausted = false;
     const listForUser = vi.fn(({ page: n }: { page: number }) => page([{

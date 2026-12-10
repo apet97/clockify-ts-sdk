@@ -448,11 +448,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
             inputSchema: {
                 name: z.string().min(2).max(30),
                 url: z.url(),
-                event: z
-                    .string()
-                    .refine((value) => (CLOCKIFY_WEBHOOK_EVENT_NAMES as readonly string[]).includes(value), "Invalid webhook event")
-                    .optional()
-                    .describe("Alias of webhook_event."),
+                event: z.enum(CLOCKIFY_WEBHOOK_EVENT_NAMES).optional().describe("Alias of webhook_event."),
                 webhook_event: z.enum(CLOCKIFY_WEBHOOK_EVENT_NAMES).optional(),
             },
         },

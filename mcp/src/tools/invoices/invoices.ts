@@ -202,7 +202,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         {
             title: "Update an invoice",
             description:
-                "Admins only. Update invoice metadata. Reads the invoice then replaces it, preserving untouched fields and mapping tax/discount correctly. A tax above 0 taxes every line item (TAX1). Status changes go through clockify_invoices_update_status.",
+                "Admins only. Update invoice metadata. Reads the invoice then replaces it, preserving untouched fields and mapping tax/discount correctly. Status changes go through clockify_invoices_update_status.",
             inputSchema: {
                 invoiceId: z.string().min(1),
                 clientId: z.string().min(1).optional(),
@@ -214,7 +214,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 subject: z.string().optional(),
                 taxPercent: zNumberLike(z.number().min(0).max(100))
                     .optional()
-                    .describe("Primary tax rate as a percent (e.g. 15 for 15%)."),
+                    .describe("Primary tax rate as a percent (e.g. 15 for 15%). A tax above 0 taxes every line item (TAX1)."),
                 tax2Percent: zNumberLike(z.number().min(0).max(100))
                     .optional()
                     .describe("Secondary tax rate as a percent."),
@@ -314,10 +314,10 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
         {
             title: "Update invoice status",
             description:
-                "Admins only. Move an invoice between statuses (UNSENT, SENT, PAID, PARTIALLY_PAID, VOID, OVERDUE). PAID follows payments: record one with clockify_invoices_payments_create.",
+                "Admins only. Move an invoice between statuses (UNSENT, SENT, PAID, PARTIALLY_PAID, VOID, OVERDUE).",
             inputSchema: {
                 invoiceId: z.string().min(1),
-                status: z.enum(INVOICE_STATUSES),
+                status: z.enum(INVOICE_STATUSES).describe("PAID follows payments: record one with clockify_invoices_payments_create."),
             },
             idempotent: true,
         },

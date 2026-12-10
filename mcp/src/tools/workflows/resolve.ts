@@ -474,10 +474,30 @@ export async function findEntryForFix(
     return matches[0]!;
 }
 
-/** One second before an entry's start, so a window from it holds the entry whether Clockify's start bound is inclusive or not. */
-function secondBefore(start: string | null | undefined): string | undefined {
-    const ms = Date.parse(start ?? "");
-    return Number.isNaN(ms) ? undefined : new Date(ms - 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
+const startMs = (entry: ClockifyApi.TimeEntry) => Date.parse(entry.timeInterval.start ?? "");
+
+/**
+ * Where a review that reads on from `entry` starts: the entry's start, which the window holds (entryStartsIn). When the
+ * entry before it starts at the same instant, the start also names the entry, as "<instant>#<entry id>", and the
+ * review skips the entries of that instant that come before it (see {@link reviewCursor}).
+ */
+function resumeStart(entry: ClockifyApi.TimeEntry, before: ClockifyApi.TimeEntry | undefined): string | undefined {
+    const ms = startMs(entry);
+    if (Number.isNaN(ms)) return undefined;
+    const instant = new Date(ms).toISOString().replace(/\.000Z$/, "Z");
+    return before && startMs(before) === ms ? `${instant}#${idOf(entry)}` : instant;
+}
+
+/**
+ * A review start as a window start and, for one that names an entry ("<instant>#<entry id>"), a test for the entries
+ * of that instant that come before the entry in review order, which the review leaves out.
+ */
+export function reviewCursor(start: unknown): { start: unknown; skips: (entry: ClockifyApi.TimeEntry) => boolean } {
+    const named = typeof start === "string" ? /^([^#]+)#([^#]+)$/.exec(start) : null;
+    if (!named) return { start, skips: () => false };
+    const [, instant, entryId] = named as unknown as [string, string, string];
+    const at = Date.parse(instant);
+    return { start: instant, skips: (entry) => startMs(entry) === at && idOf(entry) < entryId };
 }
 
 const FIX_INPUT: Record<string, string> = { missing_description: "new_description", missing_project: "project", missing_task: "task", missing_tag: "tag" };
@@ -490,10 +510,8 @@ function hasField(entry: ClockifyApi.TimeEntry, field: RequiredField): boolean {
 }
 
 export function summarizeEntries(entries: ClockifyApi.TimeEntry[], args: AnyRecord, required: readonly RequiredField[] = []) {
-    const sorted = [...entries].sort(
-        (a, b) =>
-            Date.parse(a.timeInterval.start ?? "") - Date.parse(b.timeInterval.start ?? ""),
-    );
+    // Review order: by start, then by id, so the entries of one instant keep one order from page to page.
+    const sorted = [...entries].sort((a, b) => startMs(a) - startMs(b) || (idOf(a) < idOf(b) ? -1 : idOf(a) > idOf(b) ? 1 : 0));
     const issues: Array<{ code: string; entry_id?: string }> = [];
     let totalSeconds = 0;
     for (const entry of sorted) {
@@ -525,10 +543,10 @@ export function summarizeEntries(entries: ClockifyApi.TimeEntry[], args: AnyReco
                 : `Resolve ${issue.code}.`,
         };
     });
-    // The issues left out start at the entry of the first one; a review from that entry's start reads them next.
+    // The issues left out start at the entry of the first one; a review from that entry reads them next.
     let resumeAt = returnedIssues.length;
     while (resumeAt > 0 && resumeAt < issues.length && issues[resumeAt - 1]!.entry_id === issues[resumeAt]!.entry_id) resumeAt--;
-    const resumeEntry = resumeAt > 0 && resumeAt < issues.length ? sorted.find((item) => idOf(item) === issues[resumeAt]!.entry_id) : undefined;
+    const resumeIndex = resumeAt > 0 && resumeAt < issues.length ? sorted.findIndex((item) => idOf(item) === issues[resumeAt]!.entry_id) : -1;
     return {
         totals: {
             entries: entries.length,
@@ -537,7 +555,7 @@ export function summarizeEntries(entries: ClockifyApi.TimeEntry[], args: AnyReco
             runningEntries: issues.filter((issue) => issue.code === "running_entry").length,
         },
         issueCounts: { totalIssues: issues.length, returnedIssues: returnedIssues.length, rowLimit: maxRows },
-        remaining: { start: secondBefore(resumeEntry?.timeInterval.start), issues: issues.length - resumeAt },
+        remaining: { start: resumeIndex > 0 ? resumeStart(sorted[resumeIndex]!, sorted[resumeIndex - 1]) : undefined, issues: issues.length - resumeAt },
         issues: returnedIssues,
         suggestedActions,
         entries: args.include_entries ? sorted.slice(0, maxRows) : undefined,

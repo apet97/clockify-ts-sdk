@@ -54,8 +54,10 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
   because Clockify then sets `applyTaxes` of every item to `TAX1`.
 - `clockify_invoices_update_status` answers Clockify's refusal of a manual `PAID` with a recovery that points to
   `clockify_invoices_payments_create`: record a payment of the balance. The error code stays `invalid_request`.
-- The descriptions of `clockify_invoices_items_list`, `clockify_invoices_items_add`, `clockify_invoices_update` and
-  `clockify_invoices_update_status` state these units and effects. The full tool lists grow by 41 tokens.
+- The descriptions of `clockify_invoices_items_list` and `clockify_invoices_items_add`, the `taxPercent` argument of
+  `clockify_invoices_update` and the `status` argument of `clockify_invoices_update_status` state these units and
+  effects. The full tool lists grow by 45 tokens. The two notes sit on the arguments, where tool search does not read
+  them, so `clockify_tools_search` ranks the invoice and project tasks as before them.
 - The `access` report of `clockify_status` and `clockify_doctor` has `statements`: each is allowed, denied,
   conditional or unknown, keeps its scope, and names its source. Who may approve timesheets and expenses is read from
   the workspace's approval roles.
@@ -63,10 +65,14 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
   list stays within its context budget with the two new `clockify_fix_entry` flags.
 - Listed input schemas, in `tools/list` and in `clockify_tools_search` matches, leave out keywords that do not change
   what a tool accepts: `$schema` (MCP assumes JSON Schema 2020-12), zod's safe-integer bounds and an empty
-  `additionalProperties`. `clockify_setup_webhook` lists the event names once, on `webhook_event`; `event` stays
-  accepted as its alias and is still checked against the same names. `clockify_doctor` and the time-off request
-  dates have shorter descriptions. The default lean list drops from 3,893 to 3,056 o200k tokens and the full list from
-  33,238 to 29,454. Arguments, validation and results are unchanged. The context budget now also caps the p95 size of
+  `additionalProperties`. A listed integer therefore no longer states the ±9007199254740991 bound; the server still
+  refuses a larger one with `invalid_request` naming the argument. `event` of `clockify_setup_webhook` says it is
+  the alias of `webhook_event`, and both list the event names, so the listed schema refuses an unknown event as the
+  server does. `clockify_doctor` and the time-off request dates have shorter descriptions. The default lean list
+  drops from 3,893 to 3,312 o200k tokens and the full list from 33,238 to 29,714. Arguments, server-side validation and
+  results are unchanged. Over the 180 tool-selection tasks every top 3 of `clockify_tools_search` stays as it was;
+  four top-5 lists move `clockify_doctor` down by one place or out ("clock in", "clock out" and two holiday
+  questions), where it is not the tool asked for. The context budget now also caps the p95 size of
   a `clockify_tools_search` result, and `make mcp-agent-qualification` checks the largest result of each tool over
   its corpus against `scripts/contracts/mcp-result-budget.json`.
 - `clockify_fix_entry` takes `clear_task` and `clear_project`. Moving an entry to another project without naming a task
@@ -171,12 +177,17 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
   `from` and `to`.
 - After a confirmed `clockify_record_expense` or `clockify_request_time_off` the verification reads the created
   record by ID; after `clockify_schedule_work` it lists the scheduled days.
-- The next review after a cut-off review starts at the first issue left out, with `max_rows` at most 100.
+- The next review after a cut-off review starts at the entry of the first issue left out, with `max_rows` at most
+  100. When entries before it start at the same instant, its `start` also names the entry (`<instant>#<entry id>`),
+  so following the offered reviews returns every issue once, however many entries share a start, and then stops. A
+  review from one second before that entry could return the same page again.
 - The drill-down from `clockify_reports_summary` to `clockify_reports_detailed` carries the date range and filters
   of the summary, with the first page.
 - A rate-limited read waits at most 10 s for Clockify inside one tool call. Past that the call answers
   `rate_limited` or `rate_limited_retry_after` with `retryAfterSeconds` and a recovery that repeats the call.
-  The SDK's retry settings are unchanged.
+  The 10 s cover the call's parallel lookups, the SDK's retries and its later reads: once they are spent, each read
+  of the call ends at once, without a request or the SDK's backoff (the SDK's own backoff after a refusal took a
+  review with parallel lookups to 18 s). Writes are still never retried. The SDK's retry settings are unchanged.
 - The `clockify-getting-started` prompt says how the key reaches the server when the plugin starts it with
   `clk115 auth exec`, and leaves creating a project to the roles that `clockify_status` allows.
 - The server instructions say that a clarification means nothing was done, and the agent-mode guide says to ask the

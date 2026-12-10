@@ -1,4 +1,5 @@
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { AjvJsonSchemaValidator } from "@modelcontextprotocol/sdk/validation/ajv";
 import { describe, expect, it } from "vitest";
 
 import { compactListedSchema } from "../src/listed-schema.js";
@@ -54,14 +55,44 @@ describe("listed input schemas", () => {
         expect(noise(matches[0]!.inputSchema, "match")).toEqual([]);
     });
 
-    it("list the webhook event names once while both argument names stay accepted", async () => {
-        const client = await connect();
-        const { tools } = await client.listTools();
-        const schema = tools.find((tool) => tool.name === "clockify_setup_webhook")!.inputSchema;
-        expect(Object.keys(schema.properties ?? {})).toEqual(
-            expect.arrayContaining(["event", "webhook_event"]),
+});
+
+describe("a listed input schema and the server it describes", () => {
+    const listed = async (client: Client, name: string) =>
+        new AjvJsonSchemaValidator().getValidator(
+            (await client.listTools()).tools.find((tool) => tool.name === name)!.inputSchema as Parameters<AjvJsonSchemaValidator["getValidator"]>[0],
         );
-        expect(JSON.stringify(schema).split("NEW_TIMER_STARTED")).toHaveLength(2);
+    /** The message of the server's input-validation refusal, or undefined when the arguments passed validation. */
+    const refusal = async (client: Client, name: string, args: Record<string, unknown>) => {
+        const result = await client.callTool({ name, arguments: args });
+        const error = (result.structuredContent as { error?: { code: string; message: string } } | undefined)?.error;
+        return result.isError && error?.code === "invalid_request" && error.message.startsWith("Input validation error") ? error.message : undefined;
+    };
+    const hook = { name: "QA hook", url: "https://example.test/events", dry_run: true };
+    const specimens: Array<[name: string, args: Record<string, unknown>, field: string, accepted: boolean]> = [
+        ["clockify_setup_webhook", { ...hook, event: "NEW_TIMER_STARTED" }, "event", true],
+        ["clockify_setup_webhook", { ...hook, webhook_event: "NEW_TIMER_STARTED" }, "webhook_event", true],
+        ["clockify_setup_webhook", { ...hook, event: "NO_SUCH_EVENT" }, "event", false],
+        ["clockify_setup_webhook", { ...hook, webhook_event: "NO_SUCH_EVENT" }, "webhook_event", false],
+        ["clockify_approvals_list", { page: 1 }, "page", true],
+        ["clockify_approvals_list", { page: Number.MAX_SAFE_INTEGER }, "page", true],
+        ["clockify_approvals_list", { page: 0 }, "page", false],
+        ["clockify_approvals_list", { page: 2.5 }, "page", false],
+    ];
+
+    it.each(specimens)("%s %j: the listing and the server agree", async (name, args, field, accepted) => {
+        const client = await connect();
+        expect((await listed(client, name))(args).valid).toBe(accepted);
+        const refused = await refusal(client, name, args);
+        expect(refused === undefined).toBe(accepted);
+        if (!accepted) expect(refused).toContain(field);
+    });
+
+    it("leave out the safe-integer bound, which the server enforces with an invalid-input error naming the field", async () => {
+        const client = await connect();
+        const args = { page: Number.MAX_SAFE_INTEGER + 1 };
+        expect((await listed(client, "clockify_approvals_list"))(args).valid).toBe(true);
+        expect(await refusal(client, "clockify_approvals_list", args)).toContain("page");
     });
 });
 
