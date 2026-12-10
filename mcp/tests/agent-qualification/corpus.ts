@@ -741,11 +741,12 @@ export const CORPUS: Intent[] = [
         expected: "completed",
         checks: [
             {
-                name: "every match without a schema comes with the call that returns it",
+                name: "the best match without a schema comes with the call that returns it",
                 holds: (run) => {
                     const matches = ((run.last?.data as { matches?: Row[] } | undefined)?.matches ?? []) as Row[];
                     const fetches = (tool: unknown) => (run.last?.next ?? []).some((action) => action.tool === "clockify_tools_search" && action.args?.query === tool);
-                    return matches.length > 0 && matches.some((match) => match.inputSchema === undefined) && matches.every((match) => match.inputSchema !== undefined || fetches(match.tool));
+                    const omitted = matches.find((match) => match.inputSchema === undefined);
+                    return omitted !== undefined && fetches(omitted.tool) && matches.every((match) => match.inputSchema !== undefined || match.describe === match.tool);
                 },
             },
         ],

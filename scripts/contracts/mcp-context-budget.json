@@ -71,8 +71,8 @@
     }
   },
   "searchResultP95ProxyTokens": {
-    "3": 3973,
-    "5": 5434
+    "3": 4018,
+    "5": 5479
   },
   "workflows": {
     "lean": {
@@ -110,7 +110,7 @@
       },
       "Run a summary report": {
         "roundTrips": 2,
-        "discoveryProxyTokens": 3340
+        "discoveryProxyTokens": 3386
       }
     },
     "full": {

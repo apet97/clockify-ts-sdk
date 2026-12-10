@@ -160,7 +160,8 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
   dry_run preview", instead of `unavailable` with "a previous write may have applied". A used token stays
   `unavailable`.
 - An unknown tool name in `clockify_tools_read` or `clockify_tools_write` offers `clockify_tools_search` with the
-  name as `query`. A search match without a schema offers the search for that tool's schema as a `next` action.
+  name as `query`. When search leaves schemas out, its best match without one comes with a `next` search for that
+  tool's schema; the others still name themselves in `describe`.
 - `{dry_run:false, confirm_token}` is still refused as conflicting, and its recovery is the same call with the token
   alone.
 - A role that may not see amounts asks for a time report once with amounts: the session's later reports leave them

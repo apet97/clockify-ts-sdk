@@ -8,12 +8,12 @@
     "clockify_invoices_import_time": 1088,
     "clockify_log_work": 1152,
     "clockify_projects_update": 1088,
-    "clockify_record_expense": 896,
-    "clockify_reports_summary": 832,
+    "clockify_record_expense": 960,
+    "clockify_reports_summary": 960,
     "clockify_request_time_off": 1216,
     "clockify_review_day": 640,
-    "clockify_review_week": 54592,
-    "clockify_schedule_work": 832,
+    "clockify_review_week": 40960,
+    "clockify_schedule_work": 896,
     "clockify_scheduling_assignments_list": 576,
     "clockify_start_work": 1088,
     "clockify_status": 4160,
@@ -22,7 +22,7 @@
     "clockify_tasks_create": 704,
     "clockify_time_off_policies_archive": 832,
     "clockify_tools_read": 29440,
-    "clockify_tools_search": 6272,
+    "clockify_tools_search": 6336,
     "clockify_tools_write": 1472
   }
 }
