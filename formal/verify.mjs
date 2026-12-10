@@ -658,6 +658,9 @@ const ANCHORS = [
         "const call = () => delegatingSurface.run(surface, () => readOnlyCall.run(isReadOnly(server), run));",
         'risk === "read" ? call() : writeOutcome.run({ needsVerification: false }, call)',
     ]),
+    a("mcp/src/rate-limit-budget.ts", "a spent budget refuses a write before it is sent and never touches a write's answer, so the SDK classification ErrorResult takes as input stays truthful (Fail, ErrorResult limited)", [
+        "if (budget?.refused) { if (retried) return refusedRead(budget.refused); throw budget.refused; } const response = await dispatch(input, init); if (!budget || response.status !== 429 || !retried) return response;",
+    ]),
     a("mcp/src/result.ts", "defineGuardedTool: same scope at issue and consume, execute the stored preview", [
         "toolName: name, workspaceId, risk, businessArgs: transition.businessArgs,",
         "const issued = await store.issue(scope, preview);",
@@ -784,6 +787,7 @@ const COVERAGE = [
     ["mcp/src/http-auth.ts", "apiKeyStrategy", API_KEY, "Request, Sweep"],
     ["mcp/src/orchestration/confirmation.ts", "forBinding, issueBound, makeRoom, deleteStored, transitionConsume, pruneExpired, storageKey", API_KEY, "Request, MakeRoom, Consume, Sweep, Tick, Remember"],
     ["mcp/src/result.ts", "dispatchedWrite, invokeTool, errorResult, offerRepeatWhenRateLimited, explainForbidden", RECOVERY, "Fail, ErrorResult"],
+    ["mcp/src/rate-limit-budget.ts", "rateLimitBudgetFetch, withRateLimitBudget, rateLimitRefusal", RECOVERY, "Fail, ErrorResult"],
     ["mcp/src/result.ts", "classifyGuardedCall, defineGuardedTool, confirmationStore", CONFIRM, "IssueCommit, ConsumeDelete, Execute"],
     ["mcp/src/tool-authorization.ts", "authorizeToolRequest, configureToolAuthorization", CONFIRM, "Load, RefusedAtOnce"],
     ["mcp/src/server.ts", "buildServer", CONFIRM, "Load, RefusedAtOnce"],
