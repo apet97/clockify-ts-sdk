@@ -165,17 +165,22 @@ export function promoteApiError(err: unknown): unknown {
 }
 
 function preserveAmbiguousAttempt(err: unknown, promoted: unknown): unknown {
-    if (promoted !== err && hadAmbiguousAttempt(err)) {
-        Object.defineProperty(promoted, AMBIGUOUS_WRITE, { value: true, configurable: true });
+    if (promoted !== err && hadAmbiguousAttempt(err) && typeof promoted === "object" && promoted !== null) {
+        ambiguousWrites.add(promoted);
     }
     return promoted;
 }
 
+// The objects of a write whose earlier attempt was ambiguous, which the generated request and composed-fetch mark,
+// shared through the global symbol registry. A WeakSet rather than a property: a hook can freeze the Response or
+// error it is handed. An object that carries the AMBIGUOUS_WRITE property counts too.
+const ambiguousWrites = ((globalThis as Record<symbol, unknown>)[Symbol.for("@apet97/clockify115-sdk.ambiguousWrites")] ??=
+    new WeakSet<object>()) as WeakSet<object>;
 const AMBIGUOUS_WRITE = Symbol.for("@apet97/clockify115-sdk.ambiguousWrite");
 
 function hadAmbiguousAttempt(err: unknown): boolean {
     const marked = (value: unknown) => typeof value === "object" && value !== null &&
-        (value as Record<symbol, unknown>)[AMBIGUOUS_WRITE] === true;
+        (ambiguousWrites.has(value) || (value as Record<symbol, unknown>)[AMBIGUOUS_WRITE] === true);
     return marked(err) || (err instanceof ClockifyApiError && marked(err.rawResponse));
 }
 

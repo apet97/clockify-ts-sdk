@@ -308,7 +308,7 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
         // re-sent after a 5xx would read as never sent when its last attempt
         // failed to connect. It is read from the template, not from the
         // transport error, which a hook may have frozen.
-        if (latched(template, AMBIGUOUS_WRITE) === true) latch(error, AMBIGUOUS_WRITE, true);
+        if (isAmbiguous(template)) markAmbiguous(error);
         throw error;
     }
 }
@@ -499,13 +499,6 @@ class FinalResponseError {
 // wrapper/errors.ts through the global symbol registry (this generated module
 // cannot import the hand-written wrapper, and ESM and CJS builds load
 // separate copies of each module). All are non-enumerable properties.
-//   AMBIGUOUS_WRITE  on the template, an attempt Request, a Response or an
-//                    error: an earlier attempt of this write had an ambiguous
-//                    outcome (5xx, timeout or transport failure after
-//                    dispatch), so classifyWriteOutcome must never call the
-//                    final failure "definitely-failed". The template, which
-//                    only the SDK holds, keeps it for the call; composed-fetch
-//                    sets it on the attempt it was given.
 //   BLOCKED_REDIRECT on the attempt Request: composed-fetch blocked a redirect
 //                    for it; the value is the RedirectNotAllowedError.
 //   BODY_READ_FAILED on an error: the connection failed while a response body
@@ -515,11 +508,31 @@ class FinalResponseError {
 //   NOT_SENT         on the attempt Request: true when a request pacer held it
 //                    and never sent it; on a timeout error: that, with no
 //                    earlier ambiguous attempt, so it is definitely failed.
-const AMBIGUOUS_WRITE = Symbol.for("@apet97/clockify115-sdk.ambiguousWrite");
+//   ANSWERED_2XX     on the attempt Request: composed-fetch received a 2xx for
+//                    it, set before any hook runs.
 const BLOCKED_REDIRECT = Symbol.for("@apet97/clockify115-sdk.blockedRedirect");
 const BODY_READ_FAILED = Symbol.for("@apet97/clockify115-sdk.bodyReadFailed");
 const READS_WHOLE_BODY = Symbol.for("@apet97/clockify115-sdk.readsWholeBody");
 const NOT_SENT = Symbol.for("@apet97/clockify115-sdk.notSent");
+const ANSWERED_2XX = Symbol.for("@apet97/clockify115-sdk.answered2xx");
+
+// The objects of a write whose earlier attempt had an ambiguous outcome (5xx,
+// timeout or transport failure after dispatch), so classifyWriteOutcome must
+// never call its final failure "definitely-failed": the template, which only
+// the SDK holds, an attempt Request composed-fetch latched, and the final
+// Response or error. A WeakSet rather than a property, because a hook can
+// freeze the Response or error it is handed. composed-fetch and errors.ts, and
+// the ESM and CJS builds, share it through the global symbol registry.
+const ambiguousWrites = ((globalThis as Record<symbol, unknown>)[Symbol.for("@apet97/clockify115-sdk.ambiguousWrites")] ??=
+    new WeakSet<object>()) as WeakSet<object>;
+
+function markAmbiguous(target: unknown): void {
+    if (typeof target === "object" && target !== null) ambiguousWrites.add(target);
+}
+
+function isAmbiguous(target: unknown): boolean {
+    return typeof target === "object" && target !== null && ambiguousWrites.has(target);
+}
 
 function latch(target: unknown, key: symbol, value: unknown): void {
     if (typeof target !== "object" || target === null) return;
@@ -553,22 +566,32 @@ async function executeRequest<T>(
     const methodRetryable = RETRYABLE_METHODS.has(method) || (options.retryMutationMethods && RETRYABLE_MUTATION_METHODS.has(method));
     const mayRetry = options.maxRetries > 0 && methodRetryable;
     const isWrite = !RETRYABLE_METHODS.has(method);
-    // Latched on the template once a write is re-sent, here or by the composed
+    // Marked on the template once a write is re-sent, here or by the composed
     // loop: the attempt before it may have applied.
     const resent = (): void => {
-        if (isWrite) latch(template, AMBIGUOUS_WRITE, true);
+        if (isWrite) markAmbiguous(template);
     };
-    const ambiguous = (): boolean => latched(template, AMBIGUOUS_WRITE) === true;
+    const ambiguous = (): boolean => isAmbiguous(template);
     const remember = <E>(error: E, response?: Response): E => {
-        if (ambiguous() || latched(response, AMBIGUOUS_WRITE) === true) latch(error, AMBIGUOUS_WRITE, true);
+        if (ambiguous() || isAmbiguous(response)) markAmbiguous(error);
         return error;
     };
+    // A write the server answered 2xx applied, or may have. composed-fetch
+    // marks the attempt before its afterResponse hooks run; a timeout that wins
+    // before the answer reaches consume ends the write, never sent again. A
+    // cut body ends it in consume below; a timeout during the body read keeps
+    // the opted-in retry.
+    let current: Request | undefined;
+    let consuming = false;
+    const answeredWrite = (): boolean => isWrite && !consuming && latched(current, ANSWERED_2XX) === true;
     const send = async (attempt: Request): Promise<Response> => {
+        current = attempt;
+        consuming = false;
         if (options.readsWholeBody) latch(attempt, READS_WHOLE_BODY, true);
         try {
             return await fetchFn(attempt);
         } finally {
-            if (latched(attempt, AMBIGUOUS_WRITE) === true) resent();
+            if (isAmbiguous(attempt)) resent();
         }
     };
     assertNotAborted(template.signal);
@@ -583,6 +606,7 @@ async function executeRequest<T>(
                 template,
                 options.timeoutInSeconds,
                 async (response): Promise<ExecuteOutcome<T>> => {
+                    consuming = true;
                     if (
                         mayRetry &&
                         attempt < options.maxRetries &&
@@ -592,7 +616,7 @@ async function executeRequest<T>(
                         return { kind: "retry", response };
                     }
                     try {
-                        if (ambiguous()) latch(response, AMBIGUOUS_WRITE, true);
+                        if (ambiguous()) markAmbiguous(response);
                         return { kind: "complete", value: await consume(response) };
                     } catch (error) {
                         // A body that stopped arriving is a transport failure:
@@ -612,7 +636,7 @@ async function executeRequest<T>(
             if (cause instanceof ClockifyApiTimeoutError && template.signal.aborted) throw cause;
             if (isAbortError(cause)) throw cause;
             assertNotAborted(template.signal);
-            if (!mayRetry || attempt >= options.maxRetries) throw remember(cause);
+            if (!mayRetry || attempt >= options.maxRetries || answeredWrite()) throw remember(cause);
             resent();
             await abortableDelay(retryDelayMs(undefined, attempt), template.signal);
             continue;
@@ -701,7 +725,7 @@ async function dispatchTemplate<T>(
         // The abort has reached the transport by now, before any hook ran: a
         // request pacer that held this attempt unsent has latched it. With no
         // earlier ambiguous attempt, nothing of this call was sent.
-        if (latched(timedAttempt, NOT_SENT) === true && latched(template, AMBIGUOUS_WRITE) !== true) latch(error, NOT_SENT, true);
+        if (latched(timedAttempt, NOT_SENT) === true && !isAmbiguous(template)) latch(error, NOT_SENT, true);
     }, Math.min(timeoutInSeconds * 1000, MAX_TIMER_MS));
     try {
         throwWinner();

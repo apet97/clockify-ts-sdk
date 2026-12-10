@@ -38,7 +38,8 @@ CONSTANTS
     REVERT_WrapDropsLatch,
     MUT_BodyCutRetriesWrite,
     MUT_UnsentIgnoresAmbiguity,
-    MUT_TimeoutIgnoresUnsentMark
+    MUT_TimeoutIgnoresUnsentMark,
+    MUT_TimeoutRetriesAnsweredWrite
 
 AllMethods   == {"GET", "PUT", "DELETE", "POST", "PATCH"}
 ReadOnly     == {"GET", "HEAD", "OPTIONS"}
@@ -61,6 +62,8 @@ env   == <<method, rmm, policy, genMax, cMax, idem, path, redirectMode, body,
 gvars == <<gpc, gAttempt, gResp, winner, gAmbig, bodyRead>>
 cvars == <<cpc, cAttempt, cOut, cTemplateUsed, cApplied, cAmbig, cBlocked, cLate>>
 \* unsentTimeout is the NOT_SENT latch on the last timeout error; the rest are ghosts.
+\* cutSeen: a write answered 2xx lost its answer, so it applied or may have: its body was cut,
+\* or its timeout fired before the answer reached the generated loop (LostAnswer).
 ghost == <<dispatchedAfterAbort, authLeaked, replayFailedAfterDispatch, blockedSeen,
            dispatchAfterBlocked, cutSeen, dispatchAfterCut, unsentTimeout>>
 vars  == <<env, gvars, cvars, userAborted, dispatches, applied, final, ghost>>
@@ -86,6 +89,15 @@ GAmbigNext == IF REVERT_F2 \/ MUT_NoGenAmbiguous THEN gAmbig ELSE gAmbig \/ meth
 CAmbigNext(g) == IF REVERT_F2 \/ MUT_NoComposedAmbiguous THEN cAmbig[g] ELSE cAmbig[g] \/ method \in Writes
 
 FinalLatched == ~REVERT_F2 /\ (gAmbig \/ cAmbig[gAttempt])
+
+\* The generated loop still waits for an attempt of a write that composed-fetch has seen
+\* answered 2xx: its afterResponse hook runs (cpc "post") or it is handing the answer over.
+\* composed-fetch marks the attempt (ANSWERED_2XX) before any hook runs, and the generated
+\* catch reads the mark while consume has not started, so a timeout that wins here ends the
+\* write. Once consume runs (gpc "consume"), a timeout keeps the opted-in retry and a cut
+\* body ends the write in GBodyReadFailed.
+LostAnswer == method \in Writes /\ gpc = "wait" /\ cOut[gAttempt] = "2xx"
+WriteAnswered == LostAnswer /\ ~MUT_TimeoutRetriesAnsweredWrite
 
 Classify(mapping) ==
     CASE final = "api4xx" -> IF FinalLatched
@@ -178,7 +190,7 @@ GCatch(cause) ==
       THEN GSettle("timeout")
     ELSE IF userAborted
       THEN GSettle("abort")
-    ELSE IF ~GenMayRetry \/ gAttempt >= genMax
+    ELSE IF ~GenMayRetry \/ gAttempt >= genMax \/ WriteAnswered
       THEN GSettle(WrapCause(cause))
     ELSE GRetry
 
@@ -210,8 +222,10 @@ GAbandonOnSignal ==
             THEN GCatch("blocked")
           ELSE GCatch("timeout")
     /\ cLate' = [cLate EXCEPT ![gAttempt] = IF gpc = "wait" /\ @ = "none" THEN "abandoned" ELSE @]
+    /\ cutSeen' = (cutSeen \/ LostAnswer)
     /\ UNCHANGED <<env, gAttempt, gResp, winner, cpc, cAttempt, cOut, cTemplateUsed, cApplied, cAmbig, cBlocked,
-                   userAborted, dispatches, applied, ghost>>
+                   userAborted, dispatches, applied, dispatchedAfterAbort, authLeaked, replayFailedAfterDispatch,
+                   blockedSeen, dispatchAfterBlocked, dispatchAfterCut, unsentTimeout>>
 
 GLateResponse(g) ==
     /\ cLate[g] = "abandoned" /\ cpc[g] = "resolved"
@@ -514,6 +528,7 @@ ErrorBodyKeepsStatus ==
 
 BlockedRedirectIsTerminal == ~dispatchAfterBlocked
 
-\* A write answered 2xx was applied: a body cut after it never sends it again.
+\* A write answered 2xx was applied, or may have been: nothing sends it again once its body
+\* is cut, or once its timeout fires before the answer reached the generated loop.
 BodyCutEndsWrite == ~dispatchAfterCut
 =============================================================================

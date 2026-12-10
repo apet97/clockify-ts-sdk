@@ -12,8 +12,9 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
   once, and yields one outcome per started item with its `index` and `item`, in completion order. It reads the input
   only when there is room, so a consumer that pauses pauses the work. `fn` gets an `AbortSignal`. `signal` and
   `stopOnError` stop new work and still yield the items in flight, also when the `fn` that rejects or aborts `signal`
-  is the one just started: nothing starts after a rejection `fn` returns at once, and an `fn` that aborts `signal`
-  sees its own signal abort. After an abort the stream throws `signal.reason` even if the input's `return()` throws or
+  is the one just started: with `stopOnError` no item starts after an `fn` promise rejected, however many `await`s
+  or timers the rejection took (the stream waits one event-loop turn before each start while other items run), and
+  an `fn` that aborts `signal` sees its own signal abort. After an abort the stream throws `signal.reason` even if the input's `return()` throws or
   rejects. A loop that exits early aborts the items in flight, waits for them and drops the outcomes it has not read,
   including those of items that had already finished. `mapBounded` is unchanged (a `null` `concurrency` still means
   4); the README now says that its `ok` array is in completion order.
@@ -34,7 +35,8 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 - `createRequestPacer` in `@apet97/clockify115-sdk/rate-limit` and the package root, with the `RequestPacer`,
   `RequestPacerOptions`, `RequestPacerStats` and `RequestPacerWait` types. Its `fetch`, passed as the client's
   `fetch` option, starts every attempt, retries included, at least `1000 / requestsPerSecond` ms after the one
-  before, measured between the actual starts, with no burst. It halves the rate for `cooldownMs` (default 30000)
+  before, measured between the calls to the upstream `fetch` (a busy turn between a slot and its call does not
+  shorten it), with no burst. It halves the rate for `cooldownMs` (default 30000)
   after a 429, and a request waiting when the cooldown ends goes at the full rate. It rejects a request still waiting
   for its slot with its signal's reason. Queue time counts against `timeoutInSeconds`; a request whose timeout runs out
   in the queue was never sent, and `classifyWriteOutcome` says `definitely-failed` for it unless an earlier attempt of
@@ -105,8 +107,17 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 - A typed call's connection error keeps the mark of an earlier ambiguous attempt, so a write sent again after a 5xx
   stays `possibly-committed` when its last attempt could not connect.
 - A write sent again after a 5xx, by either retry loop, stays `possibly-committed` when an `onError` hook returns a
-  frozen error or an `afterResponse` hook a frozen response, and after `promoteApiError`. The mark of the earlier
-  attempt used to live only on those objects, and a frozen one dropped it silently.
+  frozen error or an `afterResponse` hook a frozen response, after `promoteApiError`, and when the caller builds a
+  `ClockifyApiError` from a `client.fetch()` response that a hook froze, such as a 404 to a `DELETE` sent again after
+  a 503. The mark of the earlier attempt used to live only on those objects, and a frozen one dropped it silently; it
+  now lives in a `WeakSet` shared through the global symbol registry. A first attempt answered 404 stays
+  `definitely-failed`.
+- An opted-in `PUT` or `DELETE` (`retryMutationMethods`, or a per-call `maxRetries` with `retryPolicy`) that the
+  server answered 2xx is sent once when its timeout fires while an `afterResponse` hook still runs, so before the SDK
+  reads the body: a body cut meanwhile goes unseen. The call rejects with that `ClockifyApiTimeoutError` after one
+  dispatch: `classifyClockifyError` says `connection_error` and `classifyWriteOutcome` `possibly-committed`. The
+  generated retry loop used to send it again and could hand back the second answer as a success. A timeout while the
+  SDK reads a 2xx body still retries an opted-in write, as before.
 
 ## [0.2.0] — 2026-12-10
 

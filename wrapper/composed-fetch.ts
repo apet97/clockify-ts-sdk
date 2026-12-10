@@ -189,11 +189,22 @@ export function getRequestIdFromError(err: unknown): string | undefined {
     return undefined;
 }
 
-const AMBIGUOUS_WRITE = Symbol.for("@apet97/clockify115-sdk.ambiguousWrite");
 const BLOCKED_REDIRECT = Symbol.for("@apet97/clockify115-sdk.blockedRedirect");
 // Set by the generated request on its attempt when it reads a 2xx body to the end.
 const READS_WHOLE_BODY = Symbol.for("@apet97/clockify115-sdk.readsWholeBody");
+// Set on the attempt before any hook runs once the server answered it 2xx: the generated loop never sends a write
+// again after that, even when its timeout wins while the hook runs.
+const ANSWERED_2XX = Symbol.for("@apet97/clockify115-sdk.answered2xx");
 const READ_ONLY_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+// The objects of a write whose earlier attempt was ambiguous, shared with the generated request and errors.ts
+// through the global symbol registry. A WeakSet rather than a property: a hook can freeze what it is handed.
+const ambiguousWrites = ((globalThis as Record<symbol, unknown>)[Symbol.for("@apet97/clockify115-sdk.ambiguousWrites")] ??=
+    new WeakSet<object>()) as WeakSet<object>;
+
+function markAmbiguous(target: unknown): void {
+    if (typeof target === "object" && target !== null) ambiguousWrites.add(target);
+}
 
 function latch(target: unknown, key: symbol, value: unknown): void {
     if (typeof target !== "object" || target === null) return;
@@ -269,6 +280,8 @@ async function runSingleAttempt(
         const response = await baseFetch(input, init);
         if (input instanceof Request) keepAbortable(response, input);
         assertNotRedirect(response, redirect);
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- out-of-contract fetch doubles
+        if (response?.ok) latch(input, ANSWERED_2XX, true);
         const durationMs = Date.now() - start;
         await safeHook(hooks?.afterResponse, { ...ctx, response, durationMs });
         await emitResponseMetrics(hooks, ctx, response, durationMs);
@@ -375,11 +388,11 @@ async function runWithRetries(
 ): Promise<Response> {
     const isWrite = !READ_ONLY_METHODS.has(base.method);
     let ambiguous = false;
-    // The input carries the latch too: a hook can freeze the error or the response.
+    // The input is marked too: the generated loop reads it from the attempt it sent.
     const remember = <T>(final: T): T => {
         if (ambiguous) {
-            latch(final, AMBIGUOUS_WRITE, true);
-            latch(input, AMBIGUOUS_WRITE, true);
+            markAmbiguous(final);
+            markAmbiguous(input);
         }
         return final;
     };
@@ -432,6 +445,7 @@ async function runWithRetries(
             }
             case "response": {
                 const { response, durationMs } = outcome;
+                if (response.ok) latch(input, ANSWERED_2XX, true);
                 await safeHook(hooks?.afterResponse, { ...ctx, response, durationMs });
                 await emitResponseMetrics(hooks, ctx, response, durationMs);
                 const disposition = classifyResponseAttempt(

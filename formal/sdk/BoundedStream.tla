@@ -5,6 +5,18 @@ EXTENDS Naturals, FiniteSets
 \* input, starts fn for each, buffers settled outcomes and yields them to one
 \* consumer. Items, pulls, settlements, the caller's abort and the consumer
 \* interleave freely; the input may throw on any pull.
+\*
+\* Settle(i) is one step: fn's promise settles and the stream's handler records the
+\* outcome and, for a rejection with stopOnError, sets stopped. In the code these are
+\* two events, and a start could fall between them: fn's promise rejects, its handler
+\* waits in the microtask queue, and the loop starts the next item first. The code
+\* closes that gap. With stopOnError and items running, the loop waits one event-loop
+\* turn (a zero-delay timer) after it pulls an item and before it checks halted() and
+\* starts it, and the handler of a settled promise, a bounded chain of microtasks, runs
+\* before any timer callback. So no start falls between a rejection and its handler,
+\* every behaviour of the code is one of the model's, and an item pulled after a
+\* rejection settled is skipped, as PullItem says. Without stopOnError a start between
+\* the two changes nothing the model checks.
 
 CONSTANTS Items, Concurrency,
           SkipPermit, CountRunningOnly, StartAfterAbort, StartAfterClose,
