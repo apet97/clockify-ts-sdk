@@ -298,7 +298,9 @@ brandErrorClass(PartialOperationError, "PartialOperationError");
 
 export function classifyWriteOutcome(err: unknown): WriteOutcomeClassification {
     if (hadAmbiguousAttempt(err)) return "possibly-committed";
-    if (err instanceof ClockifyApiTimeoutError) return "possibly-committed";
+    if (err instanceof ClockifyApiTimeoutError) {
+        return Reflect.get(err, NOT_SENT) === true ? "definitely-failed" : "possibly-committed";
+    }
     if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) {
         return "possibly-committed";
     }
@@ -317,8 +319,14 @@ export function classifyWriteOutcome(err: unknown): WriteOutcomeClassification {
     return "unknown";
 }
 
+// Set by the generated request on a timeout whose attempt a request pacer held
+// unsent, when no earlier attempt of the call was ambiguous.
+const NOT_SENT = Symbol.for("@apet97/clockify115-sdk.notSent");
+
 // Codes Node and undici give only to a connection that was never made (DNS,
-// TCP connect, TLS certificate checks), so no request byte left the machine.
+// TCP connect, the TLS certificate checks of the handshake), so no request byte
+// left the machine. The certificate codes are the ones Node documents for a
+// refused certificate; any other code, however it is spelled, proves nothing.
 // Node's fetch puts them on the cause of its "fetch failed" TypeError, which is
 // itself the SDK error's cause. Anything else, a reset or a code-less error
 // from another runtime, may have reached the server.
@@ -332,6 +340,13 @@ const NEVER_CONNECTED_CODES = new Set([
     "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
     "UNABLE_TO_GET_ISSUER_CERT",
     "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+    "CERT_SIGNATURE_FAILURE",
+    "CERT_NOT_YET_VALID",
+    "CERT_HAS_EXPIRED",
+    "CERT_CHAIN_TOO_LONG",
+    "CERT_REVOKED",
+    "CERT_UNTRUSTED",
+    "CERT_REJECTED",
     "ERR_TLS_CERT_ALTNAME_INVALID",
     "ERR_TLS_HANDSHAKE_TIMEOUT",
 ]);
@@ -340,7 +355,7 @@ function failedToConnect(cause: unknown): boolean {
     let link = cause;
     for (let depth = 0; depth < 2 && typeof link === "object" && link !== null; depth++) {
         const code = (link as { code?: unknown }).code;
-        if (typeof code === "string" && (NEVER_CONNECTED_CODES.has(code) || code.startsWith("CERT_"))) return true;
+        if (typeof code === "string" && NEVER_CONNECTED_CODES.has(code)) return true;
         link = (link as { cause?: unknown }).cause;
     }
     return false;

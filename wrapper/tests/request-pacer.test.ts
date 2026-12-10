@@ -1,11 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createClockifyClient, createRequestPacer } from "../index.js";
+import { ClockifyApiTimeoutError, classifyWriteOutcome, createClockifyClient, createRequestPacer } from "../index.js";
 
 const URL_A = "https://api.clockify.me/api/v1/user";
 
 afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
 });
 
 /** A fetch that records when each request reached it and answers from the given replies, then 200. */
@@ -19,6 +20,35 @@ function upstream(starts: number[], replies: Array<() => Response> = [], latency
 }
 
 const gaps = (times: number[]): number[] => times.slice(1).map((at, index) => at - times[index]!);
+
+/** Lets every promise that can settle now settle. */
+const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+
+/** Date.now and the pacer's timers under the test's hand, so a timer can run later than it was due, as on a busy event loop. */
+function manualClock(): { runNext(lateMs?: number): Promise<boolean> } {
+    let now = 0;
+    let ids = 0;
+    const timers = new Map<number, { at: number; run: () => void }>();
+    vi.spyOn(Date, "now").mockImplementation(() => now);
+    vi.spyOn(globalThis, "setTimeout").mockImplementation(((run: () => void, ms = 0) => {
+        timers.set(++ids, { at: now + ms, run });
+        return ids;
+    }) as unknown as typeof setTimeout);
+    vi.spyOn(globalThis, "clearTimeout").mockImplementation(((id: number) => {
+        timers.delete(id);
+    }) as unknown as typeof clearTimeout);
+    return {
+        async runNext(lateMs = 0) {
+            const [id, timer] = [...timers].sort(([, a], [, b]) => a.at - b.at)[0] ?? [];
+            if (id === undefined || timer === undefined) return false;
+            timers.delete(id);
+            now = Math.max(now, timer.at + lateMs);
+            timer.run();
+            await settle();
+            return true;
+        },
+    };
+}
 
 describe("createRequestPacer", () => {
     it("starts at most the rate in any one-second window, evenly spaced, without losing throughput", async () => {
@@ -51,6 +81,20 @@ describe("createRequestPacer", () => {
 
         expect(starts).toHaveLength(6);
         for (const gap of gaps(starts)) expect(gap).toBeGreaterThanOrEqual(200);
+    });
+
+    it("keeps a full interval between the actual starts when its timer runs late", async () => {
+        const clock = manualClock();
+        const starts: number[] = [];
+        const pacer = createRequestPacer({ requestsPerSecond: 10, fetch: upstream(starts) });
+
+        const calls = [pacer.fetch(URL_A), pacer.fetch(URL_A), pacer.fetch(URL_A)];
+        await settle();
+        await clock.runNext(99);
+        while (await clock.runNext()) { /* every later timer runs on time */ }
+        await Promise.all(calls);
+
+        expect(starts).toEqual([0, 199, 299]);
     });
 
     it("does not bank idle time into a burst", async () => {
@@ -127,6 +171,24 @@ describe("createRequestPacer", () => {
         expect(pacer.stats()).toMatchObject({ started: 9, rateLimited: 1, requestsPerSecond: 10 });
     });
 
+    it("sends a waiting request as soon as a cooldown shorter than one interval has ended", async () => {
+        const clock = manualClock();
+        const starts: number[] = [];
+        const pacer = createRequestPacer({
+            requestsPerSecond: 10,
+            cooldownMs: 25,
+            fetch: upstream(starts, [() => new Response("rate limited", { status: 429 })]),
+        });
+
+        await pacer.fetch(URL_A);
+        const next = pacer.fetch(URL_A);
+        while (await clock.runNext()) { /* on time */ }
+        await next;
+
+        expect(starts).toEqual([0, 100]);
+        expect(pacer.stats().requestsPerSecond).toBe(10);
+    });
+
     it.each([
         ["the generated retries", {}],
         ["a retryPolicy", { retryPolicy: { jitter: 0 } }],
@@ -167,6 +229,68 @@ describe("createRequestPacer", () => {
         expect(waits).toEqual([0, 100, 200]);
         expect(finished).toEqual([50, 150, 250]);
         expect(pacer.stats()).toMatchObject({ started: 3, waitedMs: 300, maxWaitMs: 200, waiting: 0 });
+    });
+
+    describe("a write whose timeout ran out while it waited", () => {
+        const created = () => Response.json({ id: "t" }, { status: 201 });
+        const run = async (options: Record<string, unknown>, replies: Array<() => Response>, latencyMs = 0) => {
+            vi.useFakeTimers({ now: 0 });
+            const starts: number[] = [];
+            const pacer = createRequestPacer({ requestsPerSecond: 1, fetch: upstream(starts, replies, latencyMs) });
+            const client = createClockifyClient({ apiKey: "test-key", fetch: pacer.fetch, timeoutInSeconds: 0.5, ...options });
+            const first = client.tags.create({ workspaceId: "w", name: "first" }).catch((error: unknown) => error);
+            const second = client.tags.update({ workspaceId: "w", tagId: "t", name: "second" }).catch((error: unknown) => error);
+            await vi.advanceTimersByTimeAsync(5_000);
+            return { starts, first: await first, second: await second, stats: pacer.stats() };
+        };
+
+        it("reads as definitely failed when the pacer never sent it", async () => {
+            const { starts, second, stats } = await run({ maxRetries: 0 }, [created]);
+
+            expect(starts).toEqual([0]);
+            expect(stats).toMatchObject({ started: 1, waiting: 0 });
+            expect(second).toBeInstanceOf(ClockifyApiTimeoutError);
+            expect(classifyWriteOutcome(second)).toBe("definitely-failed");
+        });
+
+        it("stays possibly committed once it was sent", async () => {
+            const { starts, first } = await run({ maxRetries: 0 }, [created], 2_000);
+
+            expect(starts[0]).toBe(0);
+            expect(first).toBeInstanceOf(ClockifyApiTimeoutError);
+            expect(classifyWriteOutcome(first)).toBe("possibly-committed");
+        });
+
+        it("stays possibly committed when an earlier attempt of it was sent", async () => {
+            vi.useFakeTimers({ now: 0 });
+            const starts: number[] = [];
+            const unavailable = () => new Response("unavailable", { status: 503, headers: { "Retry-After": "0" } });
+            const pacer = createRequestPacer({ requestsPerSecond: 1, fetch: upstream(starts, [created, unavailable, created]) });
+            const client = createClockifyClient({
+                apiKey: "test-key", fetch: pacer.fetch, timeoutInSeconds: 1.2, maxRetries: 1, retryMutationMethods: true,
+            });
+
+            // The update is sent at 1000 and answered 503; its retry waits behind the create sent at 2000 and times out unsent.
+            const calls = [
+                client.tags.create({ workspaceId: "w", name: "first" }),
+                client.tags.update({ workspaceId: "w", tagId: "t", name: "second" }).catch((error: unknown) => error),
+                client.tags.create({ workspaceId: "w", name: "third" }, { timeoutInSeconds: 10 }),
+            ];
+            await vi.advanceTimersByTimeAsync(5_000);
+            const [, update] = await Promise.all(calls);
+
+            expect(starts).toEqual([0, 1000, 2000]);
+            expect(update).toBeInstanceOf(ClockifyApiTimeoutError);
+            expect(classifyWriteOutcome(update)).toBe("possibly-committed");
+        });
+
+        it("stays possibly committed with a retryPolicy, whose loop sends the pacer a copy of each attempt", async () => {
+            const { starts, second } = await run({ retryPolicy: { maxRetries: 0 } }, [created]);
+
+            expect(starts).toEqual([0]);
+            expect(second).toBeInstanceOf(ClockifyApiTimeoutError);
+            expect(classifyWriteOutcome(second)).toBe("possibly-committed");
+        });
     });
 
     it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])("refuses requestsPerSecond %s", (requestsPerSecond) => {

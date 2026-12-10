@@ -261,11 +261,14 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
 
     const template = new Request(requestUrl, init);
     assertNotAborted(requestOptions?.abortSignal);
+    // A binary body is handed over as a stream and a void one is discarded;
+    // every other success body is read to its end before the call returns.
+    const readsWholeBody = operation.responseType !== "binary" && operation.responseType !== "mixed" && operation.responseType !== "void";
     try {
         return await executeRequest(
             clientOptions.fetch ?? fetch,
             template,
-            { maxRetries, timeoutInSeconds, retryMutationMethods },
+            { maxRetries, timeoutInSeconds, retryMutationMethods, readsWholeBody },
             async (response) => {
                 const rawResponse = toRawResponse(response);
                 // Error responses use their own media type. A binary success
@@ -301,10 +304,11 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
         if (isBlockedRedirectError(cause)) throw cause;
         if (requestOptions?.abortSignal?.aborted) throw abortReason(requestOptions.abortSignal);
         const error = new ClockifyApiError({ message: cause instanceof Error ? cause.message : "Request failed", cause });
-        // The retry loops latch an earlier ambiguous attempt on the transport
-        // error they rethrow; it must survive this wrapping, or a write re-sent
-        // after a 5xx would read as never sent when its last attempt failed to connect.
-        if (latched(cause, AMBIGUOUS_WRITE) === true) latch(error, AMBIGUOUS_WRITE, true);
+        // An earlier ambiguous attempt must survive this wrapping, or a write
+        // re-sent after a 5xx would read as never sent when its last attempt
+        // failed to connect. It is read from the template, not from the
+        // transport error, which a hook may have frozen.
+        if (latched(template, AMBIGUOUS_WRITE) === true) latch(error, AMBIGUOUS_WRITE, true);
         throw error;
     }
 }
@@ -478,6 +482,8 @@ interface ExecuteRequestOptions {
     maxRetries: number;
     timeoutInSeconds: number | undefined;
     retryMutationMethods: boolean;
+    /** consume reads a 2xx body to its end before it returns. */
+    readsWholeBody: boolean;
 }
 
 type ExecuteOutcome<T> =
@@ -493,17 +499,27 @@ class FinalResponseError {
 // wrapper/errors.ts through the global symbol registry (this generated module
 // cannot import the hand-written wrapper, and ESM and CJS builds load
 // separate copies of each module). All are non-enumerable properties.
-//   AMBIGUOUS_WRITE  on a Response or an error: an earlier attempt of this
-//                    write had an ambiguous outcome (5xx, timeout or transport
-//                    failure after dispatch), so classifyWriteOutcome must
-//                    never call the final failure "definitely-failed".
+//   AMBIGUOUS_WRITE  on the template, an attempt Request, a Response or an
+//                    error: an earlier attempt of this write had an ambiguous
+//                    outcome (5xx, timeout or transport failure after
+//                    dispatch), so classifyWriteOutcome must never call the
+//                    final failure "definitely-failed". The template, which
+//                    only the SDK holds, keeps it for the call; composed-fetch
+//                    sets it on the attempt it was given.
 //   BLOCKED_REDIRECT on the attempt Request: composed-fetch blocked a redirect
 //                    for it; the value is the RedirectNotAllowedError.
 //   BODY_READ_FAILED on an error: the connection failed while a response body
 //                    was read; errors.ts promotes it to a connection error.
+//   READS_WHOLE_BODY on the attempt Request: consume reads a 2xx body to its
+//                    end, so composed-fetch may read it ahead to retry a cut.
+//   NOT_SENT         on the attempt Request: true when a request pacer held it
+//                    and never sent it; on a timeout error: that, with no
+//                    earlier ambiguous attempt, so it is definitely failed.
 const AMBIGUOUS_WRITE = Symbol.for("@apet97/clockify115-sdk.ambiguousWrite");
 const BLOCKED_REDIRECT = Symbol.for("@apet97/clockify115-sdk.blockedRedirect");
 const BODY_READ_FAILED = Symbol.for("@apet97/clockify115-sdk.bodyReadFailed");
+const READS_WHOLE_BODY = Symbol.for("@apet97/clockify115-sdk.readsWholeBody");
+const NOT_SENT = Symbol.for("@apet97/clockify115-sdk.notSent");
 
 function latch(target: unknown, key: symbol, value: unknown): void {
     if (typeof target !== "object" || target === null) return;
@@ -537,11 +553,23 @@ async function executeRequest<T>(
     const methodRetryable = RETRYABLE_METHODS.has(method) || (options.retryMutationMethods && RETRYABLE_MUTATION_METHODS.has(method));
     const mayRetry = options.maxRetries > 0 && methodRetryable;
     const isWrite = !RETRYABLE_METHODS.has(method);
-    // Set once a write is re-sent: the attempt before it may have applied.
-    let ambiguous = false;
+    // Latched on the template once a write is re-sent, here or by the composed
+    // loop: the attempt before it may have applied.
+    const resent = (): void => {
+        if (isWrite) latch(template, AMBIGUOUS_WRITE, true);
+    };
+    const ambiguous = (): boolean => latched(template, AMBIGUOUS_WRITE) === true;
     const remember = <E>(error: E, response?: Response): E => {
-        if (ambiguous || latched(response, AMBIGUOUS_WRITE) === true) latch(error, AMBIGUOUS_WRITE, true);
+        if (ambiguous() || latched(response, AMBIGUOUS_WRITE) === true) latch(error, AMBIGUOUS_WRITE, true);
         return error;
+    };
+    const send = async (attempt: Request): Promise<Response> => {
+        if (options.readsWholeBody) latch(attempt, READS_WHOLE_BODY, true);
+        try {
+            return await fetchFn(attempt);
+        } finally {
+            if (latched(attempt, AMBIGUOUS_WRITE) === true) resent();
+        }
     };
     assertNotAborted(template.signal);
     if (mayRetry) cloneOf(template);
@@ -551,7 +579,7 @@ async function executeRequest<T>(
         let outcome: ExecuteOutcome<T>;
         try {
             outcome = await dispatchTemplate(
-                fetchFn,
+                send,
                 template,
                 options.timeoutInSeconds,
                 async (response): Promise<ExecuteOutcome<T>> => {
@@ -564,14 +592,16 @@ async function executeRequest<T>(
                         return { kind: "retry", response };
                     }
                     try {
-                        if (ambiguous) latch(response, AMBIGUOUS_WRITE, true);
+                        if (ambiguous()) latch(response, AMBIGUOUS_WRITE, true);
                         return { kind: "complete", value: await consume(response) };
                     } catch (error) {
                         // A body that stopped arriving is a transport failure:
-                        // it enters the replay-safe retry branch below like one
-                        // that came before the headers. HTTP and parser errors
-                        // were never retryable, so they return as data.
-                        if (latched(error, BODY_READ_FAILED) === true) throw remember(error, response);
+                        // a read enters the replay-safe retry branch below like
+                        // one that came before the headers. A write was answered
+                        // 2xx, so it applied: it ends here, never sent again.
+                        // HTTP and parser errors were never retryable, so they
+                        // return as data.
+                        if (latched(error, BODY_READ_FAILED) === true && !isWrite) throw remember(error, response);
                         return { kind: "error", error: remember(error, response) };
                     }
                 },
@@ -583,7 +613,7 @@ async function executeRequest<T>(
             if (isAbortError(cause)) throw cause;
             assertNotAborted(template.signal);
             if (!mayRetry || attempt >= options.maxRetries) throw remember(cause);
-            ambiguous ||= isWrite;
+            resent();
             await abortableDelay(retryDelayMs(undefined, attempt), template.signal);
             continue;
         }
@@ -592,7 +622,7 @@ async function executeRequest<T>(
             return outcome.value;
         }
         if (outcome.kind === "error") throw new FinalResponseError(outcome.error);
-        ambiguous ||= isWrite;
+        resent();
         assertNotAborted(template.signal);
         await abortableDelay(retryDelayMs(outcome.response, attempt), template.signal);
     }
@@ -635,7 +665,7 @@ function attemptOf(template: Request, signal: AbortSignal): Request {
 }
 
 async function dispatchTemplate<T>(
-    fetchFn: typeof fetch,
+    fetchFn: (attempt: Request) => Promise<Response>,
     template: Request,
     timeoutInSeconds: number | undefined,
     consume: (response: Response) => T | PromiseLike<T>,
@@ -664,11 +694,15 @@ async function dispatchTemplate<T>(
     const onAbort = (): void => win({ kind: "caller", reason: abortReason(template.signal) });
     template.signal.addEventListener("abort", onAbort, { once: true });
     if (template.signal.aborted) onAbort();
-    const timeout = setTimeout(
-        () => win({ kind: "timeout", error: new ClockifyApiTimeoutError("Request timed out") }),
-        Math.min(timeoutInSeconds * 1000, MAX_TIMER_MS),
-    );
     let timedAttempt: Request | undefined;
+    const timeout = setTimeout(() => {
+        const error = new ClockifyApiTimeoutError("Request timed out");
+        win({ kind: "timeout", error });
+        // The abort has reached the transport by now, before any hook ran: a
+        // request pacer that held this attempt unsent has latched it. With no
+        // earlier ambiguous attempt, nothing of this call was sent.
+        if (latched(timedAttempt, NOT_SENT) === true && latched(template, AMBIGUOUS_WRITE) !== true) latch(error, NOT_SENT, true);
+    }, Math.min(timeoutInSeconds * 1000, MAX_TIMER_MS));
     try {
         throwWinner();
         // The timer and caller listener end with this attempt, but a
@@ -980,7 +1014,7 @@ export async function makePassthroughRequest(input: Request | string | URL, init
     return await executeRequest(
         clientOptions.fetch ?? fetch,
         template,
-        { maxRetries, timeoutInSeconds, retryMutationMethods },
+        { maxRetries, timeoutInSeconds, retryMutationMethods, readsWholeBody: false },
         (response) => keepAbortable(response, propertyRequest, ...(input instanceof Request ? [input] : [])),
     );
 }

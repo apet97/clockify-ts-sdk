@@ -734,12 +734,14 @@ ambiguous — the server may have already applied it — so a blind
 retry could double-apply a mutation.
 
 A connection that drops while the body of a 2xx is read is a transport failure
-too, and it follows the same rule as one that fails before the response
-headers: a `GET`, `HEAD` or `OPTIONS` is sent again within `maxRetries`, an
-opted-in `PUT` or `DELETE` too, and a `POST` or `PATCH` is sent once. With
-`retryPolicy` the `composedFetch` attempt ends at the response headers, so it
-cannot retry a body that was cut off; the call rejects with the same
-connection error.
+too. A `GET`, `HEAD` or `OPTIONS` is sent again, like one that failed before
+the response headers, from the same budget as its status retries: `maxRetries`,
+or the `maxRetries` of a `retryPolicy`, whose `composedFetch` reads a typed
+call's body ahead while a retry remains. A write is never sent again for it,
+opt-in or not: its 2xx says the server applied it. The last cut rejects as a
+connection error that keeps the status. A body the SDK hands over as a stream,
+from `client.fetch()` or a binary operation, is never read ahead, so a cut
+there is the caller's own read error.
 
 Retrying `PUT`/`DELETE` is opt-in and available on every code path:
 - Typed generated methods: `retryMutationMethods: true` (client-level
@@ -830,9 +832,12 @@ may already be applied server-side; a 4xx is `"definitely-failed"` — the
 server rejected it before applying anything. A connection that was never made
 is `"definitely-failed"` too: nothing was sent. The SDK recognises it by the
 code Node's `fetch` puts on the cause of its `TypeError: fetch failed`:
-`ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`, `UND_ERR_CONNECT_TIMEOUT` or a TLS
-certificate error. A runtime that gives no such code, such as Workers, stays
-`"possibly-committed"`. Anything else (a non-SDK error, or a status this SDK does not
+`ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`, `UND_ERR_CONNECT_TIMEOUT` or one of
+the certificate codes Node documents for a refused certificate, such as
+`DEPTH_ZERO_SELF_SIGNED_CERT` or `CERT_HAS_EXPIRED`. A code it does not know,
+however it is spelled, and a runtime that gives no such code, such as Workers,
+stay `"possibly-committed"`. So does a timeout, unless the request was still
+waiting in a [request pacer](#staying-under-the-rate-limit)'s queue. Anything else (a non-SDK error, or a status this SDK does not
 classify) is `"unknown"`. Classification only — it does not retry or
 change the defaults above. If you opted writes into retries
 (`retryMutationMethods`, or PUT/DELETE in `retryPolicy.retryableMethods`) and an
@@ -892,13 +897,20 @@ console.log(ok.length, failures.length, pacer.stats());
 
 How it behaves:
 
-- Slots are evenly spaced at `requestsPerSecond`. Idle time is not saved up, so a pacer that sat
-  idle does not release a burst.
+- Requests start at least `1000 / requestsPerSecond` ms apart, measured between the actual
+  starts, so a timer that fires late on a busy event loop never lets two start closer. Idle time
+  is not saved up, so a pacer that sat idle does not release a burst.
 - Every attempt waits for a slot, the SDK's own retries included. The pacer never retries anything
   and does not change the retry settings.
-- After a 429 answer it halves its rate for `cooldownMs` (default 30000), then restores it.
+- After a 429 answer it halves its rate for `cooldownMs` (default 30000), then restores it. A
+  request that is waiting when the cooldown ends goes at the full rate.
 - A request still waiting for its slot rejects with its signal's reason as soon as the signal aborts,
   and takes no slot.
+- Queue time counts against `timeoutInSeconds`, which starts when the client hands a request to
+  `fetch`: give a paced job a timeout that covers the wait. A request whose timeout runs out in
+  the queue was never sent, and `classifyWriteOutcome` says `"definitely-failed"` for it, unless
+  an earlier attempt of the same call was ambiguous. With `retryPolicy` the pacer is handed a copy
+  of each attempt, so such a timeout stays `"possibly-committed"`.
 - `onWait` receives each request's local queue time as it leaves the queue, and `stats()` returns
   `started`, `waiting`, `waitedMs`, `maxWaitMs`, `rateLimited` and the `requestsPerSecond` in
   force. The `durationMs` that hooks report includes the queue time, because the pacer sits inside
@@ -922,8 +934,8 @@ measured; Clockify documents the add-on limit per workspace.
 With `mapBounded`, concurrency caps the requests in flight and the pacer caps how many start each
 second, so a job runs at about the smaller of concurrency / latency and `requestsPerSecond`.
 Concurrency of rate × latency is enough (15/s × 0.1 s = 1.5, so the default 4 covers it). More
-concurrency adds no throughput: the extra calls wait in the pacer's queue, and their latency
-includes that wait.
+concurrency adds no throughput: the extra calls wait in the pacer's queue, and their latency and
+their `timeoutInSeconds` include that wait.
 
 ## Timeouts and abort signals
 
@@ -945,7 +957,8 @@ reasons), so cancellation remains distinguishable from SDK timeouts.
 
 ### Whole-operation deadlines
 
-`timeoutInSeconds` starts when a request is sent. Async suppliers of headers,
+`timeoutInSeconds` starts when the client hands a request to `fetch`, so the wait
+in a [request pacer](#staying-under-the-rate-limit)'s queue counts against it. Async suppliers of headers,
 credentials (`authProvider`) and the base URL run before that, bounded only by
 the abort signal. For a deadline from the call to the parsed result, pass
 `AbortSignal.timeout(ms)`, combined with your own signal when you have one:
