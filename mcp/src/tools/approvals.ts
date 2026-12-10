@@ -3,18 +3,21 @@ import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 import { zNumberLike } from "../arg-shapes.js";
+import { dayIn } from "../calendar.js";
 import type { Context } from "../client.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
 import { GuidedError } from "../role-access.js";
 
 import { pageWithMeta } from "./paging.js";
+import { validateDatePrefix } from "./workflows/resolve.js";
 
 const WEEK_DAYS = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
 
 /** The first day of the approval period that holds the date, at noon UTC so that it is the same day in the account's time zone. */
 export function approvalPeriodStart(period: string, date: string, weekStart = "MONDAY"): string {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new TypeError(`invalid date ${JSON.stringify(date)}; use YYYY-MM-DD`);
+    validateDatePrefix(date);
     const day = new Date(`${date}T00:00:00Z`);
-    if (Number.isNaN(day.getTime())) throw new TypeError(`invalid date ${JSON.stringify(date)}; use YYYY-MM-DD`);
     if (period === "MONTHLY") day.setUTCDate(1);
     else if (period === "SEMI_MONTHLY") day.setUTCDate(day.getUTCDate() <= 15 ? 1 : 16);
     else day.setUTCDate(day.getUTCDate() - ((day.getUTCDay() - Math.max(WEEK_DAYS.indexOf(weekStart), 0) + 7) % 7));
@@ -98,7 +101,8 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
                     });
                 }
                 const periodStart =
-                    args.periodStart ?? approvalPeriodStart(period, args.date ?? new Date().toISOString().slice(0, 10), access?.weekStart);
+                    args.periodStart ??
+                    approvalPeriodStart(period, args.date ?? dayIn(new Date(), (await ctx.calendar?.())?.timeZone ?? "UTC"), access?.weekStart);
                 return {
                     workspaceId: ctx.workspaceId,
                     body: { period, periodStart },

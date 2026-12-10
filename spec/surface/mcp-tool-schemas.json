@@ -6190,7 +6190,7 @@
         "type": "object",
         "properties": {
           "date": {
-            "description": "YYYY-MM-DD or a relative day (\"yesterday\", \"last monday\"); default: the UTC day, not the account's day near local midnight. Impossible days (2026-02-30) are rejected.",
+            "description": "YYYY-MM-DD or a relative day (\"yesterday\", \"last monday\"); default: today in the account's time zone. Weeks start on the workspace's week start. Impossible days (2026-02-30) are rejected.",
             "type": "string"
           },
           "start": {
@@ -6220,7 +6220,7 @@
         "type": "object",
         "properties": {
           "week_start": {
-            "description": "YYYY-MM-DD or a relative day (\"yesterday\", \"last monday\"); default: the UTC day, not the account's day near local midnight. Impossible days (2026-02-30) are rejected.",
+            "description": "YYYY-MM-DD or a relative day (\"yesterday\", \"last monday\"); default: today in the account's time zone. Weeks start on the workspace's week start. Impossible days (2026-02-30) are rejected.",
             "type": "string"
           },
           "start": {

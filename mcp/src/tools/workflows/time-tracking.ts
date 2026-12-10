@@ -102,7 +102,7 @@ export async function logWork(ctx: Context, args: AnyRecord) {
     await refuseMissingRequiredFields(ctx, body);
     const entry = await createEntry(ctx, body);
     const ids = entryIds(ctx, entry, { ...body });
-    const reviewArgs = reviewArgsFromEntry(entry, { ...body });
+    const reviewArgs = reviewArgsFromEntry(entry, { ...body }, (await ctx.calendar?.())?.timeZone);
     return successResult(
         "clockify_log_work",
         entry,
@@ -351,7 +351,7 @@ export async function fixEntry(ctx: Context, args: AnyRecord) {
     const { updated, body, entryId, taskRemoved } = await updateEntry(ctx, await findEntryForFix(ctx, args), args);
     const fallback = { workspaceId: ctx.workspaceId, timeEntryId: entryId, ...body };
     const ids = entryIds(ctx, updated, fallback);
-    const reviewArgs = reviewArgsFromEntry(updated, fallback);
+    const reviewArgs = reviewArgsFromEntry(updated, fallback, (await ctx.calendar?.())?.timeZone);
     return successResult(
         "clockify_fix_entry",
         updated,

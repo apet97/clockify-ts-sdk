@@ -5,13 +5,15 @@ import { z } from "zod";
 import { zNumberLike } from "../../arg-shapes.js";
 import { offeredActions } from "../../read-only.js";
 import { successResult, type NextAction } from "../../result.js";
+import type { WorkspaceAccess } from "../../role-access.js";
+import { approvalPeriodStart } from "../approvals.js";
 
 import { dateRange, idOf, summarizeEntries } from "./resolve.js";
 import type { AnyRecord } from "./types.js";
 import type { WorkflowContext as Context } from "./types.js";
 
 const DAY_DESCRIPTION =
-    'YYYY-MM-DD or a relative day ("yesterday", "last monday"); default: the UTC day, not the account\'s day near local midnight. Impossible days (2026-02-30) are rejected.';
+    'YYYY-MM-DD or a relative day ("yesterday", "last monday"); default: today in the account\'s time zone. Weeks start on the workspace\'s week start. Impossible days (2026-02-30) are rejected.';
 
 export function reviewInputSchema({ week }: { week: boolean }) {
     return {
@@ -31,7 +33,8 @@ export function entryRateMeta(entries: readonly ClockifyApi.TimeEntry[] | undefi
 }
 
 export async function reviewPeriod(ctx: Context, action: string, args: AnyRecord) {
-    const range = dateRange(action, args);
+    const calendar = await ctx.calendar?.();
+    const range = dateRange(action, args, calendar);
     const userId = ctx.currentUserId
         ? await ctx.currentUserId()
         : idOf(await ctx.client.users.getCurrentUser());
@@ -64,12 +67,8 @@ export async function reviewPeriod(ctx: Context, action: string, args: AnyRecord
         });
     }
     if (!next.length) next.push({ tool: "clockify_log_work", reason: "Log any missing work discovered during review." });
-    if (action === "clockify_review_week" && access?.approvalPeriod) {
-        next.push(...offeredActions([{
-            tool: "clockify_approvals_submit", args: { date: range.start.slice(0, 10), dry_run: true },
-            reason: "Submit this week's timesheet for approval.",
-        }]));
-    }
+    const offer = action === "clockify_review_week" && access ? approvalOffer(range, access) : undefined;
+    if (offer) next.push(...offeredActions([offer]));
     return successResult(action, review, {
         workspaceId: ctx.workspaceId, userId, count: entries.length, ...entryRateMeta(review.entries),
         review: { ...range, ...issueCounts, ...coverage },
@@ -79,4 +78,22 @@ export async function reviewPeriod(ctx: Context, action: string, args: AnyRecord
             code: "partial_scan", message: "Totals and issues cover only the scanned pages. Review narrower windows.",
         }] }),
     });
+}
+
+/**
+ * The submission that follows a weekly review: the approval period that holds the reviewed week. When that period is
+ * longer than the week, the reason says which days the submission covers.
+ */
+export function approvalOffer(
+    range: { start: string; end: string },
+    access: Pick<WorkspaceAccess, "approvalPeriod" | "weekStart">,
+): NextAction | undefined {
+    if (!access.approvalPeriod) return undefined;
+    const date = range.start.slice(0, 10);
+    const periodStart = approvalPeriodStart(access.approvalPeriod, date, access.weekStart).slice(0, 10);
+    const reason =
+        periodStart === date && access.approvalPeriod === "WEEKLY"
+            ? "Submit the reviewed week's timesheet for approval."
+            : `Submit the timesheet for approval. The approval period is ${access.approvalPeriod.toLowerCase().replace("_", "-")}: the submission covers the period that starts ${periodStart}, not only the reviewed week.`;
+    return { tool: "clockify_approvals_submit", args: { date, dry_run: true }, reason };
 }

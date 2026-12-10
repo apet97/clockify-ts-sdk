@@ -6,6 +6,7 @@ import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { looksLikeClockifyId, matchByName } from "@apet97/clockify115-sdk/resolve";
 import { clientUpdate, taskUpdate } from "@apet97/clockify115-sdk/updates";
 
+import { accountNow, dayIn, daysIntoWeek, type CalendarContext } from "../../calendar.js";
 import { dispatchedWrite, PartialWorkflowError, successResult } from "../../result.js";
 import {
     GuidedError,
@@ -513,7 +514,15 @@ export function summarizeEntries(entries: ClockifyApi.TimeEntry[], args: AnyReco
     };
 }
 
-export function dateRange(action: string, args: AnyRecord): { start: string; end: string; source: "range" | "date" | "week_start" | "utc_default" } {
+/**
+ * The window a review reads. Days are wall-clock days, as Clockify's queries take them; which day is "today" and which
+ * day a week starts on come from the calendar (the account's time zone and the workspace's week start).
+ */
+export function dateRange(
+    action: string,
+    args: AnyRecord,
+    calendar?: CalendarContext,
+): { start: string; end: string; source: "range" | "date" | "week_start" | "utc_default" | "account_today" } {
     if (args.start !== undefined || args.end !== undefined) {
         if (!str(args.start) || !str(args.end)) {
             throw new Error(`invalid range: ${!str(args.start) ? "start" : "end"} is required with the other boundary`);
@@ -533,18 +542,18 @@ export function dateRange(action: string, args: AnyRecord): { start: string; end
         return { start, end, source: "range" };
     }
     const rawInput = str(args.date) || str(args.week_start);
-    const raw = resolveRelativeDay(new Date(), rawInput ? { date: rawInput } : {});
+    const raw = resolveRelativeDay(calendar ? accountNow(calendar) : new Date(), rawInput ? { date: rawInput } : {});
     if (raw === undefined) {
         const field = str(args.date) ? "date" : "week_start";
         throw new Error(
             `invalid ${field} ${JSON.stringify(rawInput)}; use YYYY-MM-DD or a relative day like "yesterday" or "last monday"`,
         );
     }
-    const source = str(args.date) ? "date" : str(args.week_start) ? "week_start" : "utc_default";
+    const source = str(args.date) ? "date" : str(args.week_start) ? "week_start" : calendar && calendar.timeZone !== "UTC" ? "account_today" : "utc_default";
     const day = new Date(`${raw}T00:00:00.000Z`);
     if (action === "clockify_review_week") {
         const start = new Date(day);
-        start.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
+        start.setUTCDate(day.getUTCDate() - daysIntoWeek(day.getUTCDay(), calendar?.weekStart ?? "MONDAY"));
         const end = new Date(start);
         end.setUTCDate(start.getUTCDate() + 7);
         return { start: start.toISOString(), end: end.toISOString(), source };
@@ -893,9 +902,11 @@ export function entryIds(
     };
 }
 
-export function reviewArgsFromEntry(entry: unknown, fallback: AnyRecord): AnyRecord | undefined {
+/** The day to review after an entry was written: the day it starts on in the account's time zone. */
+export function reviewArgsFromEntry(entry: unknown, fallback: AnyRecord, timeZone?: string): AnyRecord | undefined {
     const start = entryStart((entry as AnyRecord) ?? fallback) || str(fallback.start);
-    return start ? { date: start.slice(0, 10) } : undefined;
+    if (!start) return undefined;
+    return { date: timeZone && !Number.isNaN(Date.parse(start)) ? dayIn(start, timeZone) : start.slice(0, 10) };
 }
 
 function entryStart(entry: AnyRecord): string {

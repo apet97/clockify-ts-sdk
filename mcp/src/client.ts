@@ -10,6 +10,7 @@ import {
     type ClockifyService,
 } from "@apet97/clockify115-sdk/create-client";
 
+import { createCalendarMemo, type CalendarContext } from "./calendar.js";
 import {
     ConfirmationTokenStore,
     type ConfirmationStore,
@@ -84,6 +85,8 @@ export interface Context {
     authorizeTool?: ToolAuthorizer;
     currentUserId?: () => Promise<string>;
     workspaceAccess?: WorkspaceAccessMemo;
+    /** The account's time zone and week start, for "today", review weeks and approval periods. */
+    calendar?: () => Promise<CalendarContext>;
     setupError?: MissingCredentialsError;
     startupNotices?: readonly string[];
     routingPosture?: RoutingPosture;
@@ -187,6 +190,7 @@ export function createContext(config: ClockifyContextConfig): Context {
               });
 
     const serviceClients = new Map<string, ClockifyClient>();
+    const workspaceAccess = createWorkspaceAccessMemo(() => client.workspaces.get({ workspaceId }));
     return {
         client,
         workspaceId,
@@ -207,7 +211,8 @@ export function createContext(config: ClockifyContextConfig): Context {
         },
         confirmationTokens: config.confirmationStore ?? new ConfirmationTokenStore(),
         currentUserId: createCurrentUserIdMemo(client),
-        workspaceAccess: createWorkspaceAccessMemo(() => client.workspaces.get({ workspaceId })),
+        workspaceAccess,
+        calendar: createCalendarMemo(() => client.users.getCurrentUser(), workspaceAccess),
         routingPosture: resolvedRoutingPosture(environment, routing),
         ...(config.authorizeTool === undefined ? {} : { authorizeTool: config.authorizeTool }),
     };

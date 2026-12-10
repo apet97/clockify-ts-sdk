@@ -76,6 +76,10 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- The review and approval tools count days in the account's time zone and weeks from the workspace's week start.
+  `clockify_review_week` reviews the week as the workspace counts it, and the submission it offers covers the reviewed
+  period, or says which longer period it covers. `clockify_approvals_submit` rejects an impossible `date` such as
+  2026-02-30, and the next review after a write is the entry's day in the account's time zone.
 - `clockify_status` and `clockify_doctor` read the workspace settings again, so a change an admin just made shows.
   When that read fails they use the session's earlier read and say that it is cached.
 - A task named without its project is searched for in at most 1,000 projects. When that search stops before it ends
