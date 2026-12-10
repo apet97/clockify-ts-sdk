@@ -636,7 +636,7 @@ Non-HTTP failures have three distinct paths:
 
 | Value | Cause | Caller action |
 | ----- | ----- | ------------- |
-| `ClockifyConnectionError` after `promoteApiError` | The underlying `fetch` failed before getting a response (DNS, TLS, ECONNRESET, `TypeError: fetch failed`). | Retry with backoff; surface as an offline state. |
+| `ClockifyConnectionError` after `promoteApiError` | The underlying `fetch` failed before getting a response (DNS, TLS, ECONNRESET, `TypeError: fetch failed`), or the connection dropped while the body of a 2xx was read (`TypeError: terminated`). In the second case `statusCode` and `rawResponse` keep the status the server sent. | Retry with backoff; surface as an offline state. Check `classifyWriteOutcome` before repeating a write. |
 | The exact `AbortSignal.reason` (`AbortError` for a default `controller.abort()`) | The caller cancelled the operation. | Do not retry. |
 | `ClockifyApiTimeoutError` | The request exceeded `timeoutInSeconds`. | Retry with backoff when appropriate. |
 
@@ -732,6 +732,14 @@ and `PATCH` do not: a 5xx or transport failure on a write is
 ambiguous — the server may have already applied it — so a blind
 retry could double-apply a mutation.
 
+A connection that drops while the body of a 2xx is read is a transport failure
+too, and it follows the same rule as one that fails before the response
+headers: a `GET`, `HEAD` or `OPTIONS` is sent again within `maxRetries`, an
+opted-in `PUT` or `DELETE` too, and a `POST` or `PATCH` is sent once. With
+`retryPolicy` the `composedFetch` attempt ends at the response headers, so it
+cannot retry a body that was cut off; the call rejects with the same
+connection error.
+
 Retrying `PUT`/`DELETE` is opt-in and available on every code path:
 - Typed generated methods: `retryMutationMethods: true` (client-level
   `createClockifyClient({ retryMutationMethods: true })` or
@@ -814,11 +822,16 @@ await client.tags.list({ workspaceId: "..." }, { maxRetries: 0 });
 ### Classifying write outcomes
 
 `classifyWriteOutcome(err)` turns the ambiguity above into an explicit
-value instead of leaving every catch site to re-derive it: a timeout, a
-connection failure/abort (no HTTP response at all), or a 5xx is
-`"possibly-committed"` — the write may already be applied server-side; a
-4xx is `"definitely-failed"` — the server rejected it before applying
-anything. Anything else (a non-SDK error, or a status this SDK does not
+value instead of leaving every catch site to re-derive it: a timeout, an
+abort, a connection that failed after the request may have left (a reset, or
+a 2xx whose body was cut off), or a 5xx is `"possibly-committed"` — the write
+may already be applied server-side; a 4xx is `"definitely-failed"` — the
+server rejected it before applying anything. A connection that was never made
+is `"definitely-failed"` too: nothing was sent. The SDK recognises it by the
+code Node's `fetch` puts on the cause of its `TypeError: fetch failed`:
+`ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`, `UND_ERR_CONNECT_TIMEOUT` or a TLS
+certificate error. A runtime that gives no such code, such as Workers, stays
+`"possibly-committed"`. Anything else (a non-SDK error, or a status this SDK does not
 classify) is `"unknown"`. Classification only — it does not retry or
 change the defaults above. If you opted writes into retries
 (`retryMutationMethods`, or PUT/DELETE in `retryPolicy.retryableMethods`) and an

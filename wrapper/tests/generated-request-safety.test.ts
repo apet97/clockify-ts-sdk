@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { classifyWriteOutcome, ClockifyResponseDecodeError } from "../errors.js";
+import { classifyWriteOutcome, ClockifyConnectionError, ClockifyResponseDecodeError, promoteApiError } from "../errors.js";
 import { ClockifyApiClient, ClockifyApiTimeoutError } from "../index.js";
 
 const WORKSPACE = "000000000000000000000001";
@@ -281,7 +281,7 @@ describe("generated request: strict JSON decoding", () => {
     const createTag = (client: ClockifyApiClient, options?: object) =>
         client.tags.create({ workspaceId: WORKSPACE, name: "test" }, { ...strict, ...options });
 
-    it("keeps the HTTP context of a 2xx whose body stream fails", async () => {
+    it("keeps the HTTP context of a 2xx whose body stream fails, as a connection error", async () => {
         const cause = new TypeError("stream interrupted");
         const client = answer(() => new Response(
             new ReadableStream({ start: (controller) => controller.error(cause) }),
@@ -290,10 +290,11 @@ describe("generated request: strict JSON decoding", () => {
 
         const error = await rejection(createTag(client));
 
-        expect(error).toBeInstanceOf(ClockifyResponseDecodeError);
+        expect(error).not.toBeInstanceOf(ClockifyResponseDecodeError);
+        expect(promoteApiError(error)).toBeInstanceOf(ClockifyConnectionError);
         expect(error).toMatchObject({ statusCode: 201, cause });
-        expect((error as ClockifyResponseDecodeError).rawResponse?.headers.get("x-request-id")).toBe("fixture");
-        expect(classifyWriteOutcome(error)).not.toBe("definitely-failed");
+        expect((error as ClockifyConnectionError).rawResponse?.headers.get("x-request-id")).toBe("fixture");
+        expect(classifyWriteOutcome(error)).toBe("possibly-committed");
     });
 
     it.each([

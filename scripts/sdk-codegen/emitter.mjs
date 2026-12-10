@@ -282,7 +282,12 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
                     }
                     throw errorForResponse(response.status, body, rawResponse);
                 }
-                const data = await parseBody(response, operation.responseType, requestOptions?.jsonDecoding);
+                let data: unknown;
+                try {
+                    data = await parseBody(response, operation.responseType, requestOptions?.jsonDecoding);
+                } catch (cause) {
+                    throw bodyReadFailure(response, rawResponse, cause);
+                }
                 return { data: data as T, rawResponse };
             },
         );
@@ -295,7 +300,12 @@ export async function request<T>(clientOptions: any, operation: OperationSpec, r
         // status-less ClockifyApiError that reads as a retryable network error.
         if (isBlockedRedirectError(cause)) throw cause;
         if (requestOptions?.abortSignal?.aborted) throw abortReason(requestOptions.abortSignal);
-        throw new ClockifyApiError({ message: cause instanceof Error ? cause.message : "Request failed", cause });
+        const error = new ClockifyApiError({ message: cause instanceof Error ? cause.message : "Request failed", cause });
+        // The retry loops latch an earlier ambiguous attempt on the transport
+        // error they rethrow; it must survive this wrapping, or a write re-sent
+        // after a 5xx would read as never sent when its last attempt failed to connect.
+        if (latched(cause, AMBIGUOUS_WRITE) === true) latch(error, AMBIGUOUS_WRITE, true);
+        throw error;
     }
 }
 
@@ -309,14 +319,16 @@ async function parseBody(response: Response, responseType: OperationSpec["respon
         void discardBody(response);
         return undefined;
     }
+    // A failed read rejects here, before any decoding: a body that never
+    // arrived is a transport failure (bodyReadFailure), not malformed JSON.
+    const text = await response.text();
     if (jsonDecoding === "strict") {
         try {
-            return JSON.parse(await response.text());
+            return JSON.parse(text);
         } catch (cause) {
             throw new ClockifyResponseDecodeError({ message: "Invalid JSON response", statusCode: response.status, rawResponse: toRawResponse(response), cause });
         }
     }
-    const text = await response.text();
     if (text === "") return undefined;
     const mediaType = response.headers.get("content-type")?.split(";", 1)[0]?.trim().toLowerCase();
     if (mediaType === "application/json" || mediaType?.endsWith("+json")) {
@@ -327,6 +339,20 @@ async function parseBody(response: Response, responseType: OperationSpec["respon
         }
     }
     return text;
+}
+
+/**
+ * The status line arrived but the body did not: the connection failed while it
+ * was read. That is a transport failure, not an answer, so it is marked for the
+ * retry loop and for errors.ts, which promotes it to a ClockifyConnectionError
+ * that keeps the status. A decode error, a timeout and an abort pass through.
+ */
+function bodyReadFailure(response: Response, rawResponse: RawResponse, cause: unknown): unknown {
+    if (cause instanceof ClockifyApiError || cause instanceof ClockifyApiTimeoutError || isAbortError(cause)) return cause;
+    const detail = cause instanceof Error ? ": " + cause.message : "";
+    const error = new ClockifyApiError({ message: "The response body could not be read" + detail, statusCode: response.status, rawResponse, cause });
+    latch(error, BODY_READ_FAILED, true);
+    return error;
 }
 
 /**
@@ -466,15 +492,18 @@ class FinalResponseError {
 // Cross-module latches shared with wrapper/composed-fetch.ts and
 // wrapper/errors.ts through the global symbol registry (this generated module
 // cannot import the hand-written wrapper, and ESM and CJS builds load
-// separate copies of each module). Both are non-enumerable properties.
+// separate copies of each module). All are non-enumerable properties.
 //   AMBIGUOUS_WRITE  on a Response or an error: an earlier attempt of this
 //                    write had an ambiguous outcome (5xx, timeout or transport
 //                    failure after dispatch), so classifyWriteOutcome must
 //                    never call the final failure "definitely-failed".
 //   BLOCKED_REDIRECT on the attempt Request: composed-fetch blocked a redirect
 //                    for it; the value is the RedirectNotAllowedError.
+//   BODY_READ_FAILED on an error: the connection failed while a response body
+//                    was read; errors.ts promotes it to a connection error.
 const AMBIGUOUS_WRITE = Symbol.for("@apet97/clockify115-sdk.ambiguousWrite");
 const BLOCKED_REDIRECT = Symbol.for("@apet97/clockify115-sdk.blockedRedirect");
+const BODY_READ_FAILED = Symbol.for("@apet97/clockify115-sdk.bodyReadFailed");
 
 function latch(target: unknown, key: symbol, value: unknown): void {
     if (typeof target !== "object" || target === null) return;
@@ -538,9 +567,11 @@ async function executeRequest<T>(
                         if (ambiguous) latch(response, AMBIGUOUS_WRITE, true);
                         return { kind: "complete", value: await consume(response) };
                     } catch (error) {
-                        // HTTP and ordinary parser errors were never retryable.
-                        // Return them as data so only transport timeout/abort
-                        // failures enter the replay-safe retry branch below.
+                        // A body that stopped arriving is a transport failure:
+                        // it enters the replay-safe retry branch below like one
+                        // that came before the headers. HTTP and parser errors
+                        // were never retryable, so they return as data.
+                        if (latched(error, BODY_READ_FAILED) === true) throw remember(error, response);
                         return { kind: "error", error: remember(error, response) };
                     }
                 },

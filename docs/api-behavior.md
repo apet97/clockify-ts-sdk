@@ -49,8 +49,9 @@ Clockify can change any of this without notice.
   `start`. Code 1003: the time entry is in a locked period. Code 1006: the expense is. Code 501: rates are switched off.
 - 400 can be a quota: code 4000 seats, 4033 custom fields, 40999 workspaces.
 - There is no idempotency key; the header is accepted and ignored.
-  A write that times out may have been applied, so the SDK does not repeat one by itself. `classifyWriteOutcome` says
-  which failures are ambiguous.
+  A write that times out may have been applied, so the SDK does not repeat one by itself. So may a write whose
+  connection drops after it was sent, even while a 2xx body is read. `classifyWriteOutcome` says which failures are
+  ambiguous; a connection that was refused or never resolved sent nothing.
 - Rate limits: Clockify documents, per workspace and API key, 30 requests an hour on FREE, 20 a second on TRIAL,
   BASIC, STANDARD and PRO, and 50 a second on ENTERPRISE; an add-on gets 50 a second on one workspace. It documents
   no header. This project's recorded evidence holds no 429. **Seen elsewhere:** a 429 with the body

@@ -23,6 +23,19 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 - The README no longer suggests reading `X-RateLimit-Remaining`: Clockify documents no rate-limit header, and a 429 seen
   in production had none, so the client backs off exponentially.
 
+- A 2xx whose connection drops while its body is read rejects with an error that `promoteApiError` turns into
+  `ClockifyConnectionError`, with `statusCode`, `rawResponse` and the transport error as `cause`.
+  `classifyClockifyError` says `connection_error` and `classifyWriteOutcome` says `possibly-committed`. It used to
+  escape as a bare `TypeError: terminated` that neither classified, and in strict decoding as
+  `ClockifyResponseDecodeError("Invalid JSON response")`, which now means only a body that arrived and is not JSON. A
+  `GET`, and an opted-in `PUT` or `DELETE`, retries it like a failure before the headers; `POST` and `PATCH` are
+  sent once. With `retryPolicy` it is not retried.
+- `classifyWriteOutcome` says `definitely-failed` for a connection that was never made: `ECONNREFUSED`, `ENOTFOUND`,
+  `EAI_AGAIN`, `UND_ERR_CONNECT_TIMEOUT` or a TLS certificate error on the cause of the fetch error. A reset, a
+  closed socket, a timeout and an error with no code stay `possibly-committed`.
+- A typed call's connection error keeps the mark of an earlier ambiguous attempt, so a write sent again after a 5xx
+  stays `possibly-committed` when its last attempt could not connect.
+
 ## [0.2.0] — 2026-12-10
 
 ### Added

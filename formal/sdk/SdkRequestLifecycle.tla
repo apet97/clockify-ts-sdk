@@ -30,7 +30,12 @@ CONSTANTS
     MUT_NoGenAmbiguous,
     MUT_NoComposedAmbiguous,
     MUT_PromoteDropsLatch,
-    MUT_BodySignalDetached
+    MUT_BodySignalDetached,
+    MUT_BodyCutIsDefinite,
+    MUT_BodyCutRetriesPost,
+    REVERT_StrictCutIsDecodeError,
+    MUT_SentFailureIsNeverSent,
+    REVERT_WrapDropsLatch
 
 AllMethods   == {"GET", "PUT", "DELETE", "POST", "PATCH"}
 ReadOnly     == {"GET", "HEAD", "OPTIONS"}
@@ -87,6 +92,16 @@ Classify(mapping) ==
            [] final = "api5xx"      -> "possibly-committed"
            [] final = "apiNoStatus" -> IF MUT_StatuslessIsDefinite THEN "definitely-failed"
                                                                   ELSE "possibly-committed"
+           \* A 2xx whose body read failed: the server answered, so the write applied
+           \* or may have.
+           [] final = "bodyCut"     -> IF MUT_BodyCutIsDefinite THEN "definitely-failed"
+                                                              ELSE "possibly-committed"
+           \* A connect-phase failure sent nothing on its own attempt; an earlier
+           \* ambiguous attempt of the same write still makes it possibly committed.
+           [] final = "apiNeverSent" -> IF FinalLatched
+                                           /\ ~(mapping = "promote" /\ MUT_PromoteDropsLatch)
+                                           /\ ~REVERT_WrapDropsLatch
+                                           THEN "possibly-committed" ELSE "definitely-failed"
            [] final = "timeout"     -> "possibly-committed"
            [] final = "abort"       -> "possibly-committed"
            [] final = "blocked"     -> "unknown"
@@ -126,11 +141,14 @@ Init ==
 PassthroughRejectsFollow == path = "passthrough" /\ redirectMode = "follow" /\ ~MUT_FollowRedirects
 HostRejected == host = "untrusted" /\ ~MUT_NoHostCheck
 
+\* client.fetch() rejects with the raw transport error, which classifies as
+\* unknown; apiNoStatus stands for it, as it does for neterr.
 WrapCause(cause) ==
-    CASE cause = "timeout" -> "timeout"
-      [] cause = "abort"   -> "abort"
-      [] userAborted       -> "abort"
-      [] OTHER             -> "apiNoStatus"
+    CASE cause = "timeout"  -> "timeout"
+      [] cause = "abort"    -> "abort"
+      [] userAborted        -> "abort"
+      [] cause = "connfail" -> IF path = "request" THEN "apiNeverSent" ELSE "apiNoStatus"
+      [] OTHER              -> "apiNoStatus"
 
 GSettle(outcome) ==
     /\ final' = outcome
@@ -228,12 +246,20 @@ GStrictDecodeFailed ==
     /\ gpc' = "done" /\ bodyRead' = "invalidStrictJson"
     /\ UNCHANGED <<env, gAttempt, gResp, winner, gAmbig, cvars, userAborted, dispatches, applied, ghost>>
 
-GStrictBodyReadFailed ==
+\* The connection fails while a 2xx body is read, in either decoding mode: a
+\* transport failure that keeps its status, retried like one that came before
+\* the headers.
+GBodyReadFailed ==
     /\ gpc = "consume" /\ path = "request" /\ gResp = "2xx"
     /\ ~CSigAborted(gAttempt)
-    /\ final' = IF REVERT_StrictReadDropsStatus THEN "typeError" ELSE "decodeError"
-    /\ gpc' = "done" /\ bodyRead' = "failedStrictRead"
-    /\ UNCHANGED <<env, gAttempt, gResp, winner, gAmbig, cvars, userAborted, dispatches, applied, ghost>>
+    /\ IF (GenMayRetry \/ (MUT_BodyCutRetriesPost /\ method = "POST")) /\ gAttempt < genMax
+         THEN GRetry
+       ELSE /\ final' = CASE REVERT_StrictReadDropsStatus  -> "typeError"
+                           [] REVERT_StrictCutIsDecodeError -> "decodeError"
+                           [] OTHER                         -> "bodyCut"
+            /\ gpc' = "done" /\ bodyRead' = "failedRead"
+            /\ UNCHANGED gAmbig
+    /\ UNCHANGED <<env, gAttempt, gResp, winner, cvars, userAborted, dispatches, applied, ghost>>
 
 GErrorBodyReadFailed ==
     /\ gpc = "consume" /\ path = "request" /\ gResp \in {"4xx", "5xx"}
@@ -302,9 +328,12 @@ CDispatch(g) ==
 CRespond(g) ==
     /\ cpc[g] = "inflight"
     /\ ~CSigAborted(g)
+    \* connfail: the connection was never made (DNS, TCP connect, TLS), so the
+    \* attempt cannot have applied.
     /\ \E s \in (IF cApplied[g] THEN {"2xx", "3xx", "5xx", "neterr"}
-               ELSE IF method \in Writes THEN {"3xx", "4xx", "5xx", "neterr"}
-               ELSE Statuses \cup {"neterr"}) :
+                                   \cup (IF MUT_SentFailureIsNeverSent THEN {"connfail"} ELSE {})
+               ELSE IF method \in Writes THEN {"3xx", "4xx", "5xx", "neterr", "connfail"}
+               ELSE Statuses \cup {"neterr", "connfail"}) :
          /\ cpc' = [cpc EXCEPT ![g] = "post"]
          /\ IF s = "3xx" /\ redirectMode = "manual"
               THEN /\ cOut' = [cOut EXCEPT ![g] = "blocked"] /\ blockedSeen' = TRUE
@@ -339,7 +368,7 @@ CLateResponse(g) ==
     /\ UNCHANGED <<env, gvars, cpc, cAttempt, cOut, cTemplateUsed, cApplied, cAmbig, cBlocked, userAborted,
                    dispatches, applied, final, ghost>>
 
-IsError(o) == o \in {"abort", "blocked", "neterr", "typeError"}
+IsError(o) == o \in {"abort", "blocked", "neterr", "connfail", "typeError"}
 
 CBudget == IF MUT_ComposedIgnoresBudget THEN ComposedMaxRetries ELSE cMax
 
@@ -409,7 +438,7 @@ Quiescent ==
 
 Next ==
     \/ GStart \/ GAbandonOnSignal \/ GOnCRejected \/ GOnCResolved \/ GConsumeDone \/ GStrictDecodeFailed
-    \/ GStrictBodyReadFailed \/ GErrorBodyReadFailed
+    \/ GBodyReadFailed \/ GErrorBodyReadFailed
     \/ GSleepAbort \/ GSleepDone
     \/ \E g \in GAttempts : CDispatch(g) \/ CRespond(g) \/ CInflightAborted(g) \/ CLateResponse(g) \/ GLateResponse(g) \/ CPost(g) \/ CSleep(g)
     \/ Abort \/ TimerFires
@@ -421,9 +450,10 @@ Spec == Init /\ [][Next]_vars
 TypeOK ==
     /\ gpc \in {"start", "wait", "consume", "sleep", "done"}
     /\ \A g \in GAttempts : cpc[g] \in {"idle", "hook", "inflight", "post", "sleep", "resolved", "rejected"}
-    /\ final \in {"pending", "ok", "api4xx", "api5xx", "apiNoStatus", "timeout", "abort", "typeError", "blocked", "decodeError"}
+    /\ final \in {"pending", "ok", "api4xx", "api5xx", "apiNoStatus", "apiNeverSent", "bodyCut", "timeout", "abort",
+                  "typeError", "blocked", "decodeError"}
     /\ gAmbig \in BOOLEAN
-    /\ bodyRead \in {"none", "pending", "done", "cancelled", "failedHttpRead", "invalidStrictJson", "failedStrictRead"}
+    /\ bodyRead \in {"none", "pending", "done", "cancelled", "failedHttpRead", "invalidStrictJson", "failedRead"}
     /\ \A g \in GAttempts : cAmbig[g] \in BOOLEAN /\ cBlocked[g] \in BOOLEAN
     /\ \A g \in GAttempts : cLate[g] \in {"none", "abandoned", "pending", "discarded", "leaked", "rejected"}
 
@@ -450,7 +480,10 @@ WriteOutcomeSound ==
 AbandonedResponseIsReleased == \A g \in GAttempts : cLate[g] # "leaked"
 
 StrictDecodeKeepsStatus ==
-    bodyRead \in {"invalidStrictJson", "failedStrictRead"} => (gResp = "2xx" /\ final = "decodeError")
+    bodyRead = "invalidStrictJson" => (gResp = "2xx" /\ final = "decodeError")
+
+BodyCutKeepsStatus ==
+    bodyRead = "failedRead" => (gResp = "2xx" /\ final = "bodyCut")
 
 ErrorBodyKeepsStatus ==
     bodyRead = "failedHttpRead" =>
