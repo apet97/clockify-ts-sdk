@@ -63,7 +63,8 @@ the `exports` map gave about 9 MiB less RSS after import (measured, Node 26).
 - `run.mjs`: starts the server, forks the child, snapshots the server when the child reports,
   merges both, and summarises (median, min and max per metric). A child still running 10 minutes
   after the fork (`runCase`'s `deadlineMs`) is killed and reaped, the server is closed, and the case is
-  recorded as failed.
+  recorded as failed. So is a child that reports and then has to be killed or exits abnormally, with
+  the metrics it reported kept.
 - `qualification.test.mjs`: the deterministic checks below.
 
 ### Fault scenarios
@@ -156,6 +157,8 @@ Per run (`results[]`), from the child unless marked server:
 - The loopback boundary refuses a URL off `127.0.0.1` (string, `URL` or `Request`) before the network
   `fetch` runs, and refuses a redirect instead of following it.
 - A child that stays alive without reporting is killed at the deadline and recorded as a failed case.
+- A child that reports and then does not exit by itself, or exits with a nonzero code or a signal, is
+  recorded as a failed case; the metrics it reported are kept.
 
 `QUALIFICATION_SDK=<dist dir>` runs the same checks against another build (a `dist` under the SDK's
 `package.json`). Against the 5bfec061 build, which predates the body-cut handling, the three W7 checks fail.

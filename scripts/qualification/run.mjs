@@ -60,6 +60,11 @@ export async function runCase({ workload, caseName, size = "tiny", variant = "de
     let serverAtResult;
     let resultAt;
     let killedAtDeadline = false;
+    let killed = false;
+    const kill = () => {
+        killed = true;
+        child.kill("SIGKILL");
+    };
     child.on("message", (message) => {
         if (message?.type !== "result") return;
         result = message.result;
@@ -71,13 +76,13 @@ export async function runCase({ workload, caseName, size = "tiny", variant = "de
     const exit = await new Promise((resolve) => {
         const timer = setTimeout(() => {
             killedAtDeadline = resultAt === undefined;
-            child.kill("SIGKILL");
+            kill();
         }, deadlineMs);
         child.on("exit", (code, signal) => {
             clearTimeout(timer);
             resolve({ code, signal });
         });
-        child.on("message", () => setTimeout(() => child.kill("SIGKILL"), CHILD_EXIT_GRACE_MS).unref());
+        child.on("message", () => setTimeout(kill, CHILD_EXIT_GRACE_MS).unref());
     });
     const exitDelayMs = resultAt === undefined ? null : performance.now() - resultAt;
     const serverStats = serverAtResult ?? server.stats();
@@ -87,11 +92,17 @@ export async function runCase({ workload, caseName, size = "tiny", variant = "de
         const error = killedAtDeadline ? `no result within ${deadlineMs} ms; the child was killed` : "child exited without a result";
         return { ...base, error, output };
     }
+    // A child that reported and then had to be killed, or exited abnormally, is a failed run. What it reported is
+    // kept for diagnosis.
+    const exitError = exit.code === 0 && exit.signal === null ? undefined
+        : killed ? `the child sent its result but did not exit; it was killed (${exit.signal})`
+        : `the child sent its result, then exited with ${exit.signal ?? `code ${exit.code}`}`;
     return {
         ...base,
         ...result,
         server: serverStats,
-        output: result.runError ? output : undefined,
+        ...(exitError && { error: exitError }),
+        output: result.runError || exitError ? output : undefined,
     };
 }
 
