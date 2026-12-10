@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "algorithm": "sha256",
+  "workspaceIdSha256": "e283dcd45e6895a2e9d8a099f6423fe54176f6cbe4d3a95411c406f2ce2186c0",
+  "purpose": "Non-reversible identity pin for the role-test Clockify workspace that scripts/live/role-access-probe.mjs and scripts/live/write-semantics-round.mjs may call. Never replace this from ambient credentials."
+}

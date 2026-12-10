@@ -2,14 +2,23 @@
 // One capped live round in the role-test workspace that measures write semantics the role matrix does not hold: editing
 // inside an approved week, changing and removing a time-off balance grant, the invoice chain (items, update, duplicate,
 // payments, status, settings), the day window of the time-entry list, the audit log and same-value workspace rates.
-// Each step states the statuses it allows before it sends; any other status, a 429, a 5xx or the measuring budget stops
-// the measuring, and the cleanup then undoes every record the round made. It sends nothing outside that workspace.
+// Each step states the statuses it allows before it sends; any other status, a 429, a 5xx, the measuring budget or a
+// record its cleanup could not remove stops the measuring, and the cleanup then undoes every record the round made. It
+// sends nothing outside the pinned role-test workspace (spec/evidence/role-test-workspace-fingerprint.json).
 //
 //   CLOCKIFY_ROLE_PROBE_ACK=1 node scripts/live/write-semantics-round.mjs --state <file> --out <dir> --ledger <file>
 //        [--matrix spec/evidence/role-access-matrix.json] [--budget 150] [--reserve 30] [--interval 1200]
+//        [--allow-permanent-approval-history]
+//
+// --budget may go down from 150, --reserve up from 30 and --interval up from 1200 ms, never the other way.
+// The approved-week step runs only with --allow-permanent-approval-history: it submits, approves and withdraws a far-past
+// week, and the withdrawn approval request stays in the workspace for good (no public route deletes one). The round of
+// 2026-12-10 left two such requests (weeks of 2023-11-05 and 2023-11-12), recorded as a historical exception in its
+// restoration record; the restoration record of a run lists what it leaves this way under residue.
 //
 // The state file is the role-access probe's (users and the open project). The out directory receives the redacted
-// original state, the step results and the restoration report; none of them holds an id, a key or a name.
+// original state, the step results and the restoration report; none of them holds an id, a key or a name (the ids of
+// the invoices the round made appear there as sha256 fingerprints).
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -26,6 +35,9 @@ const WEEK_DAYS = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRID
 // Far-past dates no probe week uses: the member's approved week starts in the week of this Sunday; the window entry's day.
 const APPROVED_SUNDAY = "2023-11-05";
 const WINDOW_DAY = "2023-10-11";
+const APPROVAL_HISTORY_FLAG = "--allow-permanent-approval-history";
+// The round's ceilings: an override may tighten them, never loosen them.
+const LIMITS = Object.freeze({ budget: 150, reserve: 30, minIntervalMs: 1200 });
 
 const at = (day, offsetDays, hour, minute = 0, second = 0) =>
     new Date(Date.parse(day + "T00:00:00Z") + offsetDays * 86400000 + hour * 3600000 + minute * 60000 + second * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -54,6 +66,8 @@ const canonical = (value) =>
           : value;
 const sha = (value) => "sha256:" + createHash("sha256").update(JSON.stringify(canonical(value))).digest("hex");
 export const stateHash = sha;
+const fingerprint = (id) => "sha256:" + createHash("sha256").update(String(id)).digest("hex");
+const idsOf = (list) => (list ?? []).map((row) => row?.id).sort();
 
 // The matrix cases of this round. Rows keep the probe's public fields only.
 export const ROUND_CASES = Object.freeze(
@@ -96,25 +110,56 @@ export function scrubber(names) {
     };
 }
 
-// Numbers, booleans and short enum-like strings of an object, one level deep; nothing that could be a name or an id.
-export function factsOf(value, keys) {
+// The facts of one response: only the fields its list names, each as the list says: "number", "boolean", the words it
+// may hold (a word or a list of words, every one listed), or the list of a nested object. Null stays null. Anything
+// else, a name, a note, an address or an id, is left out, whatever its case.
+export function factsOf(value, fields) {
+    if (!fields || typeof fields !== "object" || Array.isArray(fields)) throw new Error("factsOf needs the list of fields it may keep");
     if (!value || typeof value !== "object" || Array.isArray(value)) return null;
     const out = {};
-    for (const [key, item] of Object.entries(value)) {
-        if (keys && !keys.includes(key)) continue;
-        if (typeof item === "number" || typeof item === "boolean" || item === null) out[key] = item;
-        else if (typeof item === "string" && /^[A-Z0-9_]{1,40}$/.test(item)) out[key] = item;
-        else if (Array.isArray(item) && item.every((entry) => typeof entry === "string" && /^[A-Z0-9_]{1,40}$/.test(entry))) out[key] = item;
-        else if (item && typeof item === "object" && !Array.isArray(item) && ("amount" in item || "currency" in item)) out[key] = factsOf(item, ["amount"]);
+    for (const [key, rule] of Object.entries(fields)) {
+        if (!Object.hasOwn(value, key)) continue;
+        const item = value[key];
+        if (item === null) out[key] = null;
+        else if (rule === "number" || rule === "boolean") {
+            if (typeof item === rule && (rule !== "number" || Number.isFinite(item))) out[key] = item;
+        } else if (Array.isArray(rule)) {
+            if (typeof item === "string" && rule.includes(item)) out[key] = item;
+            else if (Array.isArray(item) && item.every((entry) => rule.includes(entry))) out[key] = item;
+        } else if (rule && typeof rule === "object" && typeof item === "object" && !Array.isArray(item)) out[key] = factsOf(item, rule);
     }
     return out;
 }
+// Field names of a fixed-schema answer (a time entry, an error body), without anything shaped like an id.
+const fieldNames = (body) => (body && typeof body === "object" && !Array.isArray(body) ? Object.keys(body).filter((key) => /^[a-z][A-Za-z0-9]{0,39}$/.test(key) && !/[0-9a-f]{24}/i.test(key)).sort() : []);
+
+const AMOUNT = Object.freeze({ amount: "number" });
+const APPROVAL_STATES = Object.freeze(["PENDING", "APPROVED", "WITHDRAWN_SUBMISSION", "WITHDRAWN_APPROVAL", "REJECTED"]);
+const INVOICE_FACTS = Object.freeze({
+    code: "number",
+    status: ["UNSENT", "SENT", "PAID", "PARTIALLY_PAID", "VOID", "OVERDUE"],
+    calculationType: ["INVOICE_BASED", "ITEM_BASED"],
+    taxType: ["COMPOUND", "SIMPLE", "NONE"],
+    visibleZeroFields: ["TAX", "TAX_2", "DISCOUNT"],
+    ...Object.fromEntries(["subtotal", "discount", "tax", "tax2", "discountAmount", "taxAmount", "tax2Amount", "amount", "paid", "balance"].map((key) => [key, "number"])),
+    containsImportedTimes: "boolean",
+    containsImportedExpenses: "boolean",
+});
+const ITEM_FACTS = Object.freeze({ order: "number", quantity: "number", unitPrice: "number", amount: "number", applyTaxes: ["TAX1", "TAX2", "TAX1TAX2", "NONE"] });
+const GRANT_FACTS = Object.freeze({ balance: "number", accrued: "number", used: "number", dateRange: {} });
+const BALANCE_FACTS = Object.freeze(Object.fromEntries(["balance", "total", "used", "accrued", "pending", "negativeBalanceAmount"].map((key) => [key, "number"])));
+const STATE_BALANCE_FACTS = Object.freeze({ balance: "number", total: "number", used: "number" });
+const RATE_FACTS = Object.freeze({ hourlyRate: AMOUNT, costRate: AMOUNT });
 
 // The bookkeeping of a round: measured steps, matrix rows per role, and the undo actions of what the round made.
+// created holds the ids of the records the round made (the invoices so far), for its cleanup and its restoration
+// record; residue holds what the round leaves that no route removes.
 export function createRound({ call, plan, scrub = (text) => text }) {
     const steps = [];
     const undo = [];
     const recorders = new Map();
+    const created = { invoices: [] };
+    const residue = [];
     const recorder = (role) => {
         if (!recorders.has(role)) recorders.set(role, createRecorder({ role, profile: "a", plan }));
         return recorders.get(role);
@@ -140,36 +185,40 @@ export function createRound({ call, plan, scrub = (text) => text }) {
         if (!allowed) throw new ProbeStop("contradiction", step + " answered " + response.status);
         return response;
     }
-    // Runs the undo actions above the mark, newest first.
+    // Runs the undo actions above the mark, newest first. An action that does not report ok stays for the next pass.
     async function cleanup(mark = 0) {
         const results = [];
-        while (undo.length > mark) {
-            const { name, run } = undo[undo.length - 1];
+        for (let index = undo.length - 1; index >= mark; index -= 1) {
+            const { name, run } = undo[index];
+            let outcome;
             try {
-                const outcome = await run();
-                results.push({ name, ...outcome });
+                outcome = await run();
             } catch (error) {
                 // A stop (budget, 429, 5xx) keeps this action and the ones under it for the next cleanup pass.
                 if (error instanceof ProbeStop) throw error;
-                results.push({ name, ok: false, error: String(error?.message ?? error).slice(0, 120) });
+                outcome = { ok: false, error: String(error?.message ?? error).slice(0, 120) };
             }
-            undo.pop();
+            results.push({ name, ...outcome });
+            if (outcome?.ok === true) undo.splice(index, 1);
         }
         return results;
     }
-    return { steps, undo, recorders, measure, cleanup };
+    return { steps, undo, recorders, created, residue, measure, cleanup };
 }
 
 const weekOf = (sunday, weekStart) => at(sunday, Math.max(0, WEEK_DAYS.indexOf(weekStart)), 0).slice(0, 10);
-const invoiceFacts = (body) => {
-    if (!body || typeof body !== "object") return null;
-    const items = listOf(body.items ?? body.invoiceItems ?? []).map((item) => factsOf(item, ["quantity", "unitPrice", "amount", "applyTaxes", "order"]));
-    return { ...factsOf(body), items };
+export const invoiceFacts = (body) => {
+    if (!body || typeof body !== "object" || Array.isArray(body)) return null;
+    const items = listOf(body.items ?? body.invoiceItems ?? []).map((item) => factsOf(item, ITEM_FACTS));
+    return { ...factsOf(body, INVOICE_FACTS), items };
 };
 
 // The steps, in value order. Each step undoes its own records before the next starts.
-async function approvedWeek(ctx) {
+export async function approvedWeek(ctx) {
     const { r, call, users, settings } = ctx;
+    const wait = ctx.sleep ?? sleep;
+    // An approval request has no delete route: withdrawn, it stays in the workspace's history. Off unless asked for.
+    if (!ctx.allowApprovalHistory) return { skipped: "permanent_approval_history_not_allowed" };
     if ((settings.approvalPeriod ?? "WEEKLY") !== "WEEKLY") return { skipped: "approval_period_not_weekly" };
     const week = weekOf(APPROVED_SUNDAY, settings.weekStart);
     const made = { entries: [], approval: null, approved: false };
@@ -212,6 +261,7 @@ async function approvedWeek(ctx) {
         guess: { status: 201 },
     });
     made.approval = submitted.body?.id ?? submitted.body?.approvalRequest?.id ?? null;
+    r.residue.push("one approval request for the member's week of " + week + ": the cleanup withdraws it, and no public route deletes it");
     if (!made.approval) throw new ProbeStop("contradiction", "submission without id");
     await r.measure("g2.team_manager_approve", {
         as: "team_manager",
@@ -220,10 +270,10 @@ async function approvedWeek(ctx) {
         json: { state: "APPROVED" },
         allow: [200],
         guess: { status: 200 },
-        facts: (body) => ({ state: body?.status?.state ?? body?.approvalRequest?.status?.state ?? null }),
+        facts: (body) => factsOf({ state: body?.status?.state ?? body?.approvalRequest?.status?.state ?? null }, { state: APPROVAL_STATES }),
     });
     made.approved = true;
-    await sleep(2000);
+    await wait(2000);
     const [first, second] = made.entries;
     await r.measure("g2.member_get_entry", {
         as: "member",
@@ -232,7 +282,7 @@ async function approvedWeek(ctx) {
         allow: [200],
         guess: { status: 200, note: "isLocked true and approvalRequestId set" },
         caseId: "entry.get_in_approved_week",
-        facts: (body) => ({ isLocked: body?.isLocked ?? null, hasApprovalRequestId: typeof body?.approvalRequestId === "string" && body.approvalRequestId.length > 0, keys: Object.keys(body ?? {}).sort() }),
+        facts: (body) => ({ isLocked: typeof body?.isLocked === "boolean" ? body.isLocked : null, hasApprovalRequestId: typeof body?.approvalRequestId === "string" && body.approvalRequestId.length > 0, keys: fieldNames(body) }),
         observed: (body) => (body?.isLocked === true ? "locked" : body?.isLocked === false ? "not_locked" : "no_lock_field") + (body?.approvalRequestId ? ",approval_request_set" : ",no_approval_request"),
     });
     await r.measure("g2.member_put_entry", {
@@ -281,7 +331,7 @@ async function balanceGrant(ctx) {
     const assignmentRoute = W + "/time-off/balance/assignment/user/" + member + "/policy/" + policy.id;
     const balanceOf = (body) => {
         const row = listOf(body, "balances").find((entry) => entry.policyId === policy.id);
-        return row ? factsOf(row, ["balance", "total", "used", "accrued", "pending", "negativeBalanceAmount"]) : null;
+        return row ? factsOf(row, BALANCE_FACTS) : null;
     };
     const rows = grantRows;
     const made = { granted: false };
@@ -311,7 +361,7 @@ async function balanceGrant(ctx) {
         guess: { status: 201 },
     });
     made.granted = true;
-    const read1 = await r.measure("g4.owner_read_grants", { as: "owner", method: "GET", route: assignmentRoute, allow: [200], guess: { status: 200, note: "one row of 1" }, facts: (body) => ({ rows: rows(body).map((row) => factsOf(row)) }) });
+    const read1 = await r.measure("g4.owner_read_grants", { as: "owner", method: "GET", route: assignmentRoute, allow: [200], guess: { status: 200, note: "one row of 1" }, facts: (body) => ({ rows: rows(body).map((row) => factsOf(row, GRANT_FACTS)) }) });
     const grant = rows(read1.body)[0];
     if (!grant?.id || rows(read1.body).length !== 1) throw new ProbeStop("contradiction", "the grant is not one row");
     const grantRoute = W + "/time-off/balance/assignment/" + grant.id + "/user/" + member + "/policy/" + policy.id;
@@ -325,7 +375,7 @@ async function balanceGrant(ctx) {
         guess: { status: 204 },
         caseId: "time_off.balance_assignment_update",
     });
-    await r.measure("g4.owner_read_grants_after_put", { as: "owner", method: "GET", route: assignmentRoute, allow: [200], guess: { status: 200, note: "3 if balanceChange is a delta, 2 if it sets" }, facts: (body) => ({ rows: rows(body).map((row) => factsOf(row)) }) });
+    await r.measure("g4.owner_read_grants_after_put", { as: "owner", method: "GET", route: assignmentRoute, allow: [200], guess: { status: 200, note: "3 if balanceChange is a delta, 2 if it sets" }, facts: (body) => ({ rows: rows(body).map((row) => factsOf(row, GRANT_FACTS)) }) });
     await r.measure("g4.owner_read_balance_after_put", { as: "owner", method: "GET", route: W + "/time-off/balance/user/" + member, allow: [200], guess: { status: 200, note: "original + 3 if delta" }, facts: balanceOf });
     for (const as of ["member", "manager", "team_manager"]) {
         await r.measure("g4." + as + "_put", { as, method: "PUT", route: grantRoute, json: { balanceChange: 1, note: PREFIX + " role" }, allow: [403], guess: { status: 403 }, caseId: "time_off.balance_assignment_update" });
@@ -336,18 +386,21 @@ async function balanceGrant(ctx) {
     return { policy: policy.synthetic ? "synthetic" : "existing" };
 }
 
-async function invoiceChain(ctx) {
+export async function invoiceChain(ctx) {
     const { r, call } = ctx;
-    const made = { invoices: [] };
+    const wait = ctx.sleep ?? sleep;
+    // The invoices to remove: only those whose id the round's own create and duplicate answers gave. Any other invoice,
+    // one someone made while the round ran included, is left alone and counted.
+    const pending = [];
+    const made = (id) => {
+        pending.push(id);
+        r.created.invoices.push(id);
+    };
     r.undo.push({
         name: "invoices",
         run: async () => {
             const out = { deleted: [] };
-            // Every invoice the list holds now and did not hold before the round is the round's, a duplicate included.
-            const known = new Set(ctx.original.invoiceList.map((row) => row.id));
-            const now = await call("GET", W + "/invoices", { as: "owner", query: { "page-size": "100" }, label: "cleanup:list_invoices" });
-            for (const row of ok(now) ? listOf(now.body, "invoices") : []) if (!known.has(row.id) && !made.invoices.includes(row.id)) made.invoices.push(row.id);
-            for (const id of made.invoices) {
+            for (const id of [...pending]) {
                 let status = (await call("DELETE", W + "/invoices/" + id, { as: "owner", label: "cleanup:delete_invoice" })).status;
                 const entry = { first: status };
                 if (status >= 300 && status !== 404) {
@@ -356,11 +409,17 @@ async function invoiceChain(ctx) {
                     entry.after = status;
                 }
                 out.deleted.push(entry);
+                if (status < 300 || status === 404) pending.splice(pending.indexOf(id), 1);
             }
-            made.invoices = [];
+            // Checked by id: every original invoice is still there, and none of the round's is.
             const list = await call("GET", W + "/invoices", { as: "owner", query: { "page-size": "100" }, label: "cleanup:verify_invoices" });
-            out.count = ok(list) ? listOf(list.body, "invoices").length : -1;
-            out.ok = out.count === ctx.original.invoices;
+            const now = ok(list) ? idsOf(listOf(list.body, "invoices")) : null;
+            const original = idsOf(ctx.original.invoiceList);
+            out.count = now === null ? -1 : now.length;
+            out.originalsMissing = now === null ? -1 : original.filter((id) => !now.includes(id)).length;
+            out.roundLeft = now === null ? -1 : r.created.invoices.filter((id) => now.includes(id)).length;
+            out.otherNew = now === null ? -1 : now.filter((id) => !original.includes(id) && !r.created.invoices.includes(id)).length;
+            out.ok = pending.length === 0 && out.originalsMissing === 0 && out.roundLeft === 0;
             return out;
         },
     });
@@ -369,8 +428,8 @@ async function invoiceChain(ctx) {
     const created = await r.measure("g3.owner_create_invoice", { as: "owner", method: "POST", route: W + "/invoices", json: head, allow: [201], guess: { status: 201 }, facts: invoiceFacts });
     const id = created.body?.id;
     if (!id) throw new ProbeStop("contradiction", "invoice without id");
-    made.invoices.push(id);
-    await sleep(4000);
+    made(id);
+    await wait(4000);
     const route = W + "/invoices/" + id;
     const item = { applyTaxes: "NONE", description: PREFIX + " item", itemType: ctx.itemType, quantity: 150, unitPrice: 123456 };
     const added = await r.measure("g3.owner_add_item", {
@@ -400,7 +459,9 @@ async function invoiceChain(ctx) {
     });
     await r.measure("g3.owner_read_after_put", { as: "owner", method: "GET", route, allow: [200], guess: { status: 200, note: "item applyTaxes TAX1; taxAmount 10% of the subtotal" }, facts: invoiceFacts });
     const duplicate = await r.measure("g3.owner_duplicate", { as: "owner", method: "POST", route: route + "/duplicate", allow: [200, 201], guess: { status: 201 }, caseId: "invoice.duplicate", facts: invoiceFacts });
-    if (duplicate.body?.id) made.invoices.push(duplicate.body.id);
+    // A duplicate the round cannot name would stay: stop, and let the end state show it.
+    if (!duplicate.body?.id) throw new ProbeStop("contradiction", "duplicate without id");
+    made(duplicate.body.id);
     await r.measure("g3.owner_add_payment", {
         as: "owner",
         method: "POST",
@@ -418,7 +479,7 @@ async function invoiceChain(ctx) {
         allow: [200],
         guess: { status: 200, note: "one payment of 1001" },
         caseId: "invoice.payments_list",
-        facts: (body) => ({ payments: listOf(body, "payments", "content").map((row) => factsOf(row, ["amount"])) }),
+        facts: (body) => ({ payments: listOf(body, "payments", "content").map((row) => factsOf(row, AMOUNT)) }),
     });
     const payment = listOf(payments.body, "payments", "content")[0];
     if (payment?.id) {
@@ -517,7 +578,7 @@ async function auditAndRates(ctx) {
         allow: [200, 401, 403],
         guess: { status: 401, note: "measured 401 before on this plan; body not kept then" },
         caseId: "audit_log.search",
-        facts: (body) => ({ keys: body && typeof body === "object" ? Object.keys(body).sort() : [] }),
+        facts: (body) => ({ keys: fieldNames(body) }),
     });
     const hourly = workspace.hourlyRate;
     const cost = workspace.costRate;
@@ -531,7 +592,7 @@ async function auditAndRates(ctx) {
             allow: [200],
             guess: { status: 200, note: "same value, no since: nothing changes" },
             caseId: "workspace.hourly_rate_same",
-            facts: (body) => factsOf(body, ["hourlyRate", "costRate"]),
+            facts: (body) => factsOf(body, RATE_FACTS),
         });
         out.hourly = true;
     } else out.hourly = "skipped_no_rate";
@@ -544,7 +605,7 @@ async function auditAndRates(ctx) {
             allow: [200],
             guess: { status: 200 },
             caseId: "workspace.cost_rate_same",
-            facts: (body) => factsOf(body, ["hourlyRate", "costRate"]),
+            facts: (body) => factsOf(body, RATE_FACTS),
         });
         out.cost = true;
     } else out.cost = "skipped_null_rate";
@@ -598,7 +659,7 @@ async function readState(call, ctx, label) {
     if (ctx.policy && !ctx.policy.synthetic) {
         state.grantRows = grantRows(await get(W + "/time-off/balance/assignment/user/" + ctx.users.member.id + "/policy/" + ctx.policy.id)).length;
         const balances = await get(W + "/time-off/balance/user/" + ctx.users.member.id);
-        state.balance = factsOf(listOf(balances, "balances").find((row) => row.policyId === ctx.policy.id) ?? {}, ["balance", "total", "used"]);
+        state.balance = factsOf(listOf(balances, "balances").find((row) => row.policyId === ctx.policy.id) ?? {}, STATE_BALANCE_FACTS);
     }
     return state;
 }
@@ -613,8 +674,8 @@ const redactState = (state) => ({
         approvalRoles: state.workspace.workspaceSettings?.approvalSettings?.approvalRoles ?? null,
         lockTimeEntries: state.workspace.workspaceSettings?.lockTimeEntries ?? null,
         workingDays: canonical(state.workspace.workspaceSettings?.workingDays ?? null),
-        hourlyRate: factsOf(state.workspace.hourlyRate ?? {}, ["amount"]),
-        costRate: state.workspace.costRate ? factsOf(state.workspace.costRate, ["amount"]) : null,
+        hourlyRate: factsOf(state.workspace.hourlyRate ?? {}, AMOUNT),
+        costRate: state.workspace.costRate ? factsOf(state.workspace.costRate, AMOUNT) : null,
         hash: state.settingsHash,
     },
     roles: state.roles,
@@ -630,6 +691,7 @@ const redactState = (state) => ({
     },
     memberBalanceOnRoundPolicy: state.balance ?? null,
     invoiceSettingsHash: state.invoiceSettingsHash,
+    invoiceIdsHash: sha(idsOf(state.invoiceList)),
 });
 
 export function compareStates(before, after) {
@@ -641,6 +703,8 @@ export function compareStates(before, after) {
         memberEntriesInRoundWeek: before.weekEntries === after.weekEntries,
         ownerEntriesAroundWindowDay: before.windowEntries === after.windowEntries,
         invoices: before.invoices === after.invoices,
+        // The same invoices, not only as many: an original replaced by another keeps the count.
+        invoiceIds: JSON.stringify(idsOf(before.invoiceList)) === JSON.stringify(idsOf(after.invoiceList)),
         invoiceSettings: before.invoiceSettingsHash === after.invoiceSettingsHash,
         grantRows: before.grantRows === after.grantRows,
         roundPolicies: before.roundPolicies === after.roundPolicies,
@@ -673,8 +737,66 @@ function option(args, name) {
     return index === -1 ? undefined : args[index + 1];
 }
 
+// The options that bound what the round sends, read before its first request: a budget, reserve or interval that is
+// not a whole number, or that loosens LIMITS, stops the round here.
+export function roundOptions(args) {
+    const whole = (name, fallback) => {
+        if (!args.includes("--" + name)) return fallback;
+        const raw = option(args, name);
+        if (typeof raw !== "string" || !/^\d{1,9}$/.test(raw)) throw new ProbeStop("invalid_limits", "--" + name + " " + raw);
+        return Number(raw);
+    };
+    const budget = whole("budget", LIMITS.budget);
+    const reserve = whole("reserve", LIMITS.reserve);
+    const minIntervalMs = whole("interval", LIMITS.minIntervalMs);
+    if (budget > LIMITS.budget) throw new ProbeStop("invalid_limits", "--budget above " + LIMITS.budget);
+    if (reserve < LIMITS.reserve) throw new ProbeStop("invalid_limits", "--reserve below " + LIMITS.reserve);
+    if (reserve >= budget) throw new ProbeStop("invalid_limits", "--reserve not below --budget");
+    if (minIntervalMs < LIMITS.minIntervalMs) throw new ProbeStop("invalid_limits", "--interval below " + LIMITS.minIntervalMs);
+    return { budget, reserve, minIntervalMs, allowApprovalHistory: args.includes(APPROVAL_HISTORY_FLAG) };
+}
+
+// Runs the steps in order; each removes its own records before the next starts. A record its cleanup could not remove
+// stops the measuring, and stays for the final cleanup.
+export async function measureSteps(round, steps, ctx, results) {
+    const mark = round.undo.length;
+    for (const [name, run] of steps) {
+        results[name] = await run(ctx);
+        results[name].cleanup = await round.cleanup(mark);
+        if (round.undo.length > mark) throw new ProbeStop("cleanup_failed", round.undo.slice(mark).map((entry) => entry.name).join(","));
+    }
+}
+
+// Up to three passes over what is left, 30 s apart (the first one too after a 429, a 5xx or a network error). The
+// restoration fails when an undo action is still left after them.
+export async function finalCleanup(round, { stopped = null, sleep: wait = sleep } = {}) {
+    const results = [];
+    for (let pass = 0; pass < 3 && round.undo.length; pass += 1) {
+        if (pass > 0 || (stopped && ["rate_limited", "server_error", "network_error"].includes(stopped.reason))) await wait(30000);
+        try {
+            results.push(...(await round.cleanup()));
+        } catch (error) {
+            results.push({ pass, stoppedBy: error instanceof ProbeStop ? error.reason : String(error) });
+            if (error instanceof ProbeStop && error.reason === "budget_exhausted") break;
+        }
+    }
+    const undoLeft = round.undo.map((entry) => entry.name);
+    return { results, undoLeft, restoration: undoLeft.length ? "failed" : "complete" };
+}
+
+// The round's rows into the matrix, as group write_semantics of profile a measured on the given day; the probe groups
+// keep their own days.
+export function mergeRound(matrix, recorders, { workspace, measuredOn }) {
+    let merged = matrix;
+    for (const [role, recorder] of recorders) {
+        merged = mergeMatrix(merged, { role, profile: "a", plan: merged?.plan ?? null, groups: ["write_semantics"], rows: recorder.rows, workspace, measuredOn });
+    }
+    return merged;
+}
+
 async function main() {
     const args = process.argv.slice(2);
+    const options = roundOptions(args);
     const { workspaceId, keys } = readEnvironment(process.env);
     for (const account of ACCOUNTS) if (!keys[account]) throw new ProbeStop("key_missing", account);
     const stateFile = option(args, "state");
@@ -685,15 +807,15 @@ async function main() {
     if (!probeState.openProject) throw new ProbeStop("open_project_missing");
     const matrixFile = option(args, "matrix");
     const client = createPacedClient({
-        budget: Number(option(args, "budget") ?? 150),
-        reserve: Number(option(args, "reserve") ?? 30),
-        minIntervalMs: Number(option(args, "interval") ?? 1200),
+        budget: options.budget,
+        reserve: options.reserve,
+        minIntervalMs: options.minIntervalMs,
         retryServerError: false,
         onRequest: (line) => fs.appendFileSync(ledgerFile, JSON.stringify(line) + "\n", { mode: 0o600 }),
     });
     const call = createCaller({ client, workspaceId, keys, role: "owner" });
     const write = (name, value) => fs.writeFileSync(path.join(outDir, name), JSON.stringify(value, null, 2) + "\n", { mode: 0o600 });
-    const ctx = { call, users: {}, project: probeState.openProject, run: Math.random().toString(36).slice(2, 7) };
+    const ctx = { call, users: {}, project: probeState.openProject, run: Math.random().toString(36).slice(2, 7), allowApprovalHistory: options.allowApprovalHistory };
     const report = { startedAt: new Date().toISOString(), preflight: {}, results: {}, stopped: null };
     let round = null;
     let original = null;
@@ -703,7 +825,8 @@ async function main() {
         if (!ok(workspaceRead) || workspaceRead.body?.id !== workspaceId) throw new ProbeStop("preflight", "workspace read " + workspaceRead.status);
         const plan = typeof workspaceRead.body.featureSubscriptionType === "string" ? workspaceRead.body.featureSubscriptionType : (workspaceRead.body.featureSubscriptionType?.type ?? null);
         report.preflight.plan = plan;
-        report.preflight.notPinnedSandbox = true;
+        report.preflight.pinnedRoleTestWorkspace = true;
+        report.preflight.approvalHistoryAllowed = options.allowApprovalHistory;
         if (plan !== "TRIAL") throw new ProbeStop("preflight", "plan " + plan);
         for (const account of ACCOUNTS) {
             const who = await call("GET", "/user", { as: account, label: "preflight:user" });
@@ -721,6 +844,8 @@ async function main() {
         report.preflight.roles = Object.fromEntries(ACCOUNTS.map((account) => [account, roleOf(account)]));
         if (!roleOf("manager").includes("PROJECT_MANAGER") || !roleOf("team_manager").includes("TEAM_MANAGER") || roleOf("member").length) throw new ProbeStop("preflight", "role set differs from profile a");
         if (original.weekEntries !== 0) throw new ProbeStop("preflight", "the round week holds entries");
+        // One page of 100 must hold every invoice, or the cleanup could not check them all by id.
+        if (original.invoiceList.length >= 100) throw new ProbeStop("preflight", "100 invoices or more");
         ctx.original = original;
         ctx.workspace = original.workspace;
         ctx.settings = { weekStart: original.workspace.workspaceSettings?.weekStart ?? "MONDAY", approvalPeriod: original.workspace.workspaceSettings?.approvalSettings?.approvalPeriod ?? "WEEKLY" };
@@ -751,7 +876,7 @@ async function main() {
         if (!ctx.policy.synthetic) {
             original.grantRows = 0;
             const balances = await call("GET", W + "/time-off/balance/user/" + ctx.users.member.id, { as: "owner", label: "original:balance" });
-            original.balance = factsOf(listOf(balances.body, "balances").find((row) => row.policyId === ctx.policy.id) ?? {}, ["balance", "total", "used"]);
+            original.balance = factsOf(listOf(balances.body, "balances").find((row) => row.policyId === ctx.policy.id) ?? {}, STATE_BALANCE_FACTS);
         }
         const clients = await call("GET", W + "/clients", { as: "owner", query: { archived: "false", "page-size": "50" }, label: "original:clients" });
         ctx.client = listOf(clients.body).find((row) => !row.archived) ?? null;
@@ -775,27 +900,16 @@ async function main() {
             ["audit_and_rates", auditAndRates],
         ];
         // The fixtures made above stay until the end; each step removes its own records before the next starts.
-        const mark = round.undo.length;
-        for (const [name, run] of steps) {
-            report.results[name] = await run(ctx);
-            report.results[name].cleanup = await round.cleanup(mark);
-        }
+        await measureSteps(round, steps, ctx, report.results);
     } catch (error) {
         report.stopped = error instanceof ProbeStop ? { reason: error.reason, detail: error.message } : { reason: "error", detail: String(error?.stack ?? error).slice(0, 400) };
     }
     client.startCleanup();
+    let cleanup = null;
     if (round) {
-        report.finalCleanup = [];
-        for (let pass = 0; pass < 3 && round.undo.length; pass += 1) {
-            if (pass > 0 || (report.stopped && ["rate_limited", "server_error", "network_error"].includes(report.stopped.reason))) await sleep(30000);
-            try {
-                report.finalCleanup.push(...(await round.cleanup()));
-            } catch (error) {
-                report.finalCleanup.push({ pass, stoppedBy: error instanceof ProbeStop ? error.reason : String(error) });
-                if (error instanceof ProbeStop && error.reason === "budget_exhausted") break;
-            }
-        }
-        report.undoLeft = round.undo.map((entry) => entry.name);
+        cleanup = await finalCleanup(round, { stopped: report.stopped });
+        report.finalCleanup = cleanup.results;
+        report.undoLeft = cleanup.undoLeft;
     }
     let restoration = null;
     if (original) {
@@ -805,22 +919,25 @@ async function main() {
         } catch (error) {
             restoration = { verifiedAt: new Date().toISOString(), equal: false, error: error instanceof ProbeStop ? error.message : String(error).slice(0, 200) };
         }
+        // An undo action still left fails the restoration, whatever the end state reads.
+        restoration.cleanup = { result: cleanup.restoration, undoLeft: cleanup.undoLeft };
+        restoration.result = restoration.equal && cleanup.restoration === "complete" ? "restored" : "failed_restoration";
+        restoration.created = { invoices: round.created.invoices.map(fingerprint) };
+        restoration.residue = round.residue;
         write("C2-restoration.json", restoration);
     }
     report.requests = client.count;
     if (round) {
         write("C2-steps.json", { ...report, steps: round.steps });
         if (matrixFile && round.recorders.size) {
-            let matrix = fs.existsSync(matrixFile) ? JSON.parse(fs.readFileSync(matrixFile, "utf8")) : null;
-            for (const [role, recorder] of round.recorders) {
-                matrix = mergeMatrix(matrix, { role, profile: "a", plan: matrix?.plan ?? null, groups: ["write_semantics"], rows: recorder.rows, workspace: workspaceFingerprint(workspaceId), measuredOn: new Date().toISOString().slice(0, 10) });
-            }
-            fs.writeFileSync(matrixFile, JSON.stringify(matrix, null, 2) + "\n");
+            const matrix = fs.existsSync(matrixFile) ? JSON.parse(fs.readFileSync(matrixFile, "utf8")) : null;
+            const merged = mergeRound(matrix, round.recorders, { workspace: workspaceFingerprint(workspaceId), measuredOn: new Date().toISOString().slice(0, 10) });
+            fs.writeFileSync(matrixFile, JSON.stringify(merged, null, 2) + "\n");
         }
     }
-    console.log(JSON.stringify({ requests: client.count, stopped: report.stopped, restored: restoration?.equal ?? null }));
+    console.log(JSON.stringify({ requests: client.count, stopped: report.stopped, restored: restoration?.result ?? (cleanup?.restoration === "failed" ? "failed_restoration" : null) }));
     if (report.stopped?.reason !== "contradiction" && report.stopped) process.exitCode = 1;
-    if (restoration && !restoration.equal) process.exitCode = 2;
+    if ((restoration && restoration.result !== "restored") || cleanup?.restoration === "failed") process.exitCode = 2;
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {

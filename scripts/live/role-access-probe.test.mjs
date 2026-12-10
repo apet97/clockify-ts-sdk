@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
@@ -8,6 +9,7 @@ import { createCaller, createPacedClient, createRecorder, groupsOf, mergeMatrix,
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 const ID = "5f0c1a2b3c4d5e6f7a8b9c0d";
+const pinOf = (id) => ({ schemaVersion: 1, algorithm: "sha256", workspaceIdSha256: createHash("sha256").update(id).digest("hex"), purpose: "test" });
 const sample = { id: "tasks.list_joined", method: "GET", route: "/workspaces/{workspaceId}/projects/{projectId}/tasks" };
 
 test("a row keeps the public fields and nothing of the response body", () => {
@@ -924,7 +926,7 @@ test("the named-writes and manager-rights cases cover the last routes that the l
 test("the team manager role sends the key of its own account", () => {
     assert.equal(ROLE_KEYS.team_manager, "CLOCKIFY_TEAM_MANAGER_API_KEY");
     const env = { CLOCKIFY_ROLES_WORKSPACE_ID: ID, CLOCKIFY_ROLE_PROBE_ACK: "1", CLOCKIFY_OWNER_API_KEY: "o", CLOCKIFY_MEMBER_API_KEY: "m", CLOCKIFY_MANAGER_API_KEY: "p", CLOCKIFY_TEAM_MANAGER_API_KEY: "t" };
-    const { keys } = readEnvironment(env);
+    const { keys } = readEnvironment(env, { rolePin: pinOf(ID) });
     assert.deepEqual(keys, { owner: "o", member: "m", manager: "p", team_manager: "t" });
 });
 
@@ -985,4 +987,33 @@ test("every request sent reaches the ledger with its status and time, a stopping
         [1, 2, 3, 4].map((n, index) => [n, "owner", "GET", "/workspaces/{workspaceId}/tags", [200, 401, 401, 429][index], "s"]),
     );
     assert.ok(lines.every((line) => typeof line.ms === "number" && /^\d{4}-\d\d-\d\dT/.test(line.at)));
+});
+
+
+test("only the pinned role-test workspace passes, whatever the ACK and the keys say", () => {
+    const env = { CLOCKIFY_ROLES_WORKSPACE_ID: ID, CLOCKIFY_ROLE_PROBE_ACK: "1", CLOCKIFY_OWNER_API_KEY: "o" };
+    assert.equal(readEnvironment(env, { rolePin: pinOf(ID) }).workspaceId, ID);
+    const refused = (error) => error instanceof ProbeStop && error.reason === "not_the_pinned_role_test_workspace";
+    for (const other of ["0".repeat(24), "6a0c1a2b3c4d5e6f7a8b9c0d"]) assert.throws(() => readEnvironment({ ...env, CLOCKIFY_ROLES_WORKSPACE_ID: other }, { rolePin: pinOf(ID) }), refused);
+    assert.throws(() => readEnvironment(env), refused, "the committed pin is not the fixture id");
+    for (const rolePin of [{}, { algorithm: "sha256", workspaceIdSha256: "" }, { algorithm: "md5", workspaceIdSha256: pinOf(ID).workspaceIdSha256 }]) assert.throws(() => readEnvironment(env, { rolePin }), refused);
+});
+
+test("a budget, a reserve or an interval that is not a whole number in range stops the client before its first request", async () => {
+    let calls = 0;
+    const fetchImpl = async () => (calls++, answer(200));
+    for (const options of [{ budget: Number("typo") }, { budget: 0 }, { budget: 1.5 }, { budget: 10, reserve: -1 }, { budget: 10, reserve: 10 }, { budget: 10, reserve: Number.NaN }, { budget: 10, minIntervalMs: Number.NaN }, { budget: 10, minIntervalMs: -1 }]) {
+        assert.throws(() => createPacedClient({ fetchImpl, ...options }), (error) => error instanceof ProbeStop && error.reason === "invalid_limits", String(Object.entries(options)));
+    }
+    assert.equal(calls, 0);
+});
+
+test("a run record keeps the day of the groups that were not sent again, and a group has one day", () => {
+    const row = (id, status) => ({ case: id, method: "GET", route: "/user", role: "owner", profile: "a", plan: "TRIAL", status, code: null });
+    const meta = { role: "owner", profile: "a", plan: "TRIAL", workspace: workspaceFingerprint(ID) };
+    let matrix = mergeMatrix(null, { ...meta, groups: ["identity", "projects"], rows: [row("user.current", 200)], measuredOn: "2026-12-09" });
+    matrix = mergeMatrix(matrix, { ...meta, groups: ["projects", "round_only"], rows: [row("user.current", 403)], measuredOn: "2026-12-10" });
+    assert.deepEqual(matrix.runs.map((run) => [run.groups.join(","), run.measuredOn]), [["identity", "2026-12-09"], ["projects,round_only", "2026-12-10"]]);
+    matrix = mergeMatrix(matrix, { ...meta, groups: ["identity"], rows: [], measuredOn: "2026-12-10" });
+    assert.deepEqual(matrix.runs.map((run) => [run.groups.join(","), run.measuredOn]), [["identity,projects,round_only", "2026-12-10"]]);
 });

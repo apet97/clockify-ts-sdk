@@ -106,8 +106,12 @@ const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // 3000) and a second 5xx stop the run; any other 4xx is an answer and is never sent again. With retryServerError false
 // the first 5xx or network error stops the run. With a reserve, measuring stops that many requests before the budget,
 // and startCleanup() lets the cleanup spend them. onRequest receives one line per request sent; meta (from the caller)
-// names the account, the method, the route template, the step, and the statuses to accept as answers (401).
+// names the account, the method, the route template, the step, and the statuses to accept as answers (401). A budget,
+// reserve or interval that is not a whole number in range stops the run here, before anything is sent.
 export function createPacedClient({ fetchImpl = fetch, minIntervalMs = 1100, budget = 120, reserve = 0, retryServerError = true, onRequest, sleep = defaultSleep, now = Date.now } = {}) {
+    if (!Number.isInteger(budget) || budget < 1) throw new ProbeStop("invalid_limits", "budget " + budget);
+    if (!Number.isInteger(reserve) || reserve < 0 || reserve >= budget) throw new ProbeStop("invalid_limits", "reserve " + reserve);
+    if (!Number.isFinite(minIntervalMs) || minIntervalMs < 0) throw new ProbeStop("invalid_limits", "interval " + minIntervalMs);
     let count = 0;
     let last = 0;
     let cleaning = false;
@@ -206,11 +210,19 @@ export function workspaceFingerprint(workspaceId) {
 }
 
 // Replaces the rows of the same role, profile and case, and keeps the file in one order whatever the order of the runs.
+// A run record names the groups of one role and profile measured on one day: the groups sent again move to the record
+// of this run's day, and the others keep the day they were measured on. Groups outside the probe's (the write-semantics
+// round's) follow the probe's, by name.
 export function mergeMatrix(matrix, { role, profile, plan, groups, rows, workspace, measuredOn }) {
     const replaced = new Set(rows.map((row) => row.case));
-    const allGroups = [...new Set(PROBE_CASES.map((probeCase) => probeCase.group))];
-    const before = (matrix?.runs ?? []).find((run) => run.role === role && run.profile === profile)?.groups ?? [];
-    const measured = new Set([...before, ...groups]);
+    const probeGroups = [...new Set(PROBE_CASES.map((probeCase) => probeCase.group))];
+    const inOrder = (list) => [...probeGroups.filter((group) => list.includes(group)), ...[...new Set(list)].filter((group) => !probeGroups.includes(group)).sort()];
+    const sent = new Set(groups);
+    const ours = (run) => run.role === role && run.profile === profile;
+    const runs = (matrix?.runs ?? []).map((run) => (ours(run) ? { ...run, groups: run.groups.filter((group) => !sent.has(group)) } : run)).filter((run) => run.groups.length);
+    const sameDay = runs.find((run) => ours(run) && run.measuredOn === measuredOn);
+    if (sameDay) sameDay.groups = inOrder([...sameDay.groups, ...groups]);
+    else if (groups.length) runs.push({ role, profile, groups: inOrder(groups), measuredOn });
     const next = {
         schemaVersion: 1,
         purpose:
@@ -218,12 +230,12 @@ export function mergeMatrix(matrix, { role, profile, plan, groups, rows, workspa
         workspace: workspace ?? matrix?.workspace ?? null,
         plan: plan ?? matrix?.plan ?? null,
         profiles: Object.fromEntries(Object.entries(PROFILES).map(([id, value]) => [id, value.label])),
-        runs: [...(matrix?.runs ?? []).filter((run) => !(run.role === role && run.profile === profile)), { role, profile, groups: allGroups.filter((group) => measured.has(group)), measuredOn }],
+        runs,
         rows: [...(matrix?.rows ?? []).filter((row) => !(row.role === role && row.profile === profile && replaced.has(row.case))), ...rows],
     };
     const caseOrder = new Map(PROBE_CASES.map((probeCase, index) => [probeCase.id, index]));
     const key = (row) => [row.profile, String(ROLES.indexOf(row.role)), String(caseOrder.get(row.case) ?? 999).padStart(3, "0")].join("|");
-    next.runs.sort((left, right) => (left.profile + ROLES.indexOf(left.role)).localeCompare(right.profile + ROLES.indexOf(right.role)));
+    next.runs.sort((left, right) => (left.profile + ROLES.indexOf(left.role)).localeCompare(right.profile + ROLES.indexOf(right.role)) || String(left.measuredOn).localeCompare(String(right.measuredOn)));
     next.rows.sort((left, right) => key(left).localeCompare(key(right)));
     return next;
 }
@@ -1452,11 +1464,17 @@ const OWN_WEEK = { owner: "2024-01-21", member: "2024-01-07", manager: "2024-01-
 const FIXTURE_WEEK = { owner: "2024-02-18", member: "2024-02-04", manager: "2024-02-11", team_manager: "2024-02-25" };
 const weekOf = (sunday, weekStart) => at(sunday, Math.max(0, WEEK_DAYS.indexOf(weekStart)), 0).slice(0, 10);
 
-export function readEnvironment(env) {
+const readPin = (name) => JSON.parse(fs.readFileSync(path.join(root, "spec/evidence", name), "utf8"));
+
+// The role-test workspace is pinned by the sha256 of its id in spec/evidence/role-test-workspace-fingerprint.json, the
+// format of the evidence sandbox's pin. Any other workspace stops the run here, before the first request, whatever the
+// ACK and the keys say; rolePin is for tests.
+export function readEnvironment(env, { rolePin = readPin("role-test-workspace-fingerprint.json") } = {}) {
     const workspaceId = (env.CLOCKIFY_ROLES_WORKSPACE_ID ?? "").trim();
     if (!/^[0-9a-f]{24}$/.test(workspaceId)) throw new ProbeStop("workspace_id_missing");
-    const pinned = JSON.parse(fs.readFileSync(path.join(root, "spec/evidence/live-sandbox-fingerprint.json"), "utf8"));
-    if (JSON.stringify(pinned).includes(createHash("sha256").update(workspaceId).digest("hex"))) throw new ProbeStop("this_is_the_live_evidence_sandbox");
+    const digest = createHash("sha256").update(workspaceId).digest("hex");
+    if (JSON.stringify(readPin("live-sandbox-fingerprint.json")).includes(digest)) throw new ProbeStop("this_is_the_live_evidence_sandbox");
+    if (rolePin?.algorithm !== "sha256" || !/^[0-9a-f]{64}$/.test(rolePin?.workspaceIdSha256 ?? "") || rolePin.workspaceIdSha256 !== digest) throw new ProbeStop("not_the_pinned_role_test_workspace");
     if (env.CLOCKIFY_ROLE_PROBE_ACK !== "1") throw new ProbeStop("set_CLOCKIFY_ROLE_PROBE_ACK_to_1");
     const keys = {};
     for (const [role, name] of Object.entries(ROLE_KEYS)) keys[ACCOUNT[role]] = (env[name] ?? "").trim();
