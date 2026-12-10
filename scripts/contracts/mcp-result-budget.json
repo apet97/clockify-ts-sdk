@@ -1,0 +1,28 @@
+{
+  "purpose": "Ceiling on the largest content[0].text of one call per tool over the agent-qualification corpus (mcp/tests/agent-qualification). Each ceiling is the measured largest result rounded up to 64 bytes, because timestamps vary by a few bytes between runs. Lower a ceiling when a result shrinks; a tool the corpus reaches needs an entry.",
+  "tools": {
+    "clockify_create_work_package": 1984,
+    "clockify_expenses_categories_create": 768,
+    "clockify_fix_entry": 1088,
+    "clockify_invoice_client_work": 1216,
+    "clockify_invoices_import_time": 1088,
+    "clockify_log_work": 1152,
+    "clockify_projects_update": 1088,
+    "clockify_record_expense": 896,
+    "clockify_reports_summary": 832,
+    "clockify_request_time_off": 1216,
+    "clockify_review_day": 640,
+    "clockify_review_week": 54592,
+    "clockify_schedule_work": 832,
+    "clockify_scheduling_assignments_list": 576,
+    "clockify_start_work": 1088,
+    "clockify_status": 4160,
+    "clockify_stop_work": 960,
+    "clockify_switch_work": 2560,
+    "clockify_tasks_create": 704,
+    "clockify_time_off_policies_archive": 832,
+    "clockify_tools_read": 29440,
+    "clockify_tools_search": 6272,
+    "clockify_tools_write": 1472
+  }
+}

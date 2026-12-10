@@ -214,6 +214,8 @@ mcp-agent-qualification:
 	mkdir -p output/agent-qualification
 	cd mcp && CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' AGENT_QUALIFICATION_RECEIPT=../output/agent-qualification/receipt.json npx vitest run --maxWorkers=1 tests/agent-qualification
 	node mcp/scripts/agent-qualification-summary.mjs output/agent-qualification/receipt.json > output/agent-qualification/summary.md
+	node --test scripts/check-mcp-result-budget.test.mjs
+	node scripts/check-mcp-result-budget.mjs output/agent-qualification/receipt.json
 
 .PHONY: mcp-context-budget
 mcp-context-budget: sdk-wrapper-build

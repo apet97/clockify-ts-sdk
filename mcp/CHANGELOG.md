@@ -63,8 +63,9 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
   `additionalProperties`. `clockify_setup_webhook` lists the event names once, on `webhook_event`; `event` stays
   accepted as its alias and is still checked against the same names. `clockify_doctor` and the time-off request
   dates have shorter descriptions. The default lean list drops from 3,893 to 3,056 o200k tokens and the full list from
-  33,173 to 29,389. Arguments, validation and results are unchanged. The context budget now also caps the p95 size of
-  a `clockify_tools_search` result.
+  33,238 to 29,454. Arguments, validation and results are unchanged. The context budget now also caps the p95 size of
+  a `clockify_tools_search` result, and `make mcp-agent-qualification` checks the largest result of each tool over
+  its corpus against `scripts/contracts/mcp-result-budget.json`.
 - `clockify_fix_entry` takes `clear_task` and `clear_project`. Moving an entry to another project without naming a task
   removes the old project's task, with a `task_removed` warning, instead of a refused update.
 - `clockify_invoice_client_work` calls the result a draft and returns `clockify_invoices_import_time` as its next step,
