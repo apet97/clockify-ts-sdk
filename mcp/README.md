@@ -632,6 +632,7 @@ Stable error codes:
 | `active_resource_delete_blocked` | Clockify 400 refusing a bare DELETE of an active project, task, client, expense category, or time-off policy. |
 | `manual_time_tracking_disabled` | Workspace enforces Force timer (`STOPWATCH_ONLY`, 403 code 4030). |
 | `entry_locked` | Time entry or expense falls inside a locked period (403 codes 1003 / 1006). |
+| `entry_approved` | Time entry falls inside an approved timesheet period (403 code 4005, every role); the approval must be withdrawn first. |
 | `error` | Unknown local/runtime error. |
 | `setup_required` | Server started without `CLOCKIFY_API_KEY` / `CLOCKIFY_WORKSPACE_ID`. |
 

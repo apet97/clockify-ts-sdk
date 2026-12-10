@@ -1,3 +1,4 @@
+import { entryListBounds } from "@apet97/clockify115-sdk/dates";
 import { clockifyErrorDetail, classifyWriteOutcome } from "@apet97/clockify115-sdk/errors";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { clientUpdate, projectUpdate, taskUpdate } from "@apet97/clockify115-sdk/updates";
@@ -168,7 +169,7 @@ async function findExistingDemoEntry(
             ctx.client.timeEntries.listForUser({
                 workspaceId: ctx.workspaceId,
                 userId,
-                ...bounds,
+                ...entryListBounds(bounds),
                 description: expected.description,
                 page,
                 "page-size": 200,

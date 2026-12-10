@@ -5,6 +5,21 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ## [Unreleased]
 
+### Fixed
+
+- `clockify_fix_entry`, `clockify_entries_update`, `clockify_entries_delete` and the other entry writes answer an entry
+  in an approved period with the error `entry_approved` and the step that works: withdraw the approval first (the
+  owner, an admin or the manager role with "Approve timesheets" can), then edit. They said `auth_or_permission` and
+  pointed at the API key and the role, though the owner is refused too.
+- `clockify_review_day` and `clockify_review_week` hold exactly the entries that start in the reviewed days, counted in
+  the account's time zone, whether Clockify reads the list bounds as wall-clock time (as measured) or as instants. They
+  ask for 14 hours more on each side and drop the rows outside, so a day review reads up to 52 hours of entries.
+  `meta.review.start` and `end` are now those instants.
+- `clockify_fix_entry` with `start_after` or `start_before` reads those as instants. A user outside UTC could have the
+  wrong entry selected, one that started hours later.
+- The preview of `clockify_time_off_balance_assignments_update` says the change adds to the current balance, and its
+  receipt says how much was added.
+
 ### Added
 
 - `clockify_status` and `clockify_doctor` report the user's role, the fields every time entry needs and the workspace

@@ -5,7 +5,20 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ## [Unreleased]
 
+### Added
+
+- `@apet97/clockify115-sdk/dates` exports `entryListBounds`, `entryStartsIn` and `startOfDayIn`. Clockify's time-entry
+  list read `start` and `end` as wall-clock time in the user's own time zone and ignored the Z (measured 2026-12-10);
+  send `entryListBounds(window)`, 14 hours wider on each side, and keep the rows `entryStartsIn(entry, window)` accepts
+  to get exactly the entries that start in the window whichever way Clockify reads the bounds.
+- The error code `entry_approved`: Clockify answers 403 code 4005 "Can't edit approved time entry." to the edit or
+  delete of an entry in an approved period, for every role, the owner included. Its recovery says to withdraw the
+  approval first and who can.
+
 ### Fixed
+
+- `classifyClockifyError` called that 4005 refusal `auth_or_permission` and told the caller to check the API key, the
+  workspace ID and the role. It now says `entry_approved`.
 
 - `approvals.resubmit` and `approvals.resubmitForUser` take `type`, `TIMESHEET` or `EXPENSE`, and send it from the flat
   form as well as from `body`. Clockify answers 400 "type is null but nullable is false" without it, so the request

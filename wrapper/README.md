@@ -1393,6 +1393,7 @@ restructures the success path.
 | Encode Clockify's non-uniform money units | `toMinor`, `toMajor`, `expenseAmountToWire`, `invoiceItemUnitPrice*` | `@apet97/clockify115-sdk/money` |
 | Change an invoice and keep the rest of it, its taxes included | `invoiceUpdate` | `@apet97/clockify115-sdk/updates` |
 | Resolve relative dates server-side ("yesterday", periods) and validate weekly windows | `resolveRelativeDay`, `resolvePeriod`, `parseWeeklyDateTime`, `isExactWeeklyRange` | `@apet97/clockify115-sdk` (or `@apet97/clockify115-sdk/dates`) |
+| List a user's time entries that start in a window, however Clockify reads the bounds (it read them as the user's wall-clock time) | `entryListBounds` (the bounds to send, 14 hours wider on each side), `entryStartsIn` (keep the rows in the window), `startOfDayIn` (a day's first instant in a time zone) | `@apet97/clockify115-sdk/dates` |
 | Build typed report filters + narrow report responses | `summaryFilter`, `detailedFilter`, `detailedEntries` | `@apet97/clockify115-sdk/reports` |
 | Run a bounded-parallel bulk operation with collected failures | `mapBounded` | `@apet97/clockify115-sdk/bulk` |
 

@@ -1,3 +1,4 @@
+import { entryListBounds, entryStartsIn } from "@apet97/clockify115-sdk/dates";
 import { iterAll } from "@apet97/clockify115-sdk/iter";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { z } from "zod";
@@ -8,7 +9,7 @@ import { successResult, type NextAction } from "../../result.js";
 import type { WorkspaceAccess } from "../../role-access.js";
 import { approvalPeriodStart } from "../approvals.js";
 
-import { dateRange, idOf, summarizeEntries } from "./resolve.js";
+import { dateRange, idOf, reviewWindow, summarizeEntries } from "./resolve.js";
 import type { AnyRecord } from "./types.js";
 import type { WorkflowContext as Context } from "./types.js";
 
@@ -38,14 +39,14 @@ export async function reviewPeriod(ctx: Context, action: string, args: AnyRecord
     // The review and the submission it offers use one week start: the calendar's, else the workspace's.
     const weekStart = calendar?.weekStart ?? access?.weekStart;
     const range = dateRange(action, args, calendar ?? (weekStart === undefined ? undefined : { timeZone: "UTC", weekStart }));
+    const window = reviewWindow(range, args, calendar?.timeZone ?? "UTC");
     const userId = ctx.currentUserId
         ? await ctx.currentUserId()
         : idOf(await ctx.client.users.getCurrentUser());
     const request: Omit<ClockifyApi.ListForUserTimeEntriesRequest, "page" | "page-size"> = {
         workspaceId: ctx.workspaceId,
         userId,
-        start: range.start,
-        end: range.end,
+        ...entryListBounds(window),
     };
     const entries: ClockifyApi.TimeEntry[] = [];
     const coverage: { scan: "complete" | "page_limit" } = { scan: "complete" };
@@ -57,14 +58,14 @@ export async function reviewPeriod(ctx: Context, action: string, args: AnyRecord
         request,
         { pageSize: 200, maxPages: 1000, onTruncated: () => { coverage.scan = "page_limit"; } },
     )) {
-        entries.push(entry);
+        if (entryStartsIn(entry, window)) entries.push(entry);
     }
     const { issueCounts, ...summary } = summarizeEntries(entries, args, access?.requiredFields);
     const review = { ...summary, suggestedActions: offeredActions(summary.suggestedActions) };
     const next: NextAction[] = [...review.suggestedActions];
     if (issueCounts.returnedIssues < issueCounts.totalIssues) {
         next.push({
-            tool: action, args: { start: range.start, end: range.end, max_rows: issueCounts.totalIssues },
+            tool: action, args: { start: window.start, end: window.end, max_rows: issueCounts.totalIssues },
             reason: "Read the remaining issues in this window.",
         });
     }
@@ -76,7 +77,7 @@ export async function reviewPeriod(ctx: Context, action: string, args: AnyRecord
     return successResult(action, review, {
         workspaceId: ctx.workspaceId, userId, count: entries.length, ...entryRateMeta(review.entries),
         review: {
-            ...range, ...issueCounts, ...coverage,
+            ...range, ...window, ...issueCounts, ...coverage,
             ...((issueCounts.returnedIssues < issueCounts.totalIssues || (review.entries !== undefined && review.entries.length < entries.length)) && { limited: true }),
         },
     }, {
