@@ -35,7 +35,6 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
 - A refusal that the CLI explains keeps Clockify's `status` and `serverCode`.
 - `clk115 doctor` derives its next steps from the checks that failed: a region, subdomain or base URL it cannot use is
   named, and `clk115 status` is suggested only once nothing failed.
-
 - A task name resolves through the project when Clockify refuses the task list to the role (Access projects
   information off).
 
@@ -47,7 +46,6 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
   so they address the same workspace when they run later in a shell with other defaults. An explicit `--workspace` is
   kept over the profile's own workspace. `clk115 stop`, `clk115 log` and `clk115 tags create|update` point at the
   entry or tag they wrote.
-
 - `clk115 projects delete` and `clk115 clients delete` keep the HTTP status and the `archived` stage in the error of a
   delete that failed after the archive, now that the SDK wraps that error.
 - `clk115 auth login` puts the previous key back when reading the new key back from the keychain fails, not only when

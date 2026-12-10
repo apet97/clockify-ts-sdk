@@ -62,12 +62,10 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
   removes the old project's task, with a `task_removed` warning, instead of a refused update.
 - `clockify_invoice_client_work` calls the result a draft and returns `clockify_invoices_import_time` as its next step,
   with the invoice ID filled in and the date range it still needs named.
-
 - The follow-ups of an operation called through `clockify_tools_read` or `clockify_tools_write` name tools that the
   server lists.
 - The fields a workspace requires on a time entry, and the report run again without amounts, come from the SDK, so the
   MCP server and the CLI read them the same way.
-
 - A task name resolves through the project when Clockify refuses the task list to the role (Access projects
   information off). `clockify_tasks_list` reads the tasks the same way.
 - A finished entry that lacks a field the workspace requires is refused before the write, with the field and the
@@ -113,7 +111,6 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - `clockify_status` and `clockify_doctor` no longer list creating tasks or submitting a timesheet as allowed when the
   workspace settings leave out the switch that decides it; the statement is conditional. When a fresh read of the
   settings fails, a context whose settings reader has no `lastGood` keeps the settings of its last diagnostic.
-
 - A delete whose archive step was applied and whose delete failed offers the read-back as its recovery action
   (`clockify_projects_get`, `clockify_clients_get` or `clockify_tasks_get`), also when the failed delete may have been
   applied.

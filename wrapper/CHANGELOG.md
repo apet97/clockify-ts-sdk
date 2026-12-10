@@ -13,13 +13,11 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
   only when there is room, so a consumer that pauses pauses the work. `fn` gets an `AbortSignal`. `signal` and
   `stopOnError` stop new work and still yield the items in flight. A loop that exits early aborts the items in flight
   and waits for them. `mapBounded` is unchanged; the README now says that its `ok` array is in completion order.
-
 - `invoiceItemToWire` and `invoiceItemFromWire` (and the `InvoiceItemAmounts` type) in `@apet97/clockify115-sdk/money`
   and the package root. Measured on 2026-12-10, Clockify reads an invoice item's `quantity` ×100 and its `unitPrice` in
   plain minor units: `{quantity: 100, unitPrice: 5000}` prints 1.00 × 50.00 = 50.00 on the invoice.
   `invoiceItemToWire({quantity: 3, unitPrice: 5000})` sends `{quantity: 300, unitPrice: 5000}`; a fractional quantity
   such as 1.5 hours is sent as 150. `invoiceItemFromWire` reads an item back in units and minor units.
-
 - `@apet97/clockify115-sdk/dates` exports `entryListBounds`, `entryStartsIn` and `startOfDayIn`. Clockify's time-entry
   list read `start` and `end` as wall-clock time in the user's own time zone and ignored the Z (measured 2026-12-10);
   send `entryListBounds(window)`, 14 hours wider on each side, and keep the rows `entryStartsIn(entry, window)` accepts
@@ -40,7 +38,6 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 - `classifyClockifyError` called that 4005 refusal `auth_or_permission` and told the caller to check the API key, the
   workspace ID and the role. It now says `entry_approved`.
-
 - `approvals.resubmit` and `approvals.resubmitForUser` take `type`, `TIMESHEET` or `EXPENSE`, and send it from the flat
   form as well as from `body`. Clockify answers 400 "type is null but nullable is false" without it, so the request
   types now require it; a call without it never succeeded. `ClockifyApi.ResubmitApprovalRequestRequest` describes the body,
@@ -50,7 +47,6 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
   payments. The error class is unchanged.
 - The README no longer suggests reading `X-RateLimit-Remaining`: Clockify documents no rate-limit header, and a 429 seen
   in production had none, so the client backs off exponentially.
-
 - A 2xx whose connection drops while its body is read rejects with an error that `promoteApiError` turns into
   `ClockifyConnectionError`, with `statusCode`, `rawResponse` and the transport error as `cause`.
   `classifyClockifyError` says `connection_error` and `classifyWriteOutcome` says `possibly-committed`. It used to
