@@ -11,9 +11,10 @@
 | P3b · `AbortCancelsPassthroughBody` | A pending passthrough body read still follows caller cancellation after headers and timer cleanup, subject to A8. It decides which signal the body follows; L1 decides whether that signal can still reach it. |
 | P3c · `AbandonedResponseIsReleased` | A Response that arrives after its attempt was abandoned, by a caller abort or a timeout, has its body cancelled in whichever loop stopped waiting. A transport that never answers is permitted. |
 | P4 · `ReplayIsComplete` | A replayable body has a fresh template for each dispatch. A disturbed body fails before a partial replay. |
-| P5 · `WriteOutcomeSound` | A write applied on any attempt cannot classify as definitely failed on the raw, promoted or mapped add-on error. This prevents a misleading invitation to repeat it. |
+| P5 · `WriteOutcomeSound` | A write applied on any attempt cannot classify as definitely failed on the raw, promoted or mapped add-on error. This prevents a misleading invitation to repeat it. It covers a 2xx whose body was cut off and a connection that was never made, which is definitely failed only when no earlier attempt of the write was ambiguous. |
 | P5b · `ErrorBodyKeepsStatus` | Failure to read the final HTTP error body retains its 4xx/5xx class while the attempt signal is live. |
-| P5c · `StrictDecodeKeepsStatus` | With strict decoding, a 2xx body that is malformed, mislabelled or unreadable rejects with its HTTP context. It is never returned as text and never surfaces as the bare read failure. |
+| P5c · `StrictDecodeKeepsStatus` | With strict decoding, a 2xx body that is malformed or mislabelled rejects with its HTTP context. It is never returned as text. |
+| P5d · `BodyCutKeepsStatus` | In either decoding mode, a 2xx whose body read fails rejects as a connection error that keeps its status. It never surfaces as the bare read failure or as a decode error. |
 | P6 · `BlockedRedirectIsTerminal` | No later dispatch follows a blocked redirect, even when timeout wins during an async error hook. |
 
 `TypeOK` checks model types and has no product mutant.

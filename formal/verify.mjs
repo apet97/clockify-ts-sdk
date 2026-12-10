@@ -30,7 +30,7 @@ TLA2TOOLS_JAR names another jar; a different sha256 is then a warning.`;
 
 const FORMAL = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(FORMAL, "..");
-const SYNC_COMMIT = "5bfec061f50dd3962c88ba3013154d3657ea0160";
+const SYNC_COMMIT = "61470a8a26fb89f8c1ff798a101ee24a4de08df2";
 const JAR_VERSION = "v1.7.4";
 const JAR_SHA256 = "936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88";
 const DEFAULT_JAR = path.join(homedir(), ".cache", "tla2tools", JAR_VERSION, "tla2tools.jar");
@@ -127,8 +127,18 @@ const MUTANT_RUNS = [
         "generated retry drops ambiguity before the caller wraps a raw response"),
     m("mut-strict-json-success", SDK, "sdk/sdk-full.cfg", { MUT_StrictJsonReturnsText: "TRUE" }, "StrictDecodeKeepsStatus",
         "strict decoding returns malformed or mislabelled JSON as a typed success"),
-    m("revert-sdk-24", SDK, "sdk/sdk-full.cfg", { REVERT_StrictReadDropsStatus: "TRUE" }, "StrictDecodeKeepsStatus",
-        "SDK-24 fix reverted: the strict body read is awaited outside the decode handler, so an interrupted 2xx surfaces its bare transport error"),
+    m("revert-sdk-24", SDK, "sdk/sdk-full.cfg", { REVERT_StrictReadDropsStatus: "TRUE" }, "BodyCutKeepsStatus",
+        "SDK-24 fix and the 2xx-cut fix reverted: an interrupted 2xx body read surfaces its bare transport error"),
+    m("revert-strict-cut-decode", SDK, "sdk/sdk-full.cfg", { REVERT_StrictCutIsDecodeError: "TRUE" }, "BodyCutKeepsStatus",
+        "2xx-cut fix reverted in strict decoding: parseBody reads the body inside the JSON.parse try, so a cut reads as \"Invalid JSON response\""),
+    m("mut-body-cut-definite", SDK, "sdk/sdk-full.cfg", { MUT_BodyCutIsDefinite: "TRUE" }, "WriteOutcomeSound",
+        "errors.ts classifyWriteOutcome reads a connection error's 2xx status as an answer and calls the cut write definitely-failed"),
+    m("mut-body-cut-retries-post", SDK, "sdk/sdk-full.cfg", { MUT_BodyCutRetriesPost: "TRUE" }, "NoUnsafeRedispatch",
+        "request.ts retries a POST whose 2xx body was cut"),
+    m("mut-sent-failure-never-sent", SDK, "sdk/sdk-full.cfg", { MUT_SentFailureIsNeverSent: "TRUE" }, "WriteOutcomeSound",
+        "errors.ts NEVER_CONNECTED_CODES also lists a failure after the request was sent, such as ECONNRESET"),
+    m("revert-wrap-drops-latch", SDK, "sdk/sdk-full.cfg", { REVERT_WrapDropsLatch: "TRUE" }, "WriteOutcomeSound",
+        "request() wraps a transport error without copying AMBIGUOUS_WRITE, so a write re-sent after a 5xx whose last attempt failed to connect reads as never sent"),
     m("revert-sdk-34", SDK, "sdk/sdk-full.cfg", { REVERT_LateResponseLeaks: "TRUE" }, "AbandonedResponseIsReleased",
         "SDK-34 fix reverted: composed-fetch.ts abortable() ignores a Response that resolves after the abort rejected the call"),
     m("revert-sdk-34-generated", SDK, "sdk/sdk-full.cfg", { REVERT_GenLateResponseLeaks: "TRUE" }, "AbandonedResponseIsReleased",
@@ -311,14 +321,20 @@ const ANCHORS = [
     ]),
     ...gen("G consume: HTTP errors are remember()'d, a retry outcome latches ambiguity (GOnCResolved, GConsumeDone, FinalLatched)", [
         'if (ambiguous) latch(response, AMBIGUOUS_WRITE, true); return { kind: "complete", value: await consume(response) };',
-        'return { kind: "error", error: remember(error, response) };',
+        'if (latched(error, BODY_READ_FAILED) === true) throw remember(error, response); return { kind: "error", error: remember(error, response) };',
         'if (outcome.kind === "complete") { releaseReplay(template); return outcome.value; } if (outcome.kind === "error") throw new FinalResponseError(outcome.error); ' +
             "ambiguous ||= isWrite; assertNotAborted(template.signal); await abortableDelay(retryDelayMs(outcome.response, attempt), template.signal);",
     ]),
-    ...gen("Strict JSON success: read and parse failures both retain HTTP context, whatever the media type (GStrictDecodeFailed, GStrictBodyReadFailed)", [
-        'if (jsonDecoding === "strict") { try { return JSON.parse(await response.text()); } catch (cause) { ' +
-            'throw new ClockifyResponseDecodeError({ message: "Invalid JSON response", statusCode: response.status, rawResponse: toRawResponse(response), cause }); } } ' +
-            "const text = await response.text();",
+    ...gen("Strict JSON success: the body is read before the decode handler, so only a parse failure is a decode error, whatever the media type (GStrictDecodeFailed)", [
+        'const text = await response.text(); if (jsonDecoding === "strict") { try { return JSON.parse(text); } catch (cause) { ' +
+            'throw new ClockifyResponseDecodeError({ message: "Invalid JSON response", statusCode: response.status, rawResponse: toRawResponse(response), cause }); } }',
+    ]),
+    ...gen("A 2xx whose body read fails is a transport failure marked for the retry branch and for promotion, keeping its status (GBodyReadFailed)", [
+        "try { data = await parseBody(response, operation.responseType, requestOptions?.jsonDecoding); } catch (cause) { throw bodyReadFailure(response, rawResponse, cause); }",
+        "if (cause instanceof ClockifyApiError || cause instanceof ClockifyApiTimeoutError || isAbortError(cause)) return cause;",
+        'const error = new ClockifyApiError({ message: "The response body could not be read" + detail, statusCode: response.status, rawResponse, cause }); ' +
+            "latch(error, BODY_READ_FAILED, true); return error;",
+        'const BODY_READ_FAILED = Symbol.for("@apet97/clockify115-sdk.bodyReadFailed");',
     ]),
     ...gen("Interrupted final error body retains the received status and read failure (GErrorBodyReadFailed)", [
         'if (!response.ok) { let body: unknown; try { body = await parseBody(response, "json"); } catch (cause) {',
@@ -399,7 +415,8 @@ const ANCHORS = [
             "if (cause instanceof ClockifyApiError) throw cause;",
         "if (isBlockedRedirectError(cause)) throw cause; " +
             "if (requestOptions?.abortSignal?.aborted) throw abortReason(requestOptions.abortSignal); " +
-            'throw new ClockifyApiError({ message: cause instanceof Error ? cause.message : "Request failed", cause });',
+            'const error = new ClockifyApiError({ message: cause instanceof Error ? cause.message : "Request failed", cause });',
+        "if (latched(cause, AMBIGUOUS_WRITE) === true) latch(error, AMBIGUOUS_WRITE, true); throw error;",
     ]),
     a("wrapper/composed-fetch.ts", "C: default retryable methods + POST/PATCH rejected (ComposedRetryable)", [
         'retryableMethods: ["GET", "HEAD", "OPTIONS"],',
@@ -464,8 +481,19 @@ const ANCHORS = [
         "return marked(err) || (err instanceof ClockifyApiError && marked(err.rawResponse));",
         'if (hadAmbiguousAttempt(err)) return "possibly-committed"; if (err instanceof ClockifyApiTimeoutError) return "possibly-committed";',
         'if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) { return "possibly-committed"; }',
-        'const promoted = promoteApiError(err); if (!(promoted instanceof ClockifyApiError)) return "unknown"; const status = promoted.statusCode; ' +
+        'const promoted = promoteApiError(err); if (!(promoted instanceof ClockifyApiError)) return "unknown"; const status = promoted.statusCode;',
+        'if (promoted instanceof ClockifyConnectionError) { return status == null && failedToConnect(promoted.cause) ? "definitely-failed" : "possibly-committed"; } ' +
             'if (status == null) return "possibly-committed"; if (status >= 500) return "possibly-committed"; if (status >= 400) return "definitely-failed";',
+    ]),
+    a("wrapper/errors.ts", "a marked body-read failure promotes to a connection error that keeps its status (Classify bodyCut)", [
+        'const BODY_READ_FAILED = Symbol.for("@apet97/clockify115-sdk.bodyReadFailed");',
+        "if (Reflect.get(err, BODY_READ_FAILED) === true) {",
+        "return new ClockifyConnectionError({ statusCode, body, rawResponse, cause, message: text });",
+    ]),
+    a("wrapper/errors.ts", "only a connect-phase code on the cause or its cause proves nothing was sent (CRespond connfail, Classify apiNeverSent)", [
+        'const NEVER_CONNECTED_CODES = new Set([ "ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "UND_ERR_CONNECT_TIMEOUT",',
+        "for (let depth = 0; depth < 2 && typeof link === \"object\" && link !== null; depth++) {",
+        'if (typeof code === "string" && (NEVER_CONNECTED_CODES.has(code) || code.startsWith("CERT_"))) return true;',
     ]),
     a("wrapper/errors.ts", "A mapped add-on restriction keeps the write latch (Classify)", [
         'if (!bodyMentionsAddonRestriction(err.body)) return err; return preserveAmbiguousAttempt(err, new AddonTokenRestrictionError({',
@@ -642,7 +670,7 @@ function gen(model, fragments) {
 }
 
 const COVERAGE = [
-    [GENERATED, "request, makePassthroughRequest, executeRequest, dispatchTemplate, isBlockedRedirectError, attemptOf, cloneOf, releaseReplay, keepAbortable, discardBody, abortable, abortableDelay, validatedBaseUrl", SDK, "GStart, GCatch, GRetry, GAbandonOnSignal, GLateResponse, GOnCResolved, GOnCRejected, GConsumeDone, GStrictDecodeFailed, GStrictBodyReadFailed, GErrorBodyReadFailed, GSettle, GSleepDone, GSleepAbort, TimerFires, Abort, BodyReadDone, BodyReadCancelled, WrapCause"],
+    [GENERATED, "request, bodyReadFailure, makePassthroughRequest, executeRequest, dispatchTemplate, isBlockedRedirectError, attemptOf, cloneOf, releaseReplay, keepAbortable, discardBody, abortable, abortableDelay, validatedBaseUrl", SDK, "GStart, GCatch, GRetry, GAbandonOnSignal, GLateResponse, GOnCResolved, GOnCRejected, GConsumeDone, GStrictDecodeFailed, GBodyReadFailed, GErrorBodyReadFailed, GSettle, GSleepDone, GSleepAbort, TimerFires, Abort, BodyReadDone, BodyReadCancelled, WrapCause"],
     [EMITTER, "requestRuntimeSourceWithTimeoutAndRetry (source of generated request.ts)", SDK, "GenMayRetry, GAmbigNext, FinalLatched, BodySigAborted"],
     [GENERATED, "makePassthroughRequest, retargetRequest, executeRequest, dispatchTemplate, attemptOf, keepAbortable, cloneOf, releaseReplay, parseBody", LINKS, "Kept, Clones, Roots, Start, Dispatch, RespondRetryable, BackoffDone, RespondFinal, ReadDone, CallRejects"],
     ["wrapper/composed-fetch.ts", "composedFetch, runSingleAttempt, runWithRetries, executeRetryableAttempt, keepAbortable, cloneOf, releaseReplay", LINKS, "Kept, Clones, Roots, Start, HookDone, Dispatch, RespondRetryable, RespondFinal"],
@@ -650,7 +678,7 @@ const COVERAGE = [
     ["wrapper/internal/redirect-not-allowed-error.ts", "RedirectNotAllowedError", SDK, "LatchBlocked, WrapCause"],
     ["wrapper/internal/authenticated-boundary-fetch.ts", "authenticatedBoundaryFetch, validateClockifyBaseUrl", SDK, "HostRejected, PassthroughRejectsFollow, CDispatch"],
     ["wrapper/create-client.ts", "createClockifyClient", SDK, "GenMayRetry, ComposedRetryable"],
-    ["wrapper/errors.ts", "classifyWriteOutcome, promoteApiError, promoteUnlatched, mapAddonTokenRestriction, preserveAmbiguousAttempt, hadAmbiguousAttempt", SDK, "Classify"],
+    ["wrapper/errors.ts", "classifyWriteOutcome, failedToConnect, promoteApiError, promoteUnlatched, mapAddonTokenRestriction, preserveAmbiguousAttempt, hadAmbiguousAttempt", SDK, "Classify, CRespond"],
     ["wrapper/compose.ts", "runComposition, rollback, classifyStepFailure, leftBehindNote", COMPOSE, "RunStep, AllStepsDone, UndoStep, FinishFailed"],
     ["mcp/src/tools/workflows/resolve.ts", "createWorkPackage, createTracker", COMPOSE, "McpWorkPackageSteps, RunStep, UndoStep, SaysClean"],
     ["mcp/src/http-auth.ts", "probeKey, remember, keyVerifier", VERIFY_KEY, "Start, Finish, Remember"],

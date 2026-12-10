@@ -12,6 +12,8 @@ The five findings from `305c0fd7` are closed. Their pre-fix behaviours remain se
 
 ## Subsequent regressions kept as controls
 
+- A 2xx whose connection dropped while its body was read escaped as a bare `TypeError` (tolerant) or as `ClockifyResponseDecodeError` (strict), unretried. `revert-sdk-24` and `revert-strict-cut-decode` keep both as controls for P5d. Making a connect-phase failure definitely failed exposed that `request()` dropped the ambiguity latch when it wrapped a transport error; harmless while every status-less error was possibly committed. `revert-wrap-drops-latch` keeps it for P5, and `wrapper/tests/transport-failure-outcome.test.ts` covers both loops against a real socket.
+
 - `1edf8485` added a possibly-committed warning on best-effort success receipts and caught a throwing step classifier as possibly committed. The old branches violate P7b and P7c respectively.
 - `fbfa7d55` made timed attempt signals follow the caller after headers. Previously clearing the timer and removing the caller listener detached a pending passthrough body read. The untimed clone already followed the template. P3b on the current model follows directly from the signal definition; the changed source anchor, detached-signal mutant and A8’s fetch test carry the regression evidence.
 - `client.fetch()` body reads lost the caller's abort when a derived Request was garbage-collected mid-read. The model had assumed those signal links last, so P3b passed while the runtime failed. `keepAbortable` now holds them, `RequestLinks` L1 checks that they suffice, and `wrapper/tests/abort-after-gc-*.test.ts` proves it against a real server and collector.
