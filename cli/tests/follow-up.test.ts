@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -82,6 +82,32 @@ describe("a follow-up command printed by a receipt", () => {
         expect(other.requests).toEqual([]);
         const entry = (mine.state.entries as Array<{ id: string; timeInterval: { end: string | null } }>).find((item) => item.id === started.receipt.ids?.entryId);
         expect(entry?.timeInterval.end).toBeTruthy();
+    });
+
+    it("keeps an explicit --workspace over the profile's own workspace", async () => {
+        // A profile on the same host whose own workspace is another one; the command names this workspace.
+        const rc = path.join(home, ".clockifyrc.json");
+        const config = JSON.parse(readFileSync(rc, "utf8")) as { profiles: Record<string, { workspaceId: string; baseUrl: string }> };
+        const profileWorkspace = "cccccccccccccccccccccccc";
+        config.profiles.split = { workspaceId: profileWorkspace, baseUrl: config.profiles.work!.baseUrl };
+        writeFileSync(rc, JSON.stringify(config));
+        const override = mine.workspaceId;
+        const started = await run(["clk115", "--json", "--profile", "split", "--workspace", override, "start", "Focus"]);
+        expect(started.code).toBe(0);
+        const command = started.receipt.next?.[0]?.command ?? "";
+        expect(argvOf(command)).toEqual(expect.arrayContaining(["--profile", "split", "--workspace", override]));
+
+        // Another shell: the exported workspace is the profile's own.
+        vi.stubEnv("CLOCKIFY_WORKSPACE_ID", profileWorkspace);
+        const before = mine.requests.length;
+        const stopped = await run(argvOf(command));
+
+        expect(stopped.code).toBe(0);
+        expect(stopped.receipt.ids?.entryId).toBe(started.receipt.ids?.entryId);
+        const paths = mine.requests.slice(before).map((request) => request.path).filter((requested) => requested.startsWith("/workspaces/"));
+        expect(paths.length).toBeGreaterThan(0);
+        expect(paths.filter((requested) => !requested.startsWith(`/workspaces/${override}/`))).toEqual([]);
+        expect(other.requests).toEqual([]);
     });
 
     it("looks the stopped entry up by its ID, in the same workspace", async () => {

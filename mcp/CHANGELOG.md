@@ -76,6 +76,13 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_review_week` uses the workspace's week start when the server has no calendar, so the reviewed week and the
+  offered submission cover the same days, and it calls the submission the reviewed week only when the review covers
+  the whole period, from midnight to midnight.
+- `clockify_status` and `clockify_doctor` no longer list creating tasks or submitting a timesheet as allowed when the
+  workspace settings leave out the switch that decides it; the statement is conditional. When a fresh read of the
+  settings fails, a context whose settings reader has no `lastGood` keeps the settings of its last diagnostic.
+
 - A delete whose archive step was applied and whose delete failed offers the read-back as its recovery action
   (`clockify_projects_get`, `clockify_clients_get` or `clockify_tasks_get`), also when the failed delete may have been
   applied.

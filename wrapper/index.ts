@@ -166,6 +166,7 @@ export {
 export {
     INVOICE_EDITABLE_FIELDS,
     INVOICE_PERCENT_FIELD_MAP,
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- still exported; no export is removed
     invoiceUpdateBodyFromExisting,
 } from "./invoice-body.js";
 export {

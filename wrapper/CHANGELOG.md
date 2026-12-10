@@ -39,6 +39,11 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 - `invoiceUpdate.apply` throws a `PartialOperationError` (`applied: ["update"]`, `failed: "read-back"`) when the
   update was acknowledged and reading the invoice back failed. The message is unchanged.
 
+### Deprecated
+
+- `invoiceUpdateBodyFromExisting`: use `invoiceUpdate.body` from `@apet97/clockify115-sdk/updates`, which also refuses a
+  record without its client or with an invalid field. The cookbook and the invoice example use it now.
+
 ## [0.1.0] — 2026-12-02
 
 First release.

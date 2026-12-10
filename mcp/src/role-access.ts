@@ -11,6 +11,8 @@ export interface WorkspaceAccess {
     adminOnlyPages: string[];
     onlyAdminsCreateProject: boolean;
     onlyAdminsCreateTask: boolean;
+    /** Whether the settings carried `onlyAdminsCreateTask`; when they did not, `onlyAdminsCreateTask` is false by default. */
+    onlyAdminsCreateTaskKnown?: boolean;
     onlyAdminsCreateTag: boolean;
     onlyAdminsSeeAllTimeEntries: boolean;
     onlyAdminsSeeBillableRates: boolean;
@@ -101,6 +103,7 @@ export function readWorkspaceAccess(workspace: unknown): WorkspaceAccess | undef
         adminOnlyPages: Array.isArray(pages) ? pages.filter((page): page is string => typeof page === "string") : [],
         onlyAdminsCreateProject: settings.onlyAdminsCreateProject === true,
         onlyAdminsCreateTask: settings.onlyAdminsCreateTask === true,
+        onlyAdminsCreateTaskKnown: typeof settings.onlyAdminsCreateTask === "boolean",
         onlyAdminsCreateTag: settings.onlyAdminsCreateTag === true,
         onlyAdminsSeeAllTimeEntries: settings.onlyAdminsSeeAllTimeEntries === true,
         onlyAdminsSeeBillableRates: settings.onlyAdminsSeeBillableRates === true,
@@ -153,13 +156,18 @@ export function createWorkspaceAccessMemo(readWorkspace: () => Promise<unknown>)
 export async function diagnosticAccess(memo: WorkspaceAccessMemo | undefined): Promise<{ access: WorkspaceAccess | undefined; settings?: "fresh" | "cached" }> {
     if (memo === undefined) return { access: undefined };
     try {
-        return { access: await memo({ fresh: true }), settings: "fresh" };
+        const access = await memo({ fresh: true });
+        if (access !== undefined) lastDiagnostic.set(memo, access);
+        return { access, settings: "fresh" };
     } catch {
-        // Only a read that already succeeded is used: a new read here would not be "cached".
-        const access = await memo.lastGood?.()?.catch(() => undefined);
+        // Only a read that already succeeded is used: a new read here would not be "cached". A provider without
+        // lastGood keeps the settings of its last diagnostic.
+        const access = (await memo.lastGood?.()?.catch(() => undefined)) ?? lastDiagnostic.get(memo);
         return access === undefined ? { access } : { access, settings: "cached" };
     }
 }
+
+const lastDiagnostic = new WeakMap<WorkspaceAccessMemo, WorkspaceAccess>();
 
 interface EntryFields {
     projectId?: string | undefined;
@@ -514,7 +522,9 @@ export function accessReport(known: readonly string[] | "hidden" | "unknown", ac
         { state: "allowed", text: "delete your own entries", source: "matrix:entry.delete_own" },
         access?.approvalEnabled === false
             ? { state: "denied", text: "submit your own timesheet (timesheet approval is off in this workspace)", source: "docs:approvals" }
-            : { state: "allowed", text: "submit your own timesheet", source: "matrix:approval.submit_own" },
+            : access?.approvalEnabled === true
+              ? { state: "allowed", text: "submit your own timesheet", source: "matrix:approval.submit_own" }
+              : { state: "conditional", text: "submit your own timesheet if timesheet approval is on", source: "docs:approvals" },
         { state: "allowed", text: "request time off", source: "docs:time-off-expenses-and-scheduling" },
         { state: "allowed", text: "record your own expenses", source: "matrix:expense.create_own" },
         adminOnly("invoices and webhooks (owners and admins only)", "invoices.list"),
@@ -527,7 +537,7 @@ export function accessReport(known: readonly string[] | "hidden" | "unknown", ac
     else statements.push({ state: "conditional", text: "add or change time for the users you manage if Edit time and expenses for others is on", source: SWITCHES_DOC });
     if (pm) {
         statements.push({ state: "allowed", text: "change the estimate and the members of the projects you manage", source: "matrix:project.estimate_joined" });
-        if (access?.onlyAdminsCreateTask === false) {
+        if (access?.onlyAdminsCreateTaskKnown === true && !access.onlyAdminsCreateTask) {
             statements.push({ state: "allowed", text: "create and edit tasks on the projects you manage", source: "matrix:task.create_joined" });
         } else {
             statements.push({ state: "conditional", text: "create and edit tasks on the projects you manage if Create tasks on projects is on for your role", source: "docs:creation-switches-off" });

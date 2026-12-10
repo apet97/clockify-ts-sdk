@@ -33,19 +33,33 @@ const settings = (extra: Record<string, unknown> = {}) =>
 describe("D3 review findings", () => {
     it("F1: the review's week and the submission's period use the same week start", async () => {
         const entries = [{ id: id(3), description: "work", projectId: id(4), timeInterval: { start: "2026-03-10T09:00:00Z", end: "2026-03-10T10:00:00Z" } }];
+        const queried: Array<{ start?: string; end?: string }> = [];
+        const submitted: Array<{ body: { period: string; periodStart: string } }> = [];
         const app = await connectServer({
             workspaceId,
             currentUserId: async () => userId,
             workspaceAccess: async () => settings(),
             calendar: async () => ({ timeZone: "UTC", weekStart: "SUNDAY" }),
-            client: { timeEntries: { listForUser: () => page(entries) } } as unknown as Context["client"],
+            client: {
+                timeEntries: { listForUser: (request: { start?: string; end?: string }) => (queried.push(request), page(entries)) },
+                approvals: { submit: async (request: { body: { period: string; periodStart: string } }) => (submitted.push(request), { id: id(9) }) },
+            } as unknown as Context["client"],
         });
         close = app.close;
+        type Action = { tool: string; args?: Record<string, unknown> };
         const review = envelope(await app.client.callTool({ name: "clockify_review_week", arguments: { week_start: "2026-03-11" } }));
-        const offer = (review.next as { tool: string; args?: Record<string, unknown> }[] | undefined)?.find((action) => action.tool === "clockify_approvals_submit");
+        const offer = (review.next as Action[] | undefined)?.find((action) => action.tool === "clockify_approvals_submit");
         expect(offer?.args).toMatchObject({ date: "2026-03-08" });
-        const preview = await app.client.callTool({ name: "clockify_approvals_submit", arguments: offer?.args ?? {} });
-        expect(JSON.stringify(preview)).toContain("2026-03-08T12:00:00Z");
+        // The preview the review offers, then the confirmation the preview returns.
+        const preview = envelope(await app.client.callTool({ name: offer!.tool, arguments: offer!.args ?? {} }));
+        const confirm = (preview.next as Action[] | undefined)?.find((action) => action.args !== undefined && "confirm_token" in action.args);
+        const done = envelope(await app.client.callTool({ name: confirm!.tool, arguments: confirm!.args ?? {} }));
+        expect(done.ok).toBe(true);
+        expect(submitted).toHaveLength(1);
+        expect(queried[0]?.start).toBe("2026-03-08T00:00:00.000Z");
+        expect(queried[0]?.end).toBe("2026-03-15T00:00:00.000Z");
+        expect(submitted[0]?.body.period).toBe("WEEKLY");
+        expect(submitted[0]?.body.periodStart.slice(0, 10)).toBe(queried[0]?.start?.slice(0, 10));
     });
 
     it("F3: a range shorter than the period is not called the reviewed week", () => {

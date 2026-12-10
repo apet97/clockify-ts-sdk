@@ -12,11 +12,6 @@ const read = (file) => JSON.parse(readFileSync(root + file, "utf8"));
 const OUT = "spec/evidence/evidence-summary.md";
 
 const ROLE_SHORT = { owner: "owner", member: "member", project_manager: "PM", team_manager: "TM" };
-const EVIDENCE = {
-    "live-success": "live success",
-    documented: "documented only",
-    "probe-documented": "probed, no success recorded",
-};
 
 export function summarize({ inventory, manifest, matrix }) {
     const proofs = new Map(manifest.operations.map((entry) => [entry.operationKey, entry]));
@@ -37,7 +32,8 @@ export function summarize({ inventory, manifest, matrix }) {
         if (proof?.status === "documented") counts.documented += 1;
         if (proof?.status === "probe-documented") counts.probe += 1;
         if (rows.length > 0) counts.roleMeasured += 1;
-        const evidence = proof ? EVIDENCE[proof.status] + (proof.proofKind ? ` (${proof.proofKind})` : "") : "not in the manifest";
+        // The manifest's own label: "probe-documented" does not mean a request was sent.
+        const evidence = proof ? proof.status + (proof.proofKind ? ` (${proof.proofKind})` : "") : "not in the manifest";
         const roles = Object.entries(ROLE_SHORT)
             .map(([role, short]) => {
                 // A null status is a case that was not run for that role under that profile.
@@ -47,9 +43,21 @@ export function summarize({ inventory, manifest, matrix }) {
             .filter(Boolean)
             .join(", ");
         const profiles = [...new Set(rows.map((row) => row.profile))].sort().join("");
+        // A row with a null status is a case that was skipped for that role and profile; its reason is in observed.
+        const skipped = Object.entries(ROLE_SHORT)
+            .map(([role, short]) => {
+                const own = rows.filter((row) => row.role === role);
+                if (own.length === 0 || own.some((row) => row.status !== null)) return "";
+                return `${short} skipped (${[...new Set(own.map((row) => row.observed ?? "no reason"))].sort().join("/")})`;
+            })
+            .filter(Boolean);
+        const missingRoles = rows.length === 0 ? [] : Object.entries(ROLE_SHORT).filter(([role]) => !rows.some((row) => row.role === role)).map(([, short]) => short);
+        const roleSuccess = rows.some((row) => typeof row.status === "number" && row.status < 300);
         const gaps = [
-            ...(proof?.status === "live-success" ? [] : ["no live success"]),
+            ...(proof?.status === "live-success" ? [] : [`no manifest live-success${roleSuccess ? " (the role matrix has a 2xx)" : ""}`]),
             ...(rows.length === 0 ? ["roles not measured"] : []),
+            ...skipped,
+            ...(missingRoles.length ? [`no case for ${missingRoles.join(", ")}`] : []),
         ];
         lines.push(`| \`${key}\` | ${evidence} | ${roles || "—"} | ${profiles || "—"} | ${gaps.join("; ") || "—"} |`);
     }
@@ -62,12 +70,12 @@ export function summarize({ inventory, manifest, matrix }) {
         "counts are not interchangeable:",
         "",
         `- **Inventory** (\`spec/surface/openapi-operations.json\`): ${inventory.operations.length} public operations exist.`,
-        `- **Live evidence** (\`spec/evidence/live-evidence-manifest.json\`): how each operation was proven against the pinned sandbox with an admin key: ${counts.live} live success, ${counts.documented} documented only, ${counts.probe} probed without a recorded success.`,
+        `- **Live evidence** (\`spec/evidence/live-evidence-manifest.json\`): how each operation was proven against the pinned sandbox with an admin key: ${counts.live} live-success, ${counts.documented} documented, ${counts.probe} probe-documented. Only live-success records a successful request; the other two labels are the manifest's own and do not say a request was sent.`,
         `- **Role matrix** (\`spec/evidence/role-access-matrix.json\`): ${matrix.rows.length} observations of ${cases} cases, ${profiles} settings profiles, four roles, on a ${matrix.plan} plan workspace. It covers ${counts.roleMeasured} of the ${inventory.operations.length} operations; a case can add a query (\`?hydrated=true\`), counted here under its operation.`,
         "",
         "Roles: the HTTP statuses each role got for the operation across the profiles measured. Profiles: the letters of",
-        "the settings profiles with an observation (see the matrix). Not measured: what was deliberately left out for",
-        "that operation. A live success proves the route for an admin; it says nothing about another role, and a role",
+        "the settings profiles with an observation (see the matrix). Not measured: what was left out for that operation,",
+        "including a role whose cases were all skipped (with the matrix's reason) and a role with no case. A live success proves the route for an admin; it says nothing about another role, and a role",
         "observation on the trial workspace says nothing about another plan.",
         "",
         "| Operation | Live evidence | Roles | Profiles | Not measured |",

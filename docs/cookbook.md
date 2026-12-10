@@ -196,20 +196,22 @@ const composition = await runComposition([
 
 Clockify's invoice `PUT` is replace semantics — a field you omit is wiped, not
 left unchanged — and the GET response reports tax/discount as ×100 integers
-while the PUT body wants `*Percent` floats. `invoiceUpdateBodyFromExisting`
-carries every editable field forward from the GET response and converts the
-percent scale, so a small patch cannot silently zero out tax or discount. It
-applies the same tax guard as `invoiceUpdate` of `@apet97/clockify115-sdk/updates`:
-a kept tax stays visible (TAX is added to `visibleZeroFields`), and a record whose
-items a replacement would re-tax is refused unless the patch sets `taxPercent`. It
-only builds a body; `invoiceUpdate` reads, builds and sends, so prefer it to change
-an invoice:
+while the PUT body wants `*Percent` floats. `invoiceUpdate` of
+`@apet97/clockify115-sdk/updates` carries every editable field forward from the
+GET response and converts the percent scale, so a small patch cannot silently
+zero out tax or discount. It refuses, with `UnsafeUpdateError`, a record it
+cannot carry forward whole: a missing `clientId`, an invalid field, or items a
+replacement would re-tax (unless the patch sets `taxPercent`). A kept tax stays
+visible: TAX is added to `visibleZeroFields`. `invoiceUpdate.body` only builds
+the body; `invoiceUpdate.apply` reads, builds and sends:
 
 ```ts sdk-include=invoice-client.ts
-import { invoiceUpdateBodyFromExisting, type ClockifyApi } from "@apet97/clockify115-sdk";
+import { type ClockifyApi } from "@apet97/clockify115-sdk";
+import { invoiceUpdate } from "@apet97/clockify115-sdk/updates";
 
 const existingInvoice: ClockifyApi.InvoiceDtoFull = {
     id: "invoice_123",
+    clientId: "client_123",
     number: "INV-2026-001",
     note: "Thanks for your business",
     tax: 2000,
@@ -220,11 +222,16 @@ const existingInvoice: ClockifyApi.InvoiceDtoFull = {
     dueDate: "2026-08-31T00:00:00Z",
 };
 
-const body = invoiceUpdateBodyFromExisting(existingInvoice, {
+// Builds the replacement without sending it; invoiceUpdate.apply reads, builds and sends.
+const body = invoiceUpdate.body(existingInvoice, {
     note: "Updated note — net 30",
 });
 
 console.log("PUT body preserves tax/discount:", body);
+if (body.taxPercent !== 20 || body.discountPercent !== 10) {
+    console.error("tax/discount were not preserved — this would over/under-bill the client");
+    process.exit(1);
+}
 ```
 
 See [`examples/invoice-client.ts`](../wrapper/examples/invoice-client.ts) for

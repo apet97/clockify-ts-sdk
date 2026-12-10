@@ -36,6 +36,12 @@ const INVOICE_PATCH_FIELDS: ReadonlySet<string> = new Set([
     ...INVOICE_PERCENT_FIELD_MAP.map(([, putKey]) => putKey),
 ]);
 
+/**
+ * Builds an invoice replacement from a read invoice and a patch. It applies the tax guard of `invoiceUpdate`, but not
+ * its other checks: it drops an invalid optional field, and builds a body for a record without `clientId`, which
+ * `invoiceUpdate` refuses because the replacement would clear the client.
+ * @deprecated Use `invoiceUpdate.body(existing, patch)` (or `invoiceUpdate.apply`) from `@apet97/clockify115-sdk/updates`.
+ */
 export function invoiceUpdateBodyFromExisting(
     existing: ClockifyApi.InvoiceDtoFull | Record<string, unknown>,
     patch: { [Key in keyof InvoiceUpdateBody]?: InvoiceUpdateBody[Key] | undefined } = {},

@@ -34,7 +34,10 @@ export function entryRateMeta(entries: readonly ClockifyApi.TimeEntry[] | undefi
 
 export async function reviewPeriod(ctx: Context, action: string, args: AnyRecord) {
     const calendar = await ctx.calendar?.();
-    const range = dateRange(action, args, calendar);
+    const access = await ctx.workspaceAccess?.().catch(() => undefined);
+    // The review and the submission it offers use one week start: the calendar's, else the workspace's.
+    const weekStart = calendar?.weekStart ?? access?.weekStart;
+    const range = dateRange(action, args, calendar ?? (weekStart === undefined ? undefined : { timeZone: "UTC", weekStart }));
     const userId = ctx.currentUserId
         ? await ctx.currentUserId()
         : idOf(await ctx.client.users.getCurrentUser());
@@ -56,7 +59,6 @@ export async function reviewPeriod(ctx: Context, action: string, args: AnyRecord
     )) {
         entries.push(entry);
     }
-    const access = await ctx.workspaceAccess?.().catch(() => undefined);
     const { issueCounts, ...summary } = summarizeEntries(entries, args, access?.requiredFields);
     const review = { ...summary, suggestedActions: offeredActions(summary.suggestedActions) };
     const next: NextAction[] = [...review.suggestedActions];
@@ -67,9 +69,8 @@ export async function reviewPeriod(ctx: Context, action: string, args: AnyRecord
         });
     }
     if (!next.length) next.push({ tool: "clockify_log_work", reason: "Log any missing work discovered during review." });
-    // The week the review read and the period the submission covers start on the same day of the week.
     const offer = action === "clockify_review_week" && access
-        ? approvalOffer(range, { ...access, ...((calendar?.weekStart ?? access.weekStart) !== undefined && { weekStart: calendar?.weekStart ?? access.weekStart }) })
+        ? approvalOffer(range, { ...access, ...(weekStart !== undefined && { weekStart }) })
         : undefined;
     if (offer) next.push(...offeredActions([offer]));
     return successResult(action, review, {
@@ -98,7 +99,9 @@ export function approvalOffer(
     const date = range.start.slice(0, 10);
     const periodStart = approvalPeriodStart(access.approvalPeriod, date, access.weekStart).slice(0, 10);
     const weekEnd = new Date(Date.parse(`${periodStart}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
-    const sameWeek = access.approvalPeriod === "WEEKLY" && periodStart === date && range.end.slice(0, 10) === weekEnd;
+    // The same instants, not only the same dates: a review from 23:00 leaves out hours the submission holds.
+    const midnight = (day: string) => Date.parse(`${day}T00:00:00Z`);
+    const sameWeek = access.approvalPeriod === "WEEKLY" && Date.parse(range.start) === midnight(periodStart) && Date.parse(range.end) === midnight(weekEnd);
     const reason = sameWeek
         ? "Submit the reviewed week's timesheet for approval."
         : `Submit the timesheet for approval. The approval period is ${access.approvalPeriod.toLowerCase().replace("_", "-")}: the submission covers the period that starts ${periodStart}, not only the reviewed days (${date} to ${range.end.slice(0, 10)}).`;
