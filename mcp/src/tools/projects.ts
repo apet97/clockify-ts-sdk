@@ -7,7 +7,7 @@ import { z } from "zod";
 
 import { zNumberLike } from "../arg-shapes.js";
 import type { Context } from "../client.js";
-import { dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
+import { dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 
 import { pageWithMeta } from "./paging.js";
 import { clarifyResult } from "./resolve-clarify.js";
@@ -381,6 +381,10 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
+                await unchangedSincePreview("project", preview.id, preview.archiveRequest, async () => {
+                    const current = await ctx.client.projects.get(preview.deleteRequest);
+                    return { ...preview.deleteRequest, ...projectUpdate.body(current, { name: current.name, archived: true }) };
+                });
                 await dispatchedWrite(ctx.client.projects.update(preview.archiveRequest));
                 try {
                     await dispatchedWrite(ctx.client.projects.delete(preview.deleteRequest));

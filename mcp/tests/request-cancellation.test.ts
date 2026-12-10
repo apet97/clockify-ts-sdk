@@ -417,14 +417,14 @@ describe("MCP request cancellation", () => {
             await expect(confirmed).rejects.toThrow(/AbortError/);
             await archiveAborted;
             await new Promise<void>((resolve) => setImmediate(resolve));
-            expect(calls).toEqual(["GET", "PUT"]);
+            expect(calls).toEqual(["GET", "GET", "PUT"]);
 
             const retry = await client.callTool({
                 name: "clockify_projects_delete",
                 arguments: { projectId: "p-1", confirm_token: token },
             });
             expect(envelope(retry)).toMatchObject({ ok: false });
-            expect(calls).toEqual(["GET", "PUT"]);
+            expect(calls).toEqual(["GET", "GET", "PUT"]);
         } finally {
             await client.close();
             await server.close();

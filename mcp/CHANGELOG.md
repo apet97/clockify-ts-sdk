@@ -63,6 +63,12 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 - `clockify_approvals_resubmit` sends the `type` of the request, which Clockify needs: every call was answered with 400
   and `type is null but nullable is false`. The tool takes `type`, `TIMESHEET` by default or `EXPENSE`.
+- `clockify_stop_work` with fields and an explicit `end` sets the fields first and stops the timer once. It answered
+  404 after the entry had already ended. When the stop fails after the fields were set, `changed` still lists the
+  entry.
+- A confirmed update that replaces a whole record (invoice, webhook, holiday, time-off policy, expense category, and the
+  archive step of a project, client or task delete) reads the record again first. When it changed after the preview,
+  nothing is sent and the call answers `conflict`.
 
 ## [0.1.0] — 2026-12-02
 

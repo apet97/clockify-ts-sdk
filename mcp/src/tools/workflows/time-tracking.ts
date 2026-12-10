@@ -4,9 +4,9 @@ import { timeEntryUpdate } from "@apet97/clockify115-sdk/updates";
 import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../../arg-shapes.js";
-import { dispatchedWrite, PartialWorkflowError, successResult, type SuccessEnvelope } from "../../result.js";
+import { dispatchedWrite, type EntityRef, PartialWorkflowError, successResult, type SuccessEnvelope } from "../../result.js";
 import {
-    type GuidedError,
+    GuidedError,
     missingRequiredFields,
     missingRequiredFieldsError,
     requiredFieldsMessage,
@@ -196,19 +196,36 @@ export async function stopWork(ctx: Context, args: AnyRecord) {
     const userId = await timerUserId(ctx);
     const end = str(args.end) || new Date().toISOString();
     let outcome: StopOutcome;
+    let repaired: EntityRef | undefined;
     try {
         if (STOP_FIELDS.some((field) => str(args[field]))) {
             // The fields go on the running entry first: Clockify refuses to stop a timer that lacks a required one.
+            // The end stays out of that update, so the stop below is the one write that ends the entry.
             const running = await findRunningEntry(ctx, userId);
-            if (running) await updateEntry(ctx, running, args);
+            if (running) {
+                const { updated, body } = await updateEntry(ctx, running, { ...args, end: undefined });
+                repaired = ref("entry", updated, body.description ?? "");
+            }
             outcome = await stopObservedTimer(ctx, userId, end, running);
         } else {
             outcome = await stopRunningTimer(ctx, userId, end);
         }
     } catch (err) {
-        throw (await refusedStop(ctx, userId, err)) ?? err;
+        const failure = (await refusedStop(ctx, userId, err)) ?? err;
+        throw repaired ? keepRepair(failure, repaired) : failure;
     }
     return stopReceipt(ctx, userId, outcome);
+}
+
+/** The fields were set on the running entry before the stop failed; the error keeps that change in `changed`. */
+function keepRepair(err: unknown, repaired: EntityRef): PartialWorkflowError {
+    const updated = [{ ...repaired, state: "running" }];
+    if (err instanceof PartialWorkflowError) return new PartialWorkflowError(err.message, err.cause, mergeChanged(err.changed, { updated }));
+    return new PartialWorkflowError(
+        `Entry ${repaired.id}: the fields were set, but the timer was not stopped: ${err instanceof GuidedError ? err.message : clockifyErrorDetail(err)}`,
+        err,
+        { updated },
+    );
 }
 
 /** A timer that lacks a required field cannot be stopped; say which field, and how to set it. */

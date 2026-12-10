@@ -9,6 +9,7 @@ import {
 } from "@apet97/clockify115-sdk/error-codes";
 import { classifyWriteOutcome, classifyClockifyError, clockifyErrorDetail, promoteApiError, RateLimitError } from "@apet97/clockify115-sdk/errors";
 import { entityId } from "@apet97/clockify115-sdk/operation-receipt";
+import { UnsafeUpdateError } from "@apet97/clockify115-sdk/updates";
 import { fromJsonSchema, type JsonSchemaType } from "@modelcontextprotocol/server";
 import type { CallToolResult, McpServer, RegisteredTool, ServerContext, StandardSchemaWithJSON } from "@modelcontextprotocol/server";
 import { z } from "zod";
@@ -16,7 +17,7 @@ import { z } from "zod";
 import type { Context } from "./client.js";
 import { httpRecoveryHint } from "./http-context.js";
 import { listedInputSchema, memoizeListedSchema } from "./listed-schema.js";
-import { ConfirmationError, ConfirmationTokenStore, type ConfirmationScope } from "./orchestration/confirmation.js";
+import { canonicalJson, ConfirmationError, ConfirmationTokenStore, type ConfirmationScope } from "./orchestration/confirmation.js";
 import { MCP_RESULT_OUTPUT_SCHEMA } from "./output-schema.js";
 import { offeredActions, readOnlyCall } from "./read-only.js";
 import { throwIfRequestAborted, withRequestSignal } from "./request-cancellation.js";
@@ -212,6 +213,31 @@ export class PartialWorkflowError extends Error {
     constructor(message: string, cause: unknown, readonly changed: ChangeSet | undefined) {
         super(message, { cause });
     }
+}
+
+/**
+ * A confirmed full-replacement write sends the body built at preview time. Clockify's routes take no version or
+ * If-Match, so the record is read again just before the write and the body rebuilt from it: when that differs from the
+ * stored body, someone changed the record after the preview, and the stored body would undo their change. The re-read
+ * narrows the race to the moment between this read and the write; it does not close it.
+ */
+export async function unchangedSincePreview(
+    entity: string,
+    id: string,
+    stored: unknown,
+    rebuild: () => Promise<unknown>,
+): Promise<void> {
+    let now: unknown;
+    try {
+        now = await rebuild();
+    } catch (err) {
+        if (!(err instanceof UnsafeUpdateError)) throw err;
+    }
+    if (now !== undefined && canonicalJson(now) === canonicalJson(stored)) return;
+    throw new GuidedError("conflict", `The ${entity} ${id} changed after the preview. Nothing was sent, so that change stays.`, {
+        hint: "Run the same call again with dry_run:true to preview the record as it is now, then confirm with the new token.",
+        retryable: false,
+    });
 }
 
 export function deleteAfterUpdateError(action: string, err: unknown, update: EntityRef) {

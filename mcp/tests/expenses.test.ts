@@ -504,7 +504,8 @@ describe("expense category full-replacement update", () => {
         });
 
         expect(res.isError).toBeFalsy();
-        expect(pages).toEqual([1, 2]);
+        // The preview reads both pages, and the confirmation reads them again before the replacement write.
+        expect(pages).toEqual([1, 2, 1, 2]);
         expect(captured.categoryUpdate).toBeDefined();
     });
 

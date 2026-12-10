@@ -12,6 +12,7 @@ import {
     defineTool,
     entityId,
     successResult,
+    unchangedSincePreview,
     writeReceipt,
 } from "../result.js";
 
@@ -192,6 +193,10 @@ export function registerClientsTools(server: McpServer, ctx: Context): void {
             },
             execute: async (preview) => {
                 if (preview.archiveRequest) {
+                    await unchangedSincePreview("client", preview.id, preview.archiveRequest, async () => ({
+                        ...preview.deleteRequest,
+                        body: clientUpdate.body(await ctx.client.clients.get(preview.deleteRequest), { archived: true }),
+                    }));
                     await dispatchedWrite(ctx.client.clients.update(preview.archiveRequest));
                 }
                 try {

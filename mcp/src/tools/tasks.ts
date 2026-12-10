@@ -6,7 +6,7 @@ import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../arg-shapes.js";
 import type { Context } from "../client.js";
-import { dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
+import { dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 import { isForbidden } from "../role-access.js";
 
 import { pageMeta, pageWithMeta } from "./paging.js";
@@ -233,6 +233,10 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
             },
             execute: async (preview) => {
                 if (preview.archiveRequest) {
+                    await unchangedSincePreview("task", preview.id, preview.archiveRequest, async () => ({
+                        ...preview.deleteRequest,
+                        body: taskUpdate.body(await ctx.client.tasks.get(preview.deleteRequest), { status: "DONE" }),
+                    }));
                     await dispatchedWrite(ctx.client.tasks.update(preview.archiveRequest));
                 }
                 try {

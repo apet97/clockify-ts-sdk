@@ -347,6 +347,15 @@ first, then re-run the same business arguments with the short-lived, single-use
 `confirm_token`. The token executes the exact stored preview instead of resolving
 or rebuilding it again.
 
+A preview of an update that replaces a whole record (an invoice, a webhook, a
+holiday, a time-off policy, an expense category, and the archive step before a
+project, client or task delete) stores the full body. Before sending it, the
+confirmed call reads the record again; when someone changed it after the
+preview, nothing is sent and the call answers `conflict`: run `dry_run` again
+and confirm the new token. Clockify's routes take no version or `If-Match`, so
+this re-read narrows the window for a lost edit to the moment between the read
+and the write; it does not close it.
+
 Cancellation propagates to the active Clockify request, and a multi-step tool
 does not start its next request after cancellation. A request cancelled before
 execution begins does not consume its confirmation token. Once a confirmed

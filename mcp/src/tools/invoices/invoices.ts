@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
-import { dispatchedWrite, defineGuardedTool, defineTool, successResult, writeReceipt } from "../../result.js";
+import { dispatchedWrite, defineGuardedTool, defineTool, successResult, unchangedSincePreview, writeReceipt } from "../../result.js";
 import { normalizeDate } from "../workflows/resolve.js";
 
 const INVOICE_STATUSES = ["UNSENT", "SENT", "PAID", "PARTIALLY_PAID", "VOID", "OVERDUE"] as const;
@@ -231,9 +231,17 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                     workspaceId: ctx.workspaceId,
                     invoiceId: args.invoiceId,
                 };
-                return { action: "update", entity: "invoice", id: args.invoiceId, request };
+                return { action: "update", entity: "invoice", id: args.invoiceId, request, patch };
             },
             execute: async (preview) => {
+                await unchangedSincePreview("invoice", preview.id, preview.request, async () => ({
+                    ...invoiceUpdate.body(
+                        await ctx.client.invoices.get({ workspaceId: ctx.workspaceId, invoiceId: preview.id }),
+                        preview.patch,
+                    ),
+                    workspaceId: ctx.workspaceId,
+                    invoiceId: preview.id,
+                }));
                 const updated = await dispatchedWrite(ctx.client.invoices.update(preview.request));
                 return successResult(
                     "clockify_invoices_update",

@@ -674,7 +674,7 @@ describe("clockify_tasks_delete confirm-guard handshake", () => {
             arguments: { projectId: "p-1", taskId: "t-1", confirm_token: token },
         });
         expect(res.isError).toBeFalsy();
-        expect(calls).toEqual(["get", "update:DONE:Important task", "delete"]);
+        expect(calls).toEqual(["get", "get", "update:DONE:Important task", "delete"]);
         const json = envelope(res);
         expect((json.data as { deleted?: boolean }).deleted).toBe(true);
         const deleted = (json.changed as { deleted?: Array<{ id: string }> }).deleted;

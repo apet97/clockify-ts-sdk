@@ -8,7 +8,7 @@ import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../arg-shapes.js";
 import type { Context } from "../client.js";
-import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
+import { dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 
 const WEBHOOK_SECRET_FIELDS = ["authToken"] as const;
 export function redactWebhook<T>(value: T): T {
@@ -31,6 +31,11 @@ function projectWebhookDeliveryStatus({
     retryCount,
 }: ClockifyApi.WebhookEventStatusWithLatestLogDtoV1) {
     return defined({ id, webhookId, webhookLogId, status, statusCode, respondedAt, retryCount });
+}
+
+function webhookBody(workspaceId: string, current: unknown, patch: Parameters<typeof webhookUpdate.body>[1]) {
+    const merged = webhookUpdate.body(current, patch);
+    return { ...merged, triggerSource: webhookTriggerSource({ workspaceId, ...merged }) };
 }
 
 export function registerWebhooksTools(server: McpServer, ctx: Context): void {
@@ -222,17 +227,14 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
                     webhookId: args.webhookId,
                 } satisfies ClockifyApi.GetWebhooksRequest;
                 const current = await ctx.client.webhooks.get(getRequest);
-                const merged = webhookUpdate.body(current, {
+                const patch = {
                     name: args.name,
                     url: args.url,
                     webhookEvent: args.webhookEvent,
                     triggerSourceType: args.triggerSourceType,
                     triggerSource: args.triggerSource,
-                });
-                const body = {
-                    ...merged,
-                    triggerSource: webhookTriggerSource({ workspaceId: ctx.workspaceId, ...merged }),
                 };
+                const body = webhookBody(ctx.workspaceId, current, patch);
                 assertSafeWebhookUrl(body.url);
                 if (webhookUpdate.changed(current, body).length === 0) {
                     throw new TypeError(
@@ -248,9 +250,19 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
                         workspaceId: ctx.workspaceId,
                         webhookId: args.webhookId,
                     } satisfies ClockifyApi.UpdateWebhooksRequest,
+                    patch,
                 };
             },
             execute: async (preview) => {
+                await unchangedSincePreview("webhook", preview.id, preview.request, async () => ({
+                    body: webhookBody(
+                        ctx.workspaceId,
+                        await ctx.client.webhooks.get({ workspaceId: ctx.workspaceId, webhookId: preview.id }),
+                        preview.patch,
+                    ),
+                    workspaceId: ctx.workspaceId,
+                    webhookId: preview.id,
+                }));
                 const updated = await dispatchedWrite(ctx.client.webhooks.update(preview.request));
                 return successResult(
                     "clockify_webhooks_update",

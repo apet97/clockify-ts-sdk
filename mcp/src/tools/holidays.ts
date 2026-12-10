@@ -15,6 +15,7 @@ import {
     entityId,
     errorResult,
     successResult,
+    unchangedSincePreview,
     writeReceipt,
 } from "../result.js";
 import { scopeFilter } from "../scope-filter.js";
@@ -239,9 +240,22 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
                     holidayId: args.holidayId,
                     ...body,
                 };
-                return { action: "update", entity: "holiday", id: args.holidayId, request };
+                const assigned = {
+                    ...(assignees.userIds && { userIds: assignees.userIds }),
+                    ...(assignees.userGroupIds && { userGroupIds: assignees.userGroupIds }),
+                };
+                return { action: "update", entity: "holiday", id: args.holidayId, request, patch, assigned };
             },
             execute: async (preview) => {
+                await unchangedSincePreview("holiday", preview.id, preview.request, async () => {
+                    const now = await findHoliday(ctx.client, { workspaceId: ctx.workspaceId, holidayId: preview.id });
+                    if (now === undefined) return undefined;
+                    return {
+                        workspaceId: ctx.workspaceId,
+                        holidayId: preview.id,
+                        ...holidayUpdate.body({ ...now, ...preview.assigned }, preview.patch),
+                    };
+                });
                 const updated = await dispatchedWrite(ctx.client.holidays.update(preview.request));
                 return successResult(
                     "clockify_holidays_update",

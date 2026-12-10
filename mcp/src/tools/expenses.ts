@@ -8,7 +8,7 @@ import { z } from "zod";
 
 import { zNumberLike } from "../arg-shapes.js";
 import type { Context } from "../client.js";
-import { deleteAfterUpdateError, dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, writeReceipt } from "../result.js";
+import { deleteAfterUpdateError, dispatchedWrite, defineGuardedTool, defineTool, entityId, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 
 import { pageWithMeta } from "./paging.js";
 import { UnresolvedCurrentUserError, userRefHelpers } from "./user-refs.js";
@@ -394,9 +394,15 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
                     entity: "expense_category",
                     id: args.categoryId,
                     request: req,
+                    patch,
                 };
             },
             execute: async (preview) => {
+                await unchangedSincePreview("expense category", preview.id, preview.request, async () => {
+                    const now = await findExpenseCategory(ctx.client, { workspaceId: ctx.workspaceId, categoryId: preview.id });
+                    if (now === undefined) return undefined;
+                    return { body: expenseCategoryUpdate.body(now, preview.patch), workspaceId: ctx.workspaceId, categoryId: preview.id };
+                });
                 const updated = await dispatchedWrite(ctx.client.expenseCategories.update(preview.request));
                 return successResult(
                     "clockify_expenses_categories_update",
