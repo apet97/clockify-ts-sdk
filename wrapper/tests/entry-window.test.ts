@@ -170,5 +170,7 @@ describe("entryListBounds and entryStartsIn", () => {
             start: "2023-12-31T10:00:00.000Z",
             end: "2024-01-02T14:00:00.000Z",
         });
+        // An odd run of zeros past the millisecond is still a whole millisecond.
+        expect(entryListBounds({ start: "2024-01-01T00:00:00Z", end: "2024-01-02T00:00:00.00000Z" }).end).toBe("2024-01-02T14:00:00.000Z");
     });
 });

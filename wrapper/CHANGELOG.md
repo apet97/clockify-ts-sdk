@@ -32,17 +32,17 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
   (such as the literal `3` for an item sent as 300), and keep the type of every other field.
 - `@apet97/clockify115-sdk/dates` exports `entryListBounds`, `entryStartsIn` and `startOfDayIn`. Clockify's time-entry
   list read `start` and `end` as wall-clock time in the user's own time zone and ignored the Z in the seven windows
-  measured on 2026-12-10 (one user, one zone; the general rule is inferred and numeric offsets were not measured);
-  send `entryListBounds(window)`, 14 hours wider on each side, and keep the rows `entryStartsIn(entry, window)` accepts
-  to get exactly the entries that start in the window whichever way Clockify reads the bounds. `entryStartsIn`
-  compares an entry's start and the bounds at the precision they are written in, past the millisecond too, so an entry
-  0.5 ms before a bound is outside a window that starts there and inside one that ends there; `entryListBounds` moves
-  such an end bound out to the next millisecond; a fraction of any length is read in linear time. `startOfDayIn` returns the earliest instant whose local date is the
-  day, so the millisecond before it is on the day before: 01:00 local where daylight saving skips midnight
-  (America/Santiago on 2023-09-03 and 2024-09-08, America/Havana on 2024-03-10, America/Asuncion on 2022-10-02), and
-  the first of two midnights where midnight repeats. A day that a fall-back splits in two, such as 2010-03-05 in
-  Antarctica/Casey, is not one interval; there it returns the start of one of its parts. Days of the years 0 to 99 are
-  read as those years, not as 1900 to 1999.
+  measured on 2026-12-10 (one user, one zone; the general rule is inferred and numeric offsets were not measured); send
+  `entryListBounds(window)`, 14 hours wider on each side, and keep the rows `entryStartsIn(entry, window)` accepts to
+  get exactly the entries that start in the window whichever way Clockify reads the bounds. `entryStartsIn` compares an
+  entry's start and the bounds at the precision they are written in, past the millisecond too, so an entry 0.5 ms before
+  a bound is outside a window that starts there and inside one that ends there; `entryListBounds` moves such an end
+  bound out to the next millisecond; a fraction of any length is read in linear time. `startOfDayIn` returns the
+  earliest instant whose local date is the day, so the millisecond before it is on the day before: 01:00 local where
+  daylight saving skips midnight (America/Santiago on 2023-09-03 and 2024-09-08, America/Havana on 2024-03-10,
+  America/Asuncion on 2022-10-02), and the first of two midnights where midnight repeats. A day that a fall-back splits
+  in two, such as 2010-03-05 in Antarctica/Casey, is not one interval; there it returns the start of one of its parts.
+  Days of the years 0 to 99 are read as those years, not as 1900 to 1999.
 - The error code `entry_approved`: Clockify answers 403 code 4005 "Can't edit approved time entry." to the edit or
   delete of an entry in an approved period, for every role, the owner included. `classifyClockifyError` gives it only
   for HTTP 403 with code 4005, the refusal that was measured; a 403 with those words and no code, or another code, is
