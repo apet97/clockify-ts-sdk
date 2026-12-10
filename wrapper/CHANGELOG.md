@@ -22,6 +22,8 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ### Changed
 
+- The operation rows name `clk115 stop` as the CLI command for `workspaces.get` and `timeEntries.update`, which it
+  now uses to repair a timer before it stops it.
 - The README shows a whole-operation deadline: `timeoutInSeconds` starts when the request is sent, so suppliers of
   headers, credentials and the base URL are bounded with `AbortSignal.timeout`, combined with the caller's signal.
 - `invoiceUpdateBodyFromExisting` applies the same tax guard as `invoiceUpdate`: a kept tax stays visible, and a

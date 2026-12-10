@@ -23,7 +23,7 @@
     "mcpOperationTools": 175,
     "tsMcpExact": 141,
     "goMcpExact": 84,
-    "cliExact": 61,
+    "cliExact": 63,
     "curated": 113
   },
   "operations": [
@@ -149,13 +149,13 @@
       "tsMcp": "clockify_workspace_settings",
       "exactOperation": "clockify_api_workspaces_get",
       "goMcp": null,
-      "cli": null,
+      "cli": "stop",
       "overrideReason": "clockify_workspace_settings reads the pinned workspace via client.workspaces.get.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
         "goMcpExact": false,
-        "cliExact": false,
+        "cliExact": true,
         "curated": true
       }
     },
@@ -2771,13 +2771,13 @@
       "tsMcp": "clockify_entries_update",
       "exactOperation": "clockify_api_time_entries_update",
       "goMcp": "clockify_entries_update",
-      "cli": null,
+      "cli": "stop",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
         "goMcpExact": true,
-        "cliExact": false,
+        "cliExact": true,
         "curated": false
       }
     },
