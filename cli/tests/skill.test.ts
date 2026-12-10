@@ -9,6 +9,11 @@ import { main } from "../src/index.js";
 const SKILLS = path.resolve(import.meta.dirname, "../plugin/skills");
 const NAMES = ["clockify-cli", "clockify-mcp", "clockify-sdk"];
 const shipped = (name: string) => readFileSync(path.join(SKILLS, name, "SKILL.md"), "utf8");
+const filesOf = (root: string) =>
+    readdirSync(root, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => path.relative(root, path.join(entry.parentPath, entry.name)))
+        .sort();
 
 let dir: string;
 let out: string[];
@@ -66,6 +71,30 @@ describe("skill", () => {
         expect(states((await run("install", "--dir", dir)).data)).toEqual(NAMES.map((name) => [name, "created"]));
         for (const name of NAMES) expect(installed(name)).toBe(shipped(name));
         expect(states((await run("install", "--dir", dir)).data)).toEqual(NAMES.map((name) => [name, "unchanged"]));
+    });
+
+    it("install copies every file of a skill, the references it links to included", async () => {
+        expect(filesOf(path.join(SKILLS, "clockify-mcp")).filter((file) => file.startsWith("references")).length).toBeGreaterThan(0);
+        await run("install", "--dir", dir);
+        for (const name of NAMES) {
+            expect(filesOf(path.join(dir, name))).toEqual(filesOf(path.join(SKILLS, name)));
+            for (const file of filesOf(path.join(SKILLS, name))) {
+                expect(readFileSync(path.join(dir, name, file), "utf8")).toBe(readFileSync(path.join(SKILLS, name, file), "utf8"));
+            }
+        }
+        expect(states((await run("install", "--dir", dir)).data)).toEqual(NAMES.map((name) => [name, "unchanged"]));
+    });
+
+    it("install replaces a changed reference only with --force", async () => {
+        await run("install", "clockify-mcp", "--dir", dir);
+        const [reference] = filesOf(path.join(SKILLS, "clockify-mcp")).filter((file) => file.startsWith("references"));
+        writeFileSync(path.join(dir, "clockify-mcp", reference!), "mine");
+        const { code, err: text } = await run("install", "clockify-mcp", "--dir", dir);
+        expect(code).toBe(2);
+        expect(text).toContain("pass --force");
+        expect(readFileSync(path.join(dir, "clockify-mcp", reference!), "utf8")).toBe("mine");
+        expect(states((await run("install", "clockify-mcp", "--dir", dir, "--force")).data)).toEqual([["clockify-mcp", "replaced"]]);
+        expect(readFileSync(path.join(dir, "clockify-mcp", reference!), "utf8")).toBe(readFileSync(path.join(SKILLS, "clockify-mcp", reference!), "utf8"));
     });
 
     it("install replaces a changed skill only with --force, and writes nothing before that", async () => {
