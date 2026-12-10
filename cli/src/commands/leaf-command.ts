@@ -10,7 +10,6 @@ interface ClassifiedLeafCommand {
 
 const commandRisks = new WeakMap<Command, CliCommandRisk>();
 const declaredMutations = new WeakMap<Command, boolean>();
-const writeMethods = new Set<string | undefined>(["POST", "PUT", "PATCH", "DELETE"]);
 
 export function declareMutation(command: Command, mutates: boolean): void {
     declaredMutations.set(command, mutates);
@@ -20,7 +19,7 @@ export function isMutationCommand(command: Command): boolean {
     const declared = declaredMutations.get(command);
     if (declared !== undefined) return declared;
     if (command.name() === "api") {
-        return writeMethods.has(command.args[0]?.toUpperCase());
+        return ["POST", "PUT", "PATCH", "DELETE"].includes(command.args[0]?.toUpperCase() as string);
     }
     const risk = commandRisks.get(command);
     return risk === "write" || risk === "destructive";

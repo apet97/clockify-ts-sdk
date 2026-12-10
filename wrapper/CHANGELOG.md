@@ -123,6 +123,7 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
   a 503. The mark of the earlier attempt used to live only on those objects, and a frozen one dropped it silently; it
   now lives in a `WeakSet` shared through the global symbol registry. A first attempt answered 404 stays
   `definitely-failed`.
+
 ## [0.2.0] — 2026-12-10
 
 ### Added
