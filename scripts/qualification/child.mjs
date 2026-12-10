@@ -37,6 +37,8 @@ const ctx = {
     sdk,
     idFor,
     dispatchTimes,
+    // The counting fetch, for a case that wraps it (W4 puts a request pacer around it).
+    fetch: countingFetch,
     client: (options = {}) => sdk.createClockifyClient({ apiKey: "loopback", environment: spec.url, fetch: countingFetch, ...options }),
     countCall: () => { sdkCalls += 1; },
     // Times one logical call; sdkOps is how many SDK operations it stands for (0 = the run counts them).

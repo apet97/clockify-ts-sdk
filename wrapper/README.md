@@ -56,6 +56,7 @@ See the [MCP host compatibility guide](../docs/mcp-host-compatibility.md) for cl
     - [Connection failures and aborts](#connection-failures-and-aborts)
     - [Error codes](#error-codes)
 - [Retries](#retries)
+- [Staying under the rate limit](#staying-under-the-rate-limit)
 - [Timeouts and abort signals](#timeouts-and-abort-signals)
 - [Per-request options](#per-request-options)
 - [Operation receipts](#operation-receipts)
@@ -857,6 +858,72 @@ try {
     }
 }
 ```
+
+## Staying under the rate limit
+
+Clockify answers 429 once a key sends more requests per second than its limit, and a 429 to a
+`POST` means the record was not created. The SDK retries a 429 on reads but never on creates, and
+each call backs off on its own. A bulk job that runs `mapBounded` at its default concurrency of 4
+against ~100 ms latency sends ~40 requests per second, twice the limit seen on a Trial key.
+
+`createRequestPacer` spaces requests evenly so a job stays under the limit instead of finding it
+through 429s. It is opt-in: pass its `fetch` to the client. Use it for imports, exports, syncs and
+anything else that sends many requests to one workspace; single interactive calls do not need it.
+
+```typescript
+import { createClockifyClient, createRequestPacer, mapBounded } from "@apet97/clockify115-sdk";
+
+const workspaceId = "your-workspace-id";
+const names = ["Acme", "Globex", "Initech"];
+
+const pacer = createRequestPacer({
+    requestsPerSecond: 15,
+    onWait: ({ waitedMs }) => {
+        if (waitedMs > 5_000) console.warn(`waited ${waitedMs} ms for a request slot`);
+    },
+});
+const client = createClockifyClient({ apiKey: process.env.CLOCKIFY_API_KEY!, fetch: pacer.fetch });
+
+const { ok, failures } = await mapBounded(names, (name) => client.clients.create({ workspaceId, name }), {
+    concurrency: 4,
+});
+console.log(ok.length, failures.length, pacer.stats());
+```
+
+How it behaves:
+
+- Slots are evenly spaced at `requestsPerSecond`. Idle time is not saved up, so a pacer that sat
+  idle does not release a burst.
+- Every attempt waits for a slot, the SDK's own retries included. The pacer never retries anything
+  and does not change the retry settings.
+- After a 429 answer it halves its rate for `cooldownMs` (default 30000), then restores it.
+- A request still waiting for its slot rejects with its signal's reason as soon as the signal aborts,
+  and takes no slot.
+- `onWait` receives each request's local queue time as it leaves the queue, and `stats()` returns
+  `started`, `waiting`, `waitedMs`, `maxWaitMs`, `rateLimited` and the `requestsPerSecond` in
+  force. The `durationMs` that hooks report includes the queue time, because the pacer sits inside
+  the client's `fetch`; subtract `waitedMs` to get the time spent upstream.
+- It uses only timers and `AbortSignal`, so it runs in Node, Bun, Deno and Workers. It paces one
+  process or isolate: two processes with a pacer each send twice the rate.
+
+Rates to start from:
+
+| Credential | Limit | `requestsPerSecond` | Evidence |
+| --- | --- | --- | --- |
+| API key, Trial workspace | 20 requests per second, reads and writes counted together | 15 | Measured against production: a steady 20/s drew 4-11% 429s, 15/s drew none, and the 429s carried no `Retry-After` or `X-RateLimit-*` header. |
+| Add-on token | 50 requests per second per add-on per workspace | 40 | Documented by Clockify; not measured. 40 leaves a margin close to the Trial one (80% of the limit against 75%). |
+| API key, paid plans | Not measured | 15 | Start from the Trial figure and raise it while `stats().rateLimited` stays 0. |
+
+Share one pacer per workspace. Every client, worker and helper that calls the same workspace with
+the same credential passes the same `pacer.fetch`; two pacers at 15/s send 30/s. The Trial probe
+used one key on one workspace, so whether that limit counts per key or per workspace is not
+measured; Clockify documents the add-on limit per workspace.
+
+With `mapBounded`, concurrency caps the requests in flight and the pacer caps how many start each
+second, so a job runs at about the smaller of concurrency / latency and `requestsPerSecond`.
+Concurrency of rate × latency is enough (15/s × 0.1 s = 1.5, so the default 4 covers it). More
+concurrency adds no throughput: the extra calls wait in the pacer's queue, and their latency
+includes that wait.
 
 ## Timeouts and abort signals
 
