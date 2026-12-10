@@ -279,7 +279,7 @@ the local behavior.
 | `clockify_switch_work` | Stop current work and start another timer. |
 | `clockify_review_day` | Review daily totals, running timers, and missing fields. |
 | `clockify_review_week` | Review weekly totals and issues. |
-| `clockify_fix_entry` | Find one entry and update selected fields. |
+| `clockify_fix_entry` | Find one entry and update selected fields. `clear_task` removes the task; `clear_project` removes the project and its task where the workspace does not require a project. A new project without a task removes the old project's task. |
 | `clockify_invoice_client_work` | Create a draft invoice for a client. |
 | `clockify_record_expense` | Prepare or record an expense with resolved names. |
 | `clockify_request_time_off` | Create a time-off request from a policy name or ID. |

@@ -92,14 +92,21 @@ export async function executeInvoiceClientWork(
             warnings: [
                 {
                     code: "invoice_has_no_items",
-                    message: "Invoice created with no line items. Add items manually if needed.",
+                    message:
+                        "Draft created with no items. Import the client's time with clockify_invoices_import_time before sending it.",
                 },
             ],
             next: [
                 {
+                    tool: "clockify_invoices_import_time",
+                    args: { invoiceId: ids.invoiceId },
+                    reason:
+                        "Add the client's time: give from and to (the period to bill), and projectFilter.ids to bill only this client's projects.",
+                },
+                {
                     tool: "clockify_invoices_get",
                     args: { invoiceId: ids.invoiceId },
-                    reason: "Inspect the invoice draft.",
+                    reason: "Inspect the draft.",
                 },
             ],
         },

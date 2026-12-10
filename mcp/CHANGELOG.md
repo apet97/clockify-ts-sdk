@@ -22,6 +22,11 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Changed
 
+- `clockify_fix_entry` takes `clear_task` and `clear_project`. Moving an entry to another project without naming a task
+  removes the old project's task, with a `task_removed` warning, instead of a refused update.
+- `clockify_invoice_client_work` calls the result a draft and returns `clockify_invoices_import_time` as its next step,
+  with the invoice ID filled in and the date range it still needs named.
+
 - The fields a workspace requires on a time entry, and the report run again without amounts, come from the SDK, so the
   MCP server and the CLI read them the same way.
 

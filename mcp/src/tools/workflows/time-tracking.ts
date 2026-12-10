@@ -348,7 +348,7 @@ export async function switchWork(ctx: Context, args: AnyRecord) {
 }
 
 export async function fixEntry(ctx: Context, args: AnyRecord) {
-    const { updated, body, entryId } = await updateEntry(ctx, await findEntryForFix(ctx, args), args);
+    const { updated, body, entryId, taskRemoved } = await updateEntry(ctx, await findEntryForFix(ctx, args), args);
     const fallback = { workspaceId: ctx.workspaceId, timeEntryId: entryId, ...body };
     const ids = entryIds(ctx, updated, fallback);
     const reviewArgs = reviewArgsFromEntry(updated, fallback);
@@ -360,6 +360,17 @@ export async function fixEntry(ctx: Context, args: AnyRecord) {
             entity: "entry",
             ids,
             changed: { updated: [ref("entry", updated, body.description ?? "")] },
+            ...(taskRemoved
+                ? {
+                      warnings: [
+                          {
+                              code: "task_removed",
+                              message:
+                                  "The entry's task belonged to its old project, so it was removed. Pass task to set one in the new project.",
+                          },
+                      ],
+                  }
+                : {}),
             next: [
                 {
                     tool: "clockify_review_day",
@@ -373,6 +384,13 @@ export async function fixEntry(ctx: Context, args: AnyRecord) {
 
 async function updateEntry(ctx: Context, entry: ClockifyApi.TimeEntry, args: AnyRecord) {
     const requestedBillable = strictOptionalBoolean(args.billable, "billable");
+    const clearProject = strictOptionalBoolean(args.clear_project, "clear_project") === true;
+    const clearTask = clearProject || strictOptionalBoolean(args.clear_task, "clear_task") === true;
+    const taskGiven = str(args.task) !== "" || str(args.task_id) !== "";
+    if (clearProject && (str(args.project) !== "" || str(args.project_id) !== "" || taskGiven)) {
+        throw new Error("clear_project cannot be combined with project, project_id, task or task_id");
+    }
+    if (clearTask && taskGiven) throw new Error("clear_task cannot be combined with task or task_id");
     const entryId = idOf(entry);
     let projectId =
         str(args.project_id) ||
@@ -396,6 +414,11 @@ async function updateEntry(ctx: Context, entry: ClockifyApi.TimeEntry, args: Any
         taskId: taskId || undefined,
         tagIds: tagsSupplied ? tagIds : undefined,
     });
+    // The PUT replaces the entry: a project or task left out of it is removed. A task belongs to one project, so a
+    // new project without a task removes the old one, which Clockify would refuse.
+    const taskRemoved = !clearTask && !taskId && Boolean(projectId) && projectId !== str(entry.projectId) && Boolean(body.taskId);
+    if (clearProject) delete body.projectId;
+    if (clearTask || taskRemoved) delete body.taskId;
     const request: ClockifyApi.UpdateTimeEntriesRequest = {
         workspaceId: ctx.workspaceId,
         timeEntryId: entryId,
@@ -405,7 +428,7 @@ async function updateEntry(ctx: Context, entry: ClockifyApi.TimeEntry, args: Any
         const refused = requiredFieldsRefusal(err, body);
         throw refused.length > 0 ? missingRequiredFieldsError(refused) : err;
     });
-    return { updated, body, entryId };
+    return { updated, body, entryId, taskRemoved };
 }
 
 async function prepareEntryBody(

@@ -316,6 +316,21 @@ export function createMockClockifyServer(options = {}) {
                     json(res, 201, invoice);
                     return;
                 }
+                if (req.method === "POST" && resource === "invoices" && rest[2] === "items" && rest[3] === "import") {
+                    const body = await readBody(req);
+                    const invoice = state.invoices.find((inv) => inv.id === id);
+                    if (!invoice) {
+                        notFound(res);
+                        return;
+                    }
+                    if (!body.from || !body.to) {
+                        json(res, 400, { code: 501, message: "from and to are required" });
+                        return;
+                    }
+                    invoice.items = [...(invoice.items ?? []), { description: `Time from ${body.from} to ${body.to}`, quantity: 1, unitPrice: 0, amount: 0 }];
+                    json(res, 200, invoice);
+                    return;
+                }
                 if (req.method === "GET" && resource === "invoices" && id) {
                     const invoice = state.invoices.find((inv) => inv.id === id);
                     if (!invoice) {
@@ -449,6 +464,7 @@ const ROLE_ERRORS = Object.freeze({
     hiddenProject: { message: "You dont have a permission for that project.", code: 501 },
     projectRequired: { message: "Time entry couldn't be created. Project is either required field or given project is archived", code: 501 },
     taskRequired: { message: "Time entry couldn't be created. Task is either required field or given task is completed", code: 501 },
+    taskOfOtherProject: { message: "Task doesn't belong to Project", code: 501 },
     tagRequired: { message: "Time entry couldn't be created. Tags are either required or one of the given tags is archived. Please change your input or update your workspace settings.", code: 501 },
     descriptionRequired: { message: "Time entry couldn't be created. Description is required field. Please change your input or update your workspace settings.", code: 501 },
     sharing: { message: "You don't have a permission for that action", code: 403 },
@@ -1217,7 +1233,13 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
                     if (own && body.projectId && kindOf(body.projectId) === "hidden" && deniedHidden()) {
                         return refuse(400, ROLE_ERRORS.hiddenProject, "entry.create_on_hidden_project", "hidden_project");
                     }
-                    return answer(own ? "entry.update_own" : measured("entry.update_other_switch_on") ? "entry.update_other_switch_on" : "entry.update_other", () => changeEntry(record, body));
+                    // Measured: the PUT replaces the entry. A task left out, blank or null is removed; no project is
+                    // refused while the workspace requires one; a task of another project is refused.
+                    if (!body.projectId && settings.forceProjects) return refuse(400, ROLE_ERRORS.projectRequired, "entry.update_own", "no_project");
+                    const task = body.taskId ? tasks.find((row) => row.id === body.taskId) : undefined;
+                    if (task && task.projectId !== body.projectId) return refuse(400, ROLE_ERRORS.taskOfOtherProject, "entry.update_own", "task_of_other_project");
+                    const replaced = { ...body, projectId: body.projectId || null, taskId: body.taskId || null };
+                    return answer(own ? "entry.update_own" : measured("entry.update_other_switch_on") ? "entry.update_other_switch_on" : "entry.update_other", () => changeEntry(record, replaced));
                 }
                 if (method === "DELETE") {
                     const switchOn = !own && measured("entry.delete_other_switch_on");

@@ -21,7 +21,7 @@ type Envelope = {
     ids?: Record<string, string>;
     changed?: { created?: Ref[]; updated?: Ref[]; deleted?: Ref[] };
     warnings?: Array<{ code: string; message?: string }>;
-    next?: Array<{ tool: string; args?: Record<string, unknown> }>;
+    next?: Array<{ tool: string; args?: Record<string, unknown>; reason?: string }>;
     error?: { code: string; message: string; status?: number };
     recovery?: { hint?: string; tool?: string; args?: Record<string, unknown>; retryable?: boolean };
 };
@@ -260,5 +260,87 @@ describe("a workflow called directly in lean mode", () => {
         // Hidden domain tools are offered through the executors that run them.
         expect(offered.map(({ action }) => action.tool)).toContain("clockify_tools_read");
         expect(mock.requests.length).toBeGreaterThan(0);
+    });
+});
+
+describe("an entry moved to another project or cleared", () => {
+    type Placed = MockEntry & { projectId?: string | null };
+    const ownEntry = (FX as unknown as { entries: { own: { id: string } } }).entries.own.id;
+
+    it("removes the old project's task when the project changes", async () => {
+        const { call, mock } = await session("owner", "a");
+        const fixed = await call("clockify_fix_entry", { entry_id: ownEntry, project_id: FX.projects.public.id });
+
+        expect(fixed.error).toBeUndefined();
+        expect(fixed.ok).toBe(true);
+        expect(fixed.warnings?.map((warning) => warning.code)).toContain("task_removed");
+        const entry = entryIn(mock, ownEntry) as Placed;
+        expect(entry.projectId).toBe(FX.projects.public.id);
+        expect(entry.taskId ?? null).toBeNull();
+    });
+
+    it("clears the task and keeps the project", async () => {
+        const { call, mock } = await session("owner", "a");
+        const fixed = await call("clockify_fix_entry", { entry_id: ownEntry, clear_task: true });
+
+        expect(fixed.error).toBeUndefined();
+        expect(fixed.ok).toBe(true);
+        const entry = entryIn(mock, ownEntry) as Placed;
+        expect(entry.projectId).toBe(FX.projects.joined.id);
+        expect(entry.taskId ?? null).toBeNull();
+    });
+
+    it("names the rule when the workspace requires a project, and leaves the entry as it was", async () => {
+        const { call, mock } = await session("owner", "a");
+        const refused = await call("clockify_fix_entry", { entry_id: ownEntry, clear_project: true });
+
+        expect(refused.ok).toBe(false);
+        expect(refused.error?.message).toMatch(/project/i);
+        const entry = entryIn(mock, ownEntry) as Placed;
+        expect(entry.projectId).toBe(FX.projects.joined.id);
+        expect(entry.taskId).toBe(FX.tasks.joined.id);
+    });
+
+    it("refuses clear_task together with a task", async () => {
+        const { call, served } = await session("owner", "a");
+        const refused = await call("clockify_fix_entry", { entry_id: ownEntry, clear_task: true, task: FX.tasks.joined.name });
+
+        expect(refused.ok).toBe(false);
+        expect(served().filter((line) => line.startsWith("PUT"))).toEqual([]);
+    });
+});
+
+describe("an invoice draft filled from the receipt", () => {
+    it("imports the client's time through the returned next step", async () => {
+        const { call, mock } = await session("admin", "a");
+        const clients = mock.state.clients as unknown as Array<{ id: string; name: string }>;
+        if (clients.length === 0) clients.push({ id: "c1c1c1c1c1c1c1c1c1c1c1c1", name: "Billed client" });
+        const clientId = clients[0]!.id;
+        const preview = await call("clockify_invoice_client_work", { client_id: clientId, currency: "USD", dry_run: true });
+        expect(preview.error).toBeUndefined();
+        const created = await call("clockify_invoice_client_work", {
+            client_id: clientId,
+            currency: "USD",
+            confirm_token: (preview.data as { confirm_token: string }).confirm_token,
+        });
+
+        expect(created.ok).toBe(true);
+        expect(created.warnings?.find((warning) => warning.code === "invoice_has_no_items")?.message).toMatch(/draft created/i);
+        const step = created.next?.find((action) => action.tool === "clockify_invoices_import_time");
+        expect(step?.args).toEqual({ invoiceId: created.ids?.invoiceId });
+        expect(step?.reason).toMatch(/\bfrom\b.*\bto\b/);
+
+        // The step runs once the date range it names is added.
+        const args = { ...step!.args, from: "2026-11-01T00:00:00Z", to: "2026-11-30T23:59:59Z" };
+        const importPreview = await call(step!.tool, { ...args, dry_run: true });
+        expect(importPreview.error).toBeUndefined();
+        const imported = await call(step!.tool, {
+            ...args,
+            confirm_token: (importPreview.data as { confirm_token: string }).confirm_token,
+        });
+        expect(imported.error).toBeUndefined();
+        expect(imported.ok).toBe(true);
+        const invoice = (mock.state.invoices as unknown as Array<{ id: string; items?: unknown[] }>).find((item) => item.id === created.ids?.invoiceId);
+        expect(invoice?.items).toHaveLength(1);
     });
 });
