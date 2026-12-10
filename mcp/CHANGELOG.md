@@ -119,6 +119,11 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - `clockify_users_set_status` answers a request for the status the member already has as unchanged, with
   `data.unchanged: true` and no `changed`, instead of passing on Clockify's 400 "Membership status already ACTIVE".
 
+### Removed
+
+- The internal `requiredFieldsRefused` alias in `role-access.ts`, which nothing called. No tool, result or listing
+  changes.
+
 ## [0.1.0] — 2026-12-02
 
 First release.

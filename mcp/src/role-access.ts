@@ -1,5 +1,5 @@
 import type { ClockifyErrorCode } from "@apet97/clockify115-sdk/error-codes";
-import { entryLacks, requiredEntryFields, requiredFieldsNamed, type RequiredEntryField } from "@apet97/clockify115-sdk/timer";
+import { entryLacks, requiredEntryFields, type RequiredEntryField } from "@apet97/clockify115-sdk/timer";
 
 import type { RecoveryHint } from "./result.js";
 
@@ -200,9 +200,6 @@ export function requiredFieldsHint(fields: readonly RequiredField[]): string {
     const setting = ROLE_SETTINGS.requiredFields;
     return `Pass ${fields.map((field) => FIELD_ARGS[field]).join(", ")}. The rule is "${setting.name}" (${setting.where}); only a workspace owner or admin can change it.`;
 }
-
-/** Clockify's own refusal of an entry that lacks a required field. */
-export const requiredFieldsRefused: (detail: string) => RequiredField[] = requiredFieldsNamed;
 
 export function missingRequiredFieldsError(fields: readonly RequiredField[], recovery?: Partial<RecoveryHint>): GuidedError {
     return new GuidedError("invalid_request", requiredFieldsMessage(fields), {
