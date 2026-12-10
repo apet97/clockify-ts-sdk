@@ -205,7 +205,7 @@ export function registerClientsTools(server: McpServer, ctx: Context): void {
                     if (!preview.archiveRequest) throw err;
                     return deleteAfterUpdateError("clockify_clients_delete", err, {
                         type: "client", id: preview.id, state: "archived",
-                    });
+                    }, { tool: "clockify_clients_get", args: { clientId: preview.id } });
                 }
                 return successResult(
                     "clockify_clients_delete",

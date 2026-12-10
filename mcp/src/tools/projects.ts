@@ -419,7 +419,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 } catch (err) {
                     return deleteAfterUpdateError("clockify_projects_delete", err, {
                         type: "project", id: preview.id, state: "archived",
-                    });
+                    }, { tool: "clockify_projects_get", args: { projectId: preview.id } });
                 }
                 return successResult(
                     "clockify_projects_delete",

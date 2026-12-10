@@ -76,6 +76,9 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- A delete whose archive step was applied and whose delete failed offers the read-back as its recovery action
+  (`clockify_projects_get`, `clockify_clients_get` or `clockify_tasks_get`), also when the failed delete may have been
+  applied.
 - A report run again without amounts says that its totals cover the time entries the user is allowed to see, with the
   amounts left out, and its receipt has `meta.coverage` (`hidden`, `visibility`). The review receipt has
   `limited: true` when `max_rows` cut the issues or the returned entries, apart from `scan`, which says whether a page

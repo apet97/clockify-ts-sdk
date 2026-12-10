@@ -32,9 +32,11 @@ afterEach(async () => {
     close = async () => {};
 });
 
-async function session(role: "owner" | "member" | "project_manager" | "team_manager" | "admin", profile: string, tools = "full") {
+type MockOptions = Omit<NonNullable<Parameters<typeof createMockClockifyServer>[0]>, "roleProfile">;
+
+async function session(role: "owner" | "member" | "project_manager" | "team_manager" | "admin", profile: string, tools = "full", options: MockOptions = {}) {
     // "admin" is the plain mock: every route answers as it does for a workspace admin.
-    const mock: MockClockifyServer = createMockClockifyServer(role === "admin" ? {} : { roleProfile: { matrix: MATRIX, role, profile } });
+    const mock: MockClockifyServer = createMockClockifyServer(role === "admin" ? options : { ...options, roleProfile: { matrix: MATRIX, role, profile } });
     const baseUrl = await mock.listen(0);
     const env: Record<string, string> = {};
     for (const [key, value] of Object.entries(process.env)) if (value !== undefined) env[key] = value;
@@ -384,5 +386,78 @@ describe("an invoice draft filled from the receipt", () => {
         expect(imported.ok).toBe(true);
         const invoice = (mock.state.invoices as unknown as Array<{ id: string; items?: unknown[] }>).find((item) => item.id === created.ids?.invoiceId);
         expect(invoice?.items).toHaveLength(1);
+    });
+});
+
+describe("a task searched across more projects than the search reads", () => {
+    it("asks for the project instead of guessing, and the entry lands on the project then named", async () => {
+        const { call, mock } = await session("owner", "a", "full", { exactLastPage: true });
+        const hex = (n: number) => n.toString(16).padStart(24, "c");
+        const projects = mock.state.projects;
+        for (let index = 0; index < 1000; index += 1) projects.push({ id: hex(index), name: `Filler ${index}`, archived: false, public: true, memberships: [] });
+        const late = { id: hex(5000), name: "Late project", archived: false, public: true, memberships: [] };
+        projects.push(late);
+        const early = projects[0] as { id: string };
+        mock.tasks!.push(
+            { id: hex(6000), name: "Capped design", projectId: early.id, status: "ACTIVE" },
+            { id: hex(6001), name: "Capped design", projectId: late.id, status: "ACTIVE" },
+        );
+        const day = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+        const work = { task: "Capped design", start: `${day}T09:00:00Z`, end: `${day}T10:00:00Z`, description: "Capped" };
+
+        const refused = await call("clockify_log_work", work);
+        expect(refused.error?.code, JSON.stringify(refused.error)).toBe("invalid_request");
+        expect(refused.recovery?.hint).toMatch(/project or project_id/);
+        expect(mock.state.entries.some((item) => item.description === "Capped")).toBe(false);
+
+        const logged = await call("clockify_log_work", { ...work, project_id: late.id });
+        expect(logged.error, JSON.stringify(logged.error)).toBeUndefined();
+        expect(mock.state.entries.find((item) => item.description === "Capped")).toMatchObject({ projectId: late.id, taskId: hex(6001) });
+    });
+});
+
+describe("workspace settings changed during a session", () => {
+    it("shows the change in the next diagnostic, and says the settings are cached when they cannot be read again", async () => {
+        let failSettings = false;
+        const { call, mock } = await session("member", "a", "full", {
+            failRequest: ({ method, path }) => (failSettings && method === "GET" && path === `/workspaces/${mock.workspaceId}` ? 503 : undefined),
+        });
+        const before = await call("clockify_status");
+        const access = (envelope: Envelope) => (envelope.data as { access?: { requiredFields?: string[]; settings?: string; statements?: Array<{ state: string; text: string }> } }).access;
+        expect(access(before)?.requiredFields).not.toContain("tag");
+        const unknownBefore = access(before)?.statements?.filter((statement) => statement.state === "unknown").map((statement) => statement.text);
+
+        mock.workspace!.workspaceSettings.forceTags = true; // an admin makes Tag a required field
+        const after = await call("clockify_status");
+        expect(access(after)).toMatchObject({ settings: "fresh" });
+        expect(access(after)?.requiredFields).toContain("tag");
+
+        failSettings = true;
+        const cached = await call("clockify_status");
+        expect(access(cached)).toMatchObject({ settings: "cached" });
+        expect(access(cached)?.requiredFields).toContain("tag");
+        expect(access(cached)?.statements?.filter((statement) => statement.state === "unknown").map((statement) => statement.text)).toEqual(unknownBefore);
+    });
+});
+
+describe("a project archived and then not deleted", () => {
+    it("keeps the archive in the receipt and offers a read-back that runs", async () => {
+        let failDelete = false;
+        const { call, mock } = await session("admin", "-", "full", {
+            failRequest: ({ method, path }) => (failDelete && method === "DELETE" && path.includes("/projects/") ? 500 : undefined),
+        });
+        const project = mock.state.projects[0] as { id: string; archived: boolean };
+
+        const preview = await call("clockify_projects_delete", { projectId: project.id, dry_run: true });
+        failDelete = true;
+        const failed = await call(preview.next![0]!.tool, preview.next![0]!.args);
+
+        expect(failed.ok).toBe(false);
+        expect(failed.changed?.updated).toEqual([{ type: "project", id: project.id, state: "archived" }]);
+        expect(project.archived).toBe(true);
+        expect(failed.recovery).toMatchObject({ tool: "clockify_projects_get", args: { projectId: project.id } });
+        const readBack = await call(failed.recovery!.tool!, failed.recovery!.args);
+        expect(readBack.ok).toBe(true);
+        expect(readBack.data).toMatchObject({ id: project.id, archived: true });
     });
 });

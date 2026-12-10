@@ -244,7 +244,7 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
                     if (!preview.archiveRequest) throw err;
                     return deleteAfterUpdateError("clockify_tasks_delete", err, {
                         type: "task", id: preview.id, state: "DONE",
-                    });
+                    }, { tool: "clockify_tasks_get", args: { projectId: preview.projectId, taskId: preview.id } });
                 }
                 return successResult(
                     "clockify_tasks_delete",

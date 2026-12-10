@@ -16,6 +16,9 @@ export interface MockClockifyServer {
     userId: string;
     /** Every request served, in order; `case` is the matrix case that decided the answer in role mode. */
     requests: Array<{ method: string; path: string; status: number; case?: string | null }>;
+    /** Role mode: the tasks of the workspace, and the workspace record that GET /workspaces/{id} returns. */
+    tasks?: Array<Record<string, unknown>> | null;
+    workspace?: (Record<string, unknown> & { workspaceSettings: Record<string, unknown> }) | null;
     listen(port?: number, host?: string): Promise<string>;
     close(): Promise<void>;
 }
@@ -26,6 +29,10 @@ export function createMockClockifyServer(options?: {
     state?: MockClockifyState;
     /** Answer as Clockify answered this role under this settings profile in spec/evidence/role-access-matrix.json. */
     roleProfile?: { matrix: string | object; role: "owner" | "member" | "project_manager" | "team_manager"; profile?: string; now?: string };
+    /** Role mode: Last-Page is false while more items follow, instead of true on every page. */
+    exactLastPage?: boolean;
+    /** A status to answer this request with (and skip its route), for a failure in the middle of a flow. */
+    failRequest?: (request: { method: string | undefined; path: string }) => number | undefined;
 }): MockClockifyServer;
 
 export const MOCK_ROLE_FIXTURES: {

@@ -7,7 +7,9 @@ import { fileURLToPath } from "node:url";
 export function createMockClockifyServer(options = {}) {
     const workspaceId = options.workspaceId ?? process.env.CLOCKIFY_MOCK_WORKSPACE_ID ?? "000000000000000000000001";
     const userId = options.userId ?? process.env.CLOCKIFY_MOCK_USER_ID ?? "000000000000000000000002";
-    const roleMode = options.roleProfile ? createRoleMode({ roleProfile: options.roleProfile, workspaceId, userId }) : null;
+    // exactLastPage: role-mode lists say Last-Page false while more items follow (default: every page is the last).
+    // failRequest({method, path}): a status to answer one request with, for tests of a failure in the middle of a flow.
+    const roleMode = options.roleProfile ? createRoleMode({ roleProfile: options.roleProfile, workspaceId, userId, exactLastPage: options.exactLastPage === true }) : null;
     const requests = [];
     const state = roleMode?.state ?? options.state ?? {
         tags: [
@@ -125,7 +127,8 @@ export function createMockClockifyServer(options = {}) {
 
             const headerStatus = Number(req.headers["x-mock-status"]);
             const pathStatus = parts[0] === "__error" ? Number(parts[1]) : NaN;
-            const injected = Number.isFinite(pathStatus) ? pathStatus : headerStatus;
+            const forcedStatus = Number(options.failRequest?.({ method: req.method, path: "/" + parts.join("/") }));
+            const injected = Number.isFinite(forcedStatus) ? forcedStatus : Number.isFinite(pathStatus) ? pathStatus : headerStatus;
             if (Number.isFinite(injected) && injected >= 400) {
                 if (injected === 429) {
                     json(
@@ -396,6 +399,7 @@ export function createMockClockifyServer(options = {}) {
         role: roleMode?.info ?? null,
         fixtures: roleMode?.fixtures ?? null,
         tasks: roleMode?.tasks ?? null,
+        workspace: roleMode?.workspace ?? null,
         async listen(port = 0, host = "127.0.0.1") {
             await new Promise((resolve) => server.listen(port, host, resolve));
             const address = server.address();
@@ -569,7 +573,7 @@ function isoDuration(startIso, endIso) {
     return "PT" + (h ? h + "H" : "") + (m ? m + "M" : "") + (s || (!h && !m) ? s + "S" : "");
 }
 
-function createRoleMode({ roleProfile, workspaceId, userId }) {
+function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = false }) {
     const role = roleProfile.role;
     const profile = roleProfile.profile ?? "a";
     if (!MOCK_ROLES.includes(role)) throw new Error("mock role must be one of " + MOCK_ROLES.join(", "));
@@ -869,7 +873,11 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
             if (kind === "public" && readLike && cases.has(base + "_joined")) return { caseId: base + "_joined", derived: "public_as_joined" };
             return { caseId: null };
         };
-        const list = (items) => ({ body: page(items, url), headers: { "Last-Page": "true" } });
+        const list = (items) => {
+            const size = Number(url.searchParams.get("page-size") ?? url.searchParams.get("limit") ?? "50");
+            const last = !exactLastPage || Number(url.searchParams.get("page") ?? "1") * size >= items.length;
+            return { body: page(items, url), headers: { "Last-Page": String(last) } };
+        };
 
         if (method === "GET" && parts.length === 1 && parts[0] === "user") {
             return answer("user.current", () => state.users[0]);
@@ -1784,7 +1792,7 @@ function createRoleMode({ roleProfile, workspaceId, userId }) {
         return unmeasured();
     }
 
-    return { state, tasks, expenses, handle, info: { role, profile }, fixtures: { workspaceId, userId, ...FX } };
+    return { state, tasks, expenses, workspace, handle, info: { role, profile }, fixtures: { workspaceId, userId, ...FX } };
 }
 
 async function main() {

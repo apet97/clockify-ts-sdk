@@ -262,13 +262,18 @@ export async function unchangedSincePreview(
     });
 }
 
-export function deleteAfterUpdateError(action: string, err: unknown, update: EntityRef) {
+/** A delete whose archive step was applied and whose delete was not; `readBack` is the tool call that shows the record. */
+export function deleteAfterUpdateError(action: string, err: unknown, update: EntityRef, readBack?: { tool: string; args: Record<string, unknown> }) {
     const partial = new PartialWorkflowError(
         `${update.type} ${update.id} was marked ${update.state}. Delete was not confirmed: ${clockifyErrorDetail(err)}`,
         err,
         { updated: [update] },
     );
-    return errorResult(action, partial, { hint: `Read back ${update.type} ${update.id} to verify its current state before another deletion.`, retryable: false });
+    return errorResult(action, partial, {
+        hint: `Read back ${update.type} ${update.id} to verify its current state before another deletion.`,
+        retryable: false,
+        ...(readBack && { tool: readBack.tool, args: readBack.args }),
+    });
 }
 
 export function errorCodeForError(err: unknown): ClockifyErrorCode {
@@ -320,9 +325,12 @@ export function errorResult(
     const changed = cleanChangeSet(partial?.changed);
     if (changed) envelope.changed = changed;
     if (!acknowledged && writeOutcome.getStore()?.needsVerification) {
+        // A read-back the tool named is that verification, so it stays; any other action could repeat the write.
+        const { tool, args } = envelope.recovery ?? {};
         envelope.recovery = {
             retryable: false,
             hint: "The write may already have been applied. Read back the affected record or list matching records to verify its state before repeating the write.",
+            ...(tool !== undefined && riskForTool(tool) === "read" && { tool, ...(args && { args }) }),
         };
     }
     if (code === "rate_limited_retry_after" && envelope.recovery.retryable) {
