@@ -63,8 +63,10 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
   checks, tool calls, Clockify requests and result bytes. An intent that reproduces a known defect is marked, and the
   marker fails the suite once the defect is fixed. The stdio sequence tests share one session helper.
 - Repository only: the agent-qualification corpus has no known-defect markers left, adds intent F5 (a 429 during a
-  review) and the outcome class `rate_limited`, and skips probing a follow-up that `needs` input. The receipt of
-  the fixed server is `mcp/tests/agent-qualification/after.json`.
+  review) and the outcome class `rate_limited`, and skips probing a follow-up that `needs` input.
+  `mcp/tests/agent-qualification/after.json` and `after.md` are the receipt and summary that `make
+  mcp-agent-qualification` writes to `output/agent-qualification/receipt.json` and `summary.md`, run at 116e95ac
+  with the server source of 136cee0d.
 
 ### Changed
 
