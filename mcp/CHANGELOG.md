@@ -11,6 +11,17 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
   in an approved period with the error `entry_approved` and the step that works: withdraw the approval first (the
   owner, an admin or the manager role with "Approve timesheets" can), then edit. They said `auth_or_permission` and
   pointed at the API key and the role, though the owner is refused too.
+- `entry_approved` is given only for Clockify's 403 code 4005; the same words without that code stay
+  `auth_or_permission`.
+- `clockify_review_day` and `clockify_review_week` count the last hour before a midnight that daylight saving skips
+  (America/Santiago, America/Havana, America/Asuncion) in its own day. It was counted in the next day.
+- `clockify_users_set_status` reports `data.unchanged: true` only for a 400 whose whole message is "Membership status
+  already" and the status asked for, such as "Membership status already ACTIVE". A 400 with more text before or after
+  it, such as one about another member, stays an error.
+- `clockify_invoices_items_add` refuses a quantity below 0.005 before sending anything. It was sent as 0 hundredths,
+  a line of quantity 0.00; 0.005 is sent as 0.01.
+- The preview of `clockify_invoices_update` with a tax above 0 says every item "would be taxed", and the receipt of the
+  save says it "is now taxed". The preview said "is now taxed" before anything was saved.
 - `clockify_review_day` and `clockify_review_week` hold exactly the entries that start in the reviewed days, counted in
   the account's time zone, whether Clockify reads the list bounds as wall-clock time (as measured) or as instants. They
   ask for 14 hours more on each side and drop the rows outside, so a day review reads up to 52 hours of entries.

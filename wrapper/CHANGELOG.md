@@ -54,6 +54,22 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 - `classifyClockifyError` called that 4005 refusal `auth_or_permission` and told the caller to check the API key, the
   workspace ID and the role. It now says `entry_approved`.
+- `classifyClockifyError` says `entry_approved` only for HTTP 403 with Clockify code 4005, the refusal that was
+  measured. Behaviour change: a 403 with the words "Can't edit approved time entry." and no code, or another code, is
+  `auth_or_permission`.
+- `startOfDayIn` returns the earliest instant whose local date is the day, so the millisecond before it is on the day
+  before. Where daylight saving skips midnight (America/Santiago on 2023-09-03 and 2024-09-08, America/Havana on
+  2024-03-10, America/Asuncion on 2022-10-02) it returned 23:00 of the day before, so a window built from it moved the
+  last hour of the day before into the next day. It now returns 01:00 local there, and the first of two midnights
+  where midnight repeats. Days of the years 0 to 99 are read as those years, not as 1900 to 1999.
+- `entryStartsIn` compares an entry's start and the bounds at the precision they are written in. It cut digits past
+  the millisecond, so an entry 0.5 ms before a bound counted as inside a window that starts there and outside one
+  that ends there. `entryListBounds` moves such an end bound out to the next millisecond.
+- `invoiceItemToWire` and `invoiceItemFromWire` take a wire quantity of at most 2^46 × 100 (7036874417766400) in
+  magnitude, where every whole number of hundredths comes back unchanged from units, and throw `RangeError` past it.
+  Behaviour change: `invoiceItemFromWire` accepted 9007199254740991, which `invoiceItemToWire` sent back as
+  9007199254740990. Their return types give the rescaled `quantity` the type `number` and keep the type of every
+  other field; they claimed the input's quantity type, such as the literal `3` for an item sent as 300.
 
 - The invoice item and time-entry docs state what Clockify measured on 2026-12-10: an item's `quantity` is ×100 on
   the wire (100 is 1.00) and `unitPrice` is in plain minor units (5000 is 50.00), and `timeEntries.listForUser` reads

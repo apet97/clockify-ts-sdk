@@ -131,7 +131,9 @@ minor-unit amount they scale: `Number.isSafeInteger`'s ±2^53−1 range. A value
 outside it has already lost precision, so the helper throws `RangeError`
 instead of returning a silently wrong amount. `invoiceItemToWire` takes an
 item's quantity in units or hours (1.5 is an hour and a half) and its unit price
-in minor units, and sends the quantity ×100, as Clockify stores it.
+in minor units, and sends the quantity ×100, as Clockify stores it. A wire
+quantity must stay within ±2^46 × 100, where every whole number of hundredths
+comes back unchanged from units; past it both helpers throw `RangeError`.
 
 ```ts sdk-include=sdk-helper-cookbook.ts
 const cents = toMinor(129.5, "major");

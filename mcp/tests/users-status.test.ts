@@ -344,6 +344,34 @@ describe("clockify_users_set_status", () => {
     });
 
     it.each([
+        ["text before it", "Validation failed: Membership status already ACTIVE"],
+        ["text after it", "Membership status already ACTIVE for a different member"],
+        ["text on both sides", "Validation failed: Membership status already ACTIVE for a different member"],
+        ["another member named", "Membership status already ACTIVE for user cccccccccccccccccccccccc"],
+        ["only part of it", "Membership status already"],
+    ])("keeps a 400 that has %s a failure, not an unchanged receipt", async (_label, message) => {
+        const captured: Captured = { currentUserCalls: [], listCalls: [], statusCalls: [] };
+        const client = await connect(
+            context(captured, {
+                updateUserStatus: async (request) => {
+                    captured.statusCalls.push(request);
+                    throw new ClockifyApiError({ statusCode: 400, body: { message, code: 501 } });
+                },
+            }),
+        );
+
+        const executed = await callGuarded(client, {
+            name: "clockify_users_set_status",
+            arguments: { userId: BOB, status: "ACTIVE" },
+        });
+
+        expect(executed.isError).toBe(true);
+        expect(envelope(executed)).toMatchObject({ ok: false, error: { status: 400 } });
+        expect(JSON.stringify(envelope(executed))).not.toContain("unchanged");
+        expect(captured.statusCalls).toHaveLength(1);
+    });
+
+    it.each([
         [403, "auth_or_permission"],
         [404, "not_found"],
     ] as const)("maps a %i status failure without retrying", async (statusCode, code) => {

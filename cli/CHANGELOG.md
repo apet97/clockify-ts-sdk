@@ -25,6 +25,8 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
 ### Changed
 
 - Requires `@apet97/clockify115-sdk` `^0.2.0`, which holds the SDK additions these changes use.
+- Behaviour change: a 403 is `entry_approved` only with Clockify's code 4005. The same words without that code, or
+  with another code, stay `auth_or_permission`.
 - `clk115 skill install` copies each skill with the references that its `SKILL.md` links to, and asks for `--force` when
   any file of the skill differs.
 - The `clockify-mcp` skill is a short entrypoint with the decisions agents most often get wrong, and one reference per

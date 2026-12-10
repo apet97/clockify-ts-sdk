@@ -392,7 +392,7 @@ function stableCodeForClockifyError(err: ClockifyApiError): ClockifyErrorCode {
             return "manual_time_tracking_disabled";
         }
         if (mentionsLockedEntry(err.message, err.body)) return "entry_locked";
-        if (getErrorCode(err) === "4005" || /can't edit approved time entry/i.test(errorText(err.message, err.body))) return "entry_approved";
+        if (getErrorCode(err) === "4005") return "entry_approved";
         if (/enable rates in your workspace settings/i.test(errorText(err.message, err.body))) return "feature_unavailable";
     }
 
