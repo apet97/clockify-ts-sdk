@@ -37,7 +37,7 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
   to get exactly the entries that start in the window whichever way Clockify reads the bounds. `entryStartsIn`
   compares an entry's start and the bounds at the precision they are written in, past the millisecond too, so an entry
   0.5 ms before a bound is outside a window that starts there and inside one that ends there; `entryListBounds` moves
-  such an end bound out to the next millisecond. `startOfDayIn` returns the earliest instant whose local date is the
+  such an end bound out to the next millisecond; a fraction of any length is read in linear time. `startOfDayIn` returns the earliest instant whose local date is the
   day, so the millisecond before it is on the day before: 01:00 local where daylight saving skips midnight
   (America/Santiago on 2023-09-03 and 2024-09-08, America/Havana on 2024-03-10, America/Asuncion on 2022-10-02), and
   the first of two midnights where midnight repeats. A day that a fall-back splits in two, such as 2010-03-05 in

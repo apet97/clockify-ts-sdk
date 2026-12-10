@@ -333,9 +333,11 @@ export function entryStartsIn(
 /** An ISO 8601 instant as whole milliseconds (NaN if it does not parse) and the digits of its fraction after those. */
 function preciseInstant(value: string): { ms: number; rest: string } {
     const digits = /\.(\d+)(?=[zZ]?$|[+-]\d{2}:?\d{2}$)/.exec(value)?.[1] ?? "";
+    let end = digits.length;
+    while (digits[end - 1] === "0") end--;
     return {
         ms: Date.parse(digits.length > 3 ? value.replace(`.${digits}`, `.${digits.slice(0, 3)}`) : value),
-        rest: digits.slice(3).replace(/0+$/, ""),
+        rest: digits.slice(3, end),
     };
 }
 

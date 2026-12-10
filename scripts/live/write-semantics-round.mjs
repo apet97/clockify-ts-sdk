@@ -930,7 +930,12 @@ async function main() {
     if (round) {
         write("C2-steps.json", { ...report, steps: round.steps });
         if (matrixFile && round.recorders.size) {
-            const matrix = fs.existsSync(matrixFile) ? JSON.parse(fs.readFileSync(matrixFile, "utf8")) : null;
+            let matrix = null;
+            try {
+                matrix = JSON.parse(fs.readFileSync(matrixFile, "utf8"));
+            } catch (error) {
+                if (error?.code !== "ENOENT") throw error;
+            }
             const merged = mergeRound(matrix, round.recorders, { workspace: workspaceFingerprint(workspaceId), measuredOn: new Date().toISOString().slice(0, 10) });
             fs.writeFileSync(matrixFile, JSON.stringify(merged, null, 2) + "\n");
         }
