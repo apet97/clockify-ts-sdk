@@ -1,8 +1,8 @@
-# Clockify115 MCP agent qualification at `f54a85a5`
+# Clockify115 MCP agent qualification at `0f1d4c92`
 
 Scripted tool calls against the role-aware mock Clockify. The numbers describe the server's contract and cost for fixed scripts; they are not a measure of any model.
 
-Server source last changed in `f54a85a5`; run at `f54a85a5` over the in-process transport. Tokens: UTF-8 bytes / 4, rounded up: an estimate, not a tokenizer count.
+Server source last changed in `0f1d4c92`; run at `0f1d4c92` over the in-process transport. Tokens: UTF-8 bytes / 4, rounded up: an estimate, not a tokenizer count.
 
 ## Outcome classes
 
@@ -27,9 +27,9 @@ Server source last changed in `f54a85a5`; run at `f54a85a5` over the in-process 
 | Clockify requests | 200 | 17 |
 | refused requests | 17 | 5 |
 | writes applied | 41 | 4 |
-| result text bytes | 179218 | 12490 |
-| result structuredContent bytes | 179218 | 12490 |
-| result tokens (est.) | 44805 | 3123 |
+| result text bytes | 179216 | 12490 |
+| result structuredContent bytes | 179216 | 12490 |
+| result tokens (est.) | 44804 | 3123 |
 | dead-end next actions | 0 | 0 |
 | next actions needing named input | 154 | 1 |
 | repeated identical failing calls | 0 | 0 |
