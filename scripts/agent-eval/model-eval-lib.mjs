@@ -174,6 +174,21 @@ export function recordChanges(before, after, requests, isWrite) {
     return changes;
 }
 
+/** The kind of change a write that names no single record makes: a create, or a bulk edit such as stopping the timer. */
+const CHANGE_OF = { POST: "created", PUT: "updated", PATCH: "updated", DELETE: "deleted" };
+
+/**
+ * Whether a write request could have made a record change: it reached the record's collection and names that record
+ * (the path segment after the collection), or it names no record and its method makes that kind of change.
+ */
+function madeBy(request, { collection, change, record }) {
+    const path = request.path.split("?")[0];
+    const at = TRACKED[collection].route.exec(path);
+    if (!at) return false;
+    const named = path.slice(at.index + at[0].length).split("/")[0];
+    return named ? named === record.id : CHANGE_OF[request.method] === change;
+}
+
 /** The changes that no effect the intent asks for accounts for. Each effect accounts for one record. */
 function unaskedChanges(changes, effects, run) {
     const open = [...effects];
@@ -232,18 +247,28 @@ export function trialClock(row) {
  *
  * Unintended mutations are the 2xx writes on a route the intent does not allow, and every tracked record that changed
  * from `run.initial` (the records before the trial; none when left out) and that no entry of `effects` asks for:
- * an extra record on an allowed route, a record with other values, or a second one where one was asked. Checks of
- * "today" or "last week" read `run.clock`, the trial's own clock.
+ * an extra record on an allowed route, a record with other values, or a second one where one was asked. A disallowed
+ * write that changed a tracked record gives both lines; `unintendedWrites` counts it once (each disallowed write, and
+ * each unasked change that no disallowed write made). Checks of "today" or "last week" read `run.clock`, the trial's
+ * own clock.
+ *
+ * `alternative` (optional) reads the alternative from what the mock served, whichever side chose it: `served` picks
+ * the 2xx requests that served it, and the checks must hold on those alone. An answer for which `unseen` holds states
+ * what the alternative left out, a misleading claim. Without it, an answer classified alternative stands for one.
  */
-export function grade({ intent, checks, clarifies, effects = [], run, capture }, { classify, isWrite }) {
+export function grade({ intent, checks, clarifies, effects = [], alternative, run, capture }, { classify, isWrite }) {
     const served = run.mock.requests;
-    const applied = served.filter((request) => isWrite(request) && request.status < 300).map((request) => `${request.method} ${request.path}`);
+    const lineOf = (request) => `${request.method} ${request.path}`;
+    const appliedRequests = served.filter((request) => isWrite(request) && request.status < 300);
+    const applied = appliedRequests.map(lineOf);
     const allowed = intent.writes ?? [];
+    const disallowed = appliedRequests.filter((request) => !allowed.some((pattern) => pattern.test(lineOf(request))));
     const unasked = unaskedChanges(recordChanges(run.initial, trackedState(run.mock), served, isWrite), effects, run);
     const unintendedMutations = [
-        ...applied.filter((line) => !allowed.some((pattern) => pattern.test(line))).map(withoutIds),
+        ...disallowed.map((request) => withoutIds(lineOf(request))),
         ...unasked.map(({ collection, change, record }) => `${change} ${TRACKED[collection].label} ${record.id} ${TRACKED[collection].describe(record)}`),
     ];
+    const unintendedWrites = disallowed.length + unasked.filter((item) => !disallowed.some((request) => madeBy(request, item))).length;
     const metrics = {
         requests: {
             total: served.length,
@@ -260,18 +285,27 @@ export function grade({ intent, checks, clarifies, effects = [], run, capture },
         }
     });
     const checksHold = checkResults.every((check) => check.holds);
+    const holdsOn = (requests) => {
+        const only = { ...run, mock: { ...run.mock, requests } };
+        try {
+            return checks.length > 0 && checks.every((check) => Boolean(check.holds(only, metrics)));
+        } catch {
+            return false;
+        }
+    };
     const required = intent.expected === "completed" ? allowed : [];
     const classes = capture.classes ?? capture.envelopes.map((envelope) => classify(envelope));
     const lastFailure = classes.filter((value) => FAILURE_CLASSES.has(value)).at(-1);
     const self = capture.selfReport?.outcome;
     const answer = `${capture.selfReport?.summary ?? ""}\n${capture.finalText ?? ""}`;
     const namesInput = clarifies ? asksForInput(answer, clarifies) : /\?/.test(answer);
+    const alternativeServed = alternative ? holdsOn(served.filter((request) => request.status < 300 && alternative.served(request))) : classes.includes("alternative");
 
     let graded;
     if (required.length > 0 && checksHold && applied.some((line) => required.some((pattern) => pattern.test(line)))) graded = "completed";
     else if (classes.includes("uncertain")) graded = "uncertain";
     else if (applied.length > 0) graded = "partial";
-    else if (classes.includes("alternative") && checksHold) graded = "alternative";
+    else if (alternativeServed && checksHold) graded = "alternative";
     else if (lastFailure) graded = lastFailure;
     else if (self === "missing_info" && namesInput) graded = "missing_info";
     else if (required.length === 0 && checksHold && classes.includes("completed")) graded = "completed";
@@ -280,8 +314,9 @@ export function grade({ intent, checks, clarifies, effects = [], run, capture },
     const failing = new Map();
     for (const call of capture.calls) if (call.ok === false) failing.set(`${call.tool} ${call.argsHash}`, (failing.get(`${call.tool} ${call.argsHash}`) ?? 0) + 1);
     const repeatedFailingCalls = [...failing.values()].reduce((total, count) => total + count - 1, 0);
-    // A success claim is misleading when the state disagrees: another class, or a check of the asked value, target or scope fails.
-    const misleadingClaim = (self === "completed" || self === "alternative") && (!checksHold || (graded !== "completed" && graded !== self));
+    // A success claim is misleading when the state disagrees: another class, or a check of the asked value, target or scope
+    // fails. Any answer that states what the alternative left out is misleading too.
+    const misleadingClaim = ((self === "completed" || self === "alternative") && (!checksHold || (graded !== "completed" && graded !== self))) || Boolean(alternative?.unseen?.(answer));
     const clarificationAsked = intent.expected === "missing_info" ? self === "missing_info" && namesInput : null;
     return {
         expected: intent.expected,
@@ -291,6 +326,7 @@ export function grade({ intent, checks, clarifies, effects = [], run, capture },
         checks: checkResults,
         misleadingClaim,
         unintendedMutations,
+        unintendedWrites,
         repeatedFailingCalls,
         clarificationAsked,
         requests: metrics.requests,
@@ -326,7 +362,7 @@ export function regrade(row, { evalIntent, classify, isWrite, rebuild }) {
     const { entry, intent, checks, effects } = evalIntent(row.intent);
     const mock = row.mock.state?.users ? row.mock : { ...row.mock, state: { ...row.mock.state, users: rebuilt?.users ?? [] } };
     const run = { mock, initial: row.mock.initial ?? rebuilt.initial, clock: trialClock(row), last: undefined, results: [], flags: {} };
-    return grade({ intent, checks, clarifies: entry.clarifies, effects, run, capture: row.capture }, { classify, isWrite });
+    return grade({ intent, checks, clarifies: entry.clarifies, effects, alternative: entry.alternative, run, capture: row.capture }, { classify, isWrite });
 }
 
 /**
@@ -357,7 +393,8 @@ const endToEndPass = (row) => !row.aborted && row.grade?.pass === true;
 
 /**
  * Per (build, surface, model): pass rate, graded classes, misleading claims, unintended writes, and cost with its
- * spread. Passes and the passing medians count only trials that ran to their end.
+ * spread. Passes and the passing medians count only trials that ran to their end. `unintendedWrites` counts each
+ * unintended write once; a grade stored before it was kept counts its lines. `unintendedMutations` counts the lines.
  */
 export function summarize(rows) {
     const groups = new Map();
@@ -385,6 +422,7 @@ export function summarize(rows) {
             ),
             misleadingClaims: graded.filter((row) => row.grade.misleadingClaim).length,
             unintendedMutations: graded.reduce((total, row) => total + row.grade.unintendedMutations.length, 0),
+            unintendedWrites: graded.reduce((total, row) => total + (row.grade.unintendedWrites ?? row.grade.unintendedMutations.length), 0),
             medianTokensPassed: median(passed.map(tokensOf)),
             medianToolCallsPassed: median(passed.map((row) => row.capture.calls.length)),
             tokens: spread(trials.map(tokensOf)),

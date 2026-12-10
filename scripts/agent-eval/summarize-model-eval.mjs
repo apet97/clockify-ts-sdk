@@ -35,7 +35,7 @@ if (process.argv.includes("--json")) {
     ];
     for (const group of groups)
         lines.push(
-            `| ${group.build} | ${group.surface} | ${group.model} | ${group.trials} | ${Object.entries(group.grades).map(([key, value]) => `${key} ${value}`).join(", ")} | ${group.aborted} | ${group.passed}/${group.trials} | ${Object.entries(group.passByExpected).map(([key, value]) => `${key} ${value}`).join(", ")} | ${Object.entries(group.graded).map(([key, value]) => `${key} ${value}`).join(", ")} | ${group.misleadingClaims} | ${group.unintendedMutations} | ${group.medianTokensPassed ?? "-"} | ${group.medianToolCallsPassed ?? "-"} | ${range(group.tokens)} | ${range(group.costUsd, 3)} | ${range({ median: group.wallMs.median / 1000, min: group.wallMs.min / 1000, max: group.wallMs.max / 1000 }, 1)} |`,
+            `| ${group.build} | ${group.surface} | ${group.model} | ${group.trials} | ${Object.entries(group.grades).map(([key, value]) => `${key} ${value}`).join(", ")} | ${group.aborted} | ${group.passed}/${group.trials} | ${Object.entries(group.passByExpected).map(([key, value]) => `${key} ${value}`).join(", ")} | ${Object.entries(group.graded).map(([key, value]) => `${key} ${value}`).join(", ")} | ${group.misleadingClaims} | ${group.unintendedWrites} | ${group.medianTokensPassed ?? "-"} | ${group.medianToolCallsPassed ?? "-"} | ${range(group.tokens)} | ${range(group.costUsd, 3)} | ${range({ median: group.wallMs.median / 1000, min: group.wallMs.min / 1000, max: group.wallMs.max / 1000 }, 1)} |`,
         );
     process.stdout.write(`${lines.join("\n")}\n`);
 }
