@@ -60,6 +60,16 @@ export function summarize(receipt) {
         lines.push(`| ${surface} | ${done.length} | ${calls.toFixed(1)} | ${median(bytes)} / ${Math.max(...bytes)} | ${median(tokens)} / ${Math.max(...tokens)} |`);
     }
 
+    const needing = receipt.runs.filter((run) => run.metrics.needsInput.length > 0);
+    if (needing.length > 0) {
+        lines.push("", "## Next actions that name the input they need", "", "Offered actions, reads and writes, that declare `needs`: the caller adds that input; none is run to probe it.", "");
+        for (const run of needing) {
+            const counts = new Map();
+            for (const label of run.metrics.needsInput) counts.set(label, (counts.get(label) ?? 0) + 1);
+            lines.push(`- ${run.id} ${run.surface}: ${[...counts].map(([label, count]) => (count > 1 ? `${label} (${count} times)` : label)).join("; ")}`);
+        }
+    }
+
     lines.push("", "## Known defects", "", "| id | defect | runs |", "|---|---|---|");
     for (const [id, defect] of Object.entries(receipt.knownDefects)) lines.push(`| ${id} | ${defect.description} | ${defect.runs.join(", ")} |`);
 

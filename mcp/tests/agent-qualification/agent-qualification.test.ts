@@ -5,7 +5,7 @@ import path from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { CORPUS } from "./corpus.js";
-import { buildReceipt, classify, DEFECTS, type DefectId, runIntent, type RunResult, SERVER_ENTRY, type Surface, type SurfaceListing, TRANSPORT, verdict } from "./runner.js";
+import { buildReceipt, classify, DEFECTS, type DefectId, type Intent, runIntent, type RunResult, SERVER_ENTRY, type Surface, type SurfaceListing, TRANSPORT, verdict } from "./runner.js";
 
 // Each intent of the corpus runs as a scripted client against the role-aware mock and must end in the outcome class
 // its contract names. An intent that reproduces a known defect stays marked until the defect is fixed; then the marker
@@ -45,6 +45,52 @@ describe("the corpus", () => {
         const declared = CORPUS.flatMap((intent) => (intent.knownDefects ?? []).map((entry) => entry.id));
         for (const id of declared) expect(Object.keys(DEFECTS)).toContain(id);
         for (const id of Object.keys(DEFECTS) as DefectId[]) expect(declared, `no intent reproduces ${id}`).toContain(id);
+    });
+
+    it("verifies every intent with a check, so that no outcome is graded on the envelope alone", () => {
+        expect(CORPUS.filter((intent) => (intent.checks ?? []).length === 0).map((intent) => intent.id)).toEqual([]);
+    });
+});
+
+describe("the runner", () => {
+    it("fails a completed write intent when none of its writes reached Clockify", async () => {
+        const intent: Intent = {
+            id: "Z1",
+            intent: "Submit my timesheet, scripted with a read only",
+            role: "member",
+            profile: "a",
+            surfaces: ["lean"],
+            plan: [{ call: "clockify_status" }],
+            expected: "completed",
+            writes: [/^POST \/workspaces\/\w+\/approval-requests$/],
+            checks: [{ name: "a check that holds", holds: () => true }],
+        };
+        const result = await runIntent(intent, "lean", new Map());
+        expect(result.status).toBe("fail");
+        expect(result.failures).toContain("no write the intent allows was applied");
+    });
+
+    // A review intent must not change its verdict with the instant it runs: at Monday 00:05 UTC "a few hours ago" is last week.
+    it.skipIf(TRANSPORT === "stdio").each(["N4", "N12"])("gives %s the same verdict at Monday 00:05 UTC", async (id) => {
+        const NativeDate = Date;
+        const next = new NativeDate();
+        next.setUTCDate(next.getUTCDate() + ((8 - next.getUTCDay()) % 7 || 7));
+        const offset = NativeDate.UTC(next.getUTCFullYear(), next.getUTCMonth(), next.getUTCDate(), 0, 5) - NativeDate.now();
+        class Shifted extends NativeDate {
+            constructor(...args: unknown[]) {
+                super(...((args.length > 0 ? args : [NativeDate.now() + offset]) as [number]));
+            }
+            static override now() {
+                return NativeDate.now() + offset;
+            }
+        }
+        globalThis.Date = Shifted as DateConstructor;
+        try {
+            const result = await runIntent(CORPUS.find((intent) => intent.id === id)!, "lean", new Map());
+            expect(result.status, result.failures.join("\n")).not.toBe("fail");
+        } finally {
+            globalThis.Date = NativeDate;
+        }
     });
 });
 

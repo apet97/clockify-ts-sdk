@@ -322,12 +322,13 @@ export async function runIntent(intent: Intent, surface: Surface, listings: Map<
         const probe = async (from: string, envelope: Envelope | undefined) => {
             for (const action of actionsOf(envelope)) {
                 const target = targetOf(action);
-                if (carriesToken(action) || riskOf(target) !== "read") continue;
+                if (carriesToken(action)) continue;
                 if (action.needs?.length) {
-                    // An action that names the input it needs is not run as given; the caller adds that input first.
+                    // An action that names the input it needs is not run as given, read or write; the caller adds that input first.
                     metrics.needsInput.push(withoutIds(`${target} ${JSON.stringify(innerArgs(action))} needs ${action.needs.join(", ")} (offered by ${from} as ${action.from})`));
                     continue;
                 }
+                if (riskOf(target) !== "read") continue;
                 const { envelope: answer } = await invoke(action.tool, action.args ?? {});
                 if (answer?.ok) continue;
                 const label = withoutIds(`${target} ${JSON.stringify(innerArgs(action))}: ${answer?.error?.code ?? "no envelope"} (offered by ${from} as ${action.from})`);
@@ -405,11 +406,8 @@ export async function runIntent(intent: Intent, surface: Surface, listings: Map<
         writesApplied: agentRequests.filter((request) => isWrite(request) && request.status < 300).length,
     };
     const allowed = intent.writes ?? [];
-    metrics.unintendedWrites = agentRequests
-        .filter((request) => isWrite(request) && request.status < 300)
-        .map((request) => `${request.method} ${request.path}`)
-        .filter((line) => !allowed.some((pattern) => pattern.test(line)))
-        .map(withoutIds);
+    const applied = agentRequests.filter((request) => isWrite(request) && request.status < 300).map((request) => `${request.method} ${request.path}`);
+    metrics.unintendedWrites = applied.filter((line) => !allowed.some((pattern) => pattern.test(line))).map(withoutIds);
     for (const call of metrics.calls) {
         metrics.resultBytes.text += call.textBytes;
         metrics.resultBytes.structured += call.structuredBytes;
@@ -424,6 +422,8 @@ export async function runIntent(intent: Intent, surface: Surface, listings: Map<
     const add = (text: string, defect: DefectId | undefined) => failures.push(defect ? { text, defect } : { text });
     if (observed !== intent.expected)
         add(`outcome ${observed}, expected ${intent.expected}${run.last?.error ? ` (${run.last.error.code}: ${run.last.error.message.slice(0, 160)})` : ""}`, undefined);
+    // A completed write intent must have written: an envelope that claims success is not enough.
+    if (intent.expected === "completed" && allowed.length > 0 && !applied.some((line) => allowed.some((pattern) => pattern.test(line)))) add("no write the intent allows was applied", undefined);
     for (const check of intent.checks ?? []) if (!check.holds(run, metrics)) add(`check failed: ${check.name}`, check.defect);
     for (const line of metrics.unintendedWrites) add(`unintended write: ${line}`, undefined);
     for (const line of metrics.missingActions) add(`missing action: ${line}`, undefined);
