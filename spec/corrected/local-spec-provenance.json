@@ -34,9 +34,10 @@
       "UpdateTimeOffPolicyRequest.toilSyncMethod enum",
       "WebhookLogsRequest.sortByNewest nullable",
       "descriptions for 63 previously empty parameters and documented non-breaking live requirements",
-      "ResubmitApprovalRequestRequest: the two resubmit routes require type (TIMESHEET or EXPENSE), measured live 2026-12-09 in spec/evidence/role-access-matrix.json"
+      "ResubmitApprovalRequestRequest: the two resubmit routes require type (TIMESHEET or EXPENSE), measured live 2026-12-09 in spec/evidence/role-access-matrix.json",
+      "invoice item encoding (quantity x100, unitPrice plain minor units) in 15 raw-unit notes and the item schemas, and wall-clock start/end on the user time-entry list, measured live 2026-12-10"
     ],
-    "sha256": "3d52c6dc1bf37fbd7854ca7d85c11362234654be163981addcc6d08697711ca5",
-    "bytes": 804536
+    "sha256": "20ceda637570a5e32a2718982c301ed8410296eb9d0b49fbbf35f8f7211d4f93",
+    "bytes": 805104
   }
 }

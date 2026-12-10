@@ -117,7 +117,7 @@ generated-edit-check:
 	node scripts/check-no-generated-edits.mjs
 
 openapi-lint:
-	node --test scripts/lib/spec-provenance.test.mjs scripts/lint-openapi-contract.test.mjs
+	node --test scripts/lib/spec-provenance.test.mjs scripts/lint-openapi-contract.test.mjs scripts/spec-measured-notes.test.mjs
 	node scripts/lint-openapi-contract.mjs
 pagination-coverage:
 	node --test scripts/check-pagination-coverage.test.mjs
