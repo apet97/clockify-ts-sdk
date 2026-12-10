@@ -458,10 +458,10 @@ consequences:
 
 - **Whole days are correct.** `clockify_review_day` and `clockify_review_week`
   require both `start` and `end` for a custom range. By default they
-  ask for a UTC-midnight window, which arrives as the account's own local day.
-- **Which day is the default is not.** An omitted `date` / `week_start` resolves
-  to the **UTC** calendar day. Near local midnight outside UTC that is the wrong
-  day, so pass the day explicitly there.
+  review the account's local day: they ask for it 14 hours wider on each side
+  and keep the entries whose start instant falls inside it.
+- **The default day is the account's today.** An omitted `date` / `week_start`
+  resolves to today in the account's time zone (UTC when the zone is unknown).
 - **Report bounds and results follow `timeZone`.** All five report tools pass
   the requested zone through without browser reinterpretation. Their
   `dateRangeStart`/`dateRangeEnd` values are read in that zone and results are
