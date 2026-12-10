@@ -65,7 +65,7 @@ export async function reviewPeriod(ctx: Context, action: string, given: AnyRecor
     )) {
         if (entryStartsIn(entry, window) && !cursor.skips(entry)) entries.push(entry);
     }
-    const { issueCounts, remaining, ...summary } = summarizeEntries(entries, args, access?.requiredFields);
+    const { issueCounts, remaining, ...summary } = summarizeEntries(entries, args, access?.requiredFields, cursor.skipsIssue);
     const review = { ...summary, suggestedActions: offeredActions(summary.suggestedActions) };
     const next: NextAction[] = [...review.suggestedActions];
     if (issueCounts.returnedIssues < issueCounts.totalIssues) {

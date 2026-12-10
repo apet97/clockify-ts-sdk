@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { REPORTS_APP_MODEL_META_KEY } from "../src/apps/report-app/constants.js";
@@ -342,6 +344,20 @@ describe("reports tools", () => {
         const res = await client.callTool({ name: "clockify_reports_weekly", arguments: weeklyArguments(start, end) });
         expect(res.isError).toBeFalsy();
         expect(captured.weekly).toMatchObject({ dateRangeStart: sentStart, dateRangeEnd: sentEnd });
+    });
+
+    it("accepts the weekly example of the clockify-mcp skill's reports reference, with either end it gives", async () => {
+        const reference = readFileSync(new URL("../../cli/plugin/skills/clockify-mcp/references/summaries.md", import.meta.url), "utf8");
+        const row = reference.split("\n").find((line) => line.startsWith("| `clockify_reports_weekly`")) ?? "";
+        const [start = "", nextMidnight = "", lastDay = "", ...more] = [...row.matchAll(/`(\d{4}-\d{2}-\d{2})`/g)].map(([, date]) => date);
+        expect([start, nextMidnight, lastDay, ...more].filter(Boolean), "a start, the next midnight and the seventh day").toHaveLength(3);
+        for (const [end, sentEnd] of [[nextMidnight, `${nextMidnight}T00:00:00.000Z`], [lastDay, `${lastDay}T23:59:59.999Z`]] as const) {
+            const captured: Record<string, unknown> = {};
+            const client = await connect(reportsContext(captured));
+            const res = await client.callTool({ name: "clockify_reports_weekly", arguments: weeklyArguments(start, end) });
+            expect(res.isError, end).toBeFalsy();
+            expect(captured.weekly).toMatchObject({ dateRangeStart: `${start}T00:00:00.000Z`, dateRangeEnd: sentEnd });
+        }
     });
 
     it.each([
