@@ -1,7 +1,9 @@
 # How the Clockify API behaves
 
 What the live API does that its documentation does not say, and the helper that deals with it. Every statement was
-observed on a real workspace. Clockify can change any of this without notice.
+observed on a real workspace by this project, except those that start with **Seen elsewhere**: those were reported
+from a production migration on a Trial-plan workspace (2026-11-18) and are not in this repository's evidence.
+Clockify can change any of this without notice.
 
 - [Authentication and hosts](#authentication-and-hosts)
 - [Errors and limits](#errors-and-limits)
@@ -44,12 +46,25 @@ observed on a real workspace. Clockify can change any of this without notice.
 - An endpoint that the plan does not include can answer 401 or 403 with `Wrong subscription plan` instead of 402.
   `classifyClockifyError` says `feature_unavailable`, and only when that text is a line of its own.
 - 403 is not always a missing role. Code 4030: the workspace forces the timer, so no write may set `end` or edit
-  `start`. Code 1003: the time entry is in a locked period. Code 1006: the expense is. Code 501: rates are switched off.
+  `start`. Code 1003: the time entry is in a locked period. Code 1006: the expense is. Code 4005: the time entry is in
+  an approved period, for every role (see [Approvals](#approvals)). Code 501: rates are switched off.
 - 400 can be a quota: code 4000 seats, 4033 custom fields, 40999 workspaces.
 - There is no idempotency key; the header is accepted and ignored.
-  A write that times out may have been applied, so the SDK does not repeat one by itself. `classifyWriteOutcome` says
-  which failures are ambiguous.
-- 429 carries `Retry-After` or `X-RateLimit-Reset`. `X-Request-Id` is not echoed; `x-amz-cf-id` identifies a response.
+  A write that times out may have been applied, so the SDK does not repeat one by itself. So may a write whose
+  connection drops after it was sent, even while a 2xx body is read. `classifyWriteOutcome` says which failures are
+  ambiguous; a connection that was refused or never resolved sent nothing.
+- Rate limits: Clockify documents, per workspace and API key, 30 requests an hour on FREE, 20 a second on TRIAL,
+  BASIC, STANDARD and PRO, and 50 a second on ENTERPRISE; an add-on gets 50 a second on one workspace. It documents
+  no header. This project's recorded evidence holds no 429. **Seen elsewhere:** a 429 with the body
+  `{"message":"Too many requests!","code":429}` and a message that names the limit of 20 requests a second of the
+  Trial plan, without `Retry-After` or any `X-RateLimit-` header; none of 170 POSTs answered 429 had been applied.
+  The SDK waits for `Retry-After` or `X-RateLimit-Reset` when a 429 has one, and otherwise backs off exponentially
+  (1 s, doubling, at most 60 s, with jitter). By default it retries reads only.
+- `X-Request-Id` is not echoed; `x-amz-cf-id` identifies a response.
+- **Seen elsewhere:** a record read right after its create can briefly read as missing, as 404 or as 400 "doesn't
+  belong to Workspace" (17 of about 6,600 reads; for a client, 0 to 1 s after the create). For a record you have just
+  created, and only then, read it again after 1, 2, 4 and 8 s while `classifyClockifyError(err)?.code` is
+  `not_found`.
 - Error texts repeat submitted values. `err.message` leaves the body out; `clockifyErrorDetail` includes it.
 - A name is taken while its project, client or tag exists, archived or not, and a create with it answers 400. It is free
   again after the delete.
@@ -82,7 +97,7 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 | Record | A PUT without the field |
 |---|---|
-| Time entry | clears project, task, tags, description and custom fields |
+| Time entry | clears task, tags, description and custom fields. Where the workspace requires a project, a PUT without `projectId` answers 400; that it clears the project elsewhere was not measured |
 | Tag | resets `archived` to false, so a rename restores an archived tag |
 | Client | clears `ccEmails`. Two observations of the currency contradict each other, so it is carried |
 | Project | resets `isPublic` and `billable` to false and keeps the rates. Color, note, client and the archived flag are unconfirmed, so they are carried |
@@ -126,7 +141,17 @@ PUT accepts, and applies only your change. A record without a field that the liv
 
 ## Dates and time zones
 
-- The time-entry list reads `start` and `end` as wall clock in the account's time zone and ignores `Z` or an offset.
+- The time-entry list, `GET /workspaces/{workspaceId}/user/{userId}/time-entries`, reads `start` and `end` as wall
+  clock in the user's own time zone and ignores the `Z`. The rule is inferred from seven `Z`-suffixed windows
+  measured on 2026-12-10 for one user in America/Los_Angeles: `00:00Z` to `23:59:59Z` listed an entry at 10:00Z and
+  not one at 03:00Z, and a start of 10:30Z left out the 10:00Z entry. Other users, other zones and bounds with a
+  numeric offset such as `+02:00` were not measured. A report from elsewhere, rows missing from a window that starts
+  at `00:00Z`, fits the same rule. The recipe: zones run from UTC-12 to UTC+14, so `entryListBounds`
+  (`@apet97/clockify115-sdk/dates`) asks for 14 hours more on each side and `entryStartsIn` keeps the entries that
+  start in the window, whichever way Clockify reads the bounds; `startOfDayIn` gives the instant a day starts in a
+  zone. `clockify_review_day`, `clockify_review_week` and `clockify_fix_entry` work this way: a day review reads up
+  to 52 hours of entries to keep 24, a week 196 to keep 168. The page tools, `clockify_entries_list` and
+  `clk115 entries list`, send the bounds as given.
 - The reports host reads `dateRangeStart` and `dateRangeEnd` as wall clock in the request's `timeZone` and answers in it.
   With `timeZone: "UTC"`, `Z` means what it says.
 - Invoices and expenses refuse a date without a time. Send midnight UTC.
@@ -150,7 +175,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
 | Field | Unit |
 |---|---|
 | Invoice and payment amounts, hourly and cost rates | minor units (cents) |
-| Invoice item `unitPrice` | minor units × 100, because `amount = unitPrice × quantity / 100` |
+| Invoice item `unitPrice` | minor units (cents) |
+| Invoice item `quantity` | hundredths of a unit or hour (100 is 1), so `amount = quantity × unitPrice / 100` |
 | Expense `amount`, written | major units (dollars) |
 | Expense `total`, read | minor units (cents) |
 
@@ -163,17 +189,31 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - `tax`, `tax2` and `discount` are read as percent × 100 and written as `taxPercent`, `tax2Percent` and
   `discountPercent` in percent. Writing the read names sets them to zero. `invoiceUpdate` converts them.
 - A create ignores `note` and `subject`. Set them with an update.
-- An update with a `taxPercent` sets `applyTaxes` of every item to `TAX1`, and the tax amount is 0 unless
-  `visibleZeroFields` contains `TAX`.
+- An update with a `taxPercent` above 0 sets `applyTaxes` of every item to `TAX1`, and the tax amount is 0 unless
+  `visibleZeroFields` contains `TAX` (measured again 2026-12-10: an item went from `NONE` to `TAX1`, and `tax` read
+  back 1000 for 10 %). `clockify_invoices_update` warns with `invoice_items_taxed` when the invoice has items.
   `invoiceUpdate` adds `TAX`, and refuses an invoice with an item that would lose or gain a tax, for example the second
   one, unless you set `taxPercent`.
 - `invoiceUpdate.apply` reads the invoice back after the update. When Clockify acknowledged the update and the read
   failed, it throws a `PartialOperationError` with `operation.applied` `["update"]` and `operation.failed`
   `"read-back"`: the update was applied and only its verification is missing. Any other error means the update's
   outcome is the one `classifyWriteOutcome` gives.
-- The status has its own PATCH.
+- The status has its own PATCH. A PATCH to `PAID` answers 400 code 501 "Not explicitly possible to change to this status.
+  Add payments to invoice to change its status to paid or partially paid." `PAID` and `PARTIALLY_PAID` follow the
+  payments: a payment below the balance made the invoice `PARTIALLY_PAID`, and deleting it made it `UNSENT` again
+  (measured 2026-12-10).
+- A `SENT` invoice deletes with 200; it does not need `VOID` first (measured 2026-12-10).
+- An item is written as `{quantity, unitPrice}` with the quantity ×100 and the unit price in minor units:
+  `{quantity: 100, unitPrice: 5000}` prints QUANTITY 1.00, UNIT PRICE 50.00 and AMOUNT 50.00 on the invoice, and
+  `{quantity: 150, unitPrice: 123456}` has amount 185184 (measured 2026-12-10). `invoiceItemToWire` and
+  `invoiceItemFromWire` of `@apet97/clockify115-sdk/money` convert them. The deprecated `invoiceItemUnitPriceToWire`
+  multiplies the unit price instead: the amount is right, but 3 × 50.00 prints as 0.03 × 5,000.00.
 - An item whose type does not exist answers 404 "Invoice item type with name X not found".
 - Recording a payment answers with the invoice, not the payment.
+- The invoice settings `GET` body cannot be sent back to `PUT` unchanged: it holds `labels.totalAmount`,
+  `defaults.tax`, `defaults.tax2`, `defaults.defaultImportExpenseItemTypeId` and
+  `defaults.defaultImportTimeItemTypeId`, which the `PUT` schema does not have. A read-modify-write must keep only the
+  `PUT` fields. No SDK, CLI or MCP path rewrites the settings today.
 
 ## Expenses
 
@@ -187,6 +227,9 @@ PUT accepts, and applies only your change. A record without a field that the liv
 - A request is set to APPROVED or REJECTED through its policy; the field is `status`.
 - A balance assignment adds. Create adds to what is there, update applies a difference, delete needs a note, and create
   answers 201 with an empty body. `balances.update` replaces.
+- Measured on 2026-12-10: a grant of 1 updated with `balanceChange: 2` read 3 (204, then the user's balance was 3).
+  Update and delete of a grant are for owners and admins: a member, a project manager and a team manager were each
+  answered 403 "Access Denied" (code 501) on both.
 - A policy's people are read as flat `userIds` and `userGroupIds` and written as `{contains, ids, status: "ACTIVE"}`.
   `approve` is required.
 
@@ -201,6 +244,18 @@ PUT accepts, and applies only your change. A record without a field that the liv
   `typedApprovalRequest` builds that request.
 - The list takes PENDING, APPROVED and WITHDRAWN_APPROVAL, so rejected requests cannot be listed.
 - A submission has the period WEEKLY, SEMI_MONTHLY or MONTHLY.
+- Adding entries or expenses to a submitted period needs `type`, `TIMESHEET` or `EXPENSE`, in the body. Without it
+  every role is answered 400 with code 501 and "type is null but nullable is false". The submission itself needs no
+  `type`.
+- An entry in an APPROVED period cannot be edited or deleted, by the owner either: measured on 2026-12-10, the member's
+  PUT and DELETE and the owner's PUT were answered 403 with code 4005 and "Can't edit approved time entry.".
+  `classifyClockifyError` says `entry_approved`. Withdraw the approval first (state `WITHDRAWN_APPROVAL`, by
+  whoever approves the timesheet), then edit. A pending (submitted) entry can still be edited (200).
+- Nothing on the entry tells: its GET says `isLocked: false`, and `approvalStatus`, `detailedApprovalStatus` and
+  the approval level (currentApprovalLevel, not in the spec) read null on GET whether the entry is new, submitted, approved or withdrawn. Handle the 403
+  instead of checking these fields first.
+- A member can still add a new entry to an approved period (201, measured), and that entry has no approval status.
+  An approval that is withdrawn does not go back to PENDING.
 
 ## Scheduling
 
@@ -215,6 +270,8 @@ PUT accepts, and applies only your change. A record without a field that the liv
 ## People and roles
 
 - The members of a group come from `POST /users/info` with a `userGroups` filter. `listGroupMembers` reads every page.
+- `PUT /workspaces/{workspaceId}/users/{userId}` with the status the member already has answers the owner 400 with
+  code 501 and "Membership status already ACTIVE". `clockify_users_set_status` reports it as unchanged.
 - The user and group lists answer 403 to Members, Project managers and Team managers while `adminOnlyPages` contains
   `TEAM`. `PROJECT` leaves both lists open and closes the task list of a project to Members and Team managers.
 - What each role is answered, setting by setting, is in [What each role can do](./roles-and-permissions.md).

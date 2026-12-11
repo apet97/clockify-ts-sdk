@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createClockifyClient, type CreateClockifyClientOptions } from "../create-client.js";
+import { classifyClockifyError, classifyWriteOutcome } from "../errors.js";
 import { BadRequestError } from "../src/api/errors/index.js";
 import type { ClockifyApi } from "../src/index.js";
 import { ClockifyApiClient, ClockifyApiTimeoutError } from "../src/index.js";
@@ -549,7 +550,7 @@ describe("createClockifyClient", () => {
         }
     });
 
-    it("retries an opted-in PUT after a typed body timeout", async () => {
+    it("sends an opted-in PUT once after a typed body timeout, keeping its 2xx status", async () => {
         vi.useFakeTimers();
         try {
             const fetchMock = vi
@@ -569,16 +570,22 @@ describe("createClockifyClient", () => {
                 retryMutationMethods: true,
             });
 
-            const result = client.tags.update({
+            const result = observe(client.tags.update({
                 workspaceId: "workspace",
                 tagId: "tag",
                 name: "x",
                 archived: false,
-            });
+            }));
             await vi.runAllTimersAsync();
 
-            await expect(result).resolves.toEqual({});
-            expect(fetchMock).toHaveBeenCalledTimes(2);
+            // The 2xx says the server applied the PUT, so it is not sent again.
+            const outcome = await result;
+            expect(outcome.status).toBe("rejected");
+            const error = (outcome as { reason: unknown }).reason;
+            expect(error).toBeInstanceOf(ClockifyApiTimeoutError);
+            expect(error).toMatchObject({ statusCode: 200 });
+            expect(classifyWriteOutcome(error)).toBe("possibly-committed");
+            expect(fetchMock).toHaveBeenCalledOnce();
         } finally {
             vi.clearAllTimers();
             vi.useRealTimers();
@@ -621,7 +628,7 @@ describe("createClockifyClient", () => {
         }
     });
 
-    it("preserves an ordinary typed body-read error without retrying", async () => {
+    it("retries a typed body-read failure as a connection error that keeps its cause", async () => {
         const bodyError = new Error("body read failed");
         const response = new Response("[]", {
             status: 200,
@@ -635,11 +642,13 @@ describe("createClockifyClient", () => {
         const client = createClockifyClient({
             apiKey: "test",
             fetch: fetchMock,
-            maxRetries: 3,
+            maxRetries: 1,
         });
 
-        await expect(client.tags.list({ workspaceId: "workspace" })).rejects.toBe(bodyError);
-        expect(fetchMock).toHaveBeenCalledOnce();
+        const error = await client.tags.list({ workspaceId: "workspace" }).catch((caught: unknown) => caught);
+        expect(error).toMatchObject({ statusCode: 200, cause: bodyError });
+        expect(classifyClockifyError(error)?.code).toBe("connection_error");
+        expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
     it("serializes generated scalar query params, including page-size", async () => {

@@ -11,9 +11,11 @@
 | P3b · `AbortCancelsPassthroughBody` | A pending passthrough body read still follows caller cancellation after headers and timer cleanup, subject to A8. It decides which signal the body follows; L1 decides whether that signal can still reach it. |
 | P3c · `AbandonedResponseIsReleased` | A Response that arrives after its attempt was abandoned, by a caller abort or a timeout, has its body cancelled in whichever loop stopped waiting. A transport that never answers is permitted. |
 | P4 · `ReplayIsComplete` | A replayable body has a fresh template for each dispatch. A disturbed body fails before a partial replay. |
-| P5 · `WriteOutcomeSound` | A write applied on any attempt cannot classify as definitely failed on the raw, promoted or mapped add-on error. This prevents a misleading invitation to repeat it. |
+| P5 · `WriteOutcomeSound` | A write applied on any attempt cannot classify as definitely failed on the raw, promoted or mapped add-on error. This prevents a misleading invitation to repeat it. It covers a 2xx whose body was cut off, a connection that was never made and a timeout whose attempt the transport held unsent (a request pacer's queue); the last two are definitely failed only when no earlier attempt of the write was ambiguous. |
 | P5b · `ErrorBodyKeepsStatus` | Failure to read the final HTTP error body retains its 4xx/5xx class while the attempt signal is live. |
-| P5c · `StrictDecodeKeepsStatus` | With strict decoding, a 2xx body that is malformed, mislabelled or unreadable rejects with its HTTP context. It is never returned as text and never surfaces as the bare read failure. |
+| P5c · `StrictDecodeKeepsStatus` | With strict decoding, a 2xx body that is malformed or mislabelled rejects with its HTTP context. It is never returned as text. |
+| P5d · `BodyCutKeepsStatus` | In either decoding mode, a 2xx whose body read fails rejects as a connection error that keeps its status. It never surfaces as the bare read failure or as a decode error. |
+| P5e · `BodyCutEndsWrite` | A write whose 2xx arrived and whose body was then cut off is never dispatched again, mutation retry opt-in or not: the answer says it applied. |
 | P6 · `BlockedRedirectIsTerminal` | No later dispatch follows a blocked redirect, even when timeout wins during an async error hook. |
 
 `TypeOK` checks model types and has no product mutant.
@@ -92,9 +94,10 @@ These hold whatever a garbage collector takes, at any step, for typed calls, `cl
 | `FairRefusal`, `OnlyLighterMayDisplace` | An eligible lighter caller is refused, or a caller tied for the largest count displaces a peer. |
 | `HeaviestEviction` | A victim comes from a holder below the largest count, below the greatest bytes at that count, or out of insertion order within the selected holder. |
 | `BindingIsolation`, `ScopeRespected` | Another key/workspace burns the token, or mismatched tool, risk or business arguments authorize dispatch. |
-| `ConfirmationRecovery` | A foreign, consumed, evicted or unknown token is distinguishable from the others, or its refusal does not direct a read-back. An owner's expired or mismatched token reports the wrong reason. |
+| `ConfirmationRecovery` | A foreign, consumed, evicted, unknown or forgotten token is distinguishable from the others, or its refusal does not direct a read-back. An owner's expired token, whether still stored or pruned unused and remembered, or an owner's mismatched token reports the wrong reason. A token that executed is offered a fresh preview, which invites the same write again. |
+| `ExpiredMemoryBound` | The memory of tokens pruned unused at expiry grows beyond the store's entry limit. |
 | `ExpiryRespected`, `SingleUse`, `WrongCallBurnsToken` | An expired token dispatches, a token executes twice, or an owner mismatch leaves the token live. |
 
 ## MCP write recovery
 
-`DispatchedWriteRecovery` checks the read-back recovery override on an error envelope. Any dispatched write classified as unknown or possibly committed sets a sticky flag for that invocation. Lookups, previews without a write and definite failures leave it alone. An unrelated invocation can fail concurrently without inheriting the flag. A write Clockify acknowledged whose response could not be read or decoded reports the stage `applied_render_failed`, and no retry delay is offered for a write that may have applied.
+`DispatchedWriteRecovery` checks the read-back recovery override on an error envelope. Any dispatched write classified as unknown or possibly committed sets a sticky flag for that invocation. Lookups, previews without a write and definite failures leave it alone. An unrelated invocation can fail concurrently without inheriting the flag. A write Clockify acknowledged whose response could not be read or decoded reports the stage `applied_render_failed`, and no retry delay is offered for a write that may have applied. The override keeps an action the tool named only when that action is a read, and the 403 explanation added after `errorResult` keeps the read-back of a flagged invocation, so neither offers a write that may already have applied. A rate-limited read offers the same call again, with its arguments, unless its recovery names another tool; an invocation that is not a read never repeats itself, so a rate limit never offers again a write that may have applied.

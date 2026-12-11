@@ -82,7 +82,60 @@ function envelope(result: unknown): Record<string, unknown> {
 }
 
 describe("invoice line items", () => {
-    it("scales unitPrice to the item wire value and defaults applyTaxes to NONE", async () => {
+    // Measured 2026-12-10: the quantity is ×100 on the wire and the unit price is plain minor units, so
+    // {quantity: 100, unitPrice: 5000} prints 1.00 × 50.00 on the invoice.
+    async function addItem(calls: Calls, quantity: number, unitPrice: number) {
+        const client = await connect(context(calls));
+        return callGuarded(client, {
+            name: "clockify_invoices_items_add",
+            arguments: { invoiceId: "inv-1", description: "Consulting", itemType: "Service", quantity, unitPrice },
+        });
+    }
+
+    it("sends 3 × 50.00 as quantity 300 and unit price 5000, so the line prints 3.00 × 50.00", async () => {
+        const calls: Calls = {};
+        const res = await addItem(calls, 3, 5000);
+        expect(res.isError).toBeFalsy();
+        expect(calls.itemAdd?.[0]).toEqual({
+            workspaceId: "ws-1",
+            invoiceId: "inv-1",
+            body: { applyTaxes: "NONE", description: "Consulting", itemType: "Service", quantity: 300, unitPrice: 5000 },
+        });
+    });
+
+    it("sends 1.5 hours as quantity 150", async () => {
+        const calls: Calls = {};
+        const res = await addItem(calls, 1.5, 123456);
+        expect(res.isError).toBeFalsy();
+        expect(calls.itemAdd?.[0]).toMatchObject({ body: { quantity: 150, unitPrice: 123456 } });
+    });
+
+    it("refuses a quantity that rounds to 0.00 before sending it, since Clockify keeps hundredths", async () => {
+        const calls: Calls = {};
+        const res = await addItem(calls, 0.004, 5000);
+        expect(res.isError).toBe(true);
+        expect(envelope(res)).toMatchObject({ ok: false, error: { code: "invalid_request" } });
+        expect(JSON.stringify(envelope(res))).toContain("0.005");
+        expect(calls.itemAdd).toBeUndefined();
+    });
+
+    it.each([
+        [0.01, 1],
+        [0.005, 1],
+        [0.015, 2],
+    ])("sends the smallest billable quantities: %s as %s hundredth(s)", async (quantity, wire) => {
+        const calls: Calls = {};
+        const res = await addItem(calls, quantity, 5000);
+        expect(res.isError).toBeFalsy();
+        expect(calls.itemAdd?.[0]).toMatchObject({ body: { quantity: wire, unitPrice: 5000 } });
+    });
+
+    it("reports the line in units and minor units on the receipt", async () => {
+        const res = await addItem({}, 3, 5000);
+        expect(envelope(res).meta).toMatchObject({ item: { description: "Consulting", quantity: 3, unitPrice: 5000 } });
+    });
+
+    it("defaults applyTaxes to NONE and says the item has no id", async () => {
         const calls: Calls = {};
         const client = await connect(context(calls));
         const res = await callGuarded(client, {
@@ -96,17 +149,7 @@ describe("invoice line items", () => {
             },
         });
         expect(res.isError).toBeFalsy();
-        expect(calls.itemAdd?.[0]).toEqual({
-            workspaceId: "ws-1",
-            invoiceId: "inv-1",
-            body: {
-                applyTaxes: "NONE",
-                description: "Consulting",
-                itemType: "NEW DEFAULT",
-                quantity: 2,
-                unitPrice: 1500000,
-            },
-        });
+        expect(calls.itemAdd?.[0]).toMatchObject({ body: { applyTaxes: "NONE" } });
         const body = envelope(res);
         expect(body.entity).toBe("invoice_item");
         expect(body.changed).toBeUndefined();
@@ -118,7 +161,7 @@ describe("invoice line items", () => {
         ]);
     });
 
-    it("refuses a unitPrice whose wire value would leave the exact-integer envelope", async () => {
+    it("refuses a quantity whose wire value would leave the exact-integer envelope", async () => {
         const calls: Calls = {};
         const client = await connect(context(calls));
         const res = await client.callTool({
@@ -127,8 +170,8 @@ describe("invoice line items", () => {
                 invoiceId: "inv-1",
                 description: "Too big",
                 itemType: "NEW DEFAULT",
-                quantity: 1,
-                unitPrice: Number.MAX_SAFE_INTEGER,
+                quantity: Number.MAX_SAFE_INTEGER,
+                unitPrice: 1,
                 dry_run: true,
             },
         });

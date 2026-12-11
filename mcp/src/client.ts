@@ -15,6 +15,7 @@ import {
     ConfirmationTokenStore,
     type ConfirmationStore,
 } from "./orchestration/confirmation.js";
+import { rateLimitBudgetFetch } from "./rate-limit-budget.js";
 import { currentRequestSignal, requestSignalFetch } from "./request-cancellation.js";
 import { createWorkspaceAccessMemo, type WorkspaceAccessMemo } from "./role-access.js";
 import { MissingCredentialsError } from "./setup-error.js";
@@ -171,7 +172,7 @@ export function createContext(config: ClockifyContextConfig): Context {
         config.requestId === undefined ? undefined : requiredRequestId(config.requestId);
     const clientOptions = {
         ...(config.hooks === undefined ? {} : { hooks: config.hooks }),
-        fetch: requestSignalFetch(config.fetch ?? globalThis.fetch),
+        fetch: rateLimitBudgetFetch(requestSignalFetch(config.fetch ?? globalThis.fetch)),
         ...(requestId === undefined ? {} : { requestId: () => requestId }),
         ...(config.timeoutInSeconds === undefined
             ? {}

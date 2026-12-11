@@ -22,6 +22,7 @@ const TESTS = {
     active_resource_delete_blocked: "wrapper/tests/error-code-wiring.test.ts",
     manual_time_tracking_disabled: "wrapper/tests/error-code-wiring.test.ts",
     entry_locked: "wrapper/tests/error-code-wiring.test.ts",
+    entry_approved: "wrapper/tests/error-code-wiring.test.ts",
     dead_route: null,
     name_reserved_after_delete: null,
     error: "wrapper/tests/errors.test.ts",

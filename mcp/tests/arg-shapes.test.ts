@@ -305,7 +305,6 @@ describe("arg-shapes — end-to-end coercion through the MCP server", () => {
         expect((sched?.inputSchema.properties as Record<string, unknown>).page).toEqual({
             type: "integer",
             minimum: 1,
-            maximum: Number.MAX_SAFE_INTEGER,
             default: 1,
         });
         const work = tools.find((t) => t.name === "clockify_schedule_work");
@@ -318,7 +317,6 @@ describe("arg-shapes — end-to-end coercion through the MCP server", () => {
         expect((log?.inputSchema.properties as Record<string, unknown>).durationSeconds).toEqual({
             type: "integer",
             minimum: 1,
-            maximum: Number.MAX_SAFE_INTEGER,
             description: "If set with `end`, computes start = end - durationSeconds.",
         });
         const docs = tools.find((t) => t.name === "clockify_docs_search");

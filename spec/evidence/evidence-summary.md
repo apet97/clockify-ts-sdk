@@ -5,7 +5,7 @@ counts are not interchangeable:
 
 - **Inventory** (`spec/surface/openapi-operations.json`): 175 public operations exist.
 - **Live evidence** (`spec/evidence/live-evidence-manifest.json`): how each operation was proven against the pinned sandbox with an admin key: 134 live-success, 22 documented, 19 probe-documented. Only live-success records a successful request; the other two labels are the manifest's own and do not say a request was sent.
-- **Role matrix** (`spec/evidence/role-access-matrix.json`): 1179 observations of 196 cases, 9 settings profiles, four roles, on a TRIAL plan workspace. It covers 129 of the 175 operations; a case can add a query (`?hydrated=true`), counted here under its operation.
+- **Role matrix** (`spec/evidence/role-access-matrix.json`): 1211 observations of 218 cases, 9 settings profiles, four roles, on a TRIAL plan workspace. It covers 140 of the 175 operations; a case can add a query (`?hydrated=true`), counted here under its operation.
 
 Roles: the HTTP statuses each role got for the operation across the profiles measured. Profiles: the letters of
 the settings profiles with an observation (see the matrix). Not measured: what was left out for that operation,
@@ -29,13 +29,13 @@ observation on the trial workspace says nothing about another plan.
 | `POST /workspaces/{workspaceId}/approval-requests/users/{userId}` | probe-documented | owner 201, member 403, PM 403, TM 201 | a | no manifest live-success (the role matrix has a 2xx) |
 | `POST /workspaces/{workspaceId}/approval-requests/users/{userId}/{type}` | probe-documented | owner 201, member 403, PM 403, TM 201 | a | no manifest live-success (the role matrix has a 2xx) |
 | `POST /workspaces/{workspaceId}/approval-requests/users/{userId}/resubmit-entries-for-approval` | probe-documented | owner 200/400, member 400/403, PM 400/403, TM 200/400 | a | no manifest live-success (the role matrix has a 2xx) |
-| `POST /workspaces/{workspaceId}/audit-log` | documented | — | — | no manifest live-success; roles not measured |
+| `POST /workspaces/{workspaceId}/audit-log` | documented | owner 401 | a | no manifest live-success; no case for member, PM, TM |
 | `GET /workspaces/{workspaceId}/clients` | live-success (read-only) | owner 200, member 200, PM 200, TM 200 | abc | — |
 | `POST /workspaces/{workspaceId}/clients` | live-success (sandbox-mutation) | owner 201, member 201/403, PM 201/403, TM 201/403 | abc | — |
 | `DELETE /workspaces/{workspaceId}/clients/{clientId}` | live-success (sandbox-mutation) | owner 200, member 403, PM 403, TM 403 | a | — |
 | `GET /workspaces/{workspaceId}/clients/{clientId}` | live-success (sandbox-mutation) | owner 200, member 200, PM 200, TM 200 | a | — |
 | `PUT /workspaces/{workspaceId}/clients/{clientId}` | live-success (sandbox-mutation) | owner 200, member 403, PM 403, TM 403 | a | — |
-| `PUT /workspaces/{workspaceId}/cost-rate` | documented | member 403, PM 403, TM 403 | a | no manifest live-success; owner skipped (prerequisite_missing) |
+| `PUT /workspaces/{workspaceId}/cost-rate` | documented | owner 200, member 403, PM 403, TM 403 | a | no manifest live-success (the role matrix has a 2xx) |
 | `GET /workspaces/{workspaceId}/custom-fields` | live-success (read-only) | owner 200, member 200, PM 200, TM 200 | a | — |
 | `POST /workspaces/{workspaceId}/custom-fields` | live-success (sandbox-mutation) | — | — | roles not measured |
 | `DELETE /workspaces/{workspaceId}/custom-fields/{customFieldId}` | live-success (sandbox-mutation) | — | — | roles not measured |
@@ -59,21 +59,21 @@ observation on the trial workspace says nothing about another plan.
 | `DELETE /workspaces/{workspaceId}/holidays/{holidayId}` | live-success (sandbox-mutation) | — | — | roles not measured |
 | `PUT /workspaces/{workspaceId}/holidays/{holidayId}` | live-success (sandbox-mutation) | — | — | roles not measured |
 | `GET /workspaces/{workspaceId}/holidays/in-period` | live-success (read-only) | owner 200, member 200, PM 200, TM 200 | a | — |
-| `PUT /workspaces/{workspaceId}/hourly-rate` | documented | member 403, PM 403, TM 403 | a | no manifest live-success; owner skipped (prerequisite_missing) |
+| `PUT /workspaces/{workspaceId}/hourly-rate` | documented | owner 200, member 403, PM 403, TM 403 | a | no manifest live-success (the role matrix has a 2xx) |
 | `GET /workspaces/{workspaceId}/invoices` | live-success (read-only) | owner 200, member 403, PM 403, TM 403 | a | — |
 | `POST /workspaces/{workspaceId}/invoices` | live-success (sandbox-mutation) | owner 201, member 403, PM 403, TM 403 | a | — |
 | `DELETE /workspaces/{workspaceId}/invoices/{invoiceId}` | live-success (sandbox-mutation) | — | — | roles not measured |
 | `GET /workspaces/{workspaceId}/invoices/{invoiceId}` | live-success (sandbox-mutation) | owner 400, member 403, PM 403, TM 403 | a | — |
-| `PUT /workspaces/{workspaceId}/invoices/{invoiceId}` | live-success (sandbox-mutation) | — | — | roles not measured |
-| `POST /workspaces/{workspaceId}/invoices/{invoiceId}/duplicate` | probe-documented | — | — | no manifest live-success; roles not measured |
+| `PUT /workspaces/{workspaceId}/invoices/{invoiceId}` | live-success (sandbox-mutation) | owner 200 | a | no case for member, PM, TM |
+| `POST /workspaces/{workspaceId}/invoices/{invoiceId}/duplicate` | probe-documented | owner 201 | a | no manifest live-success (the role matrix has a 2xx); no case for member, PM, TM |
 | `GET /workspaces/{workspaceId}/invoices/{invoiceId}/export` | live-success (sandbox-mutation) | — | — | roles not measured |
-| `POST /workspaces/{workspaceId}/invoices/{invoiceId}/items` | probe-documented | — | — | no manifest live-success; roles not measured |
-| `DELETE /workspaces/{workspaceId}/invoices/{invoiceId}/items/{order}` | documented | — | — | no manifest live-success; roles not measured |
+| `POST /workspaces/{workspaceId}/invoices/{invoiceId}/items` | probe-documented | owner 200, member 403, PM 403, TM 403 | a | no manifest live-success (the role matrix has a 2xx) |
+| `DELETE /workspaces/{workspaceId}/invoices/{invoiceId}/items/{order}` | documented | owner 200 | a | no manifest live-success (the role matrix has a 2xx); no case for member, PM, TM |
 | `POST /workspaces/{workspaceId}/invoices/{invoiceId}/items/import` | probe-documented | — | — | no manifest live-success; roles not measured |
-| `GET /workspaces/{workspaceId}/invoices/{invoiceId}/payments` | live-success (sandbox-mutation) | — | — | roles not measured |
-| `POST /workspaces/{workspaceId}/invoices/{invoiceId}/payments` | probe-documented | — | — | no manifest live-success; roles not measured |
-| `DELETE /workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}` | probe-documented | — | — | no manifest live-success; roles not measured |
-| `PATCH /workspaces/{workspaceId}/invoices/{invoiceId}/status` | probe-documented | — | — | no manifest live-success; roles not measured |
+| `GET /workspaces/{workspaceId}/invoices/{invoiceId}/payments` | live-success (sandbox-mutation) | owner 200 | a | no case for member, PM, TM |
+| `POST /workspaces/{workspaceId}/invoices/{invoiceId}/payments` | probe-documented | owner 201 | a | no manifest live-success (the role matrix has a 2xx); no case for member, PM, TM |
+| `DELETE /workspaces/{workspaceId}/invoices/{invoiceId}/payments/{paymentId}` | probe-documented | owner 200 | a | no manifest live-success (the role matrix has a 2xx); no case for member, PM, TM |
+| `PATCH /workspaces/{workspaceId}/invoices/{invoiceId}/status` | probe-documented | owner 200/400 | a | no manifest live-success (the role matrix has a 2xx); no case for member, PM, TM |
 | `POST /workspaces/{workspaceId}/invoices/info` | live-success (read-only) | owner 200, member 403, PM 403, TM 403 | a | — |
 | `GET /workspaces/{workspaceId}/invoices/settings` | live-success (read-only) | — | — | roles not measured |
 | `PUT /workspaces/{workspaceId}/invoices/settings` | documented | — | — | no manifest live-success; roles not measured |
@@ -134,15 +134,15 @@ observation on the trial workspace says nothing about another plan.
 | `GET /workspaces/{workspaceId}/templates/{templateId}` | documented | — | — | no manifest live-success; roles not measured |
 | `PATCH /workspaces/{workspaceId}/templates/{templateId}` | documented | — | — | no manifest live-success; roles not measured |
 | `POST /workspaces/{workspaceId}/time-entries` | live-success (sandbox-mutation) | owner 201/400, member 201/400, PM 201/400, TM 201/400 | abdf | — |
-| `DELETE /workspaces/{workspaceId}/time-entries/{timeEntryId}` | live-success (sandbox-mutation) | owner 204, member 204, PM 204, TM 204 | abdg | — |
+| `DELETE /workspaces/{workspaceId}/time-entries/{timeEntryId}` | live-success (sandbox-mutation) | owner 204, member 204/403, PM 204, TM 204 | abdg | — |
 | `GET /workspaces/{workspaceId}/time-entries/{timeEntryId}` | live-success (sandbox-mutation) | owner 200, member 200, PM 200, TM 200 | abd | — |
-| `PUT /workspaces/{workspaceId}/time-entries/{timeEntryId}` | live-success (sandbox-mutation) | owner 200, member 200/403, PM 200/403, TM 200/403 | abdg | — |
+| `PUT /workspaces/{workspaceId}/time-entries/{timeEntryId}` | live-success (sandbox-mutation) | owner 200/403, member 200/403, PM 200/403, TM 200/403 | abdg | — |
 | `POST /workspaces/{workspaceId}/time-entries/batch` | live-success (read-only) | owner 200, member 200, PM 200, TM 200 | a | — |
 | `PATCH /workspaces/{workspaceId}/time-entries/invoiced` | live-success (sandbox-mutation) | — | — | roles not measured |
 | `GET /workspaces/{workspaceId}/time-entries/status/in-progress` | live-success (read-only) | owner 200, member 200/403, PM 200/403, TM 200/403 | abd | — |
 | `POST /workspaces/{workspaceId}/time-off/balance/assignment` | live-success (sandbox-mutation) | owner 201, member 403, PM 403, TM 403 | a | — |
-| `DELETE /workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}` | live-success (sandbox-mutation) | — | — | roles not measured |
-| `PUT /workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}` | live-success (sandbox-mutation) | — | — | roles not measured |
+| `DELETE /workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}` | live-success (sandbox-mutation) | owner 200, member 403, PM 403, TM 403 | a | — |
+| `PUT /workspaces/{workspaceId}/time-off/balance/assignment/{balanceAssignmentId}/user/{userId}/policy/{policyId}` | live-success (sandbox-mutation) | owner 204, member 403, PM 403, TM 403 | a | — |
 | `GET /workspaces/{workspaceId}/time-off/balance/assignment/user/{userId}/policy/{policyId}` | live-success (read-only) | owner 200, member 403, PM 403, TM 200 | a | — |
 | `GET /workspaces/{workspaceId}/time-off/balance/policy/{policyId}` | live-success (sandbox-mutation) | owner 200, member 200, PM 200, TM 200 | a | — |
 | `PATCH /workspaces/{workspaceId}/time-off/balance/policy/{policyId}` | probe-documented | owner 204, member 403, PM 403, TM 403 | a | no manifest live-success (the role matrix has a 2xx) |

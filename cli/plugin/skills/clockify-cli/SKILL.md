@@ -8,6 +8,16 @@ description: Read and change Clockify data from a shell or script with the clk11
 `clk115` covers all 175 public Clockify operations. Only `auth login` prompts, and only on a terminal, so every other
 command is safe in scripts.
 
+## When the command line costs fewer tokens than MCP
+
+Both reach the same workspace. Choose by task:
+
+- Listing or exporting records that nothing changes: the MCP list tools return whole records, while `--fields` and
+  `--output csv` print only the columns you name.
+- A report the user only reads: `clk115 reports summary` and `clk115 reports detailed` need no schema lookup.
+- Many writes from a file: `clk115 batch` checks every row before the first request.
+- One write that the user reviews first: use the MCP preview when the server is connected, or `--dry-run` here.
+
 ## Before the first call
 
 ```sh
@@ -41,7 +51,8 @@ clk115 entries list --output csv --fields id,description,start > entries.csv
 
 `--json` prints one document, `--output ndjson` one line per record, `--output csv` a spreadsheet.
 `--fields a,b.c` keeps only those fields. Use it: full records are large. A `WARN Unknown --fields` on stderr names the
-fields there are. `reports detailed` reads one page; it warns when the page is full.
+fields there are. `reports detailed` reads one page; it warns when the page is full. A report that the role may not
+see amounts for runs again without them, with a warning that says so.
 
 ## Write
 
@@ -63,7 +74,8 @@ clk115 batch @rows.ndjson --on-error continue > results.ndjson
 
 A row is `{"operation":"tags.create","body":{"name":"focus"},"id":"row-1"}`. A result has an `outcome`:
 `ok`, `rejected` (nothing changed), `unknown` (it may have applied), `failed` (a read) or `skipped` (not sent).
-The batch waits out a rate limit of up to a minute. A longer one stops it, and `skipped` rows are safe to send later.
+A write with the outcome `unknown` stops the batch, also with `--on-error continue`. The batch waits out a rate limit of
+up to a minute. A longer one stops it, and `skipped` rows are safe to send later.
 
 ## When it fails
 

@@ -15,16 +15,16 @@
 - `applyTaxes` (`ClockifyApi.ApplyTaxes`, required)
 - `description` (`string`, required) — Represents an invoice item description.
 - `itemType` (`string`, required) — Represents an item type.
-- `quantity` (`number`, required) — Represents an item quantity.
-- `unitPrice` (`number`, required) — Represents an item unit price.
+- `quantity` (`number`, required) — Quantity x100 (100 = 1.00).
+- `unitPrice` (`number`, required) — Minor units (5000 = 50.00).
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
 - `invoiceId` (`string`, required) — Represents an invoice identifier across the system.
 - `body` (`AddInvoiceItemRequestBody`, required)
 - `applyTaxes` (`ClockifyApi.ApplyTaxes`, required)
 - `description` (`string`, required) — Represents an invoice item description.
 - `itemType` (`string`, required) — Represents an item type.
-- `quantity` (`number`, required) — Represents an item quantity.
-- `unitPrice` (`number`, required) — Represents an item unit price.
+- `quantity` (`number`, required) — Quantity x100 (100 = 1.00).
+- `unitPrice` (`number`, required) — Minor units (5000 = 50.00).
 
 ### `delete`
 

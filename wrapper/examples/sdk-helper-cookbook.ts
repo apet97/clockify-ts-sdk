@@ -3,7 +3,7 @@ import { runComposition } from "@apet97/clockify115-sdk/compose";
 import { resolvePeriod } from "@apet97/clockify115-sdk/dates";
 import { archiveThenDeleteProject, ensureTag } from "@apet97/clockify115-sdk/ensure";
 import { listExpensesFiltered, type ExpenseListFetcher } from "@apet97/clockify115-sdk/expense-list";
-import { toMinor, invoiceItemUnitPriceToWire } from "@apet97/clockify115-sdk/money";
+import { toMinor, invoiceItemToWire } from "@apet97/clockify115-sdk/money";
 import { detailedFilter } from "@apet97/clockify115-sdk/reports";
 import { resolveEntityRef } from "@apet97/clockify115-sdk/resolve";
 
@@ -53,7 +53,7 @@ const resolvedProject = await resolveEntityRef(
 if (!resolvedProject.ok) throw new Error(resolvedProject.clarify.clarify);
 
 const cents = toMinor(129.5, "major");
-const invoiceUnitPrice = invoiceItemUnitPriceToWire(cents);
+const invoiceLine = invoiceItemToWire({ quantity: 1.5, unitPrice: cents });
 const lastWeek = resolvePeriod(new Date("2026-06-19T12:00:00.000Z"), "last_week");
 
 const reportFilter = detailedFilter({ page: 1, pageSize: 50 });
@@ -98,7 +98,7 @@ console.log({
     deleteResult,
     archiveOrder,
     projectId: resolvedProject.id,
-    invoiceUnitPrice,
+    invoiceLine,
     lastWeek,
     reportPage: reportFilter.page,
     archivedCount: archivedProjects.ok.length,

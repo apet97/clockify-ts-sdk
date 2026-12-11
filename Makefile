@@ -19,6 +19,7 @@
 	readme-tables readme-tables-drift changelog-drift docs-counts doc-integrity docs-quality \
 	wrapper-gates cli-gates mcp-gates \
 	ci-contract release-scripts performance-budgets performance-receipt sandbox-key-health mock-clockify \
+	operational-qualification operational-benchmark \
 	coverage coverage-run mutation mutation-ci size size-run
 
 help:
@@ -29,6 +30,9 @@ help:
 	'  make perfect-fast     scripts/verify.mjs fast: codegen, build, lint, type-check, tests, pack snapshot, perf.' \
 	'  make perfect-full     contract-gates + release-proof + scripts/verify.mjs full.' \
 	'  make formal-verify    TLA+ models: formal/sync.test.mjs, then formal/verify.mjs.' \
+	'' \
+	'Local loopback measurements of the built SDK (scripts/qualification/README.md):' \
+	'  make operational-qualification  operational-benchmark' \
 	'' \
 	'Credentialed (sandbox only, never in an offline aggregate):' \
 	'  make perfect-live  live-differential  live-evidence-campaign  mcp-remote-live-proof' \
@@ -64,7 +68,7 @@ formal-verify:
 live-harness-tests:
 	node --test scripts/live/orchestrator.test.mjs scripts/live/cleanup.test.mjs \
 		scripts/live/project-update-omission-probe.test.mjs scripts/lib/live-differential.test.mjs \
-		scripts/live/role-access-probe.test.mjs
+		scripts/live/role-access-probe.test.mjs scripts/live/write-semantics-round.test.mjs
 perfect-live: live-harness-tests sdk-wrapper-build
 	node scripts/run-live-proof.mjs
 
@@ -113,7 +117,7 @@ generated-edit-check:
 	node scripts/check-no-generated-edits.mjs
 
 openapi-lint:
-	node --test scripts/lib/spec-provenance.test.mjs scripts/lint-openapi-contract.test.mjs
+	node --test scripts/lib/spec-provenance.test.mjs scripts/lint-openapi-contract.test.mjs scripts/spec-measured-notes.test.mjs
 	node scripts/lint-openapi-contract.mjs
 pagination-coverage:
 	node --test scripts/check-pagination-coverage.test.mjs
@@ -204,6 +208,15 @@ env-contract:
 dependency-boundary:
 	node --test scripts/check-dependency-boundary.test.mjs scripts/check-coverage-floor.test.mjs
 	node scripts/check-dependency-boundary.mjs
+.PHONY: mcp-agent-qualification
+# Scripted intents against the role-aware mock: outcome classes, state checks and context cost, with a receipt.
+mcp-agent-qualification:
+	mkdir -p output/agent-qualification
+	cd mcp && CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' AGENT_QUALIFICATION_RECEIPT=../output/agent-qualification/receipt.json npx vitest run --maxWorkers=1 tests/agent-qualification
+	node mcp/scripts/agent-qualification-summary.mjs output/agent-qualification/receipt.json > output/agent-qualification/summary.md
+	node --test scripts/check-mcp-result-budget.test.mjs
+	node scripts/check-mcp-result-budget.mjs output/agent-qualification/receipt.json
+
 .PHONY: mcp-context-budget
 mcp-context-budget: sdk-wrapper-build
 	npm run build -w @apet97/clockify115-mcp
@@ -327,6 +340,14 @@ performance-budgets:
 	node scripts/check-performance-budgets.mjs
 performance-receipt:
 	node scripts/check-performance-budgets.mjs --write-receipt
+
+# Local loopback measurements of the built SDK (wrapper/dist); see scripts/qualification/README.md.
+# Neither target is part of an aggregate, and neither sends a request off 127.0.0.1.
+QUALIFICATION_ARGS ?= --size full --runs 5 --variants default,heap128
+operational-qualification:
+	CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' node --test scripts/qualification/qualification.test.mjs
+operational-benchmark:
+	CLOCKIFY_API_KEY='' CLOCKIFY_WORKSPACE_ID='' node scripts/qualification/run.mjs $(QUALIFICATION_ARGS)
 
 coverage: sdk-codegen
 	$(MAKE) --no-print-directory coverage-run

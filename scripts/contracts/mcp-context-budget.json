@@ -2,37 +2,37 @@
   "surfaces": {
     "lean": {
       "tools": 25,
-      "proxyTokens": 3917,
-      "modelBytes": 16094,
-      "wireBytes": 26440,
-      "toolProxyTokens": 648
+      "proxyTokens": 3312,
+      "modelBytes": 14037,
+      "wireBytes": 24383,
+      "toolProxyTokens": 638
     },
     "full": {
       "tools": 165,
-      "proxyTokens": 33197,
-      "modelBytes": 135084,
-      "wireBytes": 202889,
-      "toolProxyTokens": 1633
+      "proxyTokens": 29714,
+      "modelBytes": 123468,
+      "wireBytes": 191273,
+      "toolProxyTokens": 1602
     },
     "lean,reports": {
       "tools": 35,
-      "proxyTokens": 12474,
-      "modelBytes": 49622,
-      "wireBytes": 64258,
-      "toolProxyTokens": 1633
+      "proxyTokens": 11545,
+      "modelBytes": 46412,
+      "wireBytes": 61048,
+      "toolProxyTokens": 1602
     },
     "lean,group:reports": {
       "tools": 30,
-      "proxyTokens": 10815,
-      "modelBytes": 42930,
-      "wireBytes": 55518,
-      "toolProxyTokens": 1633
+      "proxyTokens": 10063,
+      "modelBytes": 40325,
+      "wireBytes": 52913,
+      "toolProxyTokens": 1602
     },
     "full,group:api": {
       "tools": 340,
-      "proxyTokens": 86967,
-      "modelBytes": 375764,
-      "wireBytes": 567484,
+      "proxyTokens": 83569,
+      "modelBytes": 364452,
+      "wireBytes": 556172,
       "toolProxyTokens": 2723
     }
   },
@@ -70,6 +70,10 @@
       "recallDefault": 0.8809523809523809
     }
   },
+  "searchResultP95ProxyTokens": {
+    "3": 4018,
+    "5": 5479
+  },
   "workflows": {
     "lean": {
       "Log time by project name": {
@@ -98,15 +102,15 @@
       },
       "Archive a project": {
         "roundTrips": 2,
-        "discoveryProxyTokens": 1054
+        "discoveryProxyTokens": 952
       },
       "Add a user to a group": {
         "roundTrips": 2,
-        "discoveryProxyTokens": 747
+        "discoveryProxyTokens": 645
       },
       "Run a summary report": {
         "roundTrips": 2,
-        "discoveryProxyTokens": 3394
+        "discoveryProxyTokens": 3386
       }
     },
     "full": {
@@ -174,11 +178,11 @@
       },
       "Archive a project": {
         "roundTrips": 2,
-        "discoveryProxyTokens": 1054
+        "discoveryProxyTokens": 952
       },
       "Add a user to a group": {
         "roundTrips": 2,
-        "discoveryProxyTokens": 747
+        "discoveryProxyTokens": 645
       },
       "Run a summary report": {
         "roundTrips": 1,
@@ -212,11 +216,11 @@
       },
       "Archive a project": {
         "roundTrips": 2,
-        "discoveryProxyTokens": 1054
+        "discoveryProxyTokens": 952
       },
       "Add a user to a group": {
         "roundTrips": 2,
-        "discoveryProxyTokens": 747
+        "discoveryProxyTokens": 645
       },
       "Run a summary report": {
         "roundTrips": 1,

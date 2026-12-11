@@ -33,9 +33,12 @@
       "live-returned optional response fields (project, time entry, summary/shared/attendance/expense reports, template)",
       "UpdateTimeOffPolicyRequest.toilSyncMethod enum",
       "WebhookLogsRequest.sortByNewest nullable",
-      "descriptions for 63 previously empty parameters and documented non-breaking live requirements"
+      "descriptions for 63 previously empty parameters and documented non-breaking live requirements",
+      "ResubmitApprovalRequestRequest: the two resubmit routes require type (TIMESHEET or EXPENSE), measured live 2026-12-09 in spec/evidence/role-access-matrix.json",
+      "invoice item encoding (quantity x100, unitPrice plain minor units) in 15 raw-unit notes and the item schemas, measured live 2026-12-10",
+      "start/end on the user time-entry list read as wall-clock time in the user's zone with the Z ignored: inferred from 7 Z-suffixed windows for one user in one zone (America/Los_Angeles), measured live 2026-12-10; numeric offsets not measured"
     ],
-    "sha256": "91fb4ce4b605a4cb6da883d1b1483a64ded6c916c37ae1b07dec6918d0f5f6be",
-    "bytes": 803902
+    "sha256": "6b5d7da8e0445b7bd3b9856eb7c80406c94675beaf0fff1937140acdcf2fe91d",
+    "bytes": 805094
   }
 }

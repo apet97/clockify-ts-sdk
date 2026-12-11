@@ -5,7 +5,7 @@ import { invoiceUpdateBodyFromExisting } from "../invoice-body.js";
 import {
     CLOCKIFY_AMOUNT_UNITS,
     expenseAmountToWire,
-    invoiceItemUnitPriceToWire,
+    invoiceItemToWire,
     toMinor,
 } from "../money.js";
 import type { ClockifyApi } from "../requests.js";
@@ -69,8 +69,8 @@ describe("wire shape (wrapper helpers)", () => {
         expect(toMinor(19.99, "major")).toBe(1999);
     });
 
-    it("invoice item unitPrice is the third scale (minor×100), not plain minor", () => {
-        expect(invoiceItemUnitPriceToWire(100000)).toBe(10000000);
+    it("invoice item: quantity is ×100 on the wire and unitPrice is plain minor units (measured 2026-12-10)", () => {
+        expect(invoiceItemToWire({ quantity: 1, unitPrice: 100000 })).toEqual({ quantity: 100, unitPrice: 100000 });
     });
 
     it("invoice payment create returns the invoice doc (not the payment); list returns payments", () => {

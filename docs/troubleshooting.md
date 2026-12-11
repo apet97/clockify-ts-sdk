@@ -10,7 +10,7 @@ Meaning: The request is malformed, missing required fields, or locally invalid b
 
 Retryable: no
 
-Recovery: Fix the request fields, IDs, dates, pagination values, or enum values, then retry. For "Approval period has changed", send the period matching the workspace's approvalSettings.approvalPeriod (expense approvals: expenseApprovalSettings.approvalPeriod); read it from the workspace settings first.
+Recovery: Fix the request fields, IDs, dates, pagination values, or enum values, then retry. For "Approval period has changed", send the period matching the workspace's approvalSettings.approvalPeriod (expense approvals: expenseApprovalSettings.approvalPeriod); read it from the workspace settings first. For "Not explicitly possible to change to this status" on an invoice, record a payment of the balance instead: Clockify sets PAID and PARTIALLY_PAID from the payments.
 
 Surfaces: sdk, cli, mcp
 
@@ -151,6 +151,16 @@ Meaning: The time entry or expense falls inside a locked period (lock time entri
 Retryable: no
 
 Recovery: Write to a date outside the locked period, or ask a workspace owner or admin (who bypass the lock) to make the change or move the lock date; retrying the same write does not help.
+
+Surfaces: sdk, cli, mcp
+
+## `entry_approved`
+
+Meaning: The time entry falls inside an approved timesheet period: Clockify answers HTTP 403 "Can't edit approved time entry." (code 4005) to its edit or delete, for every role, the workspace owner included. A GET of the entry still shows isLocked false, so only the refusal tells.
+
+Retryable: no
+
+Recovery: Withdraw the approval of that period first, then edit or delete the entry. Whoever approves the timesheet can withdraw it: the workspace owner, an admin, or the manager role that holds "Approve timesheets"; ask one of them if that is not you. A new entry can still be added to the period. Retrying the same write does not help.
 
 Surfaces: sdk, cli, mcp
 

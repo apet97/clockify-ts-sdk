@@ -1,11 +1,11 @@
 {
   "repositoryUrl": "https://github.com/apet97/clockify-ts-sdk",
-  "commit": "7701dabfad6b9b1b3c9801a6f7cfeb89e7bbb4ba",
+  "commit": "f20fd1a694a627aebc0fc9bab77303762206e82b",
   "sourcePath": "spec/corrected/clockify.corrected.openapi.yaml",
-  "sourceBytes": 803902,
-  "sourceSha256": "91fb4ce4b605a4cb6da883d1b1483a64ded6c916c37ae1b07dec6918d0f5f6be",
+  "sourceBytes": 805094,
+  "sourceSha256": "6b5d7da8e0445b7bd3b9856eb7c80406c94675beaf0fff1937140acdcf2fe91d",
   "composerPath": "spec/corrected/local-spec-provenance.json",
-  "composerSha256": "7ee7d68912a4c22d7f03f9e677bbbcc8949d7ba75ff0f525f0120d43c7fc0a62",
+  "composerSha256": "0831c5a46c240e45d961837a963357b2e0bca3cb40a6a468e351bf3c88f5e64f",
   "approvedBy": "apet97",
-  "approvedAt": "2026-12-02T18:58:19Z"
+  "approvedAt": "2026-12-10T18:31:25Z"
 }

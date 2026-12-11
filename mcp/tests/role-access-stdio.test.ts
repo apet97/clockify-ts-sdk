@@ -1,58 +1,14 @@
-import path from "node:path";
+import { describe, expect, it } from "vitest";
 
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { afterEach, describe, expect, it } from "vitest";
+import { MOCK_ROLE_FIXTURES as FX } from "../../scripts/mock-clockify-server.mjs";
 
-import { createMockClockifyServer, MOCK_ROLE_FIXTURES as FX, type MockClockifyServer } from "../../scripts/mock-clockify-server.mjs";
+import { stdioSessions } from "./stdio-session.js";
 
 // A script drives the server over stdio the way Code Mode does: it calls a tool, reads structuredContent,
 // branches on the error code and takes the route the recovery names. Clockify is the role-aware mock, which
 // answers as the live API answered each role in spec/evidence/role-access-matrix.json.
 
-const MCP_ENTRY = path.resolve(import.meta.dirname, "../src/index.ts");
-const MCP_ROOT = path.resolve(import.meta.dirname, "..");
-const MATRIX = path.resolve(import.meta.dirname, "../../spec/evidence/role-access-matrix.json");
-
-type Envelope = {
-    ok: boolean;
-    data?: Record<string, unknown>;
-    ids?: Record<string, string>;
-    warnings?: Array<{ code: string }>;
-    next?: Array<{ tool: string; args?: Record<string, unknown> }>;
-    error?: { code: string; message: string; status?: number };
-    recovery?: { hint?: string; tool?: string; args?: Record<string, unknown>; retryable?: boolean };
-};
-
-let close: () => Promise<void> = async () => {};
-afterEach(async () => {
-    await close();
-    close = async () => {};
-});
-
-async function session(role: "member" | "project_manager" | "team_manager", profile: string) {
-    const mock: MockClockifyServer = createMockClockifyServer({ roleProfile: { matrix: MATRIX, role, profile } });
-    const baseUrl = await mock.listen(0);
-    const env: Record<string, string> = {};
-    for (const [key, value] of Object.entries(process.env)) if (value !== undefined) env[key] = value;
-    Object.assign(env, {
-        CLOCKIFY_API_KEY: "mock-api-key-for-role-tests",
-        CLOCKIFY_WORKSPACE_ID: mock.workspaceId,
-        CLOCKIFY_BASE_URL: baseUrl,
-        CLOCKIFY_MCP_TOOLS: "full",
-    });
-    const transport = new StdioClientTransport({ command: process.execPath, args: ["--import", "tsx", MCP_ENTRY], cwd: MCP_ROOT, env });
-    const client = new Client({ name: "role-code-mode-test", version: "0.0.0" });
-    await client.connect(transport);
-    close = async () => {
-        await client.close();
-        await mock.close();
-    };
-    const call = async (name: string, args: Record<string, unknown> = {}): Promise<Envelope> =>
-        (await client.callTool({ name, arguments: args })).structuredContent as unknown as Envelope;
-    const served = () => mock.requests.map((request) => `${request.method} ${request.status} ${request.case ?? "-"}`);
-    return { call, served, mock };
-}
+const session = stdioSessions({ clientName: "role-code-mode-test" });
 
 const yesterdayAt = (hour: number) => {
     const day = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);

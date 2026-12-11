@@ -492,12 +492,15 @@ export function registerDiscoveryTools(server: McpServer, selection: ToolCategor
                     ...(includeSchema ? { inputSchema } : { describe: tool }),
                 };
             });
+            // When the 10 kB budget ran out, the best match without a schema comes with the search that returns it;
+            // the others name themselves in describe.
+            const omitted = matches.find((match) => "describe" in match);
             return successResult(
                 SEARCH_TOOL_NAME,
                 { matches },
                 undefined,
                 matches.length
-                    ? {}
+                    ? omitted ? { next: [{ tool: SEARCH_TOOL_NAME, args: { query: omitted.tool } }] } : {}
                     : {
                           next: [
                               {

@@ -243,6 +243,15 @@ describe("errorResult", () => {
         expect(MCP_RESULT_OUTPUT_SCHEMA.safeParse(parsed).success).toBe(true);
     });
 
+    it("says entry_approved only for Clockify's 403 code 4005, not for the same words without that code", () => {
+        const code = (body: unknown) =>
+            JSON.parse((errorResult("clockify_entries_update", new ClockifyApiError({ statusCode: 403, body })).content[0] as { text: string }).text)
+                .error.code;
+        expect(code({ code: 4005, message: "Can't edit approved time entry." })).toBe("entry_approved");
+        expect(code({ message: "Can't edit approved time entry." })).toBe("auth_or_permission");
+        expect(code({ code: 501, message: "Can't edit approved time entry." })).toBe("auth_or_permission");
+    });
+
     it("omits status and serverCode when the failure has neither", () => {
         const parsed = JSON.parse(
             (errorResult("x", new Error("webhook URL must use HTTPS")).content[0] as { text: string }).text,

@@ -1,3 +1,4 @@
+import { ClockifyApiError } from "@apet97/clockify115-sdk";
 import { describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";
@@ -291,6 +292,83 @@ describe("clockify_users_set_status", () => {
         expect(preview.isError).toBeFalsy();
         expect(typeof confirmationToken(preview)).toBe("string");
         expect(captured.statusCalls).toEqual([]);
+    });
+
+    it("answers a request for the status the member already has as unchanged, not as a failure", async () => {
+        const captured: Captured = { currentUserCalls: [], listCalls: [], statusCalls: [] };
+        const client = await connect(
+            context(captured, {
+                updateUserStatus: async (request) => {
+                    captured.statusCalls.push(request);
+                    throw new ClockifyApiError({ statusCode: 400, body: { message: "Membership status already ACTIVE", code: 501 } });
+                },
+            }),
+        );
+        const args = { userId: BOB, status: "ACTIVE" };
+        const preview = await client.callTool({ name: "clockify_users_set_status", arguments: { ...args, dry_run: true } });
+        const executed = await client.callTool({
+            name: "clockify_users_set_status",
+            arguments: { ...args, confirm_token: confirmationToken(preview) },
+        });
+
+        expect(executed.isError).toBeFalsy();
+        const json = envelope(executed);
+        expect(json).toMatchObject({
+            ok: true,
+            entity: "workspace_member",
+            ids: { workspaceId: "ws-1", userId: BOB },
+            data: { userId: BOB, status: "ACTIVE", unchanged: true },
+        });
+        expect(json.changed).toBeUndefined();
+        expect(captured.statusCalls).toEqual([{ workspaceId: "ws-1", userId: BOB, status: "ACTIVE" }]);
+    });
+
+    it("keeps a refusal that names another status a failure", async () => {
+        const captured: Captured = { currentUserCalls: [], listCalls: [], statusCalls: [] };
+        const client = await connect(
+            context(captured, {
+                updateUserStatus: async () => {
+                    throw new ClockifyApiError({ statusCode: 400, body: { message: "Membership status already INACTIVE", code: 501 } });
+                },
+            }),
+        );
+        const args = { userId: BOB, status: "ACTIVE" };
+        const preview = await client.callTool({ name: "clockify_users_set_status", arguments: { ...args, dry_run: true } });
+        const executed = await client.callTool({
+            name: "clockify_users_set_status",
+            arguments: { ...args, confirm_token: confirmationToken(preview) },
+        });
+
+        expect(executed.isError).toBe(true);
+        expect(envelope(executed)).toMatchObject({ ok: false });
+    });
+
+    it.each([
+        ["text before it", "Validation failed: Membership status already ACTIVE"],
+        ["text after it", "Membership status already ACTIVE for a different member"],
+        ["text on both sides", "Validation failed: Membership status already ACTIVE for a different member"],
+        ["another member named", "Membership status already ACTIVE for user cccccccccccccccccccccccc"],
+        ["only part of it", "Membership status already"],
+    ])("keeps a 400 that has %s a failure, not an unchanged receipt", async (_label, message) => {
+        const captured: Captured = { currentUserCalls: [], listCalls: [], statusCalls: [] };
+        const client = await connect(
+            context(captured, {
+                updateUserStatus: async (request) => {
+                    captured.statusCalls.push(request);
+                    throw new ClockifyApiError({ statusCode: 400, body: { message, code: 501 } });
+                },
+            }),
+        );
+
+        const executed = await callGuarded(client, {
+            name: "clockify_users_set_status",
+            arguments: { userId: BOB, status: "ACTIVE" },
+        });
+
+        expect(executed.isError).toBe(true);
+        expect(envelope(executed)).toMatchObject({ ok: false, error: { status: 400 } });
+        expect(JSON.stringify(envelope(executed))).not.toContain("unchanged");
+        expect(captured.statusCalls).toHaveLength(1);
     });
 
     it.each([

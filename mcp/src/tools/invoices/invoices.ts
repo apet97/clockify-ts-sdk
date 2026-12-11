@@ -1,3 +1,5 @@
+import type { ClockifyErrorCode } from "@apet97/clockify115-sdk/error-codes";
+import { clockifyErrorDetail } from "@apet97/clockify115-sdk/errors";
 import { defined, type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import { invoiceUpdate, type InvoiceUpdateBody } from "@apet97/clockify115-sdk/updates";
 import type { McpServer } from "@modelcontextprotocol/server";
@@ -5,12 +7,37 @@ import { z } from "zod";
 
 import { zNumberLike, zStringList } from "../../arg-shapes.js";
 import type { Context } from "../../client.js";
-import { dispatchedWrite, defineGuardedTool, defineTool, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../../result.js";
+import { failureHint } from "../../diagnose.js";
+import { dispatchedWrite, defineGuardedTool, defineTool, replacedFields, successResult, unchangedSincePreview, writeReceipt, type RecoveryHint, type Warning } from "../../result.js";
 import { normalizeDate } from "../workflows/resolve.js";
 
 const INVOICE_STATUSES = ["UNSENT", "SENT", "PAID", "PARTIALLY_PAID", "VOID", "OVERDUE"] as const;
 const INVOICE_SORT_COLUMNS = ["ID", "CLIENT", "DUE_ON", "ISSUE_DATE", "AMOUNT", "BALANCE"] as const;
 const INVOICE_SORT_ORDERS = ["ASCENDING", "DESCENDING"] as const;
+
+// Measured 2026-12-10: a PUT with taxPercent above 0 turned an item's applyTaxes from NONE to TAX1. The preview says
+// what the save would do; the receipt of a save that went through says what it did.
+const ITEMS_WOULD_BE_TAXED: Warning = {
+    code: "invoice_items_taxed",
+    message:
+        "Saving an invoice with a tax above 0 sets applyTaxes of every line item to TAX1, so every item of this invoice would be taxed. Check the items with clockify_invoices_items_list.",
+};
+const ITEMS_TAXED: Warning = {
+    code: "invoice_items_taxed",
+    message:
+        "Saving an invoice with a tax above 0 sets applyTaxes of every line item to TAX1, so every item of this invoice is now taxed. Check the items with clockify_invoices_items_list.",
+};
+
+// Measured 2026-12-10: PATCH status PAID answers 400 code 501 with this message.
+function invoiceStatusRecovery(err: unknown, code: ClockifyErrorCode): RecoveryHint {
+    const base = failureHint(err, code);
+    if (code !== "invalid_request" || !clockifyErrorDetail(err).includes("Not explicitly possible to change to this status")) return base;
+    return {
+        ...base,
+        hint: "Clockify sets PAID and PARTIALLY_PAID from the payments. Record a payment of the balance with clockify_invoices_payments_create instead.",
+        tool: "clockify_invoices_payments_create",
+    };
+}
 
 function normaliseInvoiceDate(value: string): string {
     const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
@@ -193,7 +220,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 subject: z.string().optional(),
                 taxPercent: zNumberLike(z.number().min(0).max(100))
                     .optional()
-                    .describe("Primary tax rate as a percent (e.g. 15 for 15%)."),
+                    .describe("Primary tax rate as a percent (e.g. 15 for 15%). A tax above 0 taxes every line item (TAX1)."),
                 tax2Percent: zNumberLike(z.number().min(0).max(100))
                     .optional()
                     .describe("Secondary tax rate as a percent."),
@@ -231,7 +258,16 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                     workspaceId: ctx.workspaceId,
                     invoiceId: args.invoiceId,
                 };
-                return { action: "update", entity: "invoice", id: args.invoiceId, request, patch, baseline: replacedFields(invoiceUpdate.body, existing, patch) };
+                const taxesItems = (body.taxPercent ?? 0) > 0 && Array.isArray(existing.items) && existing.items.length > 0;
+                return {
+                    action: "update",
+                    entity: "invoice",
+                    id: args.invoiceId,
+                    request,
+                    patch,
+                    baseline: replacedFields(invoiceUpdate.body, existing, patch),
+                    warnings: taxesItems ? [ITEMS_WOULD_BE_TAXED] : [],
+                };
             },
             execute: async (preview) => {
                 await unchangedSincePreview("invoice", preview.id, preview.baseline, async () =>
@@ -242,7 +278,9 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                     "clockify_invoices_update",
                     updated,
                     { workspaceId: ctx.workspaceId, invoiceId: preview.id },
-                    writeReceipt("updated", "invoice", preview.id),
+                    writeReceipt("updated", "invoice", preview.id, {
+                        warnings: preview.warnings.map((warning) => (warning.code === ITEMS_TAXED.code ? ITEMS_TAXED : warning)),
+                    }),
                 );
             },
         },
@@ -287,7 +325,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 "Admins only. Move an invoice between statuses (UNSENT, SENT, PAID, PARTIALLY_PAID, VOID, OVERDUE).",
             inputSchema: {
                 invoiceId: z.string().min(1),
-                status: z.enum(INVOICE_STATUSES),
+                status: z.enum(INVOICE_STATUSES).describe("PAID follows payments: record one with clockify_invoices_payments_create."),
             },
             idempotent: true,
         },
@@ -313,6 +351,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 );
             },
         },
+        invoiceStatusRecovery,
     );
 
     defineGuardedTool(

@@ -54,12 +54,14 @@ export function registerClockifyPrompts(server: McpServer): void {
                         text:
                             "Walk me through setting up this Clockify MCP server for the first time. " +
                             "Return a short numbered checklist:\n\n" +
-                            "1. Confirm CLOCKIFY_API_KEY and CLOCKIFY_WORKSPACE_ID are set in the MCP " +
-                            "client's env block for @apet97/clockify115-mcp.\n" +
+                            "1. Confirm the server gets CLOCKIFY_API_KEY and CLOCKIFY_WORKSPACE_ID: from the MCP " +
+                            "client's env block for @apet97/clockify115-mcp, or from the keychain when the clockify115 " +
+                            "plugin starts it with clk115 auth exec (then run clk115 auth login).\n" +
                             "2. Call clockify_status to confirm credentials, the pinned workspace, the " +
                             "current user, and any running timer.\n" +
                             "3. Read clockify://guide/which-tool. For domain tasks use clockify_tools_search and call its entryPoint.\n" +
-                            "4. Use clockify_create_work_package to create or reuse a project, task, or tag.\n" +
+                            "4. Follow clockify_status's next: an admin may create a project, task, or tag with " +
+                            "clockify_create_work_package; other roles track time on projects that exist.\n" +
                             "5. Log the first entry with clockify_log_work (finished work) or start a live " +
                             "timer with clockify_start_work.\n" +
                             "6. For any tool whose confirmation metadata is preview_token, preview with " +

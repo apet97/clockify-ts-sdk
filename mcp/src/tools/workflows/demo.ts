@@ -1,3 +1,4 @@
+import { entryListBounds, entryStartsIn } from "@apet97/clockify115-sdk/dates";
 import { clockifyErrorDetail, classifyWriteOutcome } from "@apet97/clockify115-sdk/errors";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { clientUpdate, projectUpdate, taskUpdate } from "@apet97/clockify115-sdk/updates";
@@ -168,22 +169,22 @@ async function findExistingDemoEntry(
             ctx.client.timeEntries.listForUser({
                 workspaceId: ctx.workspaceId,
                 userId,
-                ...bounds,
+                ...entryListBounds(bounds),
                 description: expected.description,
                 page,
                 "page-size": 200,
             }),
         { pageSize: 200, maxPages: DEMO_ENTRY_MAX_PAGES },
     );
-    const owned = entries.filter((entry) => str(entry.description) === expected.description);
+    // The widened list also holds the next and the previous day; a demo entry there is neither reused nor a conflict.
+    const owned = entries.filter((entry) => str(entry.description) === expected.description && startsIn(entry, bounds));
     if (owned.length === 0) return undefined;
     const exact = owned.filter((entry) => {
         const wire = isRecord(entry) ? entry : undefined;
-        const entryStart = str(entry.timeInterval?.start) || str(wire?.start);
         const entryEnd = str(entry.timeInterval?.end) || str(wire?.end);
         return (
             str(entry.userId) === userId &&
-            sameInstant(entryStart, expected.start) &&
+            sameInstant(entryStartOf(entry), expected.start) &&
             sameInstant(entryEnd, expected.end)
         );
     });
@@ -192,6 +193,18 @@ async function findExistingDemoEntry(
         throw new DemoSeedConflict();
     }
     return { entry, userId };
+}
+
+/** An entry's start: `timeInterval.start`, or a flat `start`. */
+function entryStartOf(entry: unknown): string {
+    const wire = isRecord(entry) ? entry : undefined;
+    const interval = isRecord(wire?.timeInterval) ? wire.timeInterval : undefined;
+    return str(interval?.start) || str(wire?.start);
+}
+
+/** Whether an entry from a list read with `entryListBounds(window)` starts in `window`, as instants. */
+function startsIn(entry: unknown, window: { start: string; end: string }): boolean {
+    return entryStartsIn({ timeInterval: { start: entryStartOf(entry) } }, window);
 }
 
 function sameInstant(actual: string, expected: string): boolean {
@@ -347,13 +360,17 @@ export async function demoCleanup(ctx: Context, args: AnyRecord) {
         ? new Date(Date.parse(str(args.start)) + 30 * DAY_MS).toISOString()
         : demoDayBounds(today).end);
     const start = str(args.start) || new Date(Date.parse(end) - 30 * DAY_MS).toISOString();
+    if (Number.isNaN(Date.parse(start)) || Number.isNaN(Date.parse(end))) {
+        throw new TypeError("invalid start or end: demo cleanup takes ISO 8601 instants");
+    }
+    // The entries that start in the window, as a seed on one of its days finds them, however Clockify reads the bounds.
+    const window = { start, end };
     const matchedEntries: AnyRecord[] = (
         await collectPagedList((page) =>
             ctx.client.timeEntries.listForUser({
                 workspaceId: ctx.workspaceId,
                 userId,
-                start,
-                end,
+                ...entryListBounds(window),
                 description: prefix,
                 page,
                 "page-size": 200,
@@ -361,7 +378,7 @@ export async function demoCleanup(ctx: Context, args: AnyRecord) {
         )
     )
         .map((entry) => ({ ...entry }))
-        .filter((item) => str(item.description).startsWith(prefix));
+        .filter((item) => str(item.description).startsWith(prefix) && startsIn(item, window));
 
     const projects = prefixMatches(
         await collectPagedList((page) =>

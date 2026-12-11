@@ -1185,6 +1185,8 @@ dist/cjs/src/api/types/ReportTimeIntervalDto.d.ts
 dist/cjs/src/api/types/ReportTimeIntervalDto.js
 dist/cjs/src/api/types/RequestStatusType.d.ts
 dist/cjs/src/api/types/RequestStatusType.js
+dist/cjs/src/api/types/ResubmitApprovalRequestRequest.d.ts
+dist/cjs/src/api/types/ResubmitApprovalRequestRequest.js
 dist/cjs/src/api/types/RoleAssignmentDtoV1.d.ts
 dist/cjs/src/api/types/RoleAssignmentDtoV1.js
 dist/cjs/src/api/types/RoundDto.d.ts
@@ -2701,6 +2703,8 @@ dist/esm/src/api/types/ReportTimeIntervalDto.d.ts
 dist/esm/src/api/types/ReportTimeIntervalDto.js
 dist/esm/src/api/types/RequestStatusType.d.ts
 dist/esm/src/api/types/RequestStatusType.js
+dist/esm/src/api/types/ResubmitApprovalRequestRequest.d.ts
+dist/esm/src/api/types/ResubmitApprovalRequestRequest.js
 dist/esm/src/api/types/RoleAssignmentDtoV1.d.ts
 dist/esm/src/api/types/RoleAssignmentDtoV1.js
 dist/esm/src/api/types/RoundDto.d.ts

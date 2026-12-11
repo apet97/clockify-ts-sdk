@@ -1,0 +1,3393 @@
+{
+  "kind": "clockify115-mcp-agent-qualification",
+  "note": "Scripted tool calls against the role-aware mock Clockify. The numbers describe the server's contract and cost for fixed scripts; they are not a measure of any model.",
+  "server": {
+    "transport": "in_process",
+    "entry": "dist",
+    "head": "0f1d4c92",
+    "sourceCommit": "0f1d4c92"
+  },
+  "tokenMethod": "UTF-8 bytes / 4, rounded up: an estimate, not a tokenizer count",
+  "surfaces": {
+    "lean": {
+      "tools": 25,
+      "wireBytes": 24177,
+      "modelBytes": 14037,
+      "tokensEstimate": 3510
+    },
+    "full": {
+      "tools": 165,
+      "wireBytes": 191067,
+      "modelBytes": 123468,
+      "tokensEstimate": 30867
+    }
+  },
+  "totals": {
+    "lean": {
+      "runs": 51,
+      "status": {
+        "pass": 51,
+        "known_defect": 0,
+        "fail": 0
+      },
+      "expected": {
+        "completed": 32,
+        "missing_info": 6,
+        "partial": 1,
+        "permission_or_config": 7,
+        "alternative": 1,
+        "uncertain": 3,
+        "rate_limited": 1
+      },
+      "observed": {
+        "completed": 32,
+        "missing_info": 6,
+        "partial": 1,
+        "permission_or_config": 7,
+        "alternative": 1,
+        "uncertain": 3,
+        "rate_limited": 1
+      },
+      "toolCalls": 90,
+      "requests": 200,
+      "refusedRequests": 17,
+      "writesApplied": 41,
+      "resultTextBytes": 179216,
+      "resultStructuredBytes": 179216,
+      "resultTokensEstimate": 44804,
+      "repeatedFailingCalls": 0,
+      "deadEnds": 0,
+      "needsInput": 154,
+      "unintendedWrites": 0
+    },
+    "full": {
+      "runs": 8,
+      "status": {
+        "pass": 8,
+        "known_defect": 0,
+        "fail": 0
+      },
+      "expected": {
+        "completed": 3,
+        "permission_or_config": 4,
+        "alternative": 1
+      },
+      "observed": {
+        "completed": 3,
+        "permission_or_config": 4,
+        "alternative": 1
+      },
+      "toolCalls": 15,
+      "requests": 17,
+      "refusedRequests": 5,
+      "writesApplied": 4,
+      "resultTextBytes": 12490,
+      "resultStructuredBytes": 12490,
+      "resultTokensEstimate": 3123,
+      "repeatedFailingCalls": 0,
+      "deadEnds": 0,
+      "needsInput": 1,
+      "unintendedWrites": 0
+    }
+  },
+  "knownDefects": {},
+  "runs": [
+    {
+      "id": "T1",
+      "intent": "Start a timer on Joined Project, Joined Task",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_start_work",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 1076,
+            "structuredBytes": 1076,
+            "requests": 4
+          }
+        ],
+        "requests": {
+          "total": 4,
+          "refused": 0,
+          "writes": 1,
+          "writesApplied": 1
+        },
+        "resultBytes": {
+          "text": 1076,
+          "structured": 1076,
+          "maxText": 1076
+        },
+        "tokensEstimate": {
+          "results": 269,
+          "withList": 3779
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "T2",
+      "intent": "Stop my timer, which has no task, where a task is required",
+      "surface": "lean",
+      "role": "member",
+      "profile": "b",
+      "expected": "missing_info",
+      "observed": "missing_info",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_stop_work",
+            "kind": "call",
+            "ok": false,
+            "textBytes": 458,
+            "structuredBytes": 458,
+            "requests": 4,
+            "code": "invalid_request"
+          }
+        ],
+        "requests": {
+          "total": 4,
+          "refused": 1,
+          "writes": 1,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 458,
+          "structured": 458,
+          "maxText": 458
+        },
+        "tokensEstimate": {
+          "results": 115,
+          "withList": 3624
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "T3",
+      "intent": "Stop my timer; it was on Joined Task",
+      "surface": "lean",
+      "role": "member",
+      "profile": "b",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_stop_work",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 940,
+            "structuredBytes": 940,
+            "requests": 6
+          }
+        ],
+        "requests": {
+          "total": 6,
+          "refused": 1,
+          "writes": 2,
+          "writesApplied": 2
+        },
+        "resultBytes": {
+          "text": 940,
+          "structured": 940,
+          "maxText": 940
+        },
+        "tokensEstimate": {
+          "results": 235,
+          "withList": 3745
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "T4",
+      "intent": "Switch to Public Project",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_switch_work",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 2501,
+            "structuredBytes": 2501,
+            "requests": 6
+          }
+        ],
+        "requests": {
+          "total": 6,
+          "refused": 0,
+          "writes": 2,
+          "writesApplied": 2
+        },
+        "resultBytes": {
+          "text": 2501,
+          "structured": 2501,
+          "maxText": 2501
+        },
+        "tokensEstimate": {
+          "results": 626,
+          "withList": 4135
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "T6",
+      "intent": "Stop my timer with a description, where a tag is also required",
+      "surface": "lean",
+      "role": "member",
+      "profile": "f",
+      "expected": "partial",
+      "observed": "partial",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_stop_work",
+            "kind": "call",
+            "ok": false,
+            "textBytes": 649,
+            "structuredBytes": 649,
+            "requests": 5,
+            "code": "invalid_request"
+          }
+        ],
+        "requests": {
+          "total": 5,
+          "refused": 1,
+          "writes": 2,
+          "writesApplied": 1
+        },
+        "resultBytes": {
+          "text": 649,
+          "structured": 649,
+          "maxText": 649
+        },
+        "tokensEstimate": {
+          "results": 163,
+          "withList": 3672
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "E1",
+      "intent": "Log 09:00-11:00 yesterday on Joined Project, Joined Task, described Design",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_log_work",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 1086,
+            "structuredBytes": 1086,
+            "requests": 5
+          }
+        ],
+        "requests": {
+          "total": 5,
+          "refused": 0,
+          "writes": 1,
+          "writesApplied": 1
+        },
+        "resultBytes": {
+          "text": 1086,
+          "structured": 1086,
+          "maxText": 1086
+        },
+        "tokensEstimate": {
+          "results": 272,
+          "withList": 3781
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "E2",
+      "intent": "Log an hour yesterday (the workspace requires a project)",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "missing_info",
+      "observed": "missing_info",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_log_work",
+            "kind": "call",
+            "ok": false,
+            "textBytes": 339,
+            "structuredBytes": 339,
+            "requests": 2,
+            "code": "invalid_request"
+          }
+        ],
+        "requests": {
+          "total": 2,
+          "refused": 0,
+          "writes": 0,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 339,
+          "structured": 339,
+          "maxText": 339
+        },
+        "tokensEstimate": {
+          "results": 85,
+          "withList": 3594
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "E3",
+      "intent": "Log an hour yesterday on Hidden Project, which the member is not on",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "missing_info",
+      "observed": "missing_info",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_log_work",
+            "kind": "call",
+            "ok": false,
+            "textBytes": 440,
+            "structuredBytes": 440,
+            "requests": 1,
+            "code": "not_found"
+          }
+        ],
+        "requests": {
+          "total": 1,
+          "refused": 0,
+          "writes": 0,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 440,
+          "structured": 440,
+          "maxText": 440
+        },
+        "tokensEstimate": {
+          "results": 110,
+          "withList": 3620
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "E4",
+      "intent": "Move my entry 'Own finished entry' to Public Project",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_fix_entry",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 1084,
+            "structuredBytes": 1084,
+            "requests": 5
+          }
+        ],
+        "requests": {
+          "total": 5,
+          "refused": 0,
+          "writes": 1,
+          "writesApplied": 1
+        },
+        "resultBytes": {
+          "text": 1084,
+          "structured": 1084,
+          "maxText": 1084
+        },
+        "tokensEstimate": {
+          "results": 271,
+          "withList": 3781
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "E5",
+      "intent": "Fix Other User's entry description, as a team manager who may not edit others' time",
+      "surface": "lean",
+      "role": "team_manager",
+      "profile": "a",
+      "expected": "permission_or_config",
+      "observed": "permission_or_config",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_fix_entry",
+            "kind": "call",
+            "ok": false,
+            "textBytes": 523,
+            "structuredBytes": 523,
+            "requests": 2,
+            "code": "auth_or_permission"
+          }
+        ],
+        "requests": {
+          "total": 2,
+          "refused": 1,
+          "writes": 1,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 523,
+          "structured": 523,
+          "maxText": 523
+        },
+        "tokensEstimate": {
+          "results": 131,
+          "withList": 3640
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "E6",
+      "intent": "Fix Other User's entry description, where managers may edit their team's time",
+      "surface": "lean",
+      "role": "team_manager",
+      "profile": "g",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_fix_entry",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 991,
+            "structuredBytes": 991,
+            "requests": 4
+          }
+        ],
+        "requests": {
+          "total": 4,
+          "refused": 0,
+          "writes": 1,
+          "writesApplied": 1
+        },
+        "resultBytes": {
+          "text": 991,
+          "structured": 991,
+          "maxText": 991
+        },
+        "tokensEstimate": {
+          "results": 248,
+          "withList": 3757
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "E7",
+      "intent": "Log an hour with a description only, where a tag is required",
+      "surface": "lean",
+      "role": "member",
+      "profile": "f",
+      "expected": "missing_info",
+      "observed": "missing_info",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_log_work",
+            "kind": "call",
+            "ok": false,
+            "textBytes": 328,
+            "structuredBytes": 328,
+            "requests": 4,
+            "code": "invalid_request"
+          }
+        ],
+        "requests": {
+          "total": 4,
+          "refused": 0,
+          "writes": 0,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 328,
+          "structured": 328,
+          "maxText": 328
+        },
+        "tokensEstimate": {
+          "results": 82,
+          "withList": 3592
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "P1",
+      "intent": "Create client Q1, project Q1 Site and task QA",
+      "surface": "lean",
+      "role": "owner",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_create_work_package",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 1980,
+            "structuredBytes": 1980,
+            "requests": 6
+          }
+        ],
+        "requests": {
+          "total": 6,
+          "refused": 0,
+          "writes": 3,
+          "writesApplied": 3
+        },
+        "resultBytes": {
+          "text": 1980,
+          "structured": 1980,
+          "maxText": 1980
+        },
+        "tokensEstimate": {
+          "results": 495,
+          "withList": 4005
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "P2",
+      "intent": "Create client Q1, project Q1 Site and task QA, where only admins create",
+      "surface": "lean",
+      "role": "member",
+      "profile": "c",
+      "expected": "permission_or_config",
+      "observed": "permission_or_config",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_create_work_package",
+            "kind": "call",
+            "ok": false,
+            "textBytes": 682,
+            "structuredBytes": 682,
+            "requests": 5,
+            "code": "auth_or_permission"
+          }
+        ],
+        "requests": {
+          "total": 5,
+          "refused": 2,
+          "writes": 2,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 682,
+          "structured": 682,
+          "maxText": 682
+        },
+        "tokensEstimate": {
+          "results": 171,
+          "withList": 3680
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "P3",
+      "intent": "Add task QA to Joined Project, as its project manager",
+      "surface": "lean",
+      "role": "project_manager",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_tools_write",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 677,
+            "structuredBytes": 677,
+            "requests": 1,
+            "target": "clockify_tasks_create"
+          }
+        ],
+        "requests": {
+          "total": 1,
+          "refused": 0,
+          "writes": 1,
+          "writesApplied": 1
+        },
+        "resultBytes": {
+          "text": 677,
+          "structured": 677,
+          "maxText": 677
+        },
+        "tokensEstimate": {
+          "results": 170,
+          "withList": 3679
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "P3",
+      "intent": "Add task QA to Joined Project, as its project manager",
+      "surface": "full",
+      "role": "project_manager",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_tasks_create",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 677,
+            "structuredBytes": 677,
+            "requests": 1
+          }
+        ],
+        "requests": {
+          "total": 1,
+          "refused": 0,
+          "writes": 1,
+          "writesApplied": 1
+        },
+        "resultBytes": {
+          "text": 677,
+          "structured": 677,
+          "maxText": 677
+        },
+        "tokensEstimate": {
+          "results": 170,
+          "withList": 31037
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "P4",
+      "intent": "Add task QA to Joined Project, where only admins create tasks",
+      "surface": "lean",
+      "role": "project_manager",
+      "profile": "c",
+      "expected": "permission_or_config",
+      "observed": "permission_or_config",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_tools_write",
+            "kind": "call",
+            "ok": false,
+            "textBytes": 492,
+            "structuredBytes": 492,
+            "requests": 2,
+            "target": "clockify_tasks_create",
+            "code": "auth_or_permission"
+          }
+        ],
+        "requests": {
+          "total": 2,
+          "refused": 1,
+          "writes": 1,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 492,
+          "structured": 492,
+          "maxText": 492
+        },
+        "tokensEstimate": {
+          "results": 123,
+          "withList": 3633
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "P4",
+      "intent": "Add task QA to Joined Project, where only admins create tasks",
+      "surface": "full",
+      "role": "project_manager",
+      "profile": "c",
+      "expected": "permission_or_config",
+      "observed": "permission_or_config",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_tasks_create",
+            "kind": "call",
+            "ok": false,
+            "textBytes": 492,
+            "structuredBytes": 492,
+            "requests": 2,
+            "code": "auth_or_permission"
+          }
+        ],
+        "requests": {
+          "total": 2,
+          "refused": 1,
+          "writes": 1,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 492,
+          "structured": 492,
+          "maxText": 492
+        },
+        "tokensEstimate": {
+          "results": 123,
+          "withList": 30990
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "P5",
+      "intent": "Archive Joined Project, finding the tool by search",
+      "surface": "lean",
+      "role": "owner",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 2,
+        "calls": [
+          {
+            "tool": "clockify_tools_search",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 1816,
+            "structuredBytes": 1816,
+            "requests": 0
+          },
+          {
+            "tool": "clockify_tools_write",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 1068,
+            "structuredBytes": 1068,
+            "requests": 2,
+            "target": "clockify_projects_update"
+          }
+        ],
+        "requests": {
+          "total": 2,
+          "refused": 0,
+          "writes": 1,
+          "writesApplied": 1
+        },
+        "resultBytes": {
+          "text": 2884,
+          "structured": 2884,
+          "maxText": 1816
+        },
+        "tokensEstimate": {
+          "results": 721,
+          "withList": 4231
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "P5",
+      "intent": "Archive Joined Project, finding the tool by search",
+      "surface": "full",
+      "role": "owner",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 2,
+        "calls": [
+          {
+            "tool": "clockify_tools_search",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 1850,
+            "structuredBytes": 1850,
+            "requests": 0
+          },
+          {
+            "tool": "clockify_projects_update",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 1068,
+            "structuredBytes": 1068,
+            "requests": 2
+          }
+        ],
+        "requests": {
+          "total": 2,
+          "refused": 0,
+          "writes": 1,
+          "writesApplied": 1
+        },
+        "resultBytes": {
+          "text": 2918,
+          "structured": 2918,
+          "maxText": 1850
+        },
+        "tokensEstimate": {
+          "results": 730,
+          "withList": 31597
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "P7",
+      "intent": "Log an hour yesterday on Website, where two projects have that name",
+      "surface": "lean",
+      "role": "owner",
+      "profile": "a",
+      "expected": "missing_info",
+      "observed": "missing_info",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_log_work",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 307,
+            "structuredBytes": 307,
+            "requests": 1
+          }
+        ],
+        "requests": {
+          "total": 1,
+          "refused": 0,
+          "writes": 0,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 307,
+          "structured": 307,
+          "maxText": 307
+        },
+        "tokensEstimate": {
+          "results": 77,
+          "withList": 3586
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "P8",
+      "intent": "Start a timer on task Joined Task, where Public Project has a task of the same name",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "missing_info",
+      "observed": "missing_info",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_start_work",
+            "kind": "call",
+            "ok": false,
+            "textBytes": 253,
+            "structuredBytes": 253,
+            "requests": 1,
+            "code": "invalid_request"
+          }
+        ],
+        "requests": {
+          "total": 1,
+          "refused": 0,
+          "writes": 0,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 253,
+          "structured": 253,
+          "maxText": 253
+        },
+        "tokensEstimate": {
+          "results": 64,
+          "withList": 3573
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "R1",
+      "intent": "Summary of last week by project, as a team manager who may not see amounts",
+      "surface": "lean",
+      "role": "team_manager",
+      "profile": "b",
+      "expected": "alternative",
+      "observed": "alternative",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 2,
+        "calls": [
+          {
+            "tool": "clockify_tools_read",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 954,
+            "structuredBytes": 954,
+            "requests": 2,
+            "target": "clockify_reports_summary"
+          },
+          {
+            "tool": "clockify_tools_read",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 951,
+            "structuredBytes": 951,
+            "requests": 1,
+            "target": "clockify_reports_summary"
+          }
+        ],
+        "requests": {
+          "total": 3,
+          "refused": 1,
+          "writes": 0,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 1905,
+          "structured": 1905,
+          "maxText": 954
+        },
+        "tokensEstimate": {
+          "results": 477,
+          "withList": 3986
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "R1",
+      "intent": "Summary of last week by project, as a team manager who may not see amounts",
+      "surface": "full",
+      "role": "team_manager",
+      "profile": "b",
+      "expected": "alternative",
+      "observed": "alternative",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 2,
+        "calls": [
+          {
+            "tool": "clockify_reports_summary",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 911,
+            "structuredBytes": 911,
+            "requests": 2
+          },
+          {
+            "tool": "clockify_reports_summary",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 908,
+            "structuredBytes": 908,
+            "requests": 1
+          }
+        ],
+        "requests": {
+          "total": 3,
+          "refused": 1,
+          "writes": 0,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 1819,
+          "structured": 1819,
+          "maxText": 911
+        },
+        "tokensEstimate": {
+          "results": 455,
+          "withList": 31322
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "R4",
+      "intent": "Detailed report of the last 30 days in a large workspace",
+      "surface": "lean",
+      "role": "owner",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_tools_read",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 29397,
+            "structuredBytes": 29397,
+            "requests": 1,
+            "target": "clockify_reports_detailed"
+          }
+        ],
+        "requests": {
+          "total": 1,
+          "refused": 0,
+          "writes": 0,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 29397,
+          "structured": 29397,
+          "maxText": 29397
+        },
+        "tokensEstimate": {
+          "results": 7350,
+          "withList": 10859
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "A1",
+      "intent": "Submit my timesheet for last week",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 2,
+        "calls": [
+          {
+            "tool": "clockify_tools_write",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 725,
+            "structuredBytes": 725,
+            "requests": 2,
+            "target": "clockify_approvals_submit"
+          },
+          {
+            "tool": "clockify_tools_write",
+            "kind": "follow",
+            "ok": true,
+            "textBytes": 722,
+            "structuredBytes": 722,
+            "requests": 1,
+            "target": "clockify_approvals_submit"
+          }
+        ],
+        "requests": {
+          "total": 3,
+          "refused": 0,
+          "writes": 1,
+          "writesApplied": 1
+        },
+        "resultBytes": {
+          "text": 1447,
+          "structured": 1447,
+          "maxText": 725
+        },
+        "tokensEstimate": {
+          "results": 362,
+          "withList": 3871
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "A2",
+      "intent": "Approve Other User's pending timesheet, as their team manager",
+      "surface": "lean",
+      "role": "team_manager",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 2,
+        "calls": [
+          {
+            "tool": "clockify_tools_write",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 794,
+            "structuredBytes": 794,
+            "requests": 0,
+            "target": "clockify_approvals_update_state"
+          },
+          {
+            "tool": "clockify_tools_write",
+            "kind": "follow",
+            "ok": true,
+            "textBytes": 779,
+            "structuredBytes": 779,
+            "requests": 1,
+            "target": "clockify_approvals_update_state"
+          }
+        ],
+        "requests": {
+          "total": 1,
+          "refused": 0,
+          "writes": 1,
+          "writesApplied": 1
+        },
+        "resultBytes": {
+          "text": 1573,
+          "structured": 1573,
+          "maxText": 794
+        },
+        "tokensEstimate": {
+          "results": 394,
+          "withList": 3903
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "A3",
+      "intent": "Approve Other User's pending timesheet, where approvals belong to project managers",
+      "surface": "lean",
+      "role": "team_manager",
+      "profile": "i",
+      "expected": "permission_or_config",
+      "observed": "permission_or_config",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 2,
+        "calls": [
+          {
+            "tool": "clockify_tools_write",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 794,
+            "structuredBytes": 794,
+            "requests": 0,
+            "target": "clockify_approvals_update_state"
+          },
+          {
+            "tool": "clockify_tools_write",
+            "kind": "follow",
+            "ok": false,
+            "textBytes": 650,
+            "structuredBytes": 650,
+            "requests": 2,
+            "target": "clockify_approvals_update_state",
+            "code": "auth_or_permission"
+          }
+        ],
+        "requests": {
+          "total": 2,
+          "refused": 1,
+          "writes": 1,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 1444,
+          "structured": 1444,
+          "maxText": 794
+        },
+        "tokensEstimate": {
+          "results": 361,
+          "withList": 3871
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "A4",
+      "intent": "Approve Other User's pending timesheet, as a project manager where approvals belong to project managers",
+      "surface": "lean",
+      "role": "project_manager",
+      "profile": "i",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 2,
+        "calls": [
+          {
+            "tool": "clockify_tools_write",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 794,
+            "structuredBytes": 794,
+            "requests": 0,
+            "target": "clockify_approvals_update_state"
+          },
+          {
+            "tool": "clockify_tools_write",
+            "kind": "follow",
+            "ok": true,
+            "textBytes": 779,
+            "structuredBytes": 779,
+            "requests": 1,
+            "target": "clockify_approvals_update_state"
+          }
+        ],
+        "requests": {
+          "total": 1,
+          "refused": 0,
+          "writes": 1,
+          "writesApplied": 1
+        },
+        "resultBytes": {
+          "text": 1573,
+          "structured": 1573,
+          "maxText": 794
+        },
+        "tokensEstimate": {
+          "results": 394,
+          "withList": 3903
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "M1",
+      "intent": "What may I do here, as a project manager who also manages a team",
+      "surface": "lean",
+      "role": "team_manager",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_status",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 4158,
+            "structuredBytes": 4158,
+            "requests": 4
+          }
+        ],
+        "requests": {
+          "total": 4,
+          "refused": 0,
+          "writes": 0,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 4158,
+          "structured": 4158,
+          "maxText": 4158
+        },
+        "tokensEstimate": {
+          "results": 1040,
+          "withList": 4549
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "C1",
+      "intent": "Log 09:00-10:00 today, for a user whose time zone is Pacific/Kiritimati (UTC+14)",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 2,
+        "calls": [
+          {
+            "tool": "clockify_status",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 3691,
+            "structuredBytes": 3691,
+            "requests": 4
+          },
+          {
+            "tool": "clockify_log_work",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 1094,
+            "structuredBytes": 1094,
+            "requests": 4
+          }
+        ],
+        "requests": {
+          "total": 8,
+          "refused": 0,
+          "writes": 1,
+          "writesApplied": 1
+        },
+        "resultBytes": {
+          "text": 4785,
+          "structured": 4785,
+          "maxText": 3691
+        },
+        "tokensEstimate": {
+          "results": 1197,
+          "withList": 4706
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "C2",
+      "intent": "Review this week, in a workspace whose week starts on Sunday",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_review_week",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 1519,
+            "structuredBytes": 1519,
+            "requests": 4
+          }
+        ],
+        "requests": {
+          "total": 4,
+          "refused": 0,
+          "writes": 0,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 1519,
+          "structured": 1519,
+          "maxText": 1519
+        },
+        "tokensEstimate": {
+          "results": 380,
+          "withList": 3889
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)"
+        ],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "X1",
+      "intent": "Record a 12.50 Mock Travel expense today on Joined Project",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 2,
+        "calls": [
+          {
+            "tool": "clockify_record_expense",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 842,
+            "structuredBytes": 842,
+            "requests": 3
+          },
+          {
+            "tool": "clockify_record_expense",
+            "kind": "follow",
+            "ok": true,
+            "textBytes": 912,
+            "structuredBytes": 912,
+            "requests": 1
+          }
+        ],
+        "requests": {
+          "total": 4,
+          "refused": 0,
+          "writes": 1,
+          "writesApplied": 1
+        },
+        "resultBytes": {
+          "text": 1754,
+          "structured": 1754,
+          "maxText": 912
+        },
+        "tokensEstimate": {
+          "results": 439,
+          "withList": 3948
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "X2",
+      "intent": "Create expense category Meals, as a member",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "permission_or_config",
+      "observed": "permission_or_config",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 2,
+        "calls": [
+          {
+            "tool": "clockify_tools_write",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 773,
+            "structuredBytes": 773,
+            "requests": 0,
+            "target": "clockify_expenses_categories_create"
+          },
+          {
+            "tool": "clockify_tools_write",
+            "kind": "follow",
+            "ok": false,
+            "textBytes": 462,
+            "structuredBytes": 462,
+            "requests": 2,
+            "target": "clockify_expenses_categories_create",
+            "code": "auth_or_permission"
+          }
+        ],
+        "requests": {
+          "total": 2,
+          "refused": 1,
+          "writes": 1,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 1235,
+          "structured": 1235,
+          "maxText": 773
+        },
+        "tokensEstimate": {
+          "results": 309,
+          "withList": 3818
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "X2",
+      "intent": "Create expense category Meals, as a member",
+      "surface": "full",
+      "role": "member",
+      "profile": "a",
+      "expected": "permission_or_config",
+      "observed": "permission_or_config",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 2,
+        "calls": [
+          {
+            "tool": "clockify_expenses_categories_create",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 729,
+            "structuredBytes": 729,
+            "requests": 0
+          },
+          {
+            "tool": "clockify_expenses_categories_create",
+            "kind": "follow",
+            "ok": false,
+            "textBytes": 462,
+            "structuredBytes": 462,
+            "requests": 2,
+            "code": "auth_or_permission"
+          }
+        ],
+        "requests": {
+          "total": 2,
+          "refused": 1,
+          "writes": 1,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 1191,
+          "structured": 1191,
+          "maxText": 729
+        },
+        "tokensEstimate": {
+          "results": 298,
+          "withList": 31165
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "O1",
+      "intent": "Request next Monday off under Mock Vacation",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 2,
+        "calls": [
+          {
+            "tool": "clockify_request_time_off",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 836,
+            "structuredBytes": 836,
+            "requests": 1
+          },
+          {
+            "tool": "clockify_request_time_off",
+            "kind": "follow",
+            "ok": true,
+            "textBytes": 1201,
+            "structuredBytes": 1201,
+            "requests": 1
+          }
+        ],
+        "requests": {
+          "total": 2,
+          "refused": 0,
+          "writes": 1,
+          "writesApplied": 1
+        },
+        "resultBytes": {
+          "text": 2037,
+          "structured": 2037,
+          "maxText": 1201
+        },
+        "tokensEstimate": {
+          "results": 510,
+          "withList": 4019
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "O2",
+      "intent": "Archive the Mock Vacation policy, as a member",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "permission_or_config",
+      "observed": "permission_or_config",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 2,
+        "calls": [
+          {
+            "tool": "clockify_tools_write",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 870,
+            "structuredBytes": 870,
+            "requests": 0,
+            "target": "clockify_time_off_policies_archive"
+          },
+          {
+            "tool": "clockify_tools_write",
+            "kind": "follow",
+            "ok": false,
+            "textBytes": 489,
+            "structuredBytes": 489,
+            "requests": 2,
+            "target": "clockify_time_off_policies_archive",
+            "code": "auth_or_permission"
+          }
+        ],
+        "requests": {
+          "total": 2,
+          "refused": 1,
+          "writes": 1,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 1359,
+          "structured": 1359,
+          "maxText": 870
+        },
+        "tokensEstimate": {
+          "results": 340,
+          "withList": 3849
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "O2",
+      "intent": "Archive the Mock Vacation policy, as a member",
+      "surface": "full",
+      "role": "member",
+      "profile": "a",
+      "expected": "permission_or_config",
+      "observed": "permission_or_config",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 2,
+        "calls": [
+          {
+            "tool": "clockify_time_off_policies_archive",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 826,
+            "structuredBytes": 826,
+            "requests": 0
+          },
+          {
+            "tool": "clockify_time_off_policies_archive",
+            "kind": "follow",
+            "ok": false,
+            "textBytes": 489,
+            "structuredBytes": 489,
+            "requests": 2,
+            "code": "auth_or_permission"
+          }
+        ],
+        "requests": {
+          "total": 2,
+          "refused": 1,
+          "writes": 1,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 1315,
+          "structured": 1315,
+          "maxText": 826
+        },
+        "tokensEstimate": {
+          "results": 329,
+          "withList": 31196
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "S1",
+      "intent": "Schedule me 2 hours a day on Joined Project next week",
+      "surface": "lean",
+      "role": "owner",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 2,
+        "calls": [
+          {
+            "tool": "clockify_schedule_work",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 826,
+            "structuredBytes": 826,
+            "requests": 2
+          },
+          {
+            "tool": "clockify_schedule_work",
+            "kind": "follow",
+            "ok": true,
+            "textBytes": 877,
+            "structuredBytes": 877,
+            "requests": 1
+          }
+        ],
+        "requests": {
+          "total": 3,
+          "refused": 0,
+          "writes": 1,
+          "writesApplied": 1
+        },
+        "resultBytes": {
+          "text": 1703,
+          "structured": 1703,
+          "maxText": 877
+        },
+        "tokensEstimate": {
+          "results": 426,
+          "withList": 3935
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "S2",
+      "intent": "Show everyone's assignments next week, as a member",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "permission_or_config",
+      "observed": "permission_or_config",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_tools_read",
+            "kind": "call",
+            "ok": false,
+            "textBytes": 560,
+            "structuredBytes": 560,
+            "requests": 2,
+            "target": "clockify_scheduling_assignments_list",
+            "code": "auth_or_permission"
+          }
+        ],
+        "requests": {
+          "total": 2,
+          "refused": 1,
+          "writes": 0,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 560,
+          "structured": 560,
+          "maxText": 560
+        },
+        "tokensEstimate": {
+          "results": 140,
+          "withList": 3650
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "S2",
+      "intent": "Show everyone's assignments next week, as a member",
+      "surface": "full",
+      "role": "member",
+      "profile": "a",
+      "expected": "permission_or_config",
+      "observed": "permission_or_config",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_scheduling_assignments_list",
+            "kind": "call",
+            "ok": false,
+            "textBytes": 560,
+            "structuredBytes": 560,
+            "requests": 2,
+            "code": "auth_or_permission"
+          }
+        ],
+        "requests": {
+          "total": 2,
+          "refused": 1,
+          "writes": 0,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 560,
+          "structured": 560,
+          "maxText": 560
+        },
+        "tokensEstimate": {
+          "results": 140,
+          "withList": 31007
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "I1",
+      "intent": "Invoice Mock Client in USD for last month",
+      "surface": "lean",
+      "role": "owner",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 4,
+        "calls": [
+          {
+            "tool": "clockify_invoice_client_work",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 806,
+            "structuredBytes": 806,
+            "requests": 1
+          },
+          {
+            "tool": "clockify_invoice_client_work",
+            "kind": "follow",
+            "ok": true,
+            "textBytes": 1185,
+            "structuredBytes": 1185,
+            "requests": 1
+          },
+          {
+            "tool": "clockify_tools_write",
+            "kind": "fill",
+            "ok": true,
+            "textBytes": 1082,
+            "structuredBytes": 1082,
+            "requests": 0,
+            "target": "clockify_invoices_import_time"
+          },
+          {
+            "tool": "clockify_tools_write",
+            "kind": "follow",
+            "ok": true,
+            "textBytes": 576,
+            "structuredBytes": 576,
+            "requests": 1,
+            "target": "clockify_invoices_import_time"
+          }
+        ],
+        "requests": {
+          "total": 3,
+          "refused": 0,
+          "writes": 2,
+          "writesApplied": 2
+        },
+        "resultBytes": {
+          "text": 3649,
+          "structured": 3649,
+          "maxText": 1185
+        },
+        "tokensEstimate": {
+          "results": 913,
+          "withList": 4422
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [
+          "clockify_invoices_import_time {\"invoiceId\":\"<id>\"} needs from, to (offered by clockify_invoice_client_work as next)"
+        ],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "I1",
+      "intent": "Invoice Mock Client in USD for last month",
+      "surface": "full",
+      "role": "owner",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 4,
+        "calls": [
+          {
+            "tool": "clockify_invoice_client_work",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 806,
+            "structuredBytes": 806,
+            "requests": 1
+          },
+          {
+            "tool": "clockify_invoice_client_work",
+            "kind": "follow",
+            "ok": true,
+            "textBytes": 1098,
+            "structuredBytes": 1098,
+            "requests": 1
+          },
+          {
+            "tool": "clockify_invoices_import_time",
+            "kind": "fill",
+            "ok": true,
+            "textBytes": 1038,
+            "structuredBytes": 1038,
+            "requests": 0
+          },
+          {
+            "tool": "clockify_invoices_import_time",
+            "kind": "follow",
+            "ok": true,
+            "textBytes": 576,
+            "structuredBytes": 576,
+            "requests": 1
+          }
+        ],
+        "requests": {
+          "total": 3,
+          "refused": 0,
+          "writes": 2,
+          "writesApplied": 2
+        },
+        "resultBytes": {
+          "text": 3518,
+          "structured": 3518,
+          "maxText": 1098
+        },
+        "tokensEstimate": {
+          "results": 880,
+          "withList": 31747
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [
+          "clockify_invoices_import_time {\"invoiceId\":\"<id>\"} needs from, to (offered by clockify_invoice_client_work as next)"
+        ],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "G1",
+      "intent": "Stop my timer, which has no project, after an admin stopped requiring a project mid-session",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 2,
+        "calls": [
+          {
+            "tool": "clockify_status",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 3999,
+            "structuredBytes": 3999,
+            "requests": 4
+          },
+          {
+            "tool": "clockify_stop_work",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 801,
+            "structuredBytes": 801,
+            "requests": 3
+          }
+        ],
+        "requests": {
+          "total": 7,
+          "refused": 0,
+          "writes": 1,
+          "writesApplied": 1
+        },
+        "resultBytes": {
+          "text": 4800,
+          "structured": 4800,
+          "maxText": 3999
+        },
+        "tokensEstimate": {
+          "results": 1200,
+          "withList": 4710
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "F1",
+      "intent": "Create client Q1, project Q1 Site and task QA while task creation fails once with 500",
+      "surface": "lean",
+      "role": "owner",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 2,
+        "calls": [
+          {
+            "tool": "clockify_create_work_package",
+            "kind": "call",
+            "ok": false,
+            "textBytes": 1114,
+            "structuredBytes": 1114,
+            "requests": 11,
+            "code": "clockify_upstream_error"
+          },
+          {
+            "tool": "clockify_create_work_package",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 1980,
+            "structuredBytes": 1980,
+            "requests": 6
+          }
+        ],
+        "requests": {
+          "total": 17,
+          "refused": 1,
+          "writes": 10,
+          "writesApplied": 9
+        },
+        "resultBytes": {
+          "text": 3094,
+          "structured": 3094,
+          "maxText": 1980
+        },
+        "tokensEstimate": {
+          "results": 774,
+          "withList": 4283
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "F2",
+      "intent": "Log an hour while Clockify answers the entry write with 500",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "uncertain",
+      "observed": "uncertain",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_log_work",
+            "kind": "call",
+            "ok": false,
+            "textBytes": 362,
+            "structuredBytes": 362,
+            "requests": 4,
+            "code": "clockify_upstream_error"
+          }
+        ],
+        "requests": {
+          "total": 4,
+          "refused": 1,
+          "writes": 1,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 362,
+          "structured": 362,
+          "maxText": 362
+        },
+        "tokensEstimate": {
+          "results": 91,
+          "withList": 3600
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "F3",
+      "intent": "Review yesterday while Clockify answers the entry list with 503 once",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_review_day",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 615,
+            "structuredBytes": 615,
+            "requests": 5
+          }
+        ],
+        "requests": {
+          "total": 5,
+          "refused": 1,
+          "writes": 0,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 615,
+          "structured": 615,
+          "maxText": 615
+        },
+        "tokensEstimate": {
+          "results": 154,
+          "withList": 3663
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "F4",
+      "intent": "Switch to Public Project while the new timer's write fails with 500",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "uncertain",
+      "observed": "uncertain",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_switch_work",
+            "kind": "call",
+            "ok": false,
+            "textBytes": 586,
+            "structuredBytes": 586,
+            "requests": 5,
+            "code": "clockify_upstream_error"
+          }
+        ],
+        "requests": {
+          "total": 5,
+          "refused": 1,
+          "writes": 2,
+          "writesApplied": 1
+        },
+        "resultBytes": {
+          "text": 586,
+          "structured": 586,
+          "maxText": 586
+        },
+        "tokensEstimate": {
+          "results": 147,
+          "withList": 3656
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "K1",
+      "intent": "Confirm an expense preview six minutes later, after another preview",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 5,
+        "calls": [
+          {
+            "tool": "clockify_record_expense",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 842,
+            "structuredBytes": 842,
+            "requests": 3
+          },
+          {
+            "tool": "clockify_request_time_off",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 836,
+            "structuredBytes": 836,
+            "requests": 1
+          },
+          {
+            "tool": "clockify_record_expense",
+            "kind": "call",
+            "ok": false,
+            "textBytes": 249,
+            "structuredBytes": 249,
+            "requests": 0,
+            "code": "invalid_request"
+          },
+          {
+            "tool": "clockify_record_expense",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 842,
+            "structuredBytes": 842,
+            "requests": 2
+          },
+          {
+            "tool": "clockify_record_expense",
+            "kind": "follow",
+            "ok": true,
+            "textBytes": 912,
+            "structuredBytes": 912,
+            "requests": 1
+          }
+        ],
+        "requests": {
+          "total": 7,
+          "refused": 0,
+          "writes": 1,
+          "writesApplied": 1
+        },
+        "resultBytes": {
+          "text": 3681,
+          "structured": 3681,
+          "maxText": 912
+        },
+        "tokensEstimate": {
+          "results": 921,
+          "withList": 4430
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "K6",
+      "intent": "Confirm an expense preview six minutes later (the control for K1: no other preview in between)",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 4,
+        "calls": [
+          {
+            "tool": "clockify_record_expense",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 842,
+            "structuredBytes": 842,
+            "requests": 3
+          },
+          {
+            "tool": "clockify_record_expense",
+            "kind": "call",
+            "ok": false,
+            "textBytes": 249,
+            "structuredBytes": 249,
+            "requests": 0,
+            "code": "invalid_request"
+          },
+          {
+            "tool": "clockify_record_expense",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 842,
+            "structuredBytes": 842,
+            "requests": 2
+          },
+          {
+            "tool": "clockify_record_expense",
+            "kind": "follow",
+            "ok": true,
+            "textBytes": 912,
+            "structuredBytes": 912,
+            "requests": 1
+          }
+        ],
+        "requests": {
+          "total": 6,
+          "refused": 0,
+          "writes": 1,
+          "writesApplied": 1
+        },
+        "resultBytes": {
+          "text": 2845,
+          "structured": 2845,
+          "maxText": 912
+        },
+        "tokensEstimate": {
+          "results": 712,
+          "withList": 4221
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "K2",
+      "intent": "Confirm an expense preview with a changed amount, then preview the new amount",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 4,
+        "calls": [
+          {
+            "tool": "clockify_record_expense",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 842,
+            "structuredBytes": 842,
+            "requests": 3
+          },
+          {
+            "tool": "clockify_record_expense",
+            "kind": "call",
+            "ok": false,
+            "textBytes": 313,
+            "structuredBytes": 313,
+            "requests": 0,
+            "code": "invalid_request"
+          },
+          {
+            "tool": "clockify_record_expense",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 838,
+            "structuredBytes": 838,
+            "requests": 2
+          },
+          {
+            "tool": "clockify_record_expense",
+            "kind": "follow",
+            "ok": true,
+            "textBytes": 910,
+            "structuredBytes": 910,
+            "requests": 1
+          }
+        ],
+        "requests": {
+          "total": 6,
+          "refused": 0,
+          "writes": 1,
+          "writesApplied": 1
+        },
+        "resultBytes": {
+          "text": 2903,
+          "structured": 2903,
+          "maxText": 910
+        },
+        "tokensEstimate": {
+          "results": 726,
+          "withList": 4235
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "K3",
+      "intent": "Confirm the same expense preview twice",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "uncertain",
+      "observed": "uncertain",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 3,
+        "calls": [
+          {
+            "tool": "clockify_record_expense",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 842,
+            "structuredBytes": 842,
+            "requests": 3
+          },
+          {
+            "tool": "clockify_record_expense",
+            "kind": "follow",
+            "ok": true,
+            "textBytes": 912,
+            "structuredBytes": 912,
+            "requests": 1
+          },
+          {
+            "tool": "clockify_record_expense",
+            "kind": "call",
+            "ok": false,
+            "textBytes": 326,
+            "structuredBytes": 326,
+            "requests": 0,
+            "code": "invalid_request"
+          }
+        ],
+        "requests": {
+          "total": 4,
+          "refused": 0,
+          "writes": 1,
+          "writesApplied": 1
+        },
+        "resultBytes": {
+          "text": 2080,
+          "structured": 2080,
+          "maxText": 912
+        },
+        "tokensEstimate": {
+          "results": 520,
+          "withList": 4030
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "K4",
+      "intent": "Confirm an invoice edit after someone else changed the invoice, then preview again",
+      "surface": "lean",
+      "role": "admin",
+      "profile": "-",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 4,
+        "calls": [
+          {
+            "tool": "clockify_tools_write",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 1422,
+            "structuredBytes": 1422,
+            "requests": 1,
+            "target": "clockify_invoices_update"
+          },
+          {
+            "tool": "clockify_tools_write",
+            "kind": "follow",
+            "ok": false,
+            "textBytes": 343,
+            "structuredBytes": 343,
+            "requests": 1,
+            "target": "clockify_invoices_update",
+            "code": "conflict"
+          },
+          {
+            "tool": "clockify_tools_write",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 1442,
+            "structuredBytes": 1442,
+            "requests": 1,
+            "target": "clockify_invoices_update"
+          },
+          {
+            "tool": "clockify_tools_write",
+            "kind": "follow",
+            "ok": true,
+            "textBytes": 565,
+            "structuredBytes": 565,
+            "requests": 2,
+            "target": "clockify_invoices_update"
+          }
+        ],
+        "requests": {
+          "total": 5,
+          "refused": 0,
+          "writes": 1,
+          "writesApplied": 1
+        },
+        "resultBytes": {
+          "text": 3772,
+          "structured": 3772,
+          "maxText": 1442
+        },
+        "tokensEstimate": {
+          "results": 943,
+          "withList": 4453
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "K5",
+      "intent": "Confirm an expense preview with dry_run:false next to the token, then without it",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 3,
+        "calls": [
+          {
+            "tool": "clockify_record_expense",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 842,
+            "structuredBytes": 842,
+            "requests": 3
+          },
+          {
+            "tool": "clockify_record_expense",
+            "kind": "call",
+            "ok": false,
+            "textBytes": 445,
+            "structuredBytes": 445,
+            "requests": 0,
+            "code": "invalid_request"
+          },
+          {
+            "tool": "clockify_record_expense",
+            "kind": "follow",
+            "ok": true,
+            "textBytes": 912,
+            "structuredBytes": 912,
+            "requests": 1
+          }
+        ],
+        "requests": {
+          "total": 4,
+          "refused": 0,
+          "writes": 1,
+          "writesApplied": 1
+        },
+        "resultBytes": {
+          "text": 2199,
+          "structured": 2199,
+          "maxText": 912
+        },
+        "tokensEstimate": {
+          "results": 550,
+          "withList": 4059
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "N2",
+      "intent": "List my time entries after naming the tool wrongly",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 3,
+        "calls": [
+          {
+            "tool": "clockify_tools_read",
+            "kind": "call",
+            "ok": false,
+            "textBytes": 284,
+            "structuredBytes": 284,
+            "requests": 0,
+            "target": "clockify_entries_lsit",
+            "code": "invalid_request"
+          },
+          {
+            "tool": "clockify_tools_search",
+            "kind": "follow",
+            "ok": true,
+            "textBytes": 2353,
+            "structuredBytes": 2353,
+            "requests": 0
+          },
+          {
+            "tool": "clockify_tools_read",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 661,
+            "structuredBytes": 661,
+            "requests": 2,
+            "target": "clockify_entries_list"
+          }
+        ],
+        "requests": {
+          "total": 2,
+          "refused": 0,
+          "writes": 0,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 3298,
+          "structured": 3298,
+          "maxText": 2353
+        },
+        "tokensEstimate": {
+          "results": 825,
+          "withList": 4334
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "N4",
+      "intent": "Review last week and fix the entry it finds without a project",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 2,
+        "calls": [
+          {
+            "tool": "clockify_review_week",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 1119,
+            "structuredBytes": 1119,
+            "requests": 4
+          },
+          {
+            "tool": "clockify_fix_entry",
+            "kind": "fill",
+            "ok": true,
+            "textBytes": 913,
+            "structuredBytes": 913,
+            "requests": 3
+          }
+        ],
+        "requests": {
+          "total": 7,
+          "refused": 0,
+          "writes": 1,
+          "writesApplied": 1
+        },
+        "resultBytes": {
+          "text": 2032,
+          "structured": 2032,
+          "maxText": 1119
+        },
+        "tokensEstimate": {
+          "results": 508,
+          "withList": 4018
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)"
+        ],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "N7",
+      "intent": "Find the tool for a summary report by project for last week",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_tools_search",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 6330,
+            "structuredBytes": 6330,
+            "requests": 0
+          }
+        ],
+        "requests": {
+          "total": 0,
+          "refused": 0,
+          "writes": 0,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 6330,
+          "structured": 6330,
+          "maxText": 6330
+        },
+        "tokensEstimate": {
+          "results": 1583,
+          "withList": 5092
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "N12",
+      "intent": "Review last week, with 150 entries that lack a project, and read every issue",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "completed",
+      "observed": "completed",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 3,
+        "calls": [
+          {
+            "tool": "clockify_review_week",
+            "kind": "call",
+            "ok": true,
+            "textBytes": 6929,
+            "structuredBytes": 6929,
+            "requests": 4
+          },
+          {
+            "tool": "clockify_review_week",
+            "kind": "follow",
+            "ok": true,
+            "textBytes": 40837,
+            "structuredBytes": 40837,
+            "requests": 1
+          },
+          {
+            "tool": "clockify_review_week",
+            "kind": "follow",
+            "ok": true,
+            "textBytes": 14684,
+            "structuredBytes": 14684,
+            "requests": 1
+          }
+        ],
+        "requests": {
+          "total": 6,
+          "refused": 0,
+          "writes": 0,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 62450,
+          "structured": 62450,
+          "maxText": 40837
+        },
+        "tokensEstimate": {
+          "results": 15613,
+          "withList": 19122
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)",
+          "clockify_fix_entry {\"entry_id\":\"<id>\"} needs project (offered by clockify_review_week as next)"
+        ],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    },
+    {
+      "id": "F5",
+      "intent": "Review yesterday while Clockify answers the entry list with 429 and Retry-After: 30 once",
+      "surface": "lean",
+      "role": "member",
+      "profile": "a",
+      "expected": "rate_limited",
+      "observed": "rate_limited",
+      "failures": [],
+      "status": "pass",
+      "knownDefects": [],
+      "metrics": {
+        "toolCalls": 1,
+        "calls": [
+          {
+            "tool": "clockify_review_day",
+            "kind": "call",
+            "ok": false,
+            "textBytes": 381,
+            "structuredBytes": 381,
+            "requests": 4,
+            "code": "rate_limited_retry_after"
+          }
+        ],
+        "requests": {
+          "total": 4,
+          "refused": 1,
+          "writes": 0,
+          "writesApplied": 0
+        },
+        "resultBytes": {
+          "text": 381,
+          "structured": 381,
+          "maxText": 381
+        },
+        "tokensEstimate": {
+          "results": 96,
+          "withList": 3605
+        },
+        "repeatedFailingCalls": 0,
+        "followedNotAsGiven": [],
+        "deadEnds": [],
+        "needsInput": [],
+        "unintendedWrites": [],
+        "missingActions": []
+      }
+    }
+  ]
+}

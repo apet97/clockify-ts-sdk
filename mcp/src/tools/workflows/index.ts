@@ -374,19 +374,19 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
                     .string()
                     .min(1)
                     .describe(
-                        "Start date. DAYS-unit policies want a date-only start (yyyy-MM-dd); HOURS-unit policies want a full RFC3339 datetime (yyyy-MM-ddThh:mm:ssZ).",
+                        "yyyy-MM-dd for DAYS-unit policies; RFC3339 datetime for HOURS-unit policies.",
                     ),
                 end: z
                     .string()
                     .min(1)
                     .optional()
                     .describe(
-                        "Range end (RFC3339). Required by HOURS-unit (date-range) policies; omit for DAYS-unit policies and pass `days`. Provide `end` OR `days`.",
+                        "RFC3339 end, for HOURS-unit policies. DAYS-unit policies pass days instead.",
                     ),
                 days: zNumberLike(z.number().int())
                     .optional()
                     .describe(
-                        "Number of days. Required by DAYS-unit policies; omit for HOURS-unit policies and pass `end`. Provide `end` OR `days`.",
+                        "Day count, for DAYS-unit policies. HOURS-unit policies pass end instead.",
                     ),
                 note: z.string().optional(),
                 half_day: z.boolean().optional(),
@@ -394,7 +394,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
                     .enum(["FIRST_HALF", "SECOND_HALF"])
                     .optional()
                     .describe(
-                        "Which half to take when half_day is true: FIRST_HALF (morning, default) or SECOND_HALF (afternoon).",
+                        "FIRST_HALF (morning, default) or SECOND_HALF (afternoon).",
                     ),
             },
         },
@@ -448,7 +448,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
             inputSchema: {
                 name: z.string().min(2).max(30),
                 url: z.url(),
-                event: z.enum(CLOCKIFY_WEBHOOK_EVENT_NAMES).optional(),
+                event: z.enum(CLOCKIFY_WEBHOOK_EVENT_NAMES).optional().describe("Alias of webhook_event."),
                 webhook_event: z.enum(CLOCKIFY_WEBHOOK_EVENT_NAMES).optional(),
             },
         },

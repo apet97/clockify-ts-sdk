@@ -1,3 +1,4 @@
+import { ClockifyApiError } from "@apet97/clockify115-sdk";
 import { describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";
@@ -127,6 +128,56 @@ describe("clockify_invoices_update — GET-then-PUT (no silent zeroing / field w
         const update = captured.update as Record<string, unknown>;
         expect(update.taxPercent).toBe(20);
         expect(update.discountPercent).toBe(0);
+    });
+
+    // Measured 2026-12-10: a PUT with taxPercent 10 turned an item's applyTaxes from NONE to TAX1.
+    it("warns that every item is taxed when the update saves a tax above 0 on an invoice with items", async () => {
+        const captured: Record<string, unknown> = {};
+        const items = [{ applyTaxes: "NONE", quantity: 100, unitPrice: 5000 }];
+        const client = await connect(invoicesContext(captured, { items, tax: 0 }));
+        const res = await callGuarded(client, {
+            name: "clockify_invoices_update",
+            arguments: { invoiceId: "inv-1", taxPercent: 10 },
+        });
+        expect(res.isError).toBeFalsy();
+        expect(envelope(res).warnings).toEqual([{ code: "invoice_items_taxed", message: expect.stringContaining("TAX1") }]);
+    });
+
+    it("says in the preview that the items would be taxed, and only after the write that they are", async () => {
+        const captured: Record<string, unknown> = {};
+        const items = [{ applyTaxes: "NONE", quantity: 100, unitPrice: 5000 }];
+        const client = await connect(invoicesContext(captured, { items, tax: 0 }));
+        const args = { invoiceId: "inv-1", taxPercent: 10 };
+
+        const preview = await client.callTool({ name: "clockify_invoices_update", arguments: { ...args, dry_run: true } });
+        expect(preview.isError).toBeFalsy();
+        expect(captured.update).toBeUndefined();
+        const previewed = (envelope(preview).data as { preview?: { warnings?: unknown } }).preview?.warnings;
+        expect(previewed).toEqual([{ code: "invoice_items_taxed", message: expect.stringContaining("would be taxed") }]);
+        expect(JSON.stringify(envelope(preview))).not.toContain("now taxed");
+
+        const token = (envelope(preview).data as { confirm_token: string }).confirm_token;
+        const executed = await client.callTool({ name: "clockify_invoices_update", arguments: { ...args, confirm_token: token } });
+        expect(executed.isError).toBeFalsy();
+        expect(captured.update).toBeDefined();
+        expect(envelope(executed).warnings).toEqual([{ code: "invoice_items_taxed", message: expect.stringContaining("is now taxed") }]);
+        expect(JSON.stringify(envelope(executed))).not.toContain("would be taxed");
+    });
+
+    it("gives no tax warning when the saved tax is 0 or the invoice has no items", async () => {
+        const items = [{ applyTaxes: "NONE" }];
+        const untaxed = await callGuarded(await connect(invoicesContext({}, { items, tax: 0 })), {
+            name: "clockify_invoices_update",
+            arguments: { invoiceId: "inv-1", note: "New note" },
+        });
+        expect(untaxed.isError).toBeFalsy();
+        expect(envelope(untaxed).warnings).toBeUndefined();
+        const empty = await callGuarded(await connect(invoicesContext({})), {
+            name: "clockify_invoices_update",
+            arguments: { invoiceId: "inv-1", taxPercent: 20 },
+        });
+        expect(empty.isError).toBeFalsy();
+        expect(envelope(empty).warnings).toBeUndefined();
     });
 
     it("rejects a no-op without sending PUT", async () => {
@@ -395,6 +446,32 @@ describe("clockify_invoices_update_status — sends the invoiceStatus wire field
         expect(sent.invoiceId).toBe("inv-1");
         expect(sent.body).toEqual({ invoiceStatus: "PAID" });
         expect("status" in sent.body).toBe(false);
+    });
+
+    // Measured 2026-12-10: PATCH status PAID answers 400 code 501 with this message.
+    it("answers a refused PAID with the add-a-payment recovery and keeps the error class", async () => {
+        const context = invoicesContext({});
+        (context.client as unknown as { invoices: Record<string, unknown> }).invoices.updateStatus = async () => {
+            throw new ClockifyApiError({
+                statusCode: 400,
+                body: {
+                    message:
+                        "Not explicitly possible to change to this status. Add payments to invoice to change its status to paid or partially paid.",
+                    code: 501,
+                },
+            });
+        };
+        const res = await callGuarded(await connect(context), {
+            name: "clockify_invoices_update_status",
+            arguments: { invoiceId: "inv-1", status: "PAID" },
+        });
+        expect(res.isError).toBe(true);
+        const body = envelope(res);
+        expect(body.error).toMatchObject({ code: "invalid_request" });
+        expect(body.recovery).toMatchObject({
+            tool: "clockify_invoices_payments_create",
+            hint: expect.stringContaining("payment of the balance"),
+        });
     });
 });
 

@@ -38,6 +38,8 @@ export function checkBudget(result, limits) {
                 `${split} ${metric}: ${scored[metric]} below ${floors[metric]}`,
             );
         }
+        for (const [limit, max] of Object.entries(limits.searchResultP95ProxyTokens))
+            ceiling(scored.responseSize?.[limit]?.proxyTokens?.p95, max, `${split} search result p95 tokens at limit ${limit}`);
     }
     for (const [surface, budgets] of Object.entries(limits.workflows)) {
         const actual = result.workflows[surface];

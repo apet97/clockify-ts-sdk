@@ -1,4 +1,4 @@
-import { invoiceItemUnitPriceToWire } from "@apet97/clockify115-sdk/money";
+import { invoiceItemFromWire, invoiceItemToWire } from "@apet97/clockify115-sdk/money";
 import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
@@ -16,7 +16,7 @@ export function registerInvoiceItemTools(server: McpServer, ctx: Context): void 
         {
             title: "List invoice line items",
             description:
-                "Admins only. Return just the line items of an invoice — a focused projection of clockify_invoices_get for when only the items matter.",
+                "Admins only. Return just the line items of an invoice — a focused projection of clockify_invoices_get for when only the items matter. quantity is in hundredths (100 = 1), unitPrice and amount in minor units.",
             inputSchema: { invoiceId: z.string().min(1) },
         },
         async (args) => {
@@ -40,7 +40,7 @@ export function registerInvoiceItemTools(server: McpServer, ctx: Context): void 
         {
             title: "Add an invoice line item",
             description:
-                "Admins only. Append one line item to an existing invoice. Give `unitPrice` in the workspace currency's MINOR units (cents) — the tool scales it to the item wire value for you.",
+                "Admins only. Append one line item to an existing invoice. Give `quantity` in units or hours and `unitPrice` in MINOR units (cents); the tool sends the quantity ×100, as Clockify stores it.",
             inputSchema: {
                 invoiceId: z.string().min(1),
                 description: z.string().min(1),
@@ -50,8 +50,14 @@ export function registerInvoiceItemTools(server: McpServer, ctx: Context): void 
                     .describe(
                         "Name of an EXISTING workspace invoice item type. Item types are created in the Clockify UI and there is no API route that lists them; the API rejects an unknown name with 404 \"Invoice item type with name X not found\". Read an existing invoice with clockify_invoices_items_list to see the names this workspace uses.",
                     ),
-                quantity: zNumberLike(z.number().min(0).refine((value) => value > 0, "must be greater than 0"))
-                    .describe("Greater than 0."),
+                quantity: zNumberLike(
+                    z
+                        .number()
+                        .min(0)
+                        .refine((value) => value > 0, "must be greater than 0")
+                        // Clockify keeps hundredths: below 0.005 the quantity would be sent and stored as 0.00.
+                        .refine((value) => value <= 0 || value >= 0.005, "must be at least 0.005, which Clockify stores as 0.01"),
+                ).describe("Units or hours, greater than 0; decimals allowed (1.5)."),
                 unitPrice: zNumberLike(z.number().int()).describe(
                     "Unit price in minor units (cents), for example 100000 for 1,000.00.",
                 ),
@@ -63,20 +69,20 @@ export function registerInvoiceItemTools(server: McpServer, ctx: Context): void 
                 ({
                     workspaceId: ctx.workspaceId,
                     invoiceId: args.invoiceId,
-                    body: {
+                    body: invoiceItemToWire({
                         applyTaxes: args.applyTaxes ?? "NONE",
                         description: args.description,
                         itemType: args.itemType,
                         quantity: args.quantity,
-                        unitPrice: invoiceItemUnitPriceToWire(args.unitPrice),
-                    },
+                        unitPrice: args.unitPrice,
+                    }),
                 }) satisfies ClockifyApi.AddInvoiceItemRequest,
             execute: async (request) => {
                 const updated = await dispatchedWrite(ctx.client.invoiceItems.create(request));
                 return successResult(
                     "clockify_invoices_items_add",
                     updated,
-                    { workspaceId: request.workspaceId, invoiceId: request.invoiceId },
+                    { workspaceId: request.workspaceId, invoiceId: request.invoiceId, item: invoiceItemFromWire(request.body) },
                     {
                         entity: "invoice_item",
                         ids: {

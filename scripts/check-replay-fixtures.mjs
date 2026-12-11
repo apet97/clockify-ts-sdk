@@ -17,16 +17,8 @@ function readJson(relPath) {
 
 const moneyUrl = pathToFileURL(path.join(root, "wrapper", "money.ts")).href;
 const invoiceBodyUrl = pathToFileURL(path.join(root, "wrapper", "invoice-body.ts")).href;
-const { invoiceItemUnitPriceFromWire, invoiceItemUnitPriceToWire } = await import(moneyUrl);
+const { invoiceItemFromWire, invoiceItemToWire } = await import(moneyUrl);
 const { invoiceUpdateBodyFromExisting } = await import(invoiceBodyUrl);
-
-function unitPriceFromWire(wire) {
-    return invoiceItemUnitPriceFromWire(wire);
-}
-
-function unitPriceToWire(minor) {
-    return invoiceItemUnitPriceToWire(minor);
-}
 
 function invoicePercentBody(wire) {
     return invoiceUpdateBodyFromExisting(wire);
@@ -91,14 +83,18 @@ for (const file of files) {
         fail(rel, "operationId must be a non-empty string");
     }
     if (!("wire" in fixture)) fail(rel, "wire payload missing");
-    if (assertion.helper === "invoiceItemUnitPriceFromWire") {
+    if (assertion.helper === "invoiceItemFromWire") {
         const wire = fixture.wire;
-        if (wire?.quantity !== 1 || typeof wire.unitPrice !== "number" || wire.amount !== unitPriceFromWire(wire.unitPrice)) {
-            fail(rel, "quantity-one wire amount must equal its unit price in minor units");
+        if (typeof wire?.quantity !== "number" || typeof wire.unitPrice !== "number" || wire.amount !== (wire.quantity * wire.unitPrice) / 100) {
+            fail(rel, "invoice-item wire amount must equal quantity × unitPrice / 100");
         }
-        const got = unitPriceFromWire(assertion.input);
-        if (got !== assertion.expect) fail(rel, `unitPriceFromWire(${assertion.input}) = ${got}, expected ${assertion.expect}`);
-        if (unitPriceToWire(got) !== assertion.input) fail(rel, `unitPrice round trip broken for ${assertion.input}`);
+        const got = invoiceItemFromWire(assertion.input);
+        if (JSON.stringify(got) !== JSON.stringify(assertion.expect)) {
+            fail(rel, `invoiceItemFromWire(${JSON.stringify(assertion.input)}) = ${JSON.stringify(got)}, expected ${JSON.stringify(assertion.expect)}`);
+        }
+        if (JSON.stringify(invoiceItemToWire(got)) !== JSON.stringify(assertion.input)) {
+            fail(rel, `invoice-item round trip broken for ${JSON.stringify(assertion.input)}`);
+        }
     }
     if (assertion.helper === "invoiceUpdateBodyFromExisting") {
         const body = invoicePercentBody(fixture.wire ?? {});

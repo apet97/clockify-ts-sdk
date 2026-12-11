@@ -10,7 +10,7 @@
         "id": "cli",
         "manifest": "cli/package.json",
         "peerDependencies": {
-          "@apet97/clockify115-sdk": "^0.2.0"
+          "@apet97/clockify115-sdk": "^0.3.0"
         },
         "changelog": "cli/CHANGELOG.md"
       },
@@ -18,7 +18,7 @@
         "id": "mcp",
         "manifest": "mcp/package.json",
         "peerDependencies": {
-          "@apet97/clockify115-sdk": "^0.2.0"
+          "@apet97/clockify115-sdk": "^0.3.0"
         },
         "additionalVersionManifests": [
           "mcp/manifest.json"

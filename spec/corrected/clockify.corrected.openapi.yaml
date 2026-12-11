@@ -889,8 +889,9 @@ paths:
             example:
               period: MONTHLY
               periodStart: '2020-01-01T00:00:00.000Z'
+              type: TIMESHEET
             schema:
-              "$ref": "#/components/schemas/SubmitApprovalRequestRequest"
+              "$ref": "#/components/schemas/ResubmitApprovalRequestRequest"
         required: true
       responses:
         '200':
@@ -1031,8 +1032,9 @@ paths:
             example:
               period: MONTHLY
               periodStart: '2020-01-01T00:00:00.000Z'
+              type: TIMESHEET
             schema:
-              "$ref": "#/components/schemas/SubmitApprovalRequestRequest"
+              "$ref": "#/components/schemas/ResubmitApprovalRequestRequest"
         required: true
       responses:
         '200':
@@ -3680,8 +3682,8 @@ paths:
         | 200 | live probe 2026-06-22 (Leftovers:0) |"
       x-clockify-raw-unit-notes:
       - Money/rate fields use raw upstream integer units; no currency scaling is applied.
-      - Invoice item unitPrice is minor units x100 (hundredths of a cent); amount
-        = unitPrice * quantity / 100.
+      - Invoice item quantity is x100 (100 = 1.00) and unitPrice is plain minor units;
+        amount = quantity * unitPrice / 100 (measured 2026-12-10).
       - Invoice tax/tax2/discount read back as percent x100 floats; PUT takes taxPercent/tax2Percent/discountPercent
         as plain percents.
       x-clockify-risk:
@@ -3726,8 +3728,8 @@ paths:
         | fixtures/live-shape/invoices-settings.json |"
       x-clockify-raw-unit-notes:
       - Money/rate fields use raw upstream integer units; no currency scaling is applied.
-      - Invoice item unitPrice is minor units x100 (hundredths of a cent); amount
-        = unitPrice * quantity / 100.
+      - Invoice item quantity is x100 (100 = 1.00) and unitPrice is plain minor units;
+        amount = quantity * unitPrice / 100 (measured 2026-12-10).
       - Invoice tax/tax2/discount read back as percent x100 floats; PUT takes taxPercent/tax2Percent/discountPercent
         as plain percents.
       x-clockify-risk:
@@ -3795,8 +3797,8 @@ paths:
         | live-probe 2026-06-23 (documentary) |"
       x-clockify-raw-unit-notes:
       - Money/rate fields use raw upstream integer units; no currency scaling is applied.
-      - Invoice item unitPrice is minor units x100 (hundredths of a cent); amount
-        = unitPrice * quantity / 100.
+      - Invoice item quantity is x100 (100 = 1.00) and unitPrice is plain minor units;
+        amount = quantity * unitPrice / 100 (measured 2026-12-10).
       - Invoice tax/tax2/discount read back as percent x100 floats; PUT takes taxPercent/tax2Percent/discountPercent
         as plain percents.
       x-clockify-risk:
@@ -3841,8 +3843,8 @@ paths:
         |"
       x-clockify-raw-unit-notes:
       - Money/rate fields use raw upstream integer units; no currency scaling is applied.
-      - Invoice item unitPrice is minor units x100 (hundredths of a cent); amount
-        = unitPrice * quantity / 100.
+      - Invoice item quantity is x100 (100 = 1.00) and unitPrice is plain minor units;
+        amount = quantity * unitPrice / 100 (measured 2026-12-10).
       - Invoice tax/tax2/discount read back as percent x100 floats; PUT takes taxPercent/tax2Percent/discountPercent
         as plain percents.
       x-clockify-risk:
@@ -3910,8 +3912,8 @@ paths:
         | 200 | live probe 2026-06-22 (Leftovers:0) |"
       x-clockify-raw-unit-notes:
       - Money/rate fields use raw upstream integer units; no currency scaling is applied.
-      - Invoice item unitPrice is minor units x100 (hundredths of a cent); amount
-        = unitPrice * quantity / 100.
+      - Invoice item quantity is x100 (100 = 1.00) and unitPrice is plain minor units;
+        amount = quantity * unitPrice / 100 (measured 2026-12-10).
       - Invoice tax/tax2/discount read back as percent x100 floats; PUT takes taxPercent/tax2Percent/discountPercent
         as plain percents.
       x-clockify-risk:
@@ -3956,8 +3958,8 @@ paths:
         | 200 | live probe 2026-06-22 (Leftovers:0) |"
       x-clockify-raw-unit-notes:
       - Money/rate fields use raw upstream integer units; no currency scaling is applied.
-      - Invoice item unitPrice is minor units x100 (hundredths of a cent); amount
-        = unitPrice * quantity / 100.
+      - Invoice item quantity is x100 (100 = 1.00) and unitPrice is plain minor units;
+        amount = quantity * unitPrice / 100 (measured 2026-12-10).
       - Invoice tax/tax2/discount read back as percent x100 floats; PUT takes taxPercent/tax2Percent/discountPercent
         as plain percents.
       x-clockify-risk:
@@ -4002,8 +4004,8 @@ paths:
         | 201 | live probe 2026-06-22 (Leftovers:0) |"
       x-clockify-raw-unit-notes:
       - Money/rate fields use raw upstream integer units; no currency scaling is applied.
-      - Invoice item unitPrice is minor units x100 (hundredths of a cent); amount
-        = unitPrice * quantity / 100.
+      - Invoice item quantity is x100 (100 = 1.00) and unitPrice is plain minor units;
+        amount = quantity * unitPrice / 100 (measured 2026-12-10).
       - Invoice tax/tax2/discount read back as percent x100 floats; PUT takes taxPercent/tax2Percent/discountPercent
         as plain percents.
       x-clockify-risk:
@@ -4056,8 +4058,8 @@ paths:
         | 200 | live probe 2026-06-22 (Leftovers:0) |"
       x-clockify-raw-unit-notes:
       - Money/rate fields use raw upstream integer units; no currency scaling is applied.
-      - Invoice item unitPrice is minor units x100 (hundredths of a cent); amount
-        = unitPrice * quantity / 100.
+      - Invoice item quantity is x100 (100 = 1.00) and unitPrice is plain minor units;
+        amount = quantity * unitPrice / 100 (measured 2026-12-10).
       - Invoice tax/tax2/discount read back as percent x100 floats; PUT takes taxPercent/tax2Percent/discountPercent
         as plain percents.
       x-clockify-risk:
@@ -4117,8 +4119,8 @@ paths:
         | 200 | live probe 2026-06-22 (Leftovers:0) |"
       x-clockify-raw-unit-notes:
       - Money/rate fields use raw upstream integer units; no currency scaling is applied.
-      - Invoice item unitPrice is minor units x100 (hundredths of a cent); amount
-        = unitPrice * quantity / 100.
+      - Invoice item quantity is x100 (100 = 1.00) and unitPrice is plain minor units;
+        amount = quantity * unitPrice / 100 (measured 2026-12-10).
       - Invoice tax/tax2/discount read back as percent x100 floats; PUT takes taxPercent/tax2Percent/discountPercent
         as plain percents.
       x-clockify-risk:
@@ -4190,8 +4192,8 @@ paths:
         verified |"
       x-clockify-raw-unit-notes:
       - Money/rate fields use raw upstream integer units; no currency scaling is applied.
-      - Invoice item unitPrice is minor units x100 (hundredths of a cent); amount
-        = unitPrice * quantity / 100.
+      - Invoice item quantity is x100 (100 = 1.00) and unitPrice is plain minor units;
+        amount = quantity * unitPrice / 100 (measured 2026-12-10).
       - Invoice tax/tax2/discount read back as percent x100 floats; PUT takes taxPercent/tax2Percent/discountPercent
         as plain percents.
       x-clockify-risk:
@@ -4235,8 +4237,8 @@ paths:
         | 200 | live probe 2026-06-22 (Leftovers:0) |"
       x-clockify-raw-unit-notes:
       - Money/rate fields use raw upstream integer units; no currency scaling is applied.
-      - Invoice item unitPrice is minor units x100 (hundredths of a cent); amount
-        = unitPrice * quantity / 100.
+      - Invoice item quantity is x100 (100 = 1.00) and unitPrice is plain minor units;
+        amount = quantity * unitPrice / 100 (measured 2026-12-10).
       - Invoice tax/tax2/discount read back as percent x100 floats; PUT takes taxPercent/tax2Percent/discountPercent
         as plain percents.
       x-clockify-risk:
@@ -4283,8 +4285,8 @@ paths:
         | 200 | fixtures/live-shape/invoices-payments.json |"
       x-clockify-raw-unit-notes:
       - Money/rate fields use raw upstream integer units; no currency scaling is applied.
-      - Invoice item unitPrice is minor units x100 (hundredths of a cent); amount
-        = unitPrice * quantity / 100.
+      - Invoice item quantity is x100 (100 = 1.00) and unitPrice is plain minor units;
+        amount = quantity * unitPrice / 100 (measured 2026-12-10).
       - Invoice tax/tax2/discount read back as percent x100 floats; PUT takes taxPercent/tax2Percent/discountPercent
         as plain percents.
       x-clockify-risk:
@@ -4339,8 +4341,8 @@ paths:
         | 201 | live-probe 2026-06-23 (documentary) |"
       x-clockify-raw-unit-notes:
       - Money/rate fields use raw upstream integer units; no currency scaling is applied.
-      - Invoice item unitPrice is minor units x100 (hundredths of a cent); amount
-        = unitPrice * quantity / 100.
+      - Invoice item quantity is x100 (100 = 1.00) and unitPrice is plain minor units;
+        amount = quantity * unitPrice / 100 (measured 2026-12-10).
       - Invoice tax/tax2/discount read back as percent x100 floats; PUT takes taxPercent/tax2Percent/discountPercent
         as plain percents.
       x-clockify-risk:
@@ -4387,8 +4389,8 @@ paths:
         |"
       x-clockify-raw-unit-notes:
       - Money/rate fields use raw upstream integer units; no currency scaling is applied.
-      - Invoice item unitPrice is minor units x100 (hundredths of a cent); amount
-        = unitPrice * quantity / 100.
+      - Invoice item quantity is x100 (100 = 1.00) and unitPrice is plain minor units;
+        amount = quantity * unitPrice / 100 (measured 2026-12-10).
       - Invoice tax/tax2/discount read back as percent x100 floats; PUT takes taxPercent/tax2Percent/discountPercent
         as plain percents.
       x-clockify-risk:
@@ -4441,8 +4443,8 @@ paths:
         | 200 | live-probe 2026-06-23 (documentary) |"
       x-clockify-raw-unit-notes:
       - Money/rate fields use raw upstream integer units; no currency scaling is applied.
-      - Invoice item unitPrice is minor units x100 (hundredths of a cent); amount
-        = unitPrice * quantity / 100.
+      - Invoice item quantity is x100 (100 = 1.00) and unitPrice is plain minor units;
+        amount = quantity * unitPrice / 100 (measured 2026-12-10).
       - Invoice tax/tax2/discount read back as percent x100 floats; PUT takes taxPercent/tax2Percent/discountPercent
         as plain percents.
       x-clockify-risk:
@@ -11667,13 +11669,13 @@ paths:
         name: description
         schema:
           type: string
-      - description: Represents a start date in the yyyy-MM-ddThh:mm:ssZ format.
+      - description: Wall-clock time in user's zone; Z ignored (inferred).
         in: query
         name: start
         schema:
           format: date-time
           type: string
-      - description: Represents an end date in the yyyy-MM-ddThh:mm:ssZ format.
+      - description: Wall-clock time in user's zone; Z ignored (inferred).
         in: query
         name: end
         schema:
@@ -14708,11 +14710,11 @@ components:
           minLength: 1
           type: string
         quantity:
-          description: Represents an item quantity.
+          description: Quantity x100 (100 = 1.00).
           format: int64
           type: integer
         unitPrice:
-          description: Represents an item unit price.
+          description: Minor units (5000 = 50.00).
           format: int64
           type: integer
       required:
@@ -19204,7 +19206,7 @@ components:
           format: int32
           type: integer
         quantity:
-          description: Represents item quantity.
+          description: Item quantity x100 (100 = 1.00), measured 2026-12-10.
           format: int64
           type: integer
         timeEntryIds:
@@ -19213,7 +19215,7 @@ components:
             type: string
           type: array
         unitPrice:
-          description: Represents item unit price.
+          description: Unit price in minor units (5000 = 50.00), measured 2026-12-10.
           format: int64
           type: integer
       type: object
@@ -20573,6 +20575,26 @@ components:
       - REJECTED
       - ALL
       type: string
+    ResubmitApprovalRequestRequest:
+      properties:
+        period:
+          "$ref": "#/components/schemas/ApprovalPeriod"
+        periodStart:
+          description: Approval period start date in yyyy-MM-ddThh:mm:ssZ format.
+          example: '2020-01-01T00:00:00.000Z'
+          minLength: 1
+          type: string
+        type:
+          description: Type of the pending approval request to add to.
+          enum:
+          - TIMESHEET
+          - EXPENSE
+          type: string
+      required:
+      - period
+      - periodStart
+      - type
+      type: object
     RoleAssignmentDtoV1:
       properties:
         role:

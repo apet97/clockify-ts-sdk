@@ -594,8 +594,8 @@ These answers do not depend on the role.
 - `POST /approval-requests/resubmit-entries-for-approval` with `period` and `periodStart` alone answers 400 with the
   code 501 and `type is null but nullable is false`. With `type` set to `TIMESHEET` or `EXPENSE` in the body the
   answer is 200. `POST /approval-requests/users/{userId}/resubmit-entries-for-approval` behaves the same way. The
-  API reference lists `period` and `periodStart` only, and so do the request types of the SDK;
-  `approvals.resubmit` and `approvals.resubmitForUser` send a `body` object as it is, so `type` goes there.
+  API reference lists `period` and `periodStart` only. The corrected spec, the request types of
+  `approvals.resubmit` and `approvals.resubmitForUser`, the exact tools and `clk115 operations call` require `type`.
 - A group that is renamed to a name that a group already has, its own included, answers 400 with the code 501 and
   `User group with name '<name>' already exists`.
 - The shared reports are served by the reports host. The API host does not have the route.

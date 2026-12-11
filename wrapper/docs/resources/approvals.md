@@ -70,11 +70,13 @@
 - `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — Time view mode used to compute and display time entries and dates: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
 - `period` (`ClockifyApi.ApprovalPeriod`, required)
 - `periodStart` (`string`, required) — Approval period start date in yyyy-MM-ddThh:mm:ssZ format.
+- `type` (`"TIMESHEET" \| "EXPENSE"`, required) — Type of the pending approval request to add to.
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
 - `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — Time view mode used to compute and display time entries and dates: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
 - `body` (`ResubmitApprovalsRequestBody`, required)
 - `period` (`ClockifyApi.ApprovalPeriod`, required)
 - `periodStart` (`string`, required) — Approval period start date in yyyy-MM-ddThh:mm:ssZ format.
+- `type` (`"TIMESHEET" \| "EXPENSE"`, required) — Type of the pending approval request to add to.
 
 ### `submitForUser`
 
@@ -119,10 +121,12 @@
 - `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — Time view mode used to compute and display time entries and dates: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
 - `period` (`ClockifyApi.ApprovalPeriod`, required)
 - `periodStart` (`string`, required) — Approval period start date in yyyy-MM-ddThh:mm:ssZ format.
+- `type` (`"TIMESHEET" \| "EXPENSE"`, required) — Type of the pending approval request to add to.
 - `workspaceId` (`string`, required) — Represents a workspace identifier across the system.
 - `userId` (`string`, required) — Represents a user identifier across the system.
 - `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — Time view mode used to compute and display time entries and dates: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
 - `body` (`ResubmitForUserApprovalsRequestBody`, required)
 - `period` (`ClockifyApi.ApprovalPeriod`, required)
 - `periodStart` (`string`, required) — Approval period start date in yyyy-MM-ddThh:mm:ssZ format.
+- `type` (`"TIMESHEET" \| "EXPENSE"`, required) — Type of the pending approval request to add to.
 

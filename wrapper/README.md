@@ -56,6 +56,7 @@ See the [MCP host compatibility guide](../docs/mcp-host-compatibility.md) for cl
     - [Connection failures and aborts](#connection-failures-and-aborts)
     - [Error codes](#error-codes)
 - [Retries](#retries)
+- [Staying under the rate limit](#staying-under-the-rate-limit)
 - [Timeouts and abort signals](#timeouts-and-abort-signals)
 - [Per-request options](#per-request-options)
 - [Operation receipts](#operation-receipts)
@@ -68,6 +69,7 @@ See the [MCP host compatibility guide](../docs/mcp-host-compatibility.md) for cl
 - [Hooks and middleware](#hooks-and-middleware)
 - [Idempotency keys](#idempotency-keys)
 - [ESM and CommonJS](#esm-and-commonjs)
+- [Bulk work](#bulk-work)
 - [Supported runtimes](#supported-runtimes)
 - [Changelog and issues](#changelog-and-issues)
 
@@ -608,9 +610,14 @@ catch (err) {
 }
 ```
 
-`getRateLimitFromError` reads the window off a failed request. To read
-it off a **successful** one — so you can back off before a 429 ever
-happens — call `getRateLimit` on the headers `withResponse` exposes:
+`getRateLimitFromError` reads the window off a failed request, and
+`getRateLimit` reads it off the headers `withResponse` exposes. Both find
+only the headers that Clockify sends, and it documents none: no response
+in this project's evidence has an `X-RateLimit-*` header, and a 429 seen
+on a Trial-plan workspace in production had neither `Retry-After` nor
+`X-RateLimit-*`. Expect `undefined`, keep to the plan's documented rate
+(20 requests a second on TRIAL, BASIC, STANDARD and PRO), and let the
+client's retry back off exponentially when no window is given:
 
 ```typescript
 import { createClockifyClient, withResponse, getRateLimit } from "@apet97/clockify115-sdk";
@@ -630,7 +637,7 @@ Non-HTTP failures have three distinct paths:
 
 | Value | Cause | Caller action |
 | ----- | ----- | ------------- |
-| `ClockifyConnectionError` after `promoteApiError` | The underlying `fetch` failed before getting a response (DNS, TLS, ECONNRESET, `TypeError: fetch failed`). | Retry with backoff; surface as an offline state. |
+| `ClockifyConnectionError` after `promoteApiError` | The underlying `fetch` failed before getting a response (DNS, TLS, ECONNRESET, `TypeError: fetch failed`), or the connection dropped while the body of a 2xx was read (`TypeError: terminated`). In the second case `statusCode` and `rawResponse` keep the status the server sent. | Retry with backoff; surface as an offline state. Check `classifyWriteOutcome` before repeating a write. |
 | The exact `AbortSignal.reason` (`AbortError` for a default `controller.abort()`) | The caller cancelled the operation. | Do not retry. |
 | `ClockifyApiTimeoutError` | The request exceeded `timeoutInSeconds`. | Retry with backoff when appropriate. |
 
@@ -726,6 +733,23 @@ and `PATCH` do not: a 5xx or transport failure on a write is
 ambiguous — the server may have already applied it — so a blind
 retry could double-apply a mutation.
 
+A connection that drops while the body of a 2xx is read is a transport failure
+too. A `GET`, `HEAD` or `OPTIONS` is sent again, like one that failed before
+the response headers, from the same budget as its status retries: `maxRetries`,
+or the `maxRetries` of a `retryPolicy`, whose `composedFetch` reads a typed
+call's body ahead while a retry remains. So is a read whose 2xx body outlasts
+`timeoutInSeconds`.
+
+A `PUT` or `DELETE` that received a 2xx status is never sent again, by either
+retry layer, opted in or not: the 2xx says the server applied it. That holds
+whatever ends the call after the status: a body cut off, a timeout while an
+`afterResponse` hook still runs, or a timeout while the body is read. A cut
+rejects as a connection error that keeps the status; a timeout rejects with the
+`ClockifyApiTimeoutError`, whose `statusCode` keeps the 2xx. Both read
+`possibly-committed`. A body the SDK hands over as a stream,
+from `client.fetch()` or a binary operation, is never read ahead, so a cut
+there is the caller's own read error.
+
 Retrying `PUT`/`DELETE` is opt-in and available on every code path:
 - Typed generated methods: `retryMutationMethods: true` (client-level
   `createClockifyClient({ retryMutationMethods: true })` or
@@ -808,11 +832,19 @@ await client.tags.list({ workspaceId: "..." }, { maxRetries: 0 });
 ### Classifying write outcomes
 
 `classifyWriteOutcome(err)` turns the ambiguity above into an explicit
-value instead of leaving every catch site to re-derive it: a timeout, a
-connection failure/abort (no HTTP response at all), or a 5xx is
-`"possibly-committed"` — the write may already be applied server-side; a
-4xx is `"definitely-failed"` — the server rejected it before applying
-anything. Anything else (a non-SDK error, or a status this SDK does not
+value instead of leaving every catch site to re-derive it: a timeout, an
+abort, a connection that failed after the request may have left (a reset, or
+a 2xx whose body was cut off), or a 5xx is `"possibly-committed"` — the write
+may already be applied server-side; a 4xx is `"definitely-failed"` — the
+server rejected it before applying anything. A connection that was never made
+is `"definitely-failed"` too: nothing was sent. The SDK recognises it by the
+code Node's `fetch` puts on the cause of its `TypeError: fetch failed`:
+`ECONNREFUSED`, `ENOTFOUND`, `EAI_AGAIN`, `UND_ERR_CONNECT_TIMEOUT` or one of
+the certificate codes Node documents for a refused certificate, such as
+`DEPTH_ZERO_SELF_SIGNED_CERT` or `CERT_HAS_EXPIRED`. A code it does not know,
+however it is spelled, and a runtime that gives no such code, such as Workers,
+stay `"possibly-committed"`. So does a timeout, unless the request was still
+waiting in a [request pacer](#staying-under-the-rate-limit)'s queue. Anything else (a non-SDK error, or a status this SDK does not
 classify) is `"unknown"`. Classification only — it does not retry or
 change the defaults above. If you opted writes into retries
 (`retryMutationMethods`, or PUT/DELETE in `retryPolicy.retryableMethods`) and an
@@ -839,6 +871,81 @@ try {
 }
 ```
 
+## Staying under the rate limit
+
+Clockify answers 429 once a key sends more requests per second than its limit, and a 429 to a
+`POST` means the record was not created. The SDK retries a 429 on reads but never on creates, and
+each call backs off on its own. A bulk job that runs `mapBounded` at its default concurrency of 4
+against ~100 ms latency sends ~40 requests per second, twice the limit seen on a Trial key.
+
+`createRequestPacer` spaces requests evenly so a job stays under the limit instead of finding it
+through 429s. It is opt-in: pass its `fetch` to the client. Use it for imports, exports, syncs and
+anything else that sends many requests to one workspace; single interactive calls do not need it.
+
+```typescript
+import { createClockifyClient, createRequestPacer, mapBounded } from "@apet97/clockify115-sdk";
+
+const workspaceId = "your-workspace-id";
+const names = ["Acme", "Globex", "Initech"];
+
+const pacer = createRequestPacer({
+    requestsPerSecond: 15,
+    onWait: ({ waitedMs }) => {
+        if (waitedMs > 5_000) console.warn(`waited ${waitedMs} ms for a request slot`);
+    },
+});
+const client = createClockifyClient({ apiKey: process.env.CLOCKIFY_API_KEY!, fetch: pacer.fetch });
+
+const { ok, failures } = await mapBounded(names, (name) => client.clients.create({ workspaceId, name }), {
+    concurrency: 4,
+});
+console.log(ok.length, failures.length, pacer.stats());
+```
+
+How it behaves:
+
+- Requests start at least `1000 / requestsPerSecond` ms apart, measured between the calls to
+  the upstream `fetch`: the pacer reads the clock in the same synchronous step that makes the
+  call. So neither a timer that fires late on a busy event loop nor a busy turn between a request's
+  slot and its call lets two start closer. Idle time is not saved up, so a pacer that sat idle does
+  not release a burst.
+- Every attempt waits for a slot, the SDK's own retries included. The pacer never retries anything
+  and does not change the retry settings.
+- After a 429 answer it halves its rate for `cooldownMs` (default 30000), then restores it. A
+  request that is waiting when the cooldown ends goes at the full rate.
+- A request still waiting for its slot rejects with its signal's reason as soon as the signal aborts,
+  and takes no slot.
+- Queue time counts against `timeoutInSeconds`, which starts when the client hands a request to
+  `fetch`: give a paced job a timeout that covers the wait. A request whose timeout runs out in
+  the queue was never sent, and `classifyWriteOutcome` says `"definitely-failed"` for it, unless
+  an earlier attempt of the same call was ambiguous. With `retryPolicy` the pacer is handed a copy
+  of each attempt, so such a timeout stays `"possibly-committed"`.
+- `onWait` receives each request's local queue time as it leaves the queue, and `stats()` returns
+  `started`, `waiting`, `waitedMs`, `maxWaitMs`, `rateLimited` and the `requestsPerSecond` in
+  force. The `durationMs` that hooks report includes the queue time, because the pacer sits inside
+  the client's `fetch`; subtract `waitedMs` to get the time spent upstream.
+- It uses only timers and `AbortSignal`, so it runs in Node, Bun, Deno and Workers. It paces one
+  process or isolate: two processes with a pacer each send twice the rate.
+
+Rates to start from:
+
+| Credential | Limit | `requestsPerSecond` | Evidence |
+| --- | --- | --- | --- |
+| API key, Trial workspace | 20 requests per second, reads and writes counted together | 15 | Measured against production: a steady 20/s drew 4-11% 429s, 15/s drew none, and the 429s carried no `Retry-After` or `X-RateLimit-*` header. |
+| Add-on token | 50 requests per second per add-on per workspace | 40 | Documented by Clockify; not measured. 40 leaves a margin close to the Trial one (80% of the limit against 75%). |
+| API key, paid plans | Not measured | 15 | Start from the Trial figure and raise it while `stats().rateLimited` stays 0. |
+
+Share one pacer per workspace. Every client, worker and helper that calls the same workspace with
+the same credential passes the same `pacer.fetch`; two pacers at 15/s send 30/s. The Trial probe
+used one key on one workspace, so whether that limit counts per key or per workspace is not
+measured; Clockify documents the add-on limit per workspace.
+
+With `mapBounded`, concurrency caps the requests in flight and the pacer caps how many start each
+second, so a job runs at about the smaller of concurrency / latency and `requestsPerSecond`.
+Concurrency of rate × latency is enough (15/s × 0.1 s = 1.5, so the default 4 covers it). More
+concurrency adds no throughput: the extra calls wait in the pacer's queue, and their latency and
+their `timeoutInSeconds` include that wait.
+
 ## Timeouts and abort signals
 
 ```typescript
@@ -859,7 +966,8 @@ reasons), so cancellation remains distinguishable from SDK timeouts.
 
 ### Whole-operation deadlines
 
-`timeoutInSeconds` starts when a request is sent. Async suppliers of headers,
+`timeoutInSeconds` starts when the client hands a request to `fetch`, so the wait
+in a [request pacer](#staying-under-the-rate-limit)'s queue counts against it. Async suppliers of headers,
 credentials (`authProvider`) and the base URL run before that, bounded only by
 the abort signal. For a deadline from the call to the parsed result, pass
 `AbortSignal.timeout(ms)`, combined with your own signal when you have one:
@@ -1368,7 +1476,7 @@ const { data: tags, requestId, status, headers } = await withResponse(
 );
 
 console.log(`request ${requestId} returned ${status} with ${tags.length} tags`);
-console.log(`server rate-limit: ${headers.get("X-RateLimit-Remaining")}`);
+console.log(`last page: ${headers.get("Last-Page")}`);
 ```
 
 Use `withResponse` when the parsed body alone is not enough — status,
@@ -1385,11 +1493,13 @@ restructures the success path.
 | Resolve a **list** of user/group/tag names (or a single user filter) to ids in one call | `resolveUserRefs`, `resolveGroupRefs`, `resolveTagRefs`, `resolveUserFilter` | `@apet97/clockify115-sdk/resolve` |
 | Create a tag/project/client only if it does not already exist | `ensureTag`, `ensureProject`, `ensureClient` (or `ws.ensureTag`/`ensureProject`/`ensureClient` on a scoped client) | `@apet97/clockify115-sdk/ensure` |
 | Delete a project/client the way the live API allows (GET name → archive → delete; clients use the body-envelope archive quirk) | `archiveThenDeleteProject`, `archiveThenDeleteClient` | `@apet97/clockify115-sdk/ensure` |
-| Encode Clockify's non-uniform money units | `toMinor`, `toMajor`, `expenseAmountToWire`, `invoiceItemUnitPrice*` | `@apet97/clockify115-sdk/money` |
+| Encode Clockify's non-uniform money units | `toMinor`, `toMajor`, `expenseAmountToWire`, `invoiceItemToWire`, `invoiceItemFromWire` | `@apet97/clockify115-sdk/money` |
 | Change an invoice and keep the rest of it, its taxes included | `invoiceUpdate` | `@apet97/clockify115-sdk/updates` |
 | Resolve relative dates server-side ("yesterday", periods) and validate weekly windows | `resolveRelativeDay`, `resolvePeriod`, `parseWeeklyDateTime`, `isExactWeeklyRange` | `@apet97/clockify115-sdk` (or `@apet97/clockify115-sdk/dates`) |
+| List a user's time entries that start in a window, however Clockify reads the bounds (it read them as the user's wall-clock time) | `entryListBounds` (the bounds to send, 14 hours wider on each side), `entryStartsIn` (keep the rows in the window), `startOfDayIn` (a day's first instant in a time zone) | `@apet97/clockify115-sdk/dates` |
 | Build typed report filters + narrow report responses | `summaryFilter`, `detailedFilter`, `detailedEntries` | `@apet97/clockify115-sdk/reports` |
-| Run a bounded-parallel bulk operation with collected failures | `mapBounded` | `@apet97/clockify115-sdk/bulk` |
+| Run a bounded-parallel bulk operation with collected failures (`ok` is in completion order, without indexes) | `mapBounded` | `@apet97/clockify115-sdk/bulk` |
+| Run a bulk job over an array or a stream with one outcome per item, its index, cancellation and bounded memory; see [Bulk work](#bulk-work) | `mapBoundedStream` | `@apet97/clockify115-sdk/bulk` |
 
 Archive/delete helpers take an `ArchiveThenDeleteAdapter<TCurrent>` with typed
 `getCurrent`, `archive`, and `delete` callbacks; see the compile-checked
@@ -1400,6 +1510,81 @@ state in the replacement-body archive request; see the compile-checked
 The `ensure` helpers are pure (you inject `list`/`create`/`archive`/`delete`),
 so they reuse instead of duplicating on a re-run — Clockify does not enforce
 name uniqueness, so a naive create silently makes a second "Acme".
+
+## Bulk work
+
+`mapBounded(items, fn, { concurrency, continueOnError })` runs `fn` over an array with at most `concurrency` calls at
+once. Its `ok` array is in completion order and has no index. With `concurrency` above 1 you cannot tell which input
+produced a value. With `continueOnError: false` it rejects with the first error, drops the values of the other calls
+in flight and does not say which items never started. Use `mapBoundedStream` when a job must account for every item,
+such as a migration or a sync.
+
+`mapBoundedStream(items, fn, { concurrency, signal, stopOnError })` takes an array, any iterable or an async iterable,
+such as `iterAll(...)`. It yields one outcome per started item, in completion order:
+
+```typescript
+type BulkOutcome<T, R> =
+    | { status: "fulfilled"; index: number; item: T; value: R }
+    | { status: "rejected"; index: number; item: T; error: unknown };
+```
+
+- `index` is the position of `item` in the input.
+- `concurrency` defaults to 4. A value that is not a positive integer throws a `RangeError` when you call the function.
+- The input is read only when there is room. An item starts only while fewer than `concurrency` items are running or
+  waiting for the consumer. A consumer that pauses pauses the work, so memory depends on `concurrency`, not on the
+  size of the input.
+- `fn(item, index, signal)` gets its own `AbortSignal`. Pass it to the SDK call as `{ abortSignal: signal }` so that a
+  cancel reaches the request.
+- A rejection or a synchronous throw in `fn` is a `rejected` outcome. A rejected write may still have been applied.
+  Use [`classifyWriteOutcome`](#classifying-write-outcomes) on `error` to find out.
+- With `stopOnError: true`, nothing new starts after the first rejection. The items in flight finish and are yielded.
+  Then the stream ends without an error. Exactly: an item starts only if no `fn` promise has rejected before that
+  start, however many `await`s or timers the rejection took. To hold to that, the stream waits one event-loop turn
+  (a zero-delay `setTimeout`) before each start while other items run, so its starts lag by that turn, and under fake
+  timers they wait until the timers advance. An `fn` that rejects after the next item started does not stop that
+  item: it runs and is yielded.
+- When `signal` aborts, nothing new starts and the signal of each item in flight aborts, including an item whose `fn`
+  caused the abort. Their outcomes are yielded. Then the stream throws `signal.reason`, even if the input's `return()`
+  throws. An error thrown by the input ends the stream the same way: the items in flight are yielded, then the error is
+  thrown.
+- When your loop exits early (`break`, `return` or a throw), the signal of each item in flight aborts. The loop exits
+  only after every started `fn` has settled, so no work runs after it. The stream calls `return()` on the input.
+
+Every started item yields exactly one outcome, except when your loop exits early. Then the outcomes the loop has not
+read are dropped: those of the items in flight, which are aborted and awaited, and those of items that had already
+finished and were waiting to be read, up to `concurrency` items in all. So after an early exit an item that was never
+yielded may have run to the end, and a write it made may have been applied. After the stream ends on its own, after
+`stopOnError` or after an abort, an item that was never yielded was never started.
+
+The SDK keeps no state between runs. To resume a job, record each outcome in your own store, and skip the recorded
+items on the next run. Stop with the signal rather than `break`, so that every started item is yielded and recorded:
+
+```typescript
+import { createClockifyClient, mapBoundedStream } from "@apet97/clockify115-sdk";
+
+declare const rows: { key: string; name: string }[];
+declare const store: { done(key: string): Promise<boolean>; record(key: string, outcome: unknown): Promise<void> };
+
+const client = createClockifyClient();
+const workspaceId = "...";
+const shutdown = new AbortController();
+process.once("SIGTERM", () => shutdown.abort());
+
+async function* pending() {
+    for (const row of rows) if (!(await store.done(row.key))) yield row;
+}
+
+for await (const outcome of mapBoundedStream(
+    pending(),
+    (row, _index, signal) => client.tags.create({ workspaceId, name: row.name }, { abortSignal: signal }),
+    { concurrency: 4, signal: shutdown.signal },
+)) {
+    await store.record(outcome.item.key, outcome);
+}
+```
+
+After a `SIGTERM` the loop records the items in flight, then throws the abort reason. The rows it never yielded are
+not in the store, so the next run starts them.
 
 ## Supported runtimes
 

@@ -53,4 +53,11 @@ package.json
 plugin/.claude-plugin/plugin.json
 plugin/skills/clockify-cli/SKILL.md
 plugin/skills/clockify-mcp/SKILL.md
+plugin/skills/clockify-mcp/references/admin.md
+plugin/skills/clockify-mcp/references/approvals.md
+plugin/skills/clockify-mcp/references/invoices.md
+plugin/skills/clockify-mcp/references/setup.md
+plugin/skills/clockify-mcp/references/summaries.md
+plugin/skills/clockify-mcp/references/time-entries.md
+plugin/skills/clockify-mcp/references/time-off-and-scheduling.md
 plugin/skills/clockify-sdk/SKILL.md

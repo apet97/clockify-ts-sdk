@@ -12,6 +12,7 @@ import { z } from "zod";
 
 import type { Context } from "../src/client.js";
 import {
+    compactListedSchema,
     listedInputSchema,
     memoizeListedSchema,
     type ListedSchemaCache,
@@ -74,7 +75,7 @@ describe("memoizeListedSchema", () => {
         return { schema, counted, input, output };
     }
 
-    it("converts each direction and target once, and returns the unwrapped conversion", () => {
+    it("converts each direction and target once, and returns the compacted conversion", () => {
         const { schema, counted, input, output } = countingSchema();
         const listed = memoizeListedSchema(counted, new Map(), "tool");
 
@@ -85,7 +86,7 @@ describe("memoizeListedSchema", () => {
         listed["~standard"].jsonSchema.input({ target: "draft-07" });
 
         expect(second).toBe(first);
-        expect(first).toEqual(schema["~standard"].jsonSchema.input(TARGET));
+        expect(first).toEqual(compactListedSchema(schema["~standard"].jsonSchema.input(TARGET)));
         expect(input).toHaveBeenCalledTimes(2);
         expect(output).toHaveBeenCalledTimes(1);
     });

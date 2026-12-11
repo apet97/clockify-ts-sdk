@@ -450,17 +450,18 @@ completed archive or task status update and identifies the object to verify.
 
 ## Dates and time zones
 
-Clockify reads a date window as a **wall clock in the account's time zone**, not
-as the UTC instant the `Z` suffix denotes. On time-entry lists the start is
+In the windows measured (seven with a `Z` suffix, one user, one zone), Clockify read a
+time-entry list window as a **wall clock in the account's time zone**, not as the UTC
+instant the `Z` suffix denotes; numeric offsets were not measured. On time-entry lists the start is
 inclusive, the end is exclusive, and both are truncated to whole seconds. Three
 consequences:
 
 - **Whole days are correct.** `clockify_review_day` and `clockify_review_week`
   require both `start` and `end` for a custom range. By default they
-  ask for a UTC-midnight window, which arrives as the account's own local day.
-- **Which day is the default is not.** An omitted `date` / `week_start` resolves
-  to the **UTC** calendar day. Near local midnight outside UTC that is the wrong
-  day, so pass the day explicitly there.
+  review the account's local day: they ask for it 14 hours wider on each side
+  and keep the entries whose start instant falls inside it.
+- **The default day is the account's today.** An omitted `date` / `week_start`
+  resolves to today in the account's time zone (UTC when the zone is unknown).
 - **Report bounds and results follow `timeZone`.** All five report tools pass
   the requested zone through without browser reinterpretation. Their
   `dateRangeStart`/`dateRangeEnd` values are read in that zone and results are
@@ -632,6 +633,7 @@ Stable error codes:
 | `active_resource_delete_blocked` | Clockify 400 refusing a bare DELETE of an active project, task, client, expense category, or time-off policy. |
 | `manual_time_tracking_disabled` | Workspace enforces Force timer (`STOPWATCH_ONLY`, 403 code 4030). |
 | `entry_locked` | Time entry or expense falls inside a locked period (403 codes 1003 / 1006). |
+| `entry_approved` | Time entry falls inside an approved timesheet period (403 code 4005, every role); the approval must be withdrawn first. |
 | `error` | Unknown local/runtime error. |
 | `setup_required` | Server started without `CLOCKIFY_API_KEY` / `CLOCKIFY_WORKSPACE_ID`. |
 

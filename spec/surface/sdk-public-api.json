@@ -58,6 +58,7 @@
     "clockifyDiagnostics",
     "getRateLimit",
     "getRateLimitFromError",
+    "createRequestPacer",
     "requestOptions",
     "withHeaders",
     "withIdempotencyKey",
@@ -67,6 +68,8 @@
     "toMinor",
     "toMajor",
     "expenseAmountToWire",
+    "invoiceItemToWire",
+    "invoiceItemFromWire",
     "invoiceItemUnitPriceToWire",
     "invoiceItemUnitPriceFromWire",
     "CLOCKIFY_AMOUNT_UNITS",
@@ -103,6 +106,7 @@
     "summaryGroups",
     "reportTotals",
     "mapBounded",
+    "mapBoundedStream",
     "runComposition",
     "leftBehindNote"
   ],
@@ -228,6 +232,7 @@
     "./rate-limit": [
       "getRateLimit",
       "getRateLimitFromError",
+      "createRequestPacer",
       "retryAfterMs"
     ],
     "./scoped-client": [
@@ -273,6 +278,8 @@
       "toMinor",
       "toMajor",
       "expenseAmountToWire",
+      "invoiceItemToWire",
+      "invoiceItemFromWire",
       "invoiceItemUnitPriceToWire",
       "invoiceItemUnitPriceFromWire",
       "CLOCKIFY_AMOUNT_UNITS",
@@ -289,7 +296,10 @@
       "resolvePeriod",
       "REPORT_PERIODS",
       "parseWeeklyDateTime",
-      "isExactWeeklyRange"
+      "isExactWeeklyRange",
+      "startOfDayIn",
+      "entryListBounds",
+      "entryStartsIn"
     ],
     "./resolve": [
       "looksLikeClockifyId",
@@ -328,7 +338,8 @@
       "reportTotals"
     ],
     "./bulk": [
-      "mapBounded"
+      "mapBounded",
+      "mapBoundedStream"
     ],
     "./compose": [
       "runComposition",

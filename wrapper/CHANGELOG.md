@@ -5,6 +5,125 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-10
+
+### Added
+
+- `mapBoundedStream` and the `BulkOutcome` and `MapBoundedStreamOptions` types in `@apet97/clockify115-sdk/bulk` and
+  the package root. It runs `fn` over an array, an iterable or an async iterable with at most `concurrency` items at
+  once, and yields one outcome per started item with its `index` and `item`, in completion order. It reads the input
+  only when there is room, so a consumer that pauses pauses the work. `fn` gets an `AbortSignal`. `signal` and
+  `stopOnError` stop new work and still yield the items in flight, also when the `fn` that rejects or aborts `signal`
+  is the one just started: with `stopOnError` no item starts after an `fn` promise rejected, however many `await`s
+  or timers the rejection took (the stream waits one event-loop turn before each start while other items run), and
+  an `fn` that aborts `signal` sees its own signal abort. After an abort the stream throws `signal.reason` even if the input's `return()` throws or
+  rejects. A loop that exits early aborts the items in flight, waits for them and drops the outcomes it has not read,
+  including those of items that had already finished. Then, unless the input's `next()` is still pending, it waits
+  for the input's `return()` and throws its error, with `stopOnError` as without it. `mapBounded` is unchanged (a
+  `null` `concurrency` still means 4); the README now says that its `ok` array is in completion order.
+- `invoiceItemToWire` and `invoiceItemFromWire` (and the `InvoiceItemAmounts` type) in `@apet97/clockify115-sdk/money`
+  and the package root. Measured on 2026-12-10, Clockify reads an invoice item's `quantity` ×100 and its `unitPrice` in
+  plain minor units: `{quantity: 100, unitPrice: 5000}` prints 1.00 × 50.00 = 50.00 on the invoice.
+  `invoiceItemToWire({quantity: 3, unitPrice: 5000})` sends `{quantity: 300, unitPrice: 5000}`; a fractional quantity
+  such as 1.5 hours is sent as 150. `invoiceItemFromWire` reads an item back in units and minor units. Both take a
+  wire quantity of at most 2^46 × 100 (7036874417766400) in magnitude, where every whole number of hundredths comes
+  back unchanged from units, and throw `RangeError` past it: 9007199254740991, for one, would come back as
+  9007199254740990. Their return types give the rescaled `quantity` the type `number`, not the input's quantity type
+  (such as the literal `3` for an item sent as 300), and keep the type of every other field.
+- `@apet97/clockify115-sdk/dates` exports `entryListBounds`, `entryStartsIn` and `startOfDayIn`. Clockify's time-entry
+  list read `start` and `end` as wall-clock time in the user's own time zone and ignored the Z in the seven windows
+  measured on 2026-12-10 (one user, one zone; the general rule is inferred and numeric offsets were not measured); send
+  `entryListBounds(window)`, 14 hours wider on each side, and keep the rows `entryStartsIn(entry, window)` accepts to
+  get exactly the entries that start in the window whichever way Clockify reads the bounds. `entryStartsIn` compares an
+  entry's start and the bounds at the precision they are written in, past the millisecond too, so an entry 0.5 ms before
+  a bound is outside a window that starts there and inside one that ends there; `entryListBounds` moves such an end
+  bound out to the next millisecond; a fraction of any length is read in linear time. `startOfDayIn` returns the
+  earliest instant whose local date is the day, so the millisecond before it is on the day before: 01:00 local where
+  daylight saving skips midnight (America/Santiago on 2023-09-03 and 2024-09-08, America/Havana on 2024-03-10,
+  America/Asuncion on 2022-10-02), and the first of two midnights where midnight repeats. A day that a fall-back splits
+  in two, such as 2010-03-05 in Antarctica/Casey, is not one interval; there it returns the start of one of its parts.
+  Days of the years 0 to 99 are read as those years, not as 1900 to 1999.
+- The error code `entry_approved`: Clockify answers 403 code 4005 "Can't edit approved time entry." to the edit or
+  delete of an entry in an approved period, for every role, the owner included. `classifyClockifyError` gives it only
+  for HTTP 403 with code 4005, the refusal that was measured; a 403 with those words and no code, or another code, is
+  `auth_or_permission`. Its recovery says to withdraw the approval first and who can.
+- `createRequestPacer` in `@apet97/clockify115-sdk/rate-limit` and the package root, with the `RequestPacer`,
+  `RequestPacerOptions`, `RequestPacerStats` and `RequestPacerWait` types. Its `fetch`, passed as the client's
+  `fetch` option, starts every attempt, retries included, at least `1000 / requestsPerSecond` ms after the one
+  before, measured between the calls to the upstream `fetch` (a busy turn between a slot and its call does not
+  shorten it), with no burst. It halves the rate for `cooldownMs` (default 30000)
+  after a 429, and a request waiting when the cooldown ends goes at the full rate. It rejects a request still waiting
+  for its slot with its signal's reason. Queue time counts against `timeoutInSeconds`; a request whose timeout runs out
+  in the queue was never sent, and `classifyWriteOutcome` says `definitely-failed` for it unless an earlier attempt of
+  the call was ambiguous. With `retryPolicy` the pacer sees a copy of each attempt, and such a timeout stays
+  `possibly-committed`. `onWait` and `stats()` report the local queue time apart from upstream time. It is opt-in, never retries,
+  and changes no retry default. The README section "Staying under the rate limit" gives rates per plan with their
+  evidence.
+
+### Changed
+
+- Tests only: `classifyWriteOutcome`'s connect-phase codes, `PartialOperationError`, body-read failure promotion,
+  past Retry-After dates and the invoice item helpers' error messages are now pinned by tests. No runtime change.
+- Behaviour change for `retryMutationMethods` users and `retryPolicy` users who list `PUT` or `DELETE`: a `PUT` or
+  `DELETE` that received a 2xx status is never sent again, by either retry layer, whatever ends the call after the
+  status. A body cut off already ended it; a timeout that fires while an `afterResponse` hook runs or while the body
+  is read now ends it too. Such a write used to be sent again when its timeout fired: a `DELETE` then got a 404 and
+  reported a failure for a delete that had succeeded, and a `PUT` repeated a committed write. The call now rejects
+  after one dispatch with the `ClockifyApiTimeoutError`, whose new optional `statusCode` keeps the 2xx;
+  `classifyClockifyError` says `connection_error` with that `statusCode`, and `classifyWriteOutcome` says
+  `possibly-committed`. A `GET`, `HEAD` or `OPTIONS` whose 2xx body times out is retried as before. The rule holds
+  for a `ClockifyApiClient` built directly, without `createClockifyClient`, and a test now covers that client too.
+
+### Deprecated
+
+- `invoiceItemUnitPriceToWire`, `invoiceItemUnitPriceFromWire` and `INVOICE_ITEM_UNIT_PRICE_WIRE_SCALE`. They keep
+  their behaviour, so an item built with them still has the right amount, but the invoice prints the wrong line: a
+  3 × 50.00 item sent as quantity 3 with `invoiceItemUnitPriceToWire(5000)` prints as 0.03 × 5,000.00, and
+  `invoiceItemUnitPriceFromWire` reads a unit price back 100 times too small. Use `invoiceItemToWire` and
+  `invoiceItemFromWire`.
+
+### Fixed
+
+- `classifyClockifyError` called that 4005 refusal `auth_or_permission` and told the caller to check the API key, the
+  workspace ID and the role. It now says `entry_approved`.
+- The invoice item docs state what Clockify measured on 2026-12-10: an item's `quantity` is ×100 on the wire (100 is
+  1.00) and `unitPrice` is in plain minor units (5000 is 50.00). The spec notes that said `unitPrice` was ×100 are
+  corrected. `invoiceItemUnitPriceToWire` and `invoiceItemUnitPriceFromWire` still follow the old reading.
+- The `start` and `end` descriptions of `timeEntries.listForUser`, in the operation catalog and the resource docs, say
+  that Clockify reads them as wall-clock time in the user's zone and ignores the `Z`, a reading labelled inferred: it
+  fits seven `Z`-suffixed windows measured for one user in one time zone on 2026-12-10. Bounds with a numeric offset
+  such as `+02:00` were not measured. They gave only the `yyyy-MM-ddThh:mm:ssZ` format.
+- `approvals.resubmit` and `approvals.resubmitForUser` take `type`, `TIMESHEET` or `EXPENSE`, and send it from the flat
+  form as well as from `body`. Clockify answers 400 "type is null but nullable is false" without it, so the request
+  types now require it; a call without it never succeeded. `ClockifyApi.ResubmitApprovalRequestRequest` describes the body,
+  and `callOperation` refuses a body without `type` before sending it. Submitting still needs no `type`.
+- The `invalid_request` recovery covers Clockify's refusal of a manual `PAID` invoice status ("Not explicitly possible to
+  change to this status"): record a payment of the balance, because Clockify sets `PAID` and `PARTIALLY_PAID` from the
+  payments. The error class is unchanged.
+- The README no longer suggests reading `X-RateLimit-Remaining`: Clockify documents no rate-limit header, and a 429 seen
+  in production had none, so the client backs off exponentially.
+- A 2xx whose connection drops while its body is read rejects with an error that `promoteApiError` turns into
+  `ClockifyConnectionError`, with `statusCode`, `rawResponse` and the transport error as `cause`.
+  `classifyClockifyError` says `connection_error` and `classifyWriteOutcome` says `possibly-committed`. It used to
+  escape as a bare `TypeError: terminated` that neither classified, and in strict decoding as
+  `ClockifyResponseDecodeError("Invalid JSON response")`, which now means only a body that arrived and is not JSON. A
+  `GET`, `HEAD` or `OPTIONS` retries it like a failure before the headers, from the same budget as its status
+  retries, with `retryPolicy` too: that loop reads a typed read's 2xx body ahead while a retry remains. A write is
+  sent once, opted-in `PUT` and `DELETE` included: its 2xx says the server applied it. A body handed over as a stream,
+  from `client.fetch()` or a binary operation, is not read ahead.
+- `classifyWriteOutcome` says `definitely-failed` for a connection that was never made: `ECONNREFUSED`, `ENOTFOUND`,
+  `EAI_AGAIN`, `UND_ERR_CONNECT_TIMEOUT` or one of the certificate codes Node documents for a refused certificate, such
+  as `DEPTH_ZERO_SELF_SIGNED_CERT` or `CERT_HAS_EXPIRED`, on the cause of the fetch error. A reset, a closed socket, a
+  code it does not know (a `CERT_` prefix alone is not enough), a timeout and an error with no code stay
+  `possibly-committed`. So does a write sent again after a 5xx whose last attempt could not connect: a typed call's
+  connection error keeps the mark of the earlier ambiguous attempt.
+- A write sent again after a 5xx, by either retry loop, stays `possibly-committed` when an `onError` hook returns a
+  frozen error or an `afterResponse` hook a frozen response, after `promoteApiError`, and when the caller builds a
+  `ClockifyApiError` from a `client.fetch()` response that a hook froze, such as a 404 to a `DELETE` sent again after
+  a 503. The mark of the earlier attempt used to live only on those objects, and a frozen one dropped it silently; it
+  now lives in a `WeakSet` shared through the global symbol registry. A first attempt answered 404 stays
+  `definitely-failed`.
+
 ## [0.2.0] — 2026-12-10
 
 ### Added

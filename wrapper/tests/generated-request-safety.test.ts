@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { classifyWriteOutcome, ClockifyResponseDecodeError } from "../errors.js";
+import { classifyWriteOutcome, ClockifyConnectionError, ClockifyResponseDecodeError, promoteApiError } from "../errors.js";
 import { ClockifyApiClient, ClockifyApiTimeoutError } from "../index.js";
 
 const WORKSPACE = "000000000000000000000001";
@@ -281,7 +281,7 @@ describe("generated request: strict JSON decoding", () => {
     const createTag = (client: ClockifyApiClient, options?: object) =>
         client.tags.create({ workspaceId: WORKSPACE, name: "test" }, { ...strict, ...options });
 
-    it("keeps the HTTP context of a 2xx whose body stream fails", async () => {
+    it("keeps the HTTP context of a 2xx whose body stream fails, as a connection error", async () => {
         const cause = new TypeError("stream interrupted");
         const client = answer(() => new Response(
             new ReadableStream({ start: (controller) => controller.error(cause) }),
@@ -290,10 +290,11 @@ describe("generated request: strict JSON decoding", () => {
 
         const error = await rejection(createTag(client));
 
-        expect(error).toBeInstanceOf(ClockifyResponseDecodeError);
+        expect(error).not.toBeInstanceOf(ClockifyResponseDecodeError);
+        expect(promoteApiError(error)).toBeInstanceOf(ClockifyConnectionError);
         expect(error).toMatchObject({ statusCode: 201, cause });
-        expect((error as ClockifyResponseDecodeError).rawResponse?.headers.get("x-request-id")).toBe("fixture");
-        expect(classifyWriteOutcome(error)).not.toBe("definitely-failed");
+        expect((error as ClockifyConnectionError).rawResponse?.headers.get("x-request-id")).toBe("fixture");
+        expect(classifyWriteOutcome(error)).toBe("possibly-committed");
     });
 
     it.each([
@@ -422,4 +423,52 @@ describe("generated request: a response that arrives after its call was abandone
         expect(await (await client.fetch("/v1/user")).text()).toBe("");
         expect(cancel).not.toHaveBeenCalled();
     });
+});
+
+describe("generated request: a write answered 2xx whose body then stalls, on a client built directly", () => {
+    // Built without createClockifyClient, no composed fetch marks the attempt
+    // with its 2xx: only the generated loop's own record of the status stops an
+    // opted-in PUT or DELETE from being sent again after its timeout.
+    const writes = {
+        PUT: (client: ClockifyApiClient) => client.tags.update({ workspaceId: WORKSPACE, tagId: "t1", name: "t" }),
+        DELETE: (client: ClockifyApiClient) => client.tags.delete({ workspaceId: WORKSPACE, tagId: "t1" }),
+    };
+
+    it.each(Object.keys(writes) as Array<keyof typeof writes>)(
+        "sends a %s once and rejects with a timeout that keeps the 200",
+        async (method) => {
+            vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+            try {
+                const methods: string[] = [];
+                // The first answer is a 200 whose body never ends; a later one is whole.
+                const send = vi.fn(async (input: Parameters<typeof fetch>[0], init?: RequestInit) => {
+                    methods.push(input instanceof Request ? input.method : String(init?.method));
+                    const body = methods.length === 1
+                        ? new ReadableStream<Uint8Array>({
+                            start: (controller) => controller.enqueue(new TextEncoder().encode('{"id":')),
+                        })
+                        : '{"id":"t1"}';
+                    return new Response(body, { status: 200, headers: { "content-type": "application/json" } });
+                });
+                const client = new ClockifyApiClient({
+                    apiKey: "test-key",
+                    fetch: send as typeof fetch,
+                    maxRetries: 1,
+                    retryMutationMethods: true,
+                    timeoutInSeconds: 0.05,
+                });
+                const outcome = writes[method](client).then(() => undefined, (error: unknown) => error);
+                // Past the timeout and any retry delay.
+                await vi.advanceTimersByTimeAsync(10_000);
+                const error = await outcome;
+
+                expect(methods).toEqual([method]);
+                expect(error).toBeInstanceOf(ClockifyApiTimeoutError);
+                expect(error).toMatchObject({ statusCode: 200 });
+                expect(classifyWriteOutcome(error)).toBe("possibly-committed");
+            } finally {
+                vi.useRealTimers();
+            }
+        },
+    );
 });

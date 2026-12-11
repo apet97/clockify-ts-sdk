@@ -1,7 +1,14 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 
-import { invoiceItemUnitPriceFromWire, invoiceItemUnitPriceToWire, toMajor, toMinor } from "../money.js";
+import {
+    invoiceItemFromWire,
+    invoiceItemToWire,
+    invoiceItemUnitPriceFromWire,
+    invoiceItemUnitPriceToWire,
+    toMajor,
+    toMinor,
+} from "../money.js";
 
 const majorAmount = fc
     .double({ min: -1_000_000, max: 1_000_000, noNaN: true, noDefaultInfinity: true })
@@ -125,7 +132,7 @@ describe("money property: exact-integer envelope (±2^53−1)", () => {
         expect(() => toMajor(-MAX_SAFE)).not.toThrow();
     });
 
-    it("propagates the envelope guard through the invoice-item minor×100 wire scale", () => {
+    it("propagates the envelope guard through the deprecated invoiceItemUnitPriceToWire ×100 scale", () => {
         fc.assert(
             fc.property(fc.integer({ min: -MAX_SAFE, max: MAX_SAFE }), (minor) => {
                 if (Number.isSafeInteger(minor * 100)) {
@@ -159,6 +166,37 @@ describe("money property: exact-integer envelope (±2^53−1)", () => {
         );
         expect(capture(() => invoiceItemUnitPriceFromWire(MAX_SAFE + 2))).toBe(
             `invoiceItemUnitPriceFromWire: ${MAX_SAFE + 2} ${envelope}`,
+        );
+    });
+});
+
+// 2^46 × 100: below it every whole number of hundredths survives the ÷100 to units and the ×100 back.
+const EXACT_WIRE_QUANTITY = 2 ** 46 * 100;
+
+describe("money property: invoice item quantity round trip", () => {
+    it("brings every wire quantity invoiceItemFromWire accepts back unchanged through invoiceItemToWire", () => {
+        fc.assert(
+            fc.property(fc.maxSafeInteger(), (quantity) => {
+                let units: number;
+                try {
+                    units = invoiceItemFromWire({ quantity, unitPrice: 0 }).quantity;
+                } catch (error) {
+                    expect(error).toBeInstanceOf(RangeError);
+                    expect(Math.abs(quantity)).toBeGreaterThan(EXACT_WIRE_QUANTITY);
+                    return;
+                }
+                expect(invoiceItemToWire({ quantity: units, unitPrice: 0 }).quantity).toBe(quantity);
+            }),
+            { seed: 20_261_210, numRuns: 2_000 },
+        );
+    });
+
+    it("accepts every wire quantity below 2^46 × 100", () => {
+        fc.assert(
+            fc.property(fc.maxSafeInteger().map((value) => value % EXACT_WIRE_QUANTITY), (quantity) => {
+                expect(invoiceItemToWire(invoiceItemFromWire({ quantity, unitPrice: 0 })).quantity).toBe(quantity);
+            }),
+            { seed: 20_261_210, numRuns: 2_000 },
         );
     });
 });

@@ -5,6 +5,8 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-10
+
 ### Added
 
 - `clockify_status` and `clockify_doctor` report the user's role, the fields every time entry needs and the workspace
@@ -19,25 +21,80 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - `clockify_log_work` takes `duration_seconds` without `end` for work that has just ended.
 - The time tools find a task that is named without its project when one visible project has it.
 - The `clockify://guide/which-tool` resource has a section on roles.
+- Repository only, not in the package: `make mcp-agent-qualification` runs 51 scripted user intents against the
+  role-aware mock (`mcp/tests/agent-qualification/`) and writes a receipt with each intent's outcome class, state
+  checks, tool calls, Clockify requests and result bytes. An intent that reproduces a known defect is marked, and the
+  marker fails the suite once the defect is fixed. `mcp/tests/agent-qualification/after.json` and `after.md` are the
+  receipt and summary that `make mcp-agent-qualification` writes to `output/agent-qualification/receipt.json` and
+  `summary.md`. Each names the commit it ran at: `server.head` in the receipt, the title of the summary. The stdio
+  sequence tests share one session helper.
+- Repository only: the agent-qualification corpus has no known-defect markers left. Every intent checks its effect or
+  its read against the mock (the approval state, the stopped timer, the expense's amount and date, the report's period
+  and grouping, the invoice's client, currency and period, the listed entries), and a completed write intent fails when
+  none of its writes reached Clockify. N4 and N12 review last week, so their verdict does not change at the start of a
+  week. N12 follows the review's continuation until none is offered and checks that each of the 150 seeded issues
+  comes back exactly once. C2 seeds entries without a project on both sides of the Sunday that starts the week and of
+  the next one, and checks that the entry list read covers the week and that the review returns the two inside it and
+  neither outside. F5 is a 429 during a review, with the outcome class `rate_limited`. The checks of "today" (X1, K1,
+  K6), "last week" (R1) and "last month" (I1) read a model-eval trial's own clock when the run has one, and R1 accepts
+  the calendar week before the current one, or the seven days before or up to today, in any time zone, so the week
+  before last fails. A plan step can follow an offered action until it is no longer offered (`repeat`), and the suite
+  skips probing a follow-up that `needs` input. The receipt and its summary count every offered action, read or
+  write, that names the input it needs.
+- Repository only, not in the package: a test calls `clockify_reports_weekly` with the weekly example of the
+  `clockify-mcp` skill's reports reference, with both of its ends.
 
 ### Changed
 
-- Requires `@apet97/clockify115-sdk` `^0.2.0`, which holds the SDK additions these changes use.
+- Requires `@apet97/clockify115-sdk` `^0.3.0`, which ships the exports these changes use (`entryListBounds`,
+  `entryStartsIn`, `startOfDayIn`, `invoiceItemToWire` and `invoiceItemFromWire`).
+- From the SDK's write outcomes: a write whose connection was never made (refused, a failed DNS lookup, a connect
+  timeout or a refused certificate) answers `connection_error` with `retryable: true` and no read-back step, because
+  nothing reached Clockify. Other transport failures of a write still ask for a read-back first. A write whose timeout
+  fires after Clockify answered 2xx answers `connection_error` with that `status`, such as 200, and the read-back
+  recovery (`retryable: false`). See `classifyWriteOutcome` and `ClockifyApiTimeoutError.statusCode` in the SDK
+  changelog.
+- `clockify_invoices_items_add` lines now print correctly on the invoice; totals are unchanged. Clockify reads an
+  item's quantity ×100 and its unit price in plain minor units (measured 2026-12-10), so the tool now sends
+  `quantity` ×100 and `unitPrice` unchanged: 3 at 5000 goes out as `{quantity: 300, unitPrice: 5000}` and prints
+  3.00 × 50.00, where it used to go out as `{quantity: 3, unitPrice: 500000}` and print 0.03 × 5,000.00. A fractional
+  quantity such as 1.5 hours works, and 0.005 is sent as 0.01; a quantity below 0.005, which would be 0 hundredths
+  and a line of quantity 0.00, is refused before anything is sent. The receipt's `meta.item` shows the line in units
+  and minor units.
+- `clockify_invoices_update` warns with `invoice_items_taxed` when it saves a tax above 0 on an invoice with items,
+  because Clockify then sets `applyTaxes` of every item to `TAX1`. Its preview says every item "would be taxed", and
+  the receipt of the save says it "is now taxed".
+- `clockify_invoices_update_status` answers Clockify's refusal of a manual `PAID` with a recovery that points to
+  `clockify_invoices_payments_create`: record a payment of the balance. The error code stays `invalid_request`.
+- The descriptions of `clockify_invoices_items_list` and `clockify_invoices_items_add`, the `taxPercent` argument of
+  `clockify_invoices_update` and the `status` argument of `clockify_invoices_update_status` state these units and
+  effects. The full tool lists grow by 45 tokens. The two notes sit on the arguments, where tool search does not read
+  them, so `clockify_tools_search` ranks the invoice and project tasks as before them.
 - The `access` report of `clockify_status` and `clockify_doctor` has `statements`: each is allowed, denied,
   conditional or unknown, keeps its scope, and names its source. Who may approve timesheets and expenses is read from
   the workspace's approval roles.
 - The day argument of `clockify_review_day` and `clockify_review_week` has a shorter description, so the lean tool
   list stays within its context budget with the two new `clockify_fix_entry` flags.
+- Listed input schemas, in `tools/list` and in `clockify_tools_search` matches, leave out keywords that do not change
+  what a tool accepts: `$schema` (MCP assumes JSON Schema 2020-12), zod's safe-integer bounds and an empty
+  `additionalProperties`. A listed integer therefore no longer states the ±9007199254740991 bound; the server still
+  refuses a larger one with `invalid_request` naming the argument. `event` of `clockify_setup_webhook` says it is
+  the alias of `webhook_event`, and both list the event names, so the listed schema refuses an unknown event as the
+  server does. `clockify_doctor` and the time-off request dates have shorter descriptions. The default lean list
+  drops from 3,893 to 3,312 o200k tokens and the full list from 33,238 to 29,714. Arguments, server-side validation and
+  results are unchanged. Over the 180 tool-selection tasks every top 3 of `clockify_tools_search` stays as it was;
+  four top-5 lists move `clockify_doctor` down by one place or out ("clock in", "clock out" and two holiday
+  questions), where it is not the tool asked for. The context budget now also caps the p95 size of
+  a `clockify_tools_search` result, and `make mcp-agent-qualification` checks the largest result of each tool over
+  its corpus against `scripts/contracts/mcp-result-budget.json`.
 - `clockify_fix_entry` takes `clear_task` and `clear_project`. Moving an entry to another project without naming a task
   removes the old project's task, with a `task_removed` warning, instead of a refused update.
 - `clockify_invoice_client_work` calls the result a draft and returns `clockify_invoices_import_time` as its next step,
   with the invoice ID filled in and the date range it still needs named.
-
 - The follow-ups of an operation called through `clockify_tools_read` or `clockify_tools_write` name tools that the
   server lists.
 - The fields a workspace requires on a time entry, and the report run again without amounts, come from the SDK, so the
   MCP server and the CLI read them the same way.
-
 - A task name resolves through the project when Clockify refuses the task list to the role (Access projects
   information off). `clockify_tasks_list` reads the tasks the same way.
 - A finished entry that lacks a field the workspace requires is refused before the write, with the field and the
@@ -77,13 +134,31 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_fix_entry`, `clockify_entries_update`, `clockify_entries_delete` and the other entry writes answer an entry
+  in an approved period with the error `entry_approved` and the step that works: withdraw the approval first (the
+  owner, an admin or the manager role with "Approve timesheets" can), then edit. They said `auth_or_permission` and
+  pointed at the API key and the role, though the owner is refused too. `entry_approved` is given only for Clockify's
+  403 code 4005; the same words without that code stay `auth_or_permission`.
+- `clockify_review_day` and `clockify_review_week` hold exactly the entries that start in the reviewed days, counted in
+  the account's time zone, whether Clockify reads the list bounds as wall-clock time (as in the seven windows measured)
+  or as instants. They ask for 14 hours more on each side and drop the rows outside, so a day review reads up to 52
+  hours of entries. Where daylight saving skips midnight (America/Santiago, America/Havana, America/Asuncion), the last
+  hour before that midnight counts in its own day. `meta.review.start` and `end` are now those instants.
+  `clockify_demo_seed` and `clockify_demo_cleanup` read their day or `start`–`end` the same way, as instants: a demo
+  entry with the same prefix on the day before or after is neither reused nor a conflict, and the cleanup that a
+  conflict offers finds the entries that caused it.
+- `clockify_fix_entry` with `start_after` or `start_before` reads those as instants. A user outside UTC could have the
+  wrong entry selected, one that started hours later.
+- The preview of `clockify_time_off_balance_assignments_update` says the change adds to the current balance, and its
+  receipt says how much was added.
+- Repository only, not in the package: a test pins that a parallel read whose 429 arrives after the call's rate-limit
+  refusal ends at once with that refusal.
 - `clockify_review_week` uses the workspace's week start when the server has no calendar, so the reviewed week and the
   offered submission cover the same days, and it calls the submission the reviewed week only when the review covers
   the whole period, from midnight to midnight.
 - `clockify_status` and `clockify_doctor` no longer list creating tasks or submitting a timesheet as allowed when the
   workspace settings leave out the switch that decides it; the statement is conditional. When a fresh read of the
   settings fails, a context whose settings reader has no `lastGood` keeps the settings of its last diagnostic.
-
 - A delete whose archive step was applied and whose delete failed offers the read-back as its recovery action
   (`clockify_projects_get`, `clockify_clients_get` or `clockify_tasks_get`), also when the failed delete may have been
   applied.
@@ -92,9 +167,13 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
   `limited: true` when `max_rows` cut the issues or the returned entries, apart from `scan`, which says whether a page
   limit stopped the scan.
 - The review and approval tools count days in the account's time zone and weeks from the workspace's week start.
-  `clockify_review_week` reviews the week as the workspace counts it, and the submission it offers covers the reviewed
-  period, or says which longer period it covers. `clockify_approvals_submit` rejects an impossible `date` such as
-  2026-02-30, and the next review after a write is the entry's day in the account's time zone.
+  `clockify_review_week` reviews the week as the workspace counts it and offers the submission for the approval period
+  of the first reviewed day. Unless that period is the reviewed week, the reason names the reviewed days in that zone,
+  the last one included, and names the next period when the days run on into it. Every page of a cut-off review
+  offers the same submission with the same reason: a follow-up's `start` ends with `~` and the instant the review
+  started. A `~` part in another form or after the instant the page resumes from is refused, as is any on
+  `clockify_review_day`. `clockify_approvals_submit` rejects an impossible `date` such as 2026-02-30, and the next
+  review after a write is the entry's day in the account's time zone.
 - `clockify_status` and `clockify_doctor` read the workspace settings again, so a change an admin just made shows.
   When that read fails they use the session's earlier read and say that it is cached.
 - A task named without its project is searched for in at most 1,000 projects. When that search stops before it ends
@@ -114,6 +193,49 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
   through `clockify_tools_read` or `clockify_tools_write`, as it already did when called through them.
 - A 403 on a step whose error already says what was done and what to check (a delete refused after the task was marked
   DONE, a write whose outcome needs verifying) keeps that recovery and adds the permission hint to it.
+- `clockify_api_approvals_resubmit` and `clockify_api_approvals_resubmit_for_user` list `type` as a required body field
+  and refuse a body without it before sending. Clockify answers 400 without it.
+- `clockify_users_set_status` answers a request for the status the member already has as unchanged, with
+  `data.unchanged: true` and no `changed`, instead of passing on Clockify's 400 "Membership status already ACTIVE".
+  It does so only for a 400 whose whole message is "Membership status already" and the status asked for; a 400 with
+  more text before or after it, such as one about another member, stays an error.
+- A confirmation token that expired and was then cleared by a later preview answers `expired` with "start a fresh
+  dry_run preview", instead of `unavailable` with "a previous write may have applied". A used token stays
+  `unavailable`.
+- An unknown tool name in `clockify_tools_read` or `clockify_tools_write` offers `clockify_tools_search` with the
+  name as `query`. When search leaves schemas out, its best match without one comes with a `next` search for that
+  tool's schema; the others still name themselves in `describe`.
+- `{dry_run:false, confirm_token}` is still refused as conflicting, and its recovery is the same call with the token
+  alone.
+- A role that may not see amounts asks for a time report once with amounts: the session's later reports leave them
+  out from the start, so Clockify refuses one request per session instead of one per report.
+- Follow-ups that need the user's input say so in `needs`: `clockify_fix_entry` names the field to supply,
+  `clockify_stop_work` names the fields the running entry lacks, and `clockify_invoices_import_time` names
+  `from` and `to`.
+- After a confirmed `clockify_record_expense` or `clockify_request_time_off` the verification reads the created
+  record by ID; after `clockify_schedule_work` it lists the scheduled days.
+- The next review after a cut-off review of `clockify_review_day` or `clockify_review_week` starts at the first issue
+  left out, with `max_rows` at most 100. Its `start` is the start of that issue's entry; it also names the entry
+  (`<instant>#<entry id>`) when an entry before it starts at the same instant, and the entry and the issue
+  (`<instant>#<entry id>#<issue code>`) when the review was cut off inside that entry's issues. Following the offered
+  reviews returns each issue of each entry once, at most 100 rows a review, however many entries share a start, and
+  then stops. It offered the whole window again, with `max_rows` set to the number of issues.
+- The drill-down from `clockify_reports_summary` to `clockify_reports_detailed` carries the date range and filters
+  of the summary, with the first page.
+- A rate-limited read waits at most 10 s for Clockify inside one tool call. Past that the call answers
+  `rate_limited` or `rate_limited_retry_after` with `retryAfterSeconds` and a recovery that repeats the call.
+  The 10 s cover the call's parallel lookups, the SDK's retries and its later reads: once they are spent, each read
+  of the call ends at once, without a request or the SDK's backoff (the SDK's own backoff after a refusal took a
+  review with parallel lookups to 18 s). Writes are still never retried. The SDK's retry settings are unchanged.
+- The `clockify-getting-started` prompt says how the key reaches the server when the plugin starts it with
+  `clk115 auth exec`, and leaves creating a project to the roles that `clockify_status` allows.
+- The server instructions say that a clarification means nothing was done, and the agent-mode guide says to ask the
+  user.
+
+### Removed
+
+- The internal `requiredFieldsRefused` alias in `role-access.ts`, which nothing called. No tool, result or listing
+  changes.
 
 ## [0.1.0] — 2026-12-02
 

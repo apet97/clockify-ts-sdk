@@ -22,6 +22,14 @@ const roleInput = {
     sourceType: z.enum(["USER_GROUP"]).optional(),
 };
 
+// Clockify refuses a status that the member already has: 400 "Membership status already ACTIVE". Only that whole
+// message, for the status asked for, means unchanged; any other 400 stays a failure.
+function alreadyHasStatus(err: unknown, status: string): boolean {
+    const { statusCode, body } = (err ?? {}) as { statusCode?: unknown; body?: unknown };
+    const message = typeof body === "string" ? body : (body as { message?: unknown } | null)?.message;
+    return statusCode === 400 && typeof message === "string" && message.trim().toLowerCase() === `membership status already ${status.toLowerCase()}`;
+}
+
 export function registerUsersTools(server: McpServer, ctx: Context): void {
     const { listUsers, meUserId, selfUserId } = userRefHelpers(ctx);
 
@@ -251,7 +259,19 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
                 };
             },
             execute: async (preview) => {
-                const workspace = await dispatchedWrite(ctx.client.workspaces.updateUserStatus(preview.request));
+                const { workspaceId, userId, status } = preview.request;
+                let workspace;
+                try {
+                    workspace = await dispatchedWrite(ctx.client.workspaces.updateUserStatus(preview.request));
+                } catch (err) {
+                    if (!alreadyHasStatus(err, status)) throw err;
+                    return successResult(
+                        "clockify_users_set_status",
+                        { userId, status, unchanged: true },
+                        { workspaceId, userId, status },
+                        { entity: "workspace_member", ids: { workspaceId, userId } },
+                    );
+                }
                 return successResult(
                     "clockify_users_set_status",
                     workspace,

@@ -43,6 +43,42 @@ it("MCP-23 distinguishes hidden issues from a clean day", async () => {
     }
 });
 
+it("BFIX2 B-03 the offered review continuation reads every issue once and then stops, entries at one instant included", async () => {
+    const at = (second: number) => `${day}T12:00:0${second}Z`;
+    const entry = (start: string, description = "work") => ({ id: id(), description, timeInterval: { start, end: `${day}T13:00:00Z` } });
+    const cases = [
+        // One second apart, one row a page.
+        { entries: [entry(at(0)), entry(at(1))], maxRows: 1 },
+        // 101 entries that start at one instant, 100 rows a page.
+        { entries: Array.from({ length: 101 }, () => entry(at(0))), maxRows: 100 },
+        // Ties across several pages, then an entry with two issues.
+        { entries: [...Array.from({ length: 230 }, () => entry(at(0))), entry(at(1)), entry(at(1), "")], maxRows: 15 },
+        // BFIX3b B2R-08: a page that ends inside one entry's issues, on the first entry and on entries that share an instant.
+        { entries: [entry(at(0), ""), entry(at(1), "")], maxRows: 1 },
+        { entries: Array.from({ length: 150 }, () => entry(at(0), "")), maxRows: 15 },
+        { entries: [entry(at(0), "")], maxRows: 0 },
+    ];
+    for (const { entries, maxRows } of cases) {
+        await close();
+        const call = await session({ timeEntries: { listForUser: () => page(entries, true) } });
+        const seeded = entries.flatMap((item) => [...(item.description ? [] : ["missing_description"]), "missing_project"].map((code) => `${item.id} ${code}`));
+        const seen: string[] = [];
+        let receipt = await call("clockify_review_day", { date: day, max_rows: maxRows });
+        for (let follow = 0; ; follow += 1) {
+            const { issues } = receipt.data as { issues: Array<{ code: string; entry_id: string }> };
+            if (follow > 0) expect(issues.length).toBeLessThanOrEqual(100);
+            seen.push(...issues.map((issue) => `${issue.entry_id} ${issue.code}`));
+            const next = (receipt.next as Array<{ tool: string; args: Record<string, unknown> }>).find((action) => action.tool === "clockify_review_day");
+            if (!next) break;
+            expect(follow, "follow-ups").toBeLessThan(5);
+            expect(next.args.max_rows).toBeLessThanOrEqual(100);
+            receipt = await call(next.tool, next.args);
+        }
+        expect(seen).toHaveLength(new Set(seen).size);
+        expect([...seen].sort()).toEqual([...seeded].sort());
+    }
+});
+
 it("MCP-30 distinguishes a terminal page at the review cap from a partial scan", async () => {
     let exhausted = false;
     const listForUser = vi.fn(({ page: n }: { page: number }) => page([{
@@ -63,7 +99,8 @@ it("MCP-44 identifies the effective account-wall-clock bounds and how they were 
     const call = await session({ timeEntries: { listForUser } });
     for (const [args, source] of [[{}, "utc_default"], [{ date: day }, "date"], [{ date: "today" }, "date"], [{ start, end }, "range"]] as const) {
         expect(await call("clockify_review_day", args)).toMatchObject({ meta: { review: { start, end, source } } });
-        expect(listForUser).toHaveBeenLastCalledWith(expect.objectContaining({ start, end }));
+        // 14 hours wider on each side: Clockify may read the bounds as the user's wall-clock time.
+        expect(listForUser).toHaveBeenLastCalledWith(expect.objectContaining({ start: "2026-01-04T10:00:00.000Z", end: "2026-01-06T14:00:00.000Z" }));
     }
     expect(await call("clockify_review_week", { week_start: day })).toMatchObject({ meta: { review: { source: "week_start" } } });
 });
@@ -166,5 +203,5 @@ it("R-3 includes this second at UTC+14 but excludes a far-future match", async (
     expect(await call("clockify_fix_entry", { exact_description: "work", billable: true })).toMatchObject({ ok: true });
     expect(update).toHaveBeenCalledWith(expect.objectContaining({ timeEntryId: current.id }));
     await call("clockify_fix_entry", { start_before: start });
-    expect(listForUser).toHaveBeenLastCalledWith(expect.objectContaining({ end: start }));
+    expect(listForUser).toHaveBeenLastCalledWith(expect.objectContaining({ end: "2026-01-05T14:00:00.000Z" }));
 });

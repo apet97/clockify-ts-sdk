@@ -165,19 +165,28 @@ export function promoteApiError(err: unknown): unknown {
 }
 
 function preserveAmbiguousAttempt(err: unknown, promoted: unknown): unknown {
-    if (promoted !== err && hadAmbiguousAttempt(err)) {
-        Object.defineProperty(promoted, AMBIGUOUS_WRITE, { value: true, configurable: true });
+    if (promoted !== err && hadAmbiguousAttempt(err) && typeof promoted === "object" && promoted !== null) {
+        ambiguousWrites.add(promoted);
     }
     return promoted;
 }
 
+// The objects of a write whose earlier attempt was ambiguous, which the generated request and composed-fetch mark,
+// shared through the global symbol registry. A WeakSet rather than a property: a hook can freeze the Response or
+// error it is handed. An object that carries the AMBIGUOUS_WRITE property counts too.
+const ambiguousWrites = ((globalThis as Record<symbol, unknown>)[Symbol.for("@apet97/clockify115-sdk.ambiguousWrites")] ??=
+    new WeakSet<object>()) as WeakSet<object>;
 const AMBIGUOUS_WRITE = Symbol.for("@apet97/clockify115-sdk.ambiguousWrite");
 
 function hadAmbiguousAttempt(err: unknown): boolean {
     const marked = (value: unknown) => typeof value === "object" && value !== null &&
-        (value as Record<symbol, unknown>)[AMBIGUOUS_WRITE] === true;
+        (ambiguousWrites.has(value) || (value as Record<symbol, unknown>)[AMBIGUOUS_WRITE] === true);
     return marked(err) || (err instanceof ClockifyApiError && marked(err.rawResponse));
 }
+
+// Set by the generated request on a 2xx whose connection failed while its body
+// was read: a transport failure that keeps the status the server answered.
+const BODY_READ_FAILED = Symbol.for("@apet97/clockify115-sdk.bodyReadFailed");
 
 function promoteUnlatched(err: unknown): unknown {
     if (!(err instanceof ClockifyApiError)) return err;
@@ -185,6 +194,11 @@ function promoteUnlatched(err: unknown): unknown {
         return err;
     }
     const { statusCode, body, rawResponse, cause, message } = err;
+
+    if (Reflect.get(err, BODY_READ_FAILED) === true) {
+        const text = statusCode == null ? message : withoutStatusLine(message, statusCode);
+        return new ClockifyConnectionError({ statusCode, body, rawResponse, cause, message: text });
+    }
 
     if (statusCode == null) {
         if (isAbortCause(cause)) {
@@ -216,7 +230,11 @@ export function classifyClockifyError(err: unknown): ClockifyErrorClassification
         retryable: retryableForCode(code),
         message,
     });
-    if (promoted instanceof ClockifyApiTimeoutError) return classify("connection_error", promoted.message);
+    if (promoted instanceof ClockifyApiTimeoutError) {
+        const timedOut = classify("connection_error", promoted.message);
+        if (promoted.statusCode != null) timedOut.statusCode = promoted.statusCode;
+        return timedOut;
+    }
     if (!(promoted instanceof ClockifyApiError)) return undefined;
 
     const classification = classify(stableCodeForClockifyError(promoted), promoted.message);
@@ -289,17 +307,67 @@ brandErrorClass(PartialOperationError, "PartialOperationError");
 
 export function classifyWriteOutcome(err: unknown): WriteOutcomeClassification {
     if (hadAmbiguousAttempt(err)) return "possibly-committed";
-    if (err instanceof ClockifyApiTimeoutError) return "possibly-committed";
+    if (err instanceof ClockifyApiTimeoutError) {
+        return Reflect.get(err, NOT_SENT) === true ? "definitely-failed" : "possibly-committed";
+    }
     if (err instanceof Error && (err.name === "AbortError" || err.name === "TimeoutError")) {
         return "possibly-committed";
     }
     const promoted = promoteApiError(err);
     if (!(promoted instanceof ClockifyApiError)) return "unknown";
     const status = promoted.statusCode;
+    // A connection error with a status lost the body of an answer the server
+    // already sent; one without a status never got an answer, and only a
+    // failure to connect at all proves nothing was sent.
+    if (promoted instanceof ClockifyConnectionError) {
+        return status == null && failedToConnect(promoted.cause) ? "definitely-failed" : "possibly-committed";
+    }
     if (status == null) return "possibly-committed";
     if (status >= 500) return "possibly-committed";
     if (status >= 400) return "definitely-failed";
     return "unknown";
+}
+
+// Set by the generated request on a timeout whose attempt a request pacer held
+// unsent, when no earlier attempt of the call was ambiguous.
+const NOT_SENT = Symbol.for("@apet97/clockify115-sdk.notSent");
+
+// Codes Node and undici give only to a connection that was never made (DNS,
+// TCP connect, the TLS certificate checks of the handshake), so no request byte
+// left the machine. The certificate codes are the ones Node documents for a
+// refused certificate; any other code, however it is spelled, proves nothing.
+// Node's fetch puts them on the cause of its "fetch failed" TypeError, which is
+// itself the SDK error's cause. Anything else, a reset or a code-less error
+// from another runtime, may have reached the server.
+const NEVER_CONNECTED_CODES = new Set([
+    "ECONNREFUSED",
+    "ENOTFOUND",
+    "EAI_AGAIN",
+    "UND_ERR_CONNECT_TIMEOUT",
+    "DEPTH_ZERO_SELF_SIGNED_CERT",
+    "SELF_SIGNED_CERT_IN_CHAIN",
+    "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+    "UNABLE_TO_GET_ISSUER_CERT",
+    "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+    "CERT_SIGNATURE_FAILURE",
+    "CERT_NOT_YET_VALID",
+    "CERT_HAS_EXPIRED",
+    "CERT_CHAIN_TOO_LONG",
+    "CERT_REVOKED",
+    "CERT_UNTRUSTED",
+    "CERT_REJECTED",
+    "ERR_TLS_CERT_ALTNAME_INVALID",
+    "ERR_TLS_HANDSHAKE_TIMEOUT",
+]);
+
+function failedToConnect(cause: unknown): boolean {
+    let link = cause;
+    for (let depth = 0; depth < 2 && typeof link === "object" && link !== null; depth++) {
+        const code = (link as { code?: unknown }).code;
+        if (typeof code === "string" && NEVER_CONNECTED_CODES.has(code)) return true;
+        link = (link as { cause?: unknown }).cause;
+    }
+    return false;
 }
 
 function stableCodeForClockifyError(err: ClockifyApiError): ClockifyErrorCode {
@@ -333,6 +401,7 @@ function stableCodeForClockifyError(err: ClockifyApiError): ClockifyErrorCode {
             return "manual_time_tracking_disabled";
         }
         if (mentionsLockedEntry(err.message, err.body)) return "entry_locked";
+        if (getErrorCode(err) === "4005") return "entry_approved";
         if (/enable rates in your workspace settings/i.test(errorText(err.message, err.body))) return "feature_unavailable";
     }
 

@@ -1,6 +1,6 @@
 import { isExactWeeklyRange, parseWeeklyDateTime } from "@apet97/clockify115-sdk/dates";
 import { toMajor } from "@apet97/clockify115-sdk/money";
-import { runTimeReport } from "@apet97/clockify115-sdk/reports";
+import { HIDE_AMOUNT, runTimeReport } from "@apet97/clockify115-sdk/reports";
 import { DAYS_OF_WEEK, defined, type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import type { McpServer, ServerContext } from "@modelcontextprotocol/server";
 import { z } from "zod";
@@ -355,12 +355,24 @@ const AMOUNTS_HIDDEN: NonNullable<SuccessOptions["warnings"]> = [
  */
 const AMOUNTS_HIDDEN_COVERAGE = { hidden: ["amounts"], visibility: "permitted" } as const;
 
+/**
+ * Clients whose role Clockify refused amounts in this session. The settings do not say which roles may see amounts (a
+ * per-role switch), so the first report finds out; later ones leave amounts out from the start instead of being refused.
+ */
+const amountsRefused = new WeakSet();
+
 /** A time report, run again without amounts when the role may not see them (`runTimeReport` of the SDK). */
 async function timeReport<Request extends { amountShown?: unknown }, Data>(
+    ctx: Context,
     request: Request,
     run: (request: Request) => PromiseLike<Data>,
 ): Promise<{ data: Data; request: Request; warnings?: SuccessOptions["warnings"] }> {
+    if (request.amountShown === undefined && amountsRefused.has(ctx.client)) {
+        const hidden = { ...request, amountShown: HIDE_AMOUNT };
+        return { data: await run(hidden), request: hidden, warnings: AMOUNTS_HIDDEN };
+    }
     const { data, request: sent, amountsHidden } = await runTimeReport(request, run);
+    if (amountsHidden) amountsRefused.add(ctx.client);
     return { data, request: sent, ...(amountsHidden && { warnings: AMOUNTS_HIDDEN }) };
 }
 
@@ -400,13 +412,15 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 ...fields,
                 workspaceId: ctx.workspaceId,
             });
-            const { data, warnings } = await timeReport(request, (sent) => ctx.client.reports.summary(sent));
+            const { data, warnings } = await timeReport(ctx, request, (sent) => ctx.client.reports.summary(sent));
+            const { summaryFilter: _groups, ...window } = args;
             const result = moneyReportResult(
                 "clockify_reports_summary",
                 data,
                 [
                     {
                         tool: "clockify_reports_detailed",
+                        args: { ...window, detailedFilter: { page: 1, pageSize: 50 } },
                         reason: "Drill into the time entries behind these totals.",
                     },
                 ],
@@ -442,7 +456,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 ...fields,
                 workspaceId: ctx.workspaceId,
             });
-            const { data, request, warnings } = await timeReport(asked, (sent) => ctx.client.reports.detailed(sent));
+            const { data, request, warnings } = await timeReport(ctx, asked, (sent) => ctx.client.reports.detailed(sent));
             const result = moneyReportResult("clockify_reports_detailed", data, undefined, warnings);
             if (!canRenderReportsApp(server, call)) return result;
             const appPage = await reportsAppPage(
@@ -489,7 +503,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
                 ...weeklyRange,
                 workspaceId: ctx.workspaceId,
             });
-            const { data, warnings } = await timeReport(request, (sent) => ctx.client.reports.weekly(sent));
+            const { data, warnings } = await timeReport(ctx, request, (sent) => ctx.client.reports.weekly(sent));
             const result = moneyReportResult("clockify_reports_weekly", data, undefined, warnings);
             return withReportsAppModel(
                 result,

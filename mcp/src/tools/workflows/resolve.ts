@@ -1,5 +1,5 @@
 import { leftBehindNote, runComposition, type CompositionStep } from "@apet97/clockify115-sdk/compose";
-import { resolveRelativeDay } from "@apet97/clockify115-sdk/dates";
+import { entryListBounds, entryStartsIn, resolveRelativeDay, startOfDayIn } from "@apet97/clockify115-sdk/dates";
 import { classifyWriteOutcome, clockifyErrorDetail, type WriteOutcomeClassification } from "@apet97/clockify115-sdk/errors";
 import { iterAll, iterPages, mapPage } from "@apet97/clockify115-sdk/iter";
 import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
@@ -430,11 +430,17 @@ export async function findEntryForFix(
         return true;
     };
     const MAX_FIX_ENTRIES = 10_000;
+    const window = {
+        start: str(args.start_after) || "1970-01-01T00:00:00.000Z",
+        end: str(args.start_before) || new Date(Date.now() + LATEST_STARTED_ENTRY_OFFSET_MS).toISOString(),
+    };
+    for (const [field, value] of [["start_after", window.start], ["start_before", window.end]] as const) {
+        if (Number.isNaN(Date.parse(value))) throw new Error(`invalid ${field} ${JSON.stringify(value)}; use an ISO 8601 timestamp`);
+    }
     const request: Omit<ClockifyApi.ListForUserTimeEntriesRequest, "page" | "page-size"> = {
         workspaceId: ctx.workspaceId,
         userId,
-        start: str(args.start_after) || "1970-01-01T00:00:00.000Z",
-        end: str(args.start_before) || new Date(Date.now() + LATEST_STARTED_ENTRY_OFFSET_MS).toISOString(),
+        ...entryListBounds(window),
     };
     const matches: ClockifyApi.TimeEntry[] = [];
     let scanned = 0;
@@ -452,7 +458,7 @@ export async function findEntryForFix(
             );
         }
         scanned++;
-        if (matchesEntry(entry)) {
+        if (entryStartsIn(entry, window) && matchesEntry(entry)) {
             matches.push(entry);
             if (matches.length > 1) {
                 throw new Error(
@@ -468,11 +474,66 @@ export async function findEntryForFix(
     return matches[0]!;
 }
 
-export function summarizeEntries(entries: ClockifyApi.TimeEntry[], args: AnyRecord, required: readonly RequiredField[] = []) {
-    const sorted = [...entries].sort(
-        (a, b) =>
-            Date.parse(a.timeInterval.start ?? "") - Date.parse(b.timeInterval.start ?? ""),
-    );
+const startMs = (entry: ClockifyApi.TimeEntry) => Date.parse(entry.timeInterval.start ?? "");
+
+/**
+ * Where a review that reads on from `entry` starts: the entry's start, which the window holds (entryStartsIn). When the
+ * entry before it starts at the same instant, the start also names the entry, as "<instant>#<entry id>", and the
+ * review skips the entries of that instant that come before it. When the page before ended inside the entry's issues,
+ * the start also names the first issue left out, as "<instant>#<entry id>#<issue code>", and the review skips the
+ * entry's issues before it (see {@link reviewCursor}).
+ */
+function resumeStart(entry: ClockifyApi.TimeEntry, before: ClockifyApi.TimeEntry | undefined, issue?: string): string | undefined {
+    const ms = startMs(entry);
+    if (Number.isNaN(ms)) return undefined;
+    const instant = new Date(ms).toISOString().replace(/\.000Z$/, "Z");
+    if (issue) return `${instant}#${idOf(entry)}#${issue}`;
+    return before && startMs(before) === ms ? `${instant}#${idOf(entry)}` : instant;
+}
+
+/** The issues a review finds on an entry, in the order it lists them. */
+const ISSUE_CODES = ["missing_description", "missing_project", "missing_task", "missing_tag", "running_entry"] as const;
+
+/**
+ * A review start as a window start and, for one that names an entry ("<instant>#<entry id>"), a test for the entries
+ * of that instant that come before the entry in review order, which the review leaves out. A start that also names an
+ * issue ("<instant>#<entry id>#<issue code>") leaves out the entry's issues before that one too.
+ */
+export function reviewCursor(start: unknown): {
+    start: unknown;
+    skips: (entry: ClockifyApi.TimeEntry) => boolean;
+    skipsIssue: (entryId: string, code: string) => boolean;
+} {
+    const named = typeof start === "string" ? /^([^#]+)#([^#]+)(?:#([a-z_]+))?$/.exec(start) : null;
+    if (!named) return { start, skips: () => false, skipsIssue: () => false };
+    const [, instant, entryId, issue] = named as unknown as [string, string, string, string | undefined];
+    const at = Date.parse(instant);
+    // An issue code the review does not know leaves out none of the entry's issues.
+    const first = Math.max(0, ISSUE_CODES.indexOf(issue as (typeof ISSUE_CODES)[number]));
+    return {
+        start: instant,
+        skips: (entry) => startMs(entry) === at && idOf(entry) < entryId,
+        skipsIssue: (id, code) => id === entryId && ISSUE_CODES.indexOf(code as (typeof ISSUE_CODES)[number]) < first,
+    };
+}
+
+const FIX_INPUT: Record<string, string> = { missing_description: "new_description", missing_project: "project", missing_task: "task", missing_tag: "tag" };
+
+function hasField(entry: ClockifyApi.TimeEntry, field: RequiredField): boolean {
+    if (field === "project") return Boolean(str(entry.projectId));
+    if (field === "task") return Boolean(str(entry.taskId));
+    if (field === "tag") return Boolean(entry.tagIds?.length);
+    return Boolean(str(entry.description));
+}
+
+export function summarizeEntries(
+    entries: ClockifyApi.TimeEntry[],
+    args: AnyRecord,
+    required: readonly RequiredField[] = [],
+    skipsIssue: (entryId: string, code: string) => boolean = () => false,
+) {
+    // Review order: by start, then by id, so the entries of one instant keep one order from page to page.
+    const sorted = [...entries].sort((a, b) => startMs(a) - startMs(b) || (idOf(a) < idOf(b) ? -1 : idOf(a) > idOf(b) ? 1 : 0));
     const issues: Array<{ code: string; entry_id?: string }> = [];
     let totalSeconds = 0;
     for (const entry of sorted) {
@@ -481,25 +542,37 @@ export function summarizeEntries(entries: ClockifyApi.TimeEntry[], args: AnyReco
         const endMs = endValue ? Date.parse(endValue) : Date.now();
         if (!Number.isNaN(startMs) && !Number.isNaN(endMs) && endMs > startMs)
             totalSeconds += Math.round((endMs - startMs) / 1000);
-        if (!str(entry.description))
-            issues.push({ code: "missing_description", entry_id: idOf(entry) });
-        if (!str(entry.projectId)) issues.push({ code: "missing_project", entry_id: idOf(entry) });
-        if (required.includes("task") && !str(entry.taskId)) issues.push({ code: "missing_task", entry_id: idOf(entry) });
-        if (required.includes("tag") && !entry.tagIds?.length) issues.push({ code: "missing_tag", entry_id: idOf(entry) });
-        if (!endValue) issues.push({ code: "running_entry", entry_id: idOf(entry) });
+        const lacks: Record<(typeof ISSUE_CODES)[number], boolean> = {
+            missing_description: !str(entry.description),
+            missing_project: !str(entry.projectId),
+            missing_task: required.includes("task") && !str(entry.taskId),
+            missing_tag: required.includes("tag") && !entry.tagIds?.length,
+            running_entry: !endValue,
+        };
+        for (const code of ISSUE_CODES) if (lacks[code] && !skipsIssue(idOf(entry), code)) issues.push({ code, entry_id: idOf(entry) });
     }
     const maxRows = typeof args.max_rows === "number" && args.max_rows >= 0 ? args.max_rows : 15;
     const returnedIssues = issues.slice(0, maxRows);
     const suggestedActions = returnedIssues.map((issue) => {
         const running = issue.code === "running_entry";
+        const entry = running ? sorted.find((item) => idOf(item) === issue.entry_id) : undefined;
+        // What the caller must add: the field the issue names, or, to stop a timer, the required fields it lacks.
+        const needs = running ? required.filter((field) => entry && !hasField(entry, field)) : [FIX_INPUT[issue.code]!];
         return {
             tool: running ? "clockify_stop_work" : "clockify_fix_entry",
             ...(!running && issue.entry_id ? { args: { entry_id: issue.entry_id } } : {}),
+            ...(needs.length > 0 && { needs }),
             reason: issue.entry_id
                 ? `Resolve ${issue.code} on entry ${issue.entry_id}.`
                 : `Resolve ${issue.code}.`,
         };
     });
+    // The issues left out start at the first one; a review from its entry reads them next, from that issue when the
+    // page ended inside the entry's issues.
+    const resumeAt = returnedIssues.length;
+    const resume = resumeAt > 0 ? issues[resumeAt] : undefined;
+    const resumeIndex = resume ? sorted.findIndex((item) => idOf(item) === resume.entry_id) : -1;
+    const resumeIssue = resume && issues[resumeAt - 1]!.entry_id === resume.entry_id ? resume.code : undefined;
     return {
         totals: {
             entries: entries.length,
@@ -508,6 +581,10 @@ export function summarizeEntries(entries: ClockifyApi.TimeEntry[], args: AnyReco
             runningEntries: issues.filter((issue) => issue.code === "running_entry").length,
         },
         issueCounts: { totalIssues: issues.length, returnedIssues: returnedIssues.length, rowLimit: maxRows },
+        remaining: {
+            start: resumeIndex >= 0 ? resumeStart(sorted[resumeIndex]!, sorted[resumeIndex - 1], resumeIssue) : undefined,
+            issues: issues.length - resumeAt,
+        },
         issues: returnedIssues,
         suggestedActions,
         entries: args.include_entries ? sorted.slice(0, maxRows) : undefined,
@@ -515,8 +592,9 @@ export function summarizeEntries(entries: ClockifyApi.TimeEntry[], args: AnyReco
 }
 
 /**
- * The window a review reads. Days are wall-clock days, as Clockify's queries take them; which day is "today" and which
- * day a week starts on come from the calendar (the account's time zone and the workspace's week start).
+ * The days a review covers, as UTC midnights of the account's calendar days; reviewWindow turns them into instants.
+ * Which day is "today" and which day a week starts on come from the calendar (the account's time zone and the
+ * workspace's week start).
  */
 export function dateRange(
     action: string,
@@ -561,6 +639,20 @@ export function dateRange(
     const end = new Date(day);
     end.setUTCDate(day.getUTCDate() + 1);
     return { start: day.toISOString(), end: end.toISOString(), source };
+}
+
+/**
+ * The instants a review covers: its days start at midnight in the account's time zone; a start or end the caller gave
+ * as a timestamp is that instant.
+ */
+export function reviewWindow(
+    range: ReturnType<typeof dateRange>,
+    args: AnyRecord,
+    timeZone: string,
+): { start: string; end: string } {
+    const instant = (value: string, given: unknown) =>
+        range.source === "range" && !/^\d{4}-\d{2}-\d{2}$/.test(str(given)) ? value : startOfDayIn(value.slice(0, 10), timeZone);
+    return { start: instant(range.start, args.start), end: instant(range.end, args.end) };
 }
 
 class NameNotFound extends Error {}

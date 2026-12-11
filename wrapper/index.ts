@@ -135,7 +135,16 @@ export {
     type ClockifyDiagnosticsSource,
     type ClockifyDiagnosticsStatus,
 } from "./diagnostics.js";
-export { getRateLimit, getRateLimitFromError, type RateLimitSnapshot } from "./rate-limit.js";
+export {
+    createRequestPacer,
+    getRateLimit,
+    getRateLimitFromError,
+    type RateLimitSnapshot,
+    type RequestPacer,
+    type RequestPacerOptions,
+    type RequestPacerStats,
+    type RequestPacerWait,
+} from "./rate-limit.js";
 export {
     requestOptions,
     withHeaders,
@@ -155,13 +164,19 @@ export {
 } from "./operation-receipt.js";
 export {
     CLOCKIFY_AMOUNT_UNITS,
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- still exported; no export is removed
     INVOICE_ITEM_UNIT_PRICE_WIRE_SCALE,
     expenseAmountToWire,
+    invoiceItemFromWire,
+    invoiceItemToWire,
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- still exported; no export is removed
     invoiceItemUnitPriceFromWire,
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- still exported; no export is removed
     invoiceItemUnitPriceToWire,
     toMajor,
     toMinor,
     type AmountUnit,
+    type InvoiceItemAmounts,
 } from "./money.js";
 export {
     INVOICE_EDITABLE_FIELDS,
@@ -231,7 +246,15 @@ export {
     type WeeklyReportResponse,
 } from "./reports.js";
 
-export { mapBounded, type BulkFailure, type BulkResult, type MapBoundedOptions } from "./bulk.js";
+export {
+    mapBounded,
+    mapBoundedStream,
+    type BulkFailure,
+    type BulkOutcome,
+    type BulkResult,
+    type MapBoundedOptions,
+    type MapBoundedStreamOptions,
+} from "./bulk.js";
 
 export {
     leftBehindNote,

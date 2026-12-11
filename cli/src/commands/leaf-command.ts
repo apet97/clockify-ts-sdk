@@ -19,8 +19,7 @@ export function isMutationCommand(command: Command): boolean {
     const declared = declaredMutations.get(command);
     if (declared !== undefined) return declared;
     if (command.name() === "api") {
-        const method = command.args[0]?.toUpperCase();
-        return method !== undefined && ["POST", "PUT", "PATCH", "DELETE"].includes(method);
+        return ["POST", "PUT", "PATCH", "DELETE"].includes(command.args[0]?.toUpperCase() as string);
     }
     const risk = commandRisks.get(command);
     return risk === "write" || risk === "destructive";

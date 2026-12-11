@@ -11,6 +11,8 @@ node_modules
 **/*.tsbuildinfo
 
 /output/ts-sdk/
+/output/agent-qualification/
+/output/model-eval/
 
 /docs/api/
 
