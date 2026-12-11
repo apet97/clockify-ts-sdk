@@ -97,7 +97,8 @@ function pruneProductionTree(directory, relative = "") {
         if (entry.isDirectory()) {
             const lower = entry.name.toLowerCase();
             const parentSegments = relative.toLowerCase().split("/");
-            const sourceOutsideDist = lower === "src" && !parentSegments.includes("dist");
+            // A dependency may ship compiled JavaScript under dist/src or build/src (@opentelemetry/api does).
+            const sourceOutsideDist = lower === "src" && !parentSegments.includes("dist") && !parentSegments.includes("build");
             if (
                 sourceOutsideDist ||
                 ["test", "tests", "__tests__", ".bin"].includes(lower)

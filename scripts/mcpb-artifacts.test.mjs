@@ -100,6 +100,7 @@ test("accepts only the governed MCPB payload allowlist", () => {
             "LICENSE",
             "dist/index.js",
             "node_modules/@apet97/clockify115-sdk/dist/esm/src/index.js",
+            "node_modules/@opentelemetry/api/build/src/index.js",
             "node_modules/zod/package.json",
         ]),
     );

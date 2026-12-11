@@ -9,6 +9,7 @@ const LOCAL_DIST_DIRECTORIES = ["agent-docs", "apps", "exact", "generated", "orc
 const LOCAL_DIST_MODULES = [
     "arg-shapes",
     "bounded-stream",
+    "calendar",
     "client",
     "diagnose",
     "direct-invocation",
@@ -19,10 +20,12 @@ const LOCAL_DIST_MODULES = [
     "listed-schema",
     "output-schema",
     "prompts",
+    "rate-limit-budget",
     "read-only",
     "request-cancellation",
     "resources",
     "result",
+    "role-access",
     "scope-filter",
     "server",
     "setup-error",
@@ -156,7 +159,10 @@ function unsafeEntryReason(entry) {
         return "tests";
     }
     const sourceIndex = lowerSegments.indexOf("src");
-    if (sourceIndex >= 0 && !lowerSegments.slice(0, sourceIndex).includes("dist")) return "source";
+    // Compiled packages ship JavaScript under dist/src or build/src (@opentelemetry/api does); .ts and .map stay out below.
+    if (sourceIndex >= 0 && !lowerSegments.slice(0, sourceIndex).some((segment) => segment === "dist" || segment === "build")) {
+        return "source";
+    }
     if (/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(basename)) return "tests";
     if (/\.(?:ts|tsx)$/.test(basename) && !basename.endsWith(".d.ts")) return "source";
     if (basename.endsWith(".map")) return "source map";
