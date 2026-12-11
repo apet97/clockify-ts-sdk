@@ -5,7 +5,7 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ## [Unreleased]
 
-## [0.3.0] — 2026-12-10
+## [0.3.0] — 2026-12-11
 
 ### Added
 

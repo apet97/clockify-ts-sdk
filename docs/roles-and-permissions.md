@@ -598,6 +598,9 @@ These answers do not depend on the role.
   `approvals.resubmit` and `approvals.resubmitForUser`, the exact tools and `clk115 operations call` require `type`.
 - A group that is renamed to a name that a group already has, its own included, answers 400 with the code 501 and
   `User group with name '<name>' already exists`.
+- The edit or delete of an entry in an approved period answers 403 with the code 4005 and
+  `Can't edit approved time entry.`, for every role, the owner included; `classifyClockifyError` says
+  [`entry_approved`](./troubleshooting.md#entry_approved).
 - The shared reports are served by the reports host. The API host does not have the route.
 - 403 with the code 501 is also the answer when rates are switched off; see
   [Errors and limits](./api-behavior.md#errors-and-limits). For a refused permission, `classifyClockifyError` says

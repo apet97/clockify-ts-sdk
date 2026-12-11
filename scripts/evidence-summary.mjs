@@ -70,7 +70,7 @@ export function summarize({ inventory, manifest, matrix }) {
         "counts are not interchangeable:",
         "",
         `- **Inventory** (\`spec/surface/openapi-operations.json\`): ${inventory.operations.length} public operations exist.`,
-        `- **Live evidence** (\`spec/evidence/live-evidence-manifest.json\`): how each operation was proven against the pinned sandbox with an admin key: ${counts.live} live-success, ${counts.documented} documented, ${counts.probe} probe-documented. Only live-success records a successful request; the other two labels are the manifest's own and do not say a request was sent.`,
+        `- **Live evidence** (\`spec/evidence/live-evidence-manifest.json\`): how each operation was proven against the pinned sandbox with an admin key, measured ${String(manifest.generatedAt).slice(0, 10)} against the spec at commit ${String(manifest.canonicalCommit).slice(0, 8)} and not measured again since: ${counts.live} live-success, ${counts.documented} documented, ${counts.probe} probe-documented. Only live-success records a successful request; the other two labels are the manifest's own and do not say a request was sent.`,
         `- **Role matrix** (\`spec/evidence/role-access-matrix.json\`): ${matrix.rows.length} observations of ${cases} cases, ${profiles} settings profiles, four roles, on a ${matrix.plan} plan workspace. It covers ${counts.roleMeasured} of the ${inventory.operations.length} operations; a case can add a query (\`?hydrated=true\`), counted here under its operation.`,
         "",
         "Roles: the HTTP statuses each role got for the operation across the profiles measured. Profiles: the letters of",

@@ -5,7 +5,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ## [Unreleased]
 
-## [0.2.0] — 2026-12-10
+## [0.2.0] — 2026-12-11
 
 ### Added
 
@@ -46,6 +46,8 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Changed
 
+- The README lists `role_access_restricted` and the `connection_error` of a write whose timeout fired after a 2xx,
+  and shows `clockify_stop_work` setting fields.
 - Requires `@apet97/clockify115-sdk` `^0.3.0`, which ships the exports these changes use (`entryListBounds`,
   `entryStartsIn`, `startOfDayIn`, `invoiceItemToWire` and `invoiceItemFromWire`).
 - From the SDK's write outcomes: a write whose connection was never made (refused, a failed DNS lookup, a connect

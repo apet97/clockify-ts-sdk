@@ -5,7 +5,7 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
 
 ## [Unreleased]
 
-## [0.2.0] — 2026-12-10
+## [0.2.0] — 2026-12-11
 
 ### Added
 
@@ -19,6 +19,8 @@ All notable changes to `@apet97/clockify115-cli` are documented here. The format
 
 ### Changed
 
+- The README says that `reports summary|detailed|weekly` run once more without amounts, with a warning, when the role
+  may not see them.
 - Name lookups, follow-up selectors and the `api` write check drop redundant guards; their output is unchanged.
 - Requires `@apet97/clockify115-sdk` `^0.3.0`, which ships the error classification these changes use:
   `entry_approved` for code 4005 and the write outcomes of the next entry.

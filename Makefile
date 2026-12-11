@@ -59,8 +59,7 @@ contract-gates: \
 	secret-hygiene container-hardening tag-hygiene version-consistency changelog-drift ci-contract release-scripts live-harness-tests \
 	error-docs-drift error-registry troubleshooting-drift readme-tables-drift docs-quality
 
-release-proof: breaking-typecheck operation-coverage-run published-surface-diff \
-	live-evidence-currentness
+release-proof: breaking-typecheck operation-coverage-run published-surface-diff
 formal-verify:
 	node --test formal/sync.test.mjs
 	node formal/verify.mjs

@@ -197,6 +197,9 @@ Clockify's wire units are not uniform. The CLI's amount fields use these units:
   the same rules: an omitted amount gives `totalMinor: null`,
   `amountSource: "unavailable"`, and an em dash in the table, while the JSON
   `amount` field stays `0`.
+- `reports summary|detailed|weekly` run once more without amounts when the role
+  may not see them, with a warning; the time totals cover the entries the user
+  may see.
 
 Use an emitted `currency` value when present; otherwise apply the workspace or
 entity currency. The raw `api` command always returns Clockify's response

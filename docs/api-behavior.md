@@ -59,7 +59,8 @@ Clockify can change any of this without notice.
   `{"message":"Too many requests!","code":429}` and a message that names the limit of 20 requests a second of the
   Trial plan, without `Retry-After` or any `X-RateLimit-` header; none of 170 POSTs answered 429 had been applied.
   The SDK waits for `Retry-After` or `X-RateLimit-Reset` when a 429 has one, and otherwise backs off exponentially
-  (1 s, doubling, at most 60 s, with jitter). By default it retries reads only.
+  (1 s, doubling, at most 60 s, with jitter). By default it retries reads only. To stay under a limit,
+  `createRequestPacer` (`@apet97/clockify115-sdk/rate-limit`) spaces requests and halves the rate after a 429.
 - `X-Request-Id` is not echoed; `x-amz-cf-id` identifies a response.
 - **Seen elsewhere:** a record read right after its create can briefly read as missing, as 404 or as 400 "doesn't
   belong to Workspace" (17 of about 6,600 reads; for a client, 0 to 1 s after the create). For a record you have just

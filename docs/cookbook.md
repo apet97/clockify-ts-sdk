@@ -123,7 +123,8 @@ if (!resolvedProject.ok) throw new Error(resolvedProject.clarify.clarify);
 ## Build Values
 
 Use the helper subpaths for wire-safe values before calling generated resource
-methods: money scaling, report filters, date ranges, and bounded bulk work.
+methods: money scaling, report filters, date ranges, and bounded bulk work (`mapBounded`,
+or `mapBoundedStream` for an iterable or async iterable, read only when there is room).
 
 The money helpers (`toMinor`, `toMajor`, `invoiceItemToWire`,
 `invoiceItemFromWire`) enforce one exact-integer envelope on every
