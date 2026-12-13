@@ -414,6 +414,15 @@
       "MutationPlanError",
       "PlanJournalError",
       "resolveMutation"
+    ],
+    "./sync": [
+      "createSync"
+    ],
+    "./sync-sqlite": [
+      "createSQLiteAdapter"
+    ],
+    "./sync-postgres": [
+      "createPostgresAdapter"
     ]
   },
   "typeExports": {
@@ -461,6 +470,24 @@
       "PlannedChange",
       "WorkspaceChange",
       "WorkspacePlan"
+    ],
+    "./sync": [
+      "SyncKind",
+      "SyncKey",
+      "SyncRecord",
+      "SyncSnapshot",
+      "SyncBatch",
+      "SyncStorage",
+      "SyncOptions",
+      "SyncResult",
+      "ReconciliationOptions",
+      "ReconciliationSchedule",
+      "SyncWebhookOptions",
+      "SyncReceiver",
+      "WorkspaceSync"
+    ],
+    "./sync-postgres": [
+      "SyncPostgresPool"
     ]
   }
 }

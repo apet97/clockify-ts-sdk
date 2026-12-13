@@ -1,0 +1,270 @@
+import { DatabaseSync } from "node:sqlite";
+
+import { describe, expect, it, onTestFinished, vi } from "vitest";
+
+import { seedWorkspace, type SeedWorkspaceOptions } from "../../testkit/index.mjs";
+import { createClockifyClient } from "../create-client.js";
+import { createSQLiteAdapter } from "../sync-sqlite.js";
+import { createSync, type SyncOptions, type SyncResult, type SyncStorage } from "../sync.js";
+import { CLOCKIFY_SIGNATURE_HEADER, CLOCKIFY_WEBHOOK_EVENT_HEADER } from "../webhooks.js";
+
+const expectedToken = "demo-delivery";
+const delivery = (event: string, data: unknown, token = expectedToken) => ({
+    headers: { [CLOCKIFY_WEBHOOK_EVENT_HEADER]: event, [CLOCKIFY_SIGNATURE_HEADER]: token },
+    payload: JSON.stringify(data),
+});
+
+async function setup(options: SeedWorkspaceOptions = {}, config: SyncOptions = {}, transport?: typeof fetch) {
+    const mock = seedWorkspace(options);
+    const db = new DatabaseSync(":memory:");
+    onTestFinished(async () => {
+        db.close();
+        await mock.close();
+    });
+    const client = createClockifyClient({
+        apiKey: "mock", baseUrl: await mock.listen(), retryPolicy: false, ...(transport && { fetch: transport }),
+    });
+    const ws = client.workspace(mock.workspaceId);
+    const storage = createSQLiteAdapter(db);
+    const sync = createSync(ws, storage, config);
+    const results: SyncResult[] = [];
+    const receiver = sync.webhooks({ expectedToken, onResult(result) { results.push(result); } });
+    return { db, mock, ws, storage, sync, results, receiver };
+}
+
+describe("workspace sync", () => {
+    it("scans all eight collections in small pages without dropping inactive or archived fixtures", async () => {
+        const { sync, mock } = await setup({
+            scenarios: ["archived", "locked", "multiple-currencies", "required-custom-fields", "dst"],
+            seed: {
+                entries: [{ timeInterval: { start: "2026-01-10T10:00:00Z", end: null } }],
+                tasks: [{ projectId: "000000000000000000000a04", name: "Closed", status: "DONE" }],
+            },
+        }, { pageSize: 1 });
+        const initial = await sync.full();
+        const { records } = await sync.snapshot();
+        const tables = {
+            workspace: [mock.workspace], users: mock.state.users, projects: mock.state.projects, tasks: mock.tasks,
+            tags: mock.state.tags, clients: mock.state.clients, timeEntries: mock.state.entries, customFields: mock.state.customFields,
+        };
+        expect(initial.created).toHaveLength(records.length);
+        for (const [kind, data] of Object.entries(tables)) {
+            const actual = records.filter((row) => row.kind === kind);
+            expect(actual.map((row) => row.id).sort()).toEqual(data.map((item) => item.id).sort());
+        }
+        expect(mock.requests.some((row) => /page=2\b/.test(row.path))).toBe(true);
+        expect(mock.requests.every((row) => row.method === "GET" && row.path.startsWith("/workspaces/" + mock.workspaceId))).toBe(true);
+        expect(await sync.full()).toMatchObject({ revision: 1, created: [], updated: [], removed: [] });
+    });
+
+    it("repairs local edits and omitted remote changes in one consistent revision", async () => {
+        const { ws, sync, storage, mock } = await setup();
+        await sync.full();
+        const original = (await sync.snapshot()).records.find((row) => row.kind === "clients")!;
+        await storage.commit(mock.workspaceId, 1, {
+            upserts: [{ ...original, data: { ...original.data, name: "drift" } }], removals: [],
+        });
+        const tag = await ws.tags.create({ name: "Not delivered" });
+        const vanished = mock.fixtures.entries.own.id;
+        await ws.timeEntries.delete({ timeEntryId: vanished });
+        const result = await sync.reconcile();
+        expect(result).toMatchObject({
+            source: "reconcile", revision: 3, created: [{ kind: "tags", id: tag.id }],
+            updated: [{ kind: "clients", id: original.id }], removed: [{ kind: "timeEntries", id: vanished }],
+        });
+        expect((await sync.snapshot()).records).toContainEqual(original);
+        expect((await sync.reconcile()).revision).toBe(result.revision);
+    });
+
+    it("keeps the last good revision on a denial, mixed workspace, malformed row, truncated scan or repeated page", async () => {
+        let failed = false;
+        const { sync, mock, storage, ws } = await setup({}, {}, async (input, init) => {
+            if (failed && new URL(new Request(input, init).url).pathname.endsWith("/time-entries")) {
+                return Response.json({ code: 501 }, { status: 403 });
+            }
+            return fetch(input, init);
+        });
+        await sync.full();
+        const before = await sync.snapshot();
+        mock.state.tags.length = 0;
+        failed = true;
+        await expect(sync.reconcile()).rejects.toMatchObject({ statusCode: 403 });
+        failed = false;
+        const project = mock.state.projects[0]!;
+        project.workspaceId = "000000000000000000000012";
+        await expect(sync.reconcile()).rejects.toThrow(/scope/);
+        project.workspaceId = mock.workspaceId;
+        const limited = createSync(ws, storage, { pageSize: 1, maxPages: 1 });
+        await expect(limited.reconcile()).rejects.toThrow(/maxPages/);
+        const first = mock.state.clients[0]!;
+        mock.state.clients.push({ ...first });
+        await expect(sync.reconcile()).rejects.toThrow(/Inconsistent clients/);
+        mock.state.clients.pop();
+        const task = mock.tasks[0]!;
+        const old = task.id;
+        task.id = "";
+        await expect(sync.reconcile()).rejects.toThrow(/tasks/);
+        task.id = old;
+        expect(await sync.snapshot()).toEqual(before);
+        expect((await sync.reconcile()).removed).toHaveLength(1);
+    });
+
+    it("rechecks concurrent versions and bounds retries when no writer wins", async () => {
+        const { ws, mock, storage } = await setup();
+        const commit = vi.fn<SyncStorage["commit"]>();
+        const sync = createSync(ws, { ...storage, commit });
+        commit.mockImplementationOnce(async (workspaceId, revision, batch) => {
+            await storage.commit(workspaceId, revision, batch);
+            await ws.tags.create({ name: "after contention" });
+            return false;
+        }).mockImplementation(storage.commit.bind(storage));
+        expect(await sync.full()).toMatchObject({ created: [{ kind: "tags" }], revision: 2 });
+        expect(commit).toHaveBeenCalledTimes(2);
+        mock.state.tags.length = 0;
+        commit.mockResolvedValue(false);
+        await expect(sync.reconcile()).rejects.toThrow(/Concurrent/);
+        expect((await sync.snapshot()).revision).toBe(2);
+    });
+
+    it("resists an untrusted first event, then initializes from Clockify on a verified delivery", async () => {
+        const { mock, receiver, results, sync } = await setup();
+        const event = delivery("NEW_TAG", { id: mock.fixtures.tag.id, name: "incorrect" });
+        expect(await receiver.receive(delivery("NEW_TAG", {}, "wrong"))).toMatchObject({ status: 401 });
+        expect(await receiver.receive(delivery("NEW_TAG", { workspaceId: "different" }))).toMatchObject({ status: 500 });
+        expect(await receiver.receive(delivery("NEW_TAG", null))).toMatchObject({ status: 500 });
+        expect(await receiver.receive(delivery("UNKNOWN", {}))).toMatchObject({ status: 200 });
+        expect(mock.requests).toHaveLength(0);
+        expect(receiver).not.toHaveProperty("dispatch");
+        expect(await receiver.receive(event)).toMatchObject({ status: 200 });
+        expect(results[0]).toMatchObject({ source: "webhook", revision: 1 });
+        expect((await sync.snapshot()).records.find((row) => row.id === mock.fixtures.tag.id)?.data.name).toBe(mock.fixtures.tag.name);
+    });
+
+    it("serializes concurrent stale and duplicate invalidations and only refreshes the relevant collection", async () => {
+        const { mock, receiver, ws, sync, results } = await setup();
+        await sync.full();
+        const tag = await ws.tags.create({ name: "original" });
+        await ws.tags.update({ tagId: tag.id, name: "current" });
+        const start = mock.requests.length;
+        const replies = await Promise.all(["TAG_DELETED", "NEW_TAG", "NEW_TAG"].map((event) => receiver.receive(delivery(event, tag))));
+        expect(replies.map((r) => r.status)).toEqual([200, 200, 200]);
+        expect(results.map((result) => result.revision)).toEqual([2, 2, 2]);
+        expect(mock.requests.slice(start).every((request) => request.path.includes("/tags?"))).toBe(true);
+        expect((await sync.snapshot()).records.find((row) => row.id === tag.id)?.data.name).toBe("current");
+        await ws.tags.delete({ tagId: tag.id });
+        await receiver.receive(delivery("TAG_UPDATED", tag));
+        expect(results.at(-1)?.removed).toEqual([{ kind: "tags", id: tag.id }]);
+    });
+
+    it("re-reads only the known parent and discovers new parents through the workspace", async () => {
+        const { mock, sync, receiver, results } = await setup();
+        await sync.full();
+        const start = mock.requests.length;
+        const entry = mock.state.entries.find((item) => item.id === mock.fixtures.entries.own.id)!;
+        entry.description = "retitled";
+        await receiver.receive(delivery("TIME_ENTRY_UPDATED", entry));
+        expect(mock.requests.slice(start)).toHaveLength(1);
+        expect(mock.requests.at(-1)?.path).toContain("/user/" + mock.userId + "/time-entries");
+        expect(results[0]?.updated).toEqual([{ kind: "timeEntries", id: entry.id }]);
+        const task = mock.tasks[0]!;
+        task.name = "edited";
+        await receiver.receive(delivery("TASK_UPDATED", task));
+        expect(results.at(-1)?.updated).toEqual([{ kind: "tasks", id: task.id }]);
+        const newUser = { ...mock.state.users[0], id: "000000000000000000009011" };
+        mock.state.users.push(newUser);
+        const moved = { ...entry, userId: newUser.id };
+        Object.assign(entry, moved);
+        await receiver.receive(delivery("TIME_ENTRY_SPLIT", moved));
+        expect(results.at(-1)?.created).toContainEqual({ kind: "users", id: newUser.id });
+        const before = mock.requests.length;
+        await receiver.receive(delivery("TASK_DELETED", {}));
+        expect(mock.requests.slice(before).some(({ path }) => path.includes("/projects?"))).toBe(true);
+        expect((await sync.snapshot()).records.find((row) => row.id === entry.id)?.data.userId).toBe(newUser.id);
+    });
+});
+
+describe("reconciliation boundaries", () => {
+    it("treats list order as incidental only for known collection-valued fields", async () => {
+        const { mock, sync } = await setup();
+        const user = mock.state.users[0]!;
+        user.roles = [{ role: "X", assignments: ["a", "b"] }, { role: "Y" }];
+        mock.workspace.features = ["A", "B"];
+        const settings = mock.workspace.workspaceSettings;
+        settings.workingDays = ["WEDNESDAY", "MONDAY"];
+        settings.approvalSettings = { approvalRoles: ["TEAM_MANAGER", "ADMIN"] };
+        await sync.full();
+        user.roles = [{ role: "Y" }, { role: "X", assignments: ["b", "a"] }];
+        mock.workspace.features = ["B", "A"];
+        settings.workingDays = ["MONDAY", "WEDNESDAY"];
+        settings.approvalSettings = { approvalRoles: ["ADMIN", "TEAM_MANAGER"] };
+        expect((await sync.reconcile()).updated).toEqual([]);
+        user.roles = [{ role: "Y" }, { role: "X", assignments: ["b", "a", "a"] }];
+        mock.workspace.features = ["A"];
+        const result = await sync.reconcile();
+        expect(result.updated.map((row) => row.kind).sort()).toEqual(["users", "workspace"]);
+    });
+
+    it("refuses a wrong-parent response before committing a webhook refresh", async () => {
+        let corrupt = false;
+        const { sync, receiver, mock } = await setup({}, {}, async (input, init) => {
+            const response = await fetch(input, init);
+            if (!corrupt || !new Request(input, init).url.includes("/time-entries?")) return response;
+            const entries = await response.json() as Record<string, unknown>[];
+            entries[0]!.userId = "000000000000000000003333";
+            return Response.json(entries);
+        });
+        await sync.full();
+        corrupt = true;
+        const before = await sync.snapshot();
+        expect(await receiver.receive(delivery("TIME_ENTRY_UPDATED", { userId: mock.userId }))).toMatchObject({ status: 500 });
+        expect(await sync.snapshot()).toEqual(before);
+        corrupt = false;
+        const entry = mock.state.entries.find((item) => item.userId === mock.userId)!;
+        entry.description = "newer";
+        expect(await receiver.receive(delivery("TIME_ENTRY_UPDATED", entry))).toMatchObject({ status: 200 });
+        expect((await sync.snapshot()).revision).toBe(2);
+    });
+
+    it("does not silently narrow the mirror when a member cannot list other users' entries", async () => {
+        const { sync, mock } = await setup({ role: "member", profile: "d" });
+        await expect(sync.full()).rejects.toMatchObject({ statusCode: 403 });
+        expect(mock.requests.at(-1)?.status).toBe(403);
+        expect(await sync.snapshot()).toEqual({ revision: 0, records: [] });
+    });
+
+    it("schedules repair after a failed scan and stops cleanly", async () => {
+        const { ws, storage, mock } = await setup();
+        const initial = createSync(ws, storage);
+        await initial.full();
+        await ws.tags.create({ name: "Missed" });
+        const failure = new Error("storage unavailable");
+        const load = vi.fn(storage.load.bind(storage)).mockRejectedValueOnce(failure);
+        const sync = createSync(ws, { ...storage, load });
+        const errors: unknown[] = [];
+        let accept!: (value: SyncResult) => void;
+        const completed = new Promise<SyncResult>((resolve) => { accept = resolve; });
+        const schedule = sync.schedule({
+            intervalMs: 5, onError(error) { errors.push(error); }, onResult: accept,
+        });
+        try {
+            expect(await completed).toMatchObject({ source: "reconcile", created: [{ kind: "tags" }] });
+            expect(errors).toEqual([failure]);
+        } finally {
+            await schedule.stop();
+        }
+        const count = mock.requests.length;
+        await new Promise<void>((resolve) => setTimeout(resolve, 20));
+        expect(mock.requests).toHaveLength(count);
+    });
+
+    it("rejects invalid limits before scanning or starting a timer", async () => {
+        const { sync, mock, ws, storage } = await setup();
+        for (const options of [{ maxPages: 0 }, { maxPages: 1.5 }, { pageSize: -1 }, { pageSize: 201 }]) {
+            expect(() => createSync(ws, storage, options)).toThrow(RangeError);
+        }
+        for (const intervalMs of [0, 0.5, 2 ** 31, Number.NaN]) {
+            expect(() => sync.schedule({ intervalMs, onError: vi.fn() })).toThrow(RangeError);
+        }
+        expect(mock.requests).toEqual([]);
+    });
+});

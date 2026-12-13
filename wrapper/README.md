@@ -66,6 +66,7 @@ See the [MCP host compatibility guide](../docs/mcp-host-compatibility.md) for cl
 - [Workspace intents](#workspace-intents)
 - [Plan and apply](#plan-and-apply)
 - [Workspace testkit](#workspace-testkit)
+- [Workspace sync](#workspace-sync)
 - [Operation catalog](#operation-catalog)
 - [Logging](#logging)
 - [Custom fetch and proxies](#custom-fetch-and-proxies)
@@ -1216,6 +1217,29 @@ try {
 ```
 
 See the [testkit guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md) for redaction, offline replay, custom fields and evidence limits.
+
+## Workspace sync
+
+Use `createSync(ws, storage)` from `@apet97/clockify115-sdk/sync` to mirror the caller's visible workspace data. A scan covers workspace settings, users, projects, clients, tasks, tags, time entries and workspace custom fields. SQLite and PostgreSQL adapters are optional imports. You supply and close the database connection or pool.
+
+```ts
+import { DatabaseSync } from "node:sqlite";
+import { createSync } from "@apet97/clockify115-sdk/sync";
+import { createSQLiteAdapter } from "@apet97/clockify115-sdk/sync-sqlite";
+
+const db = new DatabaseSync("workspace.sqlite");
+try {
+    const mirror = createSync(ws, createSQLiteAdapter(db));
+    const first = await mirror.full();
+    console.log(first.total, first.revision);
+    const changes = await mirror.reconcile();
+    console.log(changes.created.length, changes.updated.length, changes.removed.length);
+} finally {
+    db.close();
+}
+```
+
+See the [sync guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/sync.md) for PostgreSQL, verified webhook delivery, scheduled repair, and visibility limits.
 
 ## Operation catalog
 

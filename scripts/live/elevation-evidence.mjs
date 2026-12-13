@@ -97,7 +97,8 @@ export function validateElevationCassette(run) {
             throw new Error(`row ${index}: request does not match a workspace operation`);
         }
         if (!fields(row, ["operationId", "role", "plan", "settings", "method", "path", "status", "request",
-            "response", "case", "region", "tokenType", "code", "entity", "observed"])
+            "response", "case", "region", "tokenType", "code", "entity", "observed", "lastPage"])
+            || (row.lastPage !== undefined && typeof row.lastPage !== "boolean")
             || !ROLES.includes(row.role) || !label(row.plan) || !label(row.case)
             || !label(row.settings) || !Object.hasOwn(run.settings, row.settings) || !record(run.settings[row.settings])
             || row.region !== "global" || row.tokenType !== "apiKey") {

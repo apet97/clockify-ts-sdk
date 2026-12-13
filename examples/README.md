@@ -30,6 +30,8 @@ Run `node examples/plan.mjs` after building to reopen a saved plan and count ski
 
 Run `node examples/testkit.mjs` after building to count seeded records and replay a request after closing the server.
 
+Run `node examples/sync.mjs` after building to measure duplicate webhook writes and repair a missed deletion in SQLite.
+
 ## Job → surface map
 
 SDK scripts are in `wrapper/examples/`. [`docs/recipes.md`](../docs/recipes.md) walks through

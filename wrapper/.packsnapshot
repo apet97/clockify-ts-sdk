@@ -72,6 +72,10 @@ dist/cjs/internal/routing.d.ts
 dist/cjs/internal/routing.js
 dist/cjs/internal/subdomain-label.d.ts
 dist/cjs/internal/subdomain-label.js
+dist/cjs/internal/sync-scan.d.ts
+dist/cjs/internal/sync-scan.js
+dist/cjs/internal/sync-storage.d.ts
+dist/cjs/internal/sync-storage.js
 dist/cjs/internal/wall-clock.d.ts
 dist/cjs/internal/wall-clock.js
 dist/cjs/internal/warn-once.d.ts
@@ -1539,6 +1543,12 @@ dist/cjs/src/exports.d.ts
 dist/cjs/src/exports.js
 dist/cjs/src/index.d.ts
 dist/cjs/src/index.js
+dist/cjs/sync-postgres.d.ts
+dist/cjs/sync-postgres.js
+dist/cjs/sync-sqlite.d.ts
+dist/cjs/sync-sqlite.js
+dist/cjs/sync.d.ts
+dist/cjs/sync.js
 dist/cjs/timer.d.ts
 dist/cjs/timer.js
 dist/cjs/updates.d.ts
@@ -1625,6 +1635,10 @@ dist/esm/internal/routing.d.ts
 dist/esm/internal/routing.js
 dist/esm/internal/subdomain-label.d.ts
 dist/esm/internal/subdomain-label.js
+dist/esm/internal/sync-scan.d.ts
+dist/esm/internal/sync-scan.js
+dist/esm/internal/sync-storage.d.ts
+dist/esm/internal/sync-storage.js
 dist/esm/internal/wall-clock.d.ts
 dist/esm/internal/wall-clock.js
 dist/esm/internal/warn-once.d.ts
@@ -3091,6 +3105,12 @@ dist/esm/src/exports.d.ts
 dist/esm/src/exports.js
 dist/esm/src/index.d.ts
 dist/esm/src/index.js
+dist/esm/sync-postgres.d.ts
+dist/esm/sync-postgres.js
+dist/esm/sync-sqlite.d.ts
+dist/esm/sync-sqlite.js
+dist/esm/sync.d.ts
+dist/esm/sync.js
 dist/esm/timer.d.ts
 dist/esm/timer.js
 dist/esm/updates.d.ts

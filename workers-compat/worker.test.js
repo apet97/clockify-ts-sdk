@@ -1,4 +1,5 @@
 import { createClockifyClient, isClockifyApiError, verifyClockifyWebhook } from "@apet97/clockify115-sdk";
+import { createSync } from "@apet97/clockify115-sdk/sync";
 import { describe, expect, it } from "vitest";
 
 describe("@apet97/clockify115-sdk on Cloudflare Workers (nodejs_compat)", () => {
@@ -114,4 +115,31 @@ it("reviews a JSON plan in workerd and skips a journaled create", async () => {
   expect((await ws.apply(plan, { budget: 1 })).applied).toBe(1);
   expect((await ws.apply(JSON.parse(JSON.stringify(plan)), { budget: 1 })).skipped).toBe(1);
   expect(creates).toBe(1);
+});
+
+it("synchronizes through an injected adapter without loading a database in workerd", async () => {
+  const workspaceId = "000000000000000000000001";
+  const tag = { workspaceId, id: "000000000000000000000002", name: "Worker" };
+  const client = createClockifyClient({
+    apiKey: "workers-compat",
+    fetch: async (input, init) => {
+      const url = new URL(new Request(input, init).url);
+      if (url.pathname.endsWith("/" + workspaceId)) return Response.json({ id: workspaceId });
+      return Response.json(url.pathname.endsWith("/tags") && url.searchParams.get("archived") === "false" ? [tag] : []);
+    },
+  });
+  let current = { revision: 0, records: [] };
+  const sync = createSync(client.workspace(workspaceId), {
+    async load() { return current; },
+    async commit(scope, revision, { upserts, removals }) {
+      expect(scope).toBe(workspaceId);
+      expect(removals).toEqual([]);
+      expect(revision).toBe(0);
+      current = { revision: 1, records: upserts };
+      return true;
+    },
+  });
+  expect(await sync.full()).toMatchObject({ revision: 1, total: 2 });
+  expect((await sync.snapshot()).records).toContainEqual({ kind: "tags", id: tag.id, data: tag });
+  expect(await sync.reconcile()).toMatchObject({ revision: 1, created: [], updated: [], removed: [] });
 });

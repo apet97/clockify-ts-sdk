@@ -43,7 +43,7 @@ export function snapshotJson<T>(value: T): T {
 }
 
 // Sort keys at serialization time so that even integer-like names use lexical order.
-function canonical(value: unknown): string {
+export function canonical(value: unknown): string {
     if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
     if (isRecord(value)) {
         const fields = Object.keys(value).sort().map((key) => JSON.stringify(key) + ":" + canonical(value[key]));
