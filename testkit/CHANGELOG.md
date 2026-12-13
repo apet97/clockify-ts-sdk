@@ -6,7 +6,11 @@
 
 ### Added
 
-- Preserve supplied workspace and user ID types in the seeder. Reject swapped SDK ID brands at compile time while continuing to accept ordinary string fixtures. No runtime dependency or behavior change.
+- Preserve supplied workspace and user ID types in the seeder. Reject swapped SDK ID brands at compile time while continuing to accept ordinary string fixtures. No SDK dependency.
+
+### Fixed
+
+- Keep client selection and archive status in project-list cassettes. Apply the empty-description filter in multi-currency report fixtures.
 
 ## [0.2.0] — 2026-12-13
 

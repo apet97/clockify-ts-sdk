@@ -18,6 +18,7 @@ type SeedRow<K extends string> = Row & {
     workspaceId?: SeedId<"workspace">;
     userId?: SeedId<"user"> | null;
     clientId?: SeedId<"client"> | null;
+    currencyId?: SeedId<"currency"> | null;
     projectId?: SeedId<"project"> | null;
     taskId?: SeedId<"task"> | null;
     tagId?: SeedId<"tag"> | null;

@@ -32,6 +32,11 @@ export function checkFields(action: Action, context: WorkspaceContext, fields: P
     }
 }
 
+/** Original project probes had no task. Custom-field probes record its absence explicitly. */
+export function entryTask(present: boolean, requiredCustomField: boolean | undefined): Pick<CapabilityEntity, "task"> {
+    return present || requiredCustomField !== undefined ? { task: present } : {};
+}
+
 export function checkPermission(action: Action, permission: Capability): string[] {
     if (permission.status === "restricted") {
         throw new IntentRefusedError(action, permission.reason ?? "This action was refused.", permission.recovery);

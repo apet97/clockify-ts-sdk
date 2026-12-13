@@ -76,7 +76,7 @@ export interface ReconciliationOptions {
 }
 
 export interface ReconciliationSchedule {
-    /** Cancel future ticks and wait for any reconciliation and callbacks in flight. */
+    /** Cancel future ticks and wait for any reconciliation and callbacks in flight. Await only outside the callbacks. */
     stop(): Promise<void>;
 }
 

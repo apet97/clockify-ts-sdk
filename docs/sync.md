@@ -75,7 +75,7 @@ Duplicate or out-of-order deliveries can trigger additional reads. The SDK makes
 
 ## Repair drift
 
-Call `await sync.reconcile()` from a job runner or start an optional in-process timer. A tick begins after the interval and waits for the previous tick and its callbacks. Stop the timer before closing the database. A failed error handler stops the schedule and is surfaced by `stop()`.
+Call `await sync.reconcile()` from a job runner or start an optional in-process timer. A tick begins after the interval and waits for the previous tick and its callbacks. Stop the timer before closing the database. From inside a callback, request cancellation with `void schedule.stop()` and return. Await shutdown from outside the callback because `stop()` waits for the active handler to finish. A failed error handler stops the schedule and is surfaced by `stop()`.
 
 ```ts
 const schedule = sync.schedule({

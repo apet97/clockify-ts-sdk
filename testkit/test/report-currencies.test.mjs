@@ -120,3 +120,12 @@ test("ordinary fixtures do not acquire a synthetic currency or rate", async (t) 
     const result = await report({ dateRangeEnd: "2026-12-15T23:59:59Z" });
     assert.deepEqual(result.totals, [{ _id: "", totalTime: 7200, totalBillableTime: 0, entriesCount: 2, totalAmount: null, amounts: [] }]);
 });
+
+test("empty-description reports leave out priced entries with text", async (t) => {
+    const { mock, report } = await setup(t);
+    const euro = mock.state.entries.find((row) => row.description === "Currency EUR");
+    euro.description = "";
+    const summary = await report({ withoutDescription: true, billable: true, summaryFilter: { groups: ["PROJECT"] } });
+    assert.equal(summary.totals[0].entriesCount, 1);
+    assert.deepEqual(summary.totals[0].totalAmountByCurrency, [{ currency: "EUR", amount: 7500 }]);
+});

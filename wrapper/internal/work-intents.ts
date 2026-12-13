@@ -7,7 +7,7 @@ import type { Workspace } from "../scoped-client.js";
 import type { ClockifyApiClient } from "../src/index.js";
 import { findRunningEntry } from "../timer.js";
 
-import { checkEntry, checkFields, entryContext, entryLock, IntentRefusedError, type WorkspaceContext } from "./intent-guard.js";
+import { checkEntry, checkFields, entryContext, entryLock, entryTask, IntentRefusedError, type WorkspaceContext } from "./intent-guard.js";
 import { resolveWorkRefs } from "./intent-resolve.js";
 import { explicitInstant, workInterval } from "./intent-time.js";
 
@@ -45,12 +45,10 @@ async function prepare(
 ): Promise<Omit<WorkReceipt, "returned">> {
     const locked = entryLock(context, interval.start);
     const entity: CapabilityEntity = {
+        ...context.entity,
         mode: interval.end ? "manual" : "timer", subject: "self", approved: context.entity?.approved ?? false,
         ...(locked !== undefined && { locked }), project: input.project !== undefined || input.task !== undefined,
-        ...(context.entity?.requiredCustomField !== undefined && {
-            requiredCustomField: context.entity.requiredCustomField, task: input.task !== undefined,
-            ...(context.entity.kiosk !== undefined && { kiosk: context.entity.kiosk }),
-        }),
+        ...entryTask(input.task !== undefined, context.entity?.requiredCustomField),
     };
     if (locked || entity.approved) {
         // Avoid even a name lookup unless the full project state could unlock an observed exception.
@@ -116,8 +114,9 @@ export function workIntents(ws: Workspace, client: ClockifyApiClient, context: (
             checkFields(stop, bound, current);
             const locked = current.isLocked || entryLock(bound, start);
             const warnings = checkEntry(ws, bound, stop, {
+                ...bound.entity,
                 subject: "self", mode: "timer", ...(locked !== undefined && { locked }),
-                ...(bound.entity?.approved !== undefined && { approved: bound.entity.approved }),
+                ...entryTask(Boolean(current.taskId), bound.entity?.requiredCustomField),
             });
             const request = { userId, end };
             const returned = await ws.timeEntries.updateForUser(request);

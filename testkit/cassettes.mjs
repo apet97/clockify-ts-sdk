@@ -34,11 +34,11 @@ const reportFields = words(
 );
 const queryFields = words(
     "page page-size pageSize limit size archived name description billable in-progress is-active include-roles " +
-    "start end project task tags project-required task-required hydrated strict-name-search clients users " +
+    "start end project task tags project-required task-required hydrated strict-name-search clients users contains-client client-status " +
     "user-id project-id entity-type status statuses sort-column sort-order type types timeViewMode",
 );
 const allowedValues = words(
-    "ACTIVE DONE ALL INACTIVE PENDING APPROVED REJECTED DECLINED REGULAR BREAK TXT TIMEENTRY VISIBLE INVISIBLE " +
+    "ACTIVE ARCHIVED DONE ALL INACTIVE PENDING APPROVED REJECTED DECLINED REGULAR BREAK TXT TIMEENTRY VISIBLE INVISIBLE " +
     "OWNER WORKSPACE_OWN WORKSPACE_ADMIN TEAM_MANAGER PROJECT_MANAGER ADMIN MEMBER EVERYONE " +
     "TRIAL FREE BASIC STANDARD PRO ENTERPRISE DEFAULT DAILY WEEKLY MONTHLY YEARLY " +
     "MONDAY TUESDAY WEDNESDAY THURSDAY FRIDAY SATURDAY SUNDAY " +

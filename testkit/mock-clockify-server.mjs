@@ -1498,6 +1498,7 @@ function createRoleMode({ roleProfile, workspaceId, userId, exactLastPage = fals
                 if (body.description) rows = rows.filter((item) => item.description.toLowerCase().includes(String(body.description).toLowerCase()));
                 const multi = state.scenarios?.includes("multiple-currencies");
                 const earned = multi && (body.amountShown === undefined || body.amountShown === "EARNED");
+                if (multi && body.withoutDescription === true) rows = rows.filter((item) => item.description === "");
                 if (multi && typeof body.billable === "boolean") rows = rows.filter((item) => item.billable === body.billable);
                 if (multi && body.tags?.contains === "CONTAINS" && body.tags.containedInTimeentry === "CONTAINS" && body.tags.ids?.length) {
                     rows = rows.filter((item) => item.tagIds?.some((tag) => body.tags.ids.includes(tag)));

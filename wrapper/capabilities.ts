@@ -32,7 +32,7 @@ export interface CapabilityEntity {
     readonly requiredCustomField?: boolean;
     /** State of the workspace Kiosk feature at the time of the custom-field probe. */
     readonly kiosk?: boolean;
-    /** Whether the entry includes a task, for the required custom-field case. */
+    /** Preserve a supplied task. A taskless observation does not cover a task-linked entry. */
     readonly task?: boolean;
     readonly visibility?: "public" | "private";
     /** Whether the caller manages the target project. */

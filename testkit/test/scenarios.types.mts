@@ -55,6 +55,8 @@ seedWorkspace({ seed: { projects: [{ id: clientId }] } });
 seedWorkspace({ seed: { tasks: [{ projectId: taskId }] } });
 // @ts-expect-error A project must link to a client.
 seedWorkspace({ seed: { projects: [{ clientId: projectId }] } });
+// @ts-expect-error The client's currency has a different ID kind.
+seedWorkspace({ seed: { clients: [{ currencyId: projectId }] } });
 // @ts-expect-error A tag is not a time entry.
 seedWorkspace({ seed: { entries: [{ id: tagId, timeInterval }] } });
 // @ts-expect-error Only tag IDs belong in tagIds.

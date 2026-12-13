@@ -135,3 +135,19 @@ test("weekly report replay preserves dated daily buckets, nested groups and null
     });
     replay.assertDone();
 });
+
+test("a client-filtered reconciliation can replay active and archived project pages", async () => {
+    const recorder = createRecorder({ workspaceId, fetch: () => Response.json([]), feature: "reports" });
+    const clientId = "f".repeat(24);
+    const request = (workspace, client, archived) =>
+        "http://127.0.0.1/api/v1/workspaces/" + workspace + "/projects?clients=" + client +
+        "&contains-client=true&client-status=ALL&archived=" + archived;
+    for (const archived of [false, true]) await recorder.fetch(request(workspaceId, clientId, archived));
+    const cassette = recorder.cassette();
+    const replay = createReplay(cassette, { workspaceId: alias });
+    for (const archived of [false, true]) {
+        const response = await replay.fetch(request(alias, cassette.rows[0].request.query.clients, archived));
+        assert.deepEqual(await response.json(), []);
+    }
+    replay.assertDone();
+});

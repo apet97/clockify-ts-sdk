@@ -13,6 +13,11 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 - Preserve fractional reported amounts, round explicitly and explain an observed difference between raw and earned subtotals without concealing the delta.
 - Compare actor and target user IDs against known capability cases. Missing or conflicting identity evidence yields `unknown`.
 
+### Fixed
+
+- Keep the task ID in time-entry permission checks. A locked owner example without a task cannot authorize a task-linked intent or plan.
+- Avoid false monetary differences for short entries. Withhold totals whose exact rate and seconds cannot be represented reliably.
+
 ## [0.9.0] — 2026-12-13
 
 ### Added

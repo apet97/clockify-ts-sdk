@@ -47,6 +47,21 @@ function duration({ timeInterval: interval }: ClockifyApi.TimeEntry): number | u
     return Number.isSafeInteger(seconds) && seconds >= 0 ? seconds : undefined;
 }
 
+function prorate(units: bigint): ReportedMinorUnits | undefined {
+    const magnitude = units < 0n ? -units : units;
+    const limit = BigInt(Number.MAX_SAFE_INTEGER);
+    // Dividing the remainder separately for a small product would round twice (for example 6000/3600).
+    if (magnitude <= limit) return reportedMinorUnits(Number(units) / 3600);
+    if (magnitude > limit * 3600n) return;
+    // For larger products, extract the exact integer part first. The fractional part must still
+    // distinguish the original rate-second from its neighbours, including near a half-cent tie.
+    const whole = Number(magnitude / 3600n);
+    const remainder = Number(magnitude % 3600n);
+    const amount = whole + remainder / 3600;
+    if (Math.round((amount - whole) * 3600) !== remainder) return;
+    return reportedMinorUnits(units < 0n ? -amount : amount);
+}
+
 async function compute(entries: AsyncIterable<ClockifyApi.TimeEntry>, warnings: Set<ReportWarning>, includeRates: boolean) {
     let entriesCount = 0, seconds = 0, billableSeconds = 0;
     // Preserve exact integer rate × seconds by currency. Divide once, even with many short entries.
@@ -83,12 +98,12 @@ async function compute(entries: AsyncIterable<ClockifyApi.TimeEntry>, warnings: 
     }
     const earned = [];
     for (const [currency, units] of pricedSeconds) {
-        const amount = Number(units / 3600n) + Number(units % 3600n) / 3600;
-        if (!Number.isFinite(amount) || Math.abs(amount) > Number.MAX_SAFE_INTEGER) {
+        const amount = prorate(units);
+        if (amount === undefined) {
             priced = false;
             warnings.add("unsafe-amount");
         } else {
-            earned.push({ currency, amount: reportedMinorUnits(amount) });
+            earned.push({ currency, amount });
         }
     }
     if (!Number.isSafeInteger(seconds)) throw new RangeError("Time entry total exceeds safe integer seconds.");

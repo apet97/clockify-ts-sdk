@@ -3,7 +3,7 @@ import type { PlannedChange, WorkspaceChange, ChangeDiff } from "../plan.js";
 import { looksLikeClockifyId } from "../resolve.js";
 import type { Workspace } from "../scoped-client.js";
 
-import { checkEntry, checkFields, checkPermission, entryLock, IntentRefusedError, type WorkspaceContext } from "./intent-guard.js";
+import { checkEntry, checkFields, checkPermission, entryLock, entryTask, IntentRefusedError, type WorkspaceContext } from "./intent-guard.js";
 import { isRecord } from "./is-record.js";
 
 type ProjectFacts = Pick<CapabilityEntity, "visibility" | "archived">;
@@ -49,7 +49,7 @@ export function preflight(ws: Workspace, context: WorkspaceContext) {
                     ? { mode: "manual", subject: "self", approved: entity.approved ?? false, project: Boolean(projectId) }
                     : context.userId && typeof before?.userId === "string"
                         ? { subject: before.userId === context.userId ? "self" : "other" } : {}),
-                ...(entity.requiredCustomField !== undefined && body && { task: Boolean(body.taskId) }),
+                ...entryTask(Boolean(body?.taskId || before?.taskId), entity.requiredCustomField),
                 ...(typeof projectId === "string" && projectId && await getProject(projectId)),
             };
         } else if (action.startsWith("projects.") && before) {
