@@ -1,6 +1,6 @@
 {
   "name": "@apet97/clockify115-sdk",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Unofficial, community-built \u2014 not affiliated with CAKE.com or Clockify. TypeScript SDK for the Clockify API, generated locally from the canonical OpenAPI and wrapped with a publishable package layout.",
   "license": "MIT",
   "author": "Aleksandar Petkovi\u0107 <petkovic.aleksandar037@gmail.com>",
@@ -365,6 +365,16 @@
       "require": {
         "types": "./dist/cjs/intents.d.ts",
         "default": "./dist/cjs/intents.js"
+      }
+    },
+    "./plan": {
+      "import": {
+        "types": "./dist/esm/plan.d.ts",
+        "default": "./dist/esm/plan.js"
+      },
+      "require": {
+        "types": "./dist/cjs/plan.d.ts",
+        "default": "./dist/cjs/plan.js"
       }
     }
   },

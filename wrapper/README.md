@@ -64,6 +64,7 @@ See the [MCP host compatibility guide](../docs/mcp-host-compatibility.md) for cl
 - [Lookups and the running timer](#lookups-and-the-running-timer)
 - [Workspace capabilities](#workspace-capabilities)
 - [Workspace intents](#workspace-intents)
+- [Plan and apply](#plan-and-apply)
 - [Operation catalog](#operation-catalog)
 - [Logging](#logging)
 - [Custom fetch and proxies](#custom-fetch-and-proxies)
@@ -1178,6 +1179,22 @@ console.log(log.sent.input.start, log.sent.input.end, log.warnings);
 ```
 
 Use `ws.work.start()` and `ws.work.stop()` for the caller's timer. Projects, clients and tags support `ensure(name)`. Every receipt identifies the resolved values, the mutation sent (or `null`), the response and warnings. Import `IntentResolutionError` and `IntentRefusedError` from `@apet97/clockify115-sdk/intents`. See the [intent guide](../docs/intents.md) and [offline example](../examples/intents.mjs).
+
+## Plan and apply
+
+Review changes to time entries, projects, clients, tasks or tags before writing. Each change needs a stable key. An update uses a patch and reads the current record to preserve existing values.
+
+```ts
+const ws = await client.workspace(workspaceId).withSettings("owner");
+const plan = await ws.plan([{ key: "import-42-row-1", action: "timeEntries.create", body: {
+    start: "2026-03-10T09:00:00Z", end: "2026-03-10T10:00:00Z", projectId,
+} }]);
+console.log(plan.counts, plan.items[0]?.capability);
+const result = await ws.apply(plan, { budget: 1, onProgress(row) { console.log(row.status); } });
+console.log(result.complete, result.applied, result.skipped);
+```
+
+The in-memory journal belongs to the client. To resume across restarts, persist the reviewed JSON plan and supply a durable journal. An interrupted or ambiguous create waits for reconciliation. See the [plan guide](../docs/plan.md), [SQLite journal](../examples/plan-journal.mjs) and [offline recovery example](../examples/plan.mjs).
 
 ## Operation catalog
 

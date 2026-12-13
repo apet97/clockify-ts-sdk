@@ -192,7 +192,7 @@ package-contract:
 	node scripts/check-package-contract.mjs
 sdk-public-api:
 	node scripts/check-sdk-public-api.mjs
-	node --test scripts/verify-dual-build.test.mjs
+	node --test scripts/verify-dual-build.test.mjs scripts/plan-recovery.test.mjs
 
 examples-contract:
 	node scripts/check-examples-contract.mjs
