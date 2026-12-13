@@ -257,6 +257,37 @@ describe("reconciliation boundaries", () => {
         expect(mock.requests).toHaveLength(count);
     });
 
+    it("can request cancellation from the handler and await its completion outside", async () => {
+        const { ws, storage } = await setup();
+        const sync = createSync(ws, storage);
+        let entered!: () => void;
+        let release!: () => void;
+        const began = new Promise<void>((resolve) => { entered = resolve; });
+        const hold = new Promise<void>((resolve) => { release = resolve; });
+        let finished = false;
+        const schedule = sync.schedule({
+            intervalMs: 5,
+            onResult: async () => {
+                void schedule.stop();
+                entered();
+                await hold;
+                finished = true;
+            },
+            onError: (error) => { throw error; },
+        });
+        try {
+            await began;
+            const stopped = schedule.stop();
+            expect(finished).toBe(false);
+            release();
+            await stopped;
+            expect(finished).toBe(true);
+        } finally {
+            release();
+            await schedule.stop();
+        }
+    });
+
     it("rejects invalid limits before scanning or starting a timer", async () => {
         const { sync, mock, ws, storage } = await setup();
         for (const options of [{ maxPages: 0 }, { maxPages: 1.5 }, { pageSize: -1 }, { pageSize: 201 }]) {

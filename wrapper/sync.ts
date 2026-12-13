@@ -1,64 +1,82 @@
+import type { UnbrandedNumber } from "./internal/domain-brand.js";
+import type { IdInput } from "./internal/domain-ids.js";
 import { canonical } from "./internal/plan-digest.js";
 import { refreshScope, type RefreshScope, scopeForDelivery } from "./internal/sync-scan.js";
 import { recordKey, validateBatch, validateSnapshot } from "./internal/sync-storage.js";
 import type { Workspace } from "./scoped-client.js";
 import { createWebhookReceiver, type WebhookReceiver, type WebhookReceiverOptions } from "./webhooks.js";
 
-/** The first full scan and reconciliation cover these workspace-scoped collections. */
-export type SyncKind = "workspace" | "users" | "clients" | "projects" | "tags" | "tasks" | "timeEntries" | "customFields";
-
-export interface SyncKey {
-    readonly kind: SyncKind;
-    readonly id: string;
+interface SyncEntities {
+    workspace: "workspace";
+    users: "user";
+    clients: "client";
+    projects: "project";
+    tags: "tag";
+    tasks: "task";
+    timeEntries: "timeEntry";
+    customFields: "customField";
 }
 
-export interface SyncRecord extends SyncKey {
+/** The first full scan and reconciliation cover these workspace-scoped collections. */
+export type SyncKind = keyof SyncEntities;
+
+/** Plain keys remain extensible. Supply a collection to check the corresponding branded ID. */
+export interface SyncKey<K extends SyncKind = SyncKind> {
+    readonly kind: K;
+    readonly id: SyncKind extends K ? string : IdInput<SyncEntities[K]>;
+}
+
+export interface SyncRecord<K extends SyncKind = SyncKind> extends SyncKey<K> {
     readonly data: Readonly<Record<string, unknown>>;
 }
+
+// Check the ID against the discriminant in heterogeneous batches and scan results.
+type CollectionKey = { [K in SyncKind]: SyncKey<K> }[SyncKind];
+type CollectionRecord = { [K in SyncKind]: SyncRecord<K> }[SyncKind];
 
 export interface SyncSnapshot {
     /** Zero denotes an uninitialized workspace. */
     readonly revision: number;
-    readonly records: readonly SyncRecord[];
+    readonly records: readonly CollectionRecord[];
 }
 
 export interface SyncBatch {
-    readonly upserts: readonly SyncRecord[];
-    readonly removals: readonly SyncKey[];
+    readonly upserts: readonly CollectionRecord[];
+    readonly removals: readonly CollectionKey[];
 }
 
 /** Reads are consistent snapshots. Publish all changes atomically only if the revision still matches. */
 export interface SyncStorage {
-    load(workspaceId: string): Promise<SyncSnapshot>;
+    load(workspaceId: IdInput<"workspace">): Promise<SyncSnapshot>;
     /** Increment the revision by one on success. Return false without writes on a revision conflict. */
-    commit(workspaceId: string, expectedRevision: number, batch: SyncBatch): Promise<boolean>;
+    commit(workspaceId: IdInput<"workspace">, expectedRevision: UnbrandedNumber, batch: SyncBatch): Promise<boolean>;
 }
 
 export interface SyncOptions {
     /** Page size for every list operation. Defaults to 200. */
-    readonly pageSize?: number;
+    readonly pageSize?: UnbrandedNumber;
     /** Optional limit per list call. Truncation aborts the scan before publishing changes. */
-    readonly maxPages?: number;
+    readonly maxPages?: UnbrandedNumber;
 }
 
 export interface SyncResult {
     readonly source: "full" | "webhook" | "reconcile";
     readonly revision: number;
     readonly total: number;
-    readonly created: readonly SyncKey[];
-    readonly updated: readonly SyncKey[];
+    readonly created: readonly CollectionKey[];
+    readonly updated: readonly CollectionKey[];
     /** Records no longer returned by a successful scan of the visible scope. */
-    readonly removed: readonly SyncKey[];
+    readonly removed: readonly CollectionKey[];
 }
 
 export interface ReconciliationOptions {
-    readonly intervalMs: number;
+    readonly intervalMs: UnbrandedNumber;
     readonly onResult?: (result: SyncResult) => void | Promise<void>;
     readonly onError: (error: unknown) => void | Promise<void>;
 }
 
 export interface ReconciliationSchedule {
-    /** Cancel future ticks and wait for any reconciliation and callbacks in flight. */
+    /** Cancel future ticks and wait for any reconciliation and callbacks in flight. Await only outside the callbacks. */
     stop(): Promise<void>;
 }
 

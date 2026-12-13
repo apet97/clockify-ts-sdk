@@ -9,25 +9,60 @@ import {
     timeEntryUpdate, type TimeEntryUpdateBody, type UpdatePatch,
 } from "../updates.js";
 
+import type { UnbrandedNumber, UnbrandedString } from "./domain-brand.js";
+import type { IdInput } from "./domain-ids.js";
+import type { MinorUnits } from "./domain-money.js";
 import { explicitInstant } from "./intent-time.js";
 import { isRecord } from "./is-record.js";
 import { snapshotJson } from "./plan-digest.js";
 
+interface PathFields {
+    timeEntryId: IdInput<"timeEntry">;
+    projectId: IdInput<"project">;
+    clientId: IdInput<"client">;
+    tagId: IdInput<"tag">;
+    taskId: IdInput<"task">;
+}
+
+export type PlanEntityId = PathFields[keyof PathFields];
+
+type Rate = Omit<ClockifyApi.RateRequest, "amount"> & { amount: MinorUnits | UnbrandedNumber };
+
+// Overlay only fields with known units or entity kinds. Preserve the generated optionality,
+// enum literals and arbitrary JSON in custom field values. Only task bodies have a bare id.
+interface BodyFields extends PathFields {
+    id: IdInput<"task">;
+    userId: IdInput<"user">;
+    assigneeId: IdInput<"user">;
+    assigneeIds: IdInput<"user">[];
+    userGroupIds: UnbrandedString[];
+    tagIds: IdInput<"tag">[];
+    currencyId: IdInput<"currency">;
+    customFieldId: IdInput<"customField">;
+    hourlyRate: Rate;
+    costRate: Rate;
+    memberships: PlanBody<ClockifyApi.MembershipRequest>[];
+    tasks: PlanBody<ClockifyApi.TaskRequest>[];
+    customFields: PlanBody<NonNullable<TimeEntryUpdateBody["customFields"]>[number]>[];
+}
+
+type PlanBody<B> = { [K in keyof B]: K extends keyof BodyFields ? BodyFields[K] : B[K] };
+
 interface Resources {
     timeEntries: {
         create: ClockifyRequestBody<ClockifyApi.CreateTimeEntryRequest> & { start: string; end: string };
-        path: { timeEntryId: string }; update: TimeEntryUpdateBody;
+        path: Pick<PathFields, "timeEntryId">; update: TimeEntryUpdateBody;
     };
-    projects: { create: ClockifyRequestBody<ClockifyApi.CreateProjectRequest>; path: { projectId: string }; update: ProjectUpdateBody };
-    clients: { create: ClockifyRequestBody<ClockifyApi.ClientCreate>; path: { clientId: string }; update: ClientUpdateBody };
-    tags: { create: ClockifyRequestBody<ClockifyApi.TagCreate>; path: { tagId: string }; update: TagUpdateBody };
-    tasks: { create: ClockifyRequestBody<ClockifyApi.TaskCreateRequest>; path: { projectId: string; taskId: string }; update: TaskUpdateBody };
+    projects: { create: ClockifyRequestBody<ClockifyApi.CreateProjectRequest>; path: Pick<PathFields, "projectId">; update: ProjectUpdateBody };
+    clients: { create: ClockifyRequestBody<ClockifyApi.ClientCreate>; path: Pick<PathFields, "clientId">; update: ClientUpdateBody };
+    tags: { create: ClockifyRequestBody<ClockifyApi.TagCreate>; path: Pick<PathFields, "tagId">; update: TagUpdateBody };
+    tasks: { create: ClockifyRequestBody<ClockifyApi.TaskCreateRequest>; path: Pick<PathFields, "projectId" | "taskId">; update: TaskUpdateBody };
 }
 
 type ChangeFor<R extends keyof Resources> =
-    | ({ action: `${R}.create`; body: Resources[R]["create"]; patch?: never }
-        & (R extends "tasks" ? { path: { projectId: string } } : { path?: never }))
-    | { action: `${R}.update`; path: Resources[R]["path"]; patch: UpdatePatch<Resources[R]["update"]>; body?: never }
+    | ({ action: `${R}.create`; body: PlanBody<Resources[R]["create"]>; patch?: never }
+        & (R extends "tasks" ? { path: Pick<PathFields, "projectId"> } : { path?: never }))
+    | { action: `${R}.update`; path: Resources[R]["path"]; patch: UpdatePatch<PlanBody<Resources[R]["update"]>>; body?: never }
     | { action: `${R}.delete`; path: Resources[R]["path"]; body?: never; patch?: never };
 
 /** A key identifies the same logical change across attempts. Time entry creates describe completed work. */
@@ -40,7 +75,7 @@ type Json = Record<string, unknown>;
 export interface ChangeDiff {
     kind: "create" | "update" | "delete" | "unchanged";
     before: Json | null;
-    request: { path?: Record<string, string>; body?: Json };
+    request: { path?: Record<string, string> & Partial<PathFields>; body?: Json & Partial<BodyFields> };
     changed: string[];
 }
 

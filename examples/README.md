@@ -34,6 +34,8 @@ Run `node examples/sync.mjs` after building to measure duplicate webhook writes 
 
 Run `node examples/report-query.mjs` after building to replay three pages and compare all three report types against five recorded entries.
 
+Run `node examples/domain.mjs` after building to check a local work receipt and a fractional USD quote.
+
 ## Job → surface map
 
 SDK scripts are in `wrapper/examples/`. [`docs/recipes.md`](../docs/recipes.md) walks through

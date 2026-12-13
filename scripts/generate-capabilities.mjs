@@ -106,7 +106,7 @@ export function compileCapabilities({ operations, matrix, captures }) {
             if (action === "timeEntries.create" && row.request?.body) {
                 const body = row.request.body;
                 entity.mode = body.end ? "manual" : "timer";
-                if (requiredField) entity.task = Boolean(body.taskId);
+                if (requiredField || body.taskId) entity.task = Boolean(body.taskId);
                 if (body.projectId) {
                     const project = run.rows.find((r) => r.case === (requiredField ? "custom-field-project" : "setup") &&
                         r.response?.id === body.projectId);

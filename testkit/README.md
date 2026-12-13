@@ -2,10 +2,10 @@
 
 Seed a local Clockify workspace or replay a redacted HTTP capture. The package runs on Node.js 22.13 or newer, ships ESM and CommonJS with TypeScript declarations, and has no runtime dependencies. It is unofficial and unaffiliated with CAKE.com.
 
-Download the [release tarball](https://github.com/apet97/clockify-ts-sdk/releases/tag/clockify115-testkit-v0.2.0) and install it as a development dependency.
+Download the [release tarball](https://github.com/apet97/clockify-ts-sdk/releases/tag/clockify115-testkit-v0.3.0) and install it as a development dependency.
 
 ```sh
-npm install --save-dev ./apet97-clockify115-testkit-0.2.0.tgz
+npm install --save-dev ./apet97-clockify115-testkit-0.3.0.tgz
 ```
 
 ## Run a test without a key
@@ -34,6 +34,8 @@ The default listener binds to an available port on 127.0.0.1. The returned URL i
 Select one of `owner`, `team_manager`, `project_manager` or `member`. The historical role matrix defaults to profile `a`. Combine `dst`, `approved`, `locked`, `multiple-currencies`, `archived` and `required-custom-fields` with the `scenarios` array. Combinations are synthetic test data. A mock response is insufficient evidence for a permission on a real account.
 
 The `multiple-currencies` fixture includes two one-hour billable entries on 2026-12-14 UTC. Summary and detailed reports expose USD 10,000 and EUR 7,500 in minor units. Use cassette replay for weekly reports and server-specific time zone or rounding behavior. See the [reports example](https://github.com/apet97/clockify-ts-sdk/blob/main/examples/report-query.mjs).
+
+The seeder accepts plain IDs and preserves checked workspace and user IDs from the SDK's [domain module](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/domain.md). TypeScript catches a supplied ID of the wrong kind. The testkit remains usable without the SDK.
 
 ## Capture and replay
 

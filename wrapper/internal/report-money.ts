@@ -1,5 +1,6 @@
 import type { ClockifyApi } from "../requests.js";
 
+import { reportedMinorUnits, type ReportedMinorUnits } from "./domain-money.js";
 import { isRecord } from "./is-record.js";
 
 export type ReportAmountType = "TOTAL" | "EARNED" | "COST" | "PROFIT" | "AMOUNT";
@@ -7,7 +8,7 @@ export type ReportAmountType = "TOTAL" | "EARNED" | "COST" | "PROFIT" | "AMOUNT"
 export interface CurrencyAmounts {
     readonly currency: string;
     /** Separate reported measures. TOTAL can describe the same money as EARNED. */
-    readonly amounts: Readonly<Partial<Record<ReportAmountType, number>>>;
+    readonly amounts: Readonly<Partial<Record<ReportAmountType, ReportedMinorUnits>>>;
 }
 
 export interface UnknownReportAmount {
@@ -42,7 +43,7 @@ export function reportAmounts(
     rows: readonly unknown[] = [],
 ): ReportAmountBreakdown {
     const codes = new Set<string>();
-    const values = new Map<string, Map<ReportAmountType, number | null>>();
+    const values = new Map<string, Map<ReportAmountType, ReportedMinorUnits | null>>();
     const unknown = new Map<string, UnknownReportAmount>();
     let mixed = false;
     for (const row of rows) {
@@ -59,7 +60,7 @@ export function reportAmounts(
     // A repeated total can be echoed on several pages. Equal values are a single observation.
     // A null value permanently withholds a conflicting or malformed measure.
     function accept(type: ReportAmountType, currency: string, value: unknown): void {
-        const amounts = values.get(currency) ?? new Map<ReportAmountType, number | null>();
+        const amounts = values.get(currency) ?? new Map<ReportAmountType, ReportedMinorUnits | null>();
         values.set(currency, amounts);
         const prior = amounts.get(type);
         if (prior === null) return;
@@ -70,7 +71,7 @@ export function reportAmounts(
             amounts.set(type, null);
             issue(type, "conflicting-amount", currency);
         } else {
-            amounts.set(type, value);
+            amounts.set(type, reportedMinorUnits(value));
         }
     }
 
@@ -149,7 +150,7 @@ export function reportAmounts(
     }
     const byCurrency: CurrencyAmounts[] = [];
     for (const [currency, parts] of values) {
-        const amounts: Partial<Record<ReportAmountType, number>> = {};
+        const amounts: Partial<Record<ReportAmountType, ReportedMinorUnits>> = {};
         for (const [type, value] of parts) {
             if (value !== null) amounts[type] = value;
         }

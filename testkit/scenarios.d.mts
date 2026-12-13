@@ -6,14 +6,39 @@ export type ScenarioName = SeedRole | "dst" | "approved" | "locked" | "multiple-
 export const SCENARIO_NAMES: readonly ScenarioName[];
 
 type Row = Record<string, unknown>;
-type SeedRow = Row & { id?: string; workspaceId?: string };
+// Share the SDK's structural marker without requiring the SDK. Plain fixture IDs stay valid.
+type SeedId<K extends string> = string & (
+    { readonly "@apet97/clockify115/id"?: never } | { readonly "@apet97/clockify115/id": K }
+);
+type SeedRate = Row & { amount?: number & { readonly "@apet97/clockify115/unit"?: "minor" } };
+type SeedRow<K extends string> = Row & {
+    hourlyRate?: SeedRate | null;
+    costRate?: SeedRate | null;
+    id?: SeedId<K>;
+    workspaceId?: SeedId<"workspace">;
+    userId?: SeedId<"user"> | null;
+    clientId?: SeedId<"client"> | null;
+    currencyId?: SeedId<"currency"> | null;
+    projectId?: SeedId<"project"> | null;
+    taskId?: SeedId<"task"> | null;
+    tagId?: SeedId<"tag"> | null;
+    tagIds?: readonly SeedId<"tag">[] | null;
+    timeEntryId?: SeedId<"timeEntry"> | null;
+    customFieldId?: SeedId<"customField"> | null;
+    customFieldValues?: readonly (Row & { customFieldId?: SeedId<"customField"> })[] | null;
+};
 export interface WorkspaceSeed {
-    projects?: readonly SeedRow[];
-    clients?: readonly SeedRow[];
-    tags?: readonly SeedRow[];
-    tasks?: readonly SeedRow[];
-    customFields?: readonly SeedRow[];
-    entries?: readonly (SeedRow & { timeInterval: { start: string; end?: string | null; duration?: string | null } })[];
+    projects?: readonly SeedRow<"project">[];
+    clients?: readonly SeedRow<"client">[];
+    tags?: readonly SeedRow<"tag">[];
+    tasks?: readonly (SeedRow<"task"> & {
+        assigneeId?: SeedId<"user"> | null;
+        assigneeIds?: readonly SeedId<"user">[] | null;
+    })[];
+    customFields?: readonly SeedRow<"customField">[];
+    entries?: readonly (SeedRow<"timeEntry"> & {
+        timeInterval: { start: string; end?: string | null; duration?: string | null };
+    })[];
 }
 
 export interface SeedWorkspaceOptions {
@@ -25,8 +50,8 @@ export interface SeedWorkspaceOptions {
     scenarios?: readonly ScenarioName[];
     /** ISO date or timestamp with an offset. Defaults to 2026-12-16T12:00:00Z. */
     now?: string;
-    workspaceId?: string;
-    userId?: string;
+    workspaceId?: SeedId<"workspace">;
+    userId?: SeedId<"user">;
     /** Additional wire-shaped records to clone and append. Omitted IDs are generated deterministically. */
     seed?: WorkspaceSeed;
 }
@@ -39,5 +64,22 @@ export interface SeededWorkspace extends MockClockifyServer {
     state: MockClockifyState & { users: Row[]; approvals: Row[]; customFields: Row[]; scenarios: readonly ScenarioName[] };
 }
 
+type SeededWith<W extends string, U extends string> = SeededWorkspace & {
+    workspaceId: W;
+    userId: U;
+    fixtures: SeededWorkspace["fixtures"] & { workspaceId: W; userId: U };
+    workspace: SeededWorkspace["workspace"] & { id: W };
+};
+
+/** Supplied IDs retain their types. The seeder does not validate or brand arbitrary strings. */
+export function seedWorkspace<W extends SeedId<"workspace">, U extends SeedId<"user">>(
+    options: SeedWorkspaceOptions & { workspaceId: W; userId: U },
+): SeededWith<W, U>;
+export function seedWorkspace<W extends SeedId<"workspace">>(
+    options: SeedWorkspaceOptions & { workspaceId: W },
+): SeededWith<W, string>;
+export function seedWorkspace<U extends SeedId<"user">>(
+    options: SeedWorkspaceOptions & { userId: U },
+): SeededWith<string, U>;
 /** Create an isolated, unstarted mock. Call listen() for its loopback URL, then close() after use. */
 export function seedWorkspace(options?: SeedWorkspaceOptions): SeededWorkspace;

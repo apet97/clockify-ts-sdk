@@ -1,4 +1,7 @@
 import { isExactWeeklyRange, startOfDayIn } from "./dates.js";
+import type { UnbrandedNumber } from "./internal/domain-brand.js";
+import { durationSeconds, type DurationSeconds } from "./internal/domain-duration.js";
+import type { IdInput } from "./internal/domain-ids.js";
 import { matchingReportEntries } from "./internal/report-entries.js";
 import { reportAmounts, type ReportAmountBreakdown } from "./internal/report-money.js";
 import { reportPages, type ReportPageOptions } from "./internal/report-pages.js";
@@ -24,11 +27,11 @@ export interface ReportDateRange {
 }
 
 export interface ReportFilters {
-    readonly users?: readonly string[];
-    readonly projects?: readonly string[];
-    readonly clients?: readonly string[];
-    readonly tasks?: readonly string[];
-    readonly tags?: readonly string[];
+    readonly users?: readonly IdInput<"user">[];
+    readonly projects?: readonly IdInput<"project">[];
+    readonly clients?: readonly IdInput<"client">[];
+    readonly tasks?: readonly IdInput<"task">[];
+    readonly tags?: readonly IdInput<"tag">[];
     readonly billable?: boolean;
     readonly description?: string;
     readonly withoutDescription?: boolean;
@@ -39,8 +42,8 @@ export type ReportKind = "summary" | "detailed" | "weekly";
 
 export interface ReportTimeTotals {
     readonly entriesCount?: number;
-    readonly seconds?: number;
-    readonly billableSeconds?: number;
+    readonly seconds?: DurationSeconds;
+    readonly billableSeconds?: DurationSeconds;
 }
 
 export interface ReportResult<Request, Data> extends TimeReportRun<Request, Data> {
@@ -49,8 +52,8 @@ export interface ReportResult<Request, Data> extends TimeReportRun<Request, Data
 }
 
 export interface DetailedPage {
-    readonly page?: number;
-    readonly pageSize?: number;
+    readonly page?: UnbrandedNumber;
+    readonly pageSize?: UnbrandedNumber;
     readonly sortColumn?: ClockifyApi.DetailedFilter["sortColumn"];
     readonly signal?: AbortSignal;
 }
@@ -106,7 +109,7 @@ function checked(filters: ReportFilters): ReportFilters {
             typeof id !== "string" || id.trim() !== id || !looksLikeClockifyId(id))) {
             throw new RangeError(`Provide at least one valid ID for ${key}.`);
         }
-        result[key] = [...new Set(ids)];
+        result[key] = [...new Set<string>(ids)];
     }
     if (filters.description !== undefined && (!filters.description.trim() || filters.withoutDescription)) {
         throw new TypeError("Provide a nonempty description or use withoutDescription.");
@@ -143,8 +146,8 @@ function timeTotals(data: ClockifyApi.WeeklyReportResponse["totals"]): ReportTim
     const valid = (n: number | undefined): n is number => n !== undefined && Number.isSafeInteger(n) && n >= 0;
     return {
         ...(valid(total.entriesCount) && { entriesCount: total.entriesCount }),
-        ...(valid(total.totalTime) && { seconds: total.totalTime }),
-        ...(valid(total.totalBillableTime) && { billableSeconds: total.totalBillableTime }),
+        ...(valid(total.totalTime) && { seconds: durationSeconds(total.totalTime) }),
+        ...(valid(total.totalBillableTime) && { billableSeconds: durationSeconds(total.totalBillableTime) }),
     };
 }
 

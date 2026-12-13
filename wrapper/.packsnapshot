@@ -14,6 +14,8 @@ dist/cjs/dates.d.ts
 dist/cjs/dates.js
 dist/cjs/diagnostics.d.ts
 dist/cjs/diagnostics.js
+dist/cjs/domain.d.ts
+dist/cjs/domain.js
 dist/cjs/ensure.d.ts
 dist/cjs/ensure.js
 dist/cjs/error-codes.d.ts
@@ -34,6 +36,14 @@ dist/cjs/internal/authenticated-boundary-fetch.d.ts
 dist/cjs/internal/authenticated-boundary-fetch.js
 dist/cjs/internal/capability-data.d.ts
 dist/cjs/internal/capability-data.js
+dist/cjs/internal/domain-brand.d.ts
+dist/cjs/internal/domain-brand.js
+dist/cjs/internal/domain-duration.d.ts
+dist/cjs/internal/domain-duration.js
+dist/cjs/internal/domain-ids.d.ts
+dist/cjs/internal/domain-ids.js
+dist/cjs/internal/domain-money.d.ts
+dist/cjs/internal/domain-money.js
 dist/cjs/internal/duration.d.ts
 dist/cjs/internal/duration.js
 dist/cjs/internal/host-env.d.ts
@@ -1587,6 +1597,8 @@ dist/esm/dates.d.ts
 dist/esm/dates.js
 dist/esm/diagnostics.d.ts
 dist/esm/diagnostics.js
+dist/esm/domain.d.ts
+dist/esm/domain.js
 dist/esm/ensure.d.ts
 dist/esm/ensure.js
 dist/esm/error-codes.d.ts
@@ -1607,6 +1619,14 @@ dist/esm/internal/authenticated-boundary-fetch.d.ts
 dist/esm/internal/authenticated-boundary-fetch.js
 dist/esm/internal/capability-data.d.ts
 dist/esm/internal/capability-data.js
+dist/esm/internal/domain-brand.d.ts
+dist/esm/internal/domain-brand.js
+dist/esm/internal/domain-duration.d.ts
+dist/esm/internal/domain-duration.js
+dist/esm/internal/domain-ids.d.ts
+dist/esm/internal/domain-ids.js
+dist/esm/internal/domain-money.d.ts
+dist/esm/internal/domain-money.js
 dist/esm/internal/duration.d.ts
 dist/esm/internal/duration.js
 dist/esm/internal/host-env.d.ts

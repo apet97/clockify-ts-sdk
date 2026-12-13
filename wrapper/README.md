@@ -68,6 +68,7 @@ See the [MCP host compatibility guide](../docs/mcp-host-compatibility.md) for cl
 - [Workspace testkit](#workspace-testkit)
 - [Workspace sync](#workspace-sync)
 - [Report queries](#report-queries)
+- [Domain types](#domain-types)
 - [Operation catalog](#operation-catalog)
 - [Logging](#logging)
 - [Custom fetch and proxies](#custom-fetch-and-proxies)
@@ -1261,6 +1262,25 @@ console.log(check.time, check.money, check.differences);
 ```
 
 `pages()` and `entries()` fetch on demand. The totals on a page cover the full query. Read `amounts.byCurrency` once and inspect `amounts.unknown` for unlabeled or conflicting data. Reconciliation compares visible entry durations and earned amounts. It leaves unavailable results unknown. See the [report guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/report-query.md).
+
+## Domain types
+
+Use `/domain` to validate values before a write. Brands keep money, seconds and entity kinds distinct in TypeScript. At runtime they are ordinary numbers and strings.
+
+```ts
+import {
+    durationSeconds, majorToMinor, parseDuration, parseMajorUnits, projectId, roundDuration,
+} from "@apet97/clockify115-sdk/domain";
+
+const hourly = majorToMinor(parseMajorUnits("12.34")); // 1234 minor units
+const duration = roundDuration(parseDuration("1h 7m 30s"), durationSeconds(900));
+const receipt = await ws.work.log({
+    project: { id: projectId(rawId) }, date: "2026-12-07", timeZone: "UTC", duration,
+});
+console.log(hourly, duration, receipt.returned.id);
+```
+
+Use `parseId("project", value)` for unknown input. The ID check validates 24 hexadecimal characters. A bare intent string is a name, so pass a checked ID inside `{ id }`. The generated operations still accept their original inputs. See the [domain guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/domain.md) for precision, zero durations and report rounding.
 
 ## Operation catalog
 

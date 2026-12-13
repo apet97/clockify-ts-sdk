@@ -1,12 +1,13 @@
 import type { CapabilityEntity } from "../capabilities.js";
-import type { IntentCandidate, WorkIntents, WorkLogInput, WorkReceipt, WorkStartInput, WorkStopReceipt } from "../intents.js";
+import type { NamedRecord } from "../ensure.js";
+import type { WorkIntents, WorkLogInput, WorkReceipt, WorkStartInput, WorkStopReceipt } from "../intents.js";
 import { iterAll } from "../iter.js";
 import type { ClockifyApi } from "../requests.js";
 import type { Workspace } from "../scoped-client.js";
 import type { ClockifyApiClient } from "../src/index.js";
 import { findRunningEntry } from "../timer.js";
 
-import { checkEntry, checkFields, entryContext, entryLock, IntentRefusedError, type WorkspaceContext } from "./intent-guard.js";
+import { checkEntry, checkFields, entryContext, entryLock, entryTask, IntentRefusedError, type WorkspaceContext } from "./intent-guard.js";
 import { resolveWorkRefs } from "./intent-resolve.js";
 import { explicitInstant, workInterval } from "./intent-time.js";
 
@@ -37,19 +38,17 @@ async function localZone(ws: Workspace, context: WorkspaceContext, input: WorkLo
     throw new RangeError("A local date requires a known IANA timeZone.");
 }
 
-const named = ({ id, name }: IntentCandidate) => ({ id, name });
+const named = ({ id, name }: NamedRecord) => ({ id, name });
 
 async function prepare(
     ws: Workspace, context: WorkspaceContext, input: WorkLogInput | WorkStartInput, interval: { start: string; end?: string },
 ): Promise<Omit<WorkReceipt, "returned">> {
     const locked = entryLock(context, interval.start);
     const entity: CapabilityEntity = {
+        ...context.entity,
         mode: interval.end ? "manual" : "timer", subject: "self", approved: context.entity?.approved ?? false,
         ...(locked !== undefined && { locked }), project: input.project !== undefined || input.task !== undefined,
-        ...(context.entity?.requiredCustomField !== undefined && {
-            requiredCustomField: context.entity.requiredCustomField, task: input.task !== undefined,
-            ...(context.entity.kiosk !== undefined && { kiosk: context.entity.kiosk }),
-        }),
+        ...entryTask(input.task !== undefined, context.entity?.requiredCustomField),
     };
     if (locked || entity.approved) {
         // Avoid even a name lookup unless the full project state could unlock an observed exception.
@@ -115,8 +114,9 @@ export function workIntents(ws: Workspace, client: ClockifyApiClient, context: (
             checkFields(stop, bound, current);
             const locked = current.isLocked || entryLock(bound, start);
             const warnings = checkEntry(ws, bound, stop, {
+                ...bound.entity,
                 subject: "self", mode: "timer", ...(locked !== undefined && { locked }),
-                ...(bound.entity?.approved !== undefined && { approved: bound.entity.approved }),
+                ...entryTask(Boolean(current.taskId), bound.entity?.requiredCustomField),
             });
             const request = { userId, end };
             const returned = await ws.timeEntries.updateForUser(request);

@@ -128,6 +128,22 @@
         "calls": 83
       },
       {
+        "cassette": "spec/evidence/cassettes/elevation/domain-verify-20261213041224797.json",
+        "sha256": "dec4e4f0afc561cff7c70895c7c32409d9cfa8ed448a8f5575c472ff04cbbd54",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "domain",
+        "recordedAt": "2026-12-13T04:12:24.797Z",
+        "calls": 9
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/domain-verify-20261213041422811.json",
+        "sha256": "eb20165eb36085ec9e723334471d1b81daf89a9e5f878f15911856e915dea5a2",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "domain",
+        "recordedAt": "2026-12-13T04:14:22.811Z",
+        "calls": 9
+      },
+      {
         "cassette": "spec/evidence/cassettes/elevation/intent-lock-20261213024449612.json",
         "sha256": "072069a66c60388882320b52947e186f45f2560207e05ea0cf9a857946478875",
         "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",

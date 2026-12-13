@@ -12,8 +12,6 @@ export class IntentRefusedError extends Error {
 brandErrorClass(IntentRefusedError, "IntentRefusedError");
 
 export interface WorkspaceContext extends CapabilityContext {
-    /** Caller identity for running-timer checks and workspace-scoped timezone lookup. */
-    readonly userId?: string;
     /** Default IANA timezone for local dates. */
     readonly timeZone?: string;
 }
@@ -32,6 +30,11 @@ export function checkFields(action: Action, context: WorkspaceContext, fields: P
     if (missing.length) {
         throw new IntentRefusedError(action, "Missing required fields: " + missing.join(", ") + ".", "Supply the missing fields.");
     }
+}
+
+/** Original project probes had no task. Custom-field probes record its absence explicitly. */
+export function entryTask(present: boolean, requiredCustomField: boolean | undefined): Pick<CapabilityEntity, "task"> {
+    return present || requiredCustomField !== undefined ? { task: present } : {};
 }
 
 export function checkPermission(action: Action, permission: Capability): string[] {

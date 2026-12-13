@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { durationSeconds, reportedMinorUnits } from "../domain.js";
 import { compareReport } from "../internal/report-reconciliation.js";
 import { reportQuery } from "../report-query.js";
 import type { ClockifyApi } from "../requests.js";
@@ -14,15 +15,43 @@ const entry: ClockifyApi.TimeEntry = {
     billable: true, timeInterval: { start, end }, hourlyRate: { currency: "EUR", amount: 1234 },
 };
 
-function reconcile(rows: ClockifyApi.TimeEntry[], amountShown?: "COST" | "HIDE_AMOUNT") {
+function reconcile(rows: ClockifyApi.TimeEntry[], amountShown?: "COST" | "HIDE_AMOUNT", earned = 1234) {
     return compareReport("summary", {
-        totals: { entriesCount: rows.length, seconds: 3600, billableSeconds: 3600 }, request: amountShown ? { amountShown } : {},
+        totals: { entriesCount: rows.length, seconds: durationSeconds(3600), billableSeconds: durationSeconds(3600) }, request: amountShown ? { amountShown } : {},
         amountsHidden: false, data: {},
-        amounts: { mixed: false, unknown: [], byCurrency: [{ currency: "EUR", amounts: { EARNED: 1234 } }] },
+        amounts: { mixed: false, unknown: [], byCurrency: [{ currency: "EUR", amounts: { EARNED: reportedMinorUnits(earned) } }] },
     }, (async function* () { yield* rows; })(), () => { throw new Error("unexpected control read"); });
 }
 
 describe("report discrepancy explanations", () => {
+    it("divides the total once for non-terminating fractional earnings", async () => {
+        const result = await reconcile([{
+            ...entry, timeInterval: { start, end, duration: "PT6S" }, hourlyRate: { amount: 1000, currency: "EUR" },
+        }], undefined, 5 / 3);
+        expect(result.money).toBe("matched");
+        expect(result.computed.earned).toEqual([{ currency: "EUR", amount: 5 / 3 }]);
+    });
+
+    it.each([
+        [Number.MAX_SAFE_INTEGER, 1], [2 ** 46, 1799], [-(2 ** 46), -1799],
+    ])("does not turn lost rate precision into a valid result (%s, %s)", async (hour, extra) => {
+        const result = await reconcile([
+            { ...entry, hourlyRate: { currency: "EUR", amount: hour } },
+            { ...entry, timeInterval: { start, end, duration: "PT1S" }, hourlyRate: { currency: "EUR", amount: extra } },
+        ], undefined, hour + extra / 3600);
+        expect(result.money).toBe("unknown");
+        expect(result.warnings).toContain("unsafe-amount");
+    });
+
+    it("keeps a representable fractional total even for a large intermediate product", async () => {
+        const hour = 2 ** 46;
+        const result = await reconcile([
+            { ...entry, hourlyRate: { currency: "EUR", amount: hour } },
+            { ...entry, timeInterval: { start, end, duration: "PT1S" }, hourlyRate: { currency: "EUR", amount: 1800 } },
+        ], undefined, hour + 0.5);
+        expect(result.money).toBe("matched");
+    });
+
     it("identifies what matches with rounding disabled and leaves a residual currency difference unexplained", async () => {
         const reads: boolean[] = [];
         const ws = {

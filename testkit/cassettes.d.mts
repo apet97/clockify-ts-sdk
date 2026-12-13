@@ -1,3 +1,7 @@
+import type { SeedWorkspaceOptions } from "./scenarios.mjs";
+
+type WorkspaceInput = NonNullable<SeedWorkspaceOptions["workspaceId"]>;
+
 export interface CassetteRequest {
     path: string;
     query: Record<string, string | string[]>;
@@ -29,10 +33,10 @@ export interface EvidenceProjection {
 }
 
 /** Use a single projector across one run to keep synthetic IDs stable. */
-export function projectEvidence(workspaceId: string, options?: { reports?: boolean }): EvidenceProjection;
+export function projectEvidence(workspaceId: WorkspaceInput, options?: { reports?: boolean }): EvidenceProjection;
 
 export interface RecorderOptions {
-    workspaceId: string;
+    workspaceId: WorkspaceInput;
     /** No default transport or ambient credentials. */
     fetch: (request: Request) => Response | Promise<Response>;
     role?: CassetteRow["role"];
@@ -50,7 +54,7 @@ export function createRecorder(options: RecorderOptions): Recorder;
 
 export interface ReplayOptions {
     /** Optional local workspace alias. Other entities use the synthetic IDs visible in the cassette. */
-    workspaceId?: string;
+    workspaceId?: WorkspaceInput;
 }
 
 export interface Replay {

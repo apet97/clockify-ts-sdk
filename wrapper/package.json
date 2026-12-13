@@ -1,6 +1,6 @@
 {
   "name": "@apet97/clockify115-sdk",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Unofficial, community-built \u2014 not affiliated with CAKE.com or Clockify. TypeScript SDK for the Clockify API, generated locally from the canonical OpenAPI and wrapped with a publishable package layout.",
   "license": "MIT",
   "author": "Aleksandar Petkovi\u0107 <petkovic.aleksandar037@gmail.com>",
@@ -416,6 +416,16 @@
         "types": "./dist/cjs/report-query.d.ts",
         "default": "./dist/cjs/report-query.js"
       }
+    },
+    "./domain": {
+      "import": {
+        "types": "./dist/esm/domain.d.ts",
+        "default": "./dist/esm/domain.js"
+      },
+      "require": {
+        "types": "./dist/cjs/domain.d.ts",
+        "default": "./dist/cjs/domain.js"
+      }
     }
   },
   "files": [
@@ -454,6 +464,7 @@
   },
   "devDependencies": {
     "@size-limit/file": "^12.1.0",
+    "expect-type": "^1.4.0",
     "fast-check": "^4.9.0",
     "size-limit": "^12.1.0",
     "typedoc": "^0.28.20",

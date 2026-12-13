@@ -32,6 +32,8 @@ Each call clones its own data. Names and generated IDs repeat across fresh seeds
 
 Composed scenarios are synthetic. The mock covers a subset of the catalog. Use the SDK capability table for observed outcomes and avoid using a fixture to assert production permissions. A custom host requires an explicit `region: "global"` to compare with global observations.
 
+TypeScript users can pass checked workspace and user IDs from [the domain module](./domain.md). The seeder retains those types. Plain strings work as before. The testkit has no dependency on the SDK.
+
 ## Record and replay
 
 Use `createRecorder({ workspaceId, fetch, role, plan })` from `/cassettes`. Inject the returned `fetch` as the client's transport. No requests are made until a caller explicitly sends one. Recording accepts JSON on scoped global Clockify and loopback routes. Pass a scoped, paced transport for a live capture. Each recorder handles one call at a time. Persist `recorder.cassette()` only after inspecting the redacted JSON.
