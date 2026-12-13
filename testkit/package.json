@@ -1,0 +1,83 @@
+{
+  "name": "@apet97/clockify115-testkit",
+  "version": "0.1.0",
+  "description": "Standalone, offline Clockify mock server, seed scenarios and cassette replay for Node.js tests. Unofficial and unaffiliated with CAKE.com.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/apet97/clockify-ts-sdk.git",
+    "directory": "testkit"
+  },
+  "homepage": "https://github.com/apet97/clockify-ts-sdk/tree/main/testkit",
+  "bugs": {
+    "url": "https://github.com/apet97/clockify-ts-sdk/issues"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./server": {
+      "import": {
+        "types": "./dist/mock-clockify-server.d.mts",
+        "default": "./dist/mock-clockify-server.mjs"
+      },
+      "require": {
+        "types": "./dist/mock-clockify-server.d.cts",
+        "default": "./dist/mock-clockify-server.cjs"
+      }
+    },
+    "./scenarios": {
+      "import": {
+        "types": "./dist/scenarios.d.mts",
+        "default": "./dist/scenarios.mjs"
+      },
+      "require": {
+        "types": "./dist/scenarios.d.cts",
+        "default": "./dist/scenarios.cjs"
+      }
+    },
+    "./cassettes": {
+      "import": {
+        "types": "./dist/cassettes.d.mts",
+        "default": "./dist/cassettes.mjs"
+      },
+      "require": {
+        "types": "./dist/cassettes.d.cts",
+        "default": "./dist/cassettes.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "lint": "eslint .",
+    "type-check": "tsc -p tsconfig.json",
+    "test": "node --test test/*.test.mjs",
+    "prepack": "npm run build",
+    "prepublishOnly": "npm run lint && npm run type-check && npm test && npm run build && node ../scripts/testkit-consumer.mjs"
+  }
+}

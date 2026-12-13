@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { createMockClockifyServer, MOCK_ROLE_FIXTURES as fx, type MockClockifyServer } from "../../scripts/mock-clockify-server.mjs";
+import { createMockClockifyServer, MOCK_ROLE_FIXTURES as fx, type MockClockifyServer } from "../../testkit/index.mjs";
 import { createClockifyClient } from "../create-client.js";
 import { CAPABILITY_PROFILES } from "../internal/capability-data.js";
 import {

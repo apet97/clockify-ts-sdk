@@ -49,6 +49,7 @@ export function preflight(ws: Workspace, context: WorkspaceContext) {
                     ? { mode: "manual", subject: "self", approved: entity.approved ?? false, project: Boolean(projectId) }
                     : context.userId && typeof before?.userId === "string"
                         ? { subject: before.userId === context.userId ? "self" : "other" } : {}),
+                ...(entity.requiredCustomField !== undefined && body && { task: Boolean(body.taskId) }),
                 ...(typeof projectId === "string" && projectId && await getProject(projectId)),
             };
         } else if (action.startsWith("projects.") && before) {

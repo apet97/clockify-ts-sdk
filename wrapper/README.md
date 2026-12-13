@@ -65,6 +65,7 @@ See the [MCP host compatibility guide](../docs/mcp-host-compatibility.md) for cl
 - [Workspace capabilities](#workspace-capabilities)
 - [Workspace intents](#workspace-intents)
 - [Plan and apply](#plan-and-apply)
+- [Workspace testkit](#workspace-testkit)
 - [Operation catalog](#operation-catalog)
 - [Logging](#logging)
 - [Custom fetch and proxies](#custom-fetch-and-proxies)
@@ -1195,6 +1196,26 @@ console.log(result.complete, result.applied, result.skipped);
 ```
 
 The in-memory journal belongs to the client. To resume across restarts, persist the reviewed JSON plan and supply a durable journal. An interrupted or ambiguous create waits for reconciliation. See the [plan guide](../docs/plan.md), [SQLite journal](../examples/plan-journal.mjs) and [offline recovery example](../examples/plan.mjs).
+
+## Workspace testkit
+
+Use the [standalone testkit](https://github.com/apet97/clockify-ts-sdk/tree/main/testkit) in Node.js tests. It comes with four role fixtures, six scenario families and a cassette transport. The SDK has no dependency on the server.
+
+```ts
+import { seedWorkspace } from "@apet97/clockify115-testkit";
+import { createClockifyClient } from "@apet97/clockify115-sdk/create-client";
+
+const mock = seedWorkspace({ role: "member", scenarios: ["locked", "dst"] });
+try {
+    const client = createClockifyClient({ apiKey: "mock", baseUrl: await mock.listen() });
+    const ws = await client.workspace(mock.workspaceId).withSettings("member");
+    console.log((await ws.projects.list({})).length);
+} finally {
+    await mock.close();
+}
+```
+
+See the [testkit guide](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md) for redaction, offline replay, custom fields and evidence limits.
 
 ## Operation catalog
 

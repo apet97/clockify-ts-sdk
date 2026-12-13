@@ -5,6 +5,13 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-13
+
+### Added
+
+- Added the standalone Clockify115 Testkit for seeded workspaces and redacted capture replay. The SDK now uses it for capability, intent and mutation plan tests.
+- Added observed restrictions for an omitted required time entry text field in the measured four-role scenario.
+
 ## [0.6.0] — 2026-12-13
 
 ### Added

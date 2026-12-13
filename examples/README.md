@@ -28,6 +28,8 @@ Run `node examples/intents.mjs` after building to measure a two-hour shift acros
 
 Run `node examples/plan.mjs` after building to reopen a saved plan and count skipped, remaining and total creates.
 
+Run `node examples/testkit.mjs` after building to count seeded records and replay a request after closing the server.
+
 ## Job → surface map
 
 SDK scripts are in `wrapper/examples/`. [`docs/recipes.md`](../docs/recipes.md) walks through

@@ -6,6 +6,16 @@
 
 !scripts/
 scripts/**
+!scripts/generate-capabilities.mjs
+!scripts/contracts/
+scripts/contracts/**
+!scripts/contracts/secret-hygiene.json
+!scripts/live/
+scripts/live/**
+!scripts/live/cleanup.mjs
+!scripts/live/elevation-evidence.mjs
+!scripts/live/live-evidence-attestation.mjs
+!scripts/live/role-access-probe.mjs
 !scripts/generate-package-versions.mjs
 !scripts/generate-sdk-from-openapi.mjs
 !scripts/sdk-codegen/
@@ -13,6 +23,24 @@ scripts/**
 
 !spec/
 spec/**
+!spec/surface/
+spec/surface/**
+!spec/surface/openapi-operations.json
+!spec/surface/operation-parity.json
+!spec/evidence/
+spec/evidence/**
+!spec/evidence/live-evidence-approval.json
+!spec/evidence/live-evidence-campaign-receipt.json
+!spec/evidence/live-evidence-manifest.json
+!spec/evidence/role-test-workspace-fingerprint.json
+!spec/evidence/live-sandbox-fingerprint.json
+!spec/evidence/live-probe-ledger.json
+!spec/evidence/role-access-matrix.json
+!spec/evidence/cassettes/
+spec/evidence/cassettes/**
+!spec/evidence/cassettes/elevation/
+spec/evidence/cassettes/elevation/**
+!spec/evidence/cassettes/elevation/*.json
 !spec/corrected/
 spec/corrected/**
 !spec/corrected/clockify.corrected.openapi.yaml
@@ -28,6 +56,10 @@ wrapper/**
 !wrapper/internal/**
 !wrapper/scripts/
 !wrapper/scripts/**
+
+!testkit/
+testkit/**
+!testkit/package.json
 
 !cli/
 cli/**

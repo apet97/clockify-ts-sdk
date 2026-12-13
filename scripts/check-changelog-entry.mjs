@@ -6,7 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const PACKAGES = ["wrapper", "cli", "mcp"];
+const PACKAGES = ["wrapper", "cli", "mcp", "testkit"];
 const HEADING = "[Unreleased]";
 const ZERO_SHA = "0000000000000000000000000000000000000000";
 

@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 
 import { createClockifyClient } from "@apet97/clockify115-sdk/create-client";
 
-import { createMockClockifyServer } from "../scripts/mock-clockify-server.mjs";
+import { createMockClockifyServer } from "../testkit/index.mjs";
 
 const matrix = fileURLToPath(new URL("../spec/evidence/role-access-matrix.json", import.meta.url));
 const sandbox = createMockClockifyServer({ roleProfile: { matrix, role: "owner", profile: "a" } });

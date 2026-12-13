@@ -1,0 +1,190 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { createMockClockifyServer, MOCK_ROLE_FIXTURES as FX, MOCK_ROLES } from "../mock-clockify-server.mjs";
+import { roleMatrix } from "../fixtures.mjs";
+import { seedWorkspace } from "../scenarios.mjs";
+
+async function serve(t, mock) {
+    t.after(() => mock.close());
+    const base = await mock.listen();
+    const url = base + "/workspaces/" + mock.workspaceId;
+    const send = async (route, method = "GET", body) => {
+        const response = await fetch(url + route, {
+            method,
+            ...(body && { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
+        });
+        return { status: response.status, body: response.status === 204 ? null : await response.json() };
+    };
+    const get = async (route) => {
+        const result = await send(route);
+        assert.equal(result.status, 200, route);
+        return result.body;
+    };
+    return { send, get, entries: "/user/" + mock.userId + "/time-entries" };
+}
+
+const before = { description: "Before lock", start: "2026-01-15T10:00:00Z", end: "2026-01-15T10:01:00Z" };
+const after = { description: "After lock", start: "2026-12-14T08:00:00Z", end: "2026-12-14T08:01:00Z" };
+
+for (const role of MOCK_ROLES) {
+    test(role + " selects the measured invoice outcome and its own role fixture", async (t) => {
+        const mock = seedWorkspace({ scenarios: [role] });
+        const { get, send } = await serve(t, mock);
+        const me = (await get("/users?include-roles=true")).find((user) => user.id === mock.userId);
+        const expected = role === "owner" ? ["OWNER", "WORKSPACE_ADMIN"] : role === "member" ? [] : [role.toUpperCase()];
+        assert.deepEqual(me.roles.map((item) => item.role), expected);
+        assert.equal((await send("/invoices")).status, role === "owner" ? 200 : 403);
+    });
+
+    test(role + " gets the recorded create outcomes on each side of the fixed lock", async (t) => {
+        const mock = seedWorkspace({ role, scenarios: ["locked"] });
+        const { get, send, entries } = await serve(t, mock);
+        const { workspaceSettings } = await get("");
+        assert.equal(workspaceSettings.lockTimeEntries, "2026-12-12T08:00:00Z");
+        assert.equal(workspaceSettings.lockTimeZone, "America/Los_Angeles");
+        const initial = await get(entries + "?description=cutoff");
+        assert.deepEqual(initial.map((entry) => entry.isLocked), [false, true]);
+        const count = mock.state.entries.length;
+        for (const fields of [{}, { projectId: FX.projects.public.id }]) {
+            const result = await send("/time-entries", "POST", { ...before, ...fields });
+            assert.equal(result.status, role === "owner" ? 201 : 403);
+            if (role === "owner") assert.equal(result.body.isLocked, true);
+            else assert.equal(result.body.code, 1003);
+        }
+        assert.equal(mock.state.entries.length, count + (role === "owner" ? 2 : 0));
+        const allowed = await send("/time-entries", "POST", after);
+        assert.equal(allowed.status, 201);
+        assert.equal(allowed.body.isLocked, false);
+    });
+
+    test(role + " rejects the measured omission with and without an active public project", async (t) => {
+        const mock = seedWorkspace({ role, scenarios: ["required-custom-fields"] });
+        const { get, send } = await serve(t, mock);
+        const count = mock.state.entries.length;
+        if (role === "owner") {
+            const [field] = await get("/projects/" + FX.projects.public.id + "/custom-fields");
+            assert.equal(field.required, true);
+        }
+        for (const fields of [{}, { projectId: FX.projects.public.id }]) {
+            const result = await send("/time-entries", "POST", { ...before, ...fields });
+            assert.equal(result.status, 400);
+            assert.equal(result.body.code, 501);
+        }
+        assert.equal(mock.state.entries.length, count);
+    });
+
+    test(role + " can distinguish active and archived fixtures and attempt a completed entry", async (t) => {
+        const mock = seedWorkspace({ role, scenarios: ["archived"] });
+        const { get, send } = await serve(t, mock);
+        const [archived] = await get("/projects?archived=true");
+        assert.equal(archived.name, "Archived Project");
+        assert.ok((await get("/projects?archived=false")).every((project) => project.id !== archived.id));
+        assert.equal((await get("/clients?archived=true"))[0].name, "Archived Client");
+        assert.equal((await get("/tags?archived=true"))[0].name, "Archived Tag");
+        const result = await send("/time-entries", "POST", { ...before, projectId: archived.id });
+        assert.equal(result.status, role === "owner" ? 201 : 400);
+        if (role !== "owner") assert.equal(result.body.code, 501);
+    });
+}
+
+test("the legacy mock and historical profile a keep their original entry behavior", async (t) => {
+    for (const mock of [createMockClockifyServer({ roleProfile: { role: "member", matrix: roleMatrix } }), seedWorkspace({ role: "member" })]) {
+        const { send } = await serve(t, mock);
+        assert.equal((await send("/time-entries", "POST", before)).status, 400);
+        assert.equal((await send("/time-entries", "POST", { ...before, projectId: FX.projects.public.id })).status, 201);
+    }
+});
+
+test("DST includes both a skipped and a repeated hour in Los Angeles", async (t) => {
+    const mock = seedWorkspace({ scenarios: ["dst"] });
+    const { get, entries } = await serve(t, mock);
+    const me = (await get("/users")).find((user) => user.id === mock.userId);
+    assert.equal(me.settings.timeZone, "America/Los_Angeles");
+    const format = new Intl.DateTimeFormat("en-GB", { timeZone: me.settings.timeZone, hour: "2-digit", minute: "2-digit" });
+    const rows = await get(entries + "?description=DST");
+    assert.deepEqual(rows.map(({ timeInterval: { start, end, duration } }) => [
+        format.format(new Date(start)), format.format(new Date(end)), duration,
+    ]), [["01:30", "01:30", "PT1H"], ["01:30", "04:30", "PT2H"]]);
+});
+
+test("a member's approved entry remains readable and separate from a date lock", async (t) => {
+    const mock = seedWorkspace({ role: "member", scenarios: ["approved"] });
+    const { get, send } = await serve(t, mock);
+    const route = "/time-entries/" + FX.entries.own.id;
+    const original = await get(route);
+    assert.equal(original.isLocked, false);
+    const body = { ...original.timeInterval, projectId: original.projectId, description: "Changed" };
+    for (const method of ["PUT", "DELETE"]) {
+        const denied = await send(route, method, method === "PUT" ? body : undefined);
+        assert.equal(denied.status, 403);
+        assert.equal(denied.body.code, 4005);
+    }
+    assert.deepEqual(await get(route), original);
+});
+
+test("the currency fixtures link client currencies to separate rates", async (t) => {
+    const mock = seedWorkspace({ scenarios: ["multiple-currencies"] });
+    const { get, entries } = await serve(t, mock);
+    const { currencies } = await get("");
+    assert.deepEqual(currencies.map((item) => item.code), ["USD", "EUR"]);
+    const clients = await get("/clients");
+    const rates = {};
+    for (const entry of await get(entries + "?description=Currency&hydrated=true")) {
+        const client = clients.find((row) => row.id === entry.project.clientId);
+        const currency = currencies.find((row) => row.id === client.currencyId);
+        assert.equal(entry.hourlyRate.currency, currency.code);
+        rates[currency.code] = entry.hourlyRate.amount;
+    }
+    assert.deepEqual(rates, { USD: 10_000, EUR: 7_500 });
+});
+
+test("the required custom field is discoverable and has an example value", async (t) => {
+    const mock = seedWorkspace({ scenarios: ["required-custom-fields"] });
+    const { get } = await serve(t, mock);
+    const [field] = await get("/custom-fields");
+    assert.equal(field.required, true);
+    assert.equal(field.entityType, "TIMEENTRY");
+    const own = await get("/time-entries/" + FX.entries.own.id);
+    assert.equal(own.customFieldValues.find((item) => item.customFieldId === field.id).value, "Sample");
+});
+
+test("composed scenarios and appended records are repeatable and independent", async (t) => {
+    const seed = { projects: [{ name: "Custom" }], entries: [{ description: "Added", timeInterval: { start: after.start, end: after.end } }] };
+    const options = {
+        workspaceId: "000000000000000000000901", userId: "000000000000000000000902", now: "2027-01-15",
+        scenarios: ["dst", "locked", "approved", "multiple-currencies", "archived", "required-custom-fields"], seed,
+    };
+    const one = seedWorkspace(options);
+    const two = seedWorkspace(options);
+    t.after(() => two.close());
+    assert.deepEqual(one.state, two.state);
+    const { get, entries } = await serve(t, one);
+    assert.equal((await get("")).id, options.workspaceId);
+    const [eur] = await get(entries + "?description=Currency%20EUR&hydrated=true");
+    const activeClients = await get("/clients?archived=false");
+    assert.equal(activeClients.find((row) => row.id === eur.project.clientId)?.name, "Euro client");
+    const project = (await get("/projects?name=Custom"))[0];
+    assert.match(project.id, /^[a-f\d]{24}$/);
+    assert.equal(project.workspaceId, options.workspaceId);
+    seed.entries[0].timeInterval.start = "changed";
+    two.state.entries.at(-1).timeInterval.start = "changed again";
+    assert.equal((await get(entries + "?description=Added"))[0].timeInterval.start, after.start);
+    assert.equal((await get("/time-entries/" + FX.entries.own.id)).timeInterval.start, "2027-01-14T09:00:00Z");
+    assert.equal((await get("/approval-requests?status=APPROVED"))[0].approvalRequest.owner.userId, options.userId);
+});
+
+test("profile selection preserves historical role-specific switches", async (t) => {
+    const { send } = await serve(t, seedWorkspace({ role: "member", profile: "c" }));
+    assert.equal((await send("/projects", "POST", { name: "New project" })).status, 403);
+});
+
+test("invalid or ambiguous setup fails before starting a listener", () => {
+    for (const options of [
+        { scenarios: ["missing"] }, { scenarios: ["owner", "member"] }, { role: "member", scenarios: ["project_manager"] },
+        { role: "invented" }, { profile: "unknown" }, { now: "2026-12-01T11:00" }, { now: "2026-02-30" },
+        { userId: FX.otherUserId }, { workspaceId: null }, { userId: "" },
+        { seed: { projects: [{ id: FX.projects.joined.id }] } }, { seed: { extra: [] } },
+        { seed: { entries: [{ description: "No start" }] } }, { seed: { clients: [{ workspaceId: "another" }] } },
+    ]) assert.throws(() => seedWorkspace(options));
+});

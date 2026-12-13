@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import { createClockifyClient } from "@apet97/clockify115-sdk/create-client";
 
-import { createMockClockifyServer, MOCK_ROLE_FIXTURES } from "../scripts/mock-clockify-server.mjs";
+import { createMockClockifyServer, MOCK_ROLE_FIXTURES } from "../testkit/index.mjs";
 
 import { openJournal } from "./plan-journal.mjs";
 

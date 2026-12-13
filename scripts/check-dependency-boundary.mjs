@@ -9,6 +9,7 @@ import { forbiddenMarkerFindings } from "./lib/dependency-boundary-markers.mjs";
 
 const SDK = "@apet97/clockify115-sdk";
 const PACKAGES = {
+    testkit: { runtime: [], development: [] },
     wrapper: { runtime: [], development: ["typescript"] },
     cli: { runtime: ["cli-table3", "commander", "picocolors", "zod"], development: ["typescript"] },
     mcp: {
@@ -29,7 +30,7 @@ const PACKAGES = {
 const SHARED_DEVELOPMENT = ["@types/node", "@vitest/coverage-v8", "eslint", "eslint-plugin-import-x", "tsx", "typescript-eslint", "vitest"];
 const HOSTED_GENERATOR = /^(?:fern-api|@fern-api\/(?:cli|core|cloud)|stainless|@stainless-api\/sdk|speakeasy|@speakeasy-api\/sdk)$/;
 const GENERATED_CODE = ["output/ts-sdk", "wrapper/src"];
-const SOURCE_ROOTS = ["cli/src", "cli/tests", "mcp/src", "mcp/tests", "wrapper"];
+const SOURCE_ROOTS = ["cli/src", "cli/tests", "mcp/src", "mcp/tests", "wrapper", "testkit"];
 const IGNORED_DIRECTORIES = [".stryker-tmp", "coverage", "dist", "node_modules", "reports", "src"];
 // wrapper/scripts/sync-sdk.mjs is the only script that changes generated files.
 const SCRIPT_ROOTS = ["scripts", "wrapper/scripts", "cli/scripts", "mcp/scripts"];
@@ -66,7 +67,7 @@ for (const [id, expected] of Object.entries(PACKAGES)) {
     for (const dependency of expected.development) {
         if (typeof devDependencies[dependency] !== "string") fail(file, `the dev dependency ${dependency} is missing`);
     }
-    if (id !== "wrapper" && devDependencies[SDK] !== "*") fail(file, `the dev dependency ${SDK} must be "*"`);
+    if ((id === "cli" || id === "mcp") && devDependencies[SDK] !== "*") fail(file, `the dev dependency ${SDK} must be "*"`);
     for (const dependency of SHARED_DEVELOPMENT) {
         if (devDependencies[dependency] !== undefined) fail(file, `${dependency} is declared in the root package.json, not here`);
     }

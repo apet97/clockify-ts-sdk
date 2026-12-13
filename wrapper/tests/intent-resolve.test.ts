@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-import { createMockClockifyServer, MOCK_ROLE_FIXTURES as fixtures, type MockClockifyServer } from "../../scripts/mock-clockify-server.mjs";
+import { createMockClockifyServer, MOCK_ROLE_FIXTURES as fixtures, type MockClockifyServer } from "../../testkit/index.mjs";
 import { createClockifyClient } from "../create-client.js";
 import { IntentResolutionError, listForEnsure, resolveClientRef, resolveWorkRefs } from "../internal/intent-resolve.js";
 

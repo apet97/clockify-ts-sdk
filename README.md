@@ -1,4 +1,4 @@
-# Clockify for TypeScript: SDK, CLI and MCP server
+# Clockify for TypeScript: SDK, CLI, MCP server and testkit
 
 Use [Clockify](https://clockify.me/) from code, from your terminal, or from an AI agent.
 
@@ -7,6 +7,7 @@ Use [Clockify](https://clockify.me/) from code, from your terminal, or from an A
 | [`@apet97/clockify115-sdk`](./wrapper/README.md) | TypeScript SDK with all 175 Clockify API operations, typed errors, pagination and webhook verification. |
 | [`@apet97/clockify115-cli`](./cli/README.md) | CLI with 84 CLI commands for time tracking, projects, reports, invoices and more. |
 | [`@apet97/clockify115-mcp`](./mcp/README.md) | MCP server with 165 MCP tools, so Claude or another agent can work in Clockify. |
+| [`@apet97/clockify115-testkit`](./testkit/README.md) | Offline workspace scenarios, a local HTTP server and redacted cassette replay. |
 
 > Unofficial and community-built. Not affiliated with, endorsed by, or sponsored by CAKE.com
 > or Clockify. "Clockify" is a trademark of CAKE.com. See [NOTICE.md](./NOTICE.md).

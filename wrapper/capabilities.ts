@@ -24,6 +24,12 @@ export interface CapabilityEntity {
     readonly archived?: boolean;
     /** Whether a project is supplied on an entry. */
     readonly project?: boolean;
+    /** A visible, required workspace TIMEENTRY text field is omitted. */
+    readonly requiredCustomField?: boolean;
+    /** State of the workspace Kiosk feature at the time of the custom-field probe. */
+    readonly kiosk?: boolean;
+    /** Whether the entry includes a task, for the required custom-field case. */
+    readonly task?: boolean;
     readonly visibility?: "public" | "private";
     /** Whether the caller manages the target project. */
     readonly managed?: boolean;
@@ -63,6 +69,7 @@ const restrictions = {
     locked: ["The time entry is in a locked period.", "Choose a date outside the locked period."],
     approved: ["The timesheet period is approved.", "Ask an approver to withdraw the approval before editing."],
     archived: ["Clockify refused the archived project.", "Choose an active project."],
+    "required-custom-field": ["A required custom text field is missing.", "Complete the required field in Clockify."],
     "required-field": ["A required project is missing.", "Supply a project."],
     role: ["Clockify refused this request for this role and settings.", "Check the workspace permissions for this action."],
 } as const;

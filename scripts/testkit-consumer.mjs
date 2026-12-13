@@ -1,0 +1,115 @@
+#!/usr/bin/env node
+// Run after building testkit. Pack from an empty directory so no repository npm configuration is loaded.
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = realpathSync(fileURLToPath(new URL("..", import.meta.url)));
+const name = "@apet97/clockify115-testkit";
+const entryPoints = { "": "index", "/server": "mock-clockify-server", "/scenarios": "scenarios", "/cassettes": "cassettes" };
+const files = [
+    "package.json", "LICENSE", "README.md", "CHANGELOG.md", "dist/fixtures.mjs", "dist/fixtures.cjs",
+    ...Object.values(entryPoints).flatMap((base) => ["mjs", "cjs", "d.mts", "d.cts"].map((ext) => `dist/${base}.${ext}`)),
+].sort();
+const temp = realpathSync(tmpdir());
+assert.ok(temp !== root && !temp.startsWith(root + sep), "Use a temporary directory outside the repository");
+const project = mkdtempSync(join(temp, "clockify-testkit-consumer-"));
+const write = (file, text) => writeFileSync(join(project, file), text);
+const read = (file) => JSON.parse(readFileSync(join(project, file), "utf8"));
+const env = {
+    PATH: process.env.PATH, HOME: project, USERPROFILE: project,
+    npm_config_userconfig: join(project, "user.npmrc"), npm_config_globalconfig: join(project, "global.npmrc"),
+    npm_config_cache: join(project, "cache"), npm_config_offline: "true", npm_config_ignore_scripts: "true",
+    npm_config_update_notifier: "false", npm_config_audit: "false", npm_config_fund: "false",
+};
+const run = (command, args, capture = false) => execFileSync(command, args, {
+    cwd: project, env, timeout: 60_000, encoding: "utf8", stdio: ["ignore", capture ? "pipe" : "inherit", "inherit"],
+});
+
+try {
+    write("package.json", JSON.stringify({ name: "testkit-consumer", private: true }));
+    const [pack] = JSON.parse(run("npm", ["pack", "--json", join(root, "testkit")], true));
+    assert.equal(pack.name, name);
+    assert.deepEqual(pack.files.map((file) => file.path).sort(), files);
+    const bytes = readFileSync(join(project, pack.filename));
+    assert.equal(pack.integrity, "sha512-" + createHash("sha512").update(bytes).digest("base64"));
+    run("npm", ["install", "--silent", "./" + pack.filename]);
+    const installed = "node_modules/" + name;
+    const lock = read("package-lock.json").packages;
+    assert.deepEqual(Object.keys(lock).sort(), ["", installed], "Expected a single dependency-free install");
+    assert.equal(lock[installed].integrity, pack.integrity);
+    const manifest = read(installed + "/package.json");
+    assert.equal(manifest.name, name);
+    assert.equal(manifest.version, pack.version);
+    for (const field of ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]) {
+        assert.deepEqual(Object.keys(manifest[field] ?? {}), [], field);
+    }
+
+    write("consumer.test.mjs", `
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import { test } from "node:test";
+const require = createRequire(import.meta.url);
+const name = ${JSON.stringify(name)};
+const entries = ${JSON.stringify(entryPoints)};
+for (const format of ["mjs", "cjs"]) {
+    test("seed a workspace from the installed " + format + " package", async (t) => {
+        assert.equal(Object.keys(process.env).some((key) => key.includes("CLOCKIFY")), false);
+        const load = (suffix) => format === "mjs" ? import(name + suffix) : require(name + suffix);
+        const kit = await load("");
+        for (const [suffix, base] of Object.entries(entries)) {
+            const path = format === "mjs" ? import.meta.resolve(name + suffix) : require.resolve(name + suffix);
+            assert.ok(path.replaceAll("\\\\", "/").endsWith("dist/" + base + "." + format), path);
+        }
+        assert.equal(typeof (await load("/server")).createMockClockifyServer, "function");
+        assert.equal(typeof (await load("/scenarios")).seedWorkspace, "function");
+        assert.equal(typeof (await load("/cassettes")).createReplay, "function");
+        const mock = kit.seedWorkspace();
+        t.after(() => mock.close());
+        assert.match(mock.workspaceId, /^[0-9a-f]{24}$/);
+        assert.match(mock.userId, /^[0-9a-f]{24}$/);
+        const url = await mock.listen();
+        assert.match(url, /^http:\\/\\/127\\.0\\.0\\.1:\\d+\\/api\\/v1$/);
+        const response = await fetch(url + "/workspaces/" + mock.workspaceId, { redirect: "error" });
+        assert.equal(response.status, 200);
+        assert.equal((await response.json()).id, mock.workspaceId);
+    });
+}
+`);
+    run(process.execPath, ["--test", "consumer.test.mjs"]);
+
+    // Use the root compiler and Node declarations without installing tooling into the consumer.
+    for (const ext of ["mts", "cts"]) {
+        write("consumer." + ext, `
+import * as kit from "${name}";
+import type { MockClockifyServer } from "${name}/server";
+import type { SeededWorkspace } from "${name}/scenarios";
+import { createReplay } from "${name}/cassettes";
+const mock = kit.seedWorkspace();
+const seeded: SeededWorkspace = mock;
+const server: MockClockifyServer = seeded;
+const replay: typeof kit.createReplay = createReplay;
+const workspaceId: string = mock.workspaceId;
+const userId: string = mock.userId;
+const url: Promise<string> = mock.listen();
+const closed: Promise<void> = mock.close();
+// @ts-expect-error A workspace ID cannot silently degrade to any.
+const invalid: number = mock.workspaceId;
+`);
+    }
+    write("tsconfig.json", JSON.stringify({
+        compilerOptions: {
+            strict: true, noEmit: true, module: "NodeNext", target: "ES2022",
+            types: ["node"], typeRoots: [join(root, "node_modules", "@types")],
+        },
+        files: ["consumer.mts", "consumer.cts"],
+    }));
+    run(process.execPath, [join(root, "node_modules/typescript/bin/tsc"), "-p", "tsconfig.json"]);
+    console.log(`Verified ${name}@${pack.version} ${pack.integrity} (${files.length} files, ESM, CJS, NodeNext).`);
+} finally {
+    rmSync(project, { recursive: true, force: true });
+}

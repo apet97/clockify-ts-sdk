@@ -24,6 +24,7 @@ export function commandsForPhase(phase) {
         npm("run", "lint", "-w", "@apet97/clockify115-sdk"),
         npm("run", "lint", "-w", "@apet97/clockify115-cli"),
         npm("run", "lint", "-w", "@apet97/clockify115-mcp"),
+        npm("run", "lint", "-w", "@apet97/clockify115-testkit"),
         npm("run", "type-check"),
         npm("test"),
         npm("run", "build"),

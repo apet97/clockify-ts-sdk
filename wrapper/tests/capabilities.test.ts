@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { createMockClockifyServer } from "../../scripts/mock-clockify-server.mjs";
+import { createMockClockifyServer } from "../../testkit/index.mjs";
 import { capabilityActions, canPerform, type CapabilityContext, type WorkspaceRole } from "../capabilities.js";
 import { createClockifyClient } from "../create-client.js";
 import { findOperation, operations } from "../operations.js";

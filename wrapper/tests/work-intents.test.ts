@@ -6,7 +6,7 @@ import {
     createMockClockifyServer,
     MOCK_ROLE_FIXTURES as fixtures,
     type MockClockifyServer,
-} from "../../scripts/mock-clockify-server.mjs";
+} from "../../testkit/index.mjs";
 import { createClockifyClient } from "../create-client.js";
 import { IntentRefusedError, IntentResolutionError } from "../intents.js";
 import { CAPABILITY_PROFILES } from "../internal/capability-data.js";
