@@ -158,6 +158,22 @@
         "feature": "intent",
         "recordedAt": "2026-12-13T02:50:53.454Z",
         "calls": 1
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/plan-mixed-20261213030408880.json",
+        "sha256": "c10f585e2ed15da27a29abf6f132d1a46138239fec26a1d0e482483262c206c0",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "plan",
+        "recordedAt": "2026-12-13T03:04:08.880Z",
+        "calls": 19
+      },
+      {
+        "cassette": "spec/evidence/cassettes/elevation/plan-resume-20261213030117276.json",
+        "sha256": "746b7908b39447b893f73bbf0bf8469f94471271c04186ece72d9df89858f726",
+        "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
+        "feature": "plan",
+        "recordedAt": "2026-12-13T03:01:17.276Z",
+        "calls": 111
       }
     ]
   }

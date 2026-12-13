@@ -3,9 +3,12 @@ import { ensureClient as ensureClientHelper, ensureProject as ensureProjectHelpe
 import type { NamedIntents, WorkIntents, WorkspaceContext } from "./intents.js";
 import { ensureNamed } from "./internal/intent-ensure.js";
 import { nameKey } from "./internal/name-key.js";
+import { snapshotJson } from "./internal/plan-digest.js";
+import { journalFor, type PlanJournal } from "./internal/plan-journal.js";
 import { warnOnce } from "./internal/warn-once.js";
 import { workIntents } from "./internal/work-intents.js";
 import { iterAll, type IterOptions } from "./iter.js";
+import type { ApplyOptions, ApplyResult, WorkspaceChange, WorkspacePlan } from "./plan.js";
 import type { ApprovalsClient } from "./src/api/resources/approvals/client/Client.js";
 import type { AuditLogReportClient } from "./src/api/resources/auditLogReport/client/Client.js";
 import type { BalanceAssignmentClient } from "./src/api/resources/balanceAssignment/client/Client.js";
@@ -78,11 +81,13 @@ export class Workspace {
 
     private context: WorkspaceContext = {};
     readonly work: WorkIntents;
+    readonly planJournal: PlanJournal;
 
     constructor(client: ClockifyApiClient, workspaceId: string, private readonly transport: Pick<CapabilityContext, "tokenType" | "region"> = {}) {
         this.client = client;
         this.workspaceId = workspaceId;
         this.work = workIntents(this, client, () => this.context);
+        this.planJournal = journalFor(client);
     }
 
     /** Bind an explicit permission context without making a network request. */
@@ -117,6 +122,21 @@ export class Workspace {
     /** Get all action predictions without making requests. */
     capabilities(context: CapabilityContext = {}): CapabilitySnapshot {
         return capabilitySnapshot(this.permissionContext(context));
+    }
+
+    /** Compute a serializable workspace diff. No mutations are sent. */
+    async plan(changes: readonly WorkspaceChange[]): Promise<WorkspacePlan> {
+        const snapshot = snapshotJson(changes);
+        const { buildPlan } = await import("./internal/plan-engine.js");
+        return buildPlan(this, this.client, this.context, snapshot);
+    }
+
+    /** Apply a reviewed plan serially, persisting each outcome before reporting progress. */
+    async apply(plan: WorkspacePlan, options: ApplyOptions): Promise<ApplyResult> {
+        const snapshot = snapshotJson(plan);
+        const config = { ...options };
+        const { applyPlan } = await import("./internal/plan-engine.js");
+        return applyPlan(this, this.client, this.context, snapshot, config);
     }
 
     get approvals(): ScopedResource<ApprovalsClient> {

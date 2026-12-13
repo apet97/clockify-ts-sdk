@@ -5,6 +5,13 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-13
+
+### Added
+
+- Review a workspace diff with `ws.plan` and run it serially with `ws.apply`, a mutation budget, progress callbacks and a resumable journal. Supports creates, safe updates and deletes for time entries, projects, clients, tasks and tags.
+- The `plan` subpath exports storage interfaces, an in-memory journal, typed errors and `resolveMutation` for uncertain outcomes.
+
 ## [0.5.0] — 2026-12-13
 
 ### Added

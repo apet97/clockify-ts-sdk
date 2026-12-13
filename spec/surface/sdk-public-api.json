@@ -408,6 +408,12 @@
     "./intents": [
       "IntentRefusedError",
       "IntentResolutionError"
+    ],
+    "./plan": [
+      "MemoryPlanJournal",
+      "MutationPlanError",
+      "PlanJournalError",
+      "resolveMutation"
     ]
   },
   "typeExports": {
@@ -443,6 +449,18 @@
       "WorkStopInput",
       "WorkStopReceipt",
       "WorkspaceContext"
+    ],
+    "./plan": [
+      "ApplyOptions",
+      "ApplyResult",
+      "ChangeDiff",
+      "JournalRecord",
+      "PlanCounts",
+      "PlanJournal",
+      "PlanProgress",
+      "PlannedChange",
+      "WorkspaceChange",
+      "WorkspacePlan"
     ]
   }
 }

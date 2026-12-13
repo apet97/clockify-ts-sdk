@@ -12,7 +12,7 @@
     "sdk": {
       "folder": "wrapper",
       "package": "@apet97/clockify115-sdk",
-      "version": "0.5.0",
+      "version": "0.6.0",
       "node": ">=22.13.0",
       "files": [
         "dist",
@@ -42,6 +42,7 @@
         "./operations",
         "./otel-hooks",
         "./paginated-list",
+        "./plan",
         "./rate-limit",
         "./reports",
         "./request-options",
@@ -69,7 +70,7 @@
       "package": "@apet97/clockify115-cli",
       "version": "0.2.0",
       "node": ">=22.13.0",
-      "sdkPeer": "^0.3.0 || ^0.4.0 || ^0.5.0",
+      "sdkPeer": "^0.3.0 || ^0.4.0 || ^0.5.0 || ^0.6.0",
       "bins": [
         "clk115",
         "clockify115"
@@ -93,7 +94,7 @@
       "package": "@apet97/clockify115-mcp",
       "version": "0.2.0",
       "node": ">=22.13.0",
-      "sdkPeer": "^0.4.0 || ^0.5.0",
+      "sdkPeer": "^0.4.0 || ^0.5.0 || ^0.6.0",
       "bins": [
         "clockify115-mcp",
         "clockify115-mcp-admin",

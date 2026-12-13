@@ -95,3 +95,23 @@ describe("@apet97/clockify115-sdk on Cloudflare Workers (nodejs_compat)", () => 
     expect(dispatched).toBe(false);
   });
 });
+
+it("reviews a JSON plan in workerd and skips a journaled create", async () => {
+  const id = "000000000000000000000001";
+  let creates = 0;
+  const client = createClockifyClient({
+    apiKey: "workers-compat",
+    fetch: (input, init) => {
+      const { method } = new Request(input, init);
+      if (method === "GET") return Promise.resolve(Response.json({ id, workspaceSettings: {} }));
+      creates++;
+      return Promise.resolve(Response.json({ workspaceId: id, id: "000000000000000000000002" }, { status: 201 }));
+    },
+  });
+  const ws = client.workspace(id);
+  const plan = await ws.plan([{ key: "row-1", action: "tags.create", body: { name: "Night" } }]);
+  expect(creates).toBe(0);
+  expect((await ws.apply(plan, { budget: 1 })).applied).toBe(1);
+  expect((await ws.apply(JSON.parse(JSON.stringify(plan)), { budget: 1 })).skipped).toBe(1);
+  expect(creates).toBe(1);
+});
