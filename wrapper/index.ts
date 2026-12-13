@@ -266,3 +266,5 @@ export {
 } from "./compose.js";
 
 export type { ClockifyApi as ClockifyRequestTypes } from "./requests.js";
+export type { Action, Capability, CapabilityContext, CapabilityEntity, CapabilitySnapshot, WorkspaceRole } from "./capabilities.js";
+export type { WorkspaceAccess } from "./workspace-access.js";

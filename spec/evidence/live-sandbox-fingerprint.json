@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
   "algorithm": "sha256",
-  "workspaceIdSha256": "a71422c0df8ddd44461eeedf0da97ea36753535945602fd95a9d901079c00624",
+  "workspaceIdSha256": "106e5ef4c478066a6d7b59caf41a3649f17cfe1b4f3ac0ddc51b3d51471dbe51",
   "purpose": "Non-reversible identity pin for the governed sacrificial Clockify workspace. Never replace this from ambient credentials."
 }

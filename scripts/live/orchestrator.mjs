@@ -138,6 +138,38 @@ export function validateLiveEnvironment(
     return { apiKey, workspaceId };
 }
 
+/** Check the final wire request, including report routes, before dispatch. No account-wide routes or redirects. */
+export function workspaceOnlyFetch(workspaceId, send = fetch) {
+    if (!CLOCKIFY_ID.test(workspaceId)) throw new LiveProofError("live_workspace_invalid");
+    const prefixes = new Map([
+        ["https://api.clockify.me", "/api/v1"],
+        ["https://reports.api.clockify.me", "/v1"],
+    ]);
+    const reject = () => { throw new LiveProofError("live_route_outside_workspace"); };
+    function checkField(key, value) {
+        if (/workspace/i.test(key) && value !== workspaceId) reject();
+        if (value && typeof value === "object") {
+            for (const [childKey, child] of Object.entries(value)) checkField(childKey, child);
+        }
+    }
+    return async (input, init) => {
+        const request = new Request(input, { ...init, redirect: "error" });
+        const url = new URL(request.url);
+        const prefix = prefixes.get(url.origin);
+        if (!prefix || url.hash) reject();
+        const root = prefix + "/workspaces/" + workspaceId;
+        if (url.pathname !== root && !url.pathname.startsWith(root + "/")) reject();
+        const tail = url.pathname.slice(root.length);
+        if (!/^(?:\/[A-Za-z0-9_-]+)*$/.test(tail) || /\/workspaces?(?:\/|$)/i.test(tail)) reject();
+        for (const [key, value] of url.searchParams) checkField(key, value);
+        if (request.body) {
+            if (!request.headers.get("content-type")?.startsWith("application/json")) reject();
+            checkField("", await request.clone().json());
+        }
+        return send(request);
+    };
+}
+
 export function createLivePrefix({ now = new Date(), randomBytes = nodeRandomBytes } = {}) {
     if (!(now instanceof Date) || !Number.isFinite(now.getTime())) {
         throw new LiveProofError("live_clock_invalid");

@@ -5,6 +5,13 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-13
+
+### Added
+
+- Workspace capability checks through `withSettings`, `withContext`, `can` and `capabilities`. Lookups distinguish observed permissions, restrictions and missing evidence across the operation catalog.
+- The `capabilities` and `workspace-access` subpaths expose offline lookups, action names and the settings reader shared with MCP.
+
 ## [0.3.0] — 2026-12-11
 
 ### Added

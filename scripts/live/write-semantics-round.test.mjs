@@ -121,14 +121,18 @@ function runOffline(script, args, workspaceId) {
     }
 }
 
-test("the role-test workspace pin has the sandbox pin's format, is not the sandbox, and names the matrix's workspace", () => {
+test("the role and sandbox pins agree and the historical role matrix keeps its own workspace", () => {
     const pin = JSON.parse(read("spec/evidence/role-test-workspace-fingerprint.json"));
     const sandbox = JSON.parse(read("spec/evidence/live-sandbox-fingerprint.json"));
     assert.deepEqual(Object.keys(pin).sort(), Object.keys(sandbox).sort());
     assert.equal(pin.algorithm, "sha256");
     assert.match(pin.workspaceIdSha256, /^[0-9a-f]{64}$/);
-    assert.notEqual(pin.workspaceIdSha256, sandbox.workspaceIdSha256);
-    assert.equal(JSON.parse(read("spec/evidence/role-access-matrix.json")).workspace, "sha256:" + pin.workspaceIdSha256);
+    assert.equal(pin.workspaceIdSha256, sandbox.workspaceIdSha256);
+    // The workspace-only elevation probes share the new sandbox. The older role probes
+    // measured a different workspace, so attributing their results to this pin would be wrong.
+    const historical = JSON.parse(read("spec/evidence/role-access-matrix.json")).workspace;
+    assert.match(historical, /^sha256:[0-9a-f]{64}$/);
+    assert.notEqual(historical, "sha256:" + pin.workspaceIdSha256);
 });
 
 test("a workspace other than the pinned one, or a limit out of range, stops both scripts before their first request", () => {

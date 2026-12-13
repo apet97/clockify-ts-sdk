@@ -1,3 +1,4 @@
+import type { CapabilityContext } from "./capabilities.js";
 import {
     composedFetch,
     type ComposedFetchHooks,
@@ -150,11 +151,12 @@ export type ClockifyClient = ClockifyApiClient & {
 
 function attachWorkspace(
     client: ClockifyApiClient,
+    context: CapabilityContext,
 ): ClockifyApiClient & { workspace(id: string): Workspace } {
     (client as ClockifyApiClient & { workspace?: (id: string) => Workspace }).workspace = function (
         id: string,
     ): Workspace {
-        return new Workspace(client, id);
+        return new Workspace(client, id, context);
     };
     return client as ClockifyApiClient & { workspace(id: string): Workspace };
 }
@@ -284,6 +286,9 @@ export function createClockifyClient(options: CreateClockifyClientOptions = {}):
         ...(Object.keys(serviceBaseUrls).length > 0 ? { serviceBaseUrls } : {}),
     };
 
+    // An explicit host or custom subdomain does not establish a measured region.
+    const region = rawBaseUrl !== undefined || rawEnvironment !== undefined ||
+        routing?.profile === "custom" || routing?.profile === "subdomain" ? {} : { region: routing?.profile ?? "global" as const };
     if (effectiveApiKey != null) {
         return attachHealth(
             attachWorkspace(
@@ -291,6 +296,7 @@ export function createClockifyClient(options: CreateClockifyClientOptions = {}):
                     ...base,
                     apiKey: effectiveApiKey,
                 }),
+                { ...region, tokenType: "apiKey" },
             ),
         );
     }
@@ -301,6 +307,7 @@ export function createClockifyClient(options: CreateClockifyClientOptions = {}):
                 ...base,
                 addonToken: effectiveAddonToken!,
             }),
+            { ...region, tokenType: "addonToken" },
         ),
     );
 }

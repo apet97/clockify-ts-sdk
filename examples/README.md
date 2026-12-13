@@ -22,6 +22,8 @@ New here? Start with
 runnable script. Point `CLOCKIFY_BASE_URL` at a mock endpoint to run it
 with no live Clockify account.
 
+Run `node examples/capabilities.mjs` after building to count observed actions for the owner and a member offline.
+
 ## Job → surface map
 
 SDK scripts are in `wrapper/examples/`. [`docs/recipes.md`](../docs/recipes.md) walks through
