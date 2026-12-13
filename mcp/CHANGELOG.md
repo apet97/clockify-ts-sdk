@@ -7,7 +7,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Changed
 
-- The SDK peer dependency accepts 0.4.x.
+- The SDK peer dependency accepts 0.4.x through 0.5.x.
 - The server now uses the SDK's `readWorkspaceAccess` helper to interpret workspace settings for role checks.
 
 ## [0.2.0] — 2026-12-11

@@ -1,7 +1,10 @@
 import { canPerform, capabilitySnapshot, type Action, type Capability, type CapabilityContext, type CapabilitySnapshot, type WorkspaceRole } from "./capabilities.js";
 import { ensureClient as ensureClientHelper, ensureProject as ensureProjectHelper, ensureTag as ensureTagHelper, type EnsureResult, type NamedRecord } from "./ensure.js";
+import type { NamedIntents, WorkIntents, WorkspaceContext } from "./intents.js";
+import { ensureNamed } from "./internal/intent-ensure.js";
 import { nameKey } from "./internal/name-key.js";
 import { warnOnce } from "./internal/warn-once.js";
+import { workIntents } from "./internal/work-intents.js";
 import { iterAll, type IterOptions } from "./iter.js";
 import type { ApprovalsClient } from "./src/api/resources/approvals/client/Client.js";
 import type { AuditLogReportClient } from "./src/api/resources/auditLogReport/client/Client.js";
@@ -73,15 +76,17 @@ export class Workspace {
     private readonly client: ClockifyApiClient;
     private readonly resourceCache = new Map<string, unknown>();
 
-    private context: CapabilityContext = {};
+    private context: WorkspaceContext = {};
+    readonly work: WorkIntents;
 
     constructor(client: ClockifyApiClient, workspaceId: string, private readonly transport: Pick<CapabilityContext, "tokenType" | "region"> = {}) {
         this.client = client;
         this.workspaceId = workspaceId;
+        this.work = workIntents(this, client, () => this.context);
     }
 
     /** Bind an explicit permission context without making a network request. */
-    withContext(context: CapabilityContext): Workspace {
+    withContext(context: WorkspaceContext): Workspace {
         const bound = new Workspace(this.client, this.workspaceId, this.transport);
         bound.context = { ...this.context, ...context };
         return bound;
@@ -126,8 +131,8 @@ export class Workspace {
     get balances(): ScopedResource<BalancesClient> {
         return this.scoped("balances");
     }
-    get clients(): ScopedResource<ClientsClient> {
-        return this.scoped("clients");
+    get clients(): ScopedResource<ClientsClient> & NamedIntents {
+        return this.named<ClientsClient>("client");
     }
     get customFields(): ScopedResource<CustomFieldsClient> {
         return this.scoped("customFields");
@@ -174,8 +179,8 @@ export class Workspace {
     get memberProfiles(): ScopedResource<MemberProfilesClient> {
         return this.scoped("memberProfiles");
     }
-    get projects(): ScopedResource<ProjectsClient> {
-        return this.scoped("projects");
+    get projects(): ScopedResource<ProjectsClient> & NamedIntents {
+        return this.named<ProjectsClient>("project");
     }
     get reports(): ScopedResource<ReportsClient> {
         return this.scoped("reports");
@@ -190,8 +195,8 @@ export class Workspace {
     get sharedReports(): ScopedResource<SharedReportsClient> {
         return this.scoped("sharedReports");
     }
-    get tags(): ScopedResource<TagsClient> {
-        return this.scoped("tags");
+    get tags(): ScopedResource<TagsClient> & NamedIntents {
+        return this.named<TagsClient>("tag");
     }
     get tasks(): ScopedResource<TasksClient> {
         return this.scoped("tasks");
@@ -293,6 +298,18 @@ export class Workspace {
     ): AsyncGenerator<ClockifyApi.Client, void, void> {
         const list = this.client.clients.list.bind(this.client.clients);
         return iterAll(list, { ...request, workspaceId: this.workspaceId }, options);
+    }
+
+    private named<T extends object>(noun: "client" | "tag" | "project"): ScopedResource<T> & NamedIntents {
+        const key = "intent:" + noun;
+        if (!this.resourceCache.has(key)) {
+            const resource = this.scoped<T>(noun + "s");
+            const ensure = (name: string) => ensureNamed(this, noun, name, this.flightKey(key, name));
+            this.resourceCache.set(key, new Proxy(resource, {
+                get: (target, prop, receiver) => prop === "ensure" ? ensure : Reflect.get(target, prop, receiver),
+            }));
+        }
+        return this.resourceCache.get(key) as ScopedResource<T> & NamedIntents;
     }
 
     private scoped<T extends object>(name: string): ScopedResource<T> {

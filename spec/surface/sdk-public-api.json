@@ -404,6 +404,10 @@
       "capabilityActions",
       "canPerform",
       "capabilitySnapshot"
+    ],
+    "./intents": [
+      "IntentRefusedError",
+      "IntentResolutionError"
     ]
   },
   "typeExports": {
@@ -425,6 +429,20 @@
       "CapabilityEntity",
       "CapabilitySnapshot",
       "WorkspaceRole"
+    ],
+    "./intents": [
+      "EnsureIntentReceipt",
+      "IntentCandidate",
+      "IntentRef",
+      "NamedIntents",
+      "ResolvedWork",
+      "WorkIntents",
+      "WorkLogInput",
+      "WorkReceipt",
+      "WorkStartInput",
+      "WorkStopInput",
+      "WorkStopReceipt",
+      "WorkspaceContext"
     ]
   }
 }

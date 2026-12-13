@@ -63,6 +63,7 @@ See the [MCP host compatibility guide](../docs/mcp-host-compatibility.md) for cl
 - [Safe updates](#safe-updates)
 - [Lookups and the running timer](#lookups-and-the-running-timer)
 - [Workspace capabilities](#workspace-capabilities)
+- [Workspace intents](#workspace-intents)
 - [Operation catalog](#operation-catalog)
 - [Logging](#logging)
 - [Custom fetch and proxies](#custom-fetch-and-proxies)
@@ -1161,6 +1162,22 @@ console.log(decision.status, decision.evidence, Object.keys(snapshot).length);
 ```
 
 Missing evidence returns `unknown`. Use `withContext` for an offline context and pass entity state when an action depends on it. The [capabilities guide](../docs/capabilities.md) covers settings, roles, historical cases and the [runnable example](../examples/capabilities.mjs).
+
+## Workspace intents
+
+Bind the credential's role and timezone to log a local calendar date. A string refers to an exact name. Pass `{ id }` for an explicit identifier.
+
+```ts
+const bound = await client.workspace(workspaceId).withSettings("member");
+const ws = bound.withContext({ userId, timeZone: "America/Los_Angeles" });
+const project = await ws.projects.ensure("Handover");
+const log = await ws.work.log({
+    project: { id: project.resolved.id }, duration: "2h", date: "2026-03-08", time: "01:30",
+});
+console.log(log.sent.input.start, log.sent.input.end, log.warnings);
+```
+
+Use `ws.work.start()` and `ws.work.stop()` for the caller's timer. Projects, clients and tags support `ensure(name)`. Every receipt identifies the resolved values, the mutation sent (or `null`), the response and warnings. Import `IntentResolutionError` and `IntentRefusedError` from `@apet97/clockify115-sdk/intents`. See the [intent guide](../docs/intents.md) and [offline example](../examples/intents.mjs).
 
 ## Operation catalog
 

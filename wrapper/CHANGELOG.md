@@ -5,6 +5,13 @@ All notable changes to `@apet97/clockify115-sdk` are documented here. The format
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-13
+
+### Added
+
+- Log elapsed time, start and stop timers and ensure projects, clients or tags on a scoped workspace. The new calls return receipts and check known restrictions before a mutation.
+- The `intents` subpath exports typed resolution and refusal errors. Local dates use an IANA timezone, with an explicit offset required for a repeated hour.
+
 ## [0.4.0] — 2026-12-13
 
 ### Added

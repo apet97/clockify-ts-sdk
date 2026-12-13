@@ -1,3 +1,5 @@
+import { localWallClock, wallClockFormatter } from "./internal/wall-clock.js";
+
 const DAY_MS = 86_400_000;
 
 const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
@@ -251,17 +253,7 @@ export function startOfDayIn(day: string, timeZone: string): string {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !isRealDay(day)) {
         throw new RangeError(`startOfDayIn: ${JSON.stringify(day)} is not a real YYYY-MM-DD day`);
     }
-    const format = new Intl.DateTimeFormat("en-US", {
-        timeZone,
-        hourCycle: "h23",
-        era: "short",
-        year: "numeric",
-        month: "numeric",
-        day: "numeric",
-        hour: "numeric",
-        minute: "numeric",
-        second: "numeric",
-    });
+    const format = wallClockFormatter(timeZone);
     const midnight = Date.parse(`${day}T00:00:00.000Z`);
     // Whether the local date at an instant is the day or a later one.
     const reached = (instant: number) => localWallClock(format, instant) >= midnight;
@@ -279,17 +271,6 @@ export function startOfDayIn(day: string, timeZone: string): string {
         }
     }
     return new Date(instant).toISOString();
-}
-
-/** The local date and time at an instant, in milliseconds as if it were UTC: the instant plus the zone's offset. */
-function localWallClock(format: Intl.DateTimeFormat, instant: number): number {
-    const parts = format.formatToParts(new Date(instant));
-    const part = (type: string) => parts.find((item) => item.type === type)?.value;
-    const year = Number(part("year"));
-    const wallClock = new Date(0);
-    wallClock.setUTCFullYear(part("era") === "BC" ? 1 - year : year, Number(part("month")) - 1, Number(part("day")));
-    wallClock.setUTCHours(Number(part("hour")), Number(part("minute")), Number(part("second")), ((instant % 1000) + 1000) % 1000);
-    return wallClock.getTime();
 }
 
 // Time zones run from UTC-12 to UTC+14.

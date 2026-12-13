@@ -11,6 +11,7 @@ Then:
 | Document | What it answers |
 |---|---|
 | [`capabilities.md`](./capabilities.md) | Check actions against measured roles and workspace settings. |
+| [`intents.md`](./intents.md) | Log time, run timers and ensure named records with receipts. |
 | [`api-behavior.md`](./api-behavior.md) | What the Clockify API does that its documentation does not say, and the helper that handles it. |
 | [`roles-and-permissions.md`](./roles-and-permissions.md) | What a Member, a Project manager and a Team manager can do over the API, and which workspace settings change it. |
 | [`cookbook.md`](./cookbook.md) | Short SDK recipes: find or create, resolve names, money, dates, reports, bulk work. |
